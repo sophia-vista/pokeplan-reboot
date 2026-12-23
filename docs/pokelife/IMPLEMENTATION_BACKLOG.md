@@ -80,7 +80,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-153 | **Notes, documents:** images and attachments, tables, links between notes, templates (including a reviewer with tap to reveal), and PDF import | - | - |
 | REP-253 | **GEAR: PDF to text,** to search and quiz on a PDF's words. Needs a third-party library, so the app grows | Built after notes documents (REP-153) | - |
-| REP-154 | **Notes, record sheets:** ready-made sheets first, such as certifications with status, exam date and expiry, with an optional countdown or list link | - | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |
 | REP-080 | **Calendar sync edges:** one changed occurrence of an imported series, and all-day forms of skipped and end dates. Invitations stay read-only | - | - |
 
@@ -93,7 +92,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-060, REP-147 | **Nutrition leftovers.** A barcode lookup, the Philippine food tables on the phone, icons and a scene on the Food pages, and the nutrition insight | Licence, region and credit review for the food data | B3 |
+| REP-060, REP-147 | **Nutrition leftovers.** Icons and a scene on the Food pages. Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
 | REP-040 | **More goals and Health Connect kinds.** Goals for workout frequency, walking, strength and nutrition. Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
 
 ### MINT

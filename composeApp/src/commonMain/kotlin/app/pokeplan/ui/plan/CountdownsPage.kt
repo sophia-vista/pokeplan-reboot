@@ -141,7 +141,10 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
                 PixelChoice(reminders, remind, { if (it == null || it < 0) "None" else Countdowns.remindLabel(it) }, { remind = it ?: -1 }, label = "Reminder")
             }
             ToggleRow("On the home screen widget", onWidget) { onWidget = it }
-            if (existing != null) PixelButton("Delete", { store.deleteCountdown(existing.id); done() }, color = Pixel.InkSoft, compact = true)
+            if (existing != null) PixelButton("Delete", {
+                app.pokeplan.plan.notes.NoteCountdowns.target(existing.id)?.let { (note, key) -> model.openNotes()?.stopCounting(note, key) }
+                store.deleteCountdown(existing.id); done()
+            }, color = Pixel.InkSoft, compact = true)
         }
     }
 }

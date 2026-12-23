@@ -8,7 +8,7 @@ import kotlinx.datetime.minus
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-enum class InsightView { HYDRATION, ACTIVITY, SLEEP, STEPS, WEIGHT }
+enum class InsightView { HYDRATION, ACTIVITY, SLEEP, STEPS, WEIGHT, FOOD }
 
 object HealInsights {
     const val WEEK = 7
@@ -18,6 +18,7 @@ object HealInsights {
     const val MIN_STEP_DAYS = 4
     const val MIN_SLEEP_NIGHTS = 4
     const val MIN_WEIGHTS = 3
+    const val MIN_FOOD_DAYS = 4
     const val QUIET_DAYS = 7
     const val QUIET_WEIGHT_DAYS = 14
 
@@ -29,6 +30,7 @@ object HealInsights {
             InsightView.SLEEP -> sleep(data, today) ?: quiet("sleep", data.sleep.map { it.day }, today, QUIET_DAYS)
             InsightView.STEPS -> steps(data, today)
             InsightView.WEIGHT -> weight(data, today) ?: quiet("weight", data.measurements.filter { it.type == MeasureType.WEIGHT }.map { it.day }, today, QUIET_WEIGHT_DAYS)
+            InsightView.FOOD -> food(data, today)
         }
     }
 
@@ -40,6 +42,7 @@ object HealInsights {
             InsightView.SLEEP -> TodayMetric.SLEEP in s.todayHidden
             InsightView.STEPS -> false
             InsightView.WEIGHT -> !s.showMeasurementsOnToday || TodayMetric.WEIGHT in s.todayHidden
+            InsightView.FOOD -> false
         }
     }
 
@@ -84,6 +87,26 @@ object HealInsights {
         val bDays = b.map { it.day }.toSet().size
         if (aDays < MIN_ACTIVITY_DAYS || bDays < MIN_ACTIVITY_DAYS) return null
         return "Active time was ${a.sumOf { it.minutes }} minutes in the last $WEEK days and ${b.sumOf { it.minutes }} minutes in the $WEEK before ($aDays and $bDays days logged)"
+    }
+
+    fun food(data: HealData, today: LocalDate): String? {
+        val days = lastDays(today, WEEK)
+        val totals = data.meals.filter { it.day in days }.groupBy { it.day }.values.map { entries -> FoodRules.total(entries.map { it.total }) }
+        fun average(n: Nutrient): Pair<Int, Int>? {
+            val known = totals.filter { n !in it.incomplete }.mapNotNull { it.known[n] }
+            return if (known.size < MIN_FOOD_DAYS) null else known.average().roundToInt() to known.size
+        }
+        val energy = average(Nutrient.KCAL)
+        val protein = average(Nutrient.PROTEIN)
+        fun days(count: Int) = "over the $count days you logged in the last $WEEK"
+        fun kcal(x: Int) = "${thousands(x)} kcal"
+        fun grams(x: Int) = "${thousands(x)} g protein"
+        return when {
+            energy != null && protein != null && energy.second == protein.second -> "Food averaged ${kcal(energy.first)} and ${grams(protein.first)} ${days(energy.second)}"
+            energy != null -> "Food averaged ${kcal(energy.first)} ${days(energy.second)}"
+            protein != null -> "Food averaged ${grams(protein.first)} ${days(protein.second)}"
+            else -> null
+        }
     }
 
     fun steps(data: HealData, today: LocalDate): String? {

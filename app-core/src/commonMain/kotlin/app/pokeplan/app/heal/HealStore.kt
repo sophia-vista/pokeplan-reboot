@@ -258,6 +258,20 @@ class HealStore(
         return Logged(next)
     }
 
+    fun importFoodTable(foods: List<Food>): Int {
+        fun key(f: Food) = f.name.lowercase() to f.serving.lowercase()
+        val have = data.foodTable.mapTo(HashSet()) { key(it) }
+        val fresh = foods.filter { have.add(key(it)) }.map { it.copy(id = newId()) }
+        if (fresh.isNotEmpty()) update { d -> d.copy(foodTable = d.foodTable + fresh) }
+        return fresh.size
+    }
+
+    fun keepTableFood(id: String): Food? {
+        val row = data.foodTable.firstOrNull { it.id == id } ?: return null
+        val kept = data.foods.firstOrNull { it.name.equals(row.name, ignoreCase = true) && it.serving.equals(row.serving, ignoreCase = true) }
+        return kept ?: saveFood(row.copy(id = "")).record
+    }
+
     fun deleteFood(id: String) = update { d ->
         d.copy(
             foods = d.foods.filterNot { it.id == id },
@@ -610,7 +624,7 @@ object HealExport {
         HealKinds.SYMPTOMS -> d.copy(symptoms = emptyList())
         HealKinds.APPOINTMENTS -> d.copy(appointments = emptyList())
         HealKinds.NOTES -> d.copy(healthNotes = emptyList())
-        HealKinds.FOODS -> d.copy(foods = emptyList(), savedMeals = emptyList())
+        HealKinds.FOODS -> d.copy(foods = emptyList(), savedMeals = emptyList(), foodTable = emptyList())
         HealKinds.MEALS -> d.copy(meals = emptyList())
     }
 

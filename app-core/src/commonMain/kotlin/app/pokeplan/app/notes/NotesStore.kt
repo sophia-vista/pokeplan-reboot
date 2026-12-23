@@ -34,7 +34,7 @@ class NotesStore(
 
     fun write(note: Note): List<Reward> {
         val old = note(note.id)
-        if (old == null && note.title.isBlank() && note.body.isBlank()) return emptyList()
+        if (old == null && note.title.isBlank() && note.body.isBlank() && note.fields.isEmpty()) return emptyList()
         if (old != null && old.copy(updatedAtMillis = note.updatedAtMillis, createdAtMillis = note.createdAtMillis, written = note.written) == note) return emptyList()
         val id = note.id.ifBlank { newId() }
         val added = maxOf(0, note.body.take(Note.MAX_BODY).length - (old?.body?.length ?: 0))
@@ -71,7 +71,7 @@ class NotesStore(
     fun import(incoming: Note, replace: Boolean): String {
         val id = if (incoming.id.isBlank() || (!replace && clashes(incoming))) newId() else incoming.id
         val old = note(id)
-        val saved = incoming.copy(id = id, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now(), pinned = old?.pinned ?: false, links = old?.links.orEmpty(), type = incoming.type ?: old?.type, written = old?.written ?: 0)
+        val saved = incoming.copy(id = id, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now(), pinned = old?.pinned ?: false, links = old?.links.orEmpty(), counting = old?.counting.orEmpty(), type = incoming.type ?: old?.type, written = old?.written ?: 0)
         document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id } + saved) }
         return id
     }
@@ -79,6 +79,8 @@ class NotesStore(
     fun pin(id: String, on: Boolean) = change(id) { it.copy(pinned = on) }
 
     fun setType(id: String, type: app.pokeplan.plan.notes.NoteType) = change(id) { it.copy(type = type) }
+
+    fun stopCounting(id: String, key: String) = change(id) { it.copy(counting = it.counting - key) }
 
     fun archive(id: String, on: Boolean) = change(id) { it.copy(archived = on) }
 

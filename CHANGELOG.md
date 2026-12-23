@@ -1,20 +1,15 @@
 # Changelog
 
-Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)), kept in the `VERSION` file. While the app is
-below 1.0, a new feature bumps the minor number and a fix bumps the patch number. Bump `VERSION` in the pull request that
-ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
-release always has the newest merge).
+Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)). While the app is
+below 1.0, a new feature bumps the minor number and a fix bumps the patch number. A pull request adds
+a fragment in `changes/` instead of editing this file; `/release` moves published fragments here.
 
-## 0.438.0
+## 0.437.1
 
-- **Hot spring and Dream World (part of REP-156).** Three breaks or skills bring a Pokémon into the spring, and writing on three days brings a dreaming one. A new visitor friend no longer gives an egg. Rules version 48.
-- **Visitors (REP-030).** What they do shows in a box with their name, a returning friend waits in the scene, and a Notebook keeps what you found out about each.
-- **Tags and History (REP-036, REP-030).** Your own journal tags, a filter by tag, tags beside mood in Trends, a History page, and a journal export as a text file.
-- **All of CARE is sealed (REP-034).** Routines, breaks and visitors join the diary and journal. An existing install converts at the next start.
-- **The hot spring is seen smaller,** and Pokémon soak in it with the ripples from the game.
-- **The breathing circle is back.** It takes the place of the count and the bar.
-- **Scenes (REP-191).** CARE's today screen is Healing Forest. Today screens are 208 high and every other scene in the life modules is 128.
-- **Small fixes (REP-136, REP-245).** Visitors show their looks, and a replaced row is noticed. Not run on a phone.
+- **Scan a barcode for food (REP-060).** Heal asks each time, sends only the number to Open Food Facts, and shows the figures with their credit. A code already on a saved food opens it with nothing sent.
+- **Your own food table (REP-147).** Import a CSV file from the phone. Importing only adds, and search finds the foods.
+- **A food line** on the Food page: the week's average energy and protein over the days with every figure known, with a bar for each day.
+- **The Food pages follow their drawings:** the scene, a row of totals, pictures and "+" keys on foods, and the meal or food name at the top. Not run on a phone.
 
 ## 0.437.0
 

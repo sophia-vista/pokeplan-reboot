@@ -1,8 +1,81 @@
 package app.pokeplan.plan.notes
 
+import app.pokeplan.plan.Countdown
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
-enum class NoteType(val label: String) { PLAIN("Plain"), REVIEWER("Reviewer"), CHECKLIST("Checklist"), REFERENCE("Reference") }
+enum class NoteType(val label: String) {
+    PLAIN("Plain"), REVIEWER("Reviewer"), CHECKLIST("Checklist"), REFERENCE("Reference"),
+    CERTIFICATION("Certification"), SUBSCRIPTION("Subscription"), COURSE("Book or course"), MEETING("Meeting"),
+}
+
+enum class NoteFieldKind { DATE, CHOICE, TEXT }
+
+data class NoteField(val key: String, val kind: NoteFieldKind, val choices: List<String> = emptyList(), val counts: Boolean = false) {
+    val label: String get() = key.replaceFirstChar(Char::uppercase)
+}
+
+object NoteFields {
+    const val STATUS = "status"
+    const val EXAM = "exam date"
+    const val EXPIRES = "expires"
+    const val RENEWS = "renews on"
+    const val EVERY = "every"
+    const val CANCEL = "cancel at"
+    const val PROGRESS = "progress"
+    const val FINISHED = "finished on"
+    const val DATE = "date"
+    const val WITH = "with"
+    const val MAX_TEXT = 200
+
+    private val REPEATS = mapOf("Once" to 0, "Month" to 1, "3 months" to 3, "Year" to 12)
+
+    fun of(type: NoteType): List<NoteField> = when (type) {
+        NoteType.CERTIFICATION -> listOf(
+            NoteField(STATUS, NoteFieldKind.CHOICE, listOf("Planned", "Studying", "Booked", "Passed", "Not passed")),
+            NoteField(EXAM, NoteFieldKind.DATE, counts = true),
+            NoteField(EXPIRES, NoteFieldKind.DATE, counts = true),
+        )
+        NoteType.SUBSCRIPTION -> listOf(
+            NoteField(RENEWS, NoteFieldKind.DATE, counts = true),
+            NoteField(EVERY, NoteFieldKind.CHOICE, REPEATS.keys.toList()),
+            NoteField(CANCEL, NoteFieldKind.TEXT),
+        )
+        NoteType.COURSE -> listOf(
+            NoteField(STATUS, NoteFieldKind.CHOICE, listOf("To start", "In progress", "Finished")),
+            NoteField(PROGRESS, NoteFieldKind.TEXT),
+            NoteField(FINISHED, NoteFieldKind.DATE),
+        )
+        NoteType.MEETING -> listOf(NoteField(DATE, NoteFieldKind.DATE, counts = true), NoteField(WITH, NoteFieldKind.TEXT))
+        else -> emptyList()
+    }
+
+    val keys: Set<String> = NoteType.entries.flatMap { of(it) }.map { it.key }.toSet()
+
+    fun date(value: String?): LocalDate? = value?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    fun months(every: String?): Int = REPEATS[every] ?: 0
+
+    fun starting(type: NoteType): String = if (type == NoteType.MEETING) "## Follow ups\n\n- [ ] " else ""
+}
+
+object NoteCountdowns {
+    const val PREFIX = "note:"
+
+    fun id(noteId: String, key: String) = "$PREFIX$noteId:$key"
+
+    fun target(countdownId: String): Pair<String, String>? =
+        countdownId.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)?.let { it.substringBeforeLast(':') to it.substringAfterLast(':') }
+
+    fun of(notes: List<Note>): List<Countdown> = notes.flatMap { note ->
+        val type = note.shownType
+        NoteFields.of(type).filter { it.counts && it.key in note.counting }.mapNotNull { field ->
+            val date = NoteFields.date(note.fields[field.key]) ?: return@mapNotNull null
+            val months = if (type == NoteType.SUBSCRIPTION) NoteFields.months(note.fields[NoteFields.EVERY]) else 0
+            Countdown(id(note.id, field.key), note.title.ifBlank { type.label }, date, months)
+        }
+    }
+}
 
 enum class NoteLinkKind { TASK, EVENT }
 
@@ -24,6 +97,8 @@ data class Note(
     val type: NoteType? = null,
     val written: Int = 0,
     val links: List<NoteLink> = emptyList(),
+    val fields: Map<String, String> = emptyMap(),
+    val counting: Set<String> = emptySet(),
 ) {
     val shownType: NoteType
         get() = type ?: if (MarkdownBlocks.parse(body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NoteType.REVIEWER else NoteType.PLAIN

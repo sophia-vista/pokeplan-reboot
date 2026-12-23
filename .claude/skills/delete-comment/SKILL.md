@@ -5,7 +5,7 @@ description: Remove code comments from PokéLife, keep the decisions they hold i
 
 # Delete comments
 
-The tool is `tools/comments/comments.py` (run from the repo root). It covers live code, not `legacy-android/`. Comments that tests or tools read (`copy-ok`, `noinspection`, `language=`, `shellcheck`, `noqa`, `type: ignore`, shebangs) stay and are not counted.
+The tool is `tools/comments/comments.py` (run from the repo root). It covers all code. Comments that tests or tools read (`copy-ok`, `noinspection`, `language=`, `shellcheck`, `noqa`, `type: ignore`, shebangs) stay and are not counted.
 
 ## Steps
 

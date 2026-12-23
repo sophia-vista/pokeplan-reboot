@@ -655,4 +655,19 @@ class HealStoreTest {
         assertEquals(listOf(MealSlot.BREAKFAST to 2.0), FoodRules.onDay(s.heal.data, s.heal.today).map { it.slot to it.portions })
         assertNull(s.heal.repeatDay(LocalDate.fromEpochDays(s.heal.today.toEpochDays() - 9)).record)
     }
+
+    @Test
+    fun aFoodTableIsAddOnlyAndAFoodIsCopiedOutOfItWhenUsed() {
+        val s = setup()
+        val rows = listOf(Food("", "Rice", "1 cup", Nutrients(mapOf(Nutrient.KCAL to 205.0))), Food("", "rice", "1 CUP"), Food("", "Egg"))
+        assertEquals(2, s.heal.importFoodTable(rows))
+        assertEquals(0, s.heal.importFoodTable(rows))
+        assertTrue(s.heal.data.foods.isEmpty())
+        val rice = s.heal.data.foodTable.first { it.name == "Rice" }
+        val kept = assertNotNull(s.heal.keepTableFood(rice.id))
+        assertEquals(kept.id, assertNotNull(s.heal.keepTableFood(rice.id)).id)
+        assertEquals(1, s.heal.data.foods.size)
+        s.heal.erase(HealKinds.FOODS)
+        assertTrue(s.heal.data.foodTable.isEmpty() && s.heal.data.foods.isEmpty())
+    }
 }

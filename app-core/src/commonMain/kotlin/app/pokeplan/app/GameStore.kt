@@ -431,6 +431,13 @@ class GameStore(
         }
     }
 
+    fun followNotes(notes: List<app.pokeplan.plan.notes.Note>) {
+        val old = data.dayCounts.associateBy { it.id }
+        val wanted = app.pokeplan.plan.notes.NoteCountdowns.of(notes).map { it.copy(remindDays = old[it.id]?.remindDays) }
+        val next = data.dayCounts.filterNot { it.id.startsWith(app.pokeplan.plan.notes.NoteCountdowns.PREFIX) } + wanted
+        if (next.toSet() != data.dayCounts.toSet()) update { it.copy(dayCounts = next) }
+    }
+
     fun deleteCountdown(id: String) = update { d -> d.copy(dayCounts = d.dayCounts.filterNot { it.id == id }) }
 
     /** A one-off event seen while it was still ahead brings one Mystery Gift when its day comes (`MODULES/PLAN.md` 8.7). */

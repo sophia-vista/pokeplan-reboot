@@ -66,6 +66,30 @@ class NotesPageTest {
     private fun AppModel.note() = notesData.notes.single()
 
     @Test
+    fun aCertificationStartsFromTheMenuAndItsExamCountsDown() {
+        val m = model()
+        page(m) { s ->
+            s.tap("Menu")
+            s.tap("New from a type")
+            s.tap("Certification")
+            assertTrue(s.shows("Exam date, Not set") && s.shows("Expires, Not set"))
+            s.tap("Status, Not set")
+            s.tap("Booked")
+            s.tap("Back")
+        }
+        val note = m.notesData.notes.single { it.type == NoteType.CERTIFICATION }
+        assertEquals(mapOf("status" to "Booked"), note.fields)
+
+        val store = m.openNotes()!!
+        store.write(note.copy(title = "Cloud Practitioner", fields = note.fields + ("exam date" to "2027-03-12"), counting = setOf("exam date")))
+        assertEquals(listOf("Cloud Practitioner"), m.store.data.dayCounts.map { it.title })
+        store.trash(note.id)
+        assertEquals(1, m.store.data.dayCounts.size)
+        store.emptyTrash()
+        assertEquals(emptyList(), m.store.data.dayCounts)
+    }
+
+    @Test
     fun aTaskIsLinkedFromTheMenuAndUnlinked() {
         val m = model().also { it.notesAt = NotesAt.Reading("n1") }
         val task = m.store.addTask("Read chapter two").id

@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersion = rootProject.file("VERSION").readText().trim()
+val appVersion = System.getenv("POKEPLAN_VERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("VERSION").readText().trim()
 val versionParts = appVersion.split('.')
 require(versionParts.size == 3) { "VERSION must be MAJOR.MINOR.PATCH, got '$appVersion'" }
 val versionNumbers = versionParts.map { part ->
@@ -25,6 +25,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
+        ndk { abiFilters += "arm64-v8a" }
     }
     val releaseKeystore = System.getenv("POKEPLAN_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
@@ -51,7 +52,6 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            ndk { abiFilters += "arm64-v8a" }
             signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debugKey")
         }
     }
