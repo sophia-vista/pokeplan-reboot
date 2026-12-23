@@ -6,6 +6,7 @@ import app.pokeplan.app.storage.FileStorage
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.data.AndroidDatabase
+import app.pokeplan.launcher.LauncherLayout
 import app.pokeplan.data.DataStore
 import app.pokeplan.data.KeystoreBackupKey
 import app.pokeplan.data.KeystoreCareKey
@@ -78,6 +79,7 @@ object LiveStore {
             s.photoFiles = AndroidPhotoFiles(File(app.filesDir, "link-photos"))
             s.noteFiles = AndroidPhotoFiles(File(app.filesDir, "note-files"))
             s.live.normalizer = GameStore::normalizeDocument
+            s.live.phoneLayout = LauncherLayout(app)
             s.live.activate(legacy(app, choice, "save.json"), legacy(app, choice, "care.json"), now)
             File(app.filesDir, ACTIVE_FLAG).writeText("database")
             runCatching { s.live.moveCareToTables(now) }.onFailure { Log.w(TAG, "Care tables not active this run: ${it.javaClass.simpleName}") }

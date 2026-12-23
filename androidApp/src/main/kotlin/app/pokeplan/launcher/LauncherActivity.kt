@@ -552,7 +552,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         else @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
 
-    private companion object {
+    internal companion object {
         const val PREFS = "launcher"
         const val PREFS_KEY = "prefs"
         const val PREFS_PENDING_WIDGET = "pendingWidget"
