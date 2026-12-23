@@ -5,6 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.436.0
+
+- **Turn a task into an event.** Under More on a task's page.
+- **Count up Focus.** A switch on the Focus page: the clock runs from zero and Stop ends it. From 5 minutes it counts as a finished session.
+- **Countdown widget** for the home screen. Choose its countdown in the countdown itself.
+- **Do Not Disturb during Focus** (Android 15 or later, off by default, under the reminder settings). While the phone is quiet the buddy dozes and app sounds stay silent.
+- **The day agenda** shows what happened on past days and includes upkeep. A memory started from a chore takes the chore's due day.
+- Not run on a phone.
+
 ## 0.435.0
 
 - **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.

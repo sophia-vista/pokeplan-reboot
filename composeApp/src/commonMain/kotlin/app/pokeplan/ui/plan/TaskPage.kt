@@ -292,6 +292,10 @@ private fun MoreActions(model: AppModel, task: Task, close: () -> Unit) {
             Action("Duplicate") { if (store.duplicateTask(task.id) != null) model.say("Copy added."); close() }
             if (open) Action("Save as template") { if (store.saveTaskTemplate(task.id) != null) model.say("Template saved."); close() }
         }
+        if (store.canMakeEvent(task)) Action("Make an event") {
+            val event = store.makeEvent(task.id)
+            if (event != null) { leave(); model.offerUndo("Made an event: ${task.title}") { store.undoMakeEvent(event.id, task.id) } }
+        }
         if (open && model.openTaskReorder) {
             Action("Move up", store.canMoveTask(task.id, -1)) { store.moveTaskInList(task.id, -1) }
             Action("Move down", store.canMoveTask(task.id, +1)) { store.moveTaskInList(task.id, +1) }
