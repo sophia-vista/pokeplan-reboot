@@ -69,6 +69,14 @@ internal class TodayState(today: LocalDate) {
     var day by mutableStateOf(today)
     var device by mutableStateOf<List<CalendarEvent>>(emptyList())
     var permissionAnswers by mutableIntStateOf(0)
+    private var today = today
+
+    fun follow(now: LocalDate) {
+        if (now == today) return
+        today = now
+        day = now
+        month = LocalDate(now.year, now.month, 1)
+    }
 }
 
 @Composable

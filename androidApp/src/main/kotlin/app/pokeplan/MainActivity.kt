@@ -166,7 +166,7 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(app.pokeplan.ui.base.LocalShareText provides ::shareText) {
                         App(
                             storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
-                            cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
+                            cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onBreathing = ::holdForBreathing, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                         )
                     }
                 }
@@ -201,7 +201,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun keepWidgetsCurrent(data: AppData) {
-        keepScreenOn(data.focus != null)
+        focusRunning = data.focus != null
+        keepScreenOn(focusRunning || breathing)
         keepFocusNotification(data)
         // Any change to the save (World's timers, a task, the buddy) may show on a widget, whether or not it moved the signature below.
         if (appData != null && data !== appData) widgetsDirty = true
@@ -230,7 +231,7 @@ class MainActivity : ComponentActivity() {
         val ask = upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.activeDays.isNotEmpty()
         val s = data.settings
         val nudges = listOf(s.streakReminder, s.streakReminderHour, s.weeklyRecap, s.quietHours)
-        val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges).hashCode()
+        val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges, data.events).hashCode()
         val buddy = data.player.buddy
         val widgetSignature = listOf(
             buddy?.id, buddy?.form?.id, buddy?.isShiny, buddy?.nickname, buddy?.level, buddy?.candyProgress,
@@ -396,6 +397,14 @@ class MainActivity : ComponentActivity() {
         if (prefs.getBoolean("asked", false)) return
         prefs.edit().putBoolean("asked", true).apply()
         runOnUiThread { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
+    }
+
+    private var focusRunning = false
+    private var breathing = false
+
+    private fun holdForBreathing(on: Boolean) {
+        breathing = on
+        keepScreenOn(focusRunning || breathing)
     }
 
     private fun keepScreenOn(on: Boolean) = runOnUiThread {

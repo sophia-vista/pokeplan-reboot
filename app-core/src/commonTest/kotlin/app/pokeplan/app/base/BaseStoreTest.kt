@@ -672,13 +672,27 @@ class BaseStoreTest {
     @Test
     fun choreHistoryOlderThanAYearIsDroppedWhenSomethingNewIsAdded() {
         val s = setup()
-        val c = s.chore("Dishes")
+        val c = s.chore("Dishes", daily)
         s.home.complete(c.id)
-        assertEquals(1, s.home.data.entries.size)
+        s.clock.advanceDays(1)
+        s.home.complete(c.id)
+        val newest = s.home.data.entries.maxBy { it.day }.id
+        assertEquals(2, s.home.data.entries.size)
         s.clock.advanceDays(BaseRules.ENTRY_KEEP_DAYS + 1)
         val d = s.chore("Bins")
         s.home.complete(d.id)
-        assertEquals(listOf(d.id), s.home.data.entries.map { it.choreId }, "the old entry is gone, the new one is kept")
+        assertEquals(listOf(c.id, d.id), s.home.data.entries.map { it.choreId }, "each chore keeps only its newest")
+        assertEquals(newest, s.home.data.entries.first().id, "the older entry of the same chore is gone")
+    }
+
+    @Test
+    fun aDoneOneTimeChoreDoesNotComeBackAfterAYear() {
+        val s = setup()
+        val once = s.chore("Assemble shelf")
+        assertNotNull(s.home.complete(once.id).record)
+        s.clock.advanceDays(BaseRules.ENTRY_KEEP_DAYS + 1)
+        s.home.complete(s.chore("Bins").id)
+        assertNull(s.home.complete(once.id).record, "still done")
     }
 
     @Test
