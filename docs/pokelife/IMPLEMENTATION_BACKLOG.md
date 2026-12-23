@@ -17,7 +17,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | What | Needs |
 |---|---|---|
 | REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
-| REP-161 | **WORLD's menu** follows its own decided list. The side menu itself and HEAL's and CARE's menus are built | Building is open (owner, 22 December 2026): PLAN first |
 | REP-162 | **One home for each setting:** reminders, Pokémon rewards switches, locks, export and erase live only in Me; the other modules' Settings still hold some. One export and one erase, with a kind picker. CARE's Settings is built | REP-161 |
 | REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. BASE's room becomes its scene, and GEAR becomes a row at the top of the Modules list. PLAN's and LINK's are built | REP-161 |
 | REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as the backup files |

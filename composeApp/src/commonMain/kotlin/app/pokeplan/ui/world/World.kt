@@ -239,10 +239,10 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
 
 @Composable
 private fun WorldMenuKey(model: AppModel) {
-    fun entry(s: WorldSection, group: String, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint, group = group)
+    fun entry(s: WorldSection, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint)
     val sections = listOf(
-        entry(WorldSection.EXPLORE, "Play"), entry(WorldSection.TEAMS, "Play"), entry(WorldSection.TOWN, "Play"),
-        entry(WorldSection.ARCHIVE, "Collection"), entry(WorldSection.GAMES, "Collection"), entry(WorldSection.SETTINGS, "Collection", Pixel.InkSoft),
+        entry(WorldSection.EXPLORE), entry(WorldSection.TEAMS), entry(WorldSection.TOWN),
+        entry(WorldSection.ARCHIVE), entry(WorldSection.GAMES), entry(WorldSection.SETTINGS, Pixel.InkSoft),
     )
     val here = model.worldSection
     val extras: (@Composable (close: () -> Unit) -> Unit)? = when (here) {

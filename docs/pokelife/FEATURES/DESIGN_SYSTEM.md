@@ -59,7 +59,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 | MINT | Accounts, Activity, Plans |
 | BASE | Chores, Things, Recipes |
 | LINK | People, Memories, Reminders |
-| WORLD | Not reviewed yet: as built |
+| WORLD | Map, Teams, Town, Journal, Game Corner |
 
 - **A setting has one home and is not repeated.**
   - **Module Settings:** options grouped by domain, and the module's imports and connections. Every life module has one, CARE included.
