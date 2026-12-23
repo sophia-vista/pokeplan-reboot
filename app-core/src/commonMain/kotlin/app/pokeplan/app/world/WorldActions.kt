@@ -418,6 +418,19 @@ fun GameStore.worldClaimMission(id: String): Boolean {
     return true
 }
 
+fun GameStore.worldRefillOffers() {
+    val next = app.pokeplan.world.DailyBoard.refill(data.world, (nowMillis + utcOffsetMillis).floorDiv(86_400_000L))
+    if (next !== data.world) update { it.copy(world = next) }
+}
+
+fun GameStore.worldRedrawOffer(): Boolean {
+    val next = app.pokeplan.world.DailyBoard.redraw(data.world, (nowMillis + utcOffsetMillis).floorDiv(86_400_000L)) ?: return false
+    update { it.copy(world = next) }
+    return true
+}
+
+fun GameStore.worldDismissOffer(id: String) = update { it.copy(world = it.world.dismissOffer(id)) }
+
 fun GameStore.worldClaimAll(): Int = data.world.missions.filter { it.done }.count { worldClaimMission(it.id) }
 
 fun GameStore.worldUpgrade(facility: app.pokeplan.world.Facility): Boolean {

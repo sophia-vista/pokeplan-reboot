@@ -327,7 +327,7 @@ object WorldSim {
             }
         }
         d = d.withSkillXp(WorldSkill.EXPLORATION, 1).withSkillXp(WorldSkill.SCOUTING, 1).withSkillXp(WorldSkill.FORAGING, berries)
-        d = Missions.advance(d, dungeon.id, if (partial) 0 else floor, berries, at, teamSize, power, events, opened = events.drop(firstEvent).count { it is WorldEvent.FloorEvent && it.userName != null })
+        d = Missions.advance(d, dungeon.id, if (partial) 0 else floor, berries, at, teamSize, power, events, opened = events.drop(firstEvent).count { it is WorldEvent.FloorEvent && it.userName != null }, types = members.flatMap { it.form.types }.toSet())
         d = EvolutionTrialSites.advance(d, dungeon.id, if (partial) 0 else floor, members, events)
         if (!partial && floor == dungeon.floors && dungeon.guardian && !d.layerDone(dungeon.layer)) {
             if (dungeon.layer == WorldLayer.EXPLORERS) {

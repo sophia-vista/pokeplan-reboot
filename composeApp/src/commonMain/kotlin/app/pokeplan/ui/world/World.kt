@@ -119,6 +119,8 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.app.world.shopDay
 import app.pokeplan.app.world.worldAbandonMission
 import app.pokeplan.app.world.worldAcceptMission
+import app.pokeplan.app.world.worldRedrawOffer
+import app.pokeplan.app.world.worldRefillOffers
 import app.pokeplan.app.world.worldApplyPreset
 import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldBrew
@@ -296,12 +298,50 @@ internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
 }
 
 @Composable
+private fun DailyOffers(model: AppModel) {
+    val store = model.store
+    val world = model.data.world
+    val day = (store.nowMillis + store.utcOffsetMillis).floorDiv(86_400_000L)
+    LaunchedEffect(day, world.offerDay) { store.worldRefillOffers() }
+    val room = world.missions.size < Missions.MAX_ACTIVE
+    FieldLabel("Today's board")
+    Column {
+        world.offers.forEach { id -> Missions.byId(id)?.let { OfferRow(it, room) { store.worldAcceptMission(id) } } }
+    }
+    if (world.offers.isEmpty()) Text("Every offer is taken. New ones come tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    else PixelButton("New offer for one", { store.worldRedrawOffer() }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = day > world.redrawDay)
+    val chains = app.pokeplan.world.Chains.next(world)
+    if (chains.isNotEmpty()) {
+        FieldLabel("Chains")
+        Column { chains.forEach { m -> OfferRow(m, room) { store.worldAcceptMission(m.id) } } }
+    }
+    Text("${world.missions.size} of ${Missions.MAX_ACTIVE} jobs held", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+}
+
+@Composable
+private fun OfferRow(m: app.pokeplan.world.MissionDef, room: Boolean, take: () -> Unit) {
+    val asker = m.asker?.let { app.pokeplan.core.dex.Dex.species(it) }
+    val reward = listOfNotNull(
+        "${m.poke} Poké", m.itemId?.let { Items.name(it) }, "a gold box".takeIf { m.box > 0 }, m.pokemon?.let { app.pokeplan.core.dex.Dex.species(it).name },
+    ).joinToString(", ")
+    val where = m.dungeonId?.let { id -> Dungeons.byId(id)?.let { "${it.name}, floor ${m.floor}" } } ?: "Find ${m.count} berries"
+    val wants = m.wants?.let { " A ${it.name.lowercase().replaceFirstChar(Char::uppercase)} type pays half as much again." }.orEmpty()
+    FactRow(
+        m.title, "${asker?.let { "${it.name} asks. " }.orEmpty()}$where. $reward.$wants",
+        lead = asker?.let { s -> @Composable { app.pokeplan.ui.Portrait(app.pokeplan.core.dex.Dex.defaultForm(s.id).id, false, s.name, size = app.pokeplan.ui.pagePortraitSize()) } },
+        action = if (room) "Take" else null, onClick = if (room) take else null,
+    )
+}
+
+@Composable
 private fun MissionReward(m: app.pokeplan.world.MissionDef) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = "Poké")
         Text("${m.poke}", style = MaterialTheme.typography.bodyMedium)
         Text("${m.xp} XP", style = MaterialTheme.typography.bodyMedium)
         m.itemId?.let { ItemIcon(it, size = Sizes.IconS, description = Items.name(it)); Text("x${m.itemCount}", style = MaterialTheme.typography.bodyMedium) }
+        if (m.box > 0) Text("Gold box", style = MaterialTheme.typography.bodyMedium)
+        m.pokemon?.let { Text(app.pokeplan.core.dex.Dex.species(it).name, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
@@ -371,7 +411,8 @@ private fun WorldMissionsView(model: AppModel) {
     }
     }
     SectionGroup {
-    FieldLabel("On the board")
+    DailyOffers(model)
+    FieldLabel("Guild jobs")
     val board = Missions.board(world, model.worldNow.takeIf { it > 0 } ?: store.nowMillis, store.utcOffsetMillis)
     val available = board.filter { it.state == Missions.BoardState.AVAILABLE }
     var region by remember { mutableStateOf<app.pokeplan.world.WorldLayer?>(null) }

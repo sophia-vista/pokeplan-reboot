@@ -104,6 +104,10 @@ data class WorldData(
     val ribbons: Map<String, Int> = emptyMap(),
     val medal: Int = 0,
     val jobsDone: Int = 0,
+    val offers: List<String> = emptyList(),
+    val offerDay: Long = 0,
+    val offerSerial: Int = 0,
+    val redrawDay: Long = 0,
     val raidWins: Map<String, Int> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
@@ -231,10 +235,13 @@ data class WorldData(
     fun withoutFind(index: Int): WorldData = copy(finds = finds.filterIndexed { i, _ -> i != index })
 
     fun acceptMission(id: String, utcOffsetMillis: Long = 0): WorldData? {
-        val m = Missions.byId(id) ?: return null
-        if (m !in Missions.available(this, utcOffsetMillis = utcOffsetMillis) || missions.size >= Missions.MAX_ACTIVE) return null
-        return copy(missions = missions + MissionProgress(m.id))
+        if (missions.size >= Missions.MAX_ACTIVE || missions.any { it.id == id }) return null
+        val known = id in offers || Chains.next(this).any { it.id == id } || Missions.available(this, utcOffsetMillis = utcOffsetMillis).any { it.id == id }
+        if (!known) return null
+        return copy(missions = missions + MissionProgress(id), offers = offers - id)
     }
+
+    fun dismissOffer(id: String): WorldData = copy(offers = offers - id)
 
     fun abandonMission(id: String): WorldData? {
         val p = missions.firstOrNull { it.id == id } ?: return null
@@ -246,8 +253,12 @@ data class WorldData(
         val p = missions.firstOrNull { it.id == id && it.done } ?: return null
         val m = Missions.byId(id) ?: return copy(missions = missions - p)
         val bag = m.itemId?.let { items + (it to (items[it] ?: 0) + m.itemCount) } ?: items
+        val poke = if (p.bonus) m.poke + m.poke / 2 else m.poke
+        val newcomer = m.pokemon?.let { Find(it, m.dungeonId ?: "tiny-woods", m.floor.coerceAtLeast(1), lastSeenAt) }
         return copy(
-            missions = missions - p, pokeEarned = pokeEarned + m.poke, xp = xp + m.xp, items = bag,
+            treasure = if (m.box > 0) treasure + (m.box to (treasure[m.box] ?: 0) + 1) else treasure,
+            finds = finds + listOfNotNull(newcomer), discovered = discovered + listOfNotNull(m.pokemon),
+            missions = missions - p, pokeEarned = pokeEarned + poke, xp = xp + m.xp, items = bag,
             missionsDone = if (m.once) missionsDone + m.id else missionsDone,
             jobsDone = maxOf(jobsDone, missionsDone.size) + 1,
             missionClaimedDay = if (m.period > 0) missionClaimedDay + (m.id to Missions.day(lastSeenAt, utcOffsetMillis)) else missionClaimedDay,

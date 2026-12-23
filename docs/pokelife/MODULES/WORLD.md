@@ -80,7 +80,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner.
 
 - The board opens at chapter 2 of Rescue Team or of Explorers. **Eight jobs at a time** across the three lists below. A job not yet done can be given up. No job expires.
 - A job says who asks, what for, where, what it needs and what it pays. A job that cannot be taken says why.
-- **Daily board:** eight offers made from any dungeon the player has open, each asked by a Pokémon. A new day fills only the empty places; an offer stays until it is taken or dismissed, so nothing is missed by time. Half ask for a type, which pays half as much again.
+- **Daily board:** eight offers made from any dungeon the player has open, each asked by a Pokémon. A new day fills only the empty places; an offer stays until it is taken or dismissed, so nothing is missed by time. Once a day the oldest offer can be swapped for a new one. Half ask for a type, which pays half as much again.
 - **Chains:** one three-step request in each region, taken in order. The last step pays a gold box, an Ability Patch and a Pokémon of that region.
 - **Guild jobs:** the fixed list, as before.
 - **Claim all** takes every finished job at once.

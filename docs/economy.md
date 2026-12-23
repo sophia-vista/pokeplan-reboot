@@ -222,7 +222,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 
-- **Time away** counts for at most 12 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
+- **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
 - **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 3.9 of find chance, 5 of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
 - **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP) and the Kecleon Shop. The Café takes 3 berries.
 
