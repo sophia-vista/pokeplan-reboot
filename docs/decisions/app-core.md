@@ -996,7 +996,7 @@ Money, health and marking done start unticked. A task the player has touched sin
 
 ### AiTarget
 
-A target only offers fixed values to the AI prompt, never a name from the player's records. It writes through the module store's own functions so rewards and limits match a record typed by hand, never logs a value, and writes nothing until the player ticks a change.
+A target's hint holds fixed values only. Names from the player's records join the AI prompt only when the player ticks them on the AI prompt page, masked unless they turn that off; a masked name is matched back on the phone and nothing about the mask is stored. It writes through the module store's own functions so rewards and limits match a record typed by hand, never logs a value, and writes nothing until the player ticks a change.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/BaseTargets.kt`
 

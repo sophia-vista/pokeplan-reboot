@@ -874,4 +874,5 @@ private fun LinkSettingsView(model: AppModel) {
             }
         }
     }
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.LINK)
 }

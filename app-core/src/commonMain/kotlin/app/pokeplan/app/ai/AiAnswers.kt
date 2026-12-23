@@ -105,10 +105,15 @@ object AiAnswers {
         others.forEach { put(it.key, it.export()) }
     }.toString()
 
-    fun prompt(targets: List<AiTarget>): String = buildString {
+    fun prompt(targets: List<AiTarget>, names: AiNames.Mode = AiNames.Mode.NONE): String = buildString {
         appendLine("When I ask you to add or change something in my PokéLife app, reply with one downloadable .json file and nothing else.")
         appendLine("If you cannot make a file, reply with only one code block. Otherwise chat normally.")
-        appendLine("""{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04"}}]}""")
+        val plan = targets.any { it.id == PLAN_TASK }
+        if (plan) {
+            appendLine("""{"pokelife":1,"items":[{"op":"add","to":"plan.task","fields":{"title":"Book the dentist","planned":"2027-01-04"}}]}""")
+        } else {
+            appendLine("""{"pokelife":1,"items":[{"op":"add","to":"${targets.firstOrNull()?.id.orEmpty()}","fields":{}}]}""")
+        }
         appendLine("Dates are 2027-01-04, times 09:30, a date and time 2027-01-04T17:00. Work out words like Friday from today.")
         appendLine("At most $MAX_ITEMS items. You cannot delete. Never invent a value: leave optional fields out, and ask me if a needed one is missing.")
         appendLine("Kinds you can add (\"to\", then its fields; * is needed):")
@@ -116,8 +121,14 @@ object AiAnswers {
             appendLine("- ${t.id}: " + t.fields.joinToString(", ") { it.key + (if (it.required) "*" else "") + (if (it.hint.isEmpty()) "" else " (${it.hint})") })
         }
         appendLine("For an account, category, person or list, write the name only if I told you it. Otherwise leave it out.")
-        appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
-        appendLine("\"done\": true in the fields of such a change marks the task done.")
+        val listing = AiNames.listing(targets, names)
+        if (listing.lines.isNotEmpty()) {
+            appendLine("My names. Write them exactly as listed:")
+            listing.lines.forEach { appendLine(it) }
+            if (names == AiNames.Mode.MASKED) appendLine("Stars hide letters. When I say a name that fits one, write it with the stars as listed.")
+        }
+        if (plan) appendLine("To change a task from my export: {\"op\":\"update\",\"to\":\"plan.task\",\"id\":\"...\",\"was\":{exported values of the fields you change, null if none},\"fields\":{...}}.")
+        if (plan || targets.any { it.edits != null }) appendLine("\"done\": true in the fields of such a change marks it done.")
         if (targets.any { it.id == "plan.event" && it.edits != null }) {
             appendLine("An event in my export under events changes the same way, with \"to\":\"plan.event\".")
         }

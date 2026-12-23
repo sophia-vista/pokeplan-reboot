@@ -16,8 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import app.pokeplan.app.ai.AiAnswers
 import app.pokeplan.app.ai.AiChange
 import app.pokeplan.app.ai.AiOutcome
@@ -84,14 +82,13 @@ private fun AiChangeRow(model: AppModel, c: AiChange) {
 
 @Composable
 internal fun AiSettingsGroup(model: AppModel) {
-    val clipboard = LocalClipboardManager.current
     var exporting by remember { mutableStateOf(false) }
     SettingsGroup("AI changes", "pencil") {
         Text(
             "Ask an AI app for a PokéLife file, then share it to PokéLife. To change tasks, routines, chores or other records you already have, export them first.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
-        PixelButton("Copy prompt for AI", { clipboard.setText(AnnotatedString(AiAnswers.prompt(model.aiTargets()))); model.say("Copied. Paste it to your AI.") }, Modifier.fillMaxWidth(), compact = true)
+        app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.PLAN)
         if (model.files != null) PixelButton("Export for AI", { exporting = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     if (exporting) NavSheet("Export for AI", { exporting = false }) { ExportForAi(model) { exporting = false } }

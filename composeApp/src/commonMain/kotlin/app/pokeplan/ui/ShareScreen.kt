@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import app.pokeplan.app.ai.AiNames
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -85,9 +86,12 @@ private const val NOTE = "Note"
 private const val RECIPE = "Recipe"
 private val MODULES = listOf(Module.PLAN, Module.CARE, Module.HEAL, Module.MINT, Module.BASE, Module.LINK)
 
-private class Locks(val model: AppModel) {
+internal class ModuleLocks(val model: AppModel) {
     var opened by mutableStateOf(emptySet<String>())
-    fun locked(module: String) = module in model.data.settings.lockedModules && module !in opened && model.gate?.available() == true
+    fun locked(module: String): Boolean {
+        val on = module in model.data.settings.lockedModules || (module == Module.MINT.name && model.mintData.settings.gate)
+        return on && module !in opened && model.gate?.available() == true
+    }
     fun unlock(module: String) {
         model.gate?.authenticate { ok -> if (ok) opened = opened + module }
     }
@@ -104,7 +108,7 @@ internal fun ShareScreen(model: AppModel) {
     val share = model.pendingShare ?: return
     val close = { model.pendingShare = null }
     val targets = remember(share) { model.aiTargets() }
-    val locks = remember(share) { Locks(model) }
+    val locks = remember(share) { ModuleLocks(model) }
     val answer = share.answer
     when {
         answer != null -> FromAi(model, targets, locks, answer, close)
@@ -239,7 +243,7 @@ private fun Keys(options: List<String>, selected: String, onSelect: (String) -> 
 }
 
 @Composable
-private fun FromText(model: AppModel, targets: List<AiTarget>, locks: Locks, text: String, close: () -> Unit) {
+private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks, text: String, close: () -> Unit) {
     val link = remember(text) { RecipeRules.findLink(text) }
     val modules = MODULES.filter { model.uses(it) }
     var module by remember(text) { mutableStateOf(Module.BASE.takeIf { link != null && it in modules } ?: Module.PLAN) }
@@ -347,7 +351,7 @@ private fun FieldRow(draft: Draft, field: AiField, many: Boolean, hidden: Boolea
 }
 
 @Composable
-private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: Locks, text: String, close: () -> Unit) {
+private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks, text: String, close: () -> Unit) {
     val read = remember(text, locks.opened) {
         AiAnswers.preview(model.store, targets.filterNot { locks.locked(it.module) }, text).map { p ->
             val shut = targets.firstOrNull { it.id == p.to && locks.locked(it.module) }
@@ -433,7 +437,7 @@ private fun filling(model: AppModel, target: AiTarget, given: Map<String, String
     val known = given.mapNotNull { (k, v) ->
         val f = target.fields.firstOrNull { it.key == k } ?: return@mapNotNull null
         if (f.kind != AiKind.CHOICE) k to v else runCatching { f.choices() }.getOrDefault(emptyList())
-            .firstOrNull { it.first == v || it.second.equals(v, ignoreCase = true) }?.let { k to it.first }
+            .let { all -> AiNames.match(all, v) }?.let { k to it }
     }.toMap()
     return Draft(model, target, known)
 }
