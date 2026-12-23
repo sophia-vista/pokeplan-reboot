@@ -78,6 +78,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 |---|---|
 | **Chore** | 2 candy · 10 Poké · 4 pts · lead +1 · Secret Base visitor +1 · house point +1 |
 | **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · house points +2 |
+| **Quick fill card** that gives a supply its amount or area, once for each supply | 1 candy · 10 Poké · 2 pts · lead +1 |
 | **House points** | Building site at 10, finished house at 40, one more house for every 50 after that (`MODULES/BASE.md`, "The house") |
 | **A new area, chore, supply, item, warranty, upkeep, note, project or recipe** | The flat record reward |
 

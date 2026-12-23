@@ -13,9 +13,9 @@ object BackupBundle {
     const val FORMAT = "pokelife-backup"
     const val VERSION = 1
 
-    val KNOWN = setOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES)
+    val KNOWN = setOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES)
 
-    val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL, LiveDocuments.CARE, LiveDocuments.NOTES, LiveDocuments.LINK)
+    val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL, LiveDocuments.CARE, LiveDocuments.NOTES, LiveDocuments.LINK, LiveDocuments.PLACES)
 
     sealed interface Staged {
         data class Ready(val documents: Map<String, String>, val schema: Int, val createdAtMillis: Long) : Staged {

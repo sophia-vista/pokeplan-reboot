@@ -42,4 +42,21 @@ class NoteFilesBackupTest {
         assertEquals(note, other.live.read("notes"))
         assertContentEquals(picture, key(2).openBytes(new.kept.getValue("a1")))
     }
+
+    @Test
+    fun savedPlacesAreSealedOnThePhoneAndInACopy() {
+        val home = phone(1, Files())
+        val places = """{"places":[{"name":"Office","latitude":14.5}]}"""
+        home.live.write("places", places, 3)
+        val stored = home.live.snapshot().getValue("places")
+        assertFalse("Office" in stored)
+
+        val sealer = Pbkdf2Sealer(iterations = 1_000)
+        val portable = assertNotNull(BackupBundle.portable(home.live.snapshot(), mapOf("places" to key(1)), "correct horse battery", sealer))
+        assertFalse("Office" in BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 4))
+        val staged = BackupBundle.stage(BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 4), DataStore.SCHEMA_VERSION) as BackupBundle.Staged.Ready
+        val other = phone(2, Files())
+        other.live.replaceAll(assertNotNull(BackupBundle.unlock(staged, "correct horse battery", sealer)), 5)
+        assertEquals(places, other.live.read("places"))
+    }
 }

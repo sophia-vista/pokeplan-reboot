@@ -536,25 +536,29 @@ object RewardEngine {
         return Outcome(state.copy(inventory = inventory, coins = state.coins + overflow), listOf(Reward.Candies(CandyType.RARE, candies)))
     }
 
-    fun planFill(state: PlayerState): Outcome {
-        val lead = state.planLead
-        val grown = lead?.gainFriendship(FriendshipRules.Source.TASK)
-        val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, PLAN_FILL_CANDIES)
+    fun planFill(state: PlayerState): Outcome = filled(state, state.planLead, FriendshipRules.Source.TASK, PLAN_FILL_CANDIES, LifeWeight.DONE)
+
+    fun baseFill(state: PlayerState): Outcome = filled(state, state.baseLead, FriendshipRules.Source.HABITAT, BASE_FILL_CANDIES, LifeWeight.QUICK)
+
+    private fun filled(state: PlayerState, lead: OwnedPokemon?, source: FriendshipRules.Source, candies: Int, weight: LifeWeight): Outcome {
+        val grown = lead?.gainFriendship(source)
+        val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candies)
         val rewards = listOfNotNull(
             grown?.let { g -> Reward.Friendship(g.friendship - lead.friendship).takeIf { g.friendship > lead.friendship } },
-            Reward.Candies(CandyType.RARE, PLAN_FILL_CANDIES),
+            Reward.Candies(CandyType.RARE, candies),
             Reward.Coins(MODULE_POKE),
         )
         return Outcome(
             state.copy(
                 pokemon = state.pokemon.map { if (grown != null && it.id == grown.id) grown else it }, inventory = bag,
-                coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LifeWeight.DONE.points,
+                coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + weight.points,
             ),
             rewards,
         )
     }
 
     const val PLAN_FILL_CANDIES = 1
+    const val BASE_FILL_CANDIES = 1
 
     fun achievement(state: PlayerState, e: AchievementEvent, rng: Random): Outcome {
         val tier = e.tier

@@ -418,6 +418,10 @@ class GameStore(
         d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
     }
 
+    fun markPlaced(trackerId: String, day: LocalDate, stateId: String) = update { d ->
+        d.copy(trackers = d.trackers.map { if (it.id == trackerId && day >= it.since) it.copy(placed = it.placed + (day to stateId)) else it })
+    }
+
     fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean, onWidget: Boolean? = null) {
         if (title.isBlank()) return
         val saved = Countdown(id ?: newId(), title.trim(), date, everyMonths.takeUnless { since } ?: 0, remindDays.takeUnless { since }, since)
@@ -466,6 +470,19 @@ class GameStore(
             log(MINT_SOURCES.getValue(MintKind.REVIEW), outcome.rewards, d.copy(player = outcome.state, outbreaks = d.outbreaks.filterNot { it.id == outbreakId }), origin = Origin(Origin.How.LEDGER_EGG, Region.MINT))
         }
         return outcome.rewards
+    }
+
+    override fun baseFilled(recordId: String): List<Reward> {
+        if (!data.onboarded || !earns(LifeModule.BASE)) return emptyList()
+        val key = keptKey("base:fill:$recordId")
+        var paid = emptyList<Reward>()
+        update { d ->
+            if (key in d.keptPaid) return@update d.also { paid = emptyList() }
+            val outcome = RewardEngine.baseFill(d.player)
+            paid = outcome.rewards
+            log(BASE_LOG_PREFIX + "Quick fill", outcome.rewards, d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)))
+        }
+        return paid
     }
 
     override fun base(event: BaseEvent): List<Reward>? {
