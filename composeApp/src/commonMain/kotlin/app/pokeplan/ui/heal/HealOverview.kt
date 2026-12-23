@@ -62,6 +62,7 @@ internal fun WellnessOverview(model: AppModel) {
     val groups = ReadingGroups.withData(data)
     fun reading(g: ReadingGroup) = BodyLine(if (g == ReadingGroup.SKIN_TEMPERATURE) "Skin" else g.label, readingTrend(g), g) { model.healReadingGroup = g; model.healPeriodOpen = false; model.healWellnessTab = 3 }
     var choosing by remember { mutableStateOf(false) }
+    var fromWatch by remember { mutableStateOf(false) }
     FootedPage(
         foot = {
             if (choosing) {
@@ -71,6 +72,8 @@ internal fun WellnessOverview(model: AppModel) {
             } else PixelButton("Add", { choosing = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
         },
     ) {
+        HealScene(model, HealPlace.BODY)
+        WaterWeek(model)
         val main = listOfNotNull(
             BodyLine("Water", TrendView.HYDRATION, null) { model.healWellnessTab = 1 },
             BodyLine("Sleep", TrendView.SLEEP, null) { model.healWellnessTab = 4 },
@@ -80,8 +83,11 @@ internal fun WellnessOverview(model: AppModel) {
         BodyLines(model, main)
         val watch = groups.filter { it != ReadingGroup.STEPS }.map(::reading)
         if (watch.isNotEmpty()) Column {
-            SectionLabel("From your watch")
-            BodyLines(model, watch)
+            if (!fromWatch) SettingLine("From your watch", "${watch.size} more", { fromWatch = true }, placeholder = "")
+            else {
+                SectionLabel("From your watch")
+                BodyLines(model, watch)
+            }
         }
         SettingLine(
             "Food", data.meals.maxByOrNull { it.atMillis }?.let { "Last ${it.day.short()}" }.orEmpty(),
@@ -91,6 +97,30 @@ internal fun WellnessOverview(model: AppModel) {
             "Period", data.periods.maxByOrNull { it.day }?.let { "Started ${it.day.short()}" }.orEmpty(),
             { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 }, placeholder = "Not logged",
         )
+    }
+}
+
+private fun iconOf(line: BodyLine): String = when {
+    line.view == TrendView.HYDRATION -> "moomoo-milk"
+    line.view == TrendView.SLEEP -> "heal-ball"
+    line.view == TrendView.WEIGHT -> "leaf-stone"
+    line.group == ReadingGroup.STEPS -> "bicycle"
+    else -> "heart-scale"
+}
+
+@Composable
+private fun WaterWeek(model: AppModel) {
+    val data = model.healData
+    val today = model.store.today
+    val days = (6 downTo 0).map { LocalDate.fromEpochDays(today.toEpochDays() - it) }
+    val drunk = days.map { HealRules.hydrationOn(data, it) }
+    val logged = drunk.filterNotNull()
+    if (logged.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        app.pokeplan.ui.theme.PixelTitle("Water this week")
+        val average = HealRules.format(logged.average().toInt() / 1000.0)
+        Text("Averaged $average L over ${logged.size} ${if (logged.size == 1) "day" else "days"} logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        WeekBars(days, drunk, today, "ml")
     }
 }
 
@@ -112,6 +142,7 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
                 Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open ${c.title}", role = Role.Button, onClick = c.open).padding(vertical = Spacing.S),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
+                app.pokeplan.ui.ItemIcon(iconOf(c), description = null)
                 Text(c.title, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
                 Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(degreeSafe(shown), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)

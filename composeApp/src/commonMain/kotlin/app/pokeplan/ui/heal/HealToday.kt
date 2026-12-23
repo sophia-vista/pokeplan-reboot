@@ -24,6 +24,9 @@ import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.TodayLine
 import app.pokeplan.heal.TodayMetric
 import app.pokeplan.heal.TodayState
+import app.pokeplan.heal.GoalKind
+import app.pokeplan.heal.GoalStatus
+import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.FeedbackKind
 import app.pokeplan.ui.Sfx
@@ -85,15 +88,37 @@ internal fun TodayList(model: AppModel) {
 @Composable
 private fun TodayRow(model: AppModel, line: TodayLine) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        app.pokeplan.ui.ItemIcon(line.metric.icon, description = null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(line.label, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             Text(line.text, style = MaterialTheme.typography.bodyMedium, color = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
+            progressOf(model, line.metric)?.let { PixelBar(it, color = Pixel.Tone, label = null) }
         }
         TodayKey(model, line.metric, Modifier.width(KEY_WIDTH))
     }
 }
 
-private val KEY_WIDTH = 128.dp
+private val KEY_WIDTH = 116.dp
+
+private val TodayMetric.icon: String
+    get() = when (this) {
+        TodayMetric.ACTIVITY -> "rage-candy-bar"
+        TodayMetric.WATER -> "moomoo-milk"
+        TodayMetric.SLEEP -> "heal-ball"
+        TodayMetric.WEIGHT -> "leaf-stone"
+        TodayMetric.MEDICATIONS -> "potion"
+    }
+
+private fun progressOf(model: AppModel, metric: TodayMetric): Float? {
+    val data = model.healData
+    val today = model.store.today
+    return when (metric) {
+        TodayMetric.WATER -> data.settings.hydrationTargetMl?.let { (HealRules.hydrationOn(data, today) ?: 0).toFloat() / it }
+        TodayMetric.ACTIVITY -> data.goals.firstOrNull { it.kind == GoalKind.WEEKLY_ACTIVE_MINUTES && it.status == GoalStatus.ACTIVE }
+            ?.let { (HealRules.progress(it, data, today, model.data.settings.weekStart).done ?: 0).toFloat() / it.target }
+        else -> null
+    }?.coerceIn(0f, 1f)
+}
 
 @Composable
 private fun TodayKey(model: AppModel, metric: TodayMetric, modifier: Modifier) {

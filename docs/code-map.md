@@ -435,7 +435,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | LINK photo files | `AndroidPhotoFiles.kt` |
 | Launcher activity, weather requests | `launcher/LauncherActivity.kt`, `launcher/WeatherClient.kt` |
 | Camera from outside the app, Quick Settings tiles | `CameraActivity.kt`, `QuickTiles.kt` |
-| Home screen widgets | `widgets/GlanceWidgets.kt`, `widgets/WidgetArt.kt` |
+| Home screen widgets | `widgets/GlanceWidgets.kt`, `widgets/TodayList.kt`, `widgets/WidgetArt.kt` |
 | Alarms and notification channels | `reminders/Alarms.kt` |
 | Every module's reminders | `reminders/SharedReminders.kt` |
 | Timer, streak and expedition alerts | `reminders/AppAlerts.kt` |

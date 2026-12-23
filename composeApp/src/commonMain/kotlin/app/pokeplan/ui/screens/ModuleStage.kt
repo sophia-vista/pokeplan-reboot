@@ -14,12 +14,12 @@ import app.pokeplan.ui.AppModel
 internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon?, event: BuddyEventNow?, resting: Boolean = false,
     /** A page with a place of its own (REP-191): its scene, how tall it stands, and one scene pixel per whole screen pixel step. */
     scene: String = module.look.scene, height: Dp? = null,
-    keep: Float = 1f, openPokemon: (String) -> Unit) {
+    keep: Float = 1f, night: Float? = null, openPokemon: (String) -> Unit) {
     val pokemon = lead ?: return
     val store = model.store
     val pixel = if (height != null && keep == 1f) LocalDensity.current.density.roundToInt().coerceAtLeast(1) else null
     BuddyStage(
-        buddy = pokemon, scene = scene, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
+        buddy = pokemon, scene = scene, darkness = night ?: BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(pokemon), event = event,
         calm = model.data.settings.reduceMotion, resting = resting || model.phoneQuiet,
         onPet = { avoid -> store.pet(pokemon.id); model.cry(pokemon); BuddyReaction.pet(pokemon, store.now.hour, avoid = avoid) },
