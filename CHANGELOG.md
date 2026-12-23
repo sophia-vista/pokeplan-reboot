@@ -5,10 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.423.0
+## 0.424.0
 
 - **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
 - **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper's portrait, and every portrait on these pages is one size; a tap changes the helper or adds the tool to favourites. Not run on a phone.
+
+## 0.423.0
+
+- **Link is sealed on the phone (REP-043).** Every record and photo is encrypted with its own phone key. What is already there is sealed once, the first time this version opens. A copy that opens on another phone needs your backup passphrase. Not run on a phone.
 
 ## 0.422.0
 

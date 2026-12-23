@@ -25,6 +25,8 @@ class DataStore private constructor(internal val driver: SqlDriver) {
 
     @Volatile var careCipher: RowCipher? = null
 
+    @Volatile var linkCipher: RowCipher? = null
+
     /** Seals the whole notes document (`MODULES/PLAN.md` 9A); without it notes are neither read nor written. */
     @Volatile var notesCipher: RowCipher? = null
 

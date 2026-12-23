@@ -32,7 +32,7 @@ class LiveBackup(
 
     fun take(live: LiveDocuments, nowMillis: Long): File? {
         if (requireSeal && sealWith == null) return null
-        val docs = live.snapshot()
+        val docs = live.snapshot(linkClear = requireSeal && sealWith != null)
         if (docs.isEmpty()) return null
         lowStorage = !hasRoomFor(docs.values.sumOf { it.length.toLong() })
         if (lowStorage) return null
@@ -90,7 +90,8 @@ class LiveBackup(
         for (f in complete()) {
             if (f == fresh) continue
             val inClear = listOf("heal.json", "care.json").any { name -> File(f, name).let { it.exists() && read(it)?.let { text -> !RowCipher.isSealed(text) } == true } }
-            if (inClear) f.deleteRecursively()
+            val linkInClear = File(f, "link.json").let { it.exists() && it.readText().let { text -> !text.startsWith(SEALED) && !RowCipher.isSealed(text) } }
+            if (inClear || linkInClear) f.deleteRecursively()
         }
         return true
     }
