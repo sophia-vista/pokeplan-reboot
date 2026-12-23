@@ -2,6 +2,12 @@ package app.pokeplan.app.ai
 
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.base.BaseStore
+import app.pokeplan.app.base.addBuyTask
+import app.pokeplan.base.Recurrence
+import app.pokeplan.base.RepeatKind
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.testing.FakeClock
 import kotlinx.datetime.LocalDateTime
@@ -12,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BaseTargetsTest {
@@ -54,5 +61,42 @@ class BaseTargetsTest {
         assertEquals(2500L, home.data.supplies.single().quantityMilli)
         assertTrue(assertNotNull(added.undo)())
         assertTrue(home.data.supplies.isEmpty())
+    }
+
+    private fun change(id: String, was: String, fields: String) =
+        Json.parseToJsonElement("""{"id":"$id","was":$was,"fields":$fields}""") as JsonObject
+
+    @Test
+    fun aHandWrittenLineIsRenamedAndUndoneAndASupplyLineIsNotExported() {
+        val supply = home.addSupply("Rice", "kg", 500, 1000).record!!
+        home.addRestock("Rice", supply.id)
+        val line = home.addRestock("Oat milk")!!
+        val edits = assertNotNull(target("base.shopping").edits)
+        assertEquals(1, edits.export().size)
+        val item = change(line.id, """{"name":"Oat milk"}""", """{"name":"Soy milk"}""")
+        val changed = edits.apply(item)
+        assertTrue(home.data.restock.any { it.name == "Soy milk" })
+        assertFailsWith<AiRefused> { edits.apply(item) }
+        assertTrue(assertNotNull(changed.undo)())
+        assertTrue(home.data.restock.any { it.name == "Oat milk" })
+    }
+
+    @Test
+    fun aChoreKeepsItsIntervalUnlessTheKindOfRepeatChanges() {
+        val made = home.addChore("Water the plants", Recurrence(RepeatKind.WEEKLY, every = 2), LocalDate(2026, 11, 9)).record!!
+        val edits = assertNotNull(target("base.chore").edits)
+        val moved = edits.apply(change(made.id, """{"day":"2026-11-09","repeat":"weekly"}""", """{"day":"2026-11-10","repeat":"weekly"}"""))
+        assertEquals(2, home.data.chores.single().recurrence.every)
+        assertEquals(LocalDate(2026, 11, 10), home.data.chores.single().firstDue)
+        assertTrue(assertNotNull(moved.undo)())
+        assertEquals(LocalDate(2026, 11, 9), home.data.chores.single().firstDue)
+        assertFailsWith<AiRefused> { edits.apply(change(made.id, """{"name":"Something else"}""", """{"name":"Water it"}""")) }
+        assertFailsWith<AiRefused> { edits.apply(change(made.id, """{"name":"Water the plants"}""", """{"done":true}""")) }
+    }
+
+    @Test
+    fun aSupplyIsAddedToPlanOnce() {
+        assertEquals("Buy Rice", game.addBuyTask("Rice")?.title)
+        assertNull(game.addBuyTask("rice"))
     }
 }

@@ -101,7 +101,7 @@ internal fun ChorePage(model: AppModel, v: ChoreView, onEdit: () -> Unit, onGone
         }
     }
     Column {
-        SettingLine("Repeats", repeatText(chore.recurrence).ifEmpty { "Does not repeat" }, onEdit)
+        SettingLine("Repeats", repeatText(chore.recurrence).ifEmpty { "Does not repeat" } + if (chore.countsFromDone) ", from when done" else "", onEdit)
         SettingLine("Area", areaName(data, chore.areaId).orEmpty(), onEdit, placeholder = "Everywhere")
         if (chore.status == RecordStatus.ACTIVE) SettingLine("Reminder", if (chore.remind) "On" else "Off", { home.setChoreRemind(chore.id, !chore.remind) })
         SettingLine("Note", chore.instructions, onEdit, placeholder = "Add")
