@@ -10,6 +10,10 @@ release always has the newest merge).
 - **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.
 - **The Secret Base room and its decorations are gone.** They are removed from your save for good, only after a backup holding them is written.
 
+## 0.419.1
+
+- **Heal has fewer frames (REP-179).** Settings, Connections, forms, histories and charts sit open on the page with a thin line between sections. Today keeps its boxes. Not run on a phone.
+
 ## 0.419.0
 
 - **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
