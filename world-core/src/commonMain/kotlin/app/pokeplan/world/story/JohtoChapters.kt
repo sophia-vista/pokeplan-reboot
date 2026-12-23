@@ -14,6 +14,9 @@ internal object JohtoChapters {
     private val lugia = npc("big_lugia", "Lugia", 249)
     private val hooh = npc("big_hooh", "Ho-Oh", 250)
     private val suicune = npc("big_suicune", "Suicune", 245)
+    private val raikou = npc("big_raikou", "Raikou", 243)
+    private val entei = npc("big_entei", "Entei", 244)
+    private val slowking = npc("slowking", "Slowking", 199)
 
     fun all(): List<StoryEpisode> = listOf(c1(), c2(), c3(), c4(), c5())
 
@@ -131,6 +134,21 @@ internal object JohtoChapters {
             say(BUDDY, "Thank you. We'll find out why.", HAPPY)
             say("slowpoke", "...Oh... you're welcome... I'll remember that... in a bit.", HAPPY)
         },
+        stage("johto-3-lake", "The quiet lake", "spring", listOf(buddy, slowking, suicune)) {
+            show(BUDDY, 2.0f, 4.2f)
+            show("slowking", 4.0f, 3.6f, Facing.RIGHT)
+            narr("Above the well lies a lake with no wind on it. Ripples cross it anyway. A Slowking watches them, very much awake for a relative of Slowpoke.")
+            say("slowking", "My cousin told you about the water. Slowly, I expect. It is right.", NORMAL)
+            show("big_suicune", 8.4f, 4.4f, Facing.LEFT); flash(); cry("big_suicune")
+            narr("Across the lake something blue and silver stands on the water, not in it.")
+            say("big_suicune", "The water remembers the tower before it burned.", NORMAL)
+            say(BUDDY, "Wait! Where do we go?", SURPRISED)
+            say("big_suicune", "Where the fire was. Then follow the path beneath the waves.", NORMAL)
+            hide("big_suicune")
+            say("slowking", "Do not chase. The beasts are not angry with one another. They answer different wounds in the land.", NORMAL)
+            say(BUDDY, "Can they be brought together?", WORRIED)
+            say("slowking", "Perhaps. But not by running after them.", HAPPY)
+        },
     ))
 
     private fun c4() = StoryEpisode(WorldLayer.JOHTO, 4, "The Burned Tower", listOf(
@@ -152,6 +170,19 @@ internal object JohtoChapters {
             narr("Where Houndoom stood, three old sets of prints lead down into the ash. One path is wet. One is scorched. One still gives off sparks.")
             say(BUDDY, "Down again.", NORMAL)
             say("marin", "Everything wise is down. I'm starting to take it personally.", WORRIED)
+        },
+        cinematic("johto-4-beasts", "The three who returned", "volcanocave", listOf(buddy, raikou, entei, suicune), dungeonId = "burned-tower") {
+            show(BUDDY, 5.0f, 5.2f)
+            narr("Under the floor, ash shifts and smoke parts. Three shapes are standing where the prints end.")
+            show("big_entei", 2.2f, 4.4f, Facing.RIGHT); shake(500); cry("big_entei")
+            show("big_raikou", 7.8f, 4.4f, Facing.LEFT); flash(); cry("big_raikou")
+            show("big_suicune", 5.0f, 2.8f, Facing.DOWN); cry("big_suicune")
+            say("big_entei", "Do not come closer.", ANGRY)
+            say("big_raikou", "The tower has not forgotten its fire.", ANGRY)
+            say("big_suicune", "Nor has the world.", NORMAL)
+            say(BUDDY, "We aren't here to disturb you.", WORRIED)
+            say("big_suicune", "Then find out why the water runs warm and the wind carries ash.", NORMAL)
+            narr("The three leap apart, one trail of sparks, one of embers, one of clear water. The wet one leads to the sea.")
         },
         cinematic("johto-4-lugia", "The guardian of the sea", "beach", listOf(buddy, lugia), dungeonId = "whirl-islands") {
             show(BUDDY, 2.0f, 4.6f)

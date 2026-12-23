@@ -335,3 +335,9 @@ Saves that still hold worldVersion and shopCandies load because the JSON reader 
 ### Collection must be reachable
 
 Every species needs a route through a module egg, a World find of its home layer or evolution. A species with none is a bug.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/story/StoryCatalog.kt`
+
+### Merging choice flags into the save
+
+Saved story flags also hold join flags and gifts, so a new answer removes only the flags of its own choice. A save that already holds two answers to one choice keeps both until that choice is answered again. No choice option may be a Mythical join flag, or replacing it could grant the Pokémon twice.

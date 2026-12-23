@@ -151,7 +151,7 @@ fun GameStore.worldSettle(): WorldReport? {
         if (to != null && to.floorsClimbed == from.floorsClimbed) null else "${b.id}.${from.startedAt}.${from.floorsClimbed}-${to?.floorsClimbed}"
     }.joinToString("+")
     worldPay("World: exploring", id, "expedition", "expedition") { d ->
-        val partner = d.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level }
+        val partner = d.player.pokemon.filter { it.inParty && !app.pokeplan.core.pokemon.PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
         d.copy(world = report.data, player = d.player.copy(pokemon = d.player.pokemon.map { p ->
             val floors = report.memberFloors[p.id] ?: return@map p
             p.gainXp(floors * CandyRules.XP_PER_FLOOR, partner ?: p.level)
@@ -301,7 +301,8 @@ fun GameStore.worldSceneDone(id: String) { if (id !in data.world.scenesDone) upd
 
 fun GameStore.worldEpisodeDone(key: String, flags: Set<String> = emptySet()) {
     val before = data.world
-    if (key !in before.episodesDone || key in before.storyResume || !before.storyFlags.containsAll(flags)) update { it.copy(world = it.world.copy(episodesDone = it.world.episodesDone + key, storyResume = it.world.storyResume - key, storyFlags = it.world.storyFlags + flags)) }
+    val merged = app.pokeplan.world.story.StoryCatalog.mergeFlags(before.storyFlags, flags)
+    if (key !in before.episodesDone || key in before.storyResume || merged != before.storyFlags) update { it.copy(world = it.world.copy(episodesDone = it.world.episodesDone + key, storyResume = it.world.storyResume - key, storyFlags = merged)) }
     val world = data.world
     if (key == app.pokeplan.world.WorldMoments.INTRO_KEY && app.pokeplan.world.story.IntroMewChapter.MEW_JOINED in world.storyFlags && GameStore.MEW_GIFT !in world.storyFlags) {
         update { it.copy(world = it.world.copy(storyFlags = it.world.storyFlags + GameStore.MEW_GIFT, finds = it.world.finds + app.pokeplan.world.Find(151, "tiny-woods", 1, nowMillis))) }
@@ -319,7 +320,8 @@ fun GameStore.worldEpisodeDone(key: String, flags: Set<String> = emptySet()) {
 }
 
 fun GameStore.worldStoryProgress(key: String, nextScene: Int, flags: Set<String>) {
-    if (data.world.storyResume[key] != nextScene || !data.world.storyFlags.containsAll(flags)) update { it.copy(world = it.world.copy(storyResume = it.world.storyResume + (key to nextScene), storyFlags = it.world.storyFlags + flags)) }
+    val merged = app.pokeplan.world.story.StoryCatalog.mergeFlags(data.world.storyFlags, flags)
+    if (data.world.storyResume[key] != nextScene || merged != data.world.storyFlags) update { it.copy(world = it.world.copy(storyResume = it.world.storyResume + (key to nextScene), storyFlags = merged)) }
 }
 
 fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
