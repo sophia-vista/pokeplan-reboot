@@ -96,13 +96,6 @@ fun PillFlow(
 }
 
 @Composable
-fun KeyStack(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalWrappedKeys provides true) {
-        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S), content = content)
-    }
-}
-
-@Composable
 fun PixelKey(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,

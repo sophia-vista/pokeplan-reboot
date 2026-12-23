@@ -160,8 +160,6 @@ internal fun PersonTeamPage(model: AppModel, p: Person, onAdd: () -> Unit) {
     }
 }
 
-private fun LinkRules_firstName(p: Person): String = app.pokeplan.link.LinkRules.displayName(p).substringBefore(' ')
-
 @Composable
 internal fun TeamPicker(model: AppModel, p: Person, onDone: () -> Unit) {
     var pages by remember(p.id) { mutableStateOf(1) }

@@ -79,7 +79,7 @@ It does not own what a record means (the module files), what an action pays (`do
 - An event id comes from the module, the record and the kind, plus the occurrence where a new one may pay again. It is never only random, a title or an edit time.
 - A repeated event returns the first result and pays nothing.
 - Ledger entries are only added, never changed or deleted. A correction is a new, opposite entry that names the original.
-- The ledger is the only writer of the Poké balance and the Bag. Both can be rebuilt from it.
+- The save holds the Poké balance and the Bag. Each change to them is written to the ledger in the same transaction, so the ledger's sum equals both.
 - Old activity is never replayed as new rewards, not by a restore, a migration or a new reward rule.
 - A held item is reusable equipment. Its rules are in `POKEMON_ECOSYSTEM.md`; storage must never lose, copy or use one up through equipping, evolving, a restart or a restore.
 
