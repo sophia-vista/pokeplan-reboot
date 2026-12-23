@@ -1,6 +1,10 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.titleCased
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.daysUntil
 
 data class DayForecast(val date: String, val code: Int, val max: Double, val min: Double)
 
@@ -51,6 +55,21 @@ object WeatherCodes {
         in 71..77, 85, 86 -> Weather.SNOW
         else -> Weather.CLEAR
     }
+}
+
+fun forecastDayLabel(date: String, today: LocalDate): String {
+    val day = runCatching { LocalDate.parse(date) }.getOrNull() ?: return date
+    return when (today.daysUntil(day)) {
+        0 -> "Today"
+        -1 -> "Yesterday"
+        else -> day.dayOfWeek.titleCased.take(3)
+    }
+}
+
+fun forecastUpdated(at: LocalDateTime, today: LocalDate, time: (LocalDateTime) -> String, date: (LocalDate) -> String): String = when (at.date.daysUntil(today)) {
+    0 -> "Updated ${time(at)}"
+    1 -> "Updated yesterday ${time(at)}"
+    else -> "Updated ${date(at.date)}"
 }
 
 private fun shown(celsius: Double, fahrenheit: Boolean): Int = (if (fahrenheit) celsius * 9 / 5 + 32 else celsius).roundToInt()

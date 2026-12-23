@@ -1,6 +1,5 @@
 package app.pokeplan.ui.launcher
 
-import app.pokeplan.ui.titleCased
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,13 +40,14 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PmdText
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 
 @Composable
-internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int, calm: Boolean, onPlace: () -> Unit, onClose: () -> Unit) {
+internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int, calm: Boolean, now: Long, onPlace: () -> Unit, onClose: () -> Unit) {
     val density = LocalDensity.current.density
     val pad = pmdRowPad(pixel, density)
     val band = Pixel.Night.copy(alpha = 0.72f)
+    val zone = TimeZone.currentSystemDefault()
+    val today = Instant.fromEpochMilliseconds(now).toLocalDateTime(zone).date
     val weather = forecast?.let { WeatherCodes.town(it.code) } ?: Weather.CLEAR
     Box(Modifier.fillMaxSize().background(Pixel.Night)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -69,15 +69,16 @@ internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int,
                 if (forecast == null) {
                     PmdText(if (prefs.place == null) "No place chosen yet" else "No forecast yet: check the connection", pixel, Modifier.padding(horizontal = pad, vertical = Spacing.M), alpha = 0.8f)
                 } else {
-                    forecast.days.forEachIndexed { i, day ->
+                    forecast.days.forEach { day ->
                         Row(Modifier.fillMaxWidth().height(Spacing.Target + Spacing.S).padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                            PmdText(dayLabel(day.date, i), pixel, Modifier.weight(0.8f))
+                            PmdText(forecastDayLabel(day.date, today), pixel, Modifier.weight(0.8f))
                             PmdText(WeatherCodes.label(day.code), pixel, Modifier.weight(1.4f), alpha = 0.85f)
                             PmdText("${degreesShort(day.max, prefs.fahrenheit)} ${degreesShort(day.min, prefs.fahrenheit)}", pixel, Modifier.weight(0.8f), alpha = 0.75f)
                         }
                         PmdRule(pixel, Modifier.padding(horizontal = pad))
                     }
-                    PmdText("Updated ${updatedAt(forecast.fetchedAt)}", pixel, Modifier.padding(horizontal = pad, vertical = Spacing.L), alpha = 0.6f)
+                    val at = Instant.fromEpochMilliseconds(forecast.fetchedAt).toLocalDateTime(zone)
+                    PmdText(forecastUpdated(at, today, { AppFormats.time(it.time) }, AppFormats::dayMonth), pixel, Modifier.padding(horizontal = pad, vertical = Spacing.L), alpha = 0.6f)
                 }
                 PmdMenuLine(prefs.place?.let { "Place: ${it.name}" } ?: "Choose a place", pixel, onClick = onPlace)
             }
@@ -86,12 +87,6 @@ internal fun ForecastPage(forecast: Forecast?, prefs: LauncherPrefs, pixel: Int,
 }
 
 private val SKY_HEIGHT = 320.dp
-
-private fun updatedAt(millis: Long): String =
-    AppFormats.time(Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault()).time)
-
-private fun dayLabel(date: String, index: Int): String =
-    if (index == 0) "Today" else runCatching { (LocalDate.parse(date).dayOfWeek).titleCased.take(3) }.getOrDefault(date)
 
 @Composable
 internal fun PlacePage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, host: LauncherHost, pixel: Int, onClose: () -> Unit) {

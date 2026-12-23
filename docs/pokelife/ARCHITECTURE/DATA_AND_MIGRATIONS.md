@@ -104,7 +104,7 @@ It does not own what a record means (the module files), what an action pays (`do
 - A module that is missing from a backup is left as it was, never wiped.
 - A module that cannot be opened here cannot be put in a passphrase copy. The copy is refused and the player is told why.
 - A passphrase is at least 10 characters. The player is warned that a lost one cannot be recovered.
-- Every file the player saves asks for a passphrase. A saved copy without one goes; older ones still restore on this phone. Not built (REP-226).
+- Every file the player saves asks for a passphrase. A saved copy without one goes; older ones still restore on this phone.
 - No backup contains a credential.
 
 ### Damage and lack of space

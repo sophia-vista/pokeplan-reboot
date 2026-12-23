@@ -17,7 +17,7 @@ interface BackupAccess {
 
     fun restoreAutomatic(millis: Long): String
 
-    fun saveCopy(millis: Long?, passphrase: String? = null, onDone: (String) -> Unit)
+    fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit)
 
     fun eraseLeftovers(): String = ""
 
