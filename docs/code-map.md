@@ -488,4 +488,4 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 
 ## Elsewhere
 
-`legacy-android/` is the original Java app, no longer developed; its skill explains it.
+The original Java app is in the history: `git show 46f2208f9:legacy-android/`.

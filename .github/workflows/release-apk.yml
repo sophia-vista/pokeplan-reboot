@@ -9,7 +9,6 @@ on:
       - "**.md"
       - ".claude/**"
       - ".idea/**"
-      - "legacy-android/**"
 
 permissions:
   contents: write
