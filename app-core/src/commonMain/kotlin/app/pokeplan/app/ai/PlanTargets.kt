@@ -14,6 +14,11 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import app.pokeplan.app.plan.addAllDayEvent
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.applyEventChanges
+import app.pokeplan.app.plan.deleteEvent
+import app.pokeplan.app.plan.setEventDetails
 
 fun planTargets(store: GameStore): List<AiTarget> = listOf(AiAnswers.planTask(store), PlanEventTarget(store))
 

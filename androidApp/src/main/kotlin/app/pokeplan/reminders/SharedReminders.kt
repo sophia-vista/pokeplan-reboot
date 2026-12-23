@@ -42,6 +42,8 @@ import kotlinx.datetime.plus
 import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
 import kotlinx.datetime.TimeZone
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.refresh
 
 object SharedReminders {
     private const val PREFS = "shared_reminders"

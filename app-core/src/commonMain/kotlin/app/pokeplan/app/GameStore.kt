@@ -5,17 +5,12 @@ import app.pokeplan.core.pokemon.TeamRules
 import kotlinx.datetime.Instant
 import app.pokeplan.plan.Countdown
 import app.pokeplan.plan.Tracker
-import app.pokeplan.plan.RepeatEnd
-import app.pokeplan.plan.RepeatMode
 import app.pokeplan.kit.Periods
-import app.pokeplan.kit.Names
 import app.pokeplan.app.quest.Quest
 import app.pokeplan.app.quest.Quests
 import app.pokeplan.app.quest.Requirement
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchOption
-import app.pokeplan.core.dex.Egg
-import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.pokemon.CandyRules
 import app.pokeplan.core.pokemon.EvolutionContext
@@ -28,11 +23,7 @@ import app.pokeplan.core.pokemon.ItemCategory
 import app.pokeplan.core.pokemon.ItemEffects
 import app.pokeplan.core.pokemon.ItemUse
 import app.pokeplan.core.pokemon.Items
-import app.pokeplan.core.pokemon.GearTool
-import app.pokeplan.world.Missions
-import app.pokeplan.world.WorldReport
 import app.pokeplan.world.ReportSummary
-import app.pokeplan.world.WorldSim
 import app.pokeplan.core.pokemon.Moveset
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.PartyIds
@@ -44,7 +35,6 @@ import app.pokeplan.core.pokemon.TransferBlock
 import app.pokeplan.core.reward.CandyType
 import app.pokeplan.core.reward.KeptEvent
 import app.pokeplan.core.reward.KeptModule
-import app.pokeplan.core.reward.RewardRules
 import app.pokeplan.core.reward.TownFinds
 import app.pokeplan.core.pokemon.Inventory
 import app.pokeplan.core.pokemon.Shop
@@ -63,8 +53,6 @@ import app.pokeplan.core.reward.LinkMoment
 import app.pokeplan.core.reward.MintEvent
 import app.pokeplan.core.reward.MintKind
 import app.pokeplan.heal.HealRules
-import app.pokeplan.care.CareRules
-import app.pokeplan.core.reward.EffortEvent
 import app.pokeplan.core.reward.Outcome
 import app.pokeplan.core.life.Encounter
 import app.pokeplan.core.life.LifeModule
@@ -77,46 +65,18 @@ import app.pokeplan.app.life.LifeOrigin
 import app.pokeplan.app.life.ModuleLoops
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.core.reward.TrainerRank
-import app.pokeplan.core.reward.DropTable
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.core.reward.RewardFocus
-import app.pokeplan.plan.EventCompanions
 import app.pokeplan.core.reward.RewardEngine
-import app.pokeplan.plan.ChecklistReset
-import app.pokeplan.plan.ListKind
 import app.pokeplan.plan.LinkKind
-import app.pokeplan.plan.TaskLink
-import app.pokeplan.plan.TaskBulk
 import app.pokeplan.plan.FailReason
-import app.pokeplan.plan.FocusEvent
-import app.pokeplan.plan.FocusRecord
-import app.pokeplan.plan.FocusRules
-import app.pokeplan.plan.FocusSession
 import app.pokeplan.plan.PlanInsights
-import app.pokeplan.plan.Habit
-import app.pokeplan.plan.EventRepeat
-import app.pokeplan.plan.PlanCalendar
 import app.pokeplan.plan.PlanEvent
 import app.pokeplan.plan.MiniQuest
 import app.pokeplan.plan.MiniQuests
-import app.pokeplan.plan.PickForMe
-import app.pokeplan.plan.TargetConversion
-import app.pokeplan.plan.FrequencyProgress
-import app.pokeplan.plan.FrequencyTarget
-import app.pokeplan.plan.Frequency
-import app.pokeplan.plan.HabitTarget
-import app.pokeplan.plan.Phase
 import app.pokeplan.plan.Rank
-import app.pokeplan.plan.Recurrence
-import app.pokeplan.plan.Repeat
-import app.pokeplan.plan.DueReminder
-import app.pokeplan.plan.ReminderOffset
-import app.pokeplan.plan.Reminders
-import app.pokeplan.plan.RecurringTasks
 import app.pokeplan.plan.Streaks
-import app.pokeplan.plan.Subtask
 import app.pokeplan.plan.Task
-import app.pokeplan.plan.WeeklyBonus
 import app.pokeplan.plan.TaskList
 import app.pokeplan.plan.TaskRules
 import app.pokeplan.plan.TaskState
@@ -131,25 +91,24 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.random.Random
-import app.pokeplan.app.gear.GearTimers
 import app.pokeplan.app.plan.LinkOwner
-import app.pokeplan.app.plan.LinkState
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
-import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldSettle
-import app.pokeplan.app.world.worldTrain
-import app.pokeplan.app.world.worldUpgrade
+import app.pokeplan.app.plan.advanceRepeats
+import app.pokeplan.app.plan.convertFollowUp
+import app.pokeplan.app.plan.linkedTask
+import app.pokeplan.app.plan.settleEvents
+import app.pokeplan.app.plan.settlePending
+import app.pokeplan.app.plan.tickFocus
 
 sealed interface FocusResult {
     data class Hatched(val rewards: List<Reward>) : FocusResult
@@ -159,8 +118,8 @@ sealed interface FocusResult {
 class GameStore(
     storage: Storage,
     private val clock: Clock,
-    private val zone: TimeZone = TimeZone.currentSystemDefault(),
-    private val rng: Random = Random,
+    internal val zone: TimeZone = TimeZone.currentSystemDefault(),
+    internal val rng: Random = Random,
 ) : World {
     private val migrations = AppDataMigrations(nowMillis = { clock.nowMillis() }, today = { today })
 
@@ -194,7 +153,7 @@ class GameStore(
     val nowMillis: Long get() = clock.nowMillis()
     val now: LocalDateTime get() = nowMillis.toLocalDateTime(zone)
     val today: LocalDate get() = now.date
-    private val epochDay: Long get() = streakDay.toEpochDays()
+    internal val epochDay: Long get() = streakDay.toEpochDays()
 
     val startOfTodayMillis: Long get() = LocalDateTime(today, kotlinx.datetime.LocalTime(0, 0)).toEpochMillis(zone)
 
@@ -237,7 +196,7 @@ class GameStore(
 
     fun changeSettings(change: (Settings) -> Settings) = update { it.copy(settings = change(it.settings).clamped()) }
 
-    private fun log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null, help: String? = null): AppData =
+    internal fun log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null, help: String? = null): AppData =
         RewardLog.add(d, nowMillis, source, rewards, seen, origin, help)
 
     internal fun noted(before: AppData, after: AppData, id: String, module: String, ref: String, kind: String, at: Long, extraPoke: Int = 0): AppData =
@@ -256,7 +215,7 @@ class GameStore(
         d.copy(rewardLog = d.rewardLog.map { e -> if (e.rewards.any { it is Reward.Hatched && it.pokemon.id == pokemonId }) e.copy(scenePlayed = true) else e })
     }
 
-    private fun achieve(d: AppData, tier: Int, source: String, eventId: String, ref: String, onTime: Boolean = false, focusedOnIt: Boolean = false, picked: Boolean = false, focus: RewardFocus = RewardFocus.EXP, doneAtMillis: Long = nowMillis): AppData {
+    internal fun achieve(d: AppData, tier: Int, source: String, eventId: String, ref: String, onTime: Boolean = false, focusedOnIt: Boolean = false, picked: Boolean = false, focus: RewardFocus = RewardFocus.EXP, doneAtMillis: Long = nowMillis): AppData {
         val event = AchievementEvent(
             tier = tier, region = d.settings.region.open, onTime = onTime,
             focusedOnIt = focusedOnIt, picked = picked, newPokemonId = newId(), nowMillis = nowMillis, focus = focus,
@@ -722,7 +681,6 @@ class GameStore(
         return true
     }
 
-
     fun setHealLead(id: String): Boolean {
         val p = pokemon(id)
         if (!p.inParty || p.partyId != PartyIds.HEAL) return false
@@ -778,376 +736,7 @@ class GameStore(
         return VisitorOrigin(event.speciesId, event.visitorId, today.toEpochDays(), emptyList(), "$name came to stay after a visit to Care.")
     }
 
-    fun addTask(
-        title: String,
-        rank: Rank = Rank.C,
-        planned: LocalDate? = null,
-        due: LocalDateTime? = null,
-        estimateMinutes: Int? = null,
-        notes: String = "",
-        listId: String? = null,
-        plannedTime: kotlinx.datetime.LocalTime? = null,
-        evening: Boolean = false,
-        reward: RewardFocus? = null,
-    ): Task {
-        val task = Task(
-            id = newId(), title = title.trim(), notes = notes, rank = rank, planned = planned, due = due,
-            plannedTime = plannedTime?.takeIf { planned != null }, evening = evening && planned != null,
-            estimateMinutes = estimateMinutes, createdAtMillis = nowMillis, listId = listId?.takeIf { id -> data.lists.any { it.id == id } },
-            reward = reward ?: data.settings.defaultReward,
-        )
-        update { it.copy(tasks = it.tasks + task) }
-        return task
-    }
-
-    fun updateTask(task: Task) = update { d -> d.copy(tasks = d.tasks.map { if (it.id == task.id) task else it }) }
-
-    fun canMakeEvent(task: Task): Boolean = task.state == TaskState.OPEN && task.link == null && task.seriesId == null && !task.tutorial
-
-    fun makeEvent(taskId: String): PlanEvent? {
-        val task = data.tasks.firstOrNull { it.id == taskId && canMakeEvent(it) } ?: return null
-        val day = task.planned ?: task.due?.date ?: today
-        val time = task.plannedTime ?: task.due?.time?.takeIf { task.planned == null || task.due?.date == day }
-        val event = if (time == null) addAllDayEvent(task.title, day)
-        else addEvent(task.title, day, time, task.estimateMinutes ?: PlanEvent.DEFAULT_MINUTES)
-        val words = (listOf(task.notes.trim()) + task.subtasks.filter { !it.done }.map { "- " + it.title }).filter { it.isNotEmpty() }.joinToString("\n")
-        setEventDetails(event.id, words, "", null)
-        deleteTask(taskId)
-        return data.events.firstOrNull { it.id == event.id }
-    }
-
-    fun undoMakeEvent(eventId: String, taskId: String) {
-        deleteEvent(eventId)
-        restoreTask(taskId)
-    }
-
-    fun duplicateTask(id: String): Task? {
-        val src = data.tasks.firstOrNull { it.id == id && it.state != TaskState.DELETED && it.link == null } ?: return null
-        val copy = src.copy(
-            id = newId(), seriesId = null, tutorial = false, state = TaskState.OPEN, createdAtMillis = nowMillis, completedAtMillis = null,
-            deletedAtMillis = null, focusedMinutes = 0, paid = false, link = null, manualOrder = null,
-            subtasks = src.subtasks.map { it.copy(id = newId(), done = false, paid = false, createdAtMillis = nowMillis) },
-        )
-        update { it.copy(tasks = it.tasks + copy) }
-        return copy
-    }
-
-    /** Keeps [taskId] as a template named [name] (the task's title by default); saving a name again updates that template. Null when the task is not one to copy. */
-    fun saveTaskTemplate(taskId: String, name: String? = null): app.pokeplan.plan.TaskTemplate? {
-        val src = data.tasks.firstOrNull { it.id == taskId && it.state != TaskState.DELETED && it.link == null } ?: return null
-        val template = app.pokeplan.plan.TaskTemplates.from(src, newId(), name ?: src.title)
-        val all = app.pokeplan.plan.TaskTemplates.saved(data.taskTemplates, template)
-        if (all == data.taskTemplates) return null
-        update { it.copy(taskTemplates = all) }
-        return all.first { it.name.equals(template.name, ignoreCase = true) }
-    }
-
-    /** Keeps [repeat] as a saved repeat (PLAN 5.1A), read with [start]. False when it was already saved or the limit is reached. */
-    fun saveRepeatPreset(repeat: app.pokeplan.plan.Repeat, start: LocalDate): Boolean {
-        val all = app.pokeplan.plan.RepeatPresets.saved(data.repeatPresets, repeat, start, newId())
-        if (all == data.repeatPresets) return false
-        update { it.copy(repeatPresets = all) }
-        return true
-    }
-
-    fun forgetRepeatPreset(id: String) = update { d -> d.copy(repeatPresets = d.repeatPresets.filterNot { it.id == id }) }
-
-    fun deleteTaskTemplate(id: String) = update { d -> d.copy(taskTemplates = d.taskTemplates.filterNot { it.id == id }) }
-
-    /** A fresh task from a template, planned for [planned] (no day when null). The list is dropped if it no longer exists. */
-    fun useTaskTemplate(id: String, planned: LocalDate? = null): Task? {
-        val tpl = data.taskTemplates.firstOrNull { it.id == id } ?: return null
-        val task = addTask(
-            tpl.title, tpl.rank, planned, estimateMinutes = tpl.estimateMinutes, notes = tpl.notes, listId = tpl.listId, reward = tpl.reward,
-        )
-        tpl.steps.take(MAX_SUBTASKS).forEach { addSubtask(task.id, it) }
-        return data.tasks.firstOrNull { it.id == task.id } ?: task
-    }
-
-    /** One answer in the outstanding-task review (PLAN 3.5C): moves the task, or marks it won't do. Pays nothing. */
-    fun reviewLeftover(taskId: String, choice: app.pokeplan.plan.OutstandingReview.Choice) {
-        val task = data.tasks.firstOrNull { it.id == taskId && it.isOpen } ?: return
-        if (choice == app.pokeplan.plan.OutstandingReview.Choice.WONT_DO) { wontDo(taskId); return }
-        app.pokeplan.plan.OutstandingReview.reschedule(task, choice, now, data.settings.weekStart)?.let(::updateTask)
-    }
-
-    /** Puts the accepted suggestions on the calendar (PLAN 3.4A); a task that is no longer open is skipped. */
-    fun acceptSuggestions(suggestions: List<app.pokeplan.plan.Suggestion>) {
-        suggestions.forEach { scheduleTask(it.taskId, it.day, it.start) }
-    }
-
-    private val linkOwners = mutableMapOf<LinkKind, LinkOwner>()
-
-    fun registerLinkOwner(owner: LinkOwner) { linkOwners[owner.kind] = owner; syncLinks() }
-
-    fun linkedTask(kind: LinkKind, ref: String): Task? = data.tasks.firstOrNull { it.link?.kind == kind && it.link?.ref == ref && it.state != TaskState.DELETED }
-
-    fun linkChore(choreId: String): Task? {
-        linkedTask(LinkKind.HOME_CHORE, choreId)?.let { return it }
-        val owner = linkOwners[LinkKind.HOME_CHORE] ?: return null
-        val link = TaskLink(LinkKind.HOME_CHORE, choreId)
-        val open = owner.project(link) as? LinkState.Open ?: return null
-        val task = Task(
-            id = newId(), title = open.title, planned = open.planned, createdAtMillis = nowMillis,
-            link = link.copy(occurrence = open.occurrence),
-        )
-        update { it.copy(tasks = it.tasks + task) }
-        return task
-    }
-
-    override fun followUpTask(followUpId: String): FollowUpTask? =
-        linkedTask(LinkKind.LINK_FOLLOW_UP, followUpId)?.let { FollowUpTask(it.id, it.state == TaskState.DONE, it.completedAtMillis) }
-
-    override fun planFollowUp(followUpId: String, title: String, planned: LocalDate?): FollowUpTask? =
-        convertFollowUp(followUpId, title, planned)?.let { FollowUpTask(it.id, it.state == TaskState.DONE, it.completedAtMillis) }
-
-    fun convertFollowUp(followUpId: String, title: String, planned: LocalDate? = null, due: LocalDateTime? = null): Task? {
-        linkedTask(LinkKind.LINK_FOLLOW_UP, followUpId)?.let { return it }
-        val clean = title.trim().ifEmpty { return null }
-        val task = Task(
-            id = newId(), title = clean, planned = planned, due = due, createdAtMillis = nowMillis,
-            link = TaskLink(LinkKind.LINK_FOLLOW_UP, followUpId),
-        )
-        update { it.copy(tasks = it.tasks + task) }
-        return task
-    }
-
-    fun unlinkTask(taskId: String) {
-        val task = data.tasks.firstOrNull { it.id == taskId && it.link != null } ?: return
-        if (task.ownedElsewhere) deleteTask(taskId)
-        else update { d -> d.copy(tasks = d.tasks.map { if (it.id == taskId) it.copy(link = null) else it }) }
-    }
-
-    fun syncLinks() {
-        val now = nowMillis
-        val changed = data.tasks.map { t ->
-            val link = t.link?.takeIf { t.ownedElsewhere && t.state != TaskState.DELETED } ?: return@map t
-            val owner = linkOwners[link.kind] ?: return@map t
-            when (val s = owner.project(link)) {
-                LinkState.Gone -> TaskRules.delete(t, now)
-                LinkState.Inactive -> if (t.state == TaskState.WONT_DO) t else t.copy(state = TaskState.WONT_DO, completedAtMillis = t.completedAtMillis ?: now)
-                is LinkState.Open -> t.copy(
-                    title = s.title, planned = s.planned, state = TaskState.OPEN, completedAtMillis = null,
-                    link = link.copy(occurrence = s.occurrence),
-                )
-                is LinkState.Done -> if (t.state == TaskState.DONE && link.occurrence == s.occurrence) t
-                    else t.copy(state = TaskState.DONE, completedAtMillis = t.completedAtMillis ?: s.atMillis.takeIf { it > 0 } ?: now, link = link.copy(occurrence = s.occurrence))
-            }
-        }
-        if (changed != data.tasks) update { d -> d.copy(tasks = changed) }
-    }
-
-    val activeLists: List<TaskList> get() = data.lists.filter { !it.archived }
-
-    fun listNamed(name: String): TaskList? = activeLists.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
-
-    fun addList(
-        name: String, color: Long = TaskList.COLORS.first(), icon: String = TaskList.ICONS.first(),
-        kind: ListKind = ListKind.TASKS, startFrom: String? = null,
-    ): TaskList? {
-        val clean = Names.tidy(name, TaskList.MAX_NAME).ifEmpty { return null }
-        val items = startFrom?.let { id -> data.lists.firstOrNull { it.id == id }?.template }.orEmpty()
-        val list = TaskList(
-            newId(), clean, color, icon, kind = if (items.isEmpty()) kind else ListKind.CHECKLIST,
-            template = items, resetOn = today,
-        )
-        update { it.copy(lists = it.lists + list) }
-        items.forEach { addTask(it, listId = list.id) }
-        return list
-    }
-
-    fun saveTemplate(listId: String) = update { d ->
-        val items = d.tasks.filter { it.listId == listId && it.state != TaskState.DELETED && it.state != TaskState.ARCHIVED }.sortedBy { it.createdAtMillis }.map { it.title }.take(MAX_TEMPLATE_ITEMS)
-        d.copy(lists = d.lists.map { if (it.id == listId) it.copy(template = items) else it })
-    }
-
-    private fun resetChecklists() {
-        val weekStart = data.settings.weekStart
-        val due = data.lists.filter { l ->
-            val last = l.resetOn ?: return@filter false
-            l.kind == ListKind.CHECKLIST && when (l.reset) {
-                ChecklistReset.NEVER -> false
-                ChecklistReset.DAILY -> last < today
-                ChecklistReset.WEEKLY -> last < today && (0..6).any { back -> today.minus(DatePeriod(days = back)).let { it > last && it.dayOfWeek == weekStart } }
-            }
-        }.map { it.id }.toSet()
-        if (due.isEmpty()) return
-        update { d ->
-            d.copy(
-                lists = d.lists.map { if (it.id in due) it.copy(resetOn = today) else it },
-                tasks = d.tasks.map { t -> if (t.listId in due && t.state == TaskState.DONE) t.copy(state = TaskState.OPEN, completedAtMillis = null, subtasks = t.subtasks.map { it.copy(done = false) }) else t },
-            )
-        }
-    }
-
-    fun updateList(list: TaskList) = update { d ->
-        d.copy(lists = d.lists.map { if (it.id == list.id) list.copy(name = Names.tidy(list.name, TaskList.MAX_NAME).ifEmpty { it.name }) else it })
-    }
-
-    fun deleteList(id: String) = update { d ->
-        d.copy(lists = d.lists.filter { it.id != id }, tasks = d.tasks.map { if (it.listId == id) it.copy(listId = null) else it })
-    }
-
-    fun restoreList(list: TaskList, taskIds: Set<String>) = update { d ->
-        d.copy(lists = if (d.lists.any { it.id == list.id }) d.lists else d.lists + list, tasks = d.tasks.map { if (it.id in taskIds) it.copy(listId = list.id) else it })
-    }
-
-    fun restoreEvents(events: List<PlanEvent>) = update { it.copy(events = events) }
-
-    /**
-     * Changes the calendar sync decided on: each replace or removal applies only if the event is still exactly the one the
-     * sync looked at (an edit made meanwhile wins and the next sync deals with it). A replaced event goes through the same
-     * companion rule as any edit (8.2): a new day, time, length or repeat restarts what its companion was there for.
-     * Returns how many were applied.
-     */
-    fun applyEventChanges(replace: List<Pair<PlanEvent, PlanEvent>>, remove: List<PlanEvent>, add: List<PlanEvent> = emptyList()): Int {
-        val current = data.events.associateBy { it.id }
-        val replaced = replace.filter { (old, _) -> current[old.id] == old }
-        val removed = remove.filter { current[it.id] == it }.map { it.id }.toSet()
-        val added = add.filter { it.id !in current }
-        if (replaced.isEmpty() && removed.isEmpty() && added.isEmpty()) return 0
-        val next = replaced.associate { (old, new) -> old.id to new }
-        val after = data.events.filterNot { it.id in removed }.map { next[it.id] ?: it } + added
-        update { it.copy(events = restartCompanions(data.events, after)) }
-        return replaced.size + removed.size + added.size
-    }
-
-    /** A fresh id for a PLAN event made outside the store's own add calls (an event brought in from a phone calendar). */
-    fun newEventId(): String = newId()
-
-    fun moveToList(taskId: String, listId: String?) = update { d ->
-        d.copy(tasks = TaskBulk.moveToList(d.tasks, setOf(taskId), listId?.takeIf { id -> d.lists.any { l -> l.id == id } }))
-    }
-
-    /** Moves an open task one place up (-1) or down (+1) among its list's tasks (PLAN.md 4.8). */
-    fun moveTaskInList(taskId: String, delta: Int) = update { d -> d.copy(tasks = TaskBulk.move(d.tasks, taskId, delta)) }
-
-    fun canMoveTask(taskId: String, delta: Int): Boolean = TaskBulk.canMove(data.tasks, taskId, delta)
-
-    /** Bulk actions (PLAN.md 4.8); archive and delete return the ids they changed so one Undo puts exactly those back. Nothing here pays. */
-    fun moveTasksToList(ids: Set<String>, listId: String?) = update { d ->
-        d.copy(tasks = TaskBulk.moveToList(d.tasks, ids, listId?.takeIf { id -> d.lists.any { l -> l.id == id } }))
-    }
-
-    fun planTasksFor(ids: Set<String>, day: LocalDate?) = update { d -> d.copy(tasks = TaskBulk.planFor(d.tasks, ids, day)) }
-
-    fun archiveTasks(ids: Set<String>): Set<String> {
-        val (tasks, did) = TaskBulk.archive(data.tasks, ids)
-        if (did.isNotEmpty()) update { it.copy(tasks = tasks) }
-        return did
-    }
-
-    fun unarchiveTasks(ids: Set<String>) = update { d -> d.copy(tasks = TaskBulk.unarchive(d.tasks, ids)) }
-
-    fun deleteTasks(ids: Set<String>): Set<String> {
-        val (tasks, did) = TaskBulk.delete(data.tasks, ids, nowMillis)
-        if (did.isNotEmpty()) update { it.copy(tasks = tasks) }
-        return did
-    }
-
-    fun restoreTasks(ids: Set<String>) = update { d -> d.copy(tasks = TaskBulk.restore(d.tasks, ids, nowMillis)) }
-
-    /** Puts tasks back as they were before a bulk move or plan (Undo). */
-    fun restoreTaskStates(before: List<Task>) = update { d -> val by = before.associateBy { it.id }; d.copy(tasks = d.tasks.map { by[it.id] ?: it }) }
-
-    fun setPlannedTime(taskId: String, time: LocalTime?) = update { d ->
-        d.copy(tasks = d.tasks.map { t ->
-            if (t.id != taskId) t
-            else if (time == null) t.copy(plannedTime = null)
-            else t.copy(planned = t.planned ?: t.due?.date ?: today, plannedTime = time)
-        })
-    }
-
-    fun scheduleTask(taskId: String, day: LocalDate, time: LocalTime) = update { d ->
-        d.copy(tasks = d.tasks.map { if (it.id == taskId && it.isOpen) it.copy(planned = day, plannedTime = time) else it })
-    }
-
-    fun setEstimate(taskId: String, minutes: Int?) = update { d ->
-        d.copy(tasks = d.tasks.map { if (it.id == taskId && it.isOpen) it.copy(estimateMinutes = minutes?.takeIf { m -> m > 0 }) else it })
-    }
-
-    fun fillEstimate(taskId: String, minutes: Int): List<Reward> {
-        setEstimate(taskId, minutes)
-        if (!data.onboarded || !earns(LifeModule.PLAN) || data.tasks.none { it.id == taskId && it.estimateMinutes != null }) return emptyList()
-        val key = keptKey("plan:fill:$taskId")
-        var paid = emptyList<Reward>()
-        update { d ->
-            if (key in d.keptPaid) return@update d.also { paid = emptyList() }
-            val outcome = RewardEngine.planFill(d.player)
-            paid = outcome.rewards
-            log("Plan: Quick fill", outcome.rewards, d.copy(player = outcome.state.copy(planLeadId = d.player.planLeadId), keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)))
-        }
-        return paid
-    }
-
-    fun addEvent(
-        title: String, day: LocalDate, start: LocalTime, minutes: Int = PlanEvent.DEFAULT_MINUTES, color: Long? = null,
-        repeat: EventRepeat? = null,
-    ): PlanEvent = PlanCalendar.timed(newId(), title, day, start, minutes, color, repeat).also { e -> update { it.copy(events = it.events + e) } }
-
-    fun addAllDayEvent(title: String, first: LocalDate, last: LocalDate = first, color: Long? = null, repeat: EventRepeat? = null): PlanEvent =
-        PlanCalendar.allDay(newId(), title, first, last, color, repeat).also { e -> update { it.copy(events = it.events + e) } }
-
-    fun updateEvent(
-        id: String, title: String? = null, day: LocalDate? = null, start: LocalTime? = null, minutes: Int? = null,
-        lastDay: LocalDate? = null, color: Long? = null, allDay: Boolean? = null,
-    ): String = editEvents { PlanCalendar.update(it, id, title, day, start, minutes, lastDay, color, allDay) }
-
-    /** The words and the reminder of a PLAN event (the whole series). They are not what a companion was there for, so nothing restarts. */
-    fun setEventDetails(id: String, description: String, location: String, reminderMinutes: Int?) = update { d ->
-        val series = PlanEvent.seriesOf(id)
-        d.copy(events = d.events.map { e ->
-            if (e.id != series) e
-            else e.copy(
-                description = Names.tidy(description, PlanEvent.MAX_TEXT), location = Names.tidy(location, PlanEvent.MAX_TEXT),
-                reminderMinutes = reminderMinutes?.takeIf { it in 0..PlanEvent.MAX_REMINDER_MINUTES },
-            )
-        })
-    }
-
-    fun moveEvent(id: String, day: LocalDate, start: LocalTime): String = editEvents { PlanCalendar.move(it, id, day, start, ::newId) }
-
-    fun deleteEvent(id: String) = update { d -> d.copy(events = PlanCalendar.delete(d.events, id)) }
-
-    fun deleteOccurrence(id: String) = update { d -> d.copy(events = PlanCalendar.deleteOccurrence(d.events, id)) }
-
-    fun repeatEvent(id: String, repeat: EventRepeat?): String = editEvents { PlanCalendar.repeat(it, id, repeat, ::newId) }
-
-    fun endEventOn(id: String, until: LocalDate?) = update { d -> d.copy(events = PlanCalendar.endOn(d.events, id, until)) }
-
-    private fun editEvents(edit: (List<PlanEvent>) -> PlanCalendar.Edit): String {
-        val result = edit(data.events)
-        val events = restartCompanions(data.events, result.events)
-        if (events != data.events) update { it.copy(events = events) }
-        return result.shownId
-    }
-
-    private fun restartCompanions(before: List<PlanEvent>, after: List<PlanEvent>): List<PlanEvent> {
-        val was = before.associateBy { it.id }
-        return after.map { e ->
-            val old = was[e.id]
-            // An event the edit made (a dragged occurrence, the future half of a split) starts its companion now, so no
-            // occurrence that had already passed pays on its account.
-            val moved = old == null || (old.day != e.day || old.start != e.start || old.minutes != e.minutes || old.allDay != e.allDay || old.repeat != e.repeat)
-            if (e.companionId != null && moved) e.copy(companionSince = nowMillis) else e
-        }
-    }
-
-    fun setReminders(taskId: String, reminders: List<ReminderOffset>) =
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == taskId) it.copy(reminders = reminders.distinct().take(Reminders.MAX_PER_TASK)) else it }) }
-
-    fun upcomingReminders(): List<DueReminder> = data.upcomingReminders(nowMillis, zone)
-
-    fun deleteTask(id: String) = update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) TaskRules.delete(it, nowMillis) else it }) }
-
-    fun restoreTask(id: String) = update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) TaskRules.restore(it, nowMillis) else it }) }
-
-    fun wontDo(id: String) {
-        val task = data.tasks.firstOrNull { it.id == id } ?: return
-        val link = task.link?.takeIf { task.ownedElsewhere }
-        if (link != null) { if (task.isOpen) linkOwners[link.kind]?.skip(link); return }
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) TaskRules.wontDo(it, nowMillis) else it }) }
-    }
+    internal val linkOwners = mutableMapOf<LinkKind, LinkOwner>()
 
     fun reopen(id: String) {
         val task = data.tasks.firstOrNull { it.id == id } ?: return
@@ -1159,165 +748,13 @@ class GameStore(
         update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) TaskRules.reopen(it) else it }) }
     }
 
-    fun completeTask(id: String): PendingCompletion {
-        val task = data.tasks.first { it.id == id }
-        val link = task.link?.takeIf { task.ownedElsewhere }
-        if (link != null) return completeLinked(task, link)
-        val c = TaskRules.complete(task, nowMillis, zone)
-        val done = c.task.copy(reward = data.settings.defaultReward)
-        val pending = PendingCompletion(task, done, c.pays, c.tier, c.onTime, c.focusedOnIt, c.finalAtMillis)
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) done else it }, pending = d.pending + pending) }
-        return pending
-    }
+    override fun followUpTask(followUpId: String): FollowUpTask? =
+        linkedTask(LinkKind.LINK_FOLLOW_UP, followUpId)?.let { FollowUpTask(it.id, it.state == TaskState.DONE, it.completedAtMillis) }
 
-    /** The bar's Done (PLAN.md 4.8): each ticked open task completes as it does alone; ids not open or not found are skipped. */
-    fun completeTasks(ids: List<String>): List<PendingCompletion> =
-        ids.distinct().filter { id -> data.tasks.any { it.id == id && it.isOpen } }.map { completeTask(it) }
+    override fun planFollowUp(followUpId: String, title: String, planned: LocalDate?): FollowUpTask? =
+        convertFollowUp(followUpId, title, planned)?.let { FollowUpTask(it.id, it.state == TaskState.DONE, it.completedAtMillis) }
 
-    /** Undoes each of these that is still inside its window; returns the ids undone. */
-    fun undoCompletions(ids: List<String>): List<String> = ids.filter { undoCompletion(it) }
-
-    private fun completeLinked(task: Task, link: TaskLink): PendingCompletion {
-        val nothing = PendingCompletion(task, task, false, task.rank.tier, false, false, nowMillis)
-        if (!task.isOpen) return nothing
-        val owner = linkOwners[link.kind] ?: return nothing
-        if (!owner.complete(link)) return nothing
-        val done = (data.tasks.firstOrNull { it.id == task.id } ?: task).copy(state = TaskState.DONE, completedAtMillis = nowMillis)
-        val pending = PendingCompletion(task, done, false, task.rank.tier, false, false, nowMillis + TaskRules.UNDO_WINDOW_MILLIS)
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == task.id) done else it }, pending = d.pending + pending) }
-        return pending
-    }
-
-    fun undoCompletion(taskId: String): Boolean {
-        val p = data.pending.firstOrNull { it.original.id == taskId } ?: return false
-        if (nowMillis >= p.finalAtMillis) return false
-        p.original.link?.takeIf { p.original.ownedElsewhere }?.let { link -> linkOwners[link.kind]?.undo(link) }
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == taskId) p.original else it }, pending = d.pending - p) }
-        return true
-    }
-
-    fun completeSubtask(taskId: String, subtaskId: String): Boolean {
-        val task = data.tasks.first { it.id == taskId }
-        val (updated, pays) = TaskRules.completeSubtask(task, subtaskId, nowMillis)
-        update { d ->
-            val withTask = d.copy(tasks = d.tasks.map { if (it.id == taskId) updated else it })
-            if (!pays || !earns(LifeModule.PLAN)) withTask else {
-                val (bag, overflow) = withTask.player.inventory.addCapped(Items.RARE_CANDY, TaskRules.SUBTASK_RARE_CANDIES)
-                val rewards = listOf(Reward.Candies(app.pokeplan.core.reward.CandyType.RARE, TaskRules.SUBTASK_RARE_CANDIES))
-                noted(withTask, log("Step: ${task.subtasks.first { it.id == subtaskId }.title}", rewards,
-                    LifeLedger.lived(withTask.copy(player = withTask.player.copy(inventory = bag, coins = withTask.player.coins + overflow)), LifeEvent("plan:step:$taskId:$subtaskId", LifeModule.PLAN, "step", LifeWeight.QUICK, nowMillis), zone)), "plan:step:$taskId:$subtaskId", "PLAN", taskId, "step", nowMillis)
-            }
-        }
-        return pays
-    }
-
-    fun addSubtask(taskId: String, title: String) {
-        val clean = title.trim().ifEmpty { return }
-        update { d ->
-            d.copy(tasks = d.tasks.map { t ->
-                if (t.id == taskId && t.subtasks.size < MAX_SUBTASKS) t.copy(subtasks = t.subtasks + Subtask(newId(), clean, createdAtMillis = nowMillis)) else t
-            })
-        }
-    }
-
-    fun renameSubtask(taskId: String, subtaskId: String, title: String) {
-        val clean = title.trim().ifEmpty { return }
-        update { d -> d.copy(tasks = d.tasks.map { t -> if (t.id == taskId) t.copy(subtasks = t.subtasks.map { if (it.id == subtaskId) it.copy(title = clean) else it }) else t }) }
-    }
-
-    fun removeSubtask(taskId: String, subtaskId: String) =
-        update { d -> d.copy(tasks = d.tasks.map { t -> if (t.id == taskId) t.copy(subtasks = t.subtasks.filterNot { it.id == subtaskId }) else t }) }
-
-    fun reopenSubtask(taskId: String, subtaskId: String) =
-        update { d -> d.copy(tasks = d.tasks.map { t -> if (t.id == taskId) t.copy(subtasks = t.subtasks.map { if (it.id == subtaskId) it.copy(done = false) else it }) else t }) }
-
-    fun restoreSubtasks(taskId: String, subtasks: List<Subtask>) =
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == taskId) it.copy(subtasks = subtasks) else it }) }
-
-    fun addRecurring(template: Task, recurrence: Recurrence) {
-        val seriesId = newId()
-        val series = TaskSeries(template.copy(id = seriesId, seriesId = seriesId, createdAtMillis = nowMillis), recurrence)
-        update { it.copy(series = it.series + series) }
-        refresh()
-    }
-
-    fun seriesOf(task: Task): TaskSeries? =
-        data.series.firstOrNull { it.template.seriesId == task.seriesId && task.seriesId != null || it.firstTaskId == task.id }
-
-    fun makeRepeating(taskId: String, repeat: Repeat, mode: RepeatMode? = null, end: RepeatEnd? = null): Boolean {
-        val task = data.tasks.firstOrNull { it.id == taskId && it.isOpen } ?: return false
-        if (task.link != null) return false
-        val existing = seriesOf(task)
-        if (existing != null) {
-            val id = existing.template.seriesId!!
-            update { d ->
-                d.copy(
-                    series = d.series.map { s ->
-                        val was = s.recurrence
-                        if (s.template.seriesId != id || was == null) s else {
-                            var next = was.copy(repeat = repeat, mode = mode ?: was.mode, end = end ?: was.end)
-                            if (next.mode != was.mode) (task.planned ?: today).let { next = next.copy(start = it, skipped = setOf(it)) }
-                            s.copy(recurrence = next)
-                        }
-                    },
-                    tasks = d.tasks.filterNot { untouchedLaterInstance(it, id) },
-                )
-            }
-        } else {
-            val start = task.planned ?: today
-            val seriesId = newId()
-            val template = task.copy(
-                id = seriesId, seriesId = seriesId, planned = null, createdAtMillis = nowMillis, paid = false, focusedMinutes = 0,
-                subtasks = task.subtasks.map { it.copy(done = false, paid = false) },
-            )
-            val recurrence = Recurrence(repeat, start, mode ?: RepeatMode.FIXED, end ?: RepeatEnd.Never, skipped = setOf(start))
-            update { d ->
-                d.copy(
-                    series = d.series + TaskSeries(template, recurrence, firstTaskId = task.id),
-                    tasks = d.tasks.map { if (it.id == task.id && it.planned == null) it.copy(planned = start) else it },
-                )
-            }
-        }
-        refresh()
-        return true
-    }
-
-    fun stopRepeating(taskId: String) {
-        val task = data.tasks.firstOrNull { it.id == taskId } ?: return
-        val id = seriesOf(task)?.template?.seriesId ?: return
-        update { d -> d.copy(series = d.series.filterNot { it.template.seriesId == id }, tasks = d.tasks.filterNot { untouchedLaterInstance(it, id) }) }
-    }
-
-    /**
-     * "This and future" for a repeating task (PLAN 5.5): what the player edited on this copy (title, notes, difficulty, list,
-     * time, estimate, reward focus, icon, steps, reminders) becomes the series' template and is copied onto the later copies
-     * nobody has touched. Earlier and finished copies, days and the repeat itself stay as they are; nothing is paid.
-     * False when the task repeats on no calendar rule (or not at all).
-     */
-    fun applyToFutureRepeats(taskId: String): Boolean {
-        val task = data.tasks.firstOrNull { it.id == taskId } ?: return false
-        val series = seriesOf(task)?.takeIf { it.recurrence != null } ?: return false
-        val id = series.template.seriesId ?: return false
-        fun Task.withEdits(): Task = copy(
-            title = task.title, notes = task.notes, rank = task.rank, listId = task.listId, plannedTime = task.plannedTime,
-            estimateMinutes = task.estimateMinutes, evening = task.evening, icon = task.icon, reminders = task.reminders,
-            reward = task.reward, subtasks = task.subtasks.map { s -> s.copy(done = false, paid = subtasks.any { it.id == s.id && it.paid }) },
-            due = task.due?.let { d -> kotlinx.datetime.LocalDateTime(due?.date ?: planned ?: d.date, d.time) },
-        )
-        val from = task.planned ?: today
-        update { d ->
-            d.copy(
-                series = d.series.map { if (it.template.seriesId == id) it.copy(template = it.template.withEdits()) else it },
-                tasks = d.tasks.map { t ->
-                    if (t.id != task.id && t.seriesId == id && untouchedLaterInstance(t, id) && (t.planned ?: today) > from) t.withEdits() else t
-                },
-            )
-        }
-        return true
-    }
-
-    private fun untouchedLaterInstance(t: Task, seriesId: String): Boolean =
-        t.seriesId == seriesId && t.isOpen && (t.planned ?: today) > today && t.focusedMinutes == 0 && t.subtasks.none { it.done }
+    val activeLists: List<TaskList> get() = data.lists.filter { !it.archived }
 
     fun tick() {
         sync()
@@ -1329,111 +766,8 @@ class GameStore(
         tickFocus()
     }
 
-    private fun settleEvents() {
-        val due = EventCompanions.due(data.events, now) { it.toEpochMillis(zone) }
-        if (due.isEmpty()) return
-        update { d ->
-            var next = d
-            for (x in due) {
-                next = next.copy(events = next.events.map { e -> if (e.id == x.eventId) e.copy(paid = e.paid + x.date) else e })
-                val pokemon = next.player.pokemon.firstOrNull { it.id == x.companionId }
-                if (!earns(LifeModule.PLAN) || pokemon == null || !pokemon.inParty || pokemon.partyId != PartyIds.PLAN || !pokemon.canFeed) continue
-                val candies = x.candies
-                val partner = next.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
-                val grown = pokemon.gainXp(candies * CandyRules.XP_PER_CANDY, partner ?: pokemon.level)
-                val rewards = mutableListOf<Reward>(Reward.Exp(candies * CandyRules.XP_PER_CANDY, pokemon.nickname))
-                var inventory = next.player.inventory
-                var coins = next.player.coins
-                if (rng.nextDouble() * 100 < EventCompanions.ITEM_PERCENT) {
-                    val drop = DropTable.roll(rng)
-                    val (bag, extra) = inventory.addCapped(drop, 1)
-                    inventory = bag
-                    coins += extra
-                    rewards += Reward.ItemDrop(drop, 1)
-                }
-                val paid = next.copy(
-                    player = next.player.copy(pokemon = next.player.pokemon.map { if (it.id == pokemon.id) grown else it }, inventory = inventory, coins = coins),
-                )
-                next = noted(next, log("Event: ${x.title}", rewards, paid), "plan:event:${x.eventId}:${x.date}", "PLAN", x.eventId, "event", nowMillis)
-            }
-            next
-        }
-    }
-
-    fun setEventCompanion(id: String, pokemonId: String?) = update { d ->
-        val series = PlanEvent.seriesOf(id)
-        val valid = pokemonId == null || d.player.pokemon.any { it.id == pokemonId && it.inParty && it.partyId == PartyIds.PLAN }
-        if (!valid) d else d.copy(events = d.events.map { e ->
-            when {
-                e.id != series || e.companionId == pokemonId -> e
-                pokemonId == null -> e.copy(companionId = null, companionSince = 0L)
-                else -> e.copy(companionId = pokemonId, companionSince = nowMillis)
-            }
-        })
-    }
-
-    private fun advanceRepeats() {
-        if (data.series.none { it.recurrence?.mode == RepeatMode.AFTER_COMPLETION }) return
-        val moved = data.series.map { s ->
-            val was = s.recurrence ?: return@map s
-            val ours = data.tasks.filter { it.seriesId == s.template.seriesId || it.id == s.firstTaskId }
-            val now = RecurringTasks.advanced(was, ours) { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date }
-            if (now == was) s else s.copy(recurrence = now)
-        }
-        if (moved != data.series) { update { it.copy(series = moved) }; refresh() }
-    }
-
-    fun refresh() {
-        val created = data.series.flatMap { s -> s.recurrence?.let { RecurringTasks.instancesToCreate(s.template, it, data.tasks, today, nowMillis, data.settings.weekStart) }.orEmpty() }
-        if (created.isNotEmpty()) update { it.copy(tasks = it.tasks + created) }
-        resetChecklists()
-        syncLinks()
-    }
-
-    private fun settlePending() {
-        val due = data.pending.filter { nowMillis >= it.finalAtMillis }
-        if (due.isEmpty()) return
-        update { d ->
-            var next = d.copy(pending = d.pending - due.toSet())
-            for (p in due) {
-                val picked = p.done.id == next.pickedTaskId
-                if (p.pays && earns(LifeModule.PLAN)) next = achieve(next, p.tier, "Task: ${p.done.title}", "plan:task:${p.done.id}:complete", p.done.id, p.onTime, p.focusedOnIt, picked, p.done.reward, p.done.completedAtMillis ?: nowMillis)
-                if (p.pays && earns(LifeModule.PLAN)) next = weekKept(next, p.done)
-                if (picked) next = next.copy(pickedTaskId = null)
-            }
-            next
-        }
-    }
-
-    private fun weekKept(d: AppData, task: Task): AppData {
-        val series = d.series.firstOrNull { (task.seriesId != null && it.template.seriesId == task.seriesId) || it.firstTaskId == task.id } ?: return d
-        val recurrence = series.recurrence ?: return d
-        val id = series.template.seriesId ?: return d
-        fun dayOf(t: Task) = t.planned ?: t.due?.date
-        val week = Periods.weekStartOf(dayOf(task) ?: return d, d.settings.weekStart)
-        if (Counters.WEEKLY_BONUS.isSet(d.counters, week, id)) return d
-        val waiting = d.pending.map { it.done.id }.toSet()
-        val done = d.tasks.filter { (it.seriesId == id || it.id == series.firstTaskId) && it.state == TaskState.DONE && it.id !in waiting }
-            .filter { t -> t.completedAtMillis?.let { Periods.weekStartOf(Streaks.streakDay(Instant.fromEpochMilliseconds(it).toLocalDateTime(zone)), d.settings.weekStart) } == week }
-            .mapNotNull(::dayOf).toSet()
-        val days = WeeklyBonus.keptDays(recurrence, week, d.settings.weekStart, done, d.tasks.firstOrNull { it.id == series.firstTaskId }?.let(::dayOf))
-        val paid = Counters.WEEKLY_BONUS.get(d.counters, week, "total")
-        val candy = minOf(days * WeeklyBonus.CANDY_PER_DAY, WeeklyBonus.CANDY_PER_WEEK - paid)
-        if (candy <= 0) return d
-        val outcome = RewardEngine.weeklyBonus(d.player, candy)
-        val counters = Counters.WEEKLY_BONUS.set(Counters.WEEKLY_BONUS.set(d.counters, week, candy, id), week, paid + candy, "total")
-        return log("Every day kept: ${task.title}", outcome.rewards, d.copy(player = outcome.state, counters = counters))
-    }
-
     val weekStart: LocalDate
         get() = Periods.weekStartOf(today, firstDayOfWeek)
-
-    fun pickForMe(): Task? {
-        val open = openTodayTasks()
-        val pick = PickForMe.choose(open.filter { it.id != data.pickedTaskId }.ifEmpty { open }, rng)?.task ?: return null
-        update { it.copy(pickedTaskId = pick.id) }
-        return pick
-    }
 
     fun miniQuests(): List<MiniQuest> = MiniQuests.forDay(streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = data.settings.hiddenModules)
 
@@ -1570,104 +904,6 @@ class GameStore(
 
     val perkSources: List<PerkSource> get() = data.player.let { Perks.sources(it.planLead, it.party, listOfNotNull(it.guardianOf(PartyIds.PLAN)), it.buddy) }
 
-    fun startFocus(minutes: Int, deepFocus: Boolean, taskId: String? = null, lure: PokemonType? = null, countUp: Boolean = false): FocusSession {
-        data.focus?.let { return it }
-        val session = FocusRules.start(
-            id = newId(), durationMinutes = minutes, nowMillis = nowMillis, deepFocus = deepFocus, region = data.settings.region.open,
-            leadIdAtStart = data.player.planLead?.id, taskId = taskId, lure = lure, emergencyPausesUsedToday = emergencyPausesToday(), countUp = countUp,
-        )
-        update { d -> d.copy(focus = session, focusBreakEndsAt = null) }
-        return session
-    }
-
-    private fun emergencyPausesToday(): Int = if (data.emergencyPausesDay == streakDay) data.emergencyPausesUsed else 0
-
-    fun focusEvent(event: FocusEvent): FocusResult? {
-        val session = data.focus ?: return null
-        val next = session.apply(event, nowMillis)
-        if (next != session) update { it.copy(focus = next) }
-        return settleFocus()
-    }
-
-    fun tickFocus(): FocusResult? {
-        val session = data.focus ?: return null
-        val next = session.tick(nowMillis)
-        if (next != session) update { it.copy(focus = next) }
-        return settleFocus()
-    }
-
-    private fun settleFocus(): FocusResult? {
-        val session = data.focus ?: return null
-        val used = session.emergencyPausesUsed
-        val startedToday = Streaks.streakDay(session.startedAtMillis.toLocalDateTime(zone)) == streakDay
-        if (startedToday && used > emergencyPausesToday()) update { it.copy(emergencyPausesDay = streakDay, emergencyPausesUsed = used) }
-        return when (val phase = session.phase) {
-            is Phase.Completed -> {
-                val minutes = (session.durationMillis / 60_000L).toInt()
-                val doneAt = phase.at
-                val doneDay = Streaks.streakDay(doneAt.toLocalDateTime(zone)).toEpochDays()
-                val event: EffortEvent = session.toEffortEvent(newId(), nowMillis, doneDay.toLong()).let { it.copy(region = it.region.open) }
-                val player = data.player
-                val earns = earns(LifeModule.PLAN)
-                val outcome = if (earns) RewardEngine.effort(player.atStartOf(session), event, rng) else Outcome(player.atStartOf(session), emptyList())
-                update { d ->
-                    val lived = if (!earns) d else LifeLedger.lived(d, LifeEvent("plan:focus:${event.newPokemonId}", LifeModule.PLAN, "focus", if (session.deepFocus) LifeWeight.RARE else LifeWeight.DONE, doneAt), zone)
-                    noted(d, log("Focus: $minutes min", outcome.rewards, lived.copy(
-                        player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null, lastFocusEnd = FocusEnd(doneAt, true, minutes = minutes, plannedMinutes = minutes, taskId = session.taskId, deepFocus = session.deepFocus),
-                        focusHistory = d.focusHistory + session.record(minutes, completed = true),
-                        tasks = d.tasks.map { if (it.id == session.taskId) it.copy(focusedMinutes = it.focusedMinutes + minutes) else it },
-                    ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "focus", doneAt)
-                }
-                FocusResult.Hatched(outcome.rewards)
-            }
-            is Phase.Failed -> {
-                val minutes = (session.focusedMillis(phase.at) / 60_000L).toInt()
-                magicGuard(session, phase.reason, minutes)?.let { return it }
-                val outcome = if (earns(LifeModule.PLAN)) RewardEngine.cutShort(data.player.atStartOf(session), minutes) else null
-                val candies = outcome?.rewards?.filterIsInstance<Reward.Candies>()?.sumOf { it.amount } ?: 0
-                update { d ->
-                    val ended = d.copy(
-                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = if (session.countUp) minutes else (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus, candies = candies),
-                        focusHistory = d.focusHistory + session.record(minutes, completed = false),
-                    )
-                    if (candies == 0 || outcome == null) ended
-                    else log("Focus cut short: $minutes min", outcome.rewards, ended.copy(player = outcome.state.copy(planLeadId = d.player.planLeadId)), seen = true)
-                }
-                FocusResult.Failed(phase.reason)
-            }
-            else -> null
-        }
-    }
-
-    private fun magicGuard(session: FocusSession, reason: FailReason, minutes: Int): FocusResult? {
-        val player = data.player.atStartOf(session)
-        if (!earns(LifeModule.PLAN) || minutes < Egg.MIN_MINUTES || Counters.MAGIC_GUARD.isSet(data.counters, weekStart)) return null
-        if (!Perks.total(player.planLead, player.party, guardians = listOfNotNull(player.guardianOf(PartyIds.PLAN)), companion = player.buddy).keepsFailedEgg) return null
-        val event = EffortEvent(minutes, false, session.region.open, session.lure, epochDay, newId(), nowMillis)
-        val outcome = RewardEngine.effort(player, event, rng)
-        update { d ->
-            noted(d, log("Magic Guard: $minutes min", outcome.rewards, d.copy(
-                player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null,
-                lastFocusEnd = FocusEnd(nowMillis, true, reason, guarded = true, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus),
-                focusHistory = d.focusHistory + session.record(minutes, completed = false),
-                counters = Counters.MAGIC_GUARD.set(d.counters, weekStart, 1),
-            ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "magic-guard", nowMillis)
-        }
-        return FocusResult.Hatched(outcome.rewards)
-    }
-
-    private fun app.pokeplan.core.reward.PlayerState.atStartOf(session: FocusSession) =
-        if (session.leadIdAtStart != null && party.any { it.id == session.leadIdAtStart }) copy(planLeadId = session.leadIdAtStart) else this
-
-    private fun FocusSession.record(minutes: Int, completed: Boolean) = FocusRecord(startedAtMillis, minutes, completed, taskId, deepFocus)
-
-    fun dismissFocusEnd() = update { it.copy(lastFocusEnd = null) }
-
-    /** Accepts the break offered after a hatch (PLAN 6.3A): a countdown that pays nothing and cannot fail. */
-    fun startFocusBreak() = update { it.copy(lastFocusEnd = null, focusBreakEndsAt = nowMillis + FocusRules.BREAK_MILLIS) }
-
-    fun endFocusBreak() = update { d -> if (d.focusBreakEndsAt == null) d else d.copy(focusBreakEndsAt = null) }
-
     private fun pokemon(id: String): OwnedPokemon = data.player.pokemon.first { it.id == id }
 
     private fun replace(p: OwnedPokemon) =
@@ -1717,7 +953,6 @@ class GameStore(
         update { d -> d.copy(player = d.player.copy(careLeadId = id)) }
         return true
     }
-
 
     val guardianCandidates: List<OwnedPokemon> get() = data.player.pokemon.filter(Guardians::canBe)
 

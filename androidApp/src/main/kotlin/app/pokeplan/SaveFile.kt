@@ -11,6 +11,7 @@ import app.pokeplan.app.link.LinkStore
 import app.pokeplan.app.mint.MintStore
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.Storage
+import app.pokeplan.app.plan.registerLinkOwner
 fun saveStorage(context: Context): Storage = LiveStore.storage(context, "save", "save.json")
 
 fun careReadable(context: Context): Boolean {

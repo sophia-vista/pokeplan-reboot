@@ -25,6 +25,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.plan.dismissFocusEnd
+import app.pokeplan.app.plan.focusEvent
+import app.pokeplan.app.plan.startFocus
 
 class PerksStoreTest {
 

@@ -121,6 +121,8 @@ import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
+import app.pokeplan.app.plan.linkedTask
+import app.pokeplan.app.plan.unlinkTask
 
 enum class LinkSection(val label: String, val icon: String) {
     PEOPLE("People", "friend-ball"), MEMORIES("Memories", "tropic-mail"), REMINDERS("Reminders", "timer-ball"),

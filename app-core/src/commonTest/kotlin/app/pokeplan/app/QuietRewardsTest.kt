@@ -8,6 +8,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
 
 class QuietRewardsTest {
     @Test
