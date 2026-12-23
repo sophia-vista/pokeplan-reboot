@@ -60,8 +60,6 @@ internal class WidgetEnv(
     val today: TodayState, val mood: BuddyMood, val saver: Boolean, val editing: Boolean, val onPrefs: (LauncherPrefs) -> Unit, val onEdit: () -> Unit, val onDone: () -> Unit, val onAllApps: () -> Unit, val onWidgets: () -> Unit, val onGear: () -> Unit, val onForecast: () -> Unit, val onHold: (LauncherApp) -> Unit,
     val pages: Int = 2, val goToPage: (Int) -> Unit = {},
     val battery: BatteryStatus? = null,
-    /** Asks before a widget is removed (the launcher draws the dialog); without it the widget goes at once. */
-    val askRemove: ((WidgetSlot) -> Unit)? = null,
 )
 
 internal class TodayState(today: LocalDate) {
@@ -76,62 +74,6 @@ internal class TodayState(today: LocalDate) {
         today = now
         day = now
         month = LocalDate(now.year, now.month, 1)
-    }
-}
-
-@Composable
-internal fun LauncherWidget(slot: WidgetSlot, env: WidgetEnv) {
-    var height by remember { mutableStateOf(0) }
-    var drag by remember { mutableStateOf(0f) }
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = if (slot.kind == WidgetKind.BUDDY) 0.dp else env.prefs.widgetMargin).onSizeChanged { height = it.height }.graphicsLayer { translationY = drag; shadowElevation = 0f }
-            .then(if (env.editing) Modifier.border(2.dp, Color.White.copy(alpha = 0.55f)) else Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { env.onEdit() }) }),
-    ) {
-        if (env.editing) EditBar(slot, env, onDrag = { dy ->
-            drag += dy
-            val step = height.coerceAtLeast(1)
-            while (drag > step / 2f) { env.onPrefs(env.prefs.moveWidget(slot, 1)); drag -= step }
-            while (drag < -step / 2f) { env.onPrefs(env.prefs.moveWidget(slot, -1)); drag += step }
-        }, onDragEnd = { drag = 0f })
-        WidgetBody(slot, env)
-    }
-}
-
-/** Frees an Android widget's slot and drops the widget from the page. */
-internal fun removeWidget(slot: WidgetSlot, env: WidgetEnv) {
-    if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { env.host.releaseWidget(it) }
-    env.onPrefs(env.prefs.removeWidget(slot))
-}
-
-@Composable
-private fun EditBar(slot: WidgetSlot, env: WidgetEnv, onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
-    val pixel = env.pixel
-    val density = LocalDensity.current.density
-    Row(Modifier.fillMaxWidth().height(Spacing.Target).background(Color.White.copy(alpha = 0.16f)), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.weight(1f).height(Spacing.Target).pointerInput(slot.kind, slot.arg) {
-                detectVerticalDragGestures(onDragEnd = onDragEnd, onDragCancel = onDragEnd) { change, dy -> change.consume(); onDrag(dy) }
-            }.padding(horizontal = pmdRowPad(pixel, density)).semantics { contentDescription = "Drag ${slot.title} up or down" },
-            contentAlignment = Alignment.CenterStart,
-        ) { PmdText("Drag  ${if (slot.kind == WidgetKind.ANDROID) env.host.widgetLabel(slot.arg.toIntOrNull() ?: -1) ?: slot.title else slot.title}", pixel) }
-        if (slot.kind.resizable) Box(
-            Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Change the size of ${slot.title}") { env.onPrefs(env.prefs.resizeWidget(slot, slot.size.next())) }.padding(horizontal = Spacing.M),
-            contentAlignment = Alignment.Center,
-        ) { PmdText(slot.size.label, pixel, alpha = 0.9f) }
-        Box(
-            Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Remove ${slot.title}") { env.askRemove?.invoke(slot) ?: removeWidget(slot, env) }.padding(horizontal = Spacing.M),
-            contentAlignment = Alignment.Center,
-        ) { PmdText("Remove", pixel, alpha = 0.9f) }
-    }
-}
-
-@Composable
-internal fun EditToolbar(env: WidgetEnv, modifier: Modifier = Modifier) {
-    PmdBox(env.pixel, modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            PmdMenuLine("Add widget", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
-            PmdMenuLine("Done", env.pixel, Modifier.weight(1f), center = true, onClick = env.onDone)
-        }
     }
 }
 

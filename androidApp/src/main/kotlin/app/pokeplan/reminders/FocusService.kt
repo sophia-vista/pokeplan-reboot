@@ -35,7 +35,11 @@ class FocusService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = build(this, widgetStore(applicationContext).data, System.currentTimeMillis())
+        val notification = try {
+            build(this, widgetStore(applicationContext).data, System.currentTimeMillis())
+        } catch (e: app.pokeplan.StoreUnavailableException) {
+            null
+        }
         show(notification?.first ?: placeholder(this))
         if (notification == null) end() else schedule(notification.second)
         return START_NOT_STICKY

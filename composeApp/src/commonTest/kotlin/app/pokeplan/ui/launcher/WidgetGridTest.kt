@@ -162,8 +162,6 @@ class WidgetGridDragTest {
         val base = LauncherPrefs().withGrid(WidgetGrid.fromSlots(defaultWidgets()))
         val added = base.addWidget(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST))
         assertTrue(added.grid!!.any { it.kind == WidgetKind.FORECAST && it.page == WidgetPage.TODAY })
-        val gone = added.removeWidget(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST))
-        assertTrue(gone.grid!!.none { it.kind == WidgetKind.FORECAST })
         val dropped = base.removeGridWidget(base.grid!!.first { it.kind == WidgetKind.NAV })
         assertTrue(dropped.grid!!.none { it.kind == WidgetKind.NAV })
         assertTrue(dropped.widgets.none { it.kind == WidgetKind.NAV })
