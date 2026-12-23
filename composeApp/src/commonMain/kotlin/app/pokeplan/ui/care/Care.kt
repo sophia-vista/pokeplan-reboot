@@ -291,7 +291,7 @@ private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
     BuddyStage(
         buddy = buddy, scene = CARE_SPRING, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(buddy), event = store.buddyEvent(care = true),
-        calm = data.settings.reduceMotion, resting = data.focus != null,
+        calm = data.settings.reduceMotion, resting = data.focus != null || model.phoneQuiet,
         onPet = { avoid -> store.pet(buddy.id); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
         onOpen = { openPokemon(buddy.id) }, onHaptic = { model.haptic() },
         onEvent = { model.cry(buddy) },

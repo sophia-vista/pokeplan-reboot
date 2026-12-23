@@ -509,7 +509,7 @@ private fun FocusTile(c: PanelComponent, pe: PanelEnv) {
         PmdText(c.label.ifBlank { "Focus" }, pe.pixel, alpha = 0.7f)
         if (session == null) PmdText("No session. Tap to start one.", pe.pixel, maxLines = 2)
         else if (session.phase == app.pokeplan.plan.Phase.Running) {
-            PmdText(formatTimer(session.startedAtMillis + session.durationMillis + session.pausedMillis - now) + " left", pe.pixel)
+            PmdText(if (session.countUp) formatTimer(session.focusedMillis(now)) + " so far" else formatTimer(session.startedAtMillis + session.durationMillis + session.pausedMillis - now) + " left", pe.pixel)
         } else PmdText("Paused", pe.pixel)
     }
 }

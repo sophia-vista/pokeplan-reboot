@@ -29,6 +29,7 @@ import app.pokeplan.ui.screens.PlanSection
 import app.pokeplan.ui.theme.ModuleAccent
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
 
 private fun AppModel.visible(module: Module) = module.name !in data.settings.lockedModules
 
@@ -48,23 +49,42 @@ internal fun planAgenda(model: AppModel, day: LocalDate): List<AgendaEntry> {
 internal fun mintAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): Map<LocalDate, List<AgendaEntry>> {
     if (!model.visible(Module.MINT) || !model.mintReady || model.mintData.settings.gate) return emptyMap()
     val today = model.store.today
-    if (to < today) return emptyMap()
-    return MintRules.upcoming(model.mintData, today, today.daysUntil(to).coerceAtLeast(0)).mapNotNull { o ->
+    fun entry(o: app.pokeplan.mint.Occurrence) = AgendaEntry("MINT", o.bill.name, RecordRef(RecordRef.BILL, o.bill.id), null, "bill")
+    val past = if (from >= today) emptyList() else {
+        val last = minOf(to, today.minus(1, DateTimeUnit.DAY))
+        model.mintData.bills.flatMap { MintRules.occurrences(model.mintData, it, from, last, today) }
+            .filter { it.state != app.pokeplan.mint.OccurrenceState.SKIPPED && it.payDay >= from && it.payDay <= last }
+            .map { it.payDay to entry(it) }
+    }
+    val ahead = if (to < today) emptyList() else MintRules.upcoming(model.mintData, today, today.daysUntil(to).coerceAtLeast(0)).mapNotNull { o ->
         val at = if (o.payDay <= today) today else o.payDay
-        if (at < from || at > to) null else at to AgendaEntry("MINT", o.bill.name, RecordRef(RecordRef.BILL, o.bill.id), null, "bill")
-    }.groupBy({ it.first }, { it.second })
+        if (at < from || at > to) null else at to entry(o)
+    }
+    return (past + ahead).groupBy({ it.first }, { it.second })
 }
 
 internal fun baseAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): Map<LocalDate, List<AgendaEntry>> {
     if (!model.visible(Module.BASE) || !model.baseReady) return emptyMap()
+    val data = model.baseData
     val today = model.store.today
-    if (to < today) return emptyMap()
-    return BaseRules.views(model.baseData, today).mapNotNull { v ->
+    val past = if (from >= today) emptyList() else {
+        val last = minOf(to, today.minus(1, DateTimeUnit.DAY))
+        val chores = data.entries.filter { it.status == app.pokeplan.base.EntryStatus.DONE && it.day >= from && it.day <= last }.mapNotNull { e ->
+            data.chores.firstOrNull { it.id == e.choreId }?.let { e.day to AgendaEntry("BASE", it.title, RecordRef(RecordRef.CHORE, it.id), null, "done") }
+        }
+        chores + data.maintenance.filter { it.day >= from && it.day <= last }.map { it.day to AgendaEntry("BASE", it.title, null, null, "done") }
+    }
+    if (to < today) return past.groupBy({ it.first }, { it.second })
+    fun ahead(due: LocalDate): LocalDate? = (if (due <= today) today else due).takeIf { it >= from && it <= to }
+    val chores = BaseRules.views(data, today).mapNotNull { v ->
         val due = v.dueDay ?: return@mapNotNull null
         if (v.state != ChoreState.DUE && v.state != ChoreState.OVERDUE && v.state != ChoreState.UPCOMING) return@mapNotNull null
-        val at = if (due <= today) today else due
-        if (at < from || at > to) null else at to AgendaEntry("BASE", v.chore.title, RecordRef(RecordRef.CHORE, v.chore.id), null, "chore")
-    }.groupBy({ it.first }, { it.second })
+        ahead(due)?.let { it to AgendaEntry("BASE", v.chore.title, RecordRef(RecordRef.CHORE, v.chore.id), null, "chore") }
+    }
+    val upkeep = BaseRules.schedules(data, today).filter { it.schedule.status == app.pokeplan.base.RecordStatus.ACTIVE }.mapNotNull { v ->
+        ahead(v.schedule.nextDue)?.let { it to AgendaEntry("BASE", v.schedule.title, null, null, "upkeep") }
+    }
+    return (past + chores + upkeep).groupBy({ it.first }, { it.second })
 }
 
 internal fun linkAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): Map<LocalDate, List<AgendaEntry>> {
