@@ -9,6 +9,9 @@ import android.net.Uri
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import java.io.File
+import java.io.InputStream
+import app.pokeplan.data.BackupArchive
 import app.pokeplan.data.BackupBundle
 import app.pokeplan.data.DataStore
 import app.pokeplan.data.LiveDocuments
@@ -17,35 +20,59 @@ import app.pokeplan.data.Pbkdf2Sealer
 
 class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     private val tag = "AndroidBackups"
-    private var pendingText: String? = null
+    private var pendingFile: File? = null
     private var onSaved: ((String) -> Unit)? = null
     private var staged: BackupBundle.Staged.Ready? = null
+    private var archive: BackupArchive.Checked.Ready? = null
+    private val chosenFile get() = File(activity.cacheDir, "restore-backup.tmp")
+    private val madeFile get() = File(activity.cacheDir, "save-backup.tmp")
     private var onChosen: ((StagedBackup?, String?) -> Unit)? = null
 
-    private val create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
-        val text = pendingText; val done = onSaved; pendingText = null; onSaved = null
-        if (uri == null || text == null) { done?.invoke("Nothing was saved."); return@registerForActivityResult }
-        done?.invoke(runCatching { activity.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.encodeToByteArray()) }; "Saved." }.getOrElse { "Could not save the file." })
+    private val create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        val file = pendingFile; val done = onSaved; pendingFile = null; onSaved = null
+        if (uri == null || file == null) { file?.delete(); done?.invoke("Nothing was saved."); return@registerForActivityResult }
+        Thread {
+            val note = runCatching { activity.contentResolver.openOutputStream(uri, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } }; "Saved." }.getOrElse { "Could not save the file." }
+            file.delete()
+            activity.runOnUiThread { done?.invoke(note) }
+        }.start()
     }
 
     private val open = activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        val done = onChosen; onChosen = null; staged = null
+        val done = onChosen; onChosen = null; staged = null; archive = null
         if (uri == null || done == null) return@registerForActivityResult
-        val text = runCatching {
-            activity.contentResolver.openInputStream(uri)!!.use { input ->
-                val bytes = input.readNBytes(MAX_BYTES + 1)
-                if (bytes.size > MAX_BYTES) null else bytes.decodeToString()
-            }
-        }.getOrNull()
-        if (text == null) { done(null, "That file is too big to be a backup, or could not be read."); return@registerForActivityResult }
-        stage(text, done)
+        Thread {
+            val read = runCatching { activity.contentResolver.openInputStream(uri)!!.use { copyCapped(it, chosenFile) } }.getOrDefault(false)
+            if (read) stage(done) else activity.runOnUiThread { done(null, "That file could not be read, or it is too large to be a backup.") }
+        }.start()
     }
 
-    private fun stage(text: String, done: (StagedBackup?, String?) -> Unit) {
-        when (val result = BackupBundle.stage(text, DataStore.SCHEMA_VERSION)) {
-            is BackupBundle.Staged.Ready -> { staged = result; done(StagedBackup(result.createdAtMillis, result.documents.keys.sorted(), result.needsPassphrase), null) }
-            is BackupBundle.Staged.Refused -> done(null, result.reason)
+    private fun copyCapped(input: InputStream, into: File): Boolean = into.outputStream().use { out ->
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (total <= MAX_ARCHIVE_BYTES) {
+            val n = input.read(buffer)
+            if (n < 0) return@use true
+            out.write(buffer, 0, n)
+            total += n
         }
+        false
+    }
+
+    private fun stage(done: (StagedBackup?, String?) -> Unit) {
+        val file = chosenFile
+        val result: Pair<StagedBackup?, String?> = runCatching {
+            if (BackupArchive.isArchive(file)) when (val checked = BackupArchive.check(file, DataStore.SCHEMA_VERSION)) {
+                is BackupArchive.Checked.Ready -> { archive = checked; StagedBackup(checked.createdAtMillis, checked.names, checked.needsPassphrase) to null }
+                is BackupArchive.Checked.Refused -> null to checked.reason
+            } else if (file.length() > MAX_BYTES) null to "That file could not be read, or it is too large to be a backup."
+            else when (val old = BackupBundle.stage(file.readText(), DataStore.SCHEMA_VERSION)) {
+                is BackupBundle.Staged.Ready -> { staged = old; StagedBackup(old.createdAtMillis, old.documents.keys.sorted(), old.needsPassphrase) to null }
+                is BackupBundle.Staged.Refused -> null to old.reason
+            }
+        }.getOrElse { null to "That file could not be read." }
+        if (archive == null) file.delete()
+        activity.runOnUiThread { done(result.first, result.second) }
     }
 
     private var passphraseForFolder: String? = null
@@ -81,17 +108,17 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     override fun stopOffPhone(): String { OffPhone.forget(activity); return "Stopped. The copies already in the folder stay there." }
 
     override fun chooseOffPhoneCopy(onChosen: (StagedBackup?, String?) -> Unit) {
-        staged = null
+        staged = null; archive = null
         Thread {
-            val (text, why) = OffPhone.newestCopy(activity)
-            activity.runOnUiThread { if (text == null) onChosen(null, why) else stage(text, onChosen) }
+            val why = runCatching { OffPhone.newestCopy(activity, chosenFile) }.getOrElse { "The newest copy could not be read." }
+            if (why == null) stage(onChosen) else activity.runOnUiThread { onChosen(null, why) }
         }.start()
     }
 
     private val store: DataStore? get() = LiveStore.get(activity)
     private val backups get() = LiveStore.backups(activity)
 
-    override fun automatic(): List<BackupEntry> = backups?.list()?.map { BackupEntry(it.millis, it.bytes) }.orEmpty()
+    override fun automatic(): List<BackupEntry> = backups?.list()?.map { BackupEntry(it.millis, it.bytes, BackupNotes.names(it.leftOut)) }.orEmpty()
 
     override fun eraseLeftovers(): String = runCatching {
         StoreWrites.flush()
@@ -108,7 +135,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val b = backups ?: return "No backup folder."
         if (!StoreWrites.flush()) return STILL_SAVING
         return runCatching {
-            if (b.take(s.live, System.currentTimeMillis()) != null) "Backed up." else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
+            if (b.take(s.live, System.currentTimeMillis()) != null) BackupNotes.without(s.live.unopenable()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
         }.getOrElse { Log.w(tag, "backup failed: ${it.javaClass.simpleName}"); "The backup could not be written." }
     }
 
@@ -122,40 +149,52 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) {
         val s = store ?: return onDone("The data could not be opened.")
         val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }, s.linkCipher?.let { LiveDocuments.LINK to it }, s.notesCipher?.let { LiveDocuments.NOTES to it }, s.notesCipher?.let { LiveDocuments.PLACES to it }).toMap()
-        val sealer = Pbkdf2Sealer()
         Thread {
             // A stored backup does not depend on the queue; a copy of the data now does.
             if (!StoreWrites.flush() && millis == null) { activity.runOnUiThread { onDone(STILL_SAVING) }; return@Thread }
-            val note = runCatching {
-                val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot()) ?: return@runCatching "That backup is gone." to null
-                app.pokeplan.data.PassphraseSealer.refusal(passphrase)?.let { return@runCatching it to null }
-                val made = BackupBundle.portable(s.live.withFiles(docs), keys, passphrase, sealer) ?: return@runCatching "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
-                null to BackupBundle.encode(made, DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis())
-            }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." to null }
+            val made = madeFile
+            val problem = runCatching {
+                val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot(photosApart = true)) ?: return@runCatching "That backup is gone."
+                PassphraseSealer.refusal(passphrase)?.let { return@runCatching it }
+                val leftOut = if (millis == null) s.live.unopenable() else backups?.list()?.firstOrNull { it.millis == millis }?.leftOut.orEmpty()
+                val ok = BackupArchive.write(made, s.live.withFiles(docs), keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, s.live::linkPhoto)
+                if (ok) null else "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it."
+            }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." }
             activity.runOnUiThread {
-                val text = note.second
-                if (text == null) onDone(note.first ?: "The copy could not be made.")
-                else { pendingText = text; onSaved = onDone; create.launch("pokelife-backup-${java.time.LocalDate.now()}.json") }
+                if (problem != null) { made.delete(); onDone(problem) }
+                else { pendingFile = made; onSaved = onDone; create.launch("pokelife-backup-${java.time.LocalDate.now()}.zip") }
             }
         }.start()
     }
 
     override fun chooseFile(onChosen: (StagedBackup?, String?) -> Unit) {
         this.onChosen = onChosen
-        open.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*"))
+        open.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "text/plain", "*/*"))
     }
 
     override fun applyChosen(passphrase: String?, onDone: (String) -> Unit) {
-        val ready = staged ?: return onDone("Choose a file first.")
+        val ready = staged
+        val zipped = archive
+        if (ready == null && zipped == null) return onDone("Choose a file first.")
         val s = store ?: return onDone("The data could not be opened, so nothing was restored.")
         Thread {
             StoreWrites.flush()
             val note = runCatching {
-                val docs = BackupBundle.unlock(ready, passphrase, Pbkdf2Sealer())
-                if (docs == null) "That passphrase does not open this backup. Nothing was changed."
-                else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) })
+                if (ready != null) {
+                    val docs = BackupBundle.unlock(ready, passphrase, Pbkdf2Sealer())
+                    if (docs == null) WRONG_PASSPHRASE
+                    else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) })
+                } else {
+                    val opened = BackupArchive.unlock(chosenFile, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION)
+                    if (opened == null) WRONG_PASSPHRASE
+                    else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.restore(opened.documents, opened.photos, opened.photo, System.currentTimeMillis()) }) +
+                        BackupNotes.names(zipped?.leftOut.orEmpty()).let { if (it.isEmpty()) "" else " The backup was made without ${it.joinToString(", ")}." }
+                }
             }.getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
-            activity.runOnUiThread { if (note.startsWith("Restored")) staged = null; onDone(note) }
+            activity.runOnUiThread {
+                if (note.startsWith("Restored")) { staged = null; archive = null; chosenFile.delete() }
+                onDone(note)
+            }
         }.start()
     }
 
@@ -166,8 +205,10 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     private companion object {
         const val MAX_BYTES = 64 * 1024 * 1024
+        const val MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
+        const val WRONG_PASSPHRASE = "That passphrase does not open this backup. Nothing was changed."
         const val STILL_SAVING = "The latest changes are still being saved. Try again in a moment."
         /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
-        val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.NOTES, LiveDocuments.PLACES)
+        val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES)
     }
 }

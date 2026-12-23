@@ -3900,6 +3900,27 @@ class ScreenshotTest {
     }
 
     @Test
+    fun backupsWithoutAModule() {
+        for ((tag, left) in listOf("before" to emptyList<String>(), "built" to listOf("Link"))) {
+            val model = AppModel(storeWithTeam(), backups = object : BackupAccess by FakeBackups(null) {
+                override fun automatic() = listOf(BackupEntry(clock.nowMillis(), 1, left), BackupEntry(clock.nowMillis() - 86_400_000L, 1))
+            })
+            val scene = ImageComposeScene(width = 540, height = 700, density = Density(1.5f, 1f)) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 8) } } }
+            var nanos = 0L
+            fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+            settle()
+            scene.semanticsOwners.flatMap { it.rootSemanticsNode.let(::allNodes) }
+                .first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && allNodes(n).any { c -> c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { "Go back to a backup" in it.text } } }
+                .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action?.invoke()
+            settle()
+            File("build/screenshots/backups-$tag.png").writeBytes(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.close()
+        }
+    }
+
+    private fun allNodes(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::allNodes)
+
+    @Test
     fun offPhoneBackupCard() = listOf(false, true).forEach { dark ->
         val now = clock.nowMillis()
         val day = 24 * 60 * 60 * 1000L

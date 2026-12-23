@@ -1,0 +1,90 @@
+package app.pokeplan.data
+
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import javax.crypto.spec.SecretKeySpec
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalEncodingApi::class)
+class BackupArchiveTest {
+    private val sealer = Pbkdf2Sealer(iterations = 1_000)
+    private val phrase = "correct horse battery"
+    private val schema = DataStore.SCHEMA_VERSION
+    private val picture = ByteArray(4_000) { (it % 251).toByte() }
+    private val link = """{"people":[{"id":"p1","name":"Quokka Reyes"}],"photos":[{"id":"ph1","data":"${Base64.encode(picture)}","mime":"image/png"},{"id":"ph2","data":"","mime":"image/png"}]}"""
+
+    private class Files : PhotoFiles {
+        val kept = mutableMapOf<String, ByteArray>()
+        override fun put(id: String, bytes: ByteArray) { kept[id] = bytes }
+        override fun get(id: String): ByteArray? = kept[id]
+        override fun size(id: String): Long? = kept[id]?.size?.toLong()
+        override fun delete(id: String) { kept.remove(id) }
+        override fun list(): List<Pair<String, Long>> = kept.keys.map { it to 0L }
+    }
+
+    private fun key() = AesGcmCipher(SecretKeySpec(ByteArray(32) { it.toByte() }, "AES"), "pokelife-link")
+
+    private fun made(): File = File.createTempFile("archive", ".zip").also { file ->
+        val second = picture.reversedArray()
+        assertTrue(BackupArchive.write(file, mapOf("link" to link, "save" to """{"a":1}"""), emptyMap(), phrase, sealer, schema, 7L, listOf("heal")) { if (it == "ph2") second else null })
+    }
+
+    private fun contents(file: File): Map<String, ByteArray> = ZipFile(file).use { z -> z.entries().asSequence().associate { it.name to z.getInputStream(it).readBytes() } }
+
+    private fun rebuilt(entries: Map<String, ByteArray>): File = File.createTempFile("rebuilt", ".zip").also { file ->
+        ZipOutputStream(file.outputStream()).use { z -> for ((name, bytes) in entries) { z.putNextEntry(ZipEntry(name)); z.write(bytes); z.closeEntry() } }
+    }
+
+    @Test fun eachPhotoIsItsOwnSealedEntryAndNothingOfLinkIsReadable() {
+        val file = made()
+        val entries = contents(file)
+        assertEquals(setOf("manifest.json", "doc/link", "doc/save", "photo/ph1", "photo/ph2"), entries.keys)
+        assertFalse(entries.values.any { "Quokka" in it.decodeToString() })
+        val ready = assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(file, schema))
+        assertEquals(listOf("link", "save"), ready.names)
+        assertEquals(listOf("heal"), ready.leftOut)
+        assertTrue(ready.needsPassphrase)
+    }
+
+    @Test fun aRestorePutsPhotosInFilesAndTheWordsBack() {
+        val opened = assertNotNull(BackupArchive.unlock(made(), phrase, sealer, schema))
+        val files = Files()
+        val phone = JvmDatabase.open().also { it.photoFiles = files; it.linkCipher = key(); it.live.activate(null, null, 1); it.live.moveLinkToTables(2); it.linkTables.seal(3) }
+        phone.live.restore(opened.documents, opened.photos, opened.photo, 10)
+        assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+        assertContentEquals(picture.reversedArray(), phone.live.linkPhoto("ph2"))
+        assertTrue(files.kept.values.all(BlobCipher::isSealed))
+        assertTrue("Quokka Reyes" in phone.live.read("link")!!)
+    }
+
+    @Test fun aWrongPassphraseOpensNothing() {
+        assertNull(BackupArchive.unlock(made(), "not the passphrase at all", sealer, schema))
+    }
+
+    @Test fun aChangedMissingOrExtraEntryRefusesTheWholeFile() {
+        val entries = contents(made())
+        val changed = entries.getValue("photo/ph1").copyOf().also { it[20] = (it[20] + 1).toByte() }
+        for (bad in listOf(entries + ("photo/ph1" to changed), entries - "photo/ph2", entries + ("photo/ph3" to ByteArray(3)))) {
+            val file = rebuilt(bad)
+            assertIs<BackupArchive.Checked.Refused>(BackupArchive.check(file, schema))
+            assertNull(BackupArchive.unlock(file, phrase, sealer, schema))
+        }
+        val cut = File.createTempFile("cut", ".zip").also { f -> f.writeBytes(made().readBytes().let { it.copyOf(it.size / 2) }) }
+        assertIs<BackupArchive.Checked.Refused>(BackupArchive.check(cut, schema))
+    }
+
+    @Test fun aNewerSchemaIsRefused() {
+        assertIs<BackupArchive.Checked.Refused>(BackupArchive.check(made(), schema - 1))
+    }
+}

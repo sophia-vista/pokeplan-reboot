@@ -210,17 +210,32 @@ class LiveDocuments(private val store: DataStore) {
 
     fun names(): List<String> = (q.liveNames().executeAsList() + listOfNotNull(CARE.takeIf { store.careTables.isActive() && store.careTables.readOrNull() != null }, HEAL.takeIf { store.healTables.isActive() && store.healTables.readOrNull() != null }, MINT.takeIf { store.mintTables.isActive() && store.mintTables.readOrNull() != null }, BASE.takeIf { store.baseTables.isActive() && store.baseTables.read() != null }, LINK.takeIf { store.linkTables.isActive() && store.linkTables.readOrNull() != null })).distinct().sorted()
 
-    fun snapshot(linkClear: Boolean = false): Map<String, String> = store.transaction {
+    fun snapshot(linkClear: Boolean = false, photosApart: Boolean = false): Map<String, String> = store.transaction {
         val docs = q.liveNames().executeAsList().filter { !it.startsWith(ASIDE) }.associateWith { q.liveRead(it).executeAsOne() }.toMutableMap()
         if (store.careTables.isActive()) store.careTables.snapshot()?.let { docs[CARE] = it }
         if (store.healTables.isActive()) store.healTables.snapshot()?.let { docs[HEAL] = it }
         if (store.baseTables.isActive()) store.baseTables.read()?.let { docs[BASE] = it }
         if (store.linkTables.isActive() && !(store.linkTables.isSealed() && store.linkCipher == null)) {
-            store.linkTables.snapshot()?.let { docs[LINK] = if (linkClear || !store.linkTables.isSealed()) it else store.linkCipher!!.seal(it) }
+            (if (photosApart) store.linkTables.read() else store.linkTables.snapshot())?.let { docs[LINK] = if (linkClear || !store.linkTables.isSealed()) it else store.linkCipher!!.seal(it) }
         }
         if (store.mintTables.isActive()) store.mintTables.sealedSnapshot()?.let { docs[MINT] = it }
         if (store.planTables.isActive()) assembleSave()?.let { docs[SAVE] = it }
         docs
+    }
+
+    fun unopenable(): List<String> = listOf(
+        CARE to { store.careTables.isActive() && runCatching { store.careTables.read() }.isFailure },
+        HEAL to { store.healTables.isActive() && runCatching { store.healTables.read() }.isFailure },
+        MINT to { store.mintTables.isActive() && runCatching { store.mintTables.read() }.isFailure },
+        LINK to { store.linkTables.isActive() && (store.linkTables.isSealed() && store.linkCipher == null || runCatching { store.linkTables.read() }.isFailure) },
+    ).filter { it.second() }.map { it.first }
+
+    fun restore(docs: Map<String, String>, photos: List<String>, photo: (String) -> ByteArray?, nowMillis: Long): List<String> {
+        for (id in photos) {
+            val bytes = checkNotNull(photo(id)) { "a Link photo could not be read from the backup" }
+            check(store.linkTables.putPhoto(id, bytes)) { "there is nowhere to put a Link photo" }
+        }
+        return replaceAll(docs, nowMillis)
     }
 
     fun withFiles(docs: Map<String, String>): Map<String, String> {
