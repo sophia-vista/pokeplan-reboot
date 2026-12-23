@@ -78,7 +78,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
 - A widget is a plain dark band without a frame, flush with the screen edges. Look and feel can draw widgets as framed boxes instead, the earlier look; a launcher saved before the new look starts that way.
 - No Pokémon stands under a band or a widget.
-- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Town maps can have their own number of Pokémon (4, 8, 12 or 16).
+- **Launcher settings is a short menu of five pages:** Town; Home screen; Gestures; Weather and battery; Apps and reset. Back on a page returns to the menu. Town and Home screen carry a live preview. Between them they hold: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Town maps can have their own number of Pokémon (4, 8, 12 or 16).
 
 ### Home pages and widgets
 
@@ -181,7 +181,7 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 - **Android widgets:** Today, Buddy, Focus, Care, World, Mint overview, Mint due.
 - **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, a new note, start Focus, Care, party, check in, calm, add an expense, Heal.
 - **Start Focus** starts a session at once with the last length, never Deep Focus, for no task. A session already running is left alone, nothing starts until the app is on screen, and reopening the app from Recents starts nothing. The quick tile only opens Focus. No shortcut records anything by itself.
-- **Launcher settings** groups: Look and feel, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
+- **Launcher settings** pages: Town, Home screen, Gestures, Weather and battery, Apps and reset. Sound and the date and clock style are in the app's own settings.
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.
 - On the **Buddy widget**, a tap pets the buddy; other keys give a berry or open its page.
