@@ -360,6 +360,7 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         GIMMIGHOUL_COINS("Drawn in by Gimmighoul coins"),
         SECRET_BASE("Dropped into your Secret Base"),
         SNAP("Met through a photo"),
+        UNOWN("Spelled out of your notes"),
         BEFRIENDED("Befriended on a Care visit"),
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),

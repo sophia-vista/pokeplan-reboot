@@ -391,7 +391,7 @@ class GameStore(
         update { d ->
             val met = d.copy(player = outcome.state, encounters = d.encounters.filterNot { it.id == encounterId })
             val next = LifeLedger.advance(met, method, 0, nowMillis, rng) { newId() }
-            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(loop.methodOrigin, method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
+            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(if (method == PokemonMethod.UNOWN) Origin.How.UNOWN else loop.methodOrigin, method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
         }
         return outcome.rewards
     }
@@ -481,7 +481,7 @@ class GameStore(
     override fun wrote(nowMillis: Long) {
         val day = LifeLedger.gameDay(nowMillis, zone)
         if (!data.onboarded || !earns(LifeModule.PLAN) || day in data.noteDays) return
-        update { it.copy(noteDays = it.noteDays + day) }
+        update { LifeLedger.advance(it.copy(noteDays = it.noteDays + day), PokemonMethod.UNOWN, 1, nowMillis, rng) { newId() } }
     }
 
     override fun safari(event: SafariEvent): List<Reward>? {

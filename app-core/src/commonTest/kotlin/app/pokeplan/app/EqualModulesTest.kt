@@ -87,7 +87,7 @@ class EqualModulesTest {
 
     @Test
     fun everyMethodBringsAPokemonAtItsPaceAndMeetingItUsesItUp() {
-        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT }) {
+        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT && it != PokemonMethod.UNOWN }) {
             val s = store()
             repeat(method.needed - 1) { assertNotNull(s.act(method.module)) }
             assertTrue(s.encounters(method.module).isEmpty(), method.label)
@@ -100,6 +100,23 @@ class EqualModulesTest {
             assertEquals(method.name, s.data.origins.getValue(got.id).how.name, "the Pokémon remembers where it came from")
             assertNull(s.meet(e.id, e.options.first().speciesId), "used once")
         }
+    }
+
+    @Test
+    fun writingOnSevenDifferentDaysBringsOneUnown() {
+        val s = store()
+        repeat(6) { day ->
+            millis = at(2026, 12, 1 + day, 12)
+            s.wrote(millis)
+            s.wrote(millis)
+        }
+        assertTrue(s.encounters(LifeModule.PLAN).isEmpty())
+        millis = at(2026, 12, 7, 12)
+        s.wrote(millis)
+        val e = s.encounters(LifeModule.PLAN).single()
+        val got = assertNotNull(s.meet(e.id, 201)).filterIsInstance<Reward.Hatched>().single().pokemon
+        assertEquals(201, got.speciesId)
+        assertEquals("UNOWN", s.data.origins.getValue(got.id).how.name)
     }
 
     @Test

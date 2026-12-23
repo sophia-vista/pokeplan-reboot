@@ -110,13 +110,14 @@ A new save starts with three decorations.
 | Module | Way | Needs | Older egg meter | Needs |
 |---|---|---|---|---|
 | PLAN | Mystery Gift | One event reached | Task Egg | 5 |
+| PLAN | Unown, a letter not yet held | Writing in a note on 7 different days | none | none |
 | CARE | Honey Tree | 3 routines, then 10 to 60 minutes | Care Egg | 3 |
 | HEAL | Poké Radar | 2 activities | Field Egg | 4 |
 | MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
 | BASE | Secret Base visitor | 5 chores | Habitat Egg | 5 |
 | LINK | Pokémon Snap | 2 memories | Postcard Egg | 3 |
 
-Each rolls like a 15-minute session, from that module's region.
+Each rolls like a 15-minute session, from that module's region. Unown is always Unown.
 
 ## Eggs
 

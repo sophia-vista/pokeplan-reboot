@@ -245,7 +245,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
 | Links from a note to records other than tasks and events | follow-ups |
-| Unown letters as the Pokémon method for notes | REP-156 |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 
 ## Ideas
