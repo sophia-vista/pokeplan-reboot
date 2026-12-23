@@ -67,6 +67,9 @@ import kotlin.math.min
 
 private val worldArt = BitmapCache(CacheBudget.WORLD_ART)
 
+@Composable
+internal fun squareImage() = rememberCachedImage(worldArt, "map:pokemon-square") { orNull { Res.readBytes("files/maps/pokemon-square.png").decodeToImageBitmap() } }
+
 
 @Composable
 internal fun WorldPicture(name: String, modifier: Modifier = Modifier, crop: Boolean = false, top: Boolean = false, anchorY: Float? = null) {
@@ -177,7 +180,7 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
 }
 
 @Composable
-internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, scrolls: Boolean = true, content: @Composable () -> Unit) {
+internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, scrolls: Boolean = true, framed: Boolean = true, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
     val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
@@ -186,13 +189,13 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
     val seconds by rememberRunningSeconds(animate && scrolls && onScreen && foreground)
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth().onScreen { onScreen = it }) {
-        val stripWidth = maxWidth - FRAME * 2
+        val stripWidth = if (framed) maxWidth - FRAME * 2 else maxWidth
         val widthPx = with(density) { stripWidth.toPx() }
         val pixel = (widthPx / (TILE_PX * 8)).toInt().coerceAtLeast(1)
         val tilePx = TILE_PX * pixel
         val tile = with(density) { tilePx.toDp() }
-        Box(Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape)) {
-            Box(Modifier.matchParentSize().padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight).clipToBounds()) {
+        Box(if (framed) Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape) else Modifier.fillMaxWidth().height(tile * (STRIP_ROWS + 3))) {
+            Box(Modifier.matchParentSize().then(if (framed) Modifier.padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight) else Modifier).clipToBounds()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val image = atlas ?: return@Canvas drawRect(Color(0xFF2A2A2A))
                     val cols = (size.width / tilePx).toInt() + 2
@@ -227,7 +230,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                     }
                 }
             }
-            Column(Modifier.padding(start = Spacing.BoxX + Spacing.S, end = Spacing.BoxX + Spacing.S, top = FRAME - Spacing.Tight + tile * (STRIP_ROWS + 3) + Spacing.L, bottom = Spacing.BoxY + Spacing.M)) { onWall(content) }
+            if (framed) Column(Modifier.padding(start = Spacing.BoxX + Spacing.S, end = Spacing.BoxX + Spacing.S, top = FRAME - Spacing.Tight + tile * (STRIP_ROWS + 3) + Spacing.L, bottom = Spacing.BoxY + Spacing.M)) { onWall(content) }
         }
     }
 }

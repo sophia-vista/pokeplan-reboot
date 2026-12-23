@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.ModuleAccent
@@ -143,8 +144,10 @@ import app.pokeplan.app.world.WorldDigest
 private val ModifierGreen = Color(0xFFA8E6C1)
 
 enum class WorldSection(val label: String, val icon: String) {
-    EXPLORE("Explore", "town-map"), TEAMS("Expeditions", "exp-share"), TOWN("Town", "scope-lens"), ARCHIVE("Journal", "oaks-letter"),
+    EXPLORE("Map", "town-map"), TEAMS("Teams", "exp-share"), TOWN("Town", "scope-lens"), ARCHIVE("Journal", "oaks-letter"),
     SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), GAMES("Game Corner", "poke-ball"), SETTINGS("Settings", "storage-key"),
+    SEND("Send a team", "exp-share"),
+    SHOP("Kecleon", "rare-candy"),
 }
 
 @Composable
@@ -167,36 +170,64 @@ private fun WorldBody(model: AppModel, openPokemon: (String) -> Unit) {
     ScreenSwitch(model.worldSection, depth = { if (it == null) 0 else 1 }) { section -> WorldPage(model, section, openPokemon) }
 }
 
-/** Explore is one place with two halves (WORLD.md 2): the Atlas of regions and dungeons, and the Guild's requests. */
-@Composable
-private fun ExplorePlace(model: AppModel) {
-    val guild = model.worldExploreGuild
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        TabButton("Atlas", !guild, { model.worldExploreGuild = false }, Modifier.weight(1f))
-        TabButton("Guild", guild, { model.worldExploreGuild = true }, Modifier.weight(1f))
-    }
-    if (guild) WorldMissionsView(model) else WorldMapView(model)
-}
-
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (String) -> Unit) {
-    if (section == null) {
-        val toModules = { model.module = null }
-        BackHandler(enabled = true, onBack = toModules)
-        WorldMenu(model, toModules, openPokemon)
-        return
-    }
-    SectionScaffold(section.label, null, onBack = { model.worldSection = null }, icon = section.icon, color = Module.WORLD.look.header, scroll = section != WorldSection.GAMES, trailing = { WorldMenuKey(model) }) {
-        when (section) {
-            WorldSection.EXPLORE -> ExplorePlace(model)
-            WorldSection.SKILLS -> WorldSkillsView(model)
-            WorldSection.TOWN -> WorldTownView(model)
-            WorldSection.ARCHIVE -> WorldJournalView(model)
-            WorldSection.TEAMS -> WorldTeamsView(model)
-            WorldSection.BAG -> WorldBagView(model)
-            WorldSection.GAMES -> WorldGameCornerView(model)
-            WorldSection.SETTINGS -> WorldSettings(model)
+    val toToday = { model.worldSection = null }
+    val color = Module.WORLD.look.header
+    when (section) {
+        null -> {
+            val toModules = { model.module = null }
+            BackHandler(enabled = true, onBack = toModules)
+            Column(Modifier.fillMaxSize()) {
+                ScreenHeader(Module.WORLD.label, onBack = toModules, color = color, trailing = { WorldMenuKey(model) })
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                    WorldTodayView(model, openPokemon)
+                }
+            }
+        }
+        WorldSection.EXPLORE -> if (model.worldExploreGuild) {
+            SectionScaffold("Jobs", null, onBack = { model.worldExploreGuild = false }, color = color, trailing = { WorldMenuKey(model) }) { WorldMissionsView(model) }
+        } else {
+            val world = model.data.world
+            SectionScaffold("Map", null, onBack = toToday, color = color, trailing = {
+                if (Missions.boardOpen(world)) {
+                    val n = world.missions.count { it.done }
+                    PixelButton(if (n > 0) "Jobs $n" else "Jobs", { model.worldExploreGuild = true }, color = Pixel.InkSoft, compact = true)
+                } else WorldMenuKey(model)
+            }) { WorldMapView(model) }
+        }
+        WorldSection.SEND -> {
+            val place = model.worldSendPlace?.let { app.pokeplan.world.Pursuits.place(model.data.world, it) }
+            val back = { model.worldSection = model.worldSendFrom }
+            if (place == null) {
+                SectionScaffold(section.label, null, onBack = back, color = color) {
+                    Text("Pick a place on the Map first.", style = MaterialTheme.typography.bodyLarge)
+                    PixelButton("Open the Map", { model.worldSection = WorldSection.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)
+                }
+            } else {
+                val state = remember(place.id, model.worldPursuit) { SendState() }
+                val sending = Sending(model, state, place)
+                SectionScaffold(if (state.picking) sending.team.title else place.name, null, onBack = back, color = color, trailing = { WorldMenuKey(model) }, foot = { SendFoot(sending) }) { SendPage(sending) }
+            }
+        }
+        WorldSection.SHOP -> {
+            val state = remember { ShopState() }
+            SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TOWN }, color = color, trailing = {
+                Text("${model.data.player.coins} Poké", Modifier.background(Pixel.Panel).padding(horizontal = Spacing.M, vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+            }, foot = { KecleonFoot(model, state) }) { KecleonPage(model, state) }
+        }
+        WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
+        else -> SectionScaffold(section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
+            when (section) {
+                WorldSection.SKILLS -> WorldSkillsView(model)
+                WorldSection.TOWN -> WorldTownView(model)
+                WorldSection.ARCHIVE -> WorldJournalView(model)
+                WorldSection.TEAMS -> WorldTeamsView(model)
+                WorldSection.BAG -> WorldBagView(model)
+                WorldSection.SETTINGS -> WorldSettings(model)
+                else -> Unit
+            }
         }
     }
 }
@@ -208,236 +239,22 @@ private fun WorldMenuKey(model: AppModel) {
         entry(WorldSection.EXPLORE, "Play"), entry(WorldSection.TEAMS, "Play"), entry(WorldSection.TOWN, "Play"),
         entry(WorldSection.ARCHIVE, "Collection"), entry(WorldSection.GAMES, "Collection"), entry(WorldSection.SETTINGS, "Collection", Pixel.InkSoft),
     )
-    ModuleMenuKey(model, Module.WORLD, sections, model.worldSection?.name) { key -> model.worldSection = key?.let(WorldSection::valueOf) }
-}
-
-@Composable
-private fun WorldMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
-    val world = model.data.world
-    val digest = remember(model.data.world, model.data.player.pokemon, model.worldLayer) { WorldDigest.of(model.data, model.worldLayer) }
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.WORLD.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.WORLD) }, onBack = onBack, color = Module.WORLD.look.header, trailing = { WorldMenuKey(model) })
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-            val stageTeam = world.teams.firstOrNull { it.expedition != null && it.members.isNotEmpty() } ?: world.teams.firstOrNull { it.members.isNotEmpty() }
-            val stageLead = stageTeam?.members?.firstNotNullOfOrNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
-            ModuleLeadStage(model, Module.WORLD, stageLead, null, openPokemon = openPokemon)
-            WorldNowCard(model, digest)
-            WorldReportCard(model)
+    val here = model.worldSection
+    val extras: (@Composable (close: () -> Unit) -> Unit)? = when (here) {
+        WorldSection.TOWN -> { close ->
+            listOf(WorldSection.BAG, WorldSection.SKILLS).forEach { s -> PixelButton(s.label, { close(); model.worldSection = s }, Modifier.fillMaxWidth(), Pixel.InkSoft) }
         }
-    }
-}
-
-/**
- * The one overview of the menu: one rank line, then what is happening now, each fact once and where it can be acted on.
- * The report card below it is a one-shot; the single-section counts live on the section's own screen.
- */
-@Composable
-private fun WorldNowCard(model: AppModel, digest: WorldDigest) {
-    val world = model.data.world
-    val rank = world.rank
-    val next = rank.next()
-    fun go(section: WorldSection) { model.worldSection = section }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                ItemIcon(rank.badge, size = Sizes.IconL, description = "${rank.label} rank badge")
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text(if (next != null) "Exploring: ${rank.label} rank, ${world.xp} of ${next.points} to ${next.label}" else "Exploring: ${rank.label} rank, the top", style = MaterialTheme.typography.bodyMedium)
-                    if (next != null) PixelBar(((world.xp - rank.points).toFloat() / (next.points - rank.points)).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.xp} of ${next.points} to ${next.label}")
-                }
-                ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = null)
-                Text("${model.data.player.coins}", style = MaterialTheme.typography.bodyMedium)
-            }
-            HorizontalDivider(color = Pixel.Border)
-            if (digest.choices > 0) OverviewRow("A team is waiting", if (digest.choices == 1) "One expedition has found a fork in the floor and needs your choice." else "${digest.choices} expeditions need a choice.", "Choose") { go(WorldSection.TEAMS) } // copy-ok: game
-            digest.out.forEach { away ->
-                OverviewRow("${away.job.label}, ${away.title}", "${away.placeName}, ${away.progress}", "Open the ${away.job.pill} teams") { model.worldPursuit = away.job; go(WorldSection.TEAMS) }
-            }
-            // Gathering and Battling sit beside Exploring (WORLD 3.9): each shows its own rank, or what unlocks it.
-            digest.pursuits.filter { it.job != app.pokeplan.world.Pursuit.EXPLORE }.forEach { line ->
-                val detail = line.lock?.substringBefore(". ")?.removeSuffix(".") ?: listOfNotNull(line.rank, if (line.out > 0) "${line.out} ${if (line.out == 1) "team" else "teams"} out" else if (line.ready > 0) "a team is ready" else null).joinToString(", ")
-                OverviewRow(line.job.label, detail, "Open ${line.job.pill}", locked = line.lock != null) { model.worldPursuit = line.job; go(WorldSection.TEAMS) }
-            }
-            if (digest.jobsReady > 0) OverviewRow("Jobs ready", if (digest.jobsReady == 1) "1 job is done and ready to report." else "${digest.jobsReady} jobs are done and ready to report.", "Open the board") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
-            if (digest.finds > 0) OverviewRow("Finds waiting", if (digest.finds == 1) "1 Pokémon is waiting to meet you." else "${digest.finds} Pokémon are waiting to meet you.", "Open Finds") { go(WorldSection.BAG) }
-            val step = digest.nextStep
-            when {
-                step != null -> {
-                    Text(step.title, style = MaterialTheme.typography.titleSmall)
-                    Text(step.reason, style = MaterialTheme.typography.bodyMedium)
-                    val id = step.dungeonId
-                    if (id != null) {
-                        PixelButton("Send my strongest into ${Dungeons.byId(id)?.name ?: "the next dungeon"}", { if (model.store.worldQuickSend(id)) model.effect(Sfx.STAIRS_DOWN) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, main = true)
-                        PixelButton("Choose a team", { go(WorldSection.TEAMS) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    }
-                }
-                digest.idle && digest.ready == 0 && digest.out.isEmpty() -> {
-                    Text("No team is ready.", style = MaterialTheme.typography.bodyMedium)
-                    PixelButton("Choose a team", { go(WorldSection.TEAMS) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
-                }
-                !digest.needsYou && digest.out.isNotEmpty() -> PixelButton("See the teams", { go(WorldSection.TEAMS) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
+        WorldSection.ARCHIVE -> { close ->
+            PixelButton("Research notebook", { close(); journalPageToOpen = JournalPage.RESEARCH }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            if (model.data.world.journal.isNotEmpty()) PixelButton("All events", { close(); journalPageToOpen = JournalPage.LOG }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
+        else -> null
     }
+    ModuleMenuKey(model, Module.WORLD, sections, here?.name, page = extras) { key -> model.worldSection = key?.let(WorldSection::valueOf) }
 }
 
 @Composable
-private fun OverviewRow(title: String, detail: String, actionLabel: String, locked: Boolean = false, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(enabled = !locked, role = Role.Button, onClickLabel = actionLabel, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = "$title, $detail" },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
-        if (!locked) PixelIconButton("arrow-right", actionLabel, onClick, Pixel.InkSoft)
-    }
-}
-
-/** The regional story line that used to sit on the menu; Atlas owns regions and chapters, so it lives here now. */
-@Composable
-private fun StoryProgressCard(model: AppModel) {
-    val world = model.data.world
-    val layer = model.worldLayer
-    val chapters = Story.chaptersOf(layer)
-    val opened = Story.opened(world, layer)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Chapter $opened: ${chapters[opened - 1].title}", style = MaterialTheme.typography.titleSmall)
-            if (Story.complete(world, layer)) Text("The ${layer.label} story is complete. ${Story.guardianBonus(layer)}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-            Story.next(world, layer)?.let {
-                val cleared = Story.dungeonsCleared(world, layer)
-                Text("Next chapter: ${it.title} (${it.needsRank.label} rank, ${it.needsDungeons} ${layer.label} dungeons cleared: $cleared)", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-            }
-        }
-    }
-}
-
-@Composable
-private fun WorldMapView(model: AppModel) {
-    val world = model.data.world
-    val ready = world.slots().filter { it.members.isNotEmpty() && it.expedition == null }
-    var selected by remember { mutableStateOf<String?>(null) }
-    val layer = model.worldLayer
-    val dungeons = Dungeons.of(layer)
-    val clearedCount = dungeons.count { (world.clears[it.id] ?: 0) > 0 }
-    SectionGroup {
-    WorldLayerSwitch(model) { selected = null }
-    StoryProgressCard(model)
-    val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
-    if (layer.hasMap) WorldMapPicture(
-        stage = 1 + clearedCount * 7 / dungeons.size.coerceAtLeast(1),
-        markers = dungeons.mapNotNull { d ->
-            spots[d.id]?.let { (x, y) ->
-                val open = world.rank >= d.needs && Story.opened(world, layer) >= d.chapter && !(d.postStory && !world.layerDone(layer))
-                val exploring = world.teams.any { it.expedition?.dungeonId == d.id && it.expedition?.job == app.pokeplan.world.Pursuit.EXPLORE }
-                MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian)
-            }
-        },
-        selected = selected, onSelect = { selected = it },
-        mapName = layer.mapName, pictureW = layer.mapWidth.toFloat(), pictureH = layer.mapHeight.toFloat(),
-    )
-    Text(selected?.let { id -> Dungeons.byId(id)?.let { "${it.name}, ${it.region.label}" } } ?: "$clearedCount of ${dungeons.size} dungeons cleared", style = MaterialTheme.typography.bodyLarge)
-    LegendsCard(model, layer)
-    }
-    SectionGroup { dungeons.sortedByDescending { it.id == selected }.forEach { d ->
-        val open = app.pokeplan.world.WorldGuide.lockReasons(world, d).isEmpty()
-        val deepest = world.deepest[d.id] ?: 0
-        val wild = d.wild.sortedByDescending { it.weight }.map { it.speciesId }.distinct().take(4)
-            .map { TileWalker(Dex.defaultForm(it).id, false, Dex.species(it).name, sample = true) }
-        dungeonEntrance(d.id)?.let { EntranceStrip(it) }
-        TileBox(d.id, wild, animate = !model.data.settings.reduceMotion, modifier = Modifier.alpha(if (open) 1f else 0.75f), scrolls = false) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text(d.name, style = MaterialTheme.typography.titleSmall)
-                Text("${d.region.label}, ${d.floors} floors, ${d.needs.label} rank", style = MaterialTheme.typography.bodyMedium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    d.favored.forEach { TypePlate(it, width = 56.dp) }
-                }
-                PlaceFinds(model, d)
-                PixelBar(deepest.toFloat() / d.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "deepest floor $deepest of ${d.floors}")
-                (world.clears[d.id] ?: 0).takeIf { it > 0 }?.let { Text("Cleared $it ${if (it == 1) "time" else "times"}", style = MaterialTheme.typography.bodyMedium) }
-                val warn = Color(0xFFFFB4A8)
-                val reasons = app.pokeplan.world.WorldGuide.lockReasons(world, d)
-                when {
-                    reasons.isNotEmpty() -> reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = warn) }
-                    ready.isEmpty() && world.slots().any { it.expedition == null } ->
-                        PixelButton("Send my strongest", { model.store.worldQuickSend(d.id); model.effect(Sfx.STAIRS_DOWN) }, color = Module.WORLD.look.accent, compact = true)
-                    ready.isEmpty() -> Text("Every team is out. Recall one in Expeditions.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
-                    else -> {
-                        ready.forEach { team ->
-                            val members = team.members.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
-                            val fit = WorldSim.suitability(d, members, world.guardianDone, world.legendFaster(d, model.data.player.pokemon))
-                            Text("Team ${team.id}: a floor takes about ${fit.floorMillis / 60_000} min; ${fit.favored} of ${fit.size} like this place.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
-                        }
-                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            ready.forEachIndexed { i, team -> PixelButton("Send team ${team.id}", { if (model.store.worldStart(team.id, d.id)) model.effect(Sfx.STAIRS_DOWN) }, color = if (i == 0) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
-                        }
-                    }
-                }
-            }
-        }
-    } }
-}
-
-/** Pokémon found here (docs/pokelife/MODULES/WORLD.md 5.1): every species in the place's wild table, a Poké Ball on each one caught. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PlaceFinds(model: AppModel, d: app.pokeplan.world.DungeonDef) {
-    val finds = Dungeons.finds(d)
-    if (finds.isEmpty()) return
-    val caught = finds.map { app.pokeplan.app.DexState.of(model.data, it).caught }
-    Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        finds.forEachIndexed { i, id ->
-            val name = Dex.species(id).name
-            Box(Modifier.size(Spacing.Target).semantics(mergeDescendants = true) { contentDescription = if (caught[i]) "$name, caught" else "$name, not caught yet" }) {
-                Sprite(Dex.defaultForm(id).id, false, "", Modifier.alpha(if (caught[i]) 1f else 0.6f), size = Spacing.Target)
-                if (caught[i]) ItemIcon("poke-ball", Modifier.align(Alignment.BottomEnd), size = 18.dp, description = null)
-            }
-        }
-    }
-}
-
-private val mapSpots = mapOf(
-    "tiny-woods" to (235 to 123), "thunderwave-cave" to (179 to 107), "mt-steel" to (347 to 139), "waterfall-cave" to (299 to 67),
-    "glacier-palace" to (107 to 291), "ancient-ruins" to (411 to 227), "sky-tower" to (459 to 43), "temporal-tower" to (59 to 179),
-    "distortion-rift" to (83 to 75), "beach-cave" to (205 to 172), "drenched-bluff" to (156 to 130), "crystal-cave" to (393 to 100),
-    "frosty-forest" to (72 to 270), "hidden-land" to (346 to 288),
-)
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun WorldLayerSwitch(model: AppModel, layers: List<WorldLayer> = WorldLayer.entries, selected: WorldLayer = model.worldLayer, onChange: () -> Unit = {}) {
-    PixelDropdown(layers, selected, { it?.label ?: "" }, { l -> if (l != null) { model.worldLayer = l; onChange() } }, Modifier.fillMaxWidth(), label = "Region", key = Module.WORLD.look.accent)
-}
-
-private val kantoSpots = mapOf(
-    "viridian-forest" to (44 to 68), "mt-moon" to (82 to 44), "rock-tunnel" to (153 to 52), "pokemon-tower" to (156 to 67),
-    "power-plant" to (150 to 80), "seafoam-islands" to (72 to 121), "mt-ember" to (40 to 122), "victory-road" to (28 to 62),
-    "cerulean-cave" to (136 to 40),
-)
-
-private val johtoSpots = mapOf(
-    "sprout-tower" to (76 to 52), "ilex-forest" to (44 to 52), "union-cave" to (20 to 84), "ruins-of-alph" to (68 to 68),
-    "slowpoke-well" to (44 to 84), "mt-mortar" to (76 to 36), "burned-tower" to (60 to 36), "whirl-islands" to (20 to 108),
-    "tin-tower" to (70 to 24),
-)
-
-private val sinnohSpots = mapOf(
-    "eterna-forest" to (42 to 118), "oreburgh-mine" to (75 to 143), "wayward-cave" to (97 to 120), "old-chateau" to (75 to 100),
-    "iron-island" to (26 to 82), "mt-coronet" to (97 to 95), "victory-road-sinnoh" to (210 to 127), "spear-pillar" to (97 to 70),
-    "distortion-world" to (187 to 23),
-)
-
-private val hoennSpots = mapOf(
-    "petalburg-woods" to (16 to 77), "granite-cave" to (27 to 128), "meteor-falls" to (50 to 26), "mt-chimney" to (66 to 31),
-    "shoal-cave" to (168 to 44), "seafloor-cavern" to (195 to 48), "cave-of-origin" to (180 to 75), "victory-road-hoenn" to (228 to 80),
-    "sky-pillar" to (160 to 100),
-)
-
-@Composable
-private fun LegendsCard(model: AppModel, layer: WorldLayer) {
+internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
     val quests = Legends.of(layer)
     if (quests.isEmpty()) return
     val world = model.data.world
@@ -600,12 +417,9 @@ private fun WorldSkillsView(model: AppModel) {
 
 internal var townPageToOpen: String? = null
 
-private const val MEGA_PAGE = 10
+private var journalPageToOpen by mutableStateOf<JournalPage?>(null)
 
-private enum class TownPage(val label: String, val icon: String) {
-    FACILITIES("Facilities", "heart-scale"), CAFE("Café", "soothe-bell"),
-    KECLEON("Kecleon", "rare-candy"), MEGA("Mega Stones", "shiny-stone"), FORMS("Form Items", "moon-stone"), SWAP("Swap Shop", "amulet-coin"), DOJO("Dojo", "scope-lens"),
-}
+private enum class TownPage { FACILITIES, CAFE, SWAP, DOJO }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -614,25 +428,24 @@ private fun WorldTownView(model: AppModel) {
     val world = model.data.world
     val open = page
     if (open == null) {
-        SectionGroup {
-        WorldMapHero(baseMap(starterSpecies(model.data), world.facilityLevel(Facility.CAMP)), "Exploration base", "Camp level ${world.facilityLevel(Facility.CAMP)} of ${Facility.MAX_LEVEL}")
-        MenuGrid(
-            TownPage.entries.map { p ->
-                val detail = when (p) {
-                    TownPage.FACILITIES -> "Camp level ${world.facilityLevel(Facility.CAMP)}"
-                    TownPage.CAFE -> "a brew for the road"
-                    TownPage.KECLEON -> "stones ${app.pokeplan.world.KecleonShop.STONE_PRICE} Poké"
-                    TownPage.MEGA -> "${app.pokeplan.core.pokemon.Items.megaStones.size} stones, ${app.pokeplan.world.KecleonShop.MEGA_STONE_PRICE} Poké"
-                    TownPage.FORMS -> "${app.pokeplan.core.pokemon.FormRoutes.formItems.size} items, ${app.pokeplan.world.KecleonShop.FORM_ITEM_PRICE} Poké"
-                    TownPage.SWAP -> "berry for berry"
-                    TownPage.DOJO -> "${app.pokeplan.world.Dojo.COST} Poké a lesson"
-                }
-                MenuEntry(p.name, p.icon, p.label, detail, tint = Module.WORLD.look.accent)
-            } + listOf(
-                MenuEntry(WorldSection.BAG.name, WorldSection.BAG.icon, WorldSection.BAG.label, if (world.finds.isEmpty()) "no one waiting" else "${world.finds.size} to meet", badge = world.finds.size, tint = Module.WORLD.look.accent),
-                MenuEntry(WorldSection.SKILLS.name, WorldSection.SKILLS.icon, WorldSection.SKILLS.label, "${app.pokeplan.world.WorldSkill.entries.size} skills", tint = Module.WORLD.look.accent),
+        val clock = model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis
+        val shop = { model.worldSection = WorldSection.SHOP }
+        TownSquare(
+            listOf(
+                SquareSpot("Kecleon", 0.31f, 0.35f, shop),
+                SquareSpot("Swap Shop", 0.72f, 0.37f) { page = TownPage.SWAP },
+                SquareSpot("Dojo", 0.69f, 0.69f) { page = TownPage.DOJO },
             ),
-        ) { key -> WorldSection.entries.firstOrNull { it.name == key && (it == WorldSection.BAG || it == WorldSection.SKILLS) }?.let { model.worldSection = it } ?: run { page = TownPage.valueOf(key) } }
+        )
+        fun next(f: Facility) = world.facilityLevel(f).let { level -> "Level $level of ${Facility.MAX_LEVEL}" + if (level < Facility.MAX_LEVEL) ", next ${f.cost(level)} Poké" else "" }
+        @Composable
+        fun place(title: String, detail: String, icon: String, onClick: () -> Unit) = FactRow(title, detail, lead = { ItemIcon(icon, size = Sizes.Icon, description = null) }, chevron = true, onClick = onClick)
+        Column {
+            FactRow("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} new things today", lead = { Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "", size = pagePortraitSize()) }, chevron = true, onClick = shop)
+            place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
+            place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
+            place("Dojo", "Poké for skill XP", "scope-lens") { page = TownPage.DOJO }
+            Facility.entries.sortedBy { it == Facility.CAMP }.forEach { f -> place(f.label, next(f), if (f == Facility.CAMP) "leftovers" else "heart-scale") { page = TownPage.FACILITIES } }
         }
         return
     }
@@ -676,42 +489,6 @@ private fun WorldTownView(model: AppModel) {
             PixelButton("Brew", { cafeMessage = if (brewing) "A brew is still working." else if (store.worldBrew()) { steam++; model.effect(Sfx.EATING); ShopLines.SPINDA_BREWED } else ShopLines.SPINDA_NO_FOOD }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
         }
     }
-        }
-        TownPage.KECLEON -> SectionGroup {
-            WorldBanner("map:sky-t01p01a", "Kecleon Shop", "Items, for Poké", top = true, height = 150.dp)
-            var kecleonSays by remember { mutableStateOf(ShopLines.KECLEON_WELCOME) }
-            ShopVoice(Keepers.KECLEON, "Kecleon", kecleonSays)
-    val day = store.shopDay
-    ShopShelf(model, "Today's shelf", app.pokeplan.world.KecleonShop.shelf(day)) { kecleonSays = if (it) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE }
-    ShopShelf(model, "Always in stock", app.pokeplan.world.KecleonShop.fixed) { kecleonSays = if (it) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE }
-        }
-        TownPage.MEGA -> SectionGroup {
-            WorldBanner("map:sky-t01p01a", "Mega Stones", "One for every Mega form", top = true, height = 150.dp)
-            var kecleonSays by remember { mutableStateOf(ShopLines.KECLEON_WELCOME) }
-            ShopVoice(Keepers.KECLEON, "Kecleon", kecleonSays)
-    var megaPage by rememberSaveable { mutableStateOf(0) }
-    val offers = app.pokeplan.world.KecleonShop.megaStones
-    val pages = (offers.size + MEGA_PAGE - 1) / MEGA_PAGE
-    val at = megaPage.coerceIn(0, pages - 1)
-    ShopShelf(model, "Mega Stones ${at + 1} of $pages", offers.drop(at * MEGA_PAGE).take(MEGA_PAGE)) { kecleonSays = if (it) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelIconButton("arrow-left", "Previous", { megaPage = at - 1 }, Pixel.InkSoft, enabled = at > 0)
-        PixelIconButton("arrow-right", "Next", { megaPage = at + 1 }, Pixel.InkSoft, enabled = at < pages - 1)
-    }
-        }
-        TownPage.FORMS -> SectionGroup {
-            WorldBanner("map:sky-t01p01a", "Form Items", "Hold one to show its form", top = true, height = 150.dp)
-            var kecleonSays by remember { mutableStateOf(ShopLines.KECLEON_WELCOME) }
-            ShopVoice(Keepers.KECLEON, "Kecleon", kecleonSays)
-            var formPage by rememberSaveable { mutableStateOf(0) }
-            val offers = app.pokeplan.world.KecleonShop.formItems
-            val pages = (offers.size + MEGA_PAGE - 1) / MEGA_PAGE
-            val at = formPage.coerceIn(0, pages - 1)
-            ShopShelf(model, "Form Items ${at + 1} of $pages", offers.drop(at * MEGA_PAGE).take(MEGA_PAGE)) { kecleonSays = if (it) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelIconButton("arrow-left", "Previous", { formPage = at - 1 }, Pixel.InkSoft, enabled = at > 0)
-                PixelIconButton("arrow-right", "Next", { formPage = at + 1 }, Pixel.InkSoft, enabled = at < pages - 1)
-            }
         }
         TownPage.SWAP -> SectionGroup {
             WorldBanner("map:sky-t01p02a", "Croagunk Swap Shop", "Berry for berry", top = true, height = 150.dp)
@@ -824,179 +601,53 @@ private fun WorldTeamsView(model: AppModel) {
         TileBox(if (job == app.pokeplan.world.Pursuit.BATTLE) "mt-steel" else dungeon.id, members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll, content = body)
     } }
 
-    // Staged dispatch: step 1 the dungeon, step 2 the team, step 3 the confirmation. The choices live here, so Back
-    // between steps keeps the dungeon, the slot and every picked member.
-    // Gathering sites are every dungeon ever cleared, so like Exploring they are listed one region at a time.
-    // A ladder belongs to a region too (Rescue Team, Explorers and Hisui have none), so Battling shows one region's ladder at a time.
+    SendList(model)
+}
+
+@Composable
+private fun SendList(model: AppModel) {
+    val world = model.data.world
+    val job = model.worldPursuit
+    val explore = job == app.pokeplan.world.Pursuit.EXPLORE
     val battleLayer = if (model.worldLayer in app.pokeplan.world.Ladders.layers) model.worldLayer else app.pokeplan.world.Ladders.layers.first()
-    val others = remember(world, job, model.worldLayer) {
-        app.pokeplan.world.Pursuits.places(world, job).filter {
-            when (job) {
-                app.pokeplan.world.Pursuit.GATHER -> it.def.layer == model.worldLayer
-                app.pokeplan.world.Pursuit.BATTLE -> app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
-                app.pokeplan.world.Pursuit.EXPLORE -> true
+    Heading("Send a team")
+    if (world.slots(job).none { it.expedition == null }) Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
+    if (explore || job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model)
+    if (job == app.pokeplan.world.Pursuit.BATTLE) WorldLayerSwitch(model, app.pokeplan.world.Ladders.layers, battleLayer)
+    val open = { id: String -> model.openSend(id, WorldSection.TEAMS) }
+    if (explore) {
+        val trials = model.data.player.pokemon.filter { it.heldItem != app.pokeplan.core.pokemon.Items.EVERSTONE }
+            .flatMap { p -> app.pokeplan.world.EvolutionTrialSites.open(p, world.evolutionTrials).map { (_, site) -> site.dungeonId to p.nickname } }
+            .groupBy({ it.first }, { it.second })
+        Column {
+            Dungeons.of(model.worldLayer).forEach { d ->
+                val reasons = app.pokeplan.world.WorldGuide.lockReasons(world, d)
+                val trial = if (reasons.isEmpty()) trials[d.id]?.let { names -> ", Evolution Trial: ${names.distinct().take(3).joinToString(", ")}" }.orEmpty() else ""
+                FactRow(d.name, reasons.firstOrNull() ?: "${d.floors} floors, ${d.needs.label} rank$trial", chevron = reasons.isEmpty(), onClick = if (reasons.isEmpty()) ({ open(d.id) }) else null)
             }
+        }
+        return
+    }
+    val places = app.pokeplan.world.Pursuits.places(world, job).filter {
+        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == model.worldLayer else app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
+    }
+    Column {
+        places.forEach { pl ->
+            val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} teams beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
+            FactRow(pl.def.name, pl.lock ?: (pl.note + beaten), chevron = pl.lock == null, onClick = if (pl.lock == null) ({ open(pl.def.id) }) else null)
         }
     }
-    val enterable = if (explore) Dungeons.of(model.worldLayer).filter { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() } else others.filter { it.lock == null }.map { it.def }
-    var stage by rememberSaveable(job.name) { mutableStateOf(1) }
-    var dungeonId by rememberSaveable(job.name) { mutableStateOf<String?>(null) }
-    var slot by rememberSaveable(job.name) { mutableStateOf(world.slotIds(job).first()) }
-    val readySlots = world.slots(job).filter { it.expedition == null }
-    val chosen = dungeonId?.let { app.pokeplan.world.Pursuits.place(world, it) }
-    val team = world.team(slot) ?: WorldTeam(slot)
-    var picked by remember(slot, team.members) { mutableStateOf(team.members) }
-    val fallback = enterable.firstOrNull() ?: Dungeons.all.first()
-    // A team with nobody on it starts from the strongest idle Pokémon for the chosen place (what "Send my strongest" would send),
-    // so the flow never stalls on an empty team at the last step; the player can change any pick.
-    androidx.compose.runtime.LaunchedEffect(chosen?.id, slot, stage) {
-        if (stage >= 2 && chosen != null && picked.isEmpty() && team.members.isEmpty()) {
-            picked = WorldSim.bestTeam(chosen, store.worldIdle()).map { it.id }
-        }
-    }
-    fun reset() { stage = 1; dungeonId = null; if (explore) model.worldTeamDungeon = null }
-    // A pursuit with exactly one open place (one cleared site, one ladder) has nothing to choose, so Next is ready at once.
-    val onlyPlace = if (!explore) enterable.singleOrNull()?.id else null
-    androidx.compose.runtime.LaunchedEffect(job, onlyPlace, dungeonId) { if (onlyPlace != null && dungeonId == null) dungeonId = onlyPlace }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Send a team", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            Text(if (stage == 3) "Step 3 of 3: check and start" else "Step $stage of 3: ${if (stage == 1) when (job) { app.pokeplan.world.Pursuit.EXPLORE -> "choose the dungeon"; app.pokeplan.world.Pursuit.GATHER -> "choose the site"; app.pokeplan.world.Pursuit.BATTLE -> "choose the ladder" } else "choose the team"}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            when (stage) {
-                1 -> if (!explore) {
-                    // With nothing cleared anywhere there is nothing to filter, so the region chips wait until a site exists.
-                    if (job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model) { dungeonId = null }
-                    if (job == app.pokeplan.world.Pursuit.BATTLE) WorldLayerSwitch(model, app.pokeplan.world.Ladders.layers, battleLayer) { dungeonId = null }
-                    others.forEach { pl ->
-                        val d = pl.def
-                        val open = pl.lock == null
-                        Row(
-                            Modifier.fillMaxWidth().let { if (open) it.clickable(role = Role.Button, onClickLabel = "Choose ${d.name}") { dungeonId = d.id } else it }
-                                .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(d.name, pl.note, pl.lock).joinToString(", ") }.padding(vertical = Spacing.XS),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                                Text(d.name, style = MaterialTheme.typography.bodyLarge)
-                                Text(pl.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                if (job == app.pokeplan.world.Pursuit.BATTLE) Text("${pl.done} of ${pl.total} teams beaten", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                if (job == app.pokeplan.world.Pursuit.GATHER) GatherFindings(d, app.pokeplan.world.PursuitRank.level(world.gatherXp))
-                                pl.lock?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
-                            }
-                            Text(if (d.id == dungeonId) "Chosen" else if (open) "Choose" else "Done", style = MaterialTheme.typography.bodyMedium, color = if (d.id == dungeonId) Module.WORLD.look.accent else Pixel.InkSoft)
-                            if (job == app.pokeplan.world.Pursuit.GATHER && pl.done > 0 && open) Text("deepest ${pl.done}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
-                    }
-                    if (others.isNotEmpty() && dungeonId == null) Text("Tap a ${if (job == app.pokeplan.world.Pursuit.BATTLE) "ladder" else "site"} to choose it, then Next.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-                    if (others.isEmpty()) {
-                        val sites = app.pokeplan.world.Gathering.sites(world)
-                        Text(
-                            when {
-                                job != app.pokeplan.world.Pursuit.GATHER -> "No ladder is open yet."
-                                sites.isEmpty() -> "Nothing is cleared yet. Clear a dungeon on the Explore pill first; a place you have cleared becomes a gathering site."
-                                else -> "No dungeon in ${model.worldLayer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) PixelButton("Go to Explore", { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
-                    }
-                } else {
-                    WorldLayerSwitch(model) { dungeonId = null; model.worldTeamDungeon = null }
-                    val trialSites = remember(roster, world.evolutionTrials) {
-                        roster.filter { it.heldItem != app.pokeplan.core.pokemon.Items.EVERSTONE }
-                            .flatMap { p -> app.pokeplan.world.EvolutionTrialSites.open(p, world.evolutionTrials).map { (_, site) -> site.dungeonId to p.nickname } }
-                            .groupBy({ it.first }, { it.second })
-                    }
-                    Dungeons.of(model.worldLayer).forEach { d ->
-                        val reasons = app.pokeplan.world.WorldGuide.lockReasons(world, d)
-                        val open = reasons.isEmpty()
-                        val select = { dungeonId = d.id; model.worldTeamDungeon = d.id }
-                        Row(
-                            Modifier.fillMaxWidth().let { if (open) it.clickable(role = Role.Button, onClickLabel = "Choose ${d.name}", onClick = select) else it }
-                                .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(d.name, "${d.floors} floors", if (open) null else "locked").joinToString(", ") }
-                                .padding(vertical = Spacing.XS),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                                Text(d.name, style = MaterialTheme.typography.bodyLarge)
-                                Text("${d.region.label}, ${d.floors} floors, ${d.needs.label} rank", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                                reasons.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
-                                if (open) trialSites[d.id]?.let { names -> Text("Evolution Trial: ${names.distinct().take(3).joinToString(", ")}", style = MaterialTheme.typography.bodyMedium, color = Module.WORLD.look.accent) }
-                                if (open) app.pokeplan.world.DungeonModifiers.at(d.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
-                                    Text("Today: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
-                                }
-                            }
-                            val deepest = world.deepest[d.id] ?: 0
-                            Text(if (d.id == dungeonId) "Chosen" else if (open) "Choose" else "Locked", style = MaterialTheme.typography.bodyMedium, color = if (d.id == dungeonId) Module.WORLD.look.accent else Pixel.InkSoft)
-                            if (deepest > 0 && open) Text("deepest $deepest", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
-                    }
-                    if (enterable.isNotEmpty() && dungeonId == null) Text("Tap a dungeon to choose it, then Next.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-                    if (enterable.isEmpty()) Text("Nothing is open here yet. Clear a chapter or reach the next rank to open a dungeon.", style = MaterialTheme.typography.bodyMedium)
-                }
-                2 -> {
-                    if (readySlots.isEmpty()) {
-                        Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        val d = chosen ?: fallback
-                        Text("Sending to ${d.name}, ${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "teams" else "floors"}", style = MaterialTheme.typography.bodyLarge)
-                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { d.favored.forEach { TypePlate(it, width = 56.dp) } }
-                        FieldLabel("Team")
-                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            readySlots.forEach { t -> PixelButton(t.title, { slot = t.id }, color = if (t.id == slot) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
-                        }
-                        val members = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
-                        PixelButton("Send my strongest now", {
-                            if (store.worldQuickSend(d.id, job)) { model.effect(Sfx.STAIRS_DOWN); reset() } else model.effect(Sfx.CONFIRM)
-                        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                        if (app.pokeplan.world.TeamAdvice.isPoorMatch(d, members)) Text("Few of this team suit ${d.name}. Recommend team or Replace team below changes the whole team at once.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
-                        TeamEditor(
-                            model, team, d, enterable,
-                            pickedIds = picked, onPickedChange = { picked = it },
-                            showDungeonPicker = false,
-                        ) {}
-                    }
-                }
-                else -> {
-                    val d = chosen
-                    if (d == null) Text("Choose a dungeon first.", style = MaterialTheme.typography.bodyMedium)
-                    else {
-                        val members = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
-                        Text(if (explore) "${d.name}, ${d.region.label}" else d.name, style = MaterialTheme.typography.titleSmall)
-                        Text(if (explore) "${d.floors} floors, ${d.needs.label} rank, ${world.deepest[d.id]?.let { "deepest $it" } ?: "not entered yet"}" else "${d.floors} ${if (job == app.pokeplan.world.Pursuit.BATTLE) "teams" else "floors"}", style = MaterialTheme.typography.bodyMedium)
-                        if (explore) app.pokeplan.world.DungeonModifiers.at(d.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
-                            Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            members.forEach { AnimatedSprite(it.form.id, it.isShiny, it.nickname, size = Spacing.Target, animate = false, cosmetic = CosmeticForms.artKey(it)) }
-                        }
-                        if (members.isEmpty()) Text("No one is picked yet. Go back and choose the team.", style = MaterialTheme.typography.bodyMedium)
-                        else {
-                            val fit = WorldSim.suitability(d, members, world.guardianDone, world.legendFaster(d, roster))
-                            val power = WorldSim.power(members, d)
-                            val stepMillis = if (job == app.pokeplan.world.Pursuit.BATTLE) app.pokeplan.world.Pursuits.interval(app.pokeplan.world.Pursuits.BATTLE_BASE_SECONDS, app.pokeplan.world.Pursuits.power(members, emptySet())) else fit.floorMillis
-                            Text("${team.title}: a ${if (job == app.pokeplan.world.Pursuit.BATTLE) "fight" else "floor"} takes about ${stepMillis / 60_000} min; ${fit.favored} of ${fit.size} like this place.", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
-                            if (explore) Text(app.pokeplan.world.Outcomes.explain(power, d), style = MaterialTheme.typography.bodyMedium)
-                            pursuitPreview(job, world, d, members, roster)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                            if (app.pokeplan.world.TeamAdvice.isPoorMatch(d, members)) Text("Few of this team suit this place. It can still go; expect it to be slower.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
-                            if (job != app.pokeplan.world.Pursuit.BATTLE) SpeedExplainer(members, d, world, roster)
-                            PixelButton(when (job) { app.pokeplan.world.Pursuit.EXPLORE -> "Start the expedition"; app.pokeplan.world.Pursuit.GATHER -> "Start gathering"; app.pokeplan.world.Pursuit.BATTLE -> "Start the ladder" }, {
-                                val saved = picked.toSet() == team.members.toSet() || store.worldAssign(team.id, picked)
-                                if (saved && store.worldStartPursuit(team.id, d.id)) { model.effect(Sfx.STAIRS_DOWN); reset() } else model.effect(Sfx.CONFIRM)
-                            }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, main = true)
-                        }
-                    }
-                }
-            }
-            if (stage == 1 && readySlots.isEmpty()) Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
-            if (stage == 2 && readySlots.isNotEmpty() && picked.isEmpty()) Text("Next is off until you tick at least one Pokémon above.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red) // copy-ok: game
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Back", { if (stage > 1) stage-- }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = stage > 1)
-                if (stage < 3) PixelButton(if (stage == 1) "Next: the team" else "Next: start", {
-                    if (stage == 1) { if (dungeonId != null) stage = 2 }
-                    else if (picked.isNotEmpty()) stage = 3
-                }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, main = true, enabled = if (stage == 1) dungeonId != null && readySlots.isNotEmpty() else picked.isNotEmpty())
-            }
-        }
+    if (places.isEmpty()) {
+        val sites = app.pokeplan.world.Gathering.sites(world)
+        Text(
+            when {
+                job != app.pokeplan.world.Pursuit.GATHER -> "No ladder is open yet."
+                sites.isEmpty() -> "Nothing is cleared yet. Clear a dungeon on the Explore pill first; a place you have cleared becomes a gathering site."
+                else -> "No dungeon in ${model.worldLayer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) PixelButton("Go to Explore", { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
     }
 }
 
@@ -1011,96 +662,13 @@ private fun TeamHeading(team: WorldTeam, dungeon: app.pokeplan.world.DungeonDef,
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun TeamEditor(
-    model: AppModel, team: app.pokeplan.world.WorldTeam, chosen: app.pokeplan.world.DungeonDef,
-    enterable: List<app.pokeplan.world.DungeonDef>, initialAdvice: Boolean = false, initialSearch: String = "",
-    /** Controlled mode: the staged dispatch owns the picks, so Back out of a later step keeps them. */
-    pickedIds: List<String>? = null, onPickedChange: ((List<String>) -> Unit)? = null,
-    /** The staged flow chose the dungeon in its first step; the editor then only picks the team. */
-    showDungeonPicker: Boolean = true,
-    onDone: () -> Unit,
-) {
-    val store = model.store
-    val world = model.data.world
-    val roster = model.data.player.pokemon
-    var advice by remember(team.id, team.members) { mutableStateOf<app.pokeplan.world.TeamRecommendation?>(if (initialAdvice) store.worldRecommend(chosen.id, team.id) else null) }
-    var search by remember(team.id) { mutableStateOf(initialSearch) }
-    var ownPicked by remember(team.id, team.members) { mutableStateOf(if (initialAdvice) advice?.ids ?: team.members else team.members) }
-    val picked = pickedIds ?: ownPicked
-    var confirming by remember(team.id) { mutableStateOf<String?>(null) }
-    fun setPicked(next: List<String>) { if (onPickedChange != null) onPickedChange(next) else ownPicked = next }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (showDungeonPicker) {
-            FieldLabel("Suit the team to")
-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                (enterable + chosen).distinctBy { it.id }.forEach { d ->
-                    PixelButton(d.name, { model.worldTeamDungeon = d.id; advice = null }, color = if (d.id == chosen.id) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
-                }
-            }
-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { chosen.favored.forEach { TypePlate(it, width = 56.dp) } }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Recommend team", { advice = store.worldRecommend(chosen.id, team.id)?.also { setPicked(it.ids) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Replace team", { confirming = "replace" }, Modifier.weight(1f), Pixel.InkSoft, enabled = team.expedition == null, compact = true)
-        }
-        if (confirming == "replace") Confirm("Replace the whole team?", "Replace", "Keep it", { confirming = null; if (store.worldReplaceTeam(team.id, chosen.id)) onDone() }, { confirming = null })
-        if (advice?.noMatch == true) Text("No one free likes ${chosen.name}: the strongest instead.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
-        FieldLabel("Up to ${WorldTeam.MAX_MEMBERS} Pokémon")
-        PixelField(search, { search = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = "Search the PC")
-        val idle = store.worldIdle()
-        val query = search.trim()
-        val pool = if (query.isEmpty()) idle.take(20) else idle.filter { it.nickname.contains(query, ignoreCase = true) || it.species.name.contains(query, ignoreCase = true) }
-        val slots = (picked.mapNotNull { id -> roster.firstOrNull { it.id == id } } + roster.filter { it.id in team.members })
-        val shown = (slots + pool.sortedByDescending { app.pokeplan.world.TeamAdvice.matching(chosen, it).isNotEmpty() }).distinctBy { it.id }
-        shown.forEach { p ->
-            val reason = advice?.picks?.firstOrNull { it.pokemon.id == p.id }?.takeIf { p.id in picked }?.reason
-            ChoiceRow(selected = p.id in picked, onClick = { setPicked(if (p.id in picked) picked - p.id else if (picked.size < WorldTeam.MAX_MEMBERS) picked + p.id else picked) }, lead = { AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Sizes.IconL, animate = false, cosmetic = CosmeticForms.artKey(p)) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { p.form.types.forEach { TypePlate(it, width = 48.dp) } }
-                    if (reason != null) Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-            }
-        }
-        if (shown.isEmpty() || (query.isNotEmpty() && pool.isEmpty())) Text("No one found.", style = MaterialTheme.typography.bodyMedium)
-        var name by remember(team.id, team.name) { mutableStateOf(team.name) }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-            PixelField(name, { name = it.take(WorldTeam.NAME_MAX) }, Modifier.weight(1f), singleLine = true, label = "Name (up to ${WorldTeam.NAME_MAX} letters)", placeholder = "Team ${team.id}")
-            PixelIconButton("check", "Save the name", { store.worldRenameTeam(team.id, name) }, Pixel.Green, enabled = name.trim() != team.name)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            repeat(WorldTeam.ACCENTS) { i ->
-                Box(
-                    Modifier.size(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Colour ${i + 1}") { store.worldRecolourTeam(team.id, i) }
-                        .semantics { contentDescription = "Colour ${i + 1}"; stateDescription = if (i == team.accent) "Selected" else "Not selected" }.padding(Spacing.S)
-                        .background(teamAccent(i)).then(if (i == team.accent) Modifier.border(Sizes.Line, Pixel.Ink) else Modifier),
-                )
-            }
-        }
-        if (world.presets.isNotEmpty()) {
-            FieldLabel("Saved teams")
-            world.presets.forEach { pre ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton("${pre.name} (${pre.members.size})", { if (store.worldApplyPreset(team.id, pre.name)) onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelIconButton("trash", "Delete ${pre.name}", { confirming = "preset:${pre.name}" })
-                }
-                if (confirming == "preset:${pre.name}") Confirm("Delete ${pre.name}?", "Delete", "Keep it", { confirming = null; store.worldDeletePreset(pre.name) }, { confirming = null })
-            }
-        }
-        if (team.members.isNotEmpty() && world.presets.size < WorldData.MAX_PRESETS + 1) PixelButton("Save this team as a preset", { store.worldSavePreset(team.id, team.title) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        PixelButton("Save the team", { if (store.worldAssign(team.id, picked)) onDone() }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, main = true)
-    }
-}
-
 @Composable
 internal fun RecruitCard(find: app.pokeplan.world.Find?, newcomer: app.pokeplan.core.pokemon.OwnedPokemon?, onRecruit: () -> Unit, onLater: () -> Unit, onOk: () -> Unit) {
     if (newcomer != null) {
         TextBox {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Box {
-                    Portrait(newcomer.form.id, newcomer.isShiny, newcomer.nickname, emotion = Emotion.JOYOUS, size = 88.dp)
+                    Portrait(newcomer.form.id, newcomer.isShiny, newcomer.nickname, emotion = Emotion.JOYOUS, size = pagePortraitSize())
                     FxBurst("welcome", newcomer.id.hashCode().let { if (it == 0) 1 else it }, 88.dp)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -1116,7 +684,7 @@ internal fun RecruitCard(find: app.pokeplan.world.Find?, newcomer: app.pokeplan.
         val form = find.formIdentifier?.let { Dex.form(it) } ?: Dex.defaultForm(find.speciesId)
         TextBox {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Portrait(form.id, false, name, emotion = Emotion.NORMAL, size = 88.dp)
+                Portrait(form.id, false, name, emotion = Emotion.NORMAL, size = pagePortraitSize())
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(name, style = MaterialTheme.typography.titleSmall)
                     Text("A wild $name, met on floor ${find.floor} of ${Dungeons.byId(find.dungeonId)?.name}, wants to join your team. Recruit it?", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
@@ -1188,7 +756,7 @@ private fun WorldBagView(model: AppModel) {
     }
 }
 
-private fun teamAccent(i: Int): androidx.compose.ui.graphics.Color = when (i) {
+internal fun teamAccent(i: Int): androidx.compose.ui.graphics.Color = when (i) {
     1 -> Pixel.Green
     2 -> Pixel.Red
     3 -> Pixel.Yellow
@@ -1355,39 +923,81 @@ private fun RecordsPage(model: AppModel) {
     }
 }
 
-private enum class JournalPage(val label: String, val icon: String) {
-    LOG("Log", "exp-share"), RESEARCH("Research", "journal"), STORY("Story", "oaks-letter"), RECORDS("Records", "town-map"),
-}
+internal enum class JournalPage { LOG, RESEARCH, STORY, RECORDS }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WorldJournalView(model: AppModel) {
     var page by rememberSaveable { mutableStateOf<JournalPage?>(null) }
+    journalPageToOpen?.let { LaunchedEffect(it) { page = it; journalPageToOpen = null } }
     val world = model.data.world
     val open = page
-    if (open == null) {
-        MenuList(
-            JournalPage.entries.map { p ->
-                val count = when (p) {
-                    JournalPage.LOG -> "${world.journal.size}"
-                    JournalPage.RESEARCH -> "${world.discovered.size}"
-                    JournalPage.STORY -> "${app.pokeplan.world.WorldMoments.reached(world).size}"
-                    JournalPage.RECORDS -> "${world.clears.values.sum()}"
-                }
-                MenuEntry(p.name, p.icon, p.label, badge = if (p == JournalPage.RESEARCH) world.researchReady().size else 0, tint = Module.WORLD.look.accent, count = count)
-            },
-        ) { key -> page = JournalPage.valueOf(key) }
+    if (open != null) {
+        UpTo { page = null }
+        when (open) {
+            JournalPage.LOG -> ExpeditionLogPage(world)
+            JournalPage.RESEARCH -> ResearchPage(model)
+            JournalPage.STORY -> WorldArchiveView(model)
+            JournalPage.RECORDS -> RecordsPage(model)
+        }
         return
     }
-    UpTo { page = null }
-    PixelButton("Back to the journal", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    when (open) {
-        JournalPage.LOG -> ExpeditionLogPage(world)
-        JournalPage.RESEARCH -> ResearchPage(model)
-        JournalPage.STORY -> WorldArchiveView(model)
-        JournalPage.RECORDS -> RecordsPage(model)
+    val recruited = model.data.player.pokemon.count { model.data.origins[it.id]?.how == Origin.How.WORLD }
+    Row(Modifier.fillMaxWidth()) {
+        listOf("species" to world.discovered.size, "clears" to world.clears.values.sum(), "joined" to recruited).forEach { (label, n) ->
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text("$n", style = MaterialTheme.typography.headlineMedium)
+                Text(label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
+    }
+    val ready = world.researchReady()
+    val next = ready.firstOrNull() ?: Research.steps.firstOrNull { it.species !in world.researchClaimed }
+    if (next != null) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        val reward = "${next.species} species, ${next.poke} Poké" + (next.itemId?.let { ", ${Items.name(it)} x${next.count}" } ?: "")
+        if (ready.isEmpty()) Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Next reward", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(reward, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        } else FactRow("Reward ready", reward, action = "Collect") { if (model.store.worldClaimResearch(next.species)) model.effect(Sfx.RESEARCH_DONE) }
+        PixelBar((world.discovered.size.toFloat() / next.species).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.discovered.size} of ${next.species} species")
+    }
+    Diary(model)
+    Column {
+        Heading("Look back")
+        val moments = app.pokeplan.world.WorldMoments.reached(world).size
+        FactRow("Story", "$moments ${if (moments == 1) "scene" else "scenes"} to watch again", chevron = true) { page = JournalPage.STORY }
+        FactRow("Records", "Deepest floors and clears", chevron = true) { page = JournalPage.RECORDS }
     }
 }
+
+@Composable
+private fun Diary(model: AppModel) {
+    val journal = model.data.world.journal
+    if (journal.isEmpty()) {
+        Text("Nothing yet. A first expedition starts the diary.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
+        return
+    }
+    val offset = model.store.utcOffsetMillis
+    val today = (model.store.nowMillis + offset).floorDiv(DAY_MILLIS)
+    journal.takeLast(DIARY_SHOWN).reversed().groupBy { (it.at + offset).floorDiv(DAY_MILLIS) }.forEach { (day, lines) ->
+        Column {
+            Heading(when (today - day) { 0L -> "Today"; 1L -> "Yesterday"; else -> "${today - day} days ago" })
+            lines.forEach { line -> FactRow(line.text, line.place, lead = { ItemIcon(journalIcon(line.kind), size = Sizes.Icon, description = null) }) }
+        }
+    }
+}
+
+private fun journalIcon(kind: String) = when (kind) {
+    JournalLine.KIND_FIND -> "poke-ball"
+    JournalLine.KIND_CLEAR -> "town-map"
+    JournalLine.KIND_MILESTONE -> "rare-candy"
+    JournalLine.KIND_JOB -> "journal"
+    JournalLine.KIND_GUARDIAN -> "scope-lens"
+    else -> "oaks-letter"
+}
+
+private const val DAY_MILLIS = 86_400_000L
+private const val DIARY_SHOWN = 12
 
 @Composable
 private fun WorldArchiveView(model: AppModel) {
@@ -1481,25 +1091,5 @@ private fun ArchiveRow(title: String, detail: String, moment: app.pokeplan.world
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         PixelIconButton("play", "Watch $title again", { model.cutscene = Cutscene.World(moment) })
-    }
-}
-
-@Composable
-private fun ShopShelf(model: AppModel, title: String, offers: List<app.pokeplan.world.ShopOffer>, said: (Boolean) -> Unit = {}) {
-    val store = model.store
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            offers.forEach { o ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    app.pokeplan.ui.ItemIcon(app.pokeplan.world.PmdArt.town(o.itemId), size = app.pokeplan.ui.theme.Sizes.Icon, description = Items.name(o.itemId))
-                    Column(Modifier.weight(1f)) {
-                        Text((if (o.count > 1) "${o.count} " else "") + Items.name(o.itemId), style = MaterialTheme.typography.bodyLarge)
-                        Text(ShopLines.itemText(Items.name(o.itemId)) ?: "In the Bag: ${model.data.player.inventory[o.itemId]}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
-                    PixelButton("${o.price} Poké", { val bought = store.worldBuy(o.itemId); if (bought) model.effect(Sfx.CONFIRM); said(bought) }, color = Module.WORLD.look.accent, enabled = model.data.player.coins >= o.price, compact = true)
-                }
-            }
-        }
     }
 }
