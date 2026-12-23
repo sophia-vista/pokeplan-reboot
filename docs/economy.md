@@ -217,11 +217,18 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
 | A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
-| First Battle win | Poké equal to the other team's levels added up, and an evolution stone. A rematch pays a sixth |
+| First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
+| Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Rare Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
+| A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and a Rare Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
+| A chain | Three steps. Steps 1 and 2 add a Rare Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
+| A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Rare Candy, Z-Crystal, Bottle Cap, Nugget or vitamin |
+| Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
+| A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master a Rare Candy |
+| A Pokéathlon course | The team's first 600, 900 and 1,140 points pay 400, 800 and 1,600 |
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 
-- **Time away** counts for at most 12 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
+- **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
 - **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 3.9 of find chance, 5 of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
 - **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP) and the Kecleon Shop. The Café takes 3 berries.
 

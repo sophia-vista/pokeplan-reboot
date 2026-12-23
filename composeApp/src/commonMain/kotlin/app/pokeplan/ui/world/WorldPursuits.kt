@@ -55,33 +55,23 @@ internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
             )
             Text("$slots ${if (slots == 1) "team" else "teams"} of up to 4 at this rank.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(
-                if (job == Pursuit.GATHER) "Berries, and now and then a stone, from places you have cleared. It never fails." else "A ladder of Pokémon teams, one a floor. A loss only brings the team home safely, and a ladder you have beaten can be fought again for less Poké.",
+                if (job == Pursuit.GATHER) "Farm, Mine or Fish at places you have cleared. It never fails." else "Ladders of Pokémon teams and the Battle Tower. A team stays out, and a loss only starts the climb again.",
                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
         }
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-internal fun GatherFindings(site: DungeonDef, level: Int) {
-    val found = app.pokeplan.world.Gathering.findable(site, level)
-    Text("Can find: ${found.now.joinToString(", ") { Items.name(it) }}", style = MaterialTheme.typography.bodyMedium)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        found.now.forEach { ItemIcon(it, size = 24.dp) }
-    }
-    if (found.later.isNotEmpty()) {
-        Text("From Gathering Rank ${found.laterRank}: ${found.later.joinToString(", ") { Items.name(it) }}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
-}
-
-internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members): String? = when (job) {
+internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members, style: app.pokeplan.world.GatherStyle = app.pokeplan.world.GatherStyle.FARM): String? = when (job) {
     Pursuit.EXPLORE -> null
-    Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.let { it.haulSize(PursuitRank.level(world.gatherXp)) + it.depthBonus(place) }.let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, PursuitRank.level(world.gatherXp)).size} kinds of item."
-    Pursuit.BATTLE -> Ladders.byId(place.id)?.let { l -> (Battling.next(world, l) ?: l.teams.first()).let { foe -> foe to (Battling.next(world, l) == null) } }?.let { (foe, again) ->
-        val power = Pursuits.power(members, foe.favoured)
-        (if (again) "Every team here is beaten; this is a rematch for a sixth of the Poké and no bonus. " else "") + "${foe.name}: your team ${power.toInt()} against ${foe.strength.toInt()}. " +
-            if (Battling.win(power, foe)) "Looks winnable." else "Not strong enough yet; a loss just brings the team home."
+    Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.let { it.haulSize(PursuitRank.level(world.gatherXp)) + it.depthBonus(place) }.let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, style, world.mastery(style)).size} kinds of find."
+    Pursuit.BATTLE -> Ladders.byId(place.id)?.let { l ->
+        Battling.next(world, l)?.let { foe ->
+            val power = Pursuits.power(members, foe.favoured)
+            "${foe.name}: your team ${power.toInt()} against ${foe.strength.toInt()}. " +
+                if (Battling.win(power, foe)) "Looks winnable. The team stays out and keeps fighting."
+                else "Not strong enough yet; a loss starts the climb again."
+        }
     }
 }
 

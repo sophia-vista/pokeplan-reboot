@@ -77,6 +77,7 @@ import app.pokeplan.world.WorldTeam
 
 internal class SendState {
     var slot by mutableStateOf<Int?>(null)
+    var style by mutableStateOf<app.pokeplan.world.GatherStyle?>(null)
     var picks by mutableStateOf<List<String>?>(null)
     var picking by mutableStateOf(false)
     var saved by mutableStateOf(false)
@@ -94,14 +95,35 @@ internal class Sending(val model: AppModel, val state: SendState, val place: Dun
     val picks: List<String> = state.picks ?: team.members.ifEmpty { WorldSim.bestTeam(place, model.store.worldIdle()).map { it.id } }
     val members: List<OwnedPokemon> = picks.mapNotNull { id -> roster.firstOrNull { it.id == id } }
 
+    val style: app.pokeplan.world.GatherStyle = state.style ?: app.pokeplan.world.GatherStyle.of(team.style)
+
     fun send() {
         val saved = picks.toSet() == team.members.toSet() || model.store.worldAssign(team.id, picks)
-        if (saved && model.store.worldStartPursuit(team.id, place.id)) {
+        if (saved && model.store.worldStartPursuit(team.id, place.id, style.takeIf { job == Pursuit.GATHER })) {
             model.effect(Sfx.STAIRS_DOWN)
             model.worldSendPlace = null
             model.worldSection = null
         } else model.effect(Sfx.CONFIRM)
     }
+}
+
+@Composable
+private fun GatherStyles(s: Sending) {
+    val gathering = app.pokeplan.world.Gathering
+    Column {
+        app.pokeplan.world.GatherStyle.entries.forEach { style ->
+            val level = s.world.mastery(style)
+            val extra = gathering.table(s.place, style, level).filterNot { it.startsWith("berry-") }
+            val names = extra.map { if (it == gathering.NEWCOMER) "water Pokémon" else app.pokeplan.core.pokemon.Items.name(it) }
+            FactRow("${style.label}, level $level", (listOf("Berries") + names.take(5) + if (names.size > 5) listOf("and more") else emptyList()).joinToString(", "),
+                value = if (style == s.style) "Chosen" else "", chevron = style != s.style, onClick = { s.state.style = style })
+        }
+    }
+    val icons = gathering.table(s.place, s.style, s.world.mastery(s.style)).filterNot { it.startsWith("berry-") || it == gathering.NEWCOMER }.take(8)
+    if (icons.isNotEmpty()) Text("${s.style.label} here", style = MaterialTheme.typography.titleSmall)
+    if (icons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { icons.forEach { app.pokeplan.ui.ItemIcon(it, size = 32.dp) } }
+    val hauls = s.world.gatherHauls[s.style.name] ?: 0
+    if (s.world.mastery(s.style) < 3) Text("Level ${s.world.mastery(s.style) + 1} at ${if (s.world.mastery(s.style) == 1) 40 else 200} hauls, $hauls so far.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
 }
 
 @Composable
@@ -118,6 +140,7 @@ internal fun SendPage(s: Sending) {
         return
     }
     TeamSlots(s, portraits = true) { s.state.picking = true }
+    if (s.job == Pursuit.GATHER) GatherStyles(s)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Suggest", { model.store.worldRecommend(place.id, s.team.id)?.let { s.state.picks = it.ids } }, Modifier.weight(1f), Module.WORLD.look.accent, main = true)
         PixelButton("Saved teams", { s.state.saved = true }, Modifier.weight(1f), Pixel.InkSoft)
@@ -137,7 +160,7 @@ internal fun SendPage(s: Sending) {
         if (explore) {
             val reach = Outcomes.clearsUpTo(power, place)
             FactRow(if (reach >= place.floors) "Reaches the top" else "Clears up to floor $reach of ${place.floors}", if (reach >= place.floors) "All ${place.floors} floors clear, about ${duration(step * place.floors)}" else "${Outcomes.explain(power, place)} About ${duration(step * place.floors)}.")
-        } else FactRow("About ${duration(step)} a ${if (s.job == Pursuit.BATTLE) "fight" else "floor"}", pursuitPreview(s.job, world, place, s.members, s.roster) ?: "")
+        } else FactRow("About ${duration(step)} a ${if (s.job == Pursuit.BATTLE) "fight" else "floor"}", pursuitPreview(s.job, world, place, s.members, s.roster, s.style) ?: "")
         val good = s.members.filter { TeamAdvice.matching(place, it).isNotEmpty() }.map { it.nickname }
         FactRow(
             if (TeamAdvice.isPoorMatch(place, s.members)) "Few of this team suit the place" else "Suits the place",
@@ -155,8 +178,7 @@ internal fun SendPage(s: Sending) {
             if (s.state.finds) PlaceFinds(model, place)
             JobHere(model, place)
         }
-        Pursuit.GATHER -> GatherFindings(place, PursuitRank.level(world.gatherXp))
-        Pursuit.BATTLE -> Unit
+        else -> Unit
     }
     if (explore) DungeonModifiers.at(place.id, model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis)?.let { FactRow("Today here: ${it.title}", it.text.replaceFirstChar { c -> c.uppercase() } + ".") }
     if (s.members.isNotEmpty() && s.job != Pursuit.BATTLE) SpeedExplainer(s.members, place, world, s.roster)

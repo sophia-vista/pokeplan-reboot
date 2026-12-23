@@ -93,7 +93,6 @@ import app.pokeplan.world.WorldSim
 import app.pokeplan.world.WorldTeam
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.Contests
-import app.pokeplan.world.Pokeathlon
 import app.pokeplan.world.Raids
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
@@ -119,11 +118,14 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.app.world.shopDay
 import app.pokeplan.app.world.worldAbandonMission
 import app.pokeplan.app.world.worldAcceptMission
+import app.pokeplan.app.world.worldRedrawOffer
+import app.pokeplan.app.world.worldRefillOffers
 import app.pokeplan.app.world.worldApplyPreset
 import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldBrew
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldChoose
+import app.pokeplan.app.world.worldClaimAll
 import app.pokeplan.app.world.worldClaimMission
 import app.pokeplan.app.world.worldClaimResearch
 import app.pokeplan.app.world.worldDeletePreset
@@ -154,6 +156,7 @@ enum class WorldSection(val label: String, val icon: String) {
     SEND("Send a team", "exp-share"),
     SHOP("Kecleon", "rare-candy"),
     RAID("Raid den", "exp-share"),
+    ALL_TEAMS("All teams", "exp-share"),
 }
 
 @Composable
@@ -226,6 +229,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.RAID -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.EXPLORE }, color = color, trailing = { WorldMenuKey(model) }) {
             WorldRaidView(model, app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == model.worldRaidLayer } ?: app.pokeplan.world.WorldLayer.RESCUE)
         }
+        WorldSection.ALL_TEAMS -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TEAMS }, color = color, trailing = { WorldMenuKey(model) }) { WorldAllTeamsView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
@@ -293,12 +297,50 @@ internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
 }
 
 @Composable
+private fun DailyOffers(model: AppModel) {
+    val store = model.store
+    val world = model.data.world
+    val day = (store.nowMillis + store.utcOffsetMillis).floorDiv(86_400_000L)
+    LaunchedEffect(day, world.offerDay) { store.worldRefillOffers() }
+    val room = world.missions.size < Missions.MAX_ACTIVE
+    FieldLabel("Today's board")
+    Column {
+        world.offers.forEach { id -> Missions.byId(id)?.let { OfferRow(it, room) { store.worldAcceptMission(id) } } }
+    }
+    if (world.offers.isEmpty()) Text("Every offer is taken. New ones come tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    else PixelButton("New offer for one", { store.worldRedrawOffer() }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = day > world.redrawDay)
+    val chains = app.pokeplan.world.Chains.next(world)
+    if (chains.isNotEmpty()) {
+        FieldLabel("Chains")
+        Column { chains.forEach { m -> OfferRow(m, room) { store.worldAcceptMission(m.id) } } }
+    }
+    Text("${world.missions.size} of ${Missions.MAX_ACTIVE} jobs held", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+}
+
+@Composable
+private fun OfferRow(m: app.pokeplan.world.MissionDef, room: Boolean, take: () -> Unit) {
+    val asker = m.asker?.let { app.pokeplan.core.dex.Dex.species(it) }
+    val reward = listOfNotNull(
+        "${m.poke} Poké", m.itemId?.let { Items.name(it) }, "a gold box".takeIf { m.box > 0 }, m.pokemon?.let { app.pokeplan.core.dex.Dex.species(it).name },
+    ).joinToString(", ")
+    val where = m.dungeonId?.let { id -> Dungeons.byId(id)?.let { "${it.name}, floor ${m.floor}" } } ?: "Find ${m.count} berries"
+    val wants = m.wants?.let { " A ${it.name.lowercase().replaceFirstChar(Char::uppercase)} type pays half as much again." }.orEmpty()
+    FactRow(
+        m.title, "${asker?.let { "${it.name} asks. " }.orEmpty()}$where. $reward.$wants",
+        lead = asker?.let { s -> @Composable { app.pokeplan.ui.Portrait(app.pokeplan.core.dex.Dex.defaultForm(s.id).id, false, s.name, size = app.pokeplan.ui.pagePortraitSize()) } },
+        action = if (room) "Take" else null, onClick = if (room) take else null,
+    )
+}
+
+@Composable
 private fun MissionReward(m: app.pokeplan.world.MissionDef) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = "Poké")
         Text("${m.poke}", style = MaterialTheme.typography.bodyMedium)
         Text("${m.xp} XP", style = MaterialTheme.typography.bodyMedium)
         m.itemId?.let { ItemIcon(it, size = Sizes.IconS, description = Items.name(it)); Text("x${m.itemCount}", style = MaterialTheme.typography.bodyMedium) }
+        if (m.box > 0) Text("Gold box", style = MaterialTheme.typography.bodyMedium)
+        m.pokemon?.let { Text(app.pokeplan.core.dex.Dex.species(it).name, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
@@ -326,6 +368,8 @@ private fun WorldMissionsView(model: AppModel) {
     }
     SectionGroup {
     WorldBanner("map:sky-g01p02a", "The mission board", "${world.missions.count { it.done }} ready to report, ${world.missions.size} of ${Missions.MAX_ACTIVE} taken", sky = Color(0xFF101038), top = true) // copy-ok: game
+        val ready = world.missions.count { it.done }
+        if (ready > 0) PixelButton("Claim all $ready finished", { if (store.worldClaimAll() > 0) model.effect(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
         world.missions.forEach { p ->
         val m = Missions.byId(p.id) ?: return@forEach
         TextBox {
@@ -366,7 +410,8 @@ private fun WorldMissionsView(model: AppModel) {
     }
     }
     SectionGroup {
-    FieldLabel("On the board")
+    DailyOffers(model)
+    FieldLabel("Guild jobs")
     val board = Missions.board(world, model.worldNow.takeIf { it > 0 } ?: store.nowMillis, store.utcOffsetMillis)
     val available = board.filter { it.state == Missions.BoardState.AVAILABLE }
     var region by remember { mutableStateOf<app.pokeplan.world.WorldLayer?>(null) }
@@ -459,7 +504,7 @@ private fun WorldTownView(model: AppModel) {
             place("Research Lab", if (fossils > 0) "$fossils ${if (fossils == 1) "fossil" else "fossils"} to revive" else next(Facility.LAB), "heart-scale") { page = TownPage.LAB }
             place("Camp", next(Facility.CAMP), "leftovers") { page = TownPage.CAMP }
             place("Contest Hall", "${world.ribbons.values.sum()} of 20 ribbons", "red-scarf") { page = TownPage.CONTEST }
-            place("Pokéathlon", if (world.medal == 0) "No medal yet" else "${app.pokeplan.world.Pokeathlon.MEDALS[world.medal - 1]} medal", "choice-scarf") { page = TownPage.ATHLON }
+            place("Pokéathlon", "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} courses with a medal", "choice-scarf") { page = TownPage.ATHLON }
         }
         return
     }
@@ -555,6 +600,7 @@ private fun WorldTeamsView(model: AppModel) {
         }
         if (!explore) PursuitRankCard(job, world)
     }
+    PixelButton("All teams", { model.worldSection = WorldSection.ALL_TEAMS }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)
     if (pursuitLock(job, world) != null) return
     if (explore) ChoicesCard(model)
 
@@ -574,7 +620,7 @@ private fun WorldTeamsView(model: AppModel) {
                     when (job) {
                         app.pokeplan.world.Pursuit.EXPLORE -> "Exploring ${dungeon.name}: floor ${floor + 1} of $total"
                         app.pokeplan.world.Pursuit.GATHER -> "Gathering at ${dungeon.name}: floor ${floor + 1} of $total"
-                        app.pokeplan.world.Pursuit.BATTLE -> "Battling the ${dungeon.name}: ${if (floor >= total) "every team beaten" else "fight ${floor + 1} of $total"}"
+                        app.pokeplan.world.Pursuit.BATTLE -> battleLine(world, trip.dungeonId)
                     },
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -612,6 +658,13 @@ private fun SendList(model: AppModel) {
     val explore = job == app.pokeplan.world.Pursuit.EXPLORE
     val battleLayer = if (model.worldLayer in app.pokeplan.world.Ladders.layers) model.worldLayer else app.pokeplan.world.Ladders.layers.first()
     Heading("Send a team")
+    if (job == app.pokeplan.world.Pursuit.BATTLE) {
+        val tower = app.pokeplan.world.Tower
+        val floor = app.pokeplan.world.Battling.wins(world, tower.ladder) + 1
+        val prizeAt = ((maxOf(world.ladderBest[tower.ID] ?: 0, floor - 1) / tower.PRIZE_EVERY) + 1) * tower.PRIZE_EVERY
+        FactRow("Battle Tower, floor $floor", "Best floor ${world.ladderBest[tower.ID] ?: 0}. Next prize at floor $prizeAt: ${tower.prizeName(prizeAt)}", chevron = true,
+            onClick = { model.openSend(tower.ID, WorldSection.TEAMS) })
+    }
     if (world.slots(job).none { it.expedition == null }) Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
     if (explore || job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model)
     if (job == app.pokeplan.world.Pursuit.BATTLE) WorldLayerSwitch(model, app.pokeplan.world.Ladders.layers, battleLayer)
@@ -630,11 +683,11 @@ private fun SendList(model: AppModel) {
         return
     }
     val places = app.pokeplan.world.Pursuits.places(world, job).filter {
-        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == model.worldLayer else app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
+        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == model.worldLayer else it.def.id != app.pokeplan.world.Tower.ID && app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
     }
     Column {
         places.forEach { pl ->
-            val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} teams beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
+            val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
             FactRow(pl.def.name, pl.lock ?: (pl.note + beaten), chevron = pl.lock == null, onClick = if (pl.lock == null) ({ open(pl.def.id) }) else null)
         }
     }
@@ -650,6 +703,13 @@ private fun SendList(model: AppModel) {
         )
         if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) PixelButton("Go to Explore", { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
     }
+}
+
+private fun battleLine(world: WorldData, id: String): String {
+    val ladder = app.pokeplan.world.Ladders.byId(id) ?: return "Battling"
+    val (at, size) = app.pokeplan.world.Battling.position(world, ladder)
+    return if (id == app.pokeplan.world.Tower.ID) "Battle Tower: floor ${app.pokeplan.world.Battling.wins(world, ladder) + 1}, best ${world.ladderBest[id] ?: 0}"
+    else "Battling the ${ladder.name}: tier ${app.pokeplan.world.Battling.tier(world, ladder) + 1}, team ${at + 1} of $size"
 }
 
 @Composable
@@ -915,7 +975,7 @@ private fun RecordsPage(model: AppModel) {
             "Contest ribbons", if (ribbons.isEmpty()) "None yet" else ribbons.joinToString(". ") { "${it.label}: ${Contests.RANKS[Contests.rank(world, it) - 1]}" },
             value = "${ContestKind.entries.sumOf { Contests.rank(world, it) }} of ${ContestKind.entries.size * Contests.RANKS.size}",
         )
-        FactRow("Pokéathlon", if (world.medal == 0) "No medal yet" else "Best medal: ${Pokeathlon.MEDALS[world.medal - 1]}")
+        FactRow("Pokéathlon", "Courses with a medal", value = "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size}")
         RecordHead("Jobs and dungeons")
         FactRow("Jobs done", "Claimed on the mission board", value = "${maxOf(world.jobsDone, world.missionsDone.size)}")
         val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }

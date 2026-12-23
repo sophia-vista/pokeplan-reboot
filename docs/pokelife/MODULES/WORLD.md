@@ -78,9 +78,12 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner.
 
 ### Explore: Guild
 
-- The board opens at chapter 2 of Rescue Team or of Explorers. **Three jobs at a time.** A job not yet done can be given up.
+- The board opens at chapter 2 of Rescue Team or of Explorers. **Eight jobs at a time** across the three lists below. A job not yet done can be given up. No job expires.
 - A job says who asks, what for, where, what it needs and what it pays. A job that cannot be taken says why.
-- No job expires.
+- **Daily board:** eight offers made from any dungeon the player has open, each asked by a Pokémon. A new day fills only the empty places; an offer stays until it is taken or dismissed, so nothing is missed by time. Once a day the oldest offer can be swapped for a new one. Half ask for a type, which pays half as much again.
+- **Chains:** one three-step request in each region, taken in order. The last step pays a gold box, an Ability Patch and a Pokémon of that region.
+- **Guild jobs:** the fixed list, as before.
+- **Claim all** takes every finished job at once.
 
 | Kind | Done when |
 |---|---|
@@ -92,24 +95,29 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner.
 | Investigate | Enough floor events are opened in the dungeon |
 | Story | A chapter opens |
 
-| Returns | |
+| Returns (guild jobs) | |
 |---|---|
 | One time | Never |
 | Ordinary | After 14 days, so repeating is no faster than exploring |
 | Weekly | After 7 days |
 | Daily berry run | At the player's midnight |
 
+- **A daily offer pays** Poké by the floor asked and one prize: Rare Candy, a vitamin, a Nature Mint, an Ability Capsule or an evolution stone. One offer in ten brings a Pokémon instead of an item.
+
 ### Expeditions: teams
 
+- Exploring, Gathering and Battling each have **four teams from the first day**, one more with each rank of that view, up to eight.
 - A team has up to four Pokémon. A Pokémon is on one team at a time, across all three views, and nothing moves one off another team silently.
 - Each view has its own teams, and a team only does its own view's trips.
-- Six saved teams, each with a name. A saved team skips members who are gone or busy. Teams have a name of up to 16 characters and one of six colours.
+- Twelve saved teams, each with a name. A saved team skips members who are gone or busy. Teams have a name of up to 16 characters and one of six colours.
 - A Pokémon that leaves the collection leaves its team. A legendary may join a team when it is in the PC.
 - **Send my strongest** is the quick way: the best team for the place from the PC, favoured types included.
 - **Recommend team** is for choosing by hand: Pokémon with a favoured type first, then strength. It gives a reason for each pick, and says so when nobody matches. It is a suggestion, and every pick can be changed.
 - **The last team is never cleared for the player.** If under a third of it has a favoured type, the app says it suits the place poorly. **Replace team** swaps the whole team at once.
 - **Sending** has three steps: place, team, start. Back and Next keep the choices. Both quick keys stay.
 - Recall is always free. It settles the time up to that moment and keeps everything earned.
+- **One tap:** Send again (same team, same place), Send all idle (each idle team to its last place, or the best open one), Fill empty teams, Recall all.
+- **All teams** shows every team of the three views on one page with what it is doing.
 
 ### Expeditions: how a trip runs
 
@@ -171,10 +179,9 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | | Gather | Battle |
 |---|---|---|
 | Opens at | Bronze Exploration Rank | Gathering Rank 2 |
-| Where | A dungeon cleared at least once | A region's ladder of Pokémon teams |
+| Where | A dungeon cleared at least once | A region's ladder of Pokémon teams, or the Battle Tower |
 | A floor is | One haul, at the pace Exploring has there | One fight, 30 minutes before power counts, never under a quarter |
-| Can fail | Never | Power (on the types that beat that team) below the sum of the team's levels: the team goes home safely and keeps what it won |
-| Pays | Items the game already has. No recipes | Poké, and an evolution stone the first time |
+| Can fail | Never | Power (on the types that beat that team) below the sum of the team's levels |
 | Rank XP | 3 a haul | 10 a win, and 5 more for each step up the ladder on a first win |
 
 **Ranks**, the same for both, each earned only from its own work:
@@ -182,13 +189,26 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | Rank | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | XP | 0 | 30 | 120 | 400 | 1,200 |
-| Teams | 1 | 1 | 2 | 2 | 3 |
+| Teams | 4 | 5 | 6 | 7 | 8 |
 | Items a haul | 1 | 1 | 2 | 2 | 3 |
 
-- **Hauls:** one more item where the place needs Silver or Gold, two more at Platinum or Diamond, and one more at the top floor of each pass. Berries are the staple. From Rank 2, one item in 24 is an evolution stone of the place's types. A trip keeps the rank it started with. The list shows what a place gives now and what a higher rank adds.
+**Gathering styles.** A team gathers in one style, chosen when it is sent. Each style has its own mastery from its own hauls: level 2 at 40 hauls, level 3 at 200. One item more where the place needs Silver or Gold, two more at Platinum or Diamond, and one more at the top floor of each pass.
+
+| Style | Level 1 | Level 2 adds | Level 3 adds |
+|---|---|---|---|
+| **Farm** | Berries | Lures of the place's types | Nature Mint, Rare Candy |
+| **Mine** | Berries, stones of the place's types | Fossils, Pearls, Stardust | Z-Crystals, Bottle Cap, Nugget |
+| **Fish** | Berries, Pearls | Big Pearls, Stardust, a water Pokémon now and then | Nuggets, Vitamins |
+
+Anything besides a berry is a rare draw: one in 24 for the level 1 and level 2 items, one in 60 for the level 3 items. **Pearls, Big Pearls, Stardust and Nuggets** are sold to Kecleon for Poké (60, 200, 120, 500).
+
+**Battling.**
+
+- **A trip repeats** until it is recalled. A lost fight keeps everything won and starts again from the first team of the tier.
+- **Five tiers** for each ladder. After the eighth team the ladder starts again with teams 25% stronger each tier. A first win in a tier pays Poké equal to the team's strength and a prize; a repeat win pays a sixth. After tier five, tier five repeats.
+- **Battle Tower:** endless floors, open with Battling. A floor asks 40 + 12 × floor power. A loss starts again from floor 1. The best floor is recorded. A first clear of a floor pays Poké equal to what it asks; a repeat pays a sixth. A first clear of every fifth floor also pays a prize: Rare Candies, a vitamin, an Ability Capsule, a Bottle Cap, then a Pokémon, then round again.
 - **Ladders:** Kanto and Johto open at Battle Rank 1, Hoenn and Sinnoh at 2, Unova and Kalos at 3, Alola and Galar at 4, Paldea at 5. Rescue Team, Explorers and Hisui have none.
 - An opposing team is a fixed set of Pokémon named after its strongest member ("Team Onix"), taken from the games. Fights are automatic.
-- A beaten ladder can be fought again from the start, for a sixth of the Poké, the base XP and no stone.
 - No player against player, and no leaderboards.
 
 ### Town
@@ -256,9 +276,28 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Raids.** Each of the twelve regions has one den with a strong Pokémon that is not legendary. All teams that are free fight together for 1 hour. The fight can start only when their power together reaches the den's. The first win: the Pokémon waits in Finds, 400 Poké and a gold box. A later win: 150 Poké and a silver box.
 
-**Contests.** Town's Contest Hall holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and watches five turns against three others. Its moves and level decide the hearts. Each category has Normal, Great, Ultra and Master ribbons, won in order, paying 100, 200, 300 and 500 Poké once.
+**Contests.** Town's Contest Hall holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and plays five turns against three others, choosing one of its moves each turn.
 
-**Pokéathlon.** The player picks three Pokémon and watches three events: Hurdle Dash (Speed), Block Smash (Attack) and Snow Throw (Special Attack). Scores come from base stats and level. Bronze, silver and gold medals pay 200, 400 and 800 Poké once.
+- Hearts: 1, plus 2 for a move of the contest's types, plus 1 for each 25 levels.
+- **Combo:** a fitting move after a different fitting move adds 1. **Repeat:** the same move twice in a row takes 2.
+- **Jam:** in some turns a rival interrupts and takes 2 hearts, unless the move chosen that turn does no damage.
+- Each category has Normal, Great, Ultra and Master ribbons, **won by each Pokémon** in order. A Pokémon's ribbon pays 100 Poké a rank. The player's first ribbon of each rank also pays 200, 400, 600 or 1,000 Poké, and Master a Rare Candy.
+
+**Pokéathlon**, after HeartGold and SoulSilver. Five courses, each one event, played by a team of three against three rival teams. **Let them do it** scores from stats and level alone, so the games are never required.
+
+| Course | Event | How it plays | Performance |
+|---|---|---|---|
+| Speed | Hurdle Dash | Tap just before each hurdle; a trip costs time | Speed |
+| Power | Block Smash | Tap fast to break blocks; swap in a teammate when one tires | Attack |
+| Skill | Snow Throw | Tap where to throw at moving targets; near hits count less | Special Attack |
+| Stamina | Relay Run | Run laps; swap before a runner tires | HP |
+| Jump | Lamp Jump | Tap as the lamp lights to jump at the right moment | Special Defense |
+
+- Each Pokémon shows one to five **performance stars** for the course, from its stat. Stars and level make each tap count for more.
+- A berry eaten before a course adds one star: it is spent.
+- Each Pokémon earns a bronze, silver or gold medal in the events it plays. A team's first time at each medal mark on a course pays 400, 800 and 1,600 Poké.
+
+**Honours.** Ribbons, event medals, a Tower mark (floors 10, 25 and 50) and an explorer's mark (25 dungeon clears as a member) belong to the Pokémon and are shown on its page, where one can be picked as its title. Each complete set (all four ribbons of a category, all five gold medals, the floor 50 mark, the explorer's mark) adds 2% to its power in World, 10% at most.
 
 ### Exploration Rank and skills
 

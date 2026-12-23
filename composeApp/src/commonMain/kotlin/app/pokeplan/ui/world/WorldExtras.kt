@@ -13,9 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.pokeplan.app.world.worldAthlon
 import app.pokeplan.app.world.worldBuy
-import app.pokeplan.app.world.worldContest
 import app.pokeplan.app.world.worldCook
 import app.pokeplan.app.world.worldRaid
 import app.pokeplan.app.world.worldRevive
@@ -36,15 +34,10 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.world.AthlonEvent
 import app.pokeplan.world.BattleIdentity
-import app.pokeplan.world.ContestKind
-import app.pokeplan.world.ContestShow
-import app.pokeplan.world.Contests
 import app.pokeplan.world.Cooking
 import app.pokeplan.world.Facility
 import app.pokeplan.world.Fossils
-import app.pokeplan.world.Pokeathlon
 import app.pokeplan.world.Raids
 import app.pokeplan.world.WorldLayer
 import kotlinx.coroutines.delay
@@ -179,108 +172,4 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.effect(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
         if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
     }
-}
-
-private fun mascot(kind: ContestKind): Int = when (kind) {
-    ContestKind.COOL -> 448
-    ContestKind.BEAUTY -> 350
-    ContestKind.CUTE -> 25
-    ContestKind.SMART -> 65
-    ContestKind.TOUGH -> 68
-}
-
-private fun candidates(model: AppModel) = model.data.player.pokemon.sortedByDescending { it.level }.take(20)
-
-@Composable
-internal fun WorldContestView(model: AppModel) {
-    var kind by remember { mutableStateOf<ContestKind?>(null) }
-    var show by remember { mutableStateOf<Triple<ContestShow, Int, OwnedPokemon>?>(null) }
-    val open = kind
-    val playing = show
-    if (open == null) {
-        Column {
-            Heading("Five contests")
-            ContestKind.entries.forEach { k ->
-                val won = Contests.rank(model.data.world, k)
-                FactRow(k.label, if (won == 0) "No ribbon yet" else "Ribbons: ${Contests.RANKS.take(won).joinToString()}", lead = { SpeciesFace(mascot(k)) }, chevron = true, onClick = { kind = k })
-            }
-            Note("Pick one Pokémon and watch. Its moves decide the hearts.")
-        }
-        return
-    }
-    UpTo { if (show != null) show = null else kind = null }
-    if (playing == null) {
-        val rank = Contests.rank(model.data.world, open).coerceAtMost(Contests.RANKS.lastIndex)
-        Column {
-            Heading("${open.label}, ${Contests.RANKS[rank]} rank")
-            candidates(model).forEach { p ->
-                val fits = p.activeMoves.count { it.type in open.types }
-                FactRow(p.nickname, "Level ${p.level}, $fits ${if (fits == 1) "move suits" else "moves suit"}", lead = { Face(p) }, chevron = true, onClick = {
-                    model.store.worldContest(open, p.id)?.let { show = Triple(it.first, it.second, p) }
-                })
-            }
-        }
-        return
-    }
-    ContestStage(model, open, playing.first, playing.second, playing.third) { show = null }
-}
-
-@Composable
-private fun ContestStage(model: AppModel, kind: ContestKind, show: ContestShow, prize: Int, entrant: OwnedPokemon, done: () -> Unit) {
-    val still = model.data.settings.reduceMotion
-    var turn by remember(show) { mutableStateOf(if (still) Contests.TURNS else 1) }
-    LaunchedEffect(show) { while (turn < Contests.TURNS) { delay(1500); turn = minOf(turn + 1, Contests.TURNS) } }
-    val over = turn >= Contests.TURNS
-    val ids = listOf(entrant.form.id) + show.rivals.map { Dex.defaultForm(it).id }
-    TileBox("tiny-woods", ids.map { TileWalker(it, false, "") }, animate = !still, framed = false)
-    val hearts = show.turns.take(turn)
-    Column {
-        Heading("${Contests.RANKS[show.rank]} rank, turn $turn of ${Contests.TURNS}")
-        FactRow(entrant.nickname, hearts.last().move, lead = { Face(entrant) }, value = "♥ ${hearts.sumOf { it.hearts[0] }}")
-        show.rivals.forEachIndexed { i, species ->
-            FactRow(Dex.species(species).name, lead = { SpeciesFace(species) }, value = "♥ ${hearts.sumOf { it.hearts[i + 1] }}")
-        }
-    }
-    if (over) Note(if (prize > 0) "${entrant.nickname} won the ${Contests.RANKS[show.rank]} ribbon and $prize Poké." else if (show.won) "${entrant.nickname} won." else "Not this time. Try another Pokémon or come back stronger.")
-    PixelButton(if (over) "Done" else "Skip", { if (over) done() else turn = Contests.TURNS }, Modifier.fillMaxWidth(), accent, main = over)
-}
-
-@Composable
-internal fun WorldAthlonView(model: AppModel) {
-    val picked = remember { mutableStateListOf<String>() }
-    var run by remember { mutableStateOf<Pair<List<AthlonEvent>, Int>?>(null) }
-    val best = model.data.world.medal
-    val playing = run
-    if (playing == null) {
-        Column {
-            Heading("Pick ${Pokeathlon.ENTRANTS} Pokémon")
-            Note("Three events, scored from base stats and level. " + if (best == 0) "No medal yet." else "Best medal: ${Pokeathlon.MEDALS[best - 1]}.")
-            candidates(model).forEach { p ->
-                val on = p.id in picked
-                FactRow(p.nickname, "Level ${p.level}", lead = { Face(p) }, value = if (on) "Picked" else "", onClick = {
-                    if (on) picked.remove(p.id) else if (picked.size < Pokeathlon.ENTRANTS) picked.add(p.id)
-                })
-            }
-        }
-        PixelButton("Start", { run = model.store.worldAthlon(picked.toList()) }, Modifier.fillMaxWidth(), accent, enabled = picked.size == Pokeathlon.ENTRANTS, main = true)
-        return
-    }
-    UpTo { run = null }
-    val (events, prize) = playing
-    val still = model.data.settings.reduceMotion
-    var at by remember(playing) { mutableStateOf(if (still) events.size else 0) }
-    LaunchedEffect(playing) { while (at < events.size) { delay(2000); at = minOf(at + 1, events.size) } }
-    val team = picked.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
-    PillFlow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { team.forEach { Face(it) } }
-    Heading(if (at < events.size) "Event ${at + 1} of ${events.size}: ${events[at].name}" else "Finished")
-    TileBox("mt-steel", team.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !still, framed = false)
-    val total = events.take(at).sumOf { it.total }
-    Column {
-        events.forEachIndexed { i, e -> FactRow(e.name, e.stat, value = if (i < at) "${e.total}" else if (i == at) "Now" else "Next") }
-        val medal = Pokeathlon.medalFor(total)
-        val next = Pokeathlon.MARKS.getOrNull(medal)
-        FactRow("Total", if (next != null) "${Pokeathlon.MEDALS[medal]} medal at $next" else "Gold medal", value = "$total")
-    }
-    if (at >= events.size && prize > 0) Note("New medal, $prize Poké.")
-    PixelButton(if (at >= events.size) "Done" else "Skip", { if (at >= events.size) run = null else at = events.size }, Modifier.fillMaxWidth(), accent, main = at >= events.size)
 }
