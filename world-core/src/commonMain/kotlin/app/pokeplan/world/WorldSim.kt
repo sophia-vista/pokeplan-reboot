@@ -63,7 +63,6 @@ object WorldSim {
 
     const val FIND_PERCENT = 3
 
-    /** Sky Guardian, once the Rescue Team story is complete: 5 more points of find chance on every floor, in every region. */
     const val RESCUE_FIND_PERMILLE = 50
 
     const val BERRY_PERCENT = 70

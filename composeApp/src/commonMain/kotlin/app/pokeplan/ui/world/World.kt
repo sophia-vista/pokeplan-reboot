@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.ModuleAccent
@@ -145,9 +146,7 @@ private val ModifierGreen = Color(0xFFA8E6C1)
 enum class WorldSection(val label: String, val icon: String) {
     EXPLORE("Map", "town-map"), TEAMS("Teams", "exp-share"), TOWN("Town", "scope-lens"), ARCHIVE("Journal", "oaks-letter"),
     SKILLS("Skills", "ability-capsule"), BAG("Finds", "seal-bag"), GAMES("Game Corner", "poke-ball"), SETTINGS("Settings", "storage-key"),
-    /** One page for one send, opened from Today or the Map; never a menu row. */
     SEND("Send a team", "exp-share"),
-    /** Kecleon's one shop, opened from the Town. */
     SHOP("Kecleon", "rare-candy"),
 }
 
@@ -187,7 +186,6 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
                 }
             }
         }
-        // The job board is a page one level under the Map, reached by the key in its header.
         WorldSection.EXPLORE -> if (model.worldExploreGuild) {
             SectionScaffold("Jobs", null, onBack = { model.worldExploreGuild = false }, color = color, trailing = { WorldMenuKey(model) }) { WorldMissionsView(model) }
         } else {
@@ -419,7 +417,6 @@ private fun WorldSkillsView(model: AppModel) {
 
 internal var townPageToOpen: String? = null
 
-/** A Journal page asked for from the header's Menu. */
 private var journalPageToOpen by mutableStateOf<JournalPage?>(null)
 
 private enum class TownPage { FACILITIES, CAFE, SWAP, DOJO }
@@ -444,7 +441,7 @@ private fun WorldTownView(model: AppModel) {
         @Composable
         fun place(title: String, detail: String, icon: String, onClick: () -> Unit) = FactRow(title, detail, lead = { ItemIcon(icon, size = Sizes.Icon, description = null) }, chevron = true, onClick = onClick)
         Column {
-            FactRow("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} new things today", lead = { Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "", size = 40.dp) }, chevron = true, onClick = shop)
+            FactRow("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} new things today", lead = { Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "", size = pagePortraitSize()) }, chevron = true, onClick = shop)
             place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
             place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
             place("Dojo", "Poké for skill XP", "scope-lens") { page = TownPage.DOJO }
@@ -607,7 +604,6 @@ private fun WorldTeamsView(model: AppModel) {
     SendList(model)
 }
 
-/** The places this pursuit can be sent to, one line each; a tap opens the one sending page. */
 @Composable
 private fun SendList(model: AppModel) {
     val world = model.data.world
@@ -616,7 +612,6 @@ private fun SendList(model: AppModel) {
     val battleLayer = if (model.worldLayer in app.pokeplan.world.Ladders.layers) model.worldLayer else app.pokeplan.world.Ladders.layers.first()
     Heading("Send a team")
     if (world.slots(job).none { it.expedition == null }) Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
-    // With nothing cleared anywhere there is nothing to filter, so the region choice waits until a site exists.
     if (explore || job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model)
     if (job == app.pokeplan.world.Pursuit.BATTLE) WorldLayerSwitch(model, app.pokeplan.world.Ladders.layers, battleLayer)
     val open = { id: String -> model.openSend(id, WorldSection.TEAMS) }
@@ -673,7 +668,7 @@ internal fun RecruitCard(find: app.pokeplan.world.Find?, newcomer: app.pokeplan.
         TextBox {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Box {
-                    Portrait(newcomer.form.id, newcomer.isShiny, newcomer.nickname, emotion = Emotion.JOYOUS, size = 88.dp)
+                    Portrait(newcomer.form.id, newcomer.isShiny, newcomer.nickname, emotion = Emotion.JOYOUS, size = pagePortraitSize())
                     FxBurst("welcome", newcomer.id.hashCode().let { if (it == 0) 1 else it }, 88.dp)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -689,7 +684,7 @@ internal fun RecruitCard(find: app.pokeplan.world.Find?, newcomer: app.pokeplan.
         val form = find.formIdentifier?.let { Dex.form(it) } ?: Dex.defaultForm(find.speciesId)
         TextBox {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Portrait(form.id, false, name, emotion = Emotion.NORMAL, size = 88.dp)
+                Portrait(form.id, false, name, emotion = Emotion.NORMAL, size = pagePortraitSize())
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(name, style = MaterialTheme.typography.titleSmall)
                     Text("A wild $name, met on floor ${find.floor} of ${Dungeons.byId(find.dungeonId)?.name}, wants to join your team. Recruit it?", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
@@ -930,7 +925,6 @@ private fun RecordsPage(model: AppModel) {
 
 internal enum class JournalPage { LOG, RESEARCH, STORY, RECORDS }
 
-/** WORLD.md, "The journal is a diary by day": the next research reward on top, the days, then Story and Records. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun WorldJournalView(model: AppModel) {
@@ -976,7 +970,6 @@ private fun WorldJournalView(model: AppModel) {
     }
 }
 
-/** The last events, newest first, under the day each happened. */
 @Composable
 private fun Diary(model: AppModel) {
     val journal = model.data.world.journal

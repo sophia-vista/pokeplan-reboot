@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.launcher.drawInnerCorners
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -308,7 +309,6 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                 onMap(scene) -> if (scene.type == SceneType.CINEMATIC) Box(Modifier.fillMaxSize().offset(x = shake.dp)) { CinematicView(model, scene, state, positions, motion, still) }
                 else StageView(model, scene, state, positions, motion, still)
                 else -> {
-                    // The backdrop covers the whole screen; the actors keep their grid in a box of the scene's own shape on top of it.
                     Backdrop(scene, if (scene.type == SceneType.CINEMATIC) 0.3f else 0.1f)
                     Box(Modifier.align(Alignment.Center).offset(x = shake.dp).fillMaxWidth().aspectRatio(GRID_COLUMNS.toFloat() / GRID_ROWS)) {
                         if (scene.type == SceneType.CINEMATIC) CinematicView(model, scene, state, positions, motion, still)
@@ -334,7 +334,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
         val face = speaker?.let { faceOf(model, scene, it.id) }
         app.pokeplan.ui.launcher.PmdBox(boxPixel, Modifier.fillMaxWidth().heightIn(min = 112.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (face != null) Portrait(face.formId, face.shiny, face.name, emotion = emotionOf(line.expression ?: speaker.expression), size = 64.dp, framed = true)
+            if (face != null) Portrait(face.formId, face.shiny, face.name, emotion = emotionOf(line.expression ?: speaker.expression), size = pagePortraitSize(), framed = true)
             Column(Modifier.weight(1f)) {
             val name = line?.who?.let { speakerName(model, scene, it) }?.let { fill(model, it) }
             val voice = line?.voice ?: Voice.SAY
@@ -352,7 +352,6 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                 },
                 color = when (voice) { Voice.THINK -> Color(0xFFBFD8FF); Voice.WHISPER -> Color.White.copy(alpha = 0.72f); else -> Color.White },
             )
-            // The game's own triangle: the line is done and a tap goes on.
             Text(if (line != null && !typing && question == null) "▼" else " ", Modifier.fillMaxWidth().semantics { contentDescription = if (line != null && !typing && question == null) "Tap to continue" else "" }, textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.6f))
             }
             }

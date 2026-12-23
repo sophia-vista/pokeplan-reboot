@@ -67,6 +67,9 @@ import kotlin.math.min
 
 private val worldArt = BitmapCache(CacheBudget.WORLD_ART)
 
+@Composable
+internal fun squareImage() = rememberCachedImage(worldArt, "map:pokemon-square") { orNull { Res.readBytes("files/maps/pokemon-square.png").decodeToImageBitmap() } }
+
 
 @Composable
 internal fun WorldPicture(name: String, modifier: Modifier = Modifier, crop: Boolean = false, top: Boolean = false, anchorY: Float? = null) {

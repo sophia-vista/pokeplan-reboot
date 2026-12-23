@@ -1,7 +1,6 @@
 package app.pokeplan.ui.world
 
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.wrapContentHeight
+import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +49,6 @@ import app.pokeplan.world.ShopOffer
 
 internal enum class ShopTab(val label: String) { TODAY("Today"), MEGA("Mega Stones"), FORMS("Forms") }
 
-/** What the one Kecleon shop shows: the counter open and the item tapped, shared by the grid and the Buy key at the foot. */
 internal class ShopState {
     var tab by mutableStateOf(ShopTab.TODAY)
     var picked by mutableStateOf<String?>(null)
@@ -65,14 +63,12 @@ internal class ShopState {
     fun chosen(day: Long): ShopOffer? = offers(day).let { all -> all.firstOrNull { it.itemId == picked } ?: all.firstOrNull() }
 }
 
-/** WORLD.md, "Kecleon's is one shop": items as a grid; a tap shows what one does, with Buy at the foot. */
 @Composable
 internal fun KecleonPage(model: AppModel, state: ShopState) {
     val day = model.store.shopDay
-    Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxWidth().wrapContentHeight(unbounded = true).aspectRatio(4f / 3f)) }
-    // The keeper's face and one line, smaller than a shop's speaking box so the goods show without scrolling.
+    Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxSize()) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-        Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "Kecleon", size = 48.dp)
+        Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "Kecleon", size = pagePortraitSize())
         Text(state.says, style = MaterialTheme.typography.bodyMedium)
     }
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -104,7 +100,6 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
     }
 }
 
-/** The tapped item's one line and its Buy key, held at the foot of the shop. */
 @Composable
 internal fun KecleonFoot(model: AppModel, state: ShopState) {
     val o = state.chosen(model.store.shopDay) ?: return

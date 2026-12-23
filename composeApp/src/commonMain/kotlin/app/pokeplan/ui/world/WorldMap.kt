@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.Glyph
 import androidx.compose.ui.semantics.Role
@@ -49,7 +50,6 @@ import app.pokeplan.world.WorldGuide
 import app.pokeplan.world.WorldLayer
 import app.pokeplan.world.WorldSim
 
-/** WORLD.md, "Map": the region's map, the chosen place under it, then the other places as one line each. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WorldMapView(model: AppModel) {
@@ -58,7 +58,6 @@ internal fun WorldMapView(model: AppModel) {
     val dungeons = Dungeons.of(layer)
     var selected by remember(layer) { mutableStateOf<String?>(null) }
     val clearedCount = dungeons.count { (world.clears[it.id] ?: 0) > 0 }
-    // Without a tap, the place shown is the next one worth going to: the first open and uncleared, else the first.
     val chosen = dungeons.firstOrNull { it.id == selected }
         ?: dungeons.firstOrNull { WorldGuide.lockReasons(world, it).isEmpty() && (world.clears[it.id] ?: 0) == 0 }
         ?: dungeons.first()
@@ -104,7 +103,6 @@ internal fun WorldMapView(model: AppModel) {
     LegendsCard(model, layer)
 }
 
-/** The chapter open now and how much is cleared; a tap says what opens the next. */
 @Composable
 private fun StoryLine(model: AppModel, layer: WorldLayer, cleared: String) {
     val world = model.data.world
@@ -148,10 +146,9 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
             if (finds.isNotEmpty()) {
                 val caught = finds.count { app.pokeplan.app.DexState.of(model.data, it).caught }
                 Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "All Pokémon found here") { showFinds = !showFinds }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    finds.take(4).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = 40.dp) }
-                    Box(Modifier.weight(1f))
-                    Text("$caught of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    finds.take(4).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = pagePortraitSize()) }
                 }
+                Text("$caught of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (showFinds) PlaceFinds(model, d)
             }
             if (locks.isNotEmpty()) locks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
@@ -169,7 +166,6 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
     }
 }
 
-/** Pokémon found here (docs/pokelife/MODULES/WORLD.md 5.1): every species in the place's wild table, a Poké Ball on each one caught. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PlaceFinds(model: AppModel, d: DungeonDef) {

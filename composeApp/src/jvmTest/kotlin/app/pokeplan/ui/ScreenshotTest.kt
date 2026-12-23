@@ -470,7 +470,6 @@ class ScreenshotTest {
         model.worldSection = app.pokeplan.ui.world.WorldSection.SEND
         listOf(false, true).forEach { dark -> shoot("world-send-${if (dark) "dark" else "light"}", dark) }
         shoot("world-send-xl", false, 1.3f)
-        // The team picker and a game, which open from a tap inside their page.
         val state = app.pokeplan.ui.world.SendState().also { it.picking = true }
         listOf(false, true).forEach { dark ->
             render("world-picker-${if (dark) "dark" else "light"}", height = 900, frames = 30) {

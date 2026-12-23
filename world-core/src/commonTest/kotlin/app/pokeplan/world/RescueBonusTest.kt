@@ -31,7 +31,6 @@ class RescueBonusTest {
         assertEquals(50, WorldSim.RESCUE_FIND_PERMILLE, "5 points in a hundred, as WORLD says")
         val before = finds(WorldData())
         val after = finds(WorldData(layersDone = setOf(WorldLayer.RESCUE.id)))
-        // 3 in 100 floors becomes 8 in 100, so well over twice as many.
         assertTrue(after > before * 2, "finds went from $before to $after")
     }
 }

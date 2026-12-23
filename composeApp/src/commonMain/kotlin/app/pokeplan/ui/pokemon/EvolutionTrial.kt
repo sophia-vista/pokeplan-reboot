@@ -133,7 +133,6 @@ internal fun WorldTrial(model: AppModel, p: OwnedPokemon, evolution: Evolution, 
         if (dungeon != null) PixelButton("Show in WORLD", {
             model.worldLayer = dungeon.layer
             model.open(Place.WORLD, focusTab = false)
-            // An open place goes straight to its sending page; a locked one to the Map, which says what opens it.
             if (app.pokeplan.world.WorldGuide.lockReasons(model.data.world, dungeon).isEmpty()) {
                 model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE
                 model.openSend(dungeon.id, null)

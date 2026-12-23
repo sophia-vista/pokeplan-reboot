@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -60,7 +61,6 @@ import app.pokeplan.world.GameCorner
 import app.pokeplan.world.SilhouetteQuiz
 import app.pokeplan.world.VoltorbFlip
 
-/** The ten games: name, the face shown beside it, its line on the list and the one line of rules under its board. */
 private enum class Game(val title: String, val face: Int, val short: String, val rules: String) {
     FLIP("Voltorb Flip", 100, "Flip cards, avoid Voltorb", "The numbers beside each row and column say what is hidden there. A Voltorb ends the round."),
     QUIZ("Who's That Pokémon?", 352, "Five silhouettes", "Name five silhouettes of Pokémon you have met."),
@@ -74,12 +74,10 @@ private enum class Game(val title: String, val face: Int, val short: String, val
     SUDOKU("Sudoku", 54, "Three hearts", "Every row, column and box holds 1 to 9 once. A wrong number costs a heart."),
 }
 
-/** What the round on screen is worth if it were left now; null while nothing has been done. */
 internal class Standing { var points: Int? = null }
 
 private val LocalStanding = staticCompositionLocalOf { Standing() }
 
-/** Each game says where it stands, so that going back counts what was done. */
 @Composable
 internal fun Stands(points: Int?) {
     val standing = LocalStanding.current
@@ -88,7 +86,6 @@ internal fun Stands(points: Int?) {
 
 private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
 
-/** WORLD 3.8: the Game Corner, a short list with the helped team on top; a game is one frame under the game's name. */
 @Composable
 internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
     var game by remember { mutableStateOf<Game?>(null) }
@@ -102,7 +99,6 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Com
     val standing = remember(game, seed) { Standing() }
     val open = game
     val roundId = open?.let { "${it.name.lowercase()}:$seed" }.orEmpty()
-    // Leaving a round counts what was done; a round is only ever credited once.
     fun leave() {
         val points = standing.points
         val id = teamId
@@ -120,11 +116,11 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Com
                 if (team != null && place != null) FactRow("Helps", value = "${team.title}, ${place.name}", chevron = out.size > 1, onClick = if (out.size > 1) ({ teamId = out[(out.indexOf(team) + 1) % out.size].id }) else null)
                 else Text("No team is out, so a round is just for fun. A round shortens a trip by 3 to 18 minutes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Column {
-                    Game.entries.forEach { g -> val best = world.gameBest[g.name.lowercase()] ?: 0; FactRow(g.title, if (g == Game.FLIP && best > 0) "Best $best points" else g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = 40.dp) }, chevron = true) { seed = model.store.nowMillis; game = g } }
+                    Game.entries.forEach { g -> val best = world.gameBest[g.name.lowercase()] ?: 0; FactRow(g.title, if (g == Game.FLIP && best > 0) "Best $best points" else g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = pagePortraitSize()) }, chevron = true) { seed = model.store.nowMillis; game = g } }
                 }
             } else {
                 if (team != null && place != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Portrait(it.form.id, it.isShiny, it.nickname, size = 64.dp) }
+                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Portrait(it.form.id, it.isShiny, it.nickname, size = pagePortraitSize()) }
                     val trip = team.expedition
                     val left = trip?.let { t ->
                         val members = team.members.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }

@@ -27,7 +27,6 @@ import app.pokeplan.world.Pursuit
 import app.pokeplan.world.Pursuits
 import app.pokeplan.world.WorldSim
 
-/** WORLD.md, "Today": the place where a team is now, then what waits for the player, then the teams that can be sent. */
 @Composable
 internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
     val world = model.data.world
@@ -36,7 +35,6 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
     fun go(section: WorldSection) { model.worldSection = section }
     fun teams(job: Pursuit) { model.worldPursuit = job; go(WorldSection.TEAMS) }
 
-    // The scene: the first team out, walking in its place. With nobody out, the lead waits at the module's own stage.
     val away = digest.out.firstOrNull()
     val awayTeam = away?.let { world.team(it.id) }
     val trip = awayTeam?.expedition
@@ -71,7 +69,6 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
 
     Column {
         Heading("Teams")
-        // The team in the scene has its own line there; every other team out follows here.
         digest.out.drop(1).forEach { t -> FactRow("${t.job.label}, ${t.title}", "${t.placeName}, ${t.progress}", chevron = true) { teams(t.job) } }
         digest.pursuits.forEach { line ->
             val free = world.slots(line.job).count { it.expedition == null }
@@ -94,7 +91,6 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
     RankLine(model)
 }
 
-/** Exploration Rank and the Poké held: the one standing figure of the module, at the foot of Today. */
 @Composable
 private fun RankLine(model: AppModel) {
     val world = model.data.world
@@ -116,7 +112,6 @@ internal fun Heading(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
 }
 
-/** Opens the sending page for a place; Back returns to [from]. */
 internal fun AppModel.openSend(dungeonId: String, from: WorldSection?) {
     worldSendPlace = dungeonId
     worldSendFrom = from

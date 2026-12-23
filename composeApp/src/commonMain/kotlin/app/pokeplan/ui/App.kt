@@ -595,7 +595,6 @@ class AppModel(
     var onBreathing: ((Boolean) -> Unit)? = null
 
     var worldSection: WorldSection? by mutableStateOf(null)
-    /** The place the sending page is pointed at, and the page it returns to. */
     var worldSendPlace: String? by mutableStateOf(null)
     var worldSendFrom: WorldSection? by mutableStateOf(null)
 

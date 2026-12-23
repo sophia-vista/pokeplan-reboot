@@ -25,7 +25,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** WORLD's pages (REP-203, REP-218), driven by pressing their own controls. */
 @OptIn(ExperimentalComposeUiApi::class)
 class WorldPagesTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
@@ -39,7 +38,6 @@ class WorldPagesTest {
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ") +
                 " " + n.children.joinToString(" ") { words(it) }
 
-        /** Presses the control that says [label] in the fewest other words. */
         fun press(label: String) {
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
             val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label")
@@ -59,7 +57,6 @@ class WorldPagesTest {
     @Test
     fun theSendingPageSendsThePickedTeamAndReturnsToToday() {
         val model = model()
-        // Only Pokémon in the PC can be sent; the party stays with the player.
         model.store.grantPokemon(16, "test")
         model.openSend("tiny-woods", WorldSection.EXPLORE)
         page(model) {

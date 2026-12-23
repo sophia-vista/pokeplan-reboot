@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.ui.graphics.Color
 import app.pokeplan.ui.screens.NavSheet
 import androidx.compose.foundation.background
@@ -74,7 +75,6 @@ import app.pokeplan.world.WorldData
 import app.pokeplan.world.WorldSim
 import app.pokeplan.world.WorldTeam
 
-/** Where the sending page is pointed: the slot, the picks not yet sent and which of its two faces is open. */
 internal class SendState {
     var slot by mutableStateOf<Int?>(null)
     var picks by mutableStateOf<List<String>?>(null)
@@ -84,7 +84,6 @@ internal class SendState {
     var confirming by mutableStateOf<String?>(null)
 }
 
-/** The slot, its picks and the place, worked out once so the body and the foot never disagree. */
 internal class Sending(val model: AppModel, val state: SendState, val place: DungeonDef) {
     val job: Pursuit = model.worldPursuit
     val world = model.data.world
@@ -92,7 +91,6 @@ internal class Sending(val model: AppModel, val state: SendState, val place: Dun
     val free: List<WorldTeam> = world.slots(job).filter { it.expedition == null }
     val team: WorldTeam = free.firstOrNull { it.id == state.slot } ?: free.firstOrNull() ?: world.team(world.slotIds(job).first()) ?: WorldTeam(world.slotIds(job).first())
 
-    /** A team with nobody on it starts from the best free Pokémon for the place, so Send is never a dead end. */
     val picks: List<String> = state.picks ?: team.members.ifEmpty { WorldSim.bestTeam(place, model.store.worldIdle()).map { it.id } }
     val members: List<OwnedPokemon> = picks.mapNotNull { id -> roster.firstOrNull { it.id == id } }
 
@@ -106,7 +104,6 @@ internal class Sending(val model: AppModel, val state: SendState, val place: Dun
     }
 }
 
-/** WORLD.md, "Sending is one page": the team, how far it gets, how it suits, what it may find, a job there, Send. */
 @Composable
 internal fun SendPage(s: Sending) {
     if (s.state.picking) { TeamPicker(s); return }
@@ -125,7 +122,6 @@ internal fun SendPage(s: Sending) {
         PixelButton("Suggest", { model.store.worldRecommend(place.id, s.team.id)?.let { s.state.picks = it.ids } }, Modifier.weight(1f), Module.WORLD.look.accent, main = true)
         PixelButton("Saved teams", { s.state.saved = true }, Modifier.weight(1f), Pixel.InkSoft)
     }
-    // Which team goes, its name and colour and the saved line-ups, out of the way of the page.
     if (s.state.saved) NavSheet(s.team.title, { s.state.saved = false }) {
         if (s.free.size > 1) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             s.free.forEach { t -> TabButton(t.title, t.id == s.team.id, { s.state.slot = t.id; s.state.picks = null }) }
@@ -165,7 +161,6 @@ internal fun SendPage(s: Sending) {
     if (s.members.isNotEmpty() && s.job != Pursuit.BATTLE) SpeedExplainer(s.members, place, world, s.roster)
 }
 
-/** The page's one main key, held at the foot; the team picker puts Save and Best team there. */
 @Composable
 internal fun RowScope.SendFoot(s: Sending) {
     if (s.state.picking) {
@@ -176,7 +171,6 @@ internal fun RowScope.SendFoot(s: Sending) {
     }
 }
 
-/** The team's four places. A free one says so; tapping any opens the picker (or, inside it, takes that one off). */
 @Composable
 private fun TeamSlots(s: Sending, portraits: Boolean, onTap: (OwnedPokemon?) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -195,7 +189,7 @@ private fun TeamSlots(s: Sending, portraits: Boolean, onTap: (OwnedPokemon?) -> 
                     val side = minOf(maxWidth, 72.dp)
                     Box(Modifier.size(side).then(if (p == null) Modifier.border(Sizes.Line, Pixel.Border) else Modifier), contentAlignment = Alignment.Center) {
                         if (p == null) Glyph("plus", Pixel.InkSoft, size = 24.dp)
-                        else if (portraits) Portrait(p.form.id, p.isShiny, p.nickname, size = side)
+                        else if (portraits) Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize())
                         else AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = side, animate = false, cosmetic = CosmeticForms.artKey(p))
                     }
                 }
@@ -223,7 +217,6 @@ private fun SavedTeams(s: Sending) {
 
 private enum class PickOrder { BEST, TYPE, SEARCH }
 
-/** WORLD.md, "A team is picked from pictures": four places, how it suits and how far it may get, then the Pokémon. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun TeamPicker(s: Sending) {
@@ -264,7 +257,6 @@ private fun TeamPicker(s: Sending) {
         order == PickOrder.TYPE -> ranked.filter { TeamAdvice.matching(place, it).isNotEmpty() }
         else -> ranked.take(PICKER_SHOWN)
     }
-    // Who is already picked or on this team stays in the grid, so a choice can always be undone.
     val mine = s.members + s.roster.filter { it.id in s.team.members }
     val shown = (if (query.isEmpty()) mine + pool else pool).distinctBy { it.id }
     if (shown.isEmpty()) Text(if (order == PickOrder.TYPE) "No one free likes this place." else "No one found.", style = MaterialTheme.typography.bodyMedium)
@@ -292,7 +284,6 @@ private fun TeamPicker(s: Sending) {
     }
 }
 
-/** The team's own name, colour and saved teams. */
 @Composable
 private fun TeamLooks(s: Sending) {
     val store = s.model.store
@@ -313,7 +304,6 @@ private fun TeamLooks(s: Sending) {
     SavedTeams(s)
 }
 
-/** A taken or offered job that this place settles, with the one key that applies. */
 @Composable
 private fun JobHere(model: AppModel, place: DungeonDef) {
     val world = model.data.world
@@ -328,7 +318,6 @@ private fun JobHere(model: AppModel, place: DungeonDef) {
     ) { model.store.worldAcceptMission(offered.id) }
 }
 
-/** "About 6 h 20 min", for a whole climb or one floor. */
 internal fun duration(millis: Long): String {
     val minutes = (millis / 60_000).toInt().coerceAtLeast(1)
     return when {

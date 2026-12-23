@@ -22,10 +22,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 
-/**
- * One line of a WORLD page: a fact and, where it can be acted on, one key ([action]) or the whole line with a chevron.
- * A hairline closes it, so a page reads as a list and not as a stack of boxes.
- */
 @Composable
 internal fun FactRow(
     title: String,
@@ -33,7 +29,6 @@ internal fun FactRow(
     lead: (@Composable () -> Unit)? = null,
     action: String? = null,
     chevron: Boolean = false,
-    /** Opens more about the line when it also has a key. */
     open: (() -> Unit)? = null,
     value: String = "",
     onClick: (() -> Unit)? = null,

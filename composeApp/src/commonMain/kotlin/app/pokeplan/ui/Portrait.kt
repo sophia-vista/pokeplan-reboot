@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,10 +41,17 @@ enum class Emotion(val file: String) {
 private class Faces(val emotions: List<String>, val hasShiny: Boolean, val artists: String, val shinyEmotions: List<String>? = null)
 
 private const val PORTRAIT_PIXELS = 40
+private const val PAGE_ART_PIXEL_DP = 1.5f
 private var faces: Map<Int, Faces>? = null
 
 private fun squareSide(widthPx: Float, heightPx: Float, borderPx: Float): Int =
     PORTRAIT_PIXELS * ((minOf(widthPx, heightPx) - 2 * borderPx) / PORTRAIT_PIXELS).toInt().coerceAtLeast(1)
+
+@Composable
+fun pagePortraitSize(): Dp = with(LocalDensity.current) {
+    val pixel = (density * PAGE_ART_PIXEL_DP).roundToInt().coerceAtLeast(1)
+    (PORTRAIT_PIXELS * pixel + 2 * 2.dp.toPx().coerceAtLeast(1f) + 1).toDp()
+}
 
 private suspend fun faces(): Map<Int, Faces> = faces ?: (
     orNull {

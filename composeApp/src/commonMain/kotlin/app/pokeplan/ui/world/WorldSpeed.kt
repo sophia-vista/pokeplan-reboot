@@ -65,7 +65,6 @@ internal fun SpeedExplainer(members: List<OwnedPokemon>, dungeon: DungeonDef, wo
     }
 }
 
-/** What happened while away, as one line under "Waiting for you": a tap reads it all, OK puts it away. */
 @Composable
 internal fun WorldReportRow(model: AppModel, report: app.pokeplan.world.ReportSummary) {
     var open by remember(report) { mutableStateOf(false) }

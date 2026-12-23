@@ -90,7 +90,6 @@ class BackChainTest {
             scene({ app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {} }) { s ->
                 s.settle()
                 s.back()
-                // Kecleon's shop is one level under the Town.
                 if (section == WorldSection.SHOP) {
                     assertEquals(WorldSection.TOWN, m.worldSection, "Back from the shop lands on the town")
                     s.settle()
