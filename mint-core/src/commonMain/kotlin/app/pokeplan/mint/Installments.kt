@@ -139,11 +139,10 @@ object Installments {
 
     private fun counts(t: Transaction) = t.status == TxStatus.POSTED
 
-    fun feeRecorded(data: MintData, plan: InstallmentPlan, no: Int): Boolean =
-        data.transactions.any { it.planId == plan.id && it.planNo == no && it.type == TxType.FEE && it.feeKind != FeeKind.LATE && counts(it) }
+    fun view(data: MintData, plan: InstallmentPlan, today: LocalDate): PlanView =
+        viewOf(plan, data.transactions.filter { (it.planId == plan.id || it.planAllocations.any { allocation -> allocation.planId == plan.id }) && counts(it) }, today)
 
-    fun view(data: MintData, plan: InstallmentPlan, today: LocalDate): PlanView {
-        val linked = data.transactions.filter { it.planId == plan.id || it.planAllocations.any { allocation -> allocation.planId == plan.id } }.filter(::counts)
+    private fun viewOf(plan: InstallmentPlan, linked: List<Transaction>, today: LocalDate): PlanView {
         val refunded = linked.filter { it.type == TxType.REFUND }.sumOf { it.amountMinor }
         var toCancel = refunded
         val principal = plan.installments.map { it.principalMinor }.toMutableList()
@@ -181,7 +180,7 @@ object Installments {
                 inst.dueDay == today -> InstallmentState.DUE
                 else -> InstallmentState.UPCOMING
             }
-            InstallmentView(inst.no, inst.dueDay, principal[i], fee[i], late[i], paid, state, feeRecorded(data, plan, inst.no))
+            InstallmentView(inst.no, inst.dueDay, principal[i], fee[i], late[i], paid, state, linked.any { it.planId == plan.id && it.planNo == inst.no && it.type == TxType.FEE && it.feeKind != FeeKind.LATE })
         }
         return PlanView(plan, views, refunded, pool)
     }
@@ -189,7 +188,15 @@ object Installments {
     fun allocatePayment(data: MintData, accountId: String, amountMinor: Long, today: LocalDate, firstBill: BillMonth? = null): List<PlanPaymentAllocation> =
         MonthlyBills.allocate(data, accountId, amountMinor, today, firstBill)
 
-    fun views(data: MintData, today: LocalDate): List<PlanView> = data.plans.map { view(data, it, today) }
+    fun views(data: MintData, today: LocalDate, plans: List<InstallmentPlan> = data.plans): List<PlanView> {
+        val linked = HashMap<String, MutableList<Transaction>>()
+        for (tx in data.transactions) {
+            if (!counts(tx)) continue
+            val ids = if (tx.planAllocations.isEmpty()) listOfNotNull(tx.planId) else (listOfNotNull(tx.planId) + tx.planAllocations.map { it.planId }).distinct()
+            for (id in ids) linked.getOrPut(id) { mutableListOf() }.add(tx)
+        }
+        return plans.map { viewOf(it, linked[it.id].orEmpty(), today) }
+    }
 
     const val DEFAULT_PURCHASE_NAME = "Installment purchase"
     const val DEFAULT_SCHEDULE_NAME = "Existing installments"
