@@ -65,7 +65,7 @@ internal fun AiPromptPage(model: AppModel, onBack: () -> Unit) {
         },
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Paste this once into Claude, ChatGPT, Gemini or DeepSeek. Then give it anything.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("Paste once into your AI app.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             shown.forEach { (module, detail) ->
                 val locked = locks.locked(module.name)
                 CheckRow(module.label, module.name in chosen, detail = if (locked) "Locked. Tap to unlock." else detail, color = ModuleAccent.LINK.accent, icon = module.icon) { on ->
