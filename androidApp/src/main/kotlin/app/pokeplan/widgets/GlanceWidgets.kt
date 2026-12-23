@@ -847,12 +847,12 @@ private fun mintWidgets() = listOf(MintWidget(), MintDueWidget())
 
 private fun mintTap(state: MintState, open: Action): Action = if (state.canReveal) actionRunCallback<RevealMintAction>() else open
 
-private data class MintState(
+internal data class MintState(
     val started: Boolean, val locked: Boolean, val hidden: Boolean, val canReveal: Boolean, val summary: app.pokeplan.mint.OverviewSummary?,
     val windowLabel: String, val today: kotlinx.datetime.LocalDate,
 )
 
-private fun loadMint(context: Context): Pair<MintState, Bitmap?> {
+internal fun loadMint(context: Context): Pair<MintState, Bitmap?> {
     val game = widgetStore(context)
     val data = mintStore(context, game).data
     val today = game.today
@@ -865,7 +865,7 @@ private fun loadMint(context: Context): Pair<MintState, Bitmap?> {
     return MintState(game.data.onboarded, locked, hidden, canReveal, summary, data.settings.overviewWindow.label, today) to header
 }
 
-private fun money(state: MintState, minor: Long): String = app.pokeplan.mint.Money.format(minor, state.summary?.currency ?: "PHP", state.hidden)
+internal fun money(state: MintState, minor: Long): String = app.pokeplan.mint.Money.format(minor, state.summary?.currency ?: "PHP", state.hidden)
 
 private fun dueDay(state: MintState, item: app.pokeplan.mint.DueItem): String = when {
     item.overdue -> "Overdue"

@@ -151,6 +151,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 - The day turns at 4:00.
 - One missed day a week does not break the run of days. A run is history: Home shows active days, which never fall.
 - **Rest days:** up to 14 a month. Every module's reminders are quiet, except medicine reminders. Repeating tasks and routines do not skip.
+- **Weekly bonus:** every fixed repeat day of a task done inside its week pays 10 candy a day, at most 100 a week (`WeeklyBonus`, paid when the last undo window closes).
 - **Mini-quests:** three a day from a pool of about 30, with one reroll. Ticking is on trust.
 
 ## What there is to collect

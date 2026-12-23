@@ -560,6 +560,11 @@ object RewardEngine {
     const val PLAN_FILL_CANDIES = 1
     const val BASE_FILL_CANDIES = 1
 
+    fun weeklyBonus(state: PlayerState, candy: Int): Outcome {
+        val (inventory, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candy)
+        return Outcome(state.copy(inventory = inventory, coins = state.coins + overflow), listOf(Reward.Candies(CandyType.RARE, candy)))
+    }
+
     fun achievement(state: PlayerState, e: AchievementEvent, rng: Random): Outcome {
         val tier = e.tier
         val buddy = state.planLead

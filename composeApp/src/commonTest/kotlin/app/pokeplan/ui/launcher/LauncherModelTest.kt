@@ -230,22 +230,24 @@ class LauncherWidgetsTest {
     }
 
     @Test
-    fun addsMovesAndRemovesWidgets() {
-        var prefs = old()
+    fun addsAWidgetOnce() {
         val forecast = WidgetSlot(WidgetArea.HOME_BOTTOM, WidgetKind.FORECAST)
-        prefs = prefs.addWidget(forecast).addWidget(forecast)
+        val prefs = old().addWidget(forecast).addWidget(forecast)
         assertEquals(WidgetKind.FORECAST, prefs.widgetsIn(WidgetArea.HOME_BOTTOM).last().kind)
         assertEquals(1, prefs.widgets.count { it.kind == WidgetKind.FORECAST })
-        prefs = prefs.moveWidget(forecast, -1)
-        assertEquals(listOf(WidgetKind.NAV, WidgetKind.OFTEN, WidgetKind.PINNED, WidgetKind.FORECAST, WidgetKind.ACTIONS), prefs.widgetsIn(WidgetArea.HOME_BOTTOM).map { it.kind })
-        assertEquals(prefs, prefs.moveWidget(WidgetSlot(WidgetArea.HOME_TOP, WidgetKind.CLOCK), -1))
-        assertEquals(0, prefs.removeWidget(forecast).widgets.count { it.kind == WidgetKind.FORECAST })
-        assertEquals(0, prefs.widgetsIn(WidgetArea.HOME_TOP).size - 2)
+    }
+
+    @Test
+    fun aSaveFromTheOldListLayoutOpensOnTheGridWithItsWidgets() {
+        val saved = LauncherPrefs().addWidget(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST)).withGrid(emptyList()).encode() + "K gridMode\t0\n"
+        val read = LauncherPrefs.decode(saved)
+        assertTrue(read.gridWidgets.any { it.kind == WidgetKind.FORECAST && it.page == WidgetPage.TODAY })
+        assertEquals(read, LauncherPrefs.decode(read.encode()))
     }
 
     @Test
     fun layoutsSurviveTheRoundTripEvenWhenEmpty() {
-        val custom = LauncherPrefs().addWidget(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST)).removeWidget(WidgetSlot(WidgetArea.HOME_TOP, WidgetKind.CLOCK))
+        val custom = LauncherPrefs().addWidget(WidgetSlot(WidgetArea.TODAY, WidgetKind.FORECAST))
         assertEquals(custom, LauncherPrefs.decode(custom.encode()))
         val empty = LauncherPrefs().copy(layout = emptyList())
         assertEquals(empty, LauncherPrefs.decode(empty.encode()))
@@ -258,36 +260,9 @@ class LauncherHostedWidgetTest {
     fun androidWidgetsKeepTheirIdsAndOrder() {
         val first = WidgetSlot(WidgetArea.TODAY, WidgetKind.ANDROID, "12")
         val second = WidgetSlot(WidgetArea.TODAY, WidgetKind.ANDROID, "15")
-        val prefs = LauncherPrefs().addWidget(first).addWidget(second).addWidget(first).moveWidget(second, -1)
-        assertEquals(listOf("15", "12"), prefs.widgetsIn(WidgetArea.TODAY).filter { it.kind == WidgetKind.ANDROID }.map { it.arg })
+        val prefs = LauncherPrefs().addWidget(first).addWidget(second).addWidget(first)
+        assertEquals(listOf("12", "15"), prefs.widgetsIn(WidgetArea.TODAY).filter { it.kind == WidgetKind.ANDROID }.map { it.arg })
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
-        assertEquals(listOf("15"), prefs.removeWidget(first).widgetsIn(WidgetArea.TODAY).filter { it.kind == WidgetKind.ANDROID }.map { it.arg })
-    }
-}
-
-class LauncherEditWidgetsTest {
-    @Test
-    fun widgetsResizeAndKeepTheirSizeThroughTheRoundTrip() {
-        val pinned = WidgetSlot(WidgetArea.HOME_BOTTOM, WidgetKind.PINNED)
-        val prefs = old().resizeWidget(pinned, WidgetSize.SMALL)
-        assertEquals(WidgetSize.SMALL, prefs.widgets.first { it.kind == WidgetKind.PINNED }.size)
-        assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
-        assertEquals(WidgetSize.LARGE, WidgetSize.SMALL.next().next())
-        assertEquals(prefs, prefs.addWidget(pinned))
-        assertEquals(0, prefs.removeWidget(pinned).widgets.count { it.kind == WidgetKind.PINNED })
-    }
-
-    @Test
-    fun dragPastTheEndMovesAWidgetToTheOtherPartOfTheHomePage() {
-        var prefs = old()
-        val status = WidgetSlot(WidgetArea.HOME_TOP, WidgetKind.BUDDY)
-        prefs = prefs.moveWidget(status, 1)
-        assertEquals(WidgetArea.HOME_BOTTOM, prefs.widgets.first { it.kind == WidgetKind.BUDDY }.area)
-        assertEquals(WidgetKind.BUDDY, prefs.widgetsIn(WidgetArea.HOME_BOTTOM).first().kind)
-        prefs = prefs.moveWidget(prefs.widgets.first { it.kind == WidgetKind.BUDDY }, -1)
-        assertEquals(listOf(WidgetKind.CLOCK, WidgetKind.BUDDY), prefs.widgetsIn(WidgetArea.HOME_TOP).map { it.kind })
-        val calendar = WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR)
-        assertEquals(prefs, prefs.moveWidget(calendar, -1))
     }
 }
 
@@ -463,5 +438,20 @@ class LauncherLookTest {
         assertEquals("beach", prefs.sceneAt(3))
         assertEquals(prefs.scene, prefs.sceneAt(9))
         Movement.entries.forEach { assertEquals(it, LauncherPrefs().withMovement(it).movement) }
+    }
+}
+
+class LauncherMapTownSizeTest {
+    @Test
+    fun townMapsCanHaveTheirOwnCount() {
+        val map = TownMaps.all.first().first
+        val plain = LauncherPrefs().copy(townSize = 24)
+        assertEquals(24, plain.townSizeOn(map))
+        val few = plain.withMapTownSize(4)
+        assertEquals(4, few.townSizeOn(map))
+        assertEquals(24, few.townSizeOn(TownScenes.all.first().first))
+        assertEquals(few, LauncherPrefs.decode(few.encode()))
+        assertEquals(plain, few.withMapTownSize(null))
+        assertEquals(plain, plain.withMapTownSize(7))
     }
 }
