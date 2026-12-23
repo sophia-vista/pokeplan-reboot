@@ -78,7 +78,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-153 | **Notes, documents:** images and attachments, tables, links between notes, templates (including a reviewer with tap to reveal), and PDF import | - | - |
+| REP-153 | **Notes, documents:** pictures and PDF files, tables, links between notes, templates | Built; not tried on a phone. Searching a PDF's words is REP-253 | - |
 | REP-253 | **GEAR: PDF to text,** to search and quiz on a PDF's words. Needs a third-party library, so the app grows | Built after notes documents (REP-153) | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |
 | REP-080 | **Calendar sync edges:** one changed occurrence of an imported series, and all-day forms of skipped and end dates. Invitations stay read-only | - | - |

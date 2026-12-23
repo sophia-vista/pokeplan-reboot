@@ -21,7 +21,7 @@ Everything here is built and covered by automated tests to some degree. **The on
 
 | Area | State | Biggest gaps |
 |---|---|---|
-| PLAN | Tasks, events, notes, focus, widgets | Note attachments (REP-153) |
+| PLAN | Tasks, events, notes, focus, widgets | - |
 | CARE | Routines, calm tools, journal and diary card, dreamers | Its own Settings (REP-162) |
 | HEAL | Activity, body, medication log, Health Connect and Huawei Health reading | Symptoms, illnesses, nutrition, period |
 | MINT | Accounts, transactions, budgets, bills, pay-later plans, statement and alert import | No live bank connection exists or is claimed |
