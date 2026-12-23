@@ -4,6 +4,20 @@ Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)). Wh
 below 1.0, a new feature bumps the minor number and a fix bumps the patch number. A pull request adds
 a fragment in `changes/` instead of editing this file; `/release` moves published fragments here.
 
+## 0.431.0
+
+- **A home screen widget for today's chores (REP-029).** It lists chores and upkeep that are due, each with a tick, and shows no names while Base is locked. Not run on a phone.
+
+## 0.430.0
+
+- **Countdowns and days since (REP-151),** a page in Events, with repeats and reminders.
+- **Tracked days (REP-151):** what each day was, such as Office or WFH, shown in Month and counted.
+- **Notes link tasks and events (REP-152),** and a New note home screen shortcut.
+- **Unown (REP-156):** writing in a note on 7 different days brings one, a new letter each time.
+- **A focus session cut short pays for the minutes done (REP-182),** from 5 minutes.
+- **Plan Quick fill pays as Mint's does (REP-119),** and an AI file can add and edit events (REP-195).
+- Not run on a phone.
+
 ## 0.429.0
 
 - **Backups is one short page.** It says when the last backup was made and whether a copy is off the phone. Your dates have a page of their own.
