@@ -1155,20 +1155,11 @@ private fun HealSettingsView(model: AppModel) {
     val heal = model.heal
     val settings = model.healData.settings
     var target by remember { mutableStateOf(settings.hydrationTargetMl?.toString().orEmpty()) }
-    var note by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf<HealKinds?>(null) }
-    var askingAll by remember { mutableStateOf(false) }
     SettingLine("Import", "Connections", { model.healSection = HealSection.CONNECTIONS })
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Show on Today")
             TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Pokémon rewards")
-            ToggleRow("Find Pokémon from finished records", settings.fieldResearch) { heal.setFieldResearch(it) }
         }
     }
     OpenSection {
@@ -1188,12 +1179,6 @@ private fun HealSettingsView(model: AppModel) {
                 PixelButton("Save target", { heal.setHydrationTarget(target.toIntOrNull()) }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
                 PixelButton("No target", { target = ""; heal.setHydrationTarget(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Reminders")
-            ToggleRow("All Heal reminders", settings.reminders) { heal.setReminders(it) }
         }
     }
     OpenSection {
@@ -1239,33 +1224,7 @@ private fun HealSettingsView(model: AppModel) {
             }
         }
     }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Your data")
-            val files = model.files
-            if (files != null) {
-                PixelButton("Export everything", { note = files.save("pokelife-heal.json", heal.export()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                Accordion("Export") {
-                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        HealKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-heal-${k.name.lowercase()}.json", heal.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
-                    }
-                }
-            }
-            note?.let { Report(model, it) }
-            Accordion("Erase data", startOpen = asking != null || askingAll) {
-              Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            HealKinds.entries.forEach { k ->
-                if (asking == k) {
-                    Confirm("Erase all ${k.label.lowercase()} records? This cannot be undone.", "Erase", "Keep them", { heal.erase(k); asking = null }, { asking = null })
-                } else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
-            if (askingAll) {
-                Confirm("Erase every Heal record? This cannot be undone.", "Erase all", "Keep them", { heal.eraseAll(); askingAll = false }, { askingAll = false })
-            } else PixelButton("Erase all Heal records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
-              }
-            }
-        }
-    }
+    app.pokeplan.ui.screens.InMe(model, if (settings.reminders) "On" else "Off", settings.fieldResearch, app.pokeplan.ui.screens.Module.HEAL.name in model.data.settings.lockedModules)
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.HEAL)
 }
 

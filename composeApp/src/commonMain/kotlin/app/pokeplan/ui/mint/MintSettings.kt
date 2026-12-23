@@ -53,33 +53,9 @@ import app.pokeplan.ui.screens.label
 internal fun MintSettingsView(model: AppModel) {
     val mint = model.mint
     val settings = model.mintData.settings
-    val scope = rememberCoroutineScope()
-    var note by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf<MintKinds?>(null) }
-    var askingAll by remember { mutableStateOf(false) }
     SectionGroup {
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.MINT)
     AiReaderSettings(model)
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Pokémon rewards")
-            ToggleRow("Find Pokémon from finished records", settings.progression) { mint.setProgression(it) }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Bill reminders")
-            ToggleRow("Remind me about bills", settings.billReminders) { mint.setBillReminders(it) }
-            if (settings.billReminders) run {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    val early = listOf(0 to "On the day", 1 to "1 day before", 2 to "2 days before", 3 to "3 days before", 7 to "A week before")
-                    PixelDropdown(early.map { it.first }, settings.billReminderDays, { d -> early.firstOrNull { it.first == d }?.second ?: "" }, { d -> if (d != null) mint.setBillReminderDays(d) }, Modifier.weight(3f), key = accent, label = "How early")
-                    PixelDropdown(listOf(8, 9, 12, 18, 20), settings.billReminderHour, { h -> if (h == null) "" else app.pokeplan.ui.AppFormats.hour(h) }, { h -> if (h != null) mint.setBillReminderHour(h) }, Modifier.weight(2f), key = accent, label = "At")
-                }
-                ToggleRow("Name the bill", settings.billReminderNames) { mint.setBillReminderNames(it) }
-            }
-        }
-    }
     }
     SectionGroup {
     Accordion("Overview") {
@@ -105,42 +81,7 @@ internal fun MintSettingsView(model: AppModel) {
     }
     CaptureSettings(model)
     }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            val files = model.files
-            Accordion("Export") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (files != null) {
-                        PixelButton("Export everything", { note = files.save("pokelife-mint.json", mint.export()) }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
-                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            MintKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-mint-${k.name.lowercase()}.json", mint.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
-                        }
-                    }
-                    note?.let { Report(model, it) }
-                }
-            }
-            Accordion("Erase data", startOpen = asking != null || askingAll) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    MintKinds.entries.forEach { k ->
-                        if (asking == k) Confirm(
-                            if (k == MintKinds.ACCOUNTS) "Erase all accounts and the records that belong to them? This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
-                            "Erase", "Keep them", onConfirm = {
-                                mint.erase(k)
-                                if (k == MintKinds.ACCOUNTS || k == MintKinds.TRANSACTIONS) model.capture?.let { c -> scope.launch { c.erase() } }
-                                asking = null
-                            }, onKeep = { asking = null },
-                        ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    }
-                    if (askingAll) Confirm("Erase every Mint record? This cannot be undone.", "Erase all", "Keep them", onConfirm = {
-                        mint.eraseAll()
-                        model.capture?.let { c -> scope.launch { c.erase() } }
-                        askingAll = false
-                    }, onKeep = { askingAll = false })
-                    else PixelButton("Erase all Mint records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
-    }
+    app.pokeplan.ui.screens.InMe(model, if (settings.billReminders) "On, ${app.pokeplan.ui.AppFormats.hour(settings.billReminderHour)}" else "Off", settings.progression, settings.gate)
 }
 
 @Composable
