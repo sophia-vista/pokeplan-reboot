@@ -238,9 +238,9 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
-### Extras (not built, REP-204)
+### Extras
 
-Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All are optional, never expire and cannot be missed. A first-time prize is paid once. Numbers are *(tune)*.
+Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All are built (REP-204), optional, never expire and cannot be missed. A first-time prize is paid once. Numbers are *(tune)*.
 
 **In a Battle fight** one member of a team transforms, the first that can in this order. None can lower a team's power.
 
@@ -371,7 +371,6 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
-| Transformations in Battle, fossils, cooking, raids, contests and the Pokéathlon, under "Extras" | REP-204 |
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
 | At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
 | The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |

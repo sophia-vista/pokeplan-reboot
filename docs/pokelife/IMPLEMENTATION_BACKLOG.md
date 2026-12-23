@@ -39,7 +39,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns. PLAN's is built | How BASE's place and its decorated room go together |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
 | REP-195 | **AI answers, what is left:** add and edit PLAN events, one prompt where the player ticks modules, a short one on each module's page, then removing MINT's screenshot reader. The rest is built (0.396.0). Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format and capability list in `FEATURES/AI_FORMAT.md` |
-| REP-204 | **WORLD's extras:** transformations in Battle, fossils, cooking at the Camp, raids, contests and the Pokéathlon. Rules in `MODULES/WORLD.md`, "Extras" | Numbers through the World simulation |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
@@ -213,7 +212,7 @@ Each question stands alone. Nothing changes until it is answered.
 8. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
 9. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
 10. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-11. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
+11. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is built.) Keep it as ideas, plan it, or drop it?
 12. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
 13. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
 14. **REP-230.** Please send pictures of the screens only a phone shows when you can. And is the QR code in full screen fine as it is? You saw it and gave no answer.
