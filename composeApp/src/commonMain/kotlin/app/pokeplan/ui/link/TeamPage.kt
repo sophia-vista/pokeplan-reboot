@@ -1,17 +1,18 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import app.pokeplan.ui.ItemIcon
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,11 +54,8 @@ import app.pokeplan.ui.theme.Spacing
 
 private const val TEAM_COLUMNS = 3
 private const val PICK_PAGE = 20
-private val BAR_PORTRAIT = 36.dp
 private val BAND_EDGE = 3.dp
 private const val BAND_TINT = 0.1f
-private val BAR_HEIGHT = 52.dp
-private val SAFARI_WIDTH = 64.dp
 private const val SHUT_ALPHA = 0.6f
 
 internal fun personTeam(model: AppModel, personId: String): List<OwnedPokemon> = model.data.player.partyOf(PartyIds.person(personId))
@@ -76,42 +74,44 @@ internal fun Modifier.pokemonBarBand(): Modifier {
 
 @Composable
 internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit, onAdd: () -> Unit, onSafari: () -> Unit) {
-    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS, Alignment.End)) {
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
         if (teamShown(model, p)) {
             val team = personTeam(model, p.id)
             repeat(OwnedPokemon.PARTY_SIZE) { slot ->
                 val member = team.getOrNull(slot)
-                Box(
-                    Modifier.weight(1f).height(BAR_HEIGHT).clip(PixelShape).background(Pixel.Panel).border(2.dp, Pixel.InkSoft, PixelShape)
-                        .clickable(onClickLabel = if (member == null) "Add a Pokémon" else "Open the team", role = Role.Button) { if (member == null) onAdd() else onTeam() }
-                        .semantics { contentDescription = member?.let { "${it.nickname}, level ${it.level}" } ?: "Empty team place" },
-                    contentAlignment = Alignment.Center,
-                ) {
+                BarTile(
+                    onClick = { if (member == null) onAdd() else onTeam() },
+                    clickLabel = if (member == null) "Add a Pokémon" else "Open the team",
+                    description = member?.let { "${it.nickname}, level ${it.level}" } ?: "Empty team place",
+                ) { inside ->
                     if (member == null) Text("+", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-                    else Portrait(member.form.id, member.isShiny, member.nickname, size = BAR_PORTRAIT)
+                    else Portrait(member.form.id, member.isShiny, member.nickname, size = inside)
                 }
             }
+        } else Spacer(Modifier.weight(OwnedPokemon.PARTY_SIZE.toFloat()))
+        if (safariShown(model, p)) {
+            val missing = model.link.safariMissing(p.id)
+            val visited = model.link.safariToday(p.id).visited
+            val open = missing == 0 && !visited
+            val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; visited -> "Tomorrow"; else -> "Open today" }
+            BarTile(onSafari, "Open the Friend Safari", "Friend Safari, $state", fill = if (open) Pixel.Green else Pixel.Panel, edge = if (open) Pixel.Outline else Pixel.InkSoft) { inside ->
+                ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = inside, description = null)
+            }
         }
-        if (safariShown(model, p)) SafariKey(model, p, onSafari)
     }
 }
 
 @Composable
-private fun SafariKey(model: AppModel, p: Person, onSafari: () -> Unit) {
-    val missing = model.link.safariMissing(p.id)
-    val visited = model.link.safariToday(p.id).visited
-    val open = missing == 0 && !visited
-    val label = when { missing > 0 -> "$missing more"; visited -> "Tomorrow"; else -> "Safari" }
-    val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; visited -> "Tomorrow"; else -> "Open today" }
-    Column(
-        Modifier.width(SAFARI_WIDTH).height(BAR_HEIGHT).clip(PixelShape).background(if (open) Pixel.Green else Pixel.Panel).border(2.dp, if (open) Pixel.Outline else Pixel.InkSoft, PixelShape)
-            .clickable(onClickLabel = "Open the Friend Safari", role = Role.Button, onClick = onSafari)
-            .semantics(mergeDescendants = true) { contentDescription = "Friend Safari, $state" },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = 32.dp, description = null)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = if (open) Pixel.OnInk else Pixel.InkSoft, maxLines = 1)
-    }
+private fun RowScope.BarTile(
+    onClick: () -> Unit, clickLabel: String, description: String, fill: Color = Pixel.Panel, edge: Color = Pixel.InkSoft,
+    content: @Composable (inside: Dp) -> Unit,
+) {
+    BoxWithConstraints(
+        Modifier.weight(1f).aspectRatio(1f).clip(PixelShape).background(fill).border(2.dp, edge, PixelShape)
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { content(maxWidth - Spacing.XS * 2) }
 }
 
 @Composable
