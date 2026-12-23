@@ -170,7 +170,8 @@ fun GameStore.worldGameCredit(roundId: String, teamId: Int, points: Int): Int? {
     if (w.gameRounds.any { it.id == roundId }) return null
     if (w.team(teamId)?.expedition == null) return null
     val credit = GameCorner.creditMillis(points, GameCorner.recentPlays(w.gameRounds, now))
-    update { d -> d.copy(world = d.world.withCredit(teamId, credit, roundId, now) ?: d.world) }
+    val game = roundId.substringBefore(':')
+    update { d -> d.copy(world = d.world.withCredit(teamId, credit, roundId, now)?.let { it.copy(gameBest = it.gameBest + (game to maxOf(points, it.gameBest[game] ?: 0))) } ?: d.world) }
     worldSettle()
     return (credit / 60_000L).toInt()
 }

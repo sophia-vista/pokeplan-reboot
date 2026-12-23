@@ -37,7 +37,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 | **Game Corner** | Optional games that shorten a trip |
 | **Settings** | WORLD's own options |
 
-**Decided, not built (REP-203).** The menu becomes Today, Map, Teams, Town, Journal, Game Corner.
+The menu is Today, Map, Teams, Town, Journal, Game Corner.
 
 - **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
 - **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header.
@@ -45,7 +45,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 - **Town** is the picture of the game's town square with its places to tap, and the same places as a list below.
 - **Game Corner** is a short list, with the team it helps on top.
 
-**The other pages** (not built, REP-218)
+**The other pages**
 
 - **Kecleon's is one shop** for today's shelf, Mega Stones and Form Items. The Poké held is in the header, items are a grid, and a tap shows what one does with **Buy** at the foot.
 - **A team** is picked from pictures. Its four places are on top, then how it suits the dungeon and how far it may get, then the Pokémon, best first. **Save** and **Best team** are at the foot.
@@ -257,6 +257,8 @@ Only WORLD earns Exploration XP: from floors, floor events, choices and jobs.
 | **Foraging** | 1 point berry chance |
 | **Scouting** | 0.3 points find chance |
 
+**Sky Guardian** (the Rescue Team story complete) adds 5 points of find chance on every floor, in every region, on top of the 3 every floor starts with (owner, 22 December 2026).
+
 Skills go to level 10, and a level takes 30 × level² XP in all. They grow with use or at the Dojo. Each member with a helpful ability (Pickup for Foraging, Keen Eye for Scouting, Run Away for Exploration, and others) counts as one level more, at most three.
 
 ### Finds and recruiting
@@ -333,7 +335,7 @@ Treasure and finds are points of chance on a floor. Galar's birds are shown ever
 Checked in the code at 0.389.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
-- The **Menu** key lists Today, Explore, Expeditions, Town, Journal, Game Corner and Settings. Skills and Finds open from Town.
+- The **Menu** key lists Today, Map, Teams, Town, Journal, Game Corner and Settings. Finds and Skills are in Town's Menu, Research notebook and All events in the Journal's.
 - **Settings** has one switch, **Scrolling floors**. It goes, as Reduce motion does the same (REP-221). The World job alert is with the reminders in Me.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
 - **Alerts:** only the finished job. It is on by default and is not in the shared reminder engine. Berry, Investigate and Story jobs cannot be forecast.
@@ -342,7 +344,6 @@ Checked in the code at 0.389.0.
 - **Jobs** exist for the two Mystery Dungeon regions, Kanto, Johto, Hoenn and Sinnoh.
 - **The team picker** shows the 20 strongest from the PC. Search covers the whole PC.
 - **Stories:** every chapter of all twelve regions has an episode. Rescue Team and Explorers also have episodes after the story.
-- **Known fault:** finishing Rescue Team promises "expeditions find 5% more by chance", but nothing in the rules applies it.
 - WORLD still keeps its own Exploration XP and its unopened treasure boxes.
 
 ## Decided, not built
@@ -351,8 +352,6 @@ Checked in the code at 0.389.0.
 |---|---|
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
 | At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
-| The pages under "Places" | REP-203 |
-| One shop, team from pictures, journal by day, one game frame, full-screen story | REP-218 |
 | The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
 | Exploration XP and rank as one shared record | REP-037 |
