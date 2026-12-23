@@ -20,6 +20,9 @@ data class NutrientTotal(val known: Nutrients, val incomplete: Set<Nutrient>)
 data class FoodPortion(val foodId: String, val portions: Double)
 
 @Serializable
+enum class FoodSource(val label: String) { TYPED("typed by you"), OPEN_FOOD_FACTS("Open Food Facts"), TABLE("your food table") }
+
+@Serializable
 data class Food(
     val id: String,
     val name: String,
@@ -27,6 +30,8 @@ data class Food(
     val nutrients: Nutrients = Nutrients(),
     val parts: List<FoodPortion> = emptyList(),
     val makes: Double = 1.0,
+    val barcode: String? = null,
+    val source: FoodSource = FoodSource.TYPED,
 )
 
 @Serializable
