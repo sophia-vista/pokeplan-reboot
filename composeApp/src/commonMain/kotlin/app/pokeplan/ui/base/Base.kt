@@ -1106,6 +1106,7 @@ private fun BaseSettingsView(model: AppModel) {
         SettingLine("Pokémon rewards", if (settings.progression) "On" else "Off", { openInMe(model, "GENERAL") })
         if (model.gate != null) SettingLine("Lock", if (Module.BASE.name in model.data.settings.lockedModules) "On" else "Off", { openInMe(model, "PRIVACY") })
     }
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.BASE)
 }
 
 @Composable

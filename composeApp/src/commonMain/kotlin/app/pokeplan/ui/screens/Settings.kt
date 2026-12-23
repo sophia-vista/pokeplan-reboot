@@ -1,5 +1,11 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.SectionLabel
+import app.pokeplan.heal.HealKinds
+import app.pokeplan.mint.MintKinds
+import app.pokeplan.link.LinkKinds
+import app.pokeplan.ui.care.openInMe
+import androidx.compose.runtime.key
 import app.pokeplan.base.BaseKinds
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.PillFlow
@@ -220,8 +226,10 @@ internal fun NotificationSettings(model: AppModel) {
         ToggleRow("Base chores and upkeep", model.baseData.settings.reminders) { model.base.setReminders(it) }
         if (model.baseData.settings.reminders) BaseReminderDetails(model)
         ToggleRow("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
+        if (model.linkData.settings.reminders) LinkReminderDetails(model)
         ToggleRow("Heal water, medicines and Huawei", model.healData.settings.reminders) { model.heal.setReminders(it) }
         ToggleRow("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
+        if (model.mintData.settings.billReminders) MintReminderDetails(model)
         val checkIn = model.careData.settings.checkInAt
         ToggleRow("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
         if (checkIn != null) PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
@@ -235,6 +243,41 @@ private fun BaseReminderDetails(model: AppModel) {
     SettingLine("Base reminder time", app.pokeplan.ui.AppFormats.hour(settings.reminderHour), { choosing = !choosing })
     if (choosing) PixelChoice(listOf(8, 9, 12, 18, 20), settings.reminderHour, { app.pokeplan.ui.AppFormats.hour(it ?: 0) }, { h -> if (h != null) { model.base.setReminderHour(h); choosing = false } }, label = "Base reminder time", key = ModuleAccent.BASE.accent)
     ToggleRow("Names in Base notifications", settings.reminderNames) { model.base.setReminderNames(it) }
+}
+
+@Composable
+private fun <T> ChoiceLine(label: String, choices: List<T>, chosen: T, words: (T) -> String, accent: Color, onPick: (T) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    SettingLine(label, words(chosen), { choosing = !choosing })
+    if (choosing) PixelChoice(choices, chosen, { c -> c?.let(words) ?: "" }, { c -> if (c != null) { onPick(c); choosing = false } }, label = label, key = accent)
+}
+
+private val reminderHours = listOf(8, 9, 12, 18, 20)
+
+@Composable
+private fun LinkReminderDetails(model: AppModel) {
+    val settings = model.linkData.settings
+    ChoiceLine("Link reminder time", reminderHours, settings.reminderHour, { app.pokeplan.ui.AppFormats.hour(it) }, ModuleAccent.LINK.accent) { model.link.setReminderHour(it) }
+    ToggleRow("Names in Link notifications", settings.reminderNames) { model.link.setReminderNames(it) }
+}
+
+@Composable
+private fun MintReminderDetails(model: AppModel) {
+    val settings = model.mintData.settings
+    val early = listOf(0 to "On the day", 1 to "1 day before", 2 to "2 days before", 3 to "3 days before", 7 to "A week before")
+    ChoiceLine("How early for bills", early.map { it.first }, settings.billReminderDays, { d -> early.firstOrNull { it.first == d }?.second ?: "$d days before" }, ModuleAccent.MINT.accent) { model.mint.setBillReminderDays(it) }
+    ChoiceLine("Mint reminder time", reminderHours, settings.billReminderHour, { app.pokeplan.ui.AppFormats.hour(it) }, ModuleAccent.MINT.accent) { model.mint.setBillReminderHour(it) }
+    ToggleRow("Names in Mint notifications", settings.billReminderNames) { model.mint.setBillReminderNames(it) }
+}
+
+@Composable
+internal fun InMe(model: AppModel, notifications: String, rewards: Boolean, locked: Boolean) {
+    SectionLabel("In Me")
+    Column(Modifier.fillMaxWidth()) {
+        SettingLine("Notifications", notifications, { openInMe(model, "NOTIFICATIONS") })
+        SettingLine("Pokémon rewards", if (rewards) "On" else "Off", { openInMe(model, "GENERAL") })
+        if (model.gate != null) SettingLine("Lock", if (locked) "On" else "Off", { openInMe(model, "PRIVACY") })
+    }
 }
 
 @Composable
@@ -366,7 +409,7 @@ internal fun AllModulesOpen(model: AppModel, content: @Composable () -> Unit) {
 internal fun ModuleExportsCard(model: AppModel) {
     val files = model.files ?: return
     var note by remember { mutableStateOf<String?>(null) }
-    var base by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<Module?>(null) }
     val scope = rememberCoroutineScope()
     val today = model.store.today
     OpenSection {
@@ -376,12 +419,12 @@ internal fun ModuleExportsCard(model: AppModel) {
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Plan and Pokémon", { scope.launch { val text = withContext(Dispatchers.Default) { model.store.exportJson() }; note = files.save("pokeplan-export-$today.json", text) } }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Care", { note = files.save("pokeplan-care-$today.json", model.care.exportJson()) }, color = Pixel.InkSoft, compact = true)
-                PixelButton("Heal", { note = files.save("pokelife-heal.json", model.heal.export()) }, color = Pixel.InkSoft, compact = true)
-                PixelButton("Mint", { note = files.save("pokelife-mint.json", model.mint.export()) }, color = Pixel.InkSoft, compact = true)
-                PixelButton("Base", { base = !base; note = null }, color = if (base) ModuleAccent.BASE.accent else Pixel.InkSoft, compact = true, main = base)
-                PixelButton("Link", { note = files.save("pokelife-link.json", model.link.export()) }, color = Pixel.InkSoft, compact = true)
+                RecordsKey(Module.HEAL, picked) { picked = it; note = null }
+                RecordsKey(Module.MINT, picked) { picked = it; note = null }
+                RecordsKey(Module.BASE, picked) { picked = it; note = null }
+                RecordsKey(Module.LINK, picked) { picked = it; note = null }
             }
-            if (base) BaseExportChoice(model, files) { note = it }
+            picked?.let { m -> key(m) { ExportChoice(recordsOf(model, m), files) { note = it } } }
             note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             }
             }
@@ -390,40 +433,84 @@ internal fun ModuleExportsCard(model: AppModel) {
 }
 
 @Composable
-private fun BaseKindLine(label: String, kind: BaseKinds?, onPick: (BaseKinds?) -> Unit) {
+private fun RecordsKey(module: Module, picked: Module?, onPick: (Module?) -> Unit) {
+    val on = picked == module
+    PixelButton(module.label, { onPick(if (on) null else module) }, color = if (on) ModuleAccent.valueOf(module.name).accent else Pixel.InkSoft, compact = true, main = on)
+}
+
+private class Records(
+    val name: String,
+    val accent: Color,
+    val file: String,
+    val kinds: List<Pair<String, String>>,
+    val export: (Int?) -> String,
+    val question: (Int?) -> String,
+    val erase: (Int?) -> Unit,
+)
+
+private fun recordsOf(model: AppModel, module: Module, captureErased: () -> Unit = {}): Records {
+    val accent = ModuleAccent.valueOf(module.name).accent
+    fun every(name: String) = "Erase every $name record? This cannot be undone."
+    return when (module) {
+        Module.HEAL -> HealKinds.entries.let { all ->
+            Records(module.label, accent, "pokelife-heal", all.map { it.label to it.name.lowercase() },
+                { i -> model.heal.export(if (i == null) all.toSet() else setOf(all[i])) },
+                { i -> if (i == null) every(module.label) else "Erase all ${all[i].label.lowercase()} records? This cannot be undone." },
+                { i -> if (i == null) model.heal.eraseAll() else model.heal.erase(all[i]) })
+        }
+        Module.MINT -> MintKinds.entries.let { all ->
+            Records(module.label, accent, "pokelife-mint", all.map { it.label to it.name.lowercase() },
+                { i -> model.mint.export(if (i == null) all.toSet() else setOf(all[i])) },
+                { i -> when { i == null -> every(module.label); all[i] == MintKinds.ACCOUNTS -> "Erase all accounts and the records that belong to them? This cannot be undone."; else -> "Erase all ${all[i].label.lowercase()}? This cannot be undone." } },
+                { i ->
+                    if (i == null) model.mint.eraseAll() else model.mint.erase(all[i])
+                    if (i == null || all[i] == MintKinds.ACCOUNTS || all[i] == MintKinds.TRANSACTIONS) captureErased()
+                })
+        }
+        Module.LINK -> LinkKinds.entries.let { all ->
+            Records(module.label, accent, "pokelife-link", all.map { it.label to it.name.lowercase() },
+                { i -> model.link.export(if (i == null) all.toSet() else setOf(all[i])) },
+                { i -> when { i == null -> every(module.label); all[i] == LinkKinds.PEOPLE -> "Erase all people, their notes, groups and connections? Dates, to dos and memories stay, with no person on them. This cannot be undone."; else -> "Erase all ${all[i].label.lowercase()}? This cannot be undone." } },
+                { i -> if (i == null) model.link.eraseAll() else model.link.erase(all[i]) })
+        }
+        else -> BaseKinds.entries.let { all ->
+            Records(module.label, accent, "pokelife-base", all.map { it.label to it.name.lowercase() },
+                { i -> model.base.export(if (i == null) all.toSet() else setOf(all[i])) },
+                { i -> when { i == null -> every(module.label); all[i] == BaseKinds.ASSETS -> "Erase all belongings with their maintenance and warranties? This cannot be undone."; else -> "Erase all ${all[i].label.lowercase()}? This cannot be undone." } },
+                { i -> if (i == null) model.base.eraseAll() else model.base.erase(all[i]) })
+        }
+    }
+}
+
+@Composable
+private fun KindLine(records: Records, label: String, kind: Int?, onPick: (Int?) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
-    SettingLine(label, kind?.label ?: "Everything", { choosing = !choosing })
-    if (choosing) PixelChoice(listOf<BaseKinds?>(null) + BaseKinds.entries, kind, { it?.label ?: "Everything" }, { onPick(it); choosing = false }, label = label, key = ModuleAccent.BASE.accent)
+    val words: (Int) -> String = { i -> records.kinds.getOrNull(i)?.first ?: "Everything" }
+    SettingLine(label, words(kind ?: -1), { choosing = !choosing })
+    if (choosing) PixelChoice(listOf(-1) + records.kinds.indices, kind ?: -1, { words(it ?: -1) }, { i -> onPick(i?.takeIf { it >= 0 }); choosing = false }, label = label, key = records.accent)
 }
 
 @Composable
-private fun BaseExportChoice(model: AppModel, files: app.pokeplan.app.platform.FileSaver, onSaved: (String) -> Unit) {
-    var kind by remember { mutableStateOf<BaseKinds?>(null) }
-    BaseKindLine("Which Base records", kind) { kind = it }
-    PixelButton("Export Base", {
-        val one = kind
-        onSaved(if (one == null) files.save("pokelife-base.json", model.base.export()) else files.save("pokelife-base-${one.name.lowercase()}.json", model.base.export(setOf(one))))
-    }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent, compact = true, main = true)
+private fun ExportChoice(records: Records, files: app.pokeplan.app.platform.FileSaver, onSaved: (String) -> Unit) {
+    var kind by remember { mutableStateOf<Int?>(null) }
+    KindLine(records, "Which ${records.name} records", kind) { kind = it }
+    PixelButton("Export ${records.name}", {
+        val suffix = kind?.let { "-" + records.kinds[it].second }.orEmpty()
+        onSaved(files.save("${records.file}$suffix.json", records.export(kind)))
+    }, Modifier.fillMaxWidth(), records.accent, compact = true, main = true)
 }
 
 @Composable
-private fun BaseEraseChoice(model: AppModel, onErased: () -> Unit) {
-    var kind by remember { mutableStateOf<BaseKinds?>(null) }
+private fun EraseChoice(records: Records, onErased: () -> Unit) {
+    var kind by remember { mutableStateOf<Int?>(null) }
     var asking by remember { mutableStateOf(false) }
-    BaseKindLine("Base records", kind) { kind = it; asking = false }
+    KindLine(records, "${records.name} records", kind) { kind = it; asking = false }
     val one = kind
-    if (!asking) PixelButton(if (one == null) "Erase all Base records" else "Erase Base ${one.label.lowercase()}", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (!asking) PixelButton(if (one == null) "Erase all ${records.name} records" else "Erase ${records.name} ${records.kinds[one].first.lowercase()}", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     else {
-        Text(
-            when (one) {
-                null -> "Erase every Base record? This cannot be undone."
-                BaseKinds.ASSETS -> "Erase all belongings with their maintenance and warranties? This cannot be undone."
-                else -> "Erase all ${one.label.lowercase()}? This cannot be undone."
-            },
-            style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger,
-        )
+        Text(records.question(one), style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            PixelIconButton("trash", "Erase", { if (one == null) model.base.eraseAll() else model.base.erase(one); asking = false; onErased() }, Pixel.Danger)
+            PixelIconButton("trash", "Erase", { records.erase(one); asking = false; onErased() }, Pixel.Danger)
             PixelButton("Keep them", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
@@ -434,6 +521,8 @@ internal fun ResetCard(model: AppModel) {
     val store = model.store
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<Module?>(null) }
+    val scope = rememberCoroutineScope()
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Accordion("Erase data") {
@@ -460,7 +549,10 @@ internal fun ResetCard(model: AppModel) {
                     }
                 }
                 else -> {
-                    BaseEraseChoice(model) { note = "Base records were erased." }
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        listOf(Module.HEAL, Module.MINT, Module.BASE, Module.LINK).forEach { m -> RecordsKey(m, picked) { picked = it; note = null } }
+                    }
+                    picked?.let { m -> key(m) { EraseChoice(recordsOf(model, m) { scope.launch { model.capture?.erase() } }) { note = "${m.label} records were erased." } } }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelButton("Erase this device", { asking = "device"; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Erase Care data", { asking = "care"; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)

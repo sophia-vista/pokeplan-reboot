@@ -77,7 +77,8 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 - PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back. A file made in the chat can be shared straight to PokéLife. No Drive or server is needed. The file format is `FEATURES/AI_FORMAT.md`.
 - Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
-- There is one prompt for everything, where the player ticks the modules, and a short one on each module's page.
+- There is one prompt for everything on Me, AI prompt, where the player ticks the modules, and a short one in each module's settings.
+- **The prompt holds none of the player's names unless they tick Include my own names.** It then adds account, category, list and people names, censored as `G***h` unless the player turns that off. No phone, email, address or note.
 - **Everything shared opens one screen, Add to PokéLife, and nothing is saved until the player taps Add** (owner, 22 December 2026). Each item shows where it goes and can be unticked. Each added item has Undo. **Money and health start unticked.**
 - A module the player locked opens on that screen only after the phone's own screen lock.
 - **An answer can also change what is already there.** The player exports the modules they tick and gives that file to the AI app. It is sent only by the player's own tap.
