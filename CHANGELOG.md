@@ -5,7 +5,7 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.407.0
+## 0.419.0
 
 - **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
 - **Events, rebuilt (REP-183).** Tabs for List, Day, Week and Month, opening on the last one used. List is new: everything coming up, day by day. Day shows its hours at once, with a To plan bar at the foot. A new event and an existing one use the same form, one line for each setting.
