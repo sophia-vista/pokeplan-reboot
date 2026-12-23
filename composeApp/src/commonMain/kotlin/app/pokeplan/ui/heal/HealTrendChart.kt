@@ -49,7 +49,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.degreeSafe
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -100,7 +99,7 @@ internal fun MetricChart(
 }
 
 @Composable
-private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else TextBox(content = content)
+private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else OpenSection(content)
 
 @Composable
 internal fun Headline(value: String, caption: String, large: Boolean = false) {
