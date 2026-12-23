@@ -23,6 +23,7 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 | **Video and audio** | Converts, trims, shrinks, turns, mutes or changes the speed of a file; takes the sound out; makes a GIF | None (system picker) | See "Video and audio" below |
 | **Photo details** | Shows what a photo says about itself; removes its location or all details; corrects date, description, camera and orientation | None (system picker) | HEIC is read only. The saved copy is read back to say what is left |
 | **Locket photo dater** (temporary) | Copies the owner's Locket photos with the date and time they were taken | Accessibility service for Locket only, and photo access | See "Locket" below |
+| **PDF to text** | Takes the words out of a typed PDF, to search, copy, save as a text file or send to Notes | None (system picker) | A scanned page has no text, and the page says so. At most 30 MB and 500 pages. A PDF with a password is refused. The file is not kept |
 | **Timer** | Up to 8 named timers, 1 second to 99 hours, that ring with the app closed | Notifications | Says so when the phone cannot promise an exact ring. The shared reminders engine delivers the ring |
 | **Stopwatch** | Laps, fastest and slowest, copy the laps | None | Time must survive the app closing |
 | **World clock** | Time and date in chosen places, a time converted, date sums | None | Daylight saving comes from the phone's time zone data |
@@ -57,7 +58,8 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 - A tool fills the screen without a box around it. Its keys are large, and a row has one main key.
 - **Calculator:** the sum and its answer above keys that fill the width. History is a key in the header, and scientific keys are behind **More functions**.
 - **Timer:** each timer is a line with its time and one key. A tap on a length starts a new timer at once.
-- All tools stay. The player may remove any of them from the list and add it back.
+- All tools stay. The player may remove any of them from the list and add it back: **Remove from Gear** is in the tool's Menu, and **Removed tools** at the foot of the list has **Add**. A removed tool leaves the list, search, favourites and recents. Nothing of it is deleted.
+- Removing Locket also turns its accessibility service off. Adding it back means allowing it again in Android settings.
 
 ### Finding a tool
 

@@ -81,6 +81,8 @@ class ExtrasTest {
         val (later, second) = assertNotNull(Raids.claim(again, Raids.MILLIS * 2))
         assertEquals(Raids.LATER_POKE, second.poke)
         assertEquals(1, later.finds.size)
+        assertEquals(1, won.raidWins[WorldLayer.RESCUE.id])
+        assertEquals(2, later.raidWins[WorldLayer.RESCUE.id])
     }
 
     @Test

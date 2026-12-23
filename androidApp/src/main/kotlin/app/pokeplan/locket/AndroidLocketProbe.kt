@@ -45,6 +45,11 @@ class AndroidLocketProbe(private val activity: ComponentActivity) : LocketProbe 
         return LocketState(app?.first, app?.second, LocketLink.service != null, canSwitch(), left)
     }
 
+    override fun setAvailable(available: Boolean) {
+        val state = if (available) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        runCatching { activity.packageManager.setComponentEnabledSetting(ComponentName(activity, LocketService::class.java), state, PackageManager.DONT_KILL_APP) }
+    }
+
     private fun canSwitch() = activity.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
     override fun turnOn(done: (String?) -> Unit) {

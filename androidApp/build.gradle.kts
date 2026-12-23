@@ -78,6 +78,7 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.9")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     val cameraX = "1.4.2"
     implementation("androidx.camera:camera-core:$cameraX")
     implementation("androidx.camera:camera-camera2:$cameraX")

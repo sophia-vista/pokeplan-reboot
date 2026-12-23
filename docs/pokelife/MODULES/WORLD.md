@@ -209,7 +209,7 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 ### Journal
 
-- **Log:** the last 40 events, by kind. **Records:** deepest floor and clears for each dungeon, and who was recruited.
+- **Log:** the last 40 events, by kind. **Records:** the two Guardians, raids won, contest ribbons, the best Pokéathlon medal, jobs done, and deepest floor and clears for each dungeon. Jobs and raid wins are counted in full from 0.438 on.
 - **Research:** a notebook of species met in each region, and one-time rewards at 3, 6, 10, 15, 25, 35 and 45 species. They wait until collected.
 - **Story:** every scene seen, to watch again, the people met, and the Mythical invitations.
 
@@ -342,6 +342,7 @@ Treasure and finds are points of chance on a floor. Galar's birds are shown ever
 
 - WORLD's alerts are optional and use the shared engine's rules (`../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "Reminders").
 - An alert is only for something that matters: a job done, a Find, a story or Guardian moment. Never for a floor, a berry or a routine reward. Several become one.
+- **World job alert** is on by default. **World news** (a Find or a Guardian) is off until the player turns it on, and one alert names everything waiting.
 - No alert is ever needed to keep, settle or collect a reward.
 - The widget and launcher show WORLD and change nothing. A link to something gone opens a safe page.
 
@@ -375,7 +376,6 @@ Checked in the code at 0.389.0.
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |
 | Settlements and routes on the maps | REP-037 |
-| Job history and Guardian records in the Journal | REP-037 |
 | Alerts for Finds and story moments | REP-037 |
 | Something to do in a region after its story | REP-037 |
 | Further Mythical episodes | REP-037 |
