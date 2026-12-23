@@ -152,7 +152,7 @@ fun GameStore.worldSettle(): WorldReport? {
         if (to != null && to.floorsClimbed == from.floorsClimbed) null else "${b.id}.${from.startedAt}.${from.floorsClimbed}-${to?.floorsClimbed}"
     }.joinToString("+")
     worldPay("World: exploring", id, "expedition", "expedition") { d ->
-        val partner = d.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level }
+        val partner = d.player.pokemon.filter { it.inParty && !app.pokeplan.core.pokemon.PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
         d.copy(world = report.data, player = d.player.copy(pokemon = d.player.pokemon.map { p ->
             val floors = report.memberFloors[p.id] ?: return@map p
             val meal = (report.mealFloors[p.id] ?: 0) * CandyRules.XP_PER_FLOOR * app.pokeplan.world.Cooking.XP_BONUS_PERCENT / 100

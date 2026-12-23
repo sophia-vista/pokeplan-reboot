@@ -5,10 +5,18 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.433.0
+## 0.435.0
 
 - **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.
 - **Item art and still sprites are drawn in whole pixels,** and the region map fills the width where no dungeon would be cut off. Not run on a phone.
+
+## 0.434.0
+
+- **Adding a money account is one line per setting,** with Save at the bottom. Not run on a phone.
+
+## 0.433.0
+
+- **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. The team and a Safari Ball button sit in a bar at the foot of the person page. Nothing decays. No migration. Not run on a phone.
 
 ## 0.432.0
 
@@ -163,7 +171,6 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 - **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
 - **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
 
-
 ## 0.411.0
 
 - **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.
@@ -189,11 +196,9 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 - **Heal's metric pages (REP-213, REP-223).** Water, Sleep, Measures and each watch reading open on the latest figure in large type, its chart and ranges, then the entries, with the add key at the foot. The wake-up alarm is one line.
 - **A period calendar.** Tap a first day to mark or unmark it, or press Started today. No prediction and no reward. No schema migration. Not run on a phone.
 
-
 ## 0.406.0
 
 - **More of CARE (REP-189, REP-190, REP-213, REP-228).** A routine can have steps, gone through one by one, with a timer only where you set one. The routine editor is one page. A breathing break and a skill each take the whole page. Trends in Me open on a month coloured by mood. Dream is now Mist Rise Forest, and the hot spring, visitors and Care Play are in Calm. No schema migration. Not run on a phone.
-
 
 ## 0.405.0
 
@@ -207,7 +212,6 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 ## 0.400.1
 
 - **The side menu has a new look and slides in and out (REP-161).** A flat panel with the module's colour band, a line icon on each row and Settings at the foot. No motion under Reduce motion. Not run on a phone.
-
 
 ## 0.400.0
 
@@ -227,7 +231,6 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 ## 0.397.0
 
 - **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
-
 
 ## 0.396.0
 
@@ -471,7 +474,6 @@ Owner, 16 December 2026: "big pr, dont stop. do all pending items". No reward or
   - The saved, error and undo bars sit over the bottom of every page and swallow taps on whatever is under them (a tap on the bar only dismisses it), and an error bar from a form's warning stays until its form closes. Module pages (`SectionScaffold`) now leave room under the last row equal to the bars' measured height (`LocalOverlayInset`, measured in `App.kt`), so the last row, "Show 50 more" and a record's options can scroll clear of them. Pages with their own scroll (Home, Modules, Me, Collection) are not covered yet.
   - Mint Activity: a record's options now scroll into view when opened (they opened under the fold on rows near the bottom and looked dead); a row in "Possible duplicates" is now tappable and opens the first record of the group (the text said "Open one of them" but nothing opened), clearing the search, the filter and the add form so the record is in the list. Not reproduced on a device; found by reading the code.
 - **Edit can change a record's kind (owner, 14 December 2026: "activity should have editable type, listed as expense, should be transfer").** A plain record's Edit now offers **Kind** (Expense, Income, Transfer); a transfer asks for its second account and fee and drops the category; going back drops the second account and fee. Records an installment plan, refund, bill payment or statement counts on, IOUs, fees, refunds and adjustments keep their kind (`MintStore.kindCanChange`, `RETYPABLE`; spec `MINT.md` 5.7). The history line reads "kind expense to transfer"; balances follow; nothing pays again. Tests in `MintImportTest`.
-
 
 ## 0.376.2
 

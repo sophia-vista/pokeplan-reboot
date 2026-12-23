@@ -47,16 +47,16 @@ internal fun EventFormPage(save: (() -> Unit)?, canSave: Boolean = true, saveLab
 }
 
 @Composable
-internal fun EventTitleField(value: String, change: (String) -> Unit) {
+internal fun EventTitleField(value: String, hint: String = "Title", change: (String) -> Unit) {
     val style = MaterialTheme.typography.titleLarge.copy(color = Pixel.Ink)
     BasicTextField(
-        value, change, Modifier.fillMaxWidth().semantics { contentDescription = "Title" },
+        value, change, Modifier.fillMaxWidth().semantics { contentDescription = hint },
         textStyle = style, cursorBrush = SolidColor(Pixel.Ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         decorationBox = { field ->
             Column {
                 Box(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text("Title", style = style, color = Pixel.InkSoft)
+                    if (value.isEmpty()) Text(hint, style = style, color = Pixel.InkSoft)
                     field()
                 }
                 Box(Modifier.fillMaxWidth().height(3.dp).background(Pixel.Tone))

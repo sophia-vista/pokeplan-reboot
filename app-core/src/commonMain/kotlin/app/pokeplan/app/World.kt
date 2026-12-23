@@ -52,6 +52,14 @@ interface BaseWorld : KeptWorld {
 }
 
 interface LinkWorld : KeptWorld {
+    fun growTeams(people: Set<String>, earns: Boolean, today: kotlinx.datetime.LocalDate, milestones: (String, kotlinx.datetime.LocalDate, kotlinx.datetime.LocalDate) -> List<kotlinx.datetime.LocalDate>) {}
+
+    fun teamMemory(people: List<String>, today: kotlinx.datetime.LocalDate) {}
+
+    fun joinTeam(personId: String, pokemonId: String, today: kotlinx.datetime.LocalDate): Boolean = false
+
+    fun dropTeams(people: Collection<String>) {}
+
     fun link(event: LinkEvent): List<Reward>? = null
 
     fun safari(event: SafariEvent): List<Reward>? = null
