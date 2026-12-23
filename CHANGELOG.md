@@ -5,11 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.427.0
+## 0.428.0
 
 - **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.
 - **More story (part of REP-037).** Kanto has the old laboratory and Pikachu's warning, Johto the quiet lake and the three beasts, Sinnoh the three lakes. Unova, Kalos, Alola, Galar, Paldea and Hisui are restaged with movement and light, and each has a choice that is remembered at the end.
 - **Read at your own pace.** Story scenes have a Log of the lines so far and an Auto switch (off unless you turn it on; a new saved setting, no migration). Not run on a phone.
+
+## 0.427.0
+
+- **Your AI can now change Base chores and shopping lines (REP-232).** Export them first; each has its own tick, off by default.
+- **A chore can count from when it is done (REP-048).** The next date is one interval after you do or skip it. Done early, it moves the date and finds nothing.
+- **Deleting in Base happens at once, with Undo (REP-029).** A daily chore has no Put off.
+- **Add to Plan on a supply, and "Last done" on each area (REP-041).**
+- **A weekly chart on Done before, and icons on stock and recipe rows (REP-194).** Not run on a phone.
 
 ## 0.426.0
 

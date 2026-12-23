@@ -2206,23 +2206,20 @@ class ScreenshotTest {
         shot("base-house-xl", 14, "treecko", fontScale = 1.3f)
     }
 
-    private fun baseAreas(name: String, open: Boolean, ask: Boolean) = listOf(false, true).forEach { dark ->
+    private fun baseAreas(name: String, open: Boolean) = listOf(false, true).forEach { dark ->
         val model = AppModel(started())
         val long = model.base.addArea("W".repeat(app.pokeplan.base.BaseRules.TITLE_MAX))!!
         val id = if (open) long.id else null
         render("$name-${if (dark) "dark" else "light"}", height = if (open) 1900 else 1300, width = 480, density = 1.5f) {
-            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.base.AreasBox(model, id, ask) } }
+            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.base.AreasBox(model, id) } }
         }
     }
 
     @Test
-    fun baseAreasControls() = baseAreas("base-areas", open = false, ask = false)
+    fun baseAreasControls() = baseAreas("base-areas", open = false)
 
     @Test
-    fun baseAreasRename() = baseAreas("base-areas-rename", open = true, ask = false)
-
-    @Test
-    fun baseAreasDelete() = baseAreas("base-areas-delete", open = true, ask = true)
+    fun baseAreasRename() = baseAreas("base-areas-rename", open = true)
 
     @Test
     fun baseExampleChips() = listOf(false, true).forEach { dark ->

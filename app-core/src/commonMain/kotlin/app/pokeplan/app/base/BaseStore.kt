@@ -142,10 +142,10 @@ class BaseStore(
 
     fun addChore(
         title: String, recurrence: Recurrence = Recurrence(), firstDue: LocalDate? = null, instructions: String = "", areaId: String? = null,
-        category: String = "", minutes: Int? = null,
+        category: String = "", minutes: Int? = null, fromDone: Boolean = false,
     ): Logged<Chore> {
         val due = firstDue ?: if (recurrence.kind != RepeatKind.ONCE) today else null
-        val c = Chore(newId(), title.trim(), instructions.trim(), areaId, Names.tidy(category, BaseRules.TITLE_MAX), recurrence, due, minutes, createdMillis = nowMillis, updatedMillis = nowMillis)
+        val c = Chore(newId(), title.trim(), instructions.trim(), areaId, Names.tidy(category, BaseRules.TITLE_MAX), recurrence, due, minutes, createdMillis = nowMillis, updatedMillis = nowMillis, fromDone = fromDone)
         (BaseRules.checkChore(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(chores = it.chores + c) }
         return Logged(c, rewards = keep("chore", c.id))
@@ -156,7 +156,7 @@ class BaseStore(
         val due = c.firstDue ?: if (c.recurrence.kind != RepeatKind.ONCE) old.firstDue ?: today else null
         val next = old.copy(
             title = c.title.trim(), instructions = c.instructions.trim(), areaId = c.areaId, category = Names.tidy(c.category, BaseRules.TITLE_MAX),
-            recurrence = c.recurrence, firstDue = due, minutes = c.minutes, updatedMillis = nowMillis,
+            recurrence = c.recurrence, firstDue = due, minutes = c.minutes, updatedMillis = nowMillis, fromDone = c.fromDone,
         )
         (BaseRules.checkChore(next) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { d -> d.copy(chores = d.chores.map { if (it.id == c.id) next else it }) }
@@ -183,7 +183,8 @@ class BaseStore(
         val before = data
         val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis)
         putEntry(entry)
-        val rewards = if (BaseRules.chorePays(before, today)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
+        val early = chore.countsFromDone && occurrence > today
+        val rewards = if (!early && BaseRules.chorePays(before, today)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
         if (rewards != null) update { d -> d.copy(entries = d.entries.map { if (it.id == entry.id) it.copy(paid = true) else it }) }
         return Logged(data.entries.first { it.id == entry.id }, rewards = rewards.orEmpty())
     }
@@ -268,6 +269,10 @@ class BaseStore(
         val e = RestockEntry(newId(), label, supplyId, nowMillis)
         update { it.copy(restock = it.restock + e) }
         return e
+    }
+
+    fun renameRestock(id: String, name: String) = update { d ->
+        d.copy(restock = d.restock.map { if (it.id == id) it.copy(name = Names.tidy(name, BaseRules.TITLE_MAX).ifEmpty { it.name }) else it })
     }
 
     fun removeRestock(id: String) = update { d -> d.copy(restock = d.restock.filterNot { it.id == id }) }
