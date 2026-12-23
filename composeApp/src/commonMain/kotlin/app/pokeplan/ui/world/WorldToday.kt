@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.app.world.worldReport
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,12 +49,14 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         }
         val left = floorMillis?.let { each -> app.pokeplan.world.Pursuits.position(world, trip)?.let { (_, of) -> (each * (of - trip.floorsClimbed) - (model.store.nowMillis - trip.settledTo) - trip.creditMillis).coerceAtLeast(0L) } }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll, framed = false)
+            val change = if (away.job == Pursuit.BATTLE) Pursuits.place(world, away.dungeonId)?.let { app.pokeplan.world.BattleIdentity.transformation(members, it.favored) } else null
+            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll, framed = false)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge)
                 Text(away.progress.replaceFirstChar { it.uppercase() } + (left?.let { ", ${duration(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             PixelBar((away.floor - 1).toFloat() / away.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${away.title}, ${away.progress}")
+            change?.takeIf { it.formId != null }?.let { FactRow(it.title, "${it.detail}, this fight", lead = { Portrait(it.formId ?: it.member.form.id, it.member.isShiny, it.member.nickname, size = pagePortraitSize()) }) }
         }
     } else {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
@@ -69,9 +73,16 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
 
     Column {
         Heading("Teams")
+        world.raid?.let { run ->
+            val layer = app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == run.layer }
+            if (layer != null) FactRow("Raid, ${layer.label}", "${run.teams.size} ${if (run.teams.size == 1) "team" else "teams"} fighting", chevron = true) {
+                model.worldRaidLayer = layer.id
+                go(WorldSection.RAID)
+            }
+        }
         digest.out.drop(1).forEach { t -> FactRow("${t.job.label}, ${t.title}", "${t.placeName}, ${t.progress}", chevron = true) { teams(t.job) } }
         digest.pursuits.forEach { line ->
-            val free = world.slots(line.job).count { it.expedition == null }
+            val free = world.slots(line.job).count { it.expedition == null && !world.raiding(it.id) }
             when {
                 line.lock != null -> FactRow(line.job.label, line.lock.orEmpty().substringBefore(". ").removeSuffix("."))
                 free > 0 -> FactRow(line.job.label, "Free, ${line.rank}", action = "Send") {

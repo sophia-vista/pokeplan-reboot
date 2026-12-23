@@ -5,6 +5,11 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.435.0
+
+- **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.
+- **Item art and still sprites are drawn in whole pixels,** and the region map fills the width where no dungeon would be cut off. Not run on a phone.
+
 ## 0.434.0
 
 - **Adding a money account is one line per setting,** with Save at the bottom. Not run on a phone.

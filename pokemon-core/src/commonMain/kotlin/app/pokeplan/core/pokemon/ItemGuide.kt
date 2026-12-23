@@ -28,6 +28,7 @@ object ItemGuides {
         Items.category(id) == ItemCategory.BERRY -> ItemGuide(ItemUseKind.USE, "Raises a Pokémon's friendship.")
         Items.category(id) == ItemCategory.TERA -> ItemGuide(ItemUseKind.USE, "Changes its Tera type.")
         Items.category(id) == ItemCategory.LURE -> ItemGuide(ItemUseKind.FOCUS, "Pick it when you start a focus session.")
+        id in Items.fossils -> ItemGuide(ItemUseKind.USE, "The Research Lab in World revives it.")
         Items.holdable(id) -> ItemGuide(ItemUseKind.HOLD, holdLine(id))
         id in Items.evolutionItems -> ItemGuide(ItemUseKind.EVOLVE, "Spent when a Pokémon evolves with it.")
         else -> ItemGuide(ItemUseKind.HOLD, "Give it to a Pokémon to hold.")
@@ -35,6 +36,8 @@ object ItemGuides {
 
     private fun holdLine(id: String): String = when {
         id == Items.EVERSTONE -> "Held, it stops a Pokémon evolving."
+        id == Items.TERA_ORB -> "Held, its Tera type counts in World fights."
+        id in Items.zCrystals -> "Held, it powers a Z-Move in World fights."
         id == Items.DYNAMAX_BAND || id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) -> "Held, it changes a Pokémon's form."
         id in Items.tradeItems || id in Items.heldEvolutionItems -> "Held, it lets a Pokémon evolve."
         else -> "Held, it boosts a Pokémon."

@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
@@ -60,7 +62,7 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
     val path = if (itemId.startsWith("pmd2-")) "files/pmditems/$itemId.png" else "files/items/$itemId.png"
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
     Box(modifier.size(size)) {
-        bitmap?.let { Image(it, description, Modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None) }
+        bitmap?.let { WholePixelImage(it, description, size) }
     }
 }
 
@@ -133,11 +135,34 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
     val bitmap = rememberCachedImage(cache, name) { decodeAsset("files/sprites/$name.png") }
     Box(modifier.size(size)) {
         bitmap?.let {
-            Image(
-                it, description, Modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
-                colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
-            )
+            WholePixelImage(it, description, size, silhouette)
         }
+    }
+}
+
+private const val SPILL = 1.1f
+
+internal fun wholeScale(boxPx: Float, artPx: Int): Float {
+    val exact = boxPx / artPx
+    if (exact < 1f) return exact
+    val nearest = kotlin.math.round(exact)
+    return if (nearest * artPx <= boxPx * SPILL) nearest else kotlin.math.floor(exact)
+}
+
+@Composable
+private fun WholePixelImage(bitmap: ImageBitmap, description: String?, size: Dp, silhouette: Color? = null) {
+    val labelled = if (description == null) Modifier else Modifier.semantics {
+        contentDescription = description
+        role = Role.Image
+    }
+    Canvas(Modifier.size(size).then(labelled)) {
+        val scale = wholeScale(min(this.size.width, this.size.height), maxOf(bitmap.width, bitmap.height))
+        val w = (bitmap.width * scale).toInt()
+        val h = (bitmap.height * scale).toInt()
+        drawImage(
+            bitmap, dstOffset = IntOffset(((this.size.width - w) / 2).toInt(), ((this.size.height - h) / 2).toInt()), dstSize = IntSize(w, h),
+            filterQuality = FilterQuality.None, colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
+        )
     }
 }
 
