@@ -106,6 +106,7 @@ For WORLD, the launcher and the page backgrounds. Each map or tileset shows its 
 |---|---|---|
 | `rescue-maps/` | All 245 Red Rescue Team ground maps. `maps.tsv` describes them, `sources.tsv` is the receipt | Rescue Team code, `fetch_rescue_maps.py`. No ROM needed |
 | `sky-maps/` | 440 Explorers of Sky ground maps, without the warning and ratings screens | Sky ROM, `extract_sky_maps.py` |
+| `water/ripple.png` | The hot spring's ripple, three frames of 64 x 40 (effect 001-16, 200 ms each) | Sky ROM, `extract_sky_effects.py`, copied as it is |
 | `rescue-maps/collision/`, `sky-maps/collision/` | Where Pokémon can walk, one mark per 8 px tile: Pokémon Square, Treasure Town south (`T00P01`) and north (`T01P01A`, `T01P02A`). Treasure Town east has no usable collision in the game | The games' own data, `extract_map_collision.py` (`--sky ROM` for Sky) |
 | `tiles/rr-NN.png` | 64 Rescue Team dungeon tilesets. `rr-tilesets.tsv` names their dungeons; 44 have no known name | Rescue ROM, `tools/tiles/extract_rescue_tiles.py` |
 | `tiles/ex-NNN.png` | 144 Explorers of Sky tilesets. `ex-tilesets.tsv` names their dungeons where known | Sky ROM, `tools/tiles/extract_sky_tiles.py` |

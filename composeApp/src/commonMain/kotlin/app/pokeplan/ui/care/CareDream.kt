@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import androidx.compose.foundation.layout.offset
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
@@ -113,9 +114,9 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     }
 
     val pixel = springPixel()
-    val spots = listOf(188 to 303, 316 to 303, 214 to 283, 290 to 283)
+    val spots = listOf(200 to 232, 304 to 232, 220 to 188, 284 to 188)
     val sceneWidth = if (dream) MIST_WIDTH else SPRING_WIDTH
-    val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - CALM_DROP
+    val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - SHORT_DROP
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(Sizes.PageScene).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
         if (dream) SceneImage(MIST_RISE, Modifier.matchParentSize(), DREAM_DARKNESS, scale = pixel, drop = MIST_SHORT_DROP)
         else SpringScene(Modifier.matchParentSize(), pixel, drop = SHORT_DROP)
@@ -127,7 +128,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             val asleep = dream && awake != key
             AnimatedSprite(
                 id, shiny, if (asleep) "$name, asleep" else name,
-                Modifier.align(Alignment.TopStart).padding(start = (left - (size / 2).dp).coerceAtLeast(0.dp), top = (floor - size.dp).coerceAtLeast(0.dp))
+                Modifier.align(Alignment.TopStart).offset(x = left - (size / 2).dp, y = floor - size.dp)
                     .combinedClickable(
                         onClickLabel = "Hear $name", onLongClickLabel = "Details of $name",
                         onClick = { tap(key, speciesId) }, onLongClick = { panel = key },
@@ -136,13 +137,14 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
                     .semantics { customActions = listOf(CustomAccessibilityAction("Details of $name") { panel = key; true }) },
                 size = size.dp, animate = !calm, fixedScale = pixel,
                 action = if (asleep) SpriteAction.SLEEP else SpriteAction.IDLE, cosmetic = cosmetic,
+                soak = !dream, ground = if (dream) 12.dp else 0.dp,
             )
             if (asleep && !calm) StatusIcon(
                 StatusKind.SLEEP, pixel,
                 Modifier.align(Alignment.TopStart).padding(start = left + (size / 10).dp, top = (floor - (size * 0.62f).dp - 30.dp).coerceAtLeast(0.dp)), loop = true, animate = true,
             )
         }
-        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 279 else 305, 120, cosmetic = CosmeticForms.artKey(buddy))
+        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 279 else 248, 120, cosmetic = CosmeticForms.artKey(buddy))
         val found = careFound(model, if (dream) PokemonMethod.DREAM_WORLD else PokemonMethod.HOT_SPRING)
         if (found != null && stage != CareStage.VISITORS) found.options.first().let { o ->
             Resident(
@@ -232,11 +234,11 @@ private const val DREAMER_X = 290
 
 private const val DREAMER_Y = 275
 
-private const val BATHER_Y = 281
+private const val BATHER_Y = 182
 
-private const val RETURNING_X = 180
+private const val RETURNING_X = 222
 
-private const val RETURNING_Y = 281
+private const val RETURNING_Y = 270
 private const val SPRING_WIDTH = 504
 private const val SPRING_HEIGHT = 408
 

@@ -59,7 +59,7 @@ import app.pokeplan.ui.theme.TextBox
 
 private const val BREATHE_IN_MILLIS = 4_000
 private const val BREATH_MILLIS = 10_000
-private const val BREATH_DROP = 150
+private const val BREATH_DROP = 85
 
 @Composable
 internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
@@ -117,7 +117,7 @@ internal fun BreathPage(model: AppModel) {
         onDispose { if (vibrate) model.onBreathing?.invoke(false) }
     }
     val left = (seconds - (elapsed / 1000).toInt()).coerceAtLeast(0)
-    val pixel = springPixel()
+    val pixel = breathPixel()
     Column(Modifier.fillMaxSize().background(Pixel.Hush)) {
         Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -127,7 +127,7 @@ internal fun BreathPage(model: AppModel) {
                     AnimatedSprite(
                         Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, name,
                         Modifier.align(if (i == 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = Spacing.XXL),
-                        size = 72.dp, animate = !reduce, fixedScale = pixel, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
+                        size = 72.dp, animate = !reduce, fixedScale = pixel, soak = true, ground = 0.dp, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                     )
                 }
                 if (buddy != null) {
@@ -135,9 +135,9 @@ internal fun BreathPage(model: AppModel) {
                         buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.Center),
                         size = 120.dp, animate = !reduce, fixedScale = pixel,
                         action = if (breathing) SpriteAction.DEEP_BREATH else SpriteAction.SLEEP,
-                        actionKey = wake, onActionDone = { breathing = false }, cosmetic = CosmeticForms.artKey(buddy),
+                        actionKey = wake, onActionDone = { breathing = false }, soak = true, ground = 0.dp, cosmetic = CosmeticForms.artKey(buddy),
                     )
-                    StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.Center).offset(x = 36.dp, y = (-56).dp), loop = true, animate = !reduce)
+                    StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.Center).offset(x = 30.dp, y = (-40).dp), loop = true, animate = !reduce)
                 }
             }
             BreathCircle(inhale, still = reduce)

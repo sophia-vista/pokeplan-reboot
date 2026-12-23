@@ -14,4 +14,7 @@ internal const val CALM_DROP = 100
 internal fun SpringScene(modifier: Modifier, pixel: Int, drop: Int = CALM_DROP) = SceneImage(CALM_SPRING, modifier, scale = pixel, drop = drop)
 
 @Composable
-internal fun springPixel(): Int = (LocalDensity.current.density * 2f).roundToInt().coerceAtLeast(2)
+internal fun springPixel(): Int = LocalDensity.current.density.roundToInt().coerceAtLeast(1)
+
+@Composable
+internal fun breathPixel(): Int = (LocalDensity.current.density * 1.5f).roundToInt().coerceAtLeast(2)

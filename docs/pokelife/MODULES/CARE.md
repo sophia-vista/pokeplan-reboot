@@ -75,7 +75,7 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 - **Dream's scene is Mist Rise Forest,** a glowing stump in the mist, with the lead asleep and only its dreaming Pokémon around it.
 - **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there. CARE's Today stands in Healing Forest with the lead alone.
 
-In Dream the lead sleeps, with a dreaming Pokémon when one has come. At the hot spring the lead and up to four visitors are awake. Both scenes follow these rules:
+In Dream the lead sleeps, with a dreaming Pokémon when one has come. At the hot spring the lead and up to four visitors are awake and soak waist-deep in the game's own ripples, with the pool seen whole or nearly so (owner, 23 December 2026). Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
