@@ -31,7 +31,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.SectionGroup
@@ -59,7 +58,7 @@ internal fun HealConnectionsView(model: AppModel) {
 
     SectionGroup {
     model.huawei?.let { HuaweiProbeBox(model, it) }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Integrations.heal(availability, settings.healthKinds, granted).forEachIndexed { i, info ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
@@ -74,7 +73,7 @@ internal fun HealConnectionsView(model: AppModel) {
     }
 
     if (health != null && availability == ProviderAvailability.AVAILABLE) {
-        TextBox {
+        OpenSection {
             Accordion("Health Connect", summary = if (settings.healthKinds.isNotEmpty()) "On" else "Optional", startOpen = settings.healthKinds.isNotEmpty() || model.huawei == null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 HealthKind.entries.forEach { k ->
@@ -131,7 +130,7 @@ internal fun HealConnectionsView(model: AppModel) {
     val flagged = heal.possibleDuplicates()
     if (sources.isNotEmpty() || flagged.isNotEmpty()) SectionGroup {
     if (sources.isNotEmpty()) {
-        TextBox {
+        OpenSection {
             Accordion("Imported records", summary = "${sources.size} ${if (sources.size == 1) "app" else "apps"}", startOpen = askingDelete != null) {
               Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 sources.forEach { s ->
@@ -154,7 +153,7 @@ internal fun HealConnectionsView(model: AppModel) {
     }
 
     if (flagged.isNotEmpty()) {
-        TextBox {
+        OpenSection {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 PixelTitle("Might be the same")
                 flagged.forEach { (id, family) ->

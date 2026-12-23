@@ -1,7 +1,7 @@
 package app.pokeplan.ui.plan
 
-import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.ui.integrations.StartEvent
+import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.kit.Periods
@@ -17,6 +17,8 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -117,16 +120,17 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
-private val HourHeight = 64.dp
+internal val HourHeight = 64.dp
 
-private val LabelWidth = 48.dp
+internal val LabelWidth: androidx.compose.ui.unit.Dp
+    @Composable get() = 54.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
 
-private val blockShape = PixelShape
+internal val blockShape = PixelShape
 
 val LocalTaskLists = androidx.compose.runtime.staticCompositionLocalOf<List<TaskList>> { emptyList() }
 
 @Composable
-internal fun taskColor(t: Task): Color = LocalTaskLists.current.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: Pixel.Gray
+internal fun taskColor(t: Task): Color = LocalTaskLists.current.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: Pixel.Tone
 
 @Composable
 private fun taskIcon(t: Task): String = t.icon ?: LocalTaskLists.current.firstOrNull { it.id == t.listId }?.icon ?: "heart-scale"
@@ -141,17 +145,16 @@ internal fun eventColor(e: CalendarEvent): Color = e.color?.let { Color(it or 0x
 
 internal val OwnEventColor get() = Pixel.Teal
 
-private data class Item(val id: String, val title: String, val event: Boolean, val day: LocalDate?, val start: Int?, val minutes: Int)
+internal data class GridItem(val id: String, val title: String, val event: Boolean, val day: LocalDate?, val start: Int?, val minutes: Int)
 
-private fun Task.item() = Item(id, title, false, planned, plannedTime?.let { it.hour * 60 + it.minute }, DayTimeline.minutes(this))
+internal fun Task.item() = GridItem(id, title, false, planned, plannedTime?.let { it.hour * 60 + it.minute }, DayTimeline.minutes(this))
 
-private fun PlanEvent.item() = Item(id, title, true, day, startMinute, minutes)
+internal fun PlanEvent.item() = GridItem(id, title, true, day, startMinute, minutes)
 
-private class Drag(val item: Item, val resize: Boolean, val grabMinutes: Int, pointer: Offset) {
+internal class Drag(val item: GridItem, val resize: Boolean, val grabMinutes: Int, pointer: Offset) {
     var pointer by mutableStateOf(pointer)
 }
 
-/** Keeps an open event form across process death: primitives only (no ids of records, no lists). */
 internal val DraftSaver: androidx.compose.runtime.saveable.Saver<Draft?, Any> = androidx.compose.runtime.saveable.Saver(
     save = { d ->
         if (d == null) emptyList<Any>()
@@ -172,7 +175,6 @@ internal data class Draft(
     val title: String, val day: LocalDate, val start: Int, val minutes: Int,
     val allDay: Boolean = false, val lastDay: LocalDate = day, val color: Long? = null, val repeat: EventRepeat? = null,
     val companion: String? = null,
-    /** LINK people tied to the new event (opaque ids; the integration keeps them, not PLAN). */
     val people: List<String> = emptyList(),
     val description: String = "", val location: String = "", val reminder: Int? = null,
 ) {
@@ -186,16 +188,17 @@ internal data class Draft(
     }
 }
 
-private data class Target(val day: LocalDate, val start: Int, val minutes: Int)
+internal data class DropTarget(val day: LocalDate, val start: Int, val minutes: Int)
 
-private class Anchor {
+internal class Anchor {
     var coords: LayoutCoordinates? = null
     fun root(local: Offset): Offset = coords?.takeIf { it.isAttached }?.localToRoot(local) ?: local
 }
 
-private class Grid {
+internal class Grid {
     var coords: LayoutCoordinates? = null
     var page: LayoutCoordinates? = null
+    var viewport: LayoutCoordinates? = null
     var days: List<LocalDate> = emptyList()
     var firstMinute = 0
     var hourPx = 1f
@@ -212,22 +215,29 @@ private class Grid {
 
     fun minuteAt(y: Float): Int = firstMinute + (y / hourPx * 60).roundToInt()
 
-    fun target(d: Drag): Target? {
+    fun onScreen(pointer: Offset): Boolean {
+        val v = viewport?.takeIf { it.isAttached } ?: return true
+        val y = pointer.y - v.positionInRoot().y
+        return y >= 0 && y <= v.size.height
+    }
+
+    fun target(d: Drag): DropTarget? {
         scrolled
         val c = coords?.takeIf { it.isAttached } ?: return null
         val p = local(d.pointer) ?: return null
         if (d.resize) {
             val day = d.item.day ?: return null
             val start = d.item.start ?: return null
-            return Target(day, start, DayTimeline.resized(start, minuteAt(p.y) - d.grabMinutes))
+            return DropTarget(day, start, DayTimeline.resized(start, minuteAt(p.y) - d.grabMinutes))
         }
+        if (!onScreen(d.pointer)) return null
         if (p.x < 0 || p.x > c.size.width || p.y < -hourPx / 2 || p.y > c.size.height + hourPx / 2) return null
         val column = (p.x / (c.size.width.toFloat() / days.size)).toInt().coerceIn(0, days.lastIndex)
-        return Target(days[column], DayTimeline.snap(minuteAt(p.y) - d.grabMinutes), d.item.minutes)
+        return DropTarget(days[column], DayTimeline.snap(minuteAt(p.y) - d.grabMinutes), d.item.minutes)
     }
 }
 
-private fun Modifier.dragToPlan(
+internal fun Modifier.dragToPlan(
     key: Any,
     anchor: Anchor,
     onStart: (local: Offset, size: IntSize) -> Unit,
@@ -251,192 +261,6 @@ private fun Modifier.dragToPlan(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DayView(model: AppModel, hidden: Set<String>, startWeek: Boolean = false, startMode: Int = if (startWeek) 1 else 0) {
-    app.pokeplan.ui.integrations.OpenLinkForEventRows(model)
-    val store = model.store
-    var mode by remember { mutableStateOf(startMode) }
-    val week = mode == 1
-    var offset by remember { mutableStateOf(0) }
-    var weekOffset by remember { mutableStateOf(0) }
-    var picked by remember { mutableStateOf<String?>(null) }
-    // An event started from another record (a bill): the form opens on its day and links on add (REP-121).
-    val started = remember { model.startRequest as? StartEvent }
-    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf(started?.let { Draft(it.title, it.day, 9 * 60, PlanEvent.DEFAULT_MINUTES, allDay = it.allDay, people = it.personIds) }) }
-    var draftFrom by remember { mutableStateOf(started?.from) }
-    LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
-    // An event opened from a link or the agenda (REP-122): the day view steps to its next day and selects it.
-    val wantedEvent = remember { model.openRequest?.takeIf { it.module == RecordRef.EVENT }?.id }
-    LaunchedEffect(wantedEvent) {
-        if (wantedEvent == null) return@LaunchedEffect
-        model.openRequest = null
-        val e = model.data.events.firstOrNull { it.id == wantedEvent } ?: return@LaunchedEffect
-        val today = store.today
-        val at = e.occurrences(today, today.plus(DatePeriod(years = 1))).firstOrNull() ?: e
-        mode = 0; offset = today.daysUntil(at.day); picked = at.id
-    }
-    var monthOffset by remember { mutableStateOf(0) }
-    val month = monthGrid(store.today, monthOffset, model.data.settings.weekStart)
-    val firstDow = model.data.settings.weekStart
-    val narrow = LocalWindowInfo.current.containerSize.width < 600 * LocalDensity.current.density
-    val span = if (narrow) 3 else 7
-    val weekFirst = if (narrow) store.today.plus(DatePeriod(days = weekOffset * span))
-    else Periods.weekStartOf(store.today, firstDow).plus(DatePeriod(days = weekOffset * 7))
-    val days = if (week) (0 until span).map { weekFirst.plus(DatePeriod(days = it)) }
-    else listOf(store.today.plus(DatePeriod(days = offset)))
-    val range = if (mode == 2) month.days else days
-    val tasks = model.data.tasks.filter { it.id !in hidden }
-    val source = model.calendars
-    val shown = model.data.shownCalendars
-    var events by remember { mutableStateOf<List<CalendarEvent>>(emptyList()) }
-    LaunchedEffect(source, shown, range.first(), range.size, model.calendarRevision) {
-        events = if (source == null || shown.isEmpty()) emptyList()
-        else withContext(Dispatchers.Default) { source.events(shown, range.first(), range.last()) }.let { model.hideSynced(it) }
-        // Notes on an event that has left the calendar are kept and marked, never deleted (PLAN 8.4).
-        if (source != null && shown.isNotEmpty()) withContext(Dispatchers.Default) { model.noteDeviceEvents(events, range.first()..range.last(), shown) }
-    }
-    val own = model.data.events
-    val ownShown = own.flatMap { it.occurrences(range.first(), range.last()) }
-    val shownEvents = events + model.overlayEvents(range.first(), range.last()) + ownShown.map { it.toCalendarEvent() }
-    val plans: List<DayTimeline.Plan>
-    val tray: List<Task>
-    val undated: List<Task>
-    val firstHour: Int
-    val endHour: Int
-    if (week) {
-        val w = DayTimeline.week(tasks, days.first(), store.now, days = span, events = shownEvents)
-        plans = w.days; tray = w.tray; undated = w.undated; firstHour = w.firstHour; endHour = w.endHour
-    } else {
-        val p = DayTimeline.build(tasks, days.first(), store.now, events = shownEvents)
-        plans = listOf(p); tray = p.tray; undated = p.undated; firstHour = p.firstHour; endHour = p.endHour
-    }
-    val chosen = tasks.firstOrNull { it.id == picked && it.isOpen }
-    val chosenEvent = ownShown.firstOrNull { it.id == picked }
-    val chosenDevice = events.firstOrNull { it.id == picked && it.isDevice }
-    val pick = { id: String -> if (!model.openCalendarEntry(id)) { picked = if (picked == id) null else id; draft = null } }
-    // A panel opened over the calendar closes before the Calendar section does (a new event's draft is not lost to Back).
-    if (draft != null) UpTo { draft = null } else if (chosen != null) UpTo { picked = null } else if (chosenEvent != null) UpTo { picked = null } else if (chosenDevice != null) UpTo { picked = null }
-
-    val grid = remember { Grid() }
-    grid.days = days
-    grid.firstMinute = firstHour * 60
-    grid.hourPx = with(LocalDensity.current) { HourHeight.toPx() }
-    fun drop(d: Drag) {
-        val target = grid.target(d) ?: return
-        val at = LocalTime(target.start / 60, target.start % 60)
-        when {
-            d.item.event && d.resize -> store.updateEvent(d.item.id, minutes = target.minutes)
-            d.item.event -> store.moveEvent(d.item.id, target.day, at)
-            d.resize -> store.setEstimate(d.item.id, target.minutes)
-            else -> store.scheduleTask(d.item.id, target.day, at)
-        }
-        picked = null
-    }
-
-    if (mode == 2) {
-        MonthView(
-            model, month, tasks, shownEvents, monthOffset, { monthOffset = it }, mode, { mode = it },
-            openDay = { day -> offset = store.today.daysUntil(day); mode = 0 },
-            canOpen = { true },
-        )
-        return
-    }
-
-    Box(Modifier.fillMaxWidth().onGloballyPositioned { grid.page = it }) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            val away = if (week) weekOffset != 0 else offset != 0
-            app.pokeplan.ui.screens.SectionGroup {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                    Text(
-                        if (week) "${days.first().dayMonth()} – ${days.last().dayMonth()}"
-                        else when (offset) { -1 -> "Yesterday"; 0 -> "Today"; 1 -> "Tomorrow"; else -> dayNames[days.first().dayOfWeek.ordinal] },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                }
-                ArrowButton("‹", if (week) (if (narrow) "Earlier days" else "Earlier week") else "Day before", enabled = true) { if (week) weekOffset -= 1 else offset -= 1 }
-                ArrowButton("›", if (week) (if (narrow) "Later days" else "Later week") else "Next day", enabled = true) { if (week) weekOffset += 1 else offset += 1 }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                Segmented(listOf("Day", "Week", "Month"), mode) { mode = it }
-                if (away) PixelButton("Today", { offset = 0; weekOffset = 0 }, color = Pixel.InkSoft, compact = true)
-                Spacer(Modifier.weight(1f))
-                PixelButton("Add event", {
-                    val day = days.first()
-                    val start = if (day == store.today) ((store.now.hour + 1) * 60).coerceIn(firstHour * 60, DayTimeline.LAST_START) else 9 * 60
-                    draft = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)
-                    picked = null
-                }, color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, compact = true)
-            }
-
-            if (!model.data.settings.calendarHintDismissed) CalendarGuide { store.changeSettings { it.copy(calendarHintDismissed = true) } }
-
-            if (!week) {
-                DayStrip(store.today, offset, firstDow, busy = { day -> tasks.any { it.isOpen && it.planned == day } || own.any { it.isOn(day) } }) { offset = it }
-            }
-            }
-
-            draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people); draftFrom?.let { f -> if (model.integrationsReady) model.integrations.linkRecords(f, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(e.id))) } }; draftFrom = null; draft = null }, today = store.today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null; draftFrom = null } }
-            if (chosen != null) PickedPanel(model, chosen, days) { picked = null }
-            if (chosenEvent != null) EventPanel(model, chosenEvent, { picked = it }) { picked = null }
-            if (chosenDevice != null) DeviceEventPanel(model, chosenDevice) { picked = null }
-
-            Tray(tray, undated, picked, pick, grid, ::drop, hint = model.data.tasks.none { it.plannedTime != null }) {
-                if (mode == 0) PlanSuggestionsBox(model, tray + undated, plans.first(), days.first())
-            }
-            KeptNotesBox(model)
-
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(Pixel.Panel, panelShape)
-                    .border(Sizes.Hairline, Pixel.Border, panelShape)
-                    .padding(start = Spacing.XS, end = Spacing.S, top = Spacing.S, bottom = Spacing.M),
-                verticalArrangement = Arrangement.spacedBy(Spacing.S),
-            ) {
-                if (week) WeekHeader(days, store.today) { day -> offset = store.today.daysUntil(day); mode = 0 }
-                AllDayRow(plans, picked, { eventWith(model, it) }, pick)
-                val drafted = draft?.let { Target(it.day, it.start, it.minutes) }
-                Hours(model, plans, firstHour, endHour, compact = week && !narrow, picked, pick, ownShown.associateBy { it.id }, drafted, grid, ::drop) { day, hour ->
-                    val d = draft
-                    if (d != null) draft = if (d.allDay) d.movedTo(day) else d.copy(day = day, start = hour * 60, minutes = PlanEvent.fit(hour * 60, d.minutes))
-                    else {
-                        chosen?.let { store.scheduleTask(it.id, day, LocalTime(hour, 0)) }
-                        chosenEvent?.let { store.moveEvent(it.id, day, LocalTime(hour, 0)) }
-                        picked = null
-                    }
-                }
-            }
-        }
-        grid.drag?.let { d -> Carried(d, grid) }
-    }
-}
-
-@Composable
-private fun Carried(d: Drag, grid: Grid) {
-    val origin = grid.page?.takeIf { it.isAttached }?.positionInRoot() ?: return
-    val target = grid.target(d)
-    val lift = with(LocalDensity.current) { 56.dp.toPx() }
-    val shift = with(LocalDensity.current) { 24.dp.toPx() }
-    val label = when {
-        target == null -> d.item.title
-        d.resize -> "${d.item.title}, ${duration(target.minutes)}"
-        else -> "${d.item.title}, ${if (grid.days.size > 1) target.day.short() + " " else ""}${clock(LocalTime(target.start / 60, target.start % 60))}"
-    }
-    Text(
-        if (label.length > 40) label.take(39).trimEnd() + "…" else label,
-        Modifier
-            .offset { IntOffset((d.pointer.x - origin.x - shift).roundToInt(), (d.pointer.y - origin.y - lift).roundToInt()) }
-            .clip(blockShape)
-            .background(Pixel.Ink, blockShape)
-            .padding(horizontal = Spacing.S, vertical = Spacing.XS),
-        style = MaterialTheme.typography.bodyMedium,
-        color = Pixel.OnInk,
-        maxLines = 1,
-    )
-}
-
 @Composable
 internal fun ArrowButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
     PixelKey(onClick, Modifier.semantics { contentDescription = label }, key = Pixel.InkSoft, enabled = enabled, fill = true, sound = app.pokeplan.ui.Sfx.CURSOR, horizontal = Spacing.S) { look ->
@@ -447,78 +271,107 @@ internal fun ArrowButton(symbol: String, label: String, enabled: Boolean, onClic
 @Composable
 internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        options.forEachIndexed { i, label -> TabButton(label, i == selected, { onSelect(i) }) }
+        options.forEachIndexed { i, label -> app.pokeplan.ui.screens.TabButton(label, i == selected, { onSelect(i) }) }
     }
 }
 
 @Composable
-private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boolean, enabled: Boolean, label: String, onClick: () -> Unit, modifier: Modifier) {
+private fun DayCell(day: LocalDate, today: LocalDate, chosen: Boolean, busy: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val isToday = day == today
+    val accent = Pixel.Tone
+    val ink = when { chosen -> app.pokeplan.ui.theme.onFill(accent); isToday -> accent; else -> Pixel.Ink }
     Column(
         modifier
-            .alpha(if (enabled) 1f else 0.35f)
+            .defaultMinSize(minHeight = Spacing.Target)
             .clip(PixelShape)
-            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .background(if (chosen) accent else Color.Transparent)
+            .clickable(role = Role.Button, onClickLabel = "Open the day", onClick = onClick)
             .semantics(mergeDescendants = true) {
                 contentDescription = (if (isToday) "Today, " else "") + day.short() + if (busy) ", has plans" else ""
                 selected = chosen
             }
-            .padding(vertical = Spacing.Tight),
+            .drawBehind { if (busy) dot(ink) }
+            .padding(vertical = Spacing.S),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
-    ) {
-        Text(dayNames[day.dayOfWeek.ordinal].take(2), style = MaterialTheme.typography.bodyMedium, color = if (isToday) Pixel.Red else Pixel.InkSoft)
-        Box(
-            Modifier
-                .size(Sizes.Icon)
-                .background(
-                    when { chosen && isToday -> Pixel.Red; chosen -> Pixel.Ink; else -> Color.Transparent },
-                    PixelShape,
-                )
-                .border(if (isToday && !chosen) Sizes.Line else 0.dp, if (isToday && !chosen) Pixel.Red else Color.Transparent, PixelShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                "${day.day}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = when { chosen -> if (isToday) Color.White else Pixel.OnInk; isToday -> Pixel.Red; else -> Pixel.Ink },
-            )
-        }
-        Box(Modifier.size(5.dp).background(if (busy) Pixel.InkSoft else Color.Transparent, PixelShape))
-    }
+    ) { DayCellText(day, ink) }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.dot(color: Color) {
+    val side = 4.dp.toPx()
+    drawRect(color, Offset((size.width - side) / 2, size.height - side - 2.dp.toPx()), androidx.compose.ui.geometry.Size(side, side))
 }
 
 @Composable
-private fun DayStrip(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.DayOfWeek, busy: (LocalDate) -> Boolean, open: (Int) -> Unit) {
+internal fun ColumnScope.DayCellText(day: LocalDate, ink: Color) {
+    Text(dayNames[day.dayOfWeek.ordinal], style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1, softWrap = false)
+    Spacer(Modifier.height(Spacing.XS))
+    Text("${day.day}", style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1, softWrap = false)
+}
+
+@Composable
+internal fun DayHead(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.DayOfWeek, busy: (LocalDate) -> Boolean, open: (Int) -> Unit) {
     val first = today.daysUntil(Periods.weekStartOf(today.plus(DatePeriod(days = offset)), weekStart))
-    Row(Modifier.fillMaxWidth()) {
-        (first until first + 7).forEach { i ->
-            val day = today.plus(DatePeriod(days = i))
-            DayCell(day, today, chosen = i == offset, busy = busy(day), enabled = true, "Open the day", { open(i) }, Modifier.weight(1f))
+    val current by androidx.compose.runtime.rememberUpdatedState(offset)
+    val go by androidx.compose.runtime.rememberUpdatedState(open)
+    val swipe = with(LocalDensity.current) { 48.dp.toPx() }
+    Column(
+        Modifier.fillMaxWidth().pointerInput(Unit) {
+            var moved = 0f
+            detectHorizontalDragGestures(onDragStart = { moved = 0f }, onDragEnd = { if (moved > swipe) go(current - 7) else if (moved < -swipe) go(current + 7) }) { change, amount ->
+                change.consume(); moved += amount
+            }
+        },
+    ) {
+        val from = today.plus(DatePeriod(days = first))
+        if (Periods.weekStartOf(today, weekStart) != from) Row(
+            Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.S),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Text("${from.dayMonth()} to ${from.plus(DatePeriod(days = 6)).dayMonth()}", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            PixelButton("Today", { open(0) }, color = Pixel.InkSoft, compact = true)
         }
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S, vertical = Spacing.S)) {
+            (first until first + 7).forEach { i ->
+                val day = today.plus(DatePeriod(days = i))
+                DayCell(day, today, chosen = i == offset, busy = busy(day), { open(i) }, Modifier.weight(1f))
+            }
+        }
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
 @Composable
-private fun WeekHeader(days: List<LocalDate>, today: LocalDate, open: (LocalDate) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = LabelWidth)) {
-        days.forEach { day ->
-            DayCell(day, today, chosen = day == today, busy = false, enabled = true, "Open the day", { open(day) }, Modifier.weight(1f))
+internal fun WeekHead(days: List<LocalDate>, today: LocalDate, offset: Int, narrow: Boolean, move: (Int) -> Unit, open: (LocalDate) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.S),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Text("${days.first().dayMonth()} to ${days.last().dayMonth()}", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            if (offset != 0) PixelButton("Today", { move(0) }, color = Pixel.InkSoft, compact = true)
+            ArrowButton("‹", if (narrow) "Earlier days" else "Earlier week", enabled = true) { move(offset - 1) }
+            ArrowButton("›", if (narrow) "Later days" else "Later week", enabled = true) { move(offset + 1) }
         }
+        Row(Modifier.fillMaxWidth().padding(start = Spacing.Page + LabelWidth, end = Spacing.Page, top = Spacing.S, bottom = Spacing.S)) {
+            days.forEach { day -> DayCell(day, today, chosen = day == today, busy = false, { open(day) }, Modifier.weight(1f)) }
+        }
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, who: (String) -> String?, pick: (String) -> Unit) {
+internal fun AllDayRow(model: AppModel, plans: List<DayTimeline.Plan>, picked: String?, pick: (String) -> Unit) {
     if (plans.none { it.allDay.isNotEmpty() }) return
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    val google = googleCalendars(model)
+    Row(Modifier.fillMaxWidth().padding(bottom = Spacing.S), verticalAlignment = Alignment.Top) {
         Text(
-            "all day", Modifier.width(LabelWidth).padding(top = Spacing.XS, end = Spacing.S),
-            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End, maxLines = 2,
+            "all day", Modifier.width(LabelWidth).height(BarHeight).wrapContentHeight().padding(end = Spacing.S),
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End, maxLines = 1, softWrap = false,
         )
         if (plans.size == 1) {
-            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                plans.single().allDay.forEach { e -> AllDayBar(e, e.id == picked, pick, Modifier.widthIn(max = 220.dp), with = who(e.id)) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BarGap)) {
+                plans.single().allDay.forEach { e -> AllDayBar(e, e.id == picked, pick, Modifier.fillMaxWidth(), source = eventWith(model, e.id) ?: sourceOf(e, google).label) }
             }
         } else {
             val spans = plans.flatMap { it.allDay }.distinctBy { it.id }.map { DaySpan(it, it.start.date, it.lastDay) }
@@ -529,7 +382,8 @@ private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, who: (Stri
                 bars.forEach { b ->
                     AllDayBar(
                         b.item, b.item.id == picked, pick,
-                        Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp), oneLine = true, with = who(b.item.id),
+                        Modifier.offset(x = column * b.from, y = (BarHeight + BarGap) * b.lane).width(column * (b.to - b.from + 1) - 2.dp),
+                        source = eventWith(model, b.item.id),
                     )
                 }
             }
@@ -537,113 +391,38 @@ private fun AllDayRow(plans: List<DayTimeline.Plan>, picked: String?, who: (Stri
     }
 }
 
-internal val BarHeight = 22.dp
+internal val BarHeight: androidx.compose.ui.unit.Dp
+    @Composable get() = 32.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
 
-internal val BarGap = 2.dp
+internal val BarGap = Spacing.XS
 
 @Composable
-internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, oneLine: Boolean = small, with: String? = null) {
-    val shape = PixelShape
-    Text(
-        if (with == null) e.title else "${e.title}, $with",
-        modifier
-            .then(if (small) Modifier.height(MonthBarHeight) else if (oneLine) Modifier.height(BarHeight) else Modifier.heightIn(min = BarHeight))
-            .clip(shape)
-            .background(eventColor(e), shape)
-            .border(if (selected) 2.dp else 0.dp, if (selected) Pixel.Ink else Color.Transparent, shape)
-            .then(if (e.isOpenable) Modifier.clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier)
-            .semantics { contentDescription = "All day: ${e.title}" + with?.let { ", $it" }.orEmpty() }
-            .padding(horizontal = if (small) 3.dp else Spacing.XS, vertical = if (small) 0.dp else 2.dp),
-        style = if (small) MonthTextStyle else MaterialTheme.typography.bodyMedium,
-        color = app.pokeplan.ui.theme.onFill(eventColor(e)),
-        maxLines = if (oneLine) 1 else 2,
-        softWrap = !oneLine,
-        overflow = TextOverflow.Clip,
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PickedPanel(model: AppModel, task: Task, days: List<LocalDate>, close: () -> Unit) {
-    val store = model.store
-    val day = task.planned
-    val time = task.plannedTime?.takeIf { day in days }
-    val length = DayTimeline.minutes(task)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(task.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (time == null || day == null) "Tap an hour to plan it."
-                else "${if (days.size > 1) day.short() + ", " else "At "}${clock(time)} for ${duration(length)}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (time != null && day != null) {
-                    PixelButton("-15", { store.scheduleTask(task.id, day, shifted(time, -15)) }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("+15", { store.scheduleTask(task.id, day, shifted(time, 15)) }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("Shorter", { store.setEstimate(task.id, length - DayTimeline.SNAP_MINUTES) }, color = Pixel.InkSoft, enabled = length > DayTimeline.SNAP_MINUTES, compact = true)
-                    PixelButton("Longer", { store.setEstimate(task.id, length + DayTimeline.SNAP_MINUTES) }, color = Pixel.InkSoft, compact = true)
-                    PixelButton("No time", { store.setPlannedTime(task.id, null); close() }, color = Pixel.InkSoft, compact = true)
-                }
-                PixelIconButton("close", "Cancel", close, Pixel.InkSoft)
-            }
-        }
+internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, source: String? = null) {
+    val color = eventColor(e)
+    val tap = Modifier.then(if (e.isOpenable) Modifier.clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.shownTitle}") { pick(e.id) } else Modifier)
+        .semantics(mergeDescendants = true) { contentDescription = "All day: ${e.shownTitle}" + source?.let { ", $it" }.orEmpty() }
+    if (small) {
+        Text(
+            e.shownTitle, modifier.height(MonthBarHeight).clip(PixelShape).background(color, PixelShape).then(tap).padding(horizontal = Spacing.Tight),
+            style = MonthTextStyle, color = app.pokeplan.ui.theme.onFill(color), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+        )
+        return
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Tray(today: List<Task>, undated: List<Task>, picked: String?, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit, hint: Boolean, extra: @Composable () -> Unit = {}) {
-    if (today.isEmpty() && undated.isEmpty()) return
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("To plan", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-            if (hint) Text("Tap one, then an hour (or drag).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            TrayGroup("Today, no time", today, picked, pick, grid, drop)
-            TrayGroup("No day", undated, picked, pick, grid, drop)
-            extra()
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ColumnScope.TrayGroup(title: String, tasks: List<Task>, picked: String?, pick: (String) -> Unit, grid: Grid, drop: (Drag) -> Unit) {
-    if (tasks.isEmpty()) return
-    Text("$title (${tasks.size})", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        tasks.forEach { t -> key(t.id) {
-            val anchor = remember { Anchor() }
-            TrayChip(
-                t, picked == t.id, { pick(t.id) },
-                Modifier
-                    .alpha(if (grid.drag?.item?.id == t.id) 0.4f else 1f)
-                    .dragToPlan(
-                        t, anchor,
-                        onStart = { _, _ -> grid.drag = Drag(t.item(), resize = false, grabMinutes = 0, anchor.root(Offset.Zero)) },
-                        onMove = { grid.drag?.pointer = it },
-                        onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
-                    ),
-            )
-        } }
+    Row(
+        modifier.height(BarHeight).blockLook(color, fill = 0.18f, accent = 1f, selected).then(tap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(color))
+        Text(
+            e.shownTitle, Modifier.padding(start = Spacing.S), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = Pixel.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        if (source != null) Text(source, Modifier.weight(1f).padding(horizontal = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun CalendarGuide(onDismiss: () -> Unit) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Plan by the hour", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                PixelIconButton("close", "Hide the calendar guide", onDismiss, Pixel.InkSoft)
-            }
-            Text("Drag a task onto an hour, or drag its edge to change its length. Events move and resize the same way.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
-    }
-}
-
-@Composable
-private fun TrayChip(t: Task, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+internal fun TrayChip(t: Task, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val shape = PixelShape
     val color = taskColor(t)
     Row(
@@ -669,7 +448,7 @@ private fun TrayChip(t: Task, selected: Boolean, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun Hours(
+internal fun Hours(
     model: AppModel,
     plans: List<DayTimeline.Plan>,
     firstHour: Int,
@@ -678,14 +457,16 @@ private fun Hours(
     picked: String?,
     pick: (String) -> Unit,
     own: Map<String, PlanEvent>,
-    draft: Target?,
-    grid: Grid,
+        grid: Grid,
     drop: (Drag) -> Unit,
+    addAt: Boolean,
     onHour: (LocalDate, Int) -> Unit,
 ) {
     val hours = (firstHour until endHour).toList()
     val line = Pixel.Border
-    val picking = picked != null || draft != null
+    val labelWidth = LabelWidth
+    val google = googleCalendars(model)
+    val picking = picked != null
     val origin = firstHour * 60
     val requester = remember { BringIntoViewRequester() }
     val margin = with(LocalDensity.current) { 48.dp.toPx() }
@@ -695,24 +476,21 @@ private fun Hours(
             val d = grid.drag ?: break
             val c = grid.coords
             val p = grid.local(d.pointer)
-            if (c != null && p != null) requester.bringIntoView(Rect(0f, p.y - margin, c.size.width.toFloat(), p.y + margin))
+            if (c != null && p != null && grid.onScreen(d.pointer)) requester.bringIntoView(Rect(0f, p.y - margin, c.size.width.toFloat(), p.y + margin))
             withFrameNanos { }
         }
     }
-    val half = Pixel.Border.copy(alpha = 0.6f)
     Box(
         Modifier
             .fillMaxWidth()
             .padding(top = LabelLift)
             .height(HourHeight * hours.size)
             .drawBehind {
-                val left = LabelWidth.toPx()
+                val left = labelWidth.toPx()
                 val hourPx = HourHeight.toPx()
-                val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
                 hours.indices.forEach { i ->
                     val y = hourPx * i
                     drawLine(line, Offset(left - Spacing.XS.toPx(), y), Offset(size.width, y), 1.dp.toPx())
-                    drawLine(half, Offset(left, y + hourPx / 2), Offset(size.width, y + hourPx / 2), 1.dp.toPx(), pathEffect = dash)
                 }
                 drawLine(line, Offset(left, size.height), Offset(size.width, size.height), 1.dp.toPx())
             },
@@ -735,7 +513,7 @@ private fun Hours(
             plans.forEachIndexed { column, plan ->
                 val x = columnWidth * column
                 Box(Modifier.offset(x = x).width(1.dp).fillMaxHeight().background(line))
-                if (picking) {
+                if (picking || addAt) {
                     hours.forEachIndexed { i, h ->
                         val label = (if (plans.size > 1) plan.day.short() + " " else "") + clock(LocalTime(h, 0))
                         Box(
@@ -743,8 +521,8 @@ private fun Hours(
                                 .offset(x = x, y = HourHeight * i)
                                 .width(columnWidth)
                                 .height(HourHeight)
-                                .background(Pixel.Tone.copy(alpha = 0.06f))
-                                .clickable(role = Role.Button, onClickLabel = "Plan at $label") { onHour(plan.day, h) }
+                                .then(if (picking) Modifier.background(Pixel.Tone.copy(alpha = 0.06f)) else Modifier)
+                                .clickable(role = Role.Button, onClickLabel = if (picking) "Plan at $label" else "Add an event at $label") { onHour(plan.day, h) }
                                 .semantics { contentDescription = label },
                         )
                     }
@@ -753,7 +531,7 @@ private fun Hours(
                     val laneWidth = columnWidth / b.lanes
                     val height = (HourHeight * ((b.endMinute - b.startMinute) / 60f)).coerceAtLeast(28.dp)
                     TimelineBlock(
-                        b, picked == b.task.id, compact, laneWidth >= MinTitleWidth, grid.drag?.item?.id == b.task.id, { pick(b.task.id) }, grid, drop,
+                        b, picked == b.task.id, compact || laneWidth < TwoColumnWidth, laneWidth >= MinTitleWidth, grid.drag?.item?.id == b.task.id, { pick(b.task.id) }, grid, drop,
                         Modifier
                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
                             .width(laneWidth)
@@ -766,7 +544,7 @@ private fun Hours(
                     val height = (HourHeight * ((b.endMinute - b.startMinute) / 60f)).coerceAtLeast(28.dp)
                     val mine = own[b.event.id]?.takeIf { b.event.isOwn }
                     EventBlock(
-                        b, eventWith(model, b.event.id), compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
+                        b, sourceOf(b.event, google), eventWith(model, b.event.id), compact, laneWidth >= MinTitleWidth, mine, picked == b.event.id, grid.drag?.item?.id == b.event.id, { pick(b.event.id) }, grid, drop,
                         Modifier
                             .offset(x = x + laneWidth * b.lane, y = HourHeight * ((b.startMinute - origin) / 60f))
                             .width(laneWidth)
@@ -783,7 +561,7 @@ private fun Hours(
                     }
                 }
             }
-            (grid.drag?.let { grid.target(it) } ?: draft)?.let { target ->
+            grid.drag?.let { grid.target(it) }?.let { target ->
                 val column = grid.days.indexOf(target.day).takeIf { it >= 0 } ?: return@let
                 if (target.start < origin || target.start >= endHour * 60) return@let
                 Box(
@@ -801,6 +579,7 @@ private fun Hours(
 }
 
 private val MinTitleWidth = 36.dp
+private val TwoColumnWidth = 80.dp
 
 private val ResizeEdge = 12.dp
 
@@ -843,7 +622,7 @@ private fun TimelineBlock(
                     onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
                 )
             }
-            .padding(start = AccentWidth + if (compact) 2.dp else Spacing.XS, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
+            .padding(start = if (compact) 2.dp else Spacing.S, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
     ) {
         val minutes = block.endMinute - block.startMinute
         val strike = if (t.isOpen) TextDecoration.None else TextDecoration.LineThrough
@@ -870,6 +649,7 @@ private fun TimelineBlock(
 @Composable
 private fun EventBlock(
     block: DayTimeline.EventBlock,
+    source: EntrySource,
     with: String?,
     compact: Boolean,
     wide: Boolean,
@@ -892,12 +672,12 @@ private fun EventBlock(
             .alpha(if (lifted) 0.4f else 1f)
             .blockLook(color, fill = if (own != null) 0.18f else 0.12f, accent = if (own != null) 1f else 0.7f, selected)
             .semantics(mergeDescendants = true) {
-                contentDescription = "${if (own != null) "Event" else "Calendar"}: ${e.title}, ${clock(start)} to ${clock(end)}" +
+                contentDescription = "${source.label}: ${e.shownTitle}, ${clock(start)} to ${clock(end)}" +
                     (own?.repeat?.let { ", repeats ${it.label.lowercase()}" } ?: "") + with?.let { ", $it" }.orEmpty()
             }
             .let {
-                if (own == null) { if (e.isDevice) it.clickable(role = Role.Button, onClickLabel = "Open ${e.title}", onClick = onClick) else it }
-                else it.clickable(role = Role.Button, onClickLabel = "Pick", onClick = onClick).dragToPlan(
+                if (own == null) { if (e.isDevice) it.clickable(role = Role.Button, onClickLabel = "Open ${e.shownTitle}", onClick = onClick) else it }
+                else it.clickable(role = Role.Button, onClickLabel = "Open ${e.shownTitle}", onClick = onClick).dragToPlan(
                     own, anchor,
                     onStart = { local, size ->
                         val resize = local.y >= size.height - edge
@@ -909,17 +689,16 @@ private fun EventBlock(
                     onEnd = { dropped -> grid.drag?.let { if (dropped) drop(it) }; grid.drag = null },
                 )
             }
-            .padding(start = AccentWidth + if (compact) 2.dp else Spacing.S, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
+            .padding(start = if (compact) 2.dp else Spacing.S, end = if (compact) 1.dp else Spacing.XS, top = 2.dp, bottom = 2.dp),
     ) {
         val minutes = block.endMinute - block.startMinute
         val ink = if (own != null) Pixel.Ink else Pixel.InkSoft
         if (compact) {
-            if (minutes >= 30 && wide) BlockTitle(e.title, ink, lines = 1, TextDecoration.None, small = true)
+            if (minutes >= 30 && wide) BlockTitle(e.shownTitle, ink, lines = 1, TextDecoration.None, small = true)
         } else {
             Column {
-                BlockTitle(e.title, ink, lines = if (minutes >= 60) 2 else 1, TextDecoration.None)
-                if (minutes >= 45) BlockTime(start, block.endMinute)
-                if (minutes >= 60) Text(with ?: if (own != null) EntrySource.EVENT.label else if (e.isDevice) EntrySource.PHONE.label else EntrySource.LINK.label, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, maxLines = 1)
+                BlockTitle(e.shownTitle, ink, lines = if (minutes >= 90) 2 else 1, TextDecoration.None)
+                if (minutes >= 45) BlockTime(start, block.endMinute, with ?: source.label)
             }
         }
         if (selected) {
@@ -928,17 +707,12 @@ private fun EventBlock(
     }
 }
 
-private val AccentWidth = 4.dp
-
 private val LabelLift = 9.dp
-
-private val panelShape = PixelShape
 
 private fun Modifier.blockLook(color: Color, fill: Float, accent: Float, selected: Boolean): Modifier = this
     .clip(blockShape)
     .background(color.copy(alpha = fill), blockShape)
-    .drawBehind { drawRect(color.copy(alpha = accent), size = Size(AccentWidth.toPx(), size.height)) }
-    .let { if (selected) it.border(Sizes.Line, Pixel.Ink, blockShape) else it }
+    .border(if (selected) Sizes.Line else Sizes.Hairline, if (selected) Pixel.Ink else color.copy(alpha = accent), blockShape)
 
 @Composable
 private fun BlockTitle(title: String, color: Color, lines: Int, decoration: TextDecoration, small: Boolean = false) {
@@ -955,7 +729,10 @@ private fun BlockTitle(title: String, color: Color, lines: Int, decoration: Text
 }
 
 @Composable
-private fun BlockTime(start: LocalTime, endMinute: Int) {
+private fun BlockTime(start: LocalTime, endMinute: Int, source: String? = null) {
     val end = if (endMinute >= 24 * 60) LocalTime(0, 0) else LocalTime(endMinute / 60, endMinute % 60)
-    Text("${clock(start)} – ${clock(end)}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+    Text(
+        "${clock(start)} to ${clock(end)}" + source?.let { ", $it" }.orEmpty(),
+        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    )
 }

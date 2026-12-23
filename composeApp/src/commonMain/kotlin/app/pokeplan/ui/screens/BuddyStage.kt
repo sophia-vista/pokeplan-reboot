@@ -96,10 +96,12 @@ fun BuddyStage(
     height: androidx.compose.ui.unit.Dp? = null,
     /** The name and level in the corner; a page with a scene of its own leaves it off, so the place is seen whole. */
     plate: Boolean = true,
+    keep: Float = 1f,
 ) {
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
-    val feet = if (compact) 24.dp else 34.dp
+    val low = keep < 1f
+    val feet = if (low) 6.dp else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -147,9 +149,9 @@ fun BuddyStage(
 
     val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
-        SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop)
+        SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
         val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
-        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: Sizes.SpriteM, grid?.second ?: 12.dp)) {
+        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
             val rowHeight = size.height / rows.size
             rows.forEachIndexed { i, share ->

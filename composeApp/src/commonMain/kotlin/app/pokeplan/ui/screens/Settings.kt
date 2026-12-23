@@ -681,7 +681,7 @@ internal fun PlanSettings(model: AppModel) {
     SettingsGroup("Rewards", "zap") {
         PixelChoice(
             app.pokeplan.core.reward.RewardFocus.entries.toList(), settings.defaultReward, { it?.label ?: "" },
-            { r -> if (r != null) store.changeSettings { s -> s.copy(defaultReward = r) } }, label = "New tasks pay most in",
+            { r -> if (r != null) store.changeSettings { s -> s.copy(defaultReward = r) } }, label = "Finished tasks pay most in",
         )
     }
     CalendarsCard(model)

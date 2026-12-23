@@ -18,17 +18,18 @@ It is not a team tool or a project suite. It has no projects, goals, priorities,
 
 - The order of parts is in `FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 - Tasks on it: at most three of today's open tasks, each with a check key, then "All N tasks". One title when nothing is planned.
-- Quick actions: the quick add field, **Focus** and **Pick for me** for the next task, **New note**.
-- From Notes it shows up to two pinned notes, and nothing when none is pinned. Not built (REP-163).
+- The scene is Sky Blue Plains. The picture is cut above its tree, to the mountains and the hill, and no name plate covers the picture.
+- Quick actions are two keys: **Add task** and **Focus**. **Pick for me** is on the Tasks page's menu, and a new note is made in Notes.
+- From Notes it shows up to two pinned notes, and nothing when none is pinned.
 - A task that is merely unfinished, or has no date, is not shown as due today.
 
 ### Tasks: the views
 
-The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under the header, and one key, **Add a task**, at the foot. Search, filter, lists and Select are in the menu. Rows are open, without boxes. Not built (REP-181).
+The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under the header, and one key, **Add a task**, at the foot. Search, filter, lists and Select are in the menu. Rows are open, without boxes.
 
 | View | Shows |
 |---|---|
-| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded. A task is under This evening when its time is 18:00 or later, or when the player chose This evening without a time |
+| **Today** (opens first) | Three groups: **From before**, **Today** and **This evening**. Overdue, due and planned today, repeats due today, nudges; done items folded. A task is under This evening when its time is 18:00 or later, or when the player chose This evening without a time. A deadline that names only a day has no time, so it stays under Today |
 | **Upcoming Tasks** | A strip of the next seven days to jump to one, then tasks by date, overdue included. No events |
 | **All** | Every open task by list, "No list" included; an **Archived** box, folded, at the foot |
 | **Done** | Finished and won't-do tasks, latest first |
@@ -47,7 +48,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 - **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
 - **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
-- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More. Not built (REP-181).
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More.
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists
@@ -71,24 +72,24 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 ### Tasks: repeats
 
 - One repeat system: daily, weekdays, weekly on chosen days, monthly, yearly.
+- **Counts from** the planned day (the start) or the day the task is finished. Counting from the day finished, only one copy waits at a time: finishing, skipping or deleting it sets the next one that interval later, never on the same day or before the finished copy's own day.
+- **Ends** never, on a day, or after a number of times. Counting from the day finished, it ends never or on a day.
 - Intervals: every 1 to 365 days, 1 to 52 weeks, 1 to 24 months, 1 to 10 years. The card says the repeat in words.
 - **Saved repeats:** at most 12, applied with one tap. A saved repeat holds the repeat only.
 - Each occurrence is its own. Finishing, moving or skipping one does not touch the others or the past. The same occurrence is never made twice.
 - An ordinary edit changes this copy only. **Use this for future repeats** passes the content on to later copies nobody has touched. The repeat editor changes the repeat. Finished copies are never rewritten.
 - Completion history is never lost. Missing a day costs nothing and is never mentioned; no PLAN screen shows a streak.
 
-- **The repeat page** says the repeat in words at the top, sets it with a few keys and all seven weekdays on one line, and lists the next days. Not built (REP-212).
+- **The repeat page** says the repeat in words at the top, sets it with a few keys and all seven weekdays on one line, and lists the next days. **Ends** and **Counts from** are a line each. A second tap on the lit unit turns repeating off. Saved repeats are kept and copied to later repeats from the task's More.
 
 ### Tasks: adding and tidying
-
-Not built (REP-212).
 
 - **Quick add** is one line to type. The date, time and list it understood are marked in the line and written out below it. Date, Repeat, List and More are keys under it. Templates are under **More**.
 - **From before** shows one unfinished task at a time: Today, Tomorrow, Next week, Pick a day, No date, Already done, and quietly Won't do or Leave it. One key moves all of them to today.
 
 ### Tasks: Focus
 
-- **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot. Not built (REP-212).
+- **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot.
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered. The Start Focus shortcut uses the last length (`../FEATURES/LAUNCHER.md`).
 - **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
@@ -97,18 +98,19 @@ Not built (REP-212).
 - A running session shows one silent notification with the time left, the task title (hidden on the lock screen) and **Give up**.
 - The end shows a summary: time focused, finished or not, the task and the pay. An unfinished session is kept in the history and reported as a plain fact, with a short retry offered.
 - After a hatched egg, one 5 minute break is offered *(tune)*. It pays nothing and cannot fail. There is no automatic cycle.
-- The Deep Focus rules sit behind one info key. The timer screen has no charts, rings or other distractions.
+- The Deep Focus rules are in Focus's menu. The timer screen has no charts, rings or other distractions.
 
 ### Events: the calendar
 
-- Four views as tabs: **List, Day, Week, Month**. Events open on the last one used. Not built, List included (REP-183).
-- **Suggest times** is in the calendar's menu, not a key on the page. Not built (REP-212).
+- Four views as tabs: **List, Day, Week, Month**. Events open on the last one used.
+- **Suggest times** is in the calendar's menu, not a key on the page.
 - **List** shows everything coming up, day by day, in plain rows. Empty days are skipped.
 - **Day** shows its hours at once. Tasks without a time wait in a **To plan** bar at the foot, pulled up to place them.
 - A task has a completion state; an event is something that happens. An event is never turned into a task by itself.
 - It shows PLAN events, tasks with a day or time, the phone calendars the player picked, and entries from other modules: LINK dates and follow-ups, BASE chores, MINT bills (off by default). Those entries are read-only here, are never sent to the phone's calendar, and never pay, remind or reach the launcher or widgets.
 - **Colour is never the only cue.** Each event names its source in words: PLAN event, Google Calendar or Phone calendar. A private event shows only that it is busy.
-- Tasks and events are placed by dragging or by tapping a task and then an hour.
+- Tasks and events are placed by dragging or by tapping a task and then an hour. In Day, tapping an empty hour with nothing picked opens a new event at that hour; nothing is kept until Save.
+- In Day and Week, events of whole days are coloured bars above the hours.
 - **Suggest times** proposes free starts for today's untimed and undated tasks: on the quarter hour, between 08:00 and 20:00 (evening tasks from 18:00), with 10 minutes between, 30 minutes when there is no estimate. A deadline today goes first, then harder tasks, then the oldest. Nothing is scheduled until the player accepts.
 - Calendar access is optional. Refusing it leaves PLAN working and is not asked about again and again.
 
@@ -176,7 +178,7 @@ One Plan settings page, by domain:
 | Group | Holds |
 |---|---|
 | Lists | Make, edit, archive, delete |
-| Rewards | What new tasks pay most in |
+| Rewards | What finished tasks pay most in |
 | Events | Phone calendars shown, calendar sync, which modules' entries appear |
 | Notes | Sort by |
 | Quizzes | Questions in a run (all, 5, 10, 20), shuffle questions, shuffle choices, show each answer, ask AI for multiple choice only |
@@ -202,7 +204,7 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 - **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives no egg.
 - **Task Egg:** finished tasks fill a meter by difficulty; the rest carries over.
 - **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
-- **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks (not built, REP-187: today each task has its own). The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
+- **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks. The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
 - **Event companion:** a Pokémon of the PLAN party can go along to a timed event and gains exp when it ends, once per occurrence, with no tap. It must have been set, and the event last edited, before that end, and it must be in the party then and able to gain exp. Whole-day events pay nothing. With the app closed, the last two days are still paid.
 - **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. A note from before this rule pays once when 20 more characters are typed in it. Import, restore and undo never pay.
 - Planning, editing, sorting and viewing never pay.
@@ -237,12 +239,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Quick add, From before, the repeat page, the Focus start page, Suggest times in the menu | REP-212 |
-| Tasks page with the list first, and one page for a task | REP-181 |
 | Part pay for a cut-short focus session | REP-182 |
-| Events: tabs, a List view, hours first, the To plan bar | REP-183 |
-| One reward choice for all tasks | REP-187 |
-| Today screen order, with today from each domain | REP-163 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |

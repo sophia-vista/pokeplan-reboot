@@ -582,9 +582,27 @@ class AppModel(
 
     var module: Module? by mutableStateOf(null)
 
-    var planSection: PlanSection? by mutableStateOf(null)
+    private var planSectionState: PlanSection? by mutableStateOf(null)
+
+    var planSection: PlanSection?
+        get() = planSectionState
+        set(value) { planSectionState = value; openTaskId = null }
+
+    var openTaskId: String? by mutableStateOf(null)
+        private set
+
+    var openTaskReorder: Boolean = false
+        private set
+
+    fun openTask(id: String, reorder: Boolean = false) { openTaskId = id; openTaskReorder = reorder }
+
+    fun closeTask() { openTaskId = null }
 
     var tasksView: app.pokeplan.ui.plan.TasksView by mutableStateOf(app.pokeplan.ui.plan.TasksView.TODAY)
+
+    var eventsView: app.pokeplan.ui.plan.EventsView
+        get() = data.settings.eventsView.let { name -> app.pokeplan.ui.plan.EventsView.entries.firstOrNull { it.name == name } } ?: app.pokeplan.ui.plan.EventsView.LIST
+        set(value) { if (value != eventsView) store.changeSettings { it.copy(eventsView = value.name) } }
 
     var careSection: CareSection? by mutableStateOf(null)
     /** The CARE page open over Today or a section: Check in, Write, a day or the visitors. */
