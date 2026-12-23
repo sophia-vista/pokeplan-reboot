@@ -89,9 +89,12 @@ class EqualModulesTest {
     fun everyMethodBringsAPokemonAtItsPaceAndMeetingItUsesItUp() {
         for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT && it != PokemonMethod.UNOWN && it != PokemonMethod.HOT_SPRING && it != PokemonMethod.DREAM_WORLD && it.module != LifeModule.BASE || it == PokemonMethod.SECRET_BASE }) {
             val s = store()
-            repeat(method.needed - 1) { assertNotNull(s.act(method.module)) }
+            fun step() {
+                if (method == PokemonMethod.of(method.module)) assertNotNull(s.act(method.module)) else s.healFound(method)
+            }
+            repeat(method.needed - 1) { step() }
             assertTrue(s.encounters(method.module).isEmpty(), method.label)
-            s.act(method.module)
+            step()
             val e = s.encounters(method.module).single()
             millis = e.readyAtMillis
             val rewards = assertNotNull(s.meet(e.id, e.options.first().speciesId), method.label)

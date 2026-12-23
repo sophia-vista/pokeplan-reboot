@@ -216,7 +216,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
             TodayList(model)
             GentleIdeas(model)
-            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.HEAL)
+            WaitingLine(model)
             HealPartyPanel(model, openPokemon)
         }
     }
@@ -335,6 +335,8 @@ private fun ActivityView(model: AppModel) {
             return@FootedPage
         }
         if (showTemplates && savedTemplates.isNotEmpty()) TemplateList(model)
+        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE)
+        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKE_RADAR)
         ActivityWeek(model)
         InsightLine(model, InsightView.ACTIVITY)
         val today = model.store.today
@@ -549,6 +551,7 @@ private fun HydrationView(model: AppModel) {
             }
             return@FootedPage
         }
+        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
         MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
         InsightLine(model, InsightView.HYDRATION)
         WaterTarget(model)
@@ -661,6 +664,7 @@ private fun SleepView(model: AppModel) {
             }
             return@FootedPage
         }
+        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         MetricPage(model, TrendView.SLEEP, range = sleepRange, onRange = { sleepRange = it }, long = false)
         InsightLine(model, InsightView.SLEEP)
         SleepChart(model, sleepRange)
@@ -901,6 +905,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
         message?.let { (text, tone) -> Report(model, text, tone) }
         if (edited != null) { MedicationForm(model, edited, { editing = null }, { message = it }); return@FootedPage }
         if (adding) { MedicationForm(model, null, { adding = false }, { message = it }); return@FootedPage }
+        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER)
         if (searchable) PixelField(query, onQuery, Modifier.fillMaxWidth(), label = "Search records", singleLine = true)
         if (data.medications.isEmpty()) EmptyState("No medications yet", icon = HealSection.RECORDS.icon)
         val due = medications.flatMap { m -> HealRules.medicationTimesOn(m, today).map { m to it } }.sortedBy { it.second }
