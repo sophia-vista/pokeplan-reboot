@@ -48,6 +48,10 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.DREAM_WORLD -> "forest"
     PokemonMethod.ROTOM -> "city"
     PokemonMethod.POKEBLOCK -> "forest"
+    PokemonMethod.SAFARI_ZONE -> "meadow"
+    PokemonMethod.POKEMON_SLEEP -> "forest"
+    PokemonMethod.FISHING_ROD -> "beach"
+    PokemonMethod.POKEMON_CENTER -> "spring"
 }
 
 private val LifeModule.accent get() = when (this) {
@@ -115,7 +119,7 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
 }
 
 @Composable
-private fun EncounterScene(model: AppModel, e: Encounter) {
+internal fun EncounterScene(model: AppModel, e: Encounter) {
     val pick = e.options.size > 1
     Text(if (pick) "${e.method.ready}. Choose one." else "${e.method.ready}.", style = MaterialTheme.typography.bodyMedium)
     Box(Modifier.fillMaxWidth().height(SCENE_HEIGHT).clip(PixelShape)) {

@@ -1,5 +1,6 @@
 package app.pokeplan.app
 
+import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.core.reward.BefriendEvent
 import app.pokeplan.core.reward.CareEvent
 import app.pokeplan.core.reward.HealEvent
@@ -34,6 +35,8 @@ interface CareWorld : KeptWorld {
 
 interface HealWorld : KeptWorld {
     fun heal(event: HealEvent): List<Reward>? = null
+
+    fun healFound(method: PokemonMethod) = Unit
 }
 
 interface MintWorld : KeptWorld {

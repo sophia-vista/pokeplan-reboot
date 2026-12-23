@@ -47,12 +47,12 @@ val walkers = listOf(
 private fun walk(w: Walker, days: Int, seed: Int): Pair<Int, Int> {
     val rng = Random(seed)
     var state = PlayerState(pokemon = listOf(Hatching.create("w", HatchOption(25, "pikachu"), 0, 0, 25, rng).copy(level = 5)))
-    var candies = 0; var points = 0; var n = 0
+    var candies = 0; var walked = 0; var n = 0
     fun pay(kind: app.pokeplan.core.reward.HealKind) {
         val out = RewardEngine.heal(state, app.pokeplan.core.reward.HealEvent("w-${n++}", kind, 0, "r"), rng)
         state = out.state
         candies += out.rewards.filterIsInstance<Reward.Candies>().sumOf { it.amount }
-        points += RewardEngine.HEAL_EGG_POINTS.getValue(kind)
+        if (kind == app.pokeplan.core.reward.HealKind.STEPS) walked++
     }
     for (day in 1..days) {
         if (rng.nextDouble() >= w.daysPerWeek / 7) continue
@@ -60,7 +60,7 @@ private fun walk(w: Walker, days: Int, seed: Int): Pair<Int, Int> {
         repeat(steps / 2_000) { pay(app.pokeplan.core.reward.HealKind.STEPS) }
         repeat(w.readFamilies) { pay(app.pokeplan.core.reward.HealKind.IMPORT) }
     }
-    return candies to points
+    return candies to walked / app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE.needed
 }
 
 data class Demand(
@@ -271,15 +271,16 @@ fun simulateReport(runsPerProfile: Int = 60, days: Int = 180): String {
     sb.appendLine()
     sb.appendLine("Steps pay one payment for each full 2,000 steps of the day, with no daily cap (`HealRules.STEPS_PER_REWARD`): ${RewardEngine.HEAL_CANDIES.getValue(app.pokeplan.core.reward.HealKind.STEPS)} Rare Candy and a friendship step for Heal's lead each, no berry, no Egg meter point, no trainer point, no item drop. Reading records in pays ${RewardEngine.HEAL_CANDIES.getValue(app.pokeplan.core.reward.HealKind.IMPORT)} Rare Candy for each family of record that brought something new, once a day, with no total cap. Medians over $runsPerProfile simulated walkers of $days days; a day's steps vary from 70% to 130% of the usual. The last column compares with the Typical Plan player's Rare Candies in 60 days (${fmt(typicalRare60)}, which includes transfers).")
     sb.appendLine()
-    sb.appendLine("| Walker | Steps on a walking day | Days a week | Families read a day | Rare Candies a day | Rare Candies in 60 days | Compared with a Typical Plan player |")
-    sb.appendLine("|---|---|---|---|---|---|---|")
+    sb.appendLine("| Walker | Steps on a walking day | Days a week | Families read a day | Rare Candies a day | Rare Candies in 60 days | Compared with a Typical Plan player | Safari walk Pokémon in 60 days |")
+    sb.appendLine("|---|---|---|---|---|---|---|---|")
     for (w in walkers) {
-        val got = (1..runsPerProfile).map { walk(w, 60, it).first.toDouble() }
+        val runs = (1..runsPerProfile).map { walk(w, 60, it) }
+        val got = runs.map { it.first.toDouble() }
         val median = pct(got, .5)
-        sb.appendLine("| ${w.name} | ${"%,d".format(w.steps)} | ${fmt(w.daysPerWeek)} | ${w.readFamilies} | ${fmt(median / 60)} | ${fmt(median)} | ${fmt(median / maxOf(typicalRare60, 0.01) * 100)}% |")
+        sb.appendLine("| ${w.name} | ${"%,d".format(w.steps)} | ${fmt(w.daysPerWeek)} | ${w.readFamilies} | ${fmt(median / 60)} | ${fmt(median)} | ${fmt(median / maxOf(typicalRare60, 0.01) * 100)}% | ${fmt(pct(runs.map { it.second.toDouble() }, .5))} |")
     }
     sb.appendLine()
-    sb.appendLine("Steps add no Egg meter points and no trainer points, so they cannot make Field Eggs or ranks faster; a full day of walking (5 payments) plus two reads is 7 Rare Candies, about two logged activities.")
+    sb.appendLine("Steps add no trainer points, so they cannot make ranks faster; every 10 payments bring one Safari walk Pokémon; a full day of walking (5 payments) plus two reads is 7 Rare Candies, about two logged activities.")
     sb.appendLine()
     return sb.toString()
 }

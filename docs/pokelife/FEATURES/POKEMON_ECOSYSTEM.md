@@ -59,10 +59,10 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | CARE | Calm breaks and skills | **Hot spring:** a Pokémon strolls in and joins after a few breaks | Built |
 | CARE | Writing | **Dream World:** befriend a dreaming Pokémon | Built |
 | HEAL | Workouts | **Poké Radar:** the grass rustles, pick one of three | Built |
-| HEAL | Steps | **Safari Zone:** Pokémon appear along the walk | Not built |
-| HEAL | Sleep | **Pokémon Sleep:** one gathers by the bed for a logged night | Not built |
-| HEAL | Water | **Fishing rod:** a drink casts a line | Not built |
-| HEAL | Health records and medicines | **Pokémon Center:** the nurse hands over an egg | Not built |
+| HEAL | Steps | **Safari Zone:** every 20,000 steps (ten 2,000-step payments), one appears along the walk; pick one of three | Built |
+| HEAL | Sleep | **Pokémon Sleep:** every third logged night, one gathers by the bed; pick one of three. Each night counts once, and only a night of the last week | Built |
+| HEAL | Water | **Fishing rod:** the day's first drink casts the line; on the third such day something bites 10 to 60 minutes later | Built |
+| HEAL | Health records and medicines | **Pokémon Center:** every fifth new record or dose (taken or skipped, at most 5 a day) the nurse hands over an egg that hatches 10 to 60 minutes later | Built |
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
 | MINT | Paying a bill | **In-game trade:** a trader makes an offer | Not built |
@@ -207,7 +207,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
 - **Mini-quests** come from the player's own records, such as one chore due today or one account to check, and tick themselves when it is done in its module. Not built that way yet (REP-176).
-- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
+- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Every module counts equally: a goal is bigger things or active days from any module, never focus, tasks or notes alone, and the ways under "Special Pokémon" favour no module either. Progress already made on a quest is never lost. New targets are set with the build. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
 
 ### Privacy
 
@@ -237,7 +237,7 @@ If paying for something would need private details, it does not pay. Notificatio
 
 Checked in the code at 0.389.0.
 
-- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter.
+- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter. HEAL has all of its ways and no egg meter.
 - The mass outbreak exists only in MINT.
 - A legendary or mythical can be a Guardian, a party or team member, but not the buddy. It holds no items.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
@@ -249,6 +249,7 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
+| Quest goals that count every module equally | REP-255 |
 | The other twelve ways of finding Pokémon | REP-156 |
 | A Pokémon's own page on one dark page | REP-210 |
 | Lures that work everywhere | REP-171 |
