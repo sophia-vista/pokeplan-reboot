@@ -5,6 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.434.0
+
+- **Turn a task into an event.** Under More on a task's page.
+- **Count up Focus.** A switch on the Focus page: the clock runs from zero and Stop ends it. From 5 minutes it counts as a finished session.
+- **Countdown widget** for the home screen. Choose its countdown in the countdown itself.
+- **Do Not Disturb during Focus** (Android 15 or later, off by default, under the reminder settings). While the phone is quiet the buddy dozes and app sounds stay silent.
+- **The day agenda** shows what happened on past days and includes upkeep. A memory started from a chore takes the chore's due day.
+- Not run on a phone.
+
 ## 0.433.0
 
 - **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. The team and a Safari Ball button sit in a bar at the foot of the person page. Nothing decays. No migration. Not run on a phone.
