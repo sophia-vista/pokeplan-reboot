@@ -71,11 +71,18 @@ enum class Module(val label: String, val icon: String, val look: RegionLook) {
     PLAN("Plan", "journal", RegionLook.PLAN), CARE("Care", "soothe-bell", RegionLook.CARE), HEAL("Heal", "potion", RegionLook.HEAL), MINT("Mint", "amulet-coin", RegionLook.MINT), BASE("Base", "chipped-pot", RegionLook.BASE), LINK("Link", "link-cord", RegionLook.LINK), WORLD("World", "town-map", RegionLook.WORLD),
 }
 
-/** Every module but Plan can be left out of Home and the Modules menu ("Modules I use", 9A). */
-val hideableModules: List<Module> = Module.entries - Module.PLAN
+val hideableModules: List<Module> = Module.entries
+
+fun hiddenInEffect(stored: Set<String>): Set<String> = if (Module.entries.all { it.name in stored }) emptySet() else stored
+
+fun hiddenAfter(stored: Set<String>, module: Module, use: Boolean): Set<String> {
+    val now = hiddenInEffect(stored)
+    val next = if (use) now - module.name else now + module.name
+    return if (hiddenInEffect(next) == next) next else now
+}
 
 /** Whether the player uses [m]: Home, the Modules menu and its search show only these (9A). */
-fun AppModel.uses(m: Module): Boolean = m == Module.PLAN || m.name !in data.settings.hiddenModules
+fun AppModel.uses(m: Module): Boolean = m.name !in hiddenInEffect(data.settings.hiddenModules)
 
 enum class PlanSection(val label: String, val icon: String) {
     TASKS("Tasks", "journal"), CALENDAR("Events", "town-map"), FOCUS("Focus", "mystery-egg"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
