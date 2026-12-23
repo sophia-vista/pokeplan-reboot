@@ -897,7 +897,7 @@ private fun RecordsPage(model: AppModel) {
             val cleared = world.clears[d.id] ?: 0
             FactRow(
                 d.name, "${d.layer.label}, " + if (world.layerDone(d.layer)) "tower cleared ${times(maxOf(1, cleared))}" else "not beaten yet",
-                lead = { GUARDIAN_FACES[d.id]?.let { Portrait(it, false, d.name, size = pagePortraitSize()) } },
+                lead = { (Legends.of(d.layer).firstOrNull { it.dungeonId == d.id }?.speciesId ?: GUARDIAN_FACES[d.id])?.let { Portrait(app.pokeplan.core.dex.Dex.defaultForm(it).id, false, d.name, size = pagePortraitSize()) } },
             )
         }
         RecordHead("Raids")
