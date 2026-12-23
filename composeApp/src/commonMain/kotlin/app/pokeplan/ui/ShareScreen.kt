@@ -43,6 +43,7 @@ import app.pokeplan.app.ai.linkTargets
 import app.pokeplan.app.ai.mintTargets
 import app.pokeplan.app.platform.NoteFile
 import app.pokeplan.base.RecipeRules
+import app.pokeplan.plan.QuickAdd
 import app.pokeplan.ui.base.openRecipeImport
 import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.FormLabel
@@ -159,7 +160,7 @@ private class Draft(val model: AppModel, val target: AiTarget, start: Map<String
         return if (lines.size > 1) lines.map { values + (key!! to it) } else listOf(values)
     }
 
-    private fun cleaned(v: Map<String, String>) = target.clean(v.filterValues { it.isNotBlank() }).also { target.check(it) }
+    private fun cleaned(v: Map<String, String>) = target.clean(v.filterValues { it.isNotBlank() }, model.store.today, AppFormats.monthFirst).also { target.check(it) }
 
     fun checked(): Map<String, String>? = try {
         cleaned(values)
@@ -196,7 +197,14 @@ private fun draftOf(model: AppModel, target: AiTarget, text: String): Draft {
     val words = text.trim()
     var start = emptyMap<String, String>()
     if (key != null && words.isNotEmpty()) {
-        start = mapOf(key to if (target.id == SHOPPING) words else words.lineSequence().first().trim().take(200))
+        val first = words.lineSequence().first().trim()
+        val parsed = if (target.id == AiAnswers.PLAN_TASK) QuickAdd.parse(first, model.store.today) else null
+        val named = parsed?.takeIf { it.planned != null && it.due == null && it.title.isNotBlank() }
+        start = mapOf(key to if (target.id == SHOPPING) words else (named?.title ?: first).take(200))
+        if (named != null) {
+            start = start + ("planned" to named.planned.toString())
+            named.plannedTime?.let { start = start + ("time" to it.toString()) }
+        }
         val notes = target.fields.firstOrNull { it.key == NOTES_KEY || it.key == "text" }?.key
         if (notes != null && notes != key && '\n' in words) start = start + (notes to words.substringAfter('\n').trim())
     }
@@ -297,7 +305,7 @@ private fun FieldRow(draft: Draft, field: AiField, many: Boolean, hidden: Boolea
         PixelField(
             value, onChange, Modifier.fillMaxWidth(), label = if (many) "${field.label}, one per line" else field.label, error = error,
             large = field.key == draft.target.textField && !many,
-            visualTransformation = if (field.key == "amount" && hidden) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if ((field.key == "amount" || field.key == "split") && hidden) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = if (field.kind == AiKind.NUMBER) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
         )
         return
@@ -450,7 +458,7 @@ internal fun readable(detail: String): String = DATES.replace(detail) { m ->
 private fun hidesAmounts(model: AppModel) = runCatching { model.mint.data.settings.hideValues }.getOrDefault(true)
 
 private fun masked(model: AppModel, to: String, detail: String) =
-    if (to.startsWith("mint.") && hidesAmounts(model)) detail.replace(Regex("Amount: [^,]*"), "Amount: •••") else detail
+    if (to.startsWith("mint.") && hidesAmounts(model)) detail.replace(Regex("Amount: \\d+([.,]\\d+)*"), "Amount: •••").replace(Regex("Split by category: .*"), "Split by category: •••") else detail
 
 private fun moved(targets: List<AiTarget>, p: AiProposal): Pair<AiProposal, String>? {
     val values = p.values?.takeUnless { p.asksDone } ?: return null

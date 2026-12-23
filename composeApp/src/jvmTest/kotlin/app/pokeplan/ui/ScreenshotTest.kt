@@ -1772,6 +1772,17 @@ class ScreenshotTest {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
             }
         }
+        val money = AppModel(store)
+        if (money.mint.data.accounts.isEmpty()) money.mint.addAccount("GCash", app.pokeplan.mint.AccountType.CASH, "PHP", 500_000)
+        val cats = money.mint.data.categories.filter { it.kind == app.pokeplan.mint.CategoryKind.EXPENSE }.take(2).map { it.name }
+        val spent = """{"pokelife":1,"items":[{"op":"add","to":"mint.expense","fields":{"amount":"1250","account":"GCash","payee":"Market","date":"yesterday","time":"6pm","split":"${cats[0]} 1000, ${cats[1]} 250"}}]}"""
+        listOf("words" to "Dentist tomorrow 9am", "split" to spent).forEach { (name, shared) ->
+            val model = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare(shared) }
+            if (model.mint.data.accounts.isEmpty()) model.mint.addAccount("GCash", app.pokeplan.mint.AccountType.CASH, "PHP", 500_000)
+            render("share-$name-${if (dark) "dark" else "light"}", height = 1200, minBytes = 2_000) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+            }
+        }
         val large = AppModel(store).also { it.pendingShare = app.pokeplan.ui.PendingShare("Buy oat milk\nThe unsweetened one") }
         render("share-large-${if (dark) "dark" else "light"}", height = 1200, fontScale = 1.3f) {
             PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(large) } }
