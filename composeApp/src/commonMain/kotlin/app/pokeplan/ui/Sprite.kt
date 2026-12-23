@@ -69,7 +69,6 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
 }
 
 @Composable
-@Composable
 fun RibbonIcon(name: String, description: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, earned: Boolean = true) {
     val path = "files/ribbons/$name.png"
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }

@@ -132,7 +132,7 @@ internal fun WorldContestView(model: AppModel) {
     Column {
         order.forEachIndexed { place, i ->
             val name = if (i == 0) p.nickname else Dex.species(playing.rivals[i - 1]).name
-            FactRow(name, "♥ ${totals[i]}", value = if (playing.turns.isNotEmpty() && place == 0) "1st" else "")
+            FactRow(name, "♥ ${totals[i]}", value = if (playing.turns.isNotEmpty()) PLACES[place] else "")
         }
     }
     playing.turns.lastOrNull()?.let { t ->
