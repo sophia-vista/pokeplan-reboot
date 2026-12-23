@@ -170,7 +170,7 @@ private fun SessionSummary(model: AppModel, end: app.pokeplan.app.FocusEnd) {
     val task = end.taskId?.let { id -> model.data.tasks.firstOrNull { it.id == id } }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            PixelTitle(if (end.completed) "${end.minutes} min focused" else "${end.minutes} of ${end.plannedMinutes} min focused")
+            PixelTitle(if (end.completed || end.minutes == end.plannedMinutes) "${end.minutes} min focused" else "${end.minutes} of ${end.plannedMinutes} min focused")
             if (task != null) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(task.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val listName = task.listId?.let { id -> model.data.lists.firstOrNull { it.id == id }?.name }
@@ -218,6 +218,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     val settings = model.data.settings
     var minutes by remember { mutableStateOf(settings.defaultFocusMinutes) }
     var deep by remember { mutableStateOf(settings.deepFocus) }
+    var countUp by remember { mutableStateOf(settings.focusCountUp) }
     var other by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
     var taskId by remember { mutableStateOf(model.focusTaskId) }
@@ -244,15 +245,16 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         Column(Modifier.fillMaxWidth().pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.M), horizontalAlignment = Alignment.CenterHorizontally) {
         top()
         val large = MaterialTheme.typography.headlineMedium
-        Text(clock(minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
-        if (minutes >= FocusRules.RETRY_MINUTES) Text("Hatches a Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text(clock(if (countUp) 0L else minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
+        if (countUp) Text("Hatches a Focus Egg from ${FocusRules.RETRY_MINUTES} minutes", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else if (minutes >= FocusRules.RETRY_MINUTES) Text("Hatches a Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (!countUp) Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             MAIN_LENGTHS.forEach { m ->
                 TabButton("$m", m == minutes, { minutes = m; other = false }, Modifier.weight(1f).semantics { contentDescription = "$m minutes" }, role = Role.RadioButton, horizontal = 0.dp)
             }
             TabButton("Other", other || minutes !in MAIN_LENGTHS, { other = !other }, Modifier.weight(1.4f), role = Role.Checkbox, horizontal = 0.dp)
         }
-        if (other) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        if (other && !countUp) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             MORE_LENGTHS.forEach { m ->
                 TabButton("$m", m == minutes, { minutes = m }, Modifier.semantics { contentDescription = "$m minutes" }, role = Role.RadioButton)
             }
@@ -267,6 +269,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             HorizontalDivider(color = Pixel.Border)
             SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular", end = true)
             ToggleRow("Deep Focus", deep, Modifier.padding(vertical = Spacing.M), detail = "Ends if the phone moves") { deep = it }
+            ToggleRow("Count up", countUp, Modifier.padding(bottom = Spacing.M), detail = "Stop when you are done") { countUp = it }
             HorizontalDivider(color = Pixel.Border)
         }
         }
@@ -275,8 +278,8 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     PageFoot {
         PixelButton("Start", {
             model.effect(Sfx.FOCUS_START)
-            if (settings.defaultFocusMinutes != minutes || settings.deepFocus != deep) store.changeSettings { it.copy(defaultFocusMinutes = minutes, deepFocus = deep) }
-            store.startFocus(minutes, deep, taskId); store.dismissFocusEnd()
+            if (settings.defaultFocusMinutes != minutes || settings.deepFocus != deep || settings.focusCountUp != countUp) store.changeSettings { it.copy(defaultFocusMinutes = minutes, deepFocus = deep, focusCountUp = countUp) }
+            store.startFocus(if (countUp) FocusRules.MAX_MINUTES else minutes, deep, taskId, countUp = countUp); store.dismissFocusEnd()
         }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
     }
 }
@@ -381,12 +384,13 @@ private fun RunningView(model: AppModel) {
 
     SpeakerBox(model, if (away) Emotion.SIGH else if (paused) Emotion.NORMAL else Emotion.DETERMINED) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth()) {
+            val focused = session.focusedMillis(now)
             Text(
-                clock(remaining), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
+                clock(if (session.countUp) focused / 1000 * 1000 else remaining), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
             val elapsed = 1f - remaining.toFloat() / total
-            PixelBar(elapsed, color = Pixel.Tone, label = "${(elapsed * 100).toInt()} percent of the session done")
+            if (!session.countUp) PixelBar(elapsed, color = Pixel.Tone, label = "${(elapsed * 100).toInt()} percent of the session done")
             val status = when {
                 paused && (session.phase as Phase.Paused).reason == app.pokeplan.plan.PauseReason.CALL -> "Paused for a call"
                 paused -> "Paused. Resume within ${FocusRules.EMERGENCY_PAUSE_MILLIS / 60_000} minutes."
@@ -420,7 +424,8 @@ private fun RunningView(model: AppModel) {
         }
         var sure by remember { mutableStateOf(false) }
         LaunchedEffect(sure) { if (sure) { kotlinx.coroutines.delay(4_000); sure = false } }
-        PixelButton(if (sure) "End session?" else "End session", { if (sure) store.focusEvent(FocusEvent.GaveUp) else sure = true }, Modifier.weight(1f), if (sure) Pixel.Danger else Pixel.InkSoft)
+        if (session.countUp && session.focusedMillis(now) >= FocusRules.RETRY_MINUTES * 60_000L) PixelButton("Stop", { store.focusEvent(FocusEvent.Stopped) }, Modifier.weight(1f), ModuleAccent.PLAN.accent)
+        else PixelButton(if (sure) "End session?" else "End session", { if (sure) store.focusEvent(FocusEvent.GaveUp) else sure = true }, Modifier.weight(1f), if (sure) Pixel.Danger else Pixel.InkSoft)
     }
 }
 

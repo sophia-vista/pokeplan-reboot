@@ -249,6 +249,7 @@ data class Settings(
     val region: Region = Region.PLAN,
     val defaultFocusMinutes: Int = 25,
     val deepFocus: Boolean = false,
+    val focusCountUp: Boolean = false,
     val sound: Boolean = true,
     val effectsVolume: Int = 100,
     val criesVolume: Int = -1,

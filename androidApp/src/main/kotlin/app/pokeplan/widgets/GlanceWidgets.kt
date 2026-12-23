@@ -452,10 +452,11 @@ class FocusWidget : GlanceAppWidget() {
             FocusState(
                 running = true,
                 title = if (paused) "Paused" else "Focusing",
-                detail = if (paused) "Open the app to continue" else "Egg hatches around ${clock(end)}",
+                detail = if (paused) "Open the app to continue" else if (session.countUp) "Stop in the app when done" else "Egg hatches around ${clock(end)}",
                 countdown = if (paused) null else RemoteViews(context.packageName, R.layout.widget_countdown).also {
-                    it.setChronometerCountDown(R.id.countdown, true)
-                    it.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + (end - store.nowMillis).coerceAtLeast(0), null, true)
+                    val left = if (session.countUp) -session.focusedMillis(store.nowMillis) else (end - store.nowMillis).coerceAtLeast(0)
+                    it.setChronometerCountDown(R.id.countdown, !session.countUp)
+                    it.setChronometer(R.id.countdown, SystemClock.elapsedRealtime() + left, null, true)
                 },
                 wallpaper = backdrop,
                 egg = WidgetArt.item(context, "mystery-egg", 3),
