@@ -13,7 +13,7 @@ in dark ranks one level higher than the same problem seen only in light.
 2. **Judge** with the `refactoring-ui` skill and `docs/pokelife/FEATURES/DESIGN_SYSTEM.md`, and compare with the approved
    drawings in `docs/pokelife/DRAWINGS/`. For each screen also ask: is the main action clear in 5 seconds, and does a daily
    task take 2 taps or fewer?
-3. **Skip what is already fixed** (`docs/archive/ux-audit-2026-12-22-screens.md`), unless it has come back.
+3. **Check `docs/pokelife/IMPLEMENTATION_BACKLOG.md` and recent `git log`,** so nothing already fixed or planned is reported as new.
 4. **Report before changing anything:** a numbered list, P0 to P2, each with its screenshot, the problem and the fix. Ask
    which to build.
 5. **Build only the picked ones,** in one PR. Show before, approved design and as built, dark first, and wait for the
