@@ -238,6 +238,15 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
+### More to do (not built, REP-204)
+
+Chosen by the owner on 23 December 2026. All four are optional, pay only rewards the game already has, and can never expire or be missed. They are built in this order.
+
+1. **Mega Evolution in Battle.** In a fight, the first member holding its own Mega Stone takes part as its Mega form, with no key to press. It counts both its own types and the Mega form's, so it never counts for less. Z-Moves and Terastal come later.
+2. **Fossils.** A silver or gold treasure box may hold a fossil. Town revives it for Poké *(tune)* as one Pokémon in the shared collection. No wait and no timer. Raids come later.
+3. **Cooking at the Camp.** Three berries make a meal for one team's next trip: 10% more Pokémon XP on its first 30 floors *(tune)*. It waits until that team goes, and adds to a Café brew.
+4. **Events in Town.** Short turn-based contests first, the Pokéathlon later. The turns, scoring and rewards are drawn and approved before any code.
+
 ### Exploration Rank and skills
 
 Only WORLD earns Exploration XP: from floors, floor events, choices and jobs.
@@ -349,6 +358,7 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
+| Mega Evolution in Battle, fossils, cooking at the Camp and Events in Town, under "More to do" | REP-204 |
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
 | At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
 | The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
@@ -368,7 +378,7 @@ Checked in the code at 0.389.0.
 | Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
 | Power that also counts stats, conditional abilities and what a move does | REP-168 |
 
-The wider list of optional Pokémon activities (contests, Pokéathlon, camps, cooking, fossils, raids, and Mega, Z-Moves and Terastal in battle: all wanted one day, REP-204) belongs to `../FEATURES/POKEMON_ECOSYSTEM.md`.
+The first choices from the wider list of optional Pokémon activities are under "More to do". Pokéathlon, raids, Z-Moves and Terastal in battle are wanted later and have no rules yet (REP-204).
 
 ## Ideas
 
