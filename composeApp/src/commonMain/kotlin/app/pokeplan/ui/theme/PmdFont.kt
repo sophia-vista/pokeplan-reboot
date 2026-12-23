@@ -51,13 +51,14 @@ private val INVERT = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
 )))
 
 @Composable
-fun appPixel(small: Boolean = false): Int = (LocalDensity.current.density * (if (small) 1.25f else 1.75f)).roundToInt().coerceAtLeast(1)
+fun appPixel(small: Boolean = false): Int = LocalDensity.current.let { (it.density * it.fontScale * (if (small) 1.25f else 1.75f)).roundToInt().coerceAtLeast(1) }
 
 @Composable
 fun PixelTitle(text: String, modifier: Modifier = Modifier, large: Boolean = false, onLight: Boolean = !Pixel.dark, alpha: Float = 1f, small: Boolean = false, tint: Color? = null, maxLines: Int = 1) {
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
     val f = font
-    if (f != null && f.exact(text)) PmdText(text, appPixel(small) + if (large) 1 else 0, modifier, alpha, onLight, tint, maxLines)
+    val lines = if (LocalDensity.current.fontScale > 1.05f) maxOf(maxLines, 3) else maxLines
+    if (f != null && f.exact(text)) PmdText(text, appPixel(small) + if (large) 1 else 0, modifier, alpha, onLight, tint, lines)
     else Text(text, modifier, style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = tint ?: if (onLight) Pixel.Ink else Color.White, maxLines = maxOf(2, maxLines), overflow = TextOverflow.Ellipsis)
 }
 

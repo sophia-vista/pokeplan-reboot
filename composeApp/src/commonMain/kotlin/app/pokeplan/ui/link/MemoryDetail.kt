@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.longText
 import app.pokeplan.ui.integrations.aboutPrompt
 import app.pokeplan.ui.integrations.startJournal
 import app.pokeplan.ui.integrations.canStart
@@ -57,7 +58,7 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
             if (memory.place.isNotBlank()) Text(memory.place, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             if (memory.note.isNotBlank()) {
                 Spacer(Modifier.height(Spacing.XS))
-                Text(memory.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                Text(memory.note, style = MaterialTheme.typography.bodyMedium.longText(), color = Pixel.Ink)
             }
         }
     }
