@@ -11,6 +11,11 @@ import kotlinx.datetime.TimeZone
 import app.pokeplan.app.care.CareStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.plan.addRecurring
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.startFocus
+import app.pokeplan.app.plan.tickFocus
 
 class SaveFixtureTest {
     private class Clock(var millis: Long) : app.pokeplan.app.storage.Clock { override fun nowMillis() = millis }

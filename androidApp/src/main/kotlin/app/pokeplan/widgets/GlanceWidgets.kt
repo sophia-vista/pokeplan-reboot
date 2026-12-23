@@ -96,6 +96,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import app.pokeplan.app.world.worldSettle
+import app.pokeplan.app.plan.completeTask
 
 private val red = Color(0xFFE84436)
 private val paper = Color(0xFFF7F5F0)

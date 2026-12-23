@@ -10,6 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
 
 class QuickFillSourcesTest {
     private val clock = object : Clock { override fun nowMillis() = 1_700_000_000_000L }

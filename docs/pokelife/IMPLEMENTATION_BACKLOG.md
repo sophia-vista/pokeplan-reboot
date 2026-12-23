@@ -56,7 +56,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: remembering cards put off between openings (stored data, ask first), and more card types (MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
 | REP-253 | **A hidden PLAN, what is left:** the Quests page ("Start a focus session") and the two task mini-quests do not check hidden modules, so `uses` moves to `app-core` and they ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
-| REP-257 | **PLAN's functions leave `GameStore.kt`** for extension files in `app/plan/`, as WORLD's are in `app/world/`. A pure move: no behaviour, save or schema change | - | - |
 
 ### Pokémon and economy
 

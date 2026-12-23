@@ -66,6 +66,27 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.title
 import kotlinx.datetime.LocalTime
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.applyToFutureRepeats
+import app.pokeplan.app.plan.archiveTasks
+import app.pokeplan.app.plan.canMakeEvent
+import app.pokeplan.app.plan.canMoveTask
+import app.pokeplan.app.plan.completeSubtask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.duplicateTask
+import app.pokeplan.app.plan.makeEvent
+import app.pokeplan.app.plan.moveTaskInList
+import app.pokeplan.app.plan.moveToList
+import app.pokeplan.app.plan.removeSubtask
+import app.pokeplan.app.plan.renameSubtask
+import app.pokeplan.app.plan.reopenSubtask
+import app.pokeplan.app.plan.restoreSubtasks
+import app.pokeplan.app.plan.saveTaskTemplate
+import app.pokeplan.app.plan.seriesOf
+import app.pokeplan.app.plan.unarchiveTasks
+import app.pokeplan.app.plan.undoMakeEvent
+import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.wontDo
 
 internal enum class TaskSetting(val label: String) {
     PLANNED("Planned"), DEADLINE("Deadline"), REMINDER("Reminder"), REPEAT("Repeat"), LIST("List"),

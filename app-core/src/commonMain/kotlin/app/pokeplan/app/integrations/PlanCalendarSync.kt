@@ -13,6 +13,8 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.newStoreLock
 import app.pokeplan.plan.PlanEvent
 import kotlinx.datetime.TimeZone
+import app.pokeplan.app.plan.applyEventChanges
+import app.pokeplan.app.plan.newEventId
 
 data class SyncReport(val outcome: SyncOutcome, val applied: Int, val before: List<PlanEvent>, val note: String) {
     val changedPlan: Boolean get() = outcome.pulled + outcome.removedHere > 0

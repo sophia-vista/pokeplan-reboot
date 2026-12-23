@@ -19,6 +19,7 @@ import app.pokeplan.app.AppData
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.plan.startFocus
 
 class CareRemindersTest {
     private val utc = TimeZone.UTC

@@ -7,6 +7,8 @@ internal interface StoreLock {
 
 internal expect fun newStoreLock(): StoreLock
 
+internal expect fun newListenerLock(): StoreLock
+
 internal object SharedDocuments {
     private val revisions = mutableMapOf<Any, Long>()
     fun revision(key: Any): Long = revisions[key] ?: 0L

@@ -17,6 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.assertFalse
+import app.pokeplan.app.plan.addTask
 
 @RunWith(RobolectricTestRunner::class)
 class LiveStoreTest : AndroidTestBase() {

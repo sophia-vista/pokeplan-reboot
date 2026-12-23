@@ -129,7 +129,7 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
 | Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
 
-**Store:** `GameStore` (tasks, events, focus) and `NotesStore`, both in `app-core`.
+**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`), and `NotesStore`.
 
 ## care-core
 
@@ -262,7 +262,8 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 
 | Looking for | Where |
 |---|---|
-| Any PLAN, Pokémon, Bag, quest or party action | `GameStore.kt` |
+| Any Pokémon, Bag, quest or party action | `GameStore.kt` |
+| Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
 | AI answer files: parse, preview, apply, export; what each module can take | `ai/AiAnswers.kt`, `ai/AiTarget.kt`, `ai/<Module>Targets.kt` (screen in composeApp `ShareScreen.kt`, results and settings in `plan/AiChangesUi.kt`) |

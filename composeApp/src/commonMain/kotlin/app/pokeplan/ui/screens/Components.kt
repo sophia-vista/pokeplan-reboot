@@ -49,6 +49,8 @@ import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.LocalDate
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.label
+import app.pokeplan.app.plan.restoreTask
+import app.pokeplan.app.plan.undoCompletion
 
 @Composable
 fun SpeakerBox(model: AppModel, emotion: Emotion, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

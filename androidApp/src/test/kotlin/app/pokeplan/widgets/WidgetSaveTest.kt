@@ -21,6 +21,8 @@ import org.robolectric.Shadows.shadowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.startFocus
 
 @RunWith(RobolectricTestRunner::class)
 class WidgetSaveTest : AndroidTestBase() {

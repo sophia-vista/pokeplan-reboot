@@ -30,6 +30,7 @@ import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class NotesPageTest {

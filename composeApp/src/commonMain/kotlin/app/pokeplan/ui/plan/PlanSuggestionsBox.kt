@@ -21,6 +21,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
+import app.pokeplan.app.plan.acceptSuggestions
 
 /**
  * Optional planning suggestions (PLAN 3.4A): "Suggest times" in the calendar's menu proposes a free hour for each task in the tray, using only

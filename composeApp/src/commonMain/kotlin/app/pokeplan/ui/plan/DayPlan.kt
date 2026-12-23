@@ -119,6 +119,10 @@ import app.pokeplan.ui.screens.dayNames
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
+import app.pokeplan.app.plan.addAllDayEvent
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.setEventCompanion
+import app.pokeplan.app.plan.setEventDetails
 
 internal val HourHeight = 64.dp
 

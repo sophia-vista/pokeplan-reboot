@@ -17,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
 
 class GenerousEconomyTest {
 

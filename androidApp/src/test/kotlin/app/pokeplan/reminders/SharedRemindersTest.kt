@@ -48,6 +48,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.setEventDetails
+import app.pokeplan.app.plan.updateTask
 
 @RunWith(RobolectricTestRunner::class)
 class SharedRemindersTest : AndroidTestBase() {
