@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.433.0
+
+- **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. The team and a Safari Ball button sit in a bar at the foot of the person page. Nothing decays. No migration. Not run on a phone.
+
 ## 0.432.0
 
 - **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.

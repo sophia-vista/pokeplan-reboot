@@ -296,6 +296,18 @@ class PokemonTablesTest {
     }
 
     @Test
+    fun aPersonsTeamAndItsGrowthComeBack() {
+        val s = moved("main-heavy-70-days.json")
+        val doc = save(s)
+        val mon = pokemon(doc).first { (it["inParty"] as JsonPrimitive).content != "true" && text(it, "id") != text(player(doc), "buddyId") }
+        val changed = withPlayer(doc) { p ->
+            p.with("pokemon" to JsonArray(pokemon(doc).map { if (it === mon) it.with("inParty" to JsonPrimitive(true), "partyId" to JsonPrimitive("person:0AbC-9")) else it }))
+        }.with("teamGrowth" to JsonObject(mapOf("0AbC-9" to JsonObject(mapOf("day" to JsonPrimitive(20000), "week" to JsonPrimitive(19996))))))
+        write(s, changed)
+        same(changed, save(s), "a team")
+    }
+
+    @Test
     fun everythingTheSaveHoldsAboutThePlayerComesBack() {
         val s = moved("main-heavy-70-days.json")
         val doc = save(s)

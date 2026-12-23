@@ -184,6 +184,7 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 | Memories | Pokémon Snap | Every 2 new memories *(tune)* give photos of three Pokémon; the player keeps one |
 | Finished follow-ups | Delibird mail | 3 finished follow-ups *(tune)* bring a Pokémon. Delibird carries it in |
 | People | Friend Safari | Below |
+| People | Person teams | Below |
 
 **Memory rewards.** A new memory pays once, on its first save from the form, with no gate and no daily cap. The amount depends on how many of five details it holds: a full date, a place, a person, a note of 40 characters or more, a photo. The steps are 0 to 1, 2 to 3, and 4 to 5. The wording is never judged.
 
@@ -195,6 +196,15 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 - A visit is free, asks first, and catches one Pokémon directly. One visit per person a day, with no daily total. A species not caught yet is six times as likely.
 - It pays the Pokémon and any new-species candy, nothing else. It has its own switch and is off when LINK's rewards are off.
 - A Safari backdrop uses real game art, from any Pokémon game.
+
+**Person teams.** Each person but Me can keep up to six owned Pokémon. Me's team is LINK's own party, not a second one.
+
+- A team is filled from the PC box, one place for each Pokémon. It helps no rewards.
+- A person's page keeps the Pokémon apart from the records: a bar pinned to the foot with the six places and Safari.
+- Each member gains 8 experience a day, plus 20 when a new memory names that person and 80 on a milestone date of theirs, up to 160 a week. The days count whether or not LINK is opened.
+- Nothing decays and nothing is lost by doing nothing. Days before the team existed pay nothing.
+- Removing a person, or erasing people, sends their team to the PC box.
+- With LINK's rewards off, a team stays and does not grow.
 
 Pokémon art stays with the today scene, the party, chosen pictures and these moments. Contacts are never presented as Pokémon.
 
@@ -236,7 +246,6 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Item | What to build | Backlog |
 |---|---|---|
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
-| Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 

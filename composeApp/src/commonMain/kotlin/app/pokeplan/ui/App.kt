@@ -662,7 +662,7 @@ class AppModel(
         if (healHandle.ready) heal.sync()
         if (mintHandle.ready) mint.sync()
         if (baseHandle.ready) base.sync()
-        if (linkHandle.ready) link.sync()
+        if (linkHandle.ready) { link.sync(); link.settleTeams() }
         now = store.nowMillis
         // A background write that kept failing (REP-135): say so once, in words that name no record.
         if (app.pokeplan.app.storage.StoreWrites.acknowledge()) say(SAVE_FAILED_LINE, FeedbackKind.ERROR)

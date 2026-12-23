@@ -136,4 +136,11 @@ object PartyIds {
     const val MINT = "mint"
     const val BASE = "home"
     const val LINK = "link"
+    private const val PERSON = "person:"
+
+    fun person(personId: String): String = PERSON + personId
+
+    fun isPerson(partyId: String?): Boolean = partyId?.startsWith(PERSON) == true
+
+    fun personOf(partyId: String): String = partyId.removePrefix(PERSON)
 }
