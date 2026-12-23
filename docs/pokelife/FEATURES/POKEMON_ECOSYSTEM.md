@@ -119,6 +119,8 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Moves:** four at a time, chosen freely from what the Pokémon could know. WORLD's team power is the only thing that reads them.
 - No breeding, no player-versus-player battles, and no EV training plans.
 
+- **Weekly bonus:** a task repeating on fixed days (weekly on two or more days, or every day) pays 10 Exp. Candy for each of those days once all of one week's are done in that week. At most 100 a week over all tasks, once per task per week. A skipped date is not asked for. Repeats counted from the day finished pay nothing. Nothing is said about a week missed, and nothing is taken back.
+
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
@@ -254,7 +256,7 @@ Checked in the code at 0.389.0.
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 | Whether each module finds a similar number of Pokémon, measured | REP-068 |
 | Outbreaks for the rare actions of the other modules, and one shared choice screen | REP-069 |
-| **Rewards for long effort:** a small weekly bonus read from a task's own repeat days, counted inside one calendar week; then lifetime marks for display; later one fixed item at each far-apart mark. No proof of effort is asked. A simulation of light, typical and heavy weeks comes first, and then the owner sets the ceiling | REP-063 |
+| **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
 | Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), letters carried by Pokémon (LINK). Also a berry garden that never dries out (CARE or BASE), a dojo (HEAL), a museum (LINK or BASE), a prize desk without gambling and apart from MINT, a ferry or train station where places and key items begin, a quiet tower or shrine for looking back (CARE), a ranch where any Pokémon walk about, and a trophy hall. One at a time, after a check for real art, each shown to the owner before it is built | REP-053 |

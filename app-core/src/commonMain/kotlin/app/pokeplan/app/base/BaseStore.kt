@@ -247,6 +247,25 @@ class BaseStore(
         return null
     }
 
+    fun fillQuantity(id: String, milli: Long): Logged<Supply> {
+        setQuantity(id, milli)?.let { return Logged(null, it) }
+        return filled(id)
+    }
+
+    fun fillArea(id: String, areaId: String): Logged<Supply> {
+        val supply = data.supplies.firstOrNull { it.id == id } ?: return Logged(null, "That supply is gone.")
+        if (data.areas.none { it.id == areaId && !it.archived }) return Logged(null, "That area is gone.")
+        val out = updateSupply(supply.copy(areaId = areaId))
+        return if (out.refused != null) out else filled(id)
+    }
+
+    fun clearArea(id: String) {
+        data.supplies.firstOrNull { it.id == id }?.let { updateSupply(it.copy(areaId = null)) }
+    }
+
+    private fun filled(id: String): Logged<Supply> =
+        Logged(data.supplies.firstOrNull { it.id == id }, rewards = if (data.settings.progression) world.baseFilled(id) else emptyList())
+
     fun adjust(id: String, deltaMilli: Long, reason: String = ""): String? {
         val s = data.supplies.firstOrNull { it.id == id } ?: return "That supply is gone."
         val now = s.quantityMilli ?: return "The quantity is unknown. Set it first."

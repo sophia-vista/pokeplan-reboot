@@ -105,6 +105,8 @@ internal fun BroadcastReceiver.doAsync(block: suspend () -> Unit) {
     CoroutineScope(Dispatchers.Default).launch {
         try {
             block()
+        } catch (e: app.pokeplan.StoreUnavailableException) {
+            android.util.Log.w("Alarms", "the database cannot be opened: nothing was done")
         } finally {
             app.pokeplan.app.storage.StoreWrites.flush()
             pending.finish()

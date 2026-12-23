@@ -45,7 +45,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
 | REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
-| REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
@@ -57,7 +56,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
-| REP-119 | **Quick fill.** Built for four modules. Left: the same pay for LINK and BASE cards as MINT (PLAN's is built) (owner, 22 December 2026; amount from a simulation), remembering cards put off between openings (stored data, ask first), and more card types (a LINK phone or email: today LINK offers a card only once the player has made their own groups, a BASE area, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
+| REP-119 | **Quick fill.** Built for four modules. Left: the same pay for LINK cards as MINT (PLAN's and BASE's are built) (owner, 22 December 2026; amount from a simulation), remembering cards put off between openings (stored data, ask first), and more card types (a LINK phone or email: today LINK offers a card only once the player has made their own groups, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
 
 ### Pokémon and economy
@@ -66,7 +65,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-156 | **The other 9 Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. BASE: Rotom for upkeep, rock digging for stock, Pokéblocks for recipes. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships | A design note per method, agreed with the owner | - |
 | REP-159 | **Left from the equal-modules work:** WORLD's 24-hour away limit, an offer to mute reminders when a module is hidden, a weekly recap across modules (it covers tasks and focus only), a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | REP-160 confirms each one | - |
-| REP-063 | **Rewards for long-term effort.** A small weekly bonus read from a task's own weekly repeat days, then lifetime marks for display, then one fixed item at each far-apart mark. No goal options: goals are gone. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`, "Decided, not built" | A simulation, then the owner picks the ceiling | B6 |
+| REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md` | The owner picked 10 candy a day, at most 100 a week | B6 |
 | REP-068 | **Is every module level?** Measure how many Pokémon an ordinary active day finds in each life module and raise the everyday action of any that lags, with no daily limit. Re-measure first: 0.389.0 gave all six the same rules | Simulation | - |
 | REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, and one shared pick screen | REP-068 | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
@@ -132,8 +131,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-045 | **Launcher, waiting on the owner:** launcher settings in the backup, and changing an Android widget's setup without removing it | The owner says yes first | T3.30 |
-| REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads | - | T3.30b |
+| REP-045 | **Launcher settings in the backup** | - | T3.30 |
 
 ### Reminders and connections
 
@@ -148,7 +146,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-008 | One archive format that holds the database and its attachments, encrypted as a whole | REP-034 | T4.36 |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first | T4.34 |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |
-| REP-033 | **One Android test** that the Mint home-screen widgets hide amounts. A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
+| REP-033 | A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
 | REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
@@ -165,8 +163,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-019 | Split `RewardEngine` (about 900 lines) by kind of reward | REP-018 | T4.33 |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
-| REP-240 | The launcher town's tap handler has an empty `if` branch for a sleeping Pokémon | `ui/launcher/Town.kt`: guard the other branches instead | - |
-| REP-253 | The launcher, receivers and widgets crash when the database cannot be opened (`docs/code-review-2026-12.md`, not traced) | Show a plain "cannot open" state | - |
 | REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |
 | REP-243 | The bold game font draws a broken degree sign, so bold temperatures need a wrapper | `ui/theme/DegreeSign.kt`: fix or replace the glyph | - |
 | REP-244 | In the Pokédex, a swipe up anywhere in the list can close open filters | `ui/pokemon/Pokedex.kt`: pass the lazy list's own scroll state to the pull reveal | - |
@@ -183,17 +179,16 @@ Each question stands alone. Nothing changes until it is answered.
 
 1. **REP-159.** The first round of equal-modules work left five pieces: an offer to mute a module's reminders when you hide it, a weekly recap across all modules, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
 2. **REP-119.** Should a Quick fill card you put off stay put off after the app closes?
-3. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
-4. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
-5. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
-6. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
-7. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
-8. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-9. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-10. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
-11. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
-12. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
-13. **REP-230.** Please send pictures of the screens only a phone shows when you can. And is the QR code in full screen fine as it is? You saw it and gave no answer.
+3. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
+4. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
+5. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
+6. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
+7. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
+8. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
+9. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
+10. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
+11. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
+12. **REP-230.** Please send pictures of the screens only a phone shows when you can. And is the QR code in full screen fine as it is? You saw it and gave no answer.
 
 **Defaults you did not choose.** Say if any is wrong.
 

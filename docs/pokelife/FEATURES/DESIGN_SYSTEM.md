@@ -343,20 +343,20 @@ A deck of cards that asks for what records are missing, one question about one r
 - Home shows one card with a count and module names, never a record's name or an amount. PLAN, MINT, BASE and LINK each show a card for their own deck. With nothing missing there is no card.
 - Nothing is guessed from a name. A card shows the record's title and one detail line only. A locked, sealed or still-opening module gives none.
 - An answer saves exactly as a hand edit would.
-- **Every module pays the same small reward for a finished card.** Not built (REP-119): only MINT pays today. The amount comes from a simulation.
+- **Every module pays the same small reward for a finished card,** once for each record. MINT, PLAN and BASE pay; LINK is not built (REP-119).
 - At most 30 cards a module, 20 for PLAN.
 
 | Module | What it asks |
 |---|---|
 | MINT | Category of a posted expense or income that has none and is not split. Suggests the last one used for that payee and type |
 | LINK | Category of a person, from the player's own |
-| BASE | Amount of a supply that was never entered |
+| BASE | Amount of a supply that was never entered, or the area of a supply that has none |
 | PLAN | Estimate of an open task planned or due within seven days: 5, 15, 30, 60 or 120 minutes |
 | CARE, HEAL | None: CARE's fields are optional on purpose, HEAL never shows outside itself |
 
 **Look:** the question stands in the open without a box, with how many are left. The answers are large keys in two columns low on the page, Undo last and Later below them. The drawing has "Other" and "No idea" keys; they are not built, as what "No idea" does is open.
 
-A MINT card pays once per record, as logging one does. The others pay nothing.
+A card pays 1 candy, 10 Poké, 2 points and lead +1, once per record. A supply asked both its amount and its area pays once.
 
 ### Photo viewer
 

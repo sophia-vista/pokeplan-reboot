@@ -78,7 +78,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
 - A widget is a plain dark band without a frame, flush with the screen edges. Look and feel can draw widgets as framed boxes instead, the earlier look; a launcher saved before the new look starts that way.
 - No Pokémon stands under a band or a widget.
-- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night).
+- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Town maps can have their own number of Pokémon (4, 8, 12 or 16).
 
 ### Home pages and widgets
 
@@ -88,12 +88,14 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - A widget is drawn for the space it really has: nothing clipped, no unexpected empty space.
 - **Dots in the Calendar widget** mark days with a timed event, a task, or an all-day entry that happens once. An all-day entry that repeats every day or week gives none; every weekday and every two weeks count as that too.
 - **Widgets from other apps** keep their own look, their own size limits and their own setup screen. If its app goes away, the widget says so and can be removed; the rest of the layout stays.
+- In edit mode, an Android widget that allows it has a **Set up** key that opens its own setup again. Leaving setup keeps the widget.
 - A layout that is damaged in part loses only the damaged part.
 
 ### Finding and opening apps
 
 - **All apps** has search over apps and PokéLife places, letters to jump by, and categories.
 - An app can be pinned, hidden, moved to another category, given a game icon, opened in App info, or uninstalled. There are no folders.
+- Holding an app also lists up to 4 of its own shortcuts, while PokéLife is the home app.
 - "Often used" counts only launches made from here. It uses no Android usage access.
 
 ### Side panel
@@ -161,6 +163,7 @@ Jobs: app list, gather, PokéLife, Gear, launcher settings, widgets, side panel,
 ### When things go wrong
 
 - **Safe mode:** a third crash within a minute opens a plain app list with **Copy crash log** and **Try again**. It opens no save and pays nothing. The log never holds names, amounts or module text.
+- **The database cannot be opened:** the launcher shows a plain app list that says so, with **Try again**, and changes nothing. Reminders and widgets do nothing until it opens.
 - No Pokémon or no buddy: the town stays, with a way to get one. Nothing is made up.
 - A missing app, place or connection shows a plain line and keeps its spot.
 
@@ -182,7 +185,7 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.
 - On the **Buddy widget**, a tap pets the buddy; other keys give a berry or open its page.
-- An old list layout still exists behind the switch **Widget grid**. The switch goes and the grid stays (REP-221).
+- The old list layout is gone. A launcher saved with it opens on the grid with the same widgets.
 - The forecast page names each day by its date and says when an old forecast was fetched.
 - Android's "Remove animations" stills the launcher as Reduce motion does.
 - Phones stay upright; tablets turn.
@@ -192,11 +195,8 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 
 | What | Backlog |
 |---|---|
-| Launcher settings in the backup; changing an Android widget's setup (both wait for the owner's yes) | REP-045 |
+| Launcher settings in the backup | REP-045 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked) | REP-022 |
-| Town maps: a check on the phone and how many Pokémon fit the roads | REP-140 |
-| Removing the old list layout and its switch, while still reading old saves | REP-168 |
-| The phone's own app shortcuts (waits for the owner's yes) | REP-168 |
 
 ## Ideas
 

@@ -114,9 +114,26 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         }
         excludeLeftEdge()
         lifecycleScope.launch {
-            model = withContext(Dispatchers.IO) { AppModel(store, cries = cries, haptics = haptics, calendars = calendars) }
-            keepFocusScreen()
+            val made = withContext(Dispatchers.IO) { runCatching { AppModel(store, cries = cries, haptics = haptics, calendars = calendars) } }
+            made.onSuccess { model = it; keepFocusScreen() }.onFailure { e ->
+                if (!withContext(Dispatchers.IO) { app.pokeplan.LiveStore.unavailable(this@LauncherActivity) }) throw e
+                showCannotOpen()
+            }
         }
+    }
+
+    private fun showCannotOpen() {
+        safeMode = true
+        try { widgetHost.stopListening() } catch (e: Exception) { }
+        val view = SafeModeView(
+            this, ::open, onCopyLog = null,
+            onTryAgain = { app.pokeplan.LiveStore.retry(); recreate() },
+            title = "PokéLife cannot open your data",
+            message = "Your data is untouched. Your apps still open from here. Free some storage or restart the phone, then try again.",
+        )
+        safeView = view
+        setContentView(view.root)
+        reloadApps()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -337,6 +354,45 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun releaseWidget(id: Int) = widgetHost.deleteAppWidgetId(id)
 
+    override fun canSetUpWidget(id: Int): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 28) return false
+        val info = widgetManager.getAppWidgetInfo(id) ?: return false
+        return info.configure != null && info.widgetFeatures and android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE != 0
+    }
+
+    override fun setUpWidget(id: Int) {
+        try {
+            widgetHost.startAppWidgetConfigureActivityForResult(this, id, 0, SET_UP_WIDGET, null)
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "That widget's setup did not open", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun shortcuts(key: String): List<app.pokeplan.ui.launcher.LauncherShortcut> {
+        val info = entries[key] ?: return emptyList()
+        return try {
+            if (!launcherApps.hasShortcutHostPermission()) return emptyList()
+            val query = LauncherApps.ShortcutQuery()
+                .setPackage(info.componentName.packageName)
+                .setActivity(info.componentName)
+                .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
+            launcherApps.getShortcuts(query, info.user).orEmpty().filter { it.isEnabled }
+                .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank })).take(MAX_SHORTCUTS)
+                .map { app.pokeplan.ui.launcher.LauncherShortcut(it.id, (it.shortLabel ?: it.longLabel ?: it.id).toString()) }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    override fun openShortcut(key: String, id: String) {
+        val info = entries[key] ?: return reloadApps()
+        try {
+            launcherApps.startShortcut(info.componentName.packageName, id, null, null, info.user)
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "That shortcut did not open", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override val systemReduceMotion: Boolean get() = app.pokeplan.platform.AndroidPhoneState(this).systemReduceMotion
 
     override fun widgetLabel(id: Int): String? { widgetEpoch; return widgetManager.getAppWidgetInfo(id)?.loadLabel(packageManager) }
@@ -502,6 +558,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         const val PREFS_PENDING_WIDGET = "pendingWidget"
         const val WIDGET_HOST_ID = 4242
         const val CONFIGURE_WIDGET = 4243
+        const val SET_UP_WIDGET = 4244
+        const val MAX_SHORTCUTS = 4
     }
 }
 

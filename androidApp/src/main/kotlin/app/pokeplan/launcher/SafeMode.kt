@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
@@ -16,32 +17,39 @@ import app.pokeplan.ui.launcher.LauncherApp
 internal class SafeModeView(
     private val activity: Activity,
     private val onOpen: (String) -> Unit,
-    private val onCopyLog: () -> Boolean,
+    private val onCopyLog: (() -> Boolean)?,
     private val onTryAgain: () -> Unit,
+    title: String = "Safe mode",
+    message: String = "PokéLife stopped three times in a minute, so it started plain. Your apps still open from here.",
 ) {
     private var keys: List<String> = emptyList()
     private val labels = ArrayAdapter<String>(activity, android.R.layout.simple_list_item_1, mutableListOf())
 
-    val root: View = LinearLayout(activity).apply {
+    private val page = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(Color.parseColor("#14181F"))
-        fitsSystemWindows = true
         val pad = dp(16)
         setPadding(pad, pad, pad, pad)
-        addView(text("Safe mode", 24f, bold = true))
-        addView(text("PokéLife stopped three times in a minute, so it started plain. Your apps still open from here.", 15f, "#B8C0CC"))
+        addView(text(title, 24f, bold = true))
+        addView(text(message, 15f, "#B8C0CC"))
         addView(LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.START
-            val copy = Button(activity).apply { text = "Copy crash log"; setOnClickListener { text = if (onCopyLog()) "Copied" else "Could not copy" } }
+            val copy = onCopyLog?.let { log -> Button(activity).apply { text = "Copy crash log"; setOnClickListener { text = if (log()) "Copied" else "Could not copy" } } }
             val again = Button(activity).apply { text = "Try again"; setOnClickListener { onTryAgain() } }
-            addView(copy)
+            copy?.let(::addView)
             addView(again)
         })
         addView(ListView(activity).apply {
             adapter = labels
             setOnItemClickListener { _, _, position, _ -> keys.getOrNull(position)?.let(onOpen) }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    val root: View = FrameLayout(activity).apply {
+        setBackgroundColor(Color.parseColor("#14181F"))
+        fitsSystemWindows = true
+        addView(page)
     }
 
     fun show(apps: List<LauncherApp>) {
