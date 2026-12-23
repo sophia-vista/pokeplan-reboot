@@ -51,7 +51,7 @@ private enum class MeSection(val label: String, val icon: String) {
     ABOUT_HELP("Help and about", "town-map"), HELP("Help", "town-map"), PROGRESS("Plan progress", "exp-share"), TRENDS("Care trends", "heart-scale"),
     STATS("Stats", "exp-share"),
 
-    GENERAL("Look, sound and time", "gb-sounds"), PRIVACY("Locks and privacy", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "zoom-lens"), ABOUT("About", "member-card"),
+    GENERAL("Look, sound and time", "gb-sounds"), PRIVACY("Locks and privacy", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "zoom-lens"), ABOUT("About", "member-card"), AI("AI prompt", "journal"),
 }
 
 private val helpPages = listOf(MeSection.HELP, MeSection.ABOUT, MeSection.DIAGNOSTICS)
@@ -82,6 +82,10 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
             }
             return@ScreenSwitch
         }
+        if (current == MeSection.AI) {
+            AllModulesOpen(model) { AiPromptPage(model) { section = null } }
+            return@ScreenSwitch
+        }
         SectionScaffold(current.label, null, onBack = { section = parentOf(current) }, icon = current.icon) {
             when (current) {
                 MeSection.STATS -> StatsView(model) { section = it }
@@ -91,6 +95,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                         MeLine(page.label, if (page == MeSection.ABOUT) updateOrVersion(model) else "") { section = page }
                     }
                 }
+                MeSection.AI -> Unit
                 MeSection.GENERAL -> GeneralSettings(model)
                 MeSection.PRIVACY -> AllModulesOpen(model) { PrivacySettings(model) }
                 MeSection.NOTIFICATIONS -> AllModulesOpen(model) { NotificationSettings(model) }
@@ -141,6 +146,7 @@ private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
     val locks = settings.lockedModules.size + if (model.mintData.settings.gate) 1 else 0
     val latest = model.backups?.let { b -> remember(b) { b.automatic().maxOfOrNull { it.millis } } }
     val values = listOf(
+        MeSection.AI to "",
         MeSection.GENERAL to "${settings.theme.label}, ${settings.appBackground.replaceFirstChar { it.uppercase() }}",
         MeSection.NOTIFICATIONS to if (phone != null && !phone.notificationsAllowed) "Off on this phone" else "",
         MeSection.PRIVACY to if (locks == 0) "None locked" else "$locks locked",

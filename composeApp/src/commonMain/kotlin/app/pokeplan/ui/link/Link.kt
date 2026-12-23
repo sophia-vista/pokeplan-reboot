@@ -816,15 +816,8 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
 private fun LinkSettingsView(model: AppModel) {
     val link = model.link
     val data = model.linkData
-    var note by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf<LinkKinds?>(null) }
-    var askingAll by remember { mutableStateOf(false) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Pokémon rewards")
-            ToggleRow("Find Pokémon from finished records", data.settings.postcardTrail) { link.setPostcardTrail(it) }
-            if (data.settings.postcardTrail) ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
-        }
+    if (data.settings.postcardTrail) TextBox {
+        ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
     }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -834,44 +827,6 @@ private fun LinkSettingsView(model: AppModel) {
     }
     QuestionSetsBox(model)
     ArchiveCheckBox(model)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Reminders")
-            ToggleRow("Remind me about dates and to dos", data.settings.reminders) { link.setReminders(it) }
-            if (data.settings.reminders) run {
-                PixelChoice(listOf(8, 9, 12, 18, 20), data.settings.reminderHour, { app.pokeplan.ui.AppFormats.hour(it ?: 0) }, { h -> if (h != null) link.setReminderHour(h) }, label = "At", key = accent)
-                ToggleRow("Name it", data.settings.reminderNames) { link.setReminderNames(it) }
-            }
-        }
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Your data")
-            val files = model.files
-            Accordion("Export") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (files != null) {
-                        Text("Everything includes people, notes, groups, connections, memories, dates and to dos.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        PixelButton("Export everything", { note = files.save("pokelife-link.json", link.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
-                        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            LinkKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-link-${k.name.lowercase()}.json", link.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
-                        }
-                    }
-                    note?.let { Report(model, it) }
-                }
-            }
-            Accordion("Erase data", startOpen = asking != null || askingAll) {
-              Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            LinkKinds.entries.forEach { k ->
-                if (asking == k) Confirm(
-                    if (k == LinkKinds.PEOPLE) "Erase all people, their notes, groups and connections? Dates, to dos and memories stay, with no person on them. This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
-                    "Erase", "Keep them", onConfirm = { link.erase(k); asking = null }, onKeep = { asking = null },
-                ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            }
-            if (askingAll) Confirm("Erase every Link record? This cannot be undone.", "Erase all", "Keep them", onConfirm = { link.eraseAll(); askingAll = false }, onKeep = { askingAll = false })
-            else PixelButton("Erase all Link records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-              }
-            }
-        }
-    }
+    app.pokeplan.ui.screens.InMe(model, if (data.settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(data.settings.reminderHour)}" else "Off", data.settings.postcardTrail, app.pokeplan.ui.screens.Module.LINK.name in model.data.settings.lockedModules)
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.LINK)
 }

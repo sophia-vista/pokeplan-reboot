@@ -237,7 +237,7 @@ Checked in the code at 0.389.0.
 - **Workouts** are logged after they are done. There is no live session, no built-in exercise library and no personal records.
 - **One drink target,** a daily amount, which the Water page and its reminders use.
 - **Charts:** a day's drinks or workouts are drawn as one block each. Weight adds a thin line, the average of the last 7 days' weigh-ins.
-- **Settings** also holds the reward switch, water reminders, export and erase. The Huawei reading reminder sits in Connections.
+- **Settings** holds the water reminder times. The reward switch, the reminders switch, export and erase are in Me. The Huawei reading reminder sits in Connections.
 - **Health Connect** reads workouts, sleep (start and end), weight, body fat, drinks and one step total for each day, for the last 7 or 30 days. It asks for no write, background or history permission. It does not read heart rate, blood oxygen, temperature, stress, heart rate variability, calories, sleep stages, nutrition, medicines or symptoms.
 - **Huawei Health** has three reads: new only, everything, and Browse. Each page is reported as Read, Can't open, No record model or Not supported. Sleep stages and activity rings have no record model. Two imported copies of one event from different apps are not matched to each other.
 - Deleting a record and reading it again does not pay twice for steps or kinds; HEAL keeps those marks for 45 days.
