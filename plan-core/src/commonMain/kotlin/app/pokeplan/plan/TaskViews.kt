@@ -9,6 +9,8 @@ import kotlinx.datetime.plus
 object TaskViews {
     val EVENING_START = LocalTime(18, 0)
 
+    private val NO_TIME = LocalTime(23, 59)
+
     private fun open(tasks: List<Task>) = tasks.filter { it.isOpen }
 
     fun undated(tasks: List<Task>): List<Task> = open(tasks).filter { it.planned == null && it.due == null }
@@ -46,7 +48,7 @@ object TaskViews {
 
     private fun timeOf(t: Task): LocalTime? = t.plannedTime ?: t.due?.time
 
-    fun isEvening(t: Task): Boolean = t.evening || (timeOf(t)?.let { it >= EVENING_START } ?: false)
+    fun isEvening(t: Task): Boolean = t.evening || (timeOf(t)?.let { it >= EVENING_START && !(t.plannedTime == null && it == NO_TIME) } ?: false)
 
     fun todaySplit(tasks: List<Task>, now: LocalDateTime): Pair<List<Task>, List<Task>> =
         today(tasks, now).partition { !isEvening(it) }

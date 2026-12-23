@@ -121,9 +121,30 @@ object QuickAdd {
         result.estimateMinutes?.let { add(if (it % 60 == 0) "${it / 60} h" else if (it > 60) "${it / 60} h ${it % 60} min" else "$it min") }
     }
 
-    fun parse(input: String, today: LocalDate): Result {
+    enum class Kind { WHEN, LIST, OTHER }
+
+    data class Mark(val from: Int, val until: Int, val kind: Kind)
+
+    fun marks(input: String, today: LocalDate): List<Mark> {
+        val kinds = read(input, today).second
+        val out = mutableListOf<Mark>()
+        var previous: Kind? = null
+        Regex("\\S+").findAll(input).forEachIndexed { i, m ->
+            val kind = kinds.getOrNull(i)
+            if (kind != null) {
+                if (kind == previous) out[out.lastIndex] = out.last().copy(until = m.range.last + 1)
+                else out += Mark(m.range.first, m.range.last + 1, kind)
+            }
+            previous = kind
+        }
+        return out
+    }
+
+    fun parse(input: String, today: LocalDate): Result = read(input, today).first
+
+    private fun read(input: String, today: LocalDate): Pair<Result, List<Kind?>> {
         val tokens = input.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val used = BooleanArray(tokens.size)
+        val used = arrayOfNulls<Kind>(tokens.size)
         var rank: Rank? = null
         var listName: String? = null
         var estimate: Int? = null
@@ -134,7 +155,7 @@ object QuickAdd {
         var dueDate: LocalDate? = null
         var dueTime: LocalTime? = null
 
-        fun use(from: Int, count: Int) { for (k in from until from + count) used[k] = true }
+        fun use(from: Int, count: Int, kind: Kind = Kind.WHEN) { for (k in from until from + count) used[k] = kind }
         fun startsDateOrTime(i: Int) = i <= tokens.lastIndex && (parseDate(tokens, i, today) != null || parseTime(tokens[i]) != null)
 
         var i = 0
@@ -142,20 +163,20 @@ object QuickAdd {
             val tok = tokens[i]
             val lower = tok.lowercase()
             when {
-                tok.length == 2 && tok[0] == '!' && Rank.fromLetter(tok[1]) != null -> { rank = Rank.fromLetter(tok[1]); use(i, 1); i++ }
+                tok.length == 2 && tok[0] == '!' && Rank.fromLetter(tok[1]) != null -> { rank = Rank.fromLetter(tok[1]); use(i, 1, Kind.OTHER); i++ }
                 tok.length > 1 && tok[0] == '#' -> {
                     val name = tok.substring(1)
                     listName = name
-                    use(i, 1); i++
+                    use(i, 1, Kind.LIST); i++
                 }
                 (lower == "by" || lower == "due") && startsDateOrTime(i + 1) -> { dueMode = true; use(i, 1); i++ }
                 lower == "at" && i + 1 <= tokens.lastIndex && parseTime(tokens[i + 1]) != null -> { use(i, 1); i++ }
                 lower == "next" && i + 1 <= tokens.lastIndex && weekdays.containsKey(tokens[i + 1].lowercase()) -> { use(i, 1); i++ }
                 lower == "for" && i + 1 <= tokens.lastIndex && (durationOf(tokens[i + 1]) != null ||
-                    (i + 2 <= tokens.lastIndex && unit.matches(tokens[i + 2]) && minutesOf(tokens[i + 1], tokens[i + 2]) != null)) -> { use(i, 1); i++ }
-                durationOf(tok) != null -> { estimate = durationOf(tok); use(i, 1); i++ }
+                    (i + 2 <= tokens.lastIndex && unit.matches(tokens[i + 2]) && minutesOf(tokens[i + 1], tokens[i + 2]) != null)) -> { use(i, 1, Kind.OTHER); i++ }
+                durationOf(tok) != null -> { estimate = durationOf(tok); use(i, 1, Kind.OTHER); i++ }
                 i + 1 <= tokens.lastIndex && unit.matches(tokens[i + 1]) && minutesOf(tok, tokens[i + 1]) != null && parseDate(tokens, i, today) == null -> {
-                    estimate = minutesOf(tok, tokens[i + 1]); use(i, 2); i += 2
+                    estimate = minutesOf(tok, tokens[i + 1]); use(i, 2, Kind.OTHER); i += 2
                 }
                 parseTime(tok) != null -> {
                     if (dueMode) dueTime = parseTime(tok) else plannedTime = parseTime(tok)
@@ -173,7 +194,7 @@ object QuickAdd {
         }
         if (plannedTime != null && plannedDate == null) plannedDate = today
         val due = if (dueDate != null || dueTime != null) LocalDateTime(dueDate ?: today, dueTime ?: LocalTime(23, 59)) else null
-        val title = tokens.filterIndexed { index, _ -> !used[index] }.joinToString(" ")
-        return Result(title, rank, listName, plannedDate, plannedTime, due, estimate, evening)
+        val title = tokens.filterIndexed { index, _ -> used[index] == null }.joinToString(" ")
+        return Result(title, rank, listName, plannedDate, plannedTime, due, estimate, evening) to used.toList()
     }
 }

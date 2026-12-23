@@ -146,4 +146,12 @@ class QuickAddHintsTest {
         val r = QuickAdd.parse("Report by friday 5pm #Groceries 2h", today)
         kotlin.test.assertEquals(listOf("Due Fri 6 Nov 17:00", "List Groceries", "2 h"), QuickAdd.hints(r, today))
     }
+
+    @Test
+    fun marksCoverWhatIsTakenOutOfTheTitle() {
+        val line = "Call the dentist friday 15:00 #home"
+        val marks = QuickAdd.marks(line, kotlinx.datetime.LocalDate(2026, 12, 21))
+        assertEquals(listOf("friday 15:00", "#home"), marks.map { line.substring(it.from, it.until) })
+        assertEquals(listOf(QuickAdd.Kind.WHEN, QuickAdd.Kind.LIST), marks.map { it.kind })
+    }
 }

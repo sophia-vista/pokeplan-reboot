@@ -1128,6 +1128,10 @@ The World overview states each fact once: section rows keep only their own local
 
 The expected figure guards a past bug in which the quotient was divided twice and gave 238 instead of 16,438.36 a day.
 
+## Events list
+
+- A timed event that ends at midnight is not listed on the next day.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/ai/HealTargets.kt`
 
 ### Meals from an AI file

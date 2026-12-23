@@ -177,5 +177,18 @@ object RecurringTasks {
         }
     }
 
+
+
+    fun advanced(recurrence: Recurrence, ours: List<Task>, dayOf: (Long) -> LocalDate): Recurrence {
+        if (recurrence.mode != RepeatMode.AFTER_COMPLETION || ours.any { it.isOpen }) return recurrence
+        val last = ours.filter { it.planned != null }.maxByOrNull { it.planned!! } ?: return recurrence
+        val planned = last.planned!!
+        var next = recurrence.nextAfterCompletion(last.completedAtMillis?.let(dayOf) ?: planned) ?: return recurrence
+        next = maxOf(next, planned.plusDays(1))
+        val end = recurrence.end
+        if (end is RepeatEnd.On && next > end.date) return recurrence
+        return if (next <= recurrence.start) recurrence else recurrence.copy(start = next, skipped = emptySet())
+    }
+
     fun momentOf(date: LocalDate, time: LocalTime, zone: TimeZone): Long = kotlinx.datetime.LocalDateTime(date, time).toEpochMillis(zone)
 }

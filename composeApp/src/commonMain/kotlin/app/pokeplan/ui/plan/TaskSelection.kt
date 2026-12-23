@@ -105,10 +105,14 @@ internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, 
                 }
                 BulkMenu.DAY -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     val today = store.today
-                    (PlanDays.presets(today).map { (name, days) -> name to today.plus(DatePeriod(days = days)) } + ("No date" to null)).forEach { (name, day) ->
+                    val keys = PlanDays.presets(today).map { (name, days) -> Triple(name, today.plus(DatePeriod(days = days)), false) }
+                    (keys.take(1) + Triple("This evening", today, true) + keys.drop(1) + Triple("No date", null, false)).forEach { (name, day, evening) ->
                         TabButton(name, false, {
                             val before = chosen
                             store.planTasksFor(selected, day)
+                            store.data.tasks.filter { it.id in selected && it.isOpen }.forEach {
+                                store.updateTask(it.copy(evening = evening, plannedTime = if (evening) null else it.plannedTime))
+                            }
                             model.offerUndo("Planned ${before.size}: $name") { store.restoreTaskStates(before) }
                             onDone()
                         })
