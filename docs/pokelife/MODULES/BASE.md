@@ -164,6 +164,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 - A chore done and upkeep done are BASE's paid work. One occurrence or due date pays once, however often it is undone and done again.
 - A new record pays the flat "record kept" reward once: chore, supply, item, upkeep, warranty, recipe or area. Editing, quantities, the shopping list, scaling, schedule changes, skipping, viewing and reminders pay nothing.
+- A Quick fill card that gives a supply its amount or its area pays once for that supply, only with rewards on.
 - **Household content never decides a species, a rarity or a reward's size.**
 
 ### Privacy
