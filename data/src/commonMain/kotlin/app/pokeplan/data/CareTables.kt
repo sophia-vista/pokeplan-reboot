@@ -18,7 +18,7 @@ class CareTables(private val store: DataStore) {
 
     @Volatile private var openChecked = false
 
-    private fun fingerprint(): List<Triple<Long, Long, Long>> = (SEALED_TABLES + STATE).map { t ->
+    private fun fingerprint(): List<Triple<Long, Long, Long>> = (ALL_TABLES + STATE).map { t ->
         var n = 0L; var len = 0L; var ids = 0L
         store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0), COALESCE(SUM(rowid), 0) FROM $t", { c -> if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L; ids = c.getLong(2) ?: 0L }; QueryResult.Unit }, 0)
         Triple(n, len, ids)
@@ -36,6 +36,10 @@ class CareTables(private val store: DataStore) {
     }
 
     fun isSealed(): Boolean = q.meta(META_CARE_SEALED).executeAsOneOrNull() == SEALED
+
+    private fun allSealed(): Boolean = isSealed() && q.meta(META_CARE_SEALED_ALL).executeAsOneOrNull() == SEALED
+
+    private fun sealedTables(): List<String> = if (allSealed()) ALL_TABLES else FIRST_SEALED_TABLES
 
     private fun codec(): RecordRows.Codec? {
         if (!isSealed()) return null
@@ -72,34 +76,60 @@ class CareTables(private val store: DataStore) {
         if (!isSealed()) return false
         val c = store.careCipher ?: return true
         if (validCache() != null) return false
-        return SEALED_TABLES.any { t -> rows.records(t).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
+        return sealedTables().any { t -> rows.records(t).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
     }
 
     private fun keepLockedAside() {
         cache = null
-        val raw = JsonObject(SEALED_TABLES.associateWith { t -> JsonArray(rows.records(t).map { r -> JsonPrimitive(r.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
+        val raw = JsonObject(ALL_TABLES.associateWith { t -> JsonArray(rows.records(t).map { r -> JsonPrimitive(r.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
         val text = JSON.encodeToString(JsonElement.serializer(), raw)
         q.liveWrite("aside:care:locked:" + Sha256.hex(text).take(16), text, 0L)
-        for (t in SEALED_TABLES + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
+        for (t in ALL_TABLES + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
     }
 
     fun seal(nowMillis: Long): Boolean {
-        if (isSealed() || !isActive()) return false
+        if (!isActive() || allSealed()) return false
         val c = store.careCipher ?: return false
+        if (isSealed() && locked()) return false
         cache = null
         store.transaction {
             val before = assemble(fresh = true)
-            for (t in SEALED_TABLES) sealTable(t, c)
+            foldCompletions()
+            for (t in ALL_TABLES) sealTable(t, c)
             sealState(c)
             sealKeptAside(c)
             q.setMeta(META_CARE_SEALED, SEALED)
-            q.setMeta(META_CARE_SEALED_AT, nowMillis.toString())
+            q.setMeta(META_CARE_SEALED_ALL, SEALED)
+            if (q.meta(META_CARE_SEALED_AT).executeAsOneOrNull() == null) q.setMeta(META_CARE_SEALED_AT, nowMillis.toString())
+            q.setMeta(META_CARE_SCRUBBED, "")
             val back = assemble(fresh = true)
-            check(back == before) { "the Care records did not read back equal after sealing" }
-            check(SEALED_TABLES.all { t -> rows.records(t).all { RowCipher.isSealed(it.json) && it.day == null } } && rows.state(STATE).values.all(RowCipher::isSealed)) { "a Care row is still in clear" }
+            check(back?.let(::canonical) == before?.let(::canonical)) { "the Care records did not read back equal after sealing" }
+            check(ALL_TABLES.all { t -> rows.records(t).all { RowCipher.isSealed(it.json) && it.day == null } } && rows.state(STATE).values.all(RowCipher::isSealed)) { "a Care row is still in clear" }
+            check(completionRows().isEmpty()) { "a Care routine day is still in clear" }
         }
         cache = null
         return true
+    }
+
+    private fun completionRows(): Map<String, List<String>> {
+        val found = mutableMapOf<String, MutableList<String>>()
+        store.driver.executeQuery(null, "SELECT routine_key, day FROM care_routine_completion ORDER BY routine_key, day", { c ->
+            while (c.next().value) found.getOrPut(c.getString(0)!!) { mutableListOf() } += c.getString(1)!!
+            QueryResult.Unit
+        }, 0)
+        return found
+    }
+
+    private fun foldCompletions() {
+        val completions = completionRows()
+        for (row in rows.records(ROUTINES.table)) {
+            val days = completions[row.key] ?: continue
+            if (RowCipher.isSealed(row.json)) continue
+            val obj = JSON.parseToJsonElement(row.json) as JsonObject
+            val folded = JSON.encodeToString(JsonElement.serializer(), JsonObject(obj + ("completions" to JsonArray(days.map { JsonPrimitive(it) }))))
+            store.driver.execute(null, "UPDATE ${ROUTINES.table} SET json = ? WHERE key = ?", 2) { bindString(0, folded); bindString(1, row.key) }
+        }
+        store.driver.execute(null, "DELETE FROM care_routine_completion", 0)
     }
 
     private fun sealTable(table: String, c: RowCipher) {
@@ -162,9 +192,11 @@ class CareTables(private val store: DataStore) {
         val codec = codec()
         val known = validCache()
         val opened = LinkedHashMap<String, List<RecordRows.Row>>()
+        val sealedTables = sealedTables()
+        val foldDays = allSealed()
         for (slice in SLICES) {
-            val built = rowsOf(slice, document[slice.field] as? JsonArray)
-            if (slice.table in SEALED_TABLES) {
+            val built = rowsOf(slice, document[slice.field] as? JsonArray, foldDays)
+            if (slice.table in sealedTables) {
                 rows.diffRecords(slice.table, built.map { it.row }, codec, known?.records?.get(slice.table)?.associateBy { it.key })
                 opened[slice.table] = built.map { RecordRows.Row(it.row.key, it.row.position, if (codec == null) it.row.day else null, it.row.json) }
             } else rows.diffRecords(slice.table, built.map { it.row })
@@ -178,15 +210,15 @@ class CareTables(private val store: DataStore) {
 
     private class Built(val row: RecordRows.Row, val completions: List<String>)
 
-    private fun rowsOf(slice: Slice, array: JsonArray?): List<Built> {
+    private fun rowsOf(slice: Slice, array: JsonArray?, foldDays: Boolean): List<Built> {
         val seen = mutableSetOf<String>()
         return array.orEmpty().mapIndexed { index, element ->
             val obj = element as? JsonObject ?: error("a record of ${slice.field} is not an object")
             var key = (obj["id"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() } ?: "#$index"
             if (!seen.add(key)) { key = "#$index"; seen.add(key) }
             val day = (obj[slice.dayField] as? JsonPrimitive)?.contentOrNull
-            val completions = if (slice == ROUTINES) (obj["completions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull } else emptyList()
-            val body = if (slice == ROUTINES) JsonObject(obj.filterKeys { it != "completions" }) else obj
+            val completions = if (slice == ROUTINES && !foldDays) (obj["completions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull } else emptyList()
+            val body = if (slice == ROUTINES && !foldDays) JsonObject(obj.filterKeys { it != "completions" }) else obj
             Built(RecordRows.Row(key, index, day, JSON.encodeToString(JsonElement.serializer(), body)), completions)
         }
     }
@@ -208,19 +240,16 @@ class CareTables(private val store: DataStore) {
         val codec = codec()
         val state = have?.state ?: rows.state(STATE, codec)
         for ((key, json) in state) fields[key] = JSON.parseToJsonElement(json)
-        val completions = mutableMapOf<String, MutableList<JsonElement>>()
-        store.driver.executeQuery(null, "SELECT routine_key, day FROM care_routine_completion ORDER BY routine_key, day", { c ->
-            while (c.next().value) completions.getOrPut(c.getString(0)!!) { mutableListOf() } += JsonPrimitive(c.getString(1)!!)
-            QueryResult.Unit
-        }, 0)
+        val completions = completionRows()
+        val sealedTables = sealedTables()
         val read = LinkedHashMap<String, List<RecordRows.Row>>()
         var any = fields.isNotEmpty()
         for (slice in SLICES) {
-            val sealedSlice = slice.table in SEALED_TABLES
+            val sealedSlice = slice.table in sealedTables
             val list = if (sealedSlice) (have?.records?.get(slice.table) ?: rows.records(slice.table, codec)).also { read[slice.table] = it } else rows.records(slice.table)
             val records = list.map { row ->
                 val obj = JSON.parseToJsonElement(row.json) as JsonObject
-                if (slice == ROUTINES) JsonObject(obj + ("completions" to JsonArray(completions[row.key].orEmpty()))) else obj
+                if (slice == ROUTINES) JsonObject(obj + ("completions" to (completions[row.key]?.let { days -> JsonArray(days.map { JsonPrimitive(it) }) } ?: obj["completions"] ?: JsonArray(emptyList())))) else obj
             }
             if (records.isNotEmpty()) { fields[slice.field] = JsonArray(records); any = true }
         }
@@ -235,6 +264,7 @@ class CareTables(private val store: DataStore) {
         const val META_CARE_TABLES_AT = "care_store_since"
         const val META_CARE_SEALED = "care_sealed"
         const val META_CARE_SEALED_AT = "care_sealed_since"
+        const val META_CARE_SEALED_ALL = "care_sealed_all"
         const val META_CARE_SCRUBBED = "care_scrubbed"
         const val SEALED = "sealed"
         const val SCRUBBED = "done"
@@ -253,7 +283,8 @@ class CareTables(private val store: DataStore) {
             Slice("dismissed", "care_dismissed_visitor", "arrivedDay"),
         )
 
-        private val SEALED_TABLES = listOf("care_diary_card", "care_journal_entry")
+        private val FIRST_SEALED_TABLES = listOf("care_diary_card", "care_journal_entry")
+        private val ALL_TABLES = SLICES.map { it.table }
         private const val STATE = "care_state"
 
         private fun parse(text: String): JsonObject = JSON.parseToJsonElement(text) as? JsonObject ?: error("the Care document is not a JSON object")

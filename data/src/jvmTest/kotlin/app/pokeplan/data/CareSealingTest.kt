@@ -30,7 +30,7 @@ class CareSealingTest {
     private fun count(s: DataStore, sql: String): Long =
         s.driver.executeQuery(null, sql, { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
 
-    private fun sealedTexts(s: DataStore): List<String> = listOf("care_diary_card", "care_journal_entry", "care_state").flatMap { t ->
+    private fun sealedTexts(s: DataStore): List<String> = listOf("care_routine", "care_diary_card", "care_journal_entry", "care_calm_break", "care_state").flatMap { t ->
         val out = mutableListOf<String>()
         s.driver.executeQuery(null, "SELECT json FROM $t", { c -> while (c.next().value) out += c.getString(0)!!; QueryResult.Unit }, 0)
         out
@@ -54,10 +54,50 @@ class CareSealingTest {
         for (secret in listOf("diary-secret", "journal-secret", "draft-secret", "2026-11-05")) assertFalse(texts.any { secret in it }, "a row still shows $secret")
         assertEquals(0, count(s, "SELECT count(*) FROM care_journal_entry WHERE day IS NOT NULL") + count(s, "SELECT count(*) FROM care_diary_card WHERE day IS NOT NULL"))
         assertEquals(before, obj(s.live.read("care")!!), "Care reads back equal, field for field")
-        assertTrue(count(s, "SELECT count(*) FROM care_calm_break WHERE day IS NOT NULL") == 1L, "the other Care tables stay as they were")
+        assertEquals(0, count(s, "SELECT count(*) FROM care_calm_break WHERE day IS NOT NULL") + count(s, "SELECT count(*) FROM care_routine_completion"), "no date stays in clear")
+        assertFalse(texts.any { "Water" in it || "2026-11-01" in it }, "the routine and the days it was ticked are sealed")
 
         assertFalse(s.careTables.seal(11), "it seals once")
         assertEquals("10", s.db.dataQueries.meta(CareTables.META_CARE_SEALED_AT).executeAsOne())
+    }
+
+    @Test
+    fun anInstallThatSealedOnlyTheDiaryAndJournalSealsTheRestAtTheNextStart() {
+        val s = clearPhone()
+        val before = obj(s.live.read("care")!!)
+        val k = key(1)
+        s.careCipher = k
+        for (t in listOf("care_diary_card", "care_journal_entry")) {
+            val old = mutableListOf<Pair<String, String>>()
+            s.driver.executeQuery(null, "SELECT key, json FROM $t", { c -> while (c.next().value) old += c.getString(0)!! to c.getString(1)!!; QueryResult.Unit }, 0)
+            for ((id, json) in old) s.driver.execute(null, "UPDATE $t SET json = ?, day = NULL WHERE key = ?", 2) { bindString(0, k.seal(json)); bindString(1, id) }
+        }
+        val state = mutableListOf<Pair<String, String>>()
+        s.driver.executeQuery(null, "SELECT key, json FROM care_state", { c -> while (c.next().value) state += c.getString(0)!! to c.getString(1)!!; QueryResult.Unit }, 0)
+        for ((id, json) in state) s.driver.execute(null, "UPDATE care_state SET json = ? WHERE key = ?", 2) { bindString(0, k.seal(json)); bindString(1, id) }
+        s.db.dataQueries.setMeta(CareTables.META_CARE_SEALED, CareTables.SEALED)
+        s.db.dataQueries.setMeta(CareTables.META_CARE_SEALED_AT, "5")
+        s.db.dataQueries.setMeta(CareTables.META_CARE_SCRUBBED, CareTables.SCRUBBED)
+        assertEquals(before, obj(s.live.read("care")!!))
+
+        assertTrue(s.careTables.seal(10))
+
+        assertTrue(sealedTexts(s).all { RowCipher.isSealed(it) })
+        assertEquals(before, obj(s.live.read("care")!!))
+        assertEquals("5", s.db.dataQueries.meta(CareTables.META_CARE_SEALED_AT).executeAsOne())
+        assertTrue(s.careTables.needsScrub(), "the old text is scrubbed again")
+        assertFalse(s.careTables.seal(11))
+    }
+
+    @Test
+    fun aRoutineTickedAfterTheSealLeavesNoDateInClear() {
+        val s = clearPhone()
+        s.careCipher = key(1); s.careTables.seal(10)
+        s.live.write("care", s.live.read("care")!!.replace("\"2026-11-01\"]", "\"2026-11-01\",\"2026-11-02\"]"), 20)
+
+        assertEquals(0, count(s, "SELECT count(*) FROM care_routine_completion"))
+        assertTrue(sealedTexts(s).none { "2026-11-02" in it })
+        assertTrue("2026-11-02" in s.live.read("care")!!)
     }
 
     @Test

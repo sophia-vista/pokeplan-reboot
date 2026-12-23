@@ -156,7 +156,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-034 | **Seal the rest of CARE,** as HEAL and MINT are. BASE stays readable in the backup file. Also: no notification says that a copy is old | Ask first (sealing) | - |
+| REP-034 | No notification says that a copy is old | Ask first (sealing) | - |
 | REP-008 | One archive format that holds the database and its attachments, encrypted as a whole | REP-034 | T4.36 |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first | T4.34 |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |

@@ -42,6 +42,8 @@ Care keeps the opened diary and journal rows in memory only, so a save need not 
 
 ### CareTables sealing
 
+Every Care table is sealed (REP-034). A phone that had sealed only the diary and journal keeps reading with that scope until `seal` converts the rest, marked by `care_sealed_all`. The days a routine was ticked move inside its sealed row, because `care_routine_completion` has a plain date column; the table stays, empty, so no schema change is needed.
+
 The sealed marker is never cleared. Sealing runs in one transaction and reads the whole document back equal. Without a key nothing is written. Exceptions are caught inside the transaction body because one leaving a nested transaction would roll back the outer one. Rows sealed with another key are set aside still sealed. Afterwards a vacuum and checkpoint remove old plain text from free pages and the log, retried until it succeeds.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/HealTables.kt`
