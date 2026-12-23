@@ -48,7 +48,7 @@ private val GoalKind.title: String
 private val GoalKind.icon: String
     get() = if (this == GoalKind.DAILY_STEPS) "safari-ball" else "rage-candy-bar"
 
-private fun grouped(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
+internal fun grouped(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
 internal fun GoalsPage(model: AppModel) {
@@ -99,7 +99,7 @@ private fun GoalRow(model: AppModel, goal: HealGoal, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Meter(icon: String, label: String, figure: String, fraction: Float?, onClick: (() -> Unit)? = null) {
+internal fun Meter(icon: String, label: String, figure: String, fraction: Float?, onClick: (() -> Unit)? = null) {
     Column {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)

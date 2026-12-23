@@ -439,7 +439,7 @@ object RewardEngine {
 
     val HEAL_CANDIES: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 4, HealKind.PARTICIPATION to 1, HealKind.STEPS to 1, HealKind.IMPORT to 1)
 
-    val HEAL_EGG_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 0, HealKind.PARTICIPATION to 1, HealKind.STEPS to 0, HealKind.IMPORT to 0)
+    val HEAL_EGG_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 0, HealKind.PARTICIPATION to 0, HealKind.STEPS to 0, HealKind.IMPORT to 0)
     const val HEAL_EGG_METER_SIZE = 4
 
     val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1)

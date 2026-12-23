@@ -2033,6 +2033,42 @@ class ScreenshotTest {
     }
 
     @Test
+    fun healMethods() {
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        store.data.player.pokemon.first { it.id != store.data.player.buddyId }.let { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.HEAL) }
+        val model = AppModel(store)
+        model.heal.setFieldResearch(true)
+        model.heal.setHydrationTarget(2000)
+        model.heal.addGoal(app.pokeplan.heal.GoalKind.WEEKLY_ACTIVE_MINUTES, 150)
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 40)
+        model.heal.logDrink(250)
+        model.heal.logSleep(clock.millis - 9 * 3_600_000L, clock.millis - 2 * 3_600_000L)
+        model.heal.saveAppointment(app.pokeplan.heal.Appointment("", "Dentist", model.store.today, kotlinx.datetime.LocalTime(14, 30)))
+        repeat(7) { store.healFound(app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE) }
+        store.healFound(app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
+        store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
+        repeat(2) { store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER) }
+        store.markRewardsSeen()
+        model.module = app.pokeplan.ui.screens.Module.HEAL
+        fun shot(name: String, section: app.pokeplan.ui.heal.HealSection?, tab: Int = 0, height: Int = 1520) {
+            model.healSection = section
+            model.healWellnessTab = tab
+            render(name, height = height) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
+        }
+        shot("heal-method-activity", app.pokeplan.ui.heal.HealSection.ACTIVITY)
+        shot("heal-method-water", app.pokeplan.ui.heal.HealSection.WELLNESS, 1)
+        shot("heal-method-sleep", app.pokeplan.ui.heal.HealSection.WELLNESS, 4)
+        shot("heal-method-records", app.pokeplan.ui.heal.HealSection.RECORDS)
+        repeat(3) { store.healFound(app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE) }
+        repeat(3) { store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER) }
+        shot("heal-method-records-egg", app.pokeplan.ui.heal.HealSection.RECORDS)
+        clock.millis += 2 * 3_600_000L
+        shot("heal-method-today", null, height = 2000)
+        shot("heal-method-activity-ready", app.pokeplan.ui.heal.HealSection.ACTIVITY)
+    }
+
+    @Test
     fun healSymptomForm() {
         val store = storeWithTeam()
         val model = AppModel(store)

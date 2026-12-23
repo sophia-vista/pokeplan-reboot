@@ -47,6 +47,10 @@ internal object ModuleLoops {
         PokemonMethod.UNOWN -> Origin.How.UNOWN
         PokemonMethod.ROTOM -> Origin.How.ROTOM
         PokemonMethod.POKEBLOCK -> Origin.How.POKEBLOCK
+        PokemonMethod.SAFARI_ZONE -> Origin.How.SAFARI_ZONE
+        PokemonMethod.POKEMON_SLEEP -> Origin.How.POKEMON_SLEEP
+        PokemonMethod.FISHING_ROD -> Origin.How.FISHING_ROD
+        PokemonMethod.POKEMON_CENTER -> Origin.How.POKEMON_CENTER
         else -> of(method.module).methodOrigin
     }
 }

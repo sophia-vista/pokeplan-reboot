@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-252.**
+- One row per item. Ids are never reused. **Next free id: REP-257.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -55,12 +55,16 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: remembering cards put off between openings (stored data, ask first), and more card types (MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
+| REP-252 | **Home has no keys above the tabs** (no Add task, no More); Rest day is a quiet row at the foot; an empty day is one sentence. `ui/screens/HomeActions.kt`, `HomeAgenda.kt`. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Home" | Before and after pictures | - |
+| REP-253 | **PLAN can be hidden like any module,** at least one stays on. `ui/screens/Modules.kt` (`hideableModules`, `uses`), first run. Check what assumes PLAN is always there. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
+| REP-254 | **No module above another in the words:** Professor Oak at first run, Help (also out of date) and Me's third number (things done, not minutes focused) | Before and after pictures | - |
+| REP-256 | **The Today widget lists routines and chores beside tasks,** ticked in place. `widgets/GlanceWidgets.kt`. Rule in `FEATURES/LAUNCHER.md`, "Widgets on any home screen" | Locked modules stay out. Before and after pictures | - |
 
 ### Pokémon and economy
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships | A design note per method, agreed with the owner | - |
+| REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships. HEAL's four are built, on their own pages | A design note per method, agreed with the owner | - |
 | REP-159 | **Left from the equal-modules work:** an offer to mute reminders when a module is hidden, a weekly recap across modules (it covers tasks and focus only), a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | REP-160 confirms each one | - |
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md` | The owner picked 10 candy a day, at most 100 a week | B6 |
 | REP-068 | **Is every module level?** Measure how many Pokémon an ordinary active day finds in each life module and raise the everyday action of any that lags, with no daily limit. Re-measure first: 0.389.0 gave all six the same rules | Simulation | - |
@@ -69,6 +73,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. | The owner approves each place | T2.21 |
 | REP-136 | **Cosmetic forms.** The Pokédex page header and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
+| REP-255 | **Quest goals count every module equally** until REP-172 replaces quests. `app/quest/Quests.kt`, then the table in `docs/economy.md` or `docs/design.md` that states them | New targets; progress already made is kept | - |
 
 ### PLAN
 

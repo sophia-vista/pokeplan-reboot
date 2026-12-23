@@ -35,6 +35,7 @@ Step 8 is Claude's list of what might be overlooked. The owner may add to it or 
 - **HEAL's domains (step 1).** Activity, Body, Records. Each goal sits next to what it measures. The other modules keep their domains.
 - **Design.** There is a design system, yet spacing and alignment problems keep appearing.
 - **Documents.** Concise, correct and up to date. Limits are written down, and there is room to think beyond them when a new feature is wanted.
+- **No module in front.** The app leaned too much on PLAN. Home has no add key, PLAN can be hidden like any module, every module counts equally toward legendaries, and the Today widget lists tasks, routines and chores.
 
 ## What was found (read from the code at 0.389.0)
 

@@ -29,7 +29,6 @@ import app.pokeplan.ui.FeedbackKind
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.PageFoot
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
@@ -75,11 +74,6 @@ internal fun TodayList(model: AppModel) {
                 TodayRow(model, line)
             }
             if (lines.isEmpty()) PixelButton("Choose what shows", { model.healSection = HealSection.SETTINGS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            if (data.settings.fieldResearch) {
-                val size = app.pokeplan.core.reward.RewardEngine.HEAL_EGG_METER_SIZE
-                val points = model.store.healEggMeter()
-                PixelBar(points.toFloat() / size, color = Pixel.Tone, label = "Field Egg $points of $size")
-            }
         }
     }
     if (model.health != null || model.huawei != null) PixelButton(
