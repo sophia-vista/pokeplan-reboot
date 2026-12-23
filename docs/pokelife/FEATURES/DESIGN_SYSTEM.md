@@ -350,13 +350,13 @@ A deck of cards that asks for what records are missing, one question about one r
 | PLAN | Estimate of an open task planned or due within seven days: 5, 15, 30, 60 or 120 minutes |
 | CARE, HEAL | None: CARE's fields are optional on purpose, HEAL never shows outside itself |
 
-**Look** (not built, REP-224): the question stands in the open without a box, with how many are left. The answers are large keys in two columns low on the page, Undo last and Later below them. The drawing has a "No idea" key; what it does is open.
+**Look:** the question stands in the open without a box, with how many are left. The answers are large keys in two columns low on the page, Undo last and Later below them. The drawing has "Other" and "No idea" keys; they are not built, as what "No idea" does is open.
 
 A MINT card pays once per record, as logging one does. The others pay nothing.
 
 ### Photo viewer
 
-- **Look** (not built, REP-224): the photo fills a black screen. Back, the count and a menu at the top; its title, date and three words at the bottom (Open memory, Turn, Share). A tap leaves only the photo.
+- **Look:** the photo fills a black screen. Back, the count and **More** at the top; its title, caption, date and the words at the bottom (Open memory, Turn, Share). A tap leaves only the photo. Previous, Next, zoom, Fit and the details are under More.
 - One shared full-screen viewer for every module's pictures. No module builds its own. Back returns to the same place on the page.
 - Swipe between pictures; pinch or double-tap to zoom, and drag when zoomed; Fit or Fill. A tap hides the bars.
 - Rotating never changes the file. LINK remembers the turn; elsewhere it is for viewing only.
@@ -395,7 +395,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
 - **REP-221:** the settings pages, one home for each setting, and the settings that go.
-- **REP-224:** the looks of Quick fill and the photo viewer.
 - **REP-223:** ready examples to tap (chores, supplies, upkeep, lists) show only while a page is empty. Today they come back each time something is added.
 - **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
