@@ -51,7 +51,7 @@ There are eight modules today. The set is open: a new one may be added when the 
 
 - **Structure.** A module is made of domains. It opens on its today screen, its menu lists its domains, and one Settings covers all of them. `FEATURES/DESIGN_SYSTEM.md`, "Moving around", has the detail.
 - **Depth.** The six life modules get equal depth, and none goes ahead of another. MINT, HEAL, BASE and GEAR aim for the level of a specialist app. LINK is a private archive that never nags.
-- **Modules I use.** The player can hide any module except PLAN. Hiding removes it from Home, Modules and search. Its records, reminders and widgets stay.
+- **Modules I use.** The player can hide any module, PLAN included, but at least one stays on. Hiding removes it from Home, Modules and search. Its records, reminders and widgets stay.
 - **The launcher** is an optional Android home screen. It owns its layout and nothing else.
 
 **When two modules meet**

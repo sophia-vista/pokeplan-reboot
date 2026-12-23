@@ -82,7 +82,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 Home is one list of what is due today across all modules, then a row for each module.
 
 1. **The buddy** stands in the header with the trainer name, rank bar and Poké count. There is no buddy XP bar and no Exp. Candy count.
-2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. An empty day offers **Add a task**.
+2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. An empty day is one sentence, with no key to add anything.
    - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**.
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A past day shows what happened: bills that fell due, chores and upkeep done, with nothing to tick. Today and days ahead show upkeep with chores.
@@ -90,7 +90,7 @@ Home is one list of what is due today across all modules, then a row for each mo
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
 3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
 4. **Today in numbers**, **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed, in that order. **Today in numbers** holds the counts, two a row, without bars (owner, 22 December 2026). Each of the other four can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
-5. **Two keys stay above the tabs:** **Add task** (the main key) and **More**, a sheet with the other quick actions and Rest day.
+5. **No keys stay above the tabs.** Home adds nothing: adding happens inside each module (owner). **Rest day** is one quiet row at the foot of Home.
 
 A locked module's row shows only "Locked" and opens on a tap, never a count, and its records leave Today and On this day.
 
@@ -100,7 +100,8 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Me and first run
 
-- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, minutes focused), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
+- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, things done in any module), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
+- **No module above another.** First run, Help and Me name no module as the main way to play.
 - **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
 
 ### Settings
@@ -390,6 +391,8 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 ## Decided, not built
 
+- **REP-252:** Home without its two keys, Rest day as a row.
+- **REP-254:** first run, Help and Me name no module above another.
 - **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
