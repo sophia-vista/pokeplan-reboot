@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.432.0
+
+- **Adding a money account is one line per setting,** with Save at the bottom. Not run on a phone.
+
 ## 0.430.0
 
 - **Countdowns and days since (REP-151),** a page in Events, with repeats and reminders.
