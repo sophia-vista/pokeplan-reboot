@@ -473,6 +473,19 @@ class GameStore(
         return outcome.rewards
     }
 
+    override fun baseFilled(recordId: String): List<Reward> {
+        if (!data.onboarded || !earns(LifeModule.BASE)) return emptyList()
+        val key = keptKey("base:fill:$recordId")
+        var paid = emptyList<Reward>()
+        update { d ->
+            if (key in d.keptPaid) return@update d.also { paid = emptyList() }
+            val outcome = RewardEngine.baseFill(d.player)
+            paid = outcome.rewards
+            log(BASE_LOG_PREFIX + "Quick fill", outcome.rewards, d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)))
+        }
+        return paid
+    }
+
     override fun base(event: BaseEvent): List<Reward>? {
         if (!earns(LifeModule.BASE) || event.id in data.basePaid) return null
         val tally = Counters.base(event.kind)
