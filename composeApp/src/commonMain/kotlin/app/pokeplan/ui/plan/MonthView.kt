@@ -115,7 +115,10 @@ internal fun MonthView(
             if (offset != 0) PixelButton("Today", { setOffset(0) }, color = Pixel.InkSoft, compact = true)
             ArrowButton("‹", "Month before", enabled = true) { setOffset(offset - 1) }
             ArrowButton("›", "Next month", enabled = true) { setOffset(offset + 1) }
+            TrackerPick(model)
         }
+        val tracker = model.data.trackers.firstOrNull { it.id == model.data.settings.monthTracker }
+        val titles = if (tracker == null) emptyMap() else titlesByDay(events, month.days.first(), month.days.last())
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Row(Modifier.fillMaxWidth()) {
                 month.weeks.first().forEach { d ->
@@ -123,8 +126,13 @@ internal fun MonthView(
                 }
             }
             month.weeks.forEach { week ->
-                MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), choose, openEvent)
+                if (tracker == null) MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), choose, openEvent)
+                else TrackedWeek(tracker, week, month.first.monthNumber, today, chosen, titles, choose)
             }
+        }
+        if (tracker != null) {
+            TrackedMonth(tracker, month.days.filter { it.monthNumber == month.first.monthNumber }, titles)
+            return@Column
         }
         HorizontalDivider(color = Pixel.Border)
         val google = googleCalendars(model)
