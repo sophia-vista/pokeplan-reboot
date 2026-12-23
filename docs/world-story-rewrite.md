@@ -14,6 +14,18 @@ The writing brief for World's story, with the scripts that are not in the code y
 
 # Narrative direction
 
+## How lines should sound
+
+Agreed on the opening, "A New Explorer", which is the model for the rest.
+
+- Text boxes are short, mostly 4 to 15 words. One thought to a box.
+- Simple sentences. Characters say what they feel.
+- Each line answers the one before. Most lines are reactions, not jokes.
+- Interjections and stutters are welcome: "Huh?", "Wh-what?!", "Um...".
+- Gags come from repetition and a character's habit, not from a clever sentence in every box.
+- Narration is rare: one short line for an action.
+- An emotional turn gets plainer words and a pause.
+
 ## The actual premise
 
 PokéLife: World is a Pokémon Mystery Dungeon-style exploration game. Its
