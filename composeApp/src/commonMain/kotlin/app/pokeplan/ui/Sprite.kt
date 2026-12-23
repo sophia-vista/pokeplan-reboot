@@ -67,26 +67,6 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
 }
 
 @Composable
-fun BadgeImage(badgeId: Int, modifier: Modifier = Modifier, size: Dp = 32.dp, description: String? = null, silhouette: Color? = null) {
-    val path = "files/badges/$badgeId.png"
-    val bitmap by produceState(cache[path], path) {
-        value = cache[path]
-        if (value == null) {
-            value = decodeAsset(path)
-            cache[path] = value
-        }
-    }
-    Box(modifier.size(size)) {
-        bitmap?.let {
-            Image(
-                it, description, Modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
-                colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
-            )
-        }
-    }
-}
-
-@Composable
 fun Glyph(name: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 24.dp, description: String? = null) {
     val path = "files/pixelarticons/$name.png"
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }

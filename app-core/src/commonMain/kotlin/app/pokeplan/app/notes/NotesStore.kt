@@ -88,8 +88,6 @@ class NotesStore(
 
     fun restore(id: String) = change(id) { it.copy(trashedAtMillis = null) }
 
-    fun deleteForever(id: String) = document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id }) }
-
     fun emptyTrash() = document.update { d -> d.copy(notes = d.notes.filterNot { it.trashed }) }
 
     fun erase() = document.update { NotesData() }

@@ -94,19 +94,6 @@ internal fun WorldPicture(name: String, modifier: Modifier = Modifier, crop: Boo
     }
 }
 
-@Composable
-internal fun WorldMapHero(name: String, title: String, subtitle: String? = null, aspect: Float = 1f) {
-    Box(Modifier.fillMaxWidth().aspectRatio(aspect).border(Sizes.Line, Pixel.Ink).background(Color(0xFF0B0B12)).clipToBounds()) {
-        WorldPicture(name, Modifier.fillMaxSize(), crop = true)
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC1B2230)))).padding(horizontal = Spacing.M, vertical = Spacing.S)) {
-            Column {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = Color.White)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE3EEF5))
-            }
-        }
-    }
-}
-
 private val partnerLines: Map<String, List<Int>> = mapOf(
     "bulbasaur" to listOf(1, 2, 3), "charmander" to listOf(4, 5, 6), "squirtle" to listOf(7, 8, 9), "pikachu" to listOf(172, 25, 26),
     "meowth" to listOf(52, 53, 863), "psyduck" to listOf(54, 55), "machop" to listOf(66, 67, 68), "cubone" to listOf(104, 105, 105),
@@ -114,15 +101,6 @@ private val partnerLines: Map<String, List<Int>> = mapOf(
     "totodile" to listOf(158, 159, 160), "treecko" to listOf(252, 253, 254), "torchic" to listOf(255, 256, 257), "mudkip" to listOf(258, 259, 260),
     "skitty" to listOf(300, 301),
 )
-
-internal fun starterSpecies(data: app.pokeplan.app.AppData): Int? =
-    data.origins.entries.firstOrNull { it.value.how == app.pokeplan.app.Origin.How.STARTER }?.key?.let { id -> data.player.pokemon.firstOrNull { it.id == id }?.speciesId }
-
-internal fun baseMap(starter: Int?, campLevel: Int): String {
-    val partner = partnerLines.entries.firstOrNull { starter != null && starter in it.value }?.key ?: "eevee"
-    val stage = when { campLevel >= 4 -> "final"; campLevel >= 2 -> "construction"; else -> "basic" }
-    return "team-base-$partner-$stage"
-}
 
 @Composable
 internal fun WorldBanner(name: String, title: String, subtitle: String? = null, sky: Color = Color(0xFFBFE3F2), height: Dp = 132.dp, top: Boolean = false) {
@@ -146,13 +124,6 @@ internal fun dungeonEntrance(dungeonId: String): String? = when (dungeonId) {
     "frosty-forest" -> "map:frosty-forest-entry"
     "beach-cave" -> "map:sky-d01p11a"
     else -> null
-}
-
-@Composable
-internal fun EntranceStrip(name: String, height: Dp = 140.dp) {
-    Box(Modifier.fillMaxWidth().height(height).border(Sizes.Line, Pixel.Ink).clipToBounds()) {
-        WorldPicture(name, Modifier.fillMaxSize(), crop = true, anchorY = 0.6f)
-    }
 }
 
 private val tileAtlases = BitmapCache(CacheBudget.TILES)
