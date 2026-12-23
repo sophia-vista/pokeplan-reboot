@@ -66,6 +66,24 @@ class StoryEngineTest {
         assertTrue(StoryCatalog.peopleMet(setOf("intro-mew-4")).map { it.displayName } == listOf("Pelly", "Mew", "Sentret"))
     }
 
+    @Test
+    fun skippingKeepsTheAnswerAlreadyGivenAndANewPickReplacesIt() {
+        val choice = SceneEvent.Choice(null, listOf(StoryChoice("A", "a"), StoryChoice("B", "b")))
+        val scene = StoryScene("p", "P", SceneType.STAGE, "city", emptyList(), listOf(choice, SceneEvent.End))
+        val picked = SceneState.start(scene, setOf("kept")).choose(choice, choice.options[1])
+        assertEquals(setOf("kept", "b"), picked.flags)
+        assertEquals(setOf("kept", "b"), SceneState.finalOf(scene, picked.flags).flags, "skip after picking the second")
+        assertEquals(setOf("kept", "a"), picked.choose(choice, choice.options[0]).flags, "watched again, other pick")
+    }
+
+    @Test
+    fun theSaveKeepsOneAnswerPerChoice() {
+        assertEquals(setOf("kept", "truth"), StoryCatalog.mergeFlags(setOf("kept", "protect"), setOf("truth")))
+        assertEquals(setOf("kept", "protect"), StoryCatalog.mergeFlags(setOf("kept", "protect"), setOf("kept")))
+        val chosen = StoryCatalog.choices().flatMap { c -> c.options.map { it.flag } }.toSet()
+        assertTrue(MythicalChapters.recruits.none { it.joinFlag in chosen }, "replacing an answer must never re-arm a join")
+    }
+
     private val duo = listOf(buddyCharacter(), npc("a", "Ann", 25), npc("b", "Bo", 133))
 
     @Test

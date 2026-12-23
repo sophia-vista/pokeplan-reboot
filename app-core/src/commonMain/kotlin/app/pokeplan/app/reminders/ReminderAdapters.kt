@@ -2,6 +2,7 @@ package app.pokeplan.app.reminders
 
 import app.pokeplan.kit.ClockText
 import app.pokeplan.care.CareData
+import app.pokeplan.plan.Countdowns
 import app.pokeplan.plan.Streaks
 import app.pokeplan.plan.EventReminders
 import app.pokeplan.plan.Task
@@ -88,7 +89,9 @@ class PlanReminderAdapter(
         val data = app()
         if (!data.settings.reminders) return emptyList()
         return EventReminders.upcoming(data.events, nowMillis, zone, data.settings.quietHours, data.restDays)
-            .map { ReminderRequest(module, it.eventId, KIND_EVENT, it.atMillis, occurrence = it.day.toString()) }
+            .map { ReminderRequest(module, it.eventId, KIND_EVENT, it.atMillis, occurrence = it.day.toString()) } +
+            Countdowns.reminders(data.dayCounts, nowMillis, zone, data.settings.quietHours, data.restDays)
+                .map { ReminderRequest(module, it.countdownId, KIND_COUNTDOWN, it.atMillis, occurrence = it.day.toString()) }
     }
 
     private fun nudgeRequests(nowMillis: Long, zone: TimeZone): List<ReminderRequest> {
@@ -125,6 +128,10 @@ class PlanReminderAdapter(
             val day = runCatching { LocalDate.parse(request.occurrence) }.getOrNull() ?: return false
             return app().settings.reminders && EventReminders.stillWanted(app().events, request.sourceRef, day)
         }
+        if (request.kind == KIND_COUNTDOWN) {
+            val day = runCatching { LocalDate.parse(request.occurrence) }.getOrNull() ?: return false
+            return app().settings.reminders && Countdowns.stillWanted(app().dayCounts, request.sourceRef, day)
+        }
         val t = task(request) ?: return false
         return app().settings.reminders && when (request.kind) {
             KIND_REPEAT -> app().settings.repeatReminders
@@ -144,6 +151,7 @@ class PlanReminderAdapter(
     companion object {
         const val KIND_TASK = "task"
         const val KIND_EVENT = "event"
+        const val KIND_COUNTDOWN = "countdown"
         const val KIND_REPEAT = "task-repeat"
         const val KIND_STREAK = "streak"
         const val KIND_RECAP = "recap"
@@ -155,6 +163,7 @@ class PlanReminderAdapter(
         KIND_STREAK -> clock?.invoke()?.let { Nudges.streakText(app(), it, zone) }
         KIND_RECAP -> clock?.invoke()?.let { Nudges.weeklyRecap(app(), it, zone, quietApplies = false) }
         KIND_EVENT -> eventText(request)
+        KIND_COUNTDOWN -> app().dayCounts.firstOrNull { it.id == request.sourceRef }?.let { NudgeText(it.title, Countdowns.remindLabel(it.remindDays ?: 0)) }
         else -> task(request)?.let { NudgeText(it.title, "") }
     }
 
@@ -166,7 +175,7 @@ class PlanReminderAdapter(
     }
 
     override fun execute(request: ReminderRequest, action: String): Boolean =
-        action == ReminderActions.DONE && request.kind != KIND_EVENT && request.kind != KIND_STREAK && request.kind != KIND_RECAP && task(request) != null && complete(request.sourceRef)
+        action == ReminderActions.DONE && request.kind != KIND_EVENT && request.kind != KIND_COUNTDOWN && request.kind != KIND_STREAK && request.kind != KIND_RECAP && task(request) != null && complete(request.sourceRef)
 }
 
 class CareReminderAdapter(

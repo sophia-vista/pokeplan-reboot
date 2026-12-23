@@ -1,5 +1,7 @@
 package app.pokeplan.core.life
 
+import app.pokeplan.core.pokemon.CosmeticForms
+import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.dex.HatchRules
@@ -40,6 +42,7 @@ enum class PokemonMethod(
     @SerialName("snap") SNAP(LifeModule.LINK, MethodShape.PICK, 2, "Pokémon Snap", "memories", "Your photos are ready to look at"),
     @SerialName("hot-spring") HOT_SPRING(LifeModule.CARE, MethodShape.FILL, 3, "Hot spring", "breaks", "Someone strolled into the hot spring"),
     @SerialName("dream-world") DREAM_WORLD(LifeModule.CARE, MethodShape.FILL, 3, "Dream World", "days of writing", "Someone is dreaming here"),
+    @SerialName("unown") UNOWN(LifeModule.PLAN, MethodShape.FILL, 7, "Unown", "days of notes", "Your notes spelled something"),
     ;
 
     val options: Int get() = if (shape == MethodShape.PICK) 3 else 1
@@ -73,7 +76,10 @@ object Methods {
         return Step(if (bulk) minOf(left, maxOf(progress, method.needed - 1)) else left, opened)
     }
 
+    private const val UNOWN_ID = 201
+
     fun open(state: PlayerState, method: PokemonMethod, region: Region, id: String, nowMillis: Long, rng: Random): Encounter? {
+        if (method == PokemonMethod.UNOWN) return Encounter(id, method, listOf(OutbreakOption(UNOWN_ID, Dex.defaultForm(UNOWN_ID).identifier)), nowMillis, nowMillis)
         val known = state.caught + state.pokemon.map { it.speciesId }
         val chosen = LinkedHashMap<Int, OutbreakOption>()
         var tries = 0
@@ -94,6 +100,13 @@ object Methods {
         val partyId = encounter.method.module.partyId
         val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng)
             .copy(partyId = partyId)
+            .let { if (encounter.method == PokemonMethod.UNOWN) it.copy(cosmeticForm = newLetter(state, rng)) else it }
         return RewardEngine.join(state, p, fromTask = false)
+    }
+
+    private fun newLetter(state: PlayerState, rng: Random): String? {
+        val letters = listOf<String?>(null) + CosmeticForms.variants(UNOWN_ID)
+        val held = state.pokemon.filter { it.speciesId == UNOWN_ID }.map { it.cosmeticForm }.toSet()
+        return letters.filterNot { it in held }.ifEmpty { letters }.random(rng)
     }
 }

@@ -21,6 +21,7 @@ class MethodsTest {
     @Test
     fun everyLifeModuleHasAFirstMethodAndCareHasThree() {
         assertEquals(LifeModule.entries.toList(), PokemonMethod.entries.map { it.module }.distinct())
+        assertEquals(PokemonMethod.MYSTERY_GIFT, PokemonMethod.of(LifeModule.PLAN))
         assertEquals(listOf(PokemonMethod.HONEY_TREE, PokemonMethod.HOT_SPRING, PokemonMethod.DREAM_WORLD), PokemonMethod.entries.filter { it.module == LifeModule.CARE })
         assertEquals(PokemonMethod.HONEY_TREE, PokemonMethod.of(LifeModule.CARE))
     }
@@ -55,6 +56,16 @@ class MethodsTest {
             assertEquals(m.module.partyId, p.partyId)
             assertEquals(p.id, out.state.lead(m.module.partyId)?.id, "the first one leads the party")
         }
+    }
+
+    @Test
+    fun eachUnownIsALetterNotYetHeld() {
+        var state = PlayerState()
+        repeat(28) { i ->
+            val e = assertNotNull(Methods.open(state, PokemonMethod.UNOWN, Region.PLAN, "e$i", 0L, Random(i)))
+            state = assertNotNull(Methods.claim(state, e, 201, "p$i", 0L, Random(i))).state
+        }
+        assertEquals(28, state.pokemon.map { it.cosmeticForm }.distinct().size)
     }
 
     @Test

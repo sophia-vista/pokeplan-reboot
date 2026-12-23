@@ -136,11 +136,6 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told (owner, 22 December 2026).
 - Everything CARE stores is sealed with the phone's key: routines and the days ticked, breaks, skills, visitors and settings too. Without the key CARE shows nothing of its own and writes nothing.
 
-## Decided, not built
-
-| What | Backlog |
-|---|---|
-
 ## Ideas
 
 - Decorating the Dream scene.

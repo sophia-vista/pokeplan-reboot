@@ -60,6 +60,8 @@ data class AppData(
     val encounters: List<app.pokeplan.core.life.Encounter> = emptyList(),
     /** One-off events seen while still ahead, and those whose day came and brought a Mystery Gift. */
     val countdowns: Set<String> = emptySet(),
+    val dayCounts: List<app.pokeplan.plan.Countdown> = emptyList(),
+    val trackers: List<app.pokeplan.plan.Tracker> = emptyList(),
     val giftsGiven: List<String> = emptyList(),
     val focusHistory: List<FocusRecord> = emptyList(),
     val focus: FocusSession? = null,
@@ -251,6 +253,7 @@ data class Settings(
     val effectsVolume: Int = 100,
     val criesVolume: Int = -1,
     val reduceMotion: Boolean = false,
+    val storyAutoAdvance: Boolean = false,
     val plainLongText: Boolean = false,
     val haptics: Boolean = true,
     val weekStartsOnMonday: Boolean = true,
@@ -284,6 +287,7 @@ data class Settings(
     val defaultReward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
     val calendarHintDismissed: Boolean = false,
     val eventsView: String = "",
+    val monthTracker: String? = null,
 ) {
     val effectsLevel: Float get() = if (sound) effectsVolume / 100f else 0f
 
@@ -362,6 +366,7 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         GIMMIGHOUL_COINS("Drawn in by Gimmighoul coins"),
         SECRET_BASE("Dropped into your Secret Base"),
         SNAP("Met through a photo"),
+        UNOWN("Spelled out of your notes"),
         BEFRIENDED("Befriended on a Care visit"),
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),
@@ -390,6 +395,7 @@ data class FocusEnd(
     val plannedMinutes: Int = 0,
     val taskId: String? = null,
     val deepFocus: Boolean = false,
+    val candies: Int = 0,
 )
 
 

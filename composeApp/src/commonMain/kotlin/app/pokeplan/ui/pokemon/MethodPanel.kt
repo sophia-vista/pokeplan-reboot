@@ -43,6 +43,7 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.GIMMIGHOUL_COINS -> "dampcave"
     PokemonMethod.SECRET_BASE -> "mountain"
     PokemonMethod.SNAP -> "beach"
+    PokemonMethod.UNOWN -> "dampcave"
     PokemonMethod.HOT_SPRING -> "spring"
     PokemonMethod.DREAM_WORLD -> "forest"
 }
@@ -78,7 +79,8 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
     val module = method.module
     val waiting = store.encounters(module).filter { it.method == method }
     val ready = waiting.filter { it.isReady(store.nowMillis) }
-    val counting = method.needed > 1 && rewardsOn(model, module)
+    val started = method != PokemonMethod.UNOWN || store.methodProgress(method) > 0
+    val counting = method.needed > 1 && started && rewardsOn(model, module)
     if (waiting.isEmpty() && !counting) return
     if (line && waiting.isEmpty()) {
         Column {

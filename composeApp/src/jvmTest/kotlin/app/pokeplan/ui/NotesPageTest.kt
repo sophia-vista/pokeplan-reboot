@@ -15,6 +15,8 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.plan.notes.Note
+import app.pokeplan.plan.notes.NoteLink
+import app.pokeplan.plan.notes.NoteLinkKind
 import app.pokeplan.plan.notes.NoteType
 import app.pokeplan.plan.notes.QuizRead
 import app.pokeplan.plan.notes.Quizzes
@@ -62,6 +64,21 @@ class NotesPageTest {
     }
 
     private fun AppModel.note() = notesData.notes.single()
+
+    @Test
+    fun aTaskIsLinkedFromTheMenuAndUnlinked() {
+        val m = model().also { it.notesAt = NotesAt.Reading("n1") }
+        val task = m.store.addTask("Read chapter two").id
+        page(m) { s ->
+            s.tap("Menu")
+            s.tap("Link a task or event")
+            s.tap("Read chapter two, Task")
+            assertEquals(listOf(NoteLink(NoteLinkKind.TASK, task)), m.note().links)
+            assertTrue(s.shows("Read chapter two, Task"))
+            s.tap("Unlink")
+            assertEquals(emptyList(), m.note().links)
+        }
+    }
 
     @Test
     fun readingAndLeavingWritesNothing() {
