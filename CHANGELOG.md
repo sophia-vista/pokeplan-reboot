@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.436.0
+
+- **Adding a bill, budget or savings target is one line per setting,** with Save at the bottom. Not run on a phone.
+
 ## 0.435.0
 
 - **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.
