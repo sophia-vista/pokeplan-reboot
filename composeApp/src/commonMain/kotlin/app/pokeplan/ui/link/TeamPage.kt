@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.ItemIcon
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +56,9 @@ private const val PICK_PAGE = 20
 private val BAR_PORTRAIT = 36.dp
 private val BAND_EDGE = 3.dp
 private const val BAND_TINT = 0.1f
+private val BAR_HEIGHT = 56.dp
+private val SAFARI_WIDTH = 64.dp
+private const val SHUT_ALPHA = 0.5f
 
 internal fun personTeam(model: AppModel, personId: String): List<OwnedPokemon> = model.data.player.partyOf(PartyIds.person(personId))
 
@@ -76,7 +82,7 @@ internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit,
             repeat(OwnedPokemon.PARTY_SIZE) { slot ->
                 val member = team.getOrNull(slot)
                 Box(
-                    Modifier.weight(1f).height(Spacing.Target).clip(PixelShape).background(Pixel.Panel).border(2.dp, Pixel.InkSoft, PixelShape)
+                    Modifier.weight(1f).height(BAR_HEIGHT).clip(PixelShape).background(Pixel.Panel).border(2.dp, Pixel.InkSoft, PixelShape)
                         .clickable(onClickLabel = if (member == null) "Add a Pokémon" else "Open the team", role = Role.Button) { if (member == null) onAdd() else onTeam() }
                         .semantics { contentDescription = member?.let { "${it.nickname}, level ${it.level}" } ?: "Empty team place" },
                     contentAlignment = Alignment.Center,
@@ -87,10 +93,24 @@ internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit,
             }
         }
     }
-    if (safariShown(model, p)) {
-        val missing = model.link.safariMissing(p.id)
-        val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; model.link.safariToday(p.id).visited -> "Tomorrow"; else -> "Open today" }
-        PixelButton("Safari", onSafari, Modifier.semantics { contentDescription = "Friend Safari, $state" }, color = Pixel.InkSoft, compact = true)
+    if (safariShown(model, p)) SafariKey(model, p, onSafari)
+}
+
+@Composable
+private fun SafariKey(model: AppModel, p: Person, onSafari: () -> Unit) {
+    val missing = model.link.safariMissing(p.id)
+    val visited = model.link.safariToday(p.id).visited
+    val open = missing == 0 && !visited
+    val label = when { missing > 0 -> "$missing more"; visited -> "Tomorrow"; else -> "Safari" }
+    val state = when { missing > 0 -> "$missing more ${if (missing == 1) "detail" else "details"}"; visited -> "Tomorrow"; else -> "Open today" }
+    Column(
+        Modifier.width(SAFARI_WIDTH).height(BAR_HEIGHT).clip(PixelShape).background(if (open) Pixel.Green else Pixel.Panel).border(2.dp, if (open) Pixel.Outline else Pixel.InkSoft, PixelShape)
+            .clickable(onClickLabel = "Open the Friend Safari", role = Role.Button, onClick = onSafari)
+            .semantics(mergeDescendants = true) { contentDescription = "Friend Safari, $state" },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = 28.dp, description = null)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = if (open) Pixel.OnInk else Pixel.InkSoft, maxLines = 1)
     }
 }
 

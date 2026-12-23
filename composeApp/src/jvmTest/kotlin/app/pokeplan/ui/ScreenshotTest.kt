@@ -2346,6 +2346,12 @@ class ScreenshotTest {
         }
         link("link-person-with-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(0))
         link("link-person-with-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, dark = true, prepare = open(0))
+        link("link-person-with-team-safari", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = { m ->
+            open(0)(m)
+            val ana = m.linkData.people.first { it.name == "Ana Reyes" }
+            m.link.addNote(ana.id, "Likes the window seat.")
+            m.link.setBirthday(ana.id, 3, 14, 1994)
+        })
         link("link-person-with-team-large", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, fontScale = 1.3f, prepare = open(0))
         link("link-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, prepare = open(4))
         link("link-team-add", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(5))
