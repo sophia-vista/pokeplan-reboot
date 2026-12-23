@@ -97,7 +97,7 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                         Text("Copies", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         MeLine("Go back to a backup", "${entries.size}") { go(BackupView.Dates) }
                         Rule()
-                        MeLine("Save a copy as a file", "", "With a passphrase, to open on another phone") { go(BackupView.Save(null)) }
+                        MeLine("Save a copy as a file", "", "Needs a passphrase, opens on any phone") { go(BackupView.Save(null)) }
                         Rule()
                         MeLine("Restore from a file", "") {
                             note = null
