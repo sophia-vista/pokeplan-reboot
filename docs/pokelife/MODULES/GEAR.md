@@ -161,7 +161,6 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 | What | Backlog |
 |---|---|
 | GEAR opens from a row at the top of the Modules list, set apart from the life modules | REP-163 |
-| One home-screen widget holding one to four favourite tools | REP-022, REP-028 |
 | Camera: the side-by-side check against the phone's own camera; returning a photo to another app | REP-139 |
 | Locket: a run on the owner's phone, then removing the tool | REP-113 |
 | Parked until the owner names them: unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |

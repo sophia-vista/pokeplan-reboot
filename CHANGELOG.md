@@ -5,9 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.428.0
+## 0.429.0
 
 - **A home screen widget for today's chores (REP-029).** It lists chores and upkeep that are due, each with a tick, and shows no names while Base is locked. Not run on a phone.
+
+## 0.428.0
+
+- **Plain widgets reach the screen edges.** Framed boxes keep their margin.
+- **Erase this device now clears the launcher at once,** so it can no longer write the old settings back.
+- **The launcher follows Android's Remove animations,** not only the app's Reduce motion.
+- **An old forecast says so.** Days are named by date, and the update line says yesterday or the date.
+- **Reset launcher settings** also releases the Android widgets it removes. Not run on a phone.
 
 ## 0.427.1
 
