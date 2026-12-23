@@ -440,3 +440,18 @@ class LauncherLookTest {
         Movement.entries.forEach { assertEquals(it, LauncherPrefs().withMovement(it).movement) }
     }
 }
+
+class LauncherMapTownSizeTest {
+    @Test
+    fun townMapsCanHaveTheirOwnCount() {
+        val map = TownMaps.all.first().first
+        val plain = LauncherPrefs().copy(townSize = 24)
+        assertEquals(24, plain.townSizeOn(map))
+        val few = plain.withMapTownSize(4)
+        assertEquals(4, few.townSizeOn(map))
+        assertEquals(24, few.townSizeOn(TownScenes.all.first().first))
+        assertEquals(few, LauncherPrefs.decode(few.encode()))
+        assertEquals(plain, few.withMapTownSize(null))
+        assertEquals(plain, plain.withMapTownSize(7))
+    }
+}

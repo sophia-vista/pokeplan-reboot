@@ -48,6 +48,8 @@ class DatabaseStorage(private val live: LiveDocuments, private val name: String)
     }
 }
 
+class StoreUnavailableException(message: String) : IllegalStateException(message)
+
 object LiveStore {
     private const val TAG = "LiveStore"
     private var store: DataStore? = null
@@ -152,8 +154,14 @@ object LiveStore {
 
     private const val ACTIVE_FLAG = "live.active"
 
+    @Synchronized
+    fun unavailable(context: Context): Boolean = get(context) == null && File(context.applicationContext.filesDir, ACTIVE_FLAG).exists()
+
+    @Synchronized
+    fun retry() { gaveUp = false }
+
     private object UnavailableStorage : Storage {
-        private fun fail(): Nothing = throw IllegalStateException("The PokéLife database could not be opened; your data is untouched. Restart the phone or free some storage.")
+        private fun fail(): Nothing = throw StoreUnavailableException("The PokéLife database could not be opened; your data is untouched. Restart the phone or free some storage.")
         override fun load(): String? = fail()
         override fun save(text: String) = fail()
         override fun keepAside(text: String) = fail()

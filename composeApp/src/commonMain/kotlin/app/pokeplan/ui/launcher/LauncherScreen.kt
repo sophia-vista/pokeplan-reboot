@@ -135,6 +135,8 @@ import kotlinx.coroutines.launch
 
 data class BatteryStatus(val percent: Int, val charging: Boolean)
 
+data class LauncherShortcut(val id: String, val label: String)
+
 interface LauncherHost {
     suspend fun icon(key: String): ImageBitmap?
     fun open(key: String)
@@ -153,6 +155,10 @@ interface LauncherHost {
     fun widgetLabel(id: Int): String? = null
     val hostsWidgets: Boolean get() = false
     fun widgetSpec(id: Int): HostedWidgetSpec? = null
+    fun canSetUpWidget(id: Int): Boolean = false
+    fun setUpWidget(id: Int) {}
+    fun shortcuts(key: String): List<LauncherShortcut> = emptyList()
+    fun openShortcut(key: String, id: String) {}
     fun openApp(place: Place)
     /** Opens PokéLife on a panel target: its place, and the form or section the target names (8.5). */
     fun openTarget(target: PanelTarget) { target.place?.let { openApp(it) } }
@@ -411,7 +417,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     ),
                 ) {
                     Town(
-                        model, prefs.sceneAt(model.store.now.hour), active && prefs.walking && !saver, onMenu = { menuMon = it }, size = prefs.townSize, activity = prefs.activity, mood = mood, chirps = prefs.chirps && !saver, weather = when (prefs.weather) { Weather.LIVE -> forecast?.let { WeatherCodes.town(it.code) } ?: Weather.CLEAR; Weather.GUARDIAN -> guardianWeather(shownGuardian(model.data.player.pokemon, model.data.player.moduleGuardians.values, model.data.player.buddy?.id, rotation)); else -> prefs.weather }, screens = pageCount, home = left, avoid = avoidRects, tapper = tapper, interactive = atHome, gather = gather, rotation = rotation, layoutRoll = prefs.layoutRollOn(model.store.today.toEpochDays().toLong()),
+                        model, prefs.sceneAt(model.store.now.hour), active && prefs.walking && !saver, onMenu = { menuMon = it }, size = prefs.townSizeOn(prefs.sceneAt(model.store.now.hour)), activity = prefs.activity, mood = mood, chirps = prefs.chirps && !saver, weather = when (prefs.weather) { Weather.LIVE -> forecast?.let { WeatherCodes.town(it.code) } ?: Weather.CLEAR; Weather.GUARDIAN -> guardianWeather(shownGuardian(model.data.player.pokemon, model.data.player.moduleGuardians.values, model.data.player.buddy?.id, rotation)); else -> prefs.weather }, screens = pageCount, home = left, avoid = avoidRects, tapper = tapper, interactive = atHome, gather = gather, rotation = rotation, layoutRoll = prefs.layoutRollOn(model.store.today.toEpochDays().toLong()),
                         modifier = Modifier.layout { measurable, constraints ->
                             val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(constraints.maxWidth * pageCount, constraints.maxHeight))
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place((-(page.value + left) * constraints.maxWidth).roundToInt(), 0) }
@@ -756,6 +762,7 @@ internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (Launcher
     val pinned = app.key in prefs.pinned
     val hidden = app.key in prefs.hidden
     val none = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val shortcuts = remember(app.key) { host.shortcuts(app.key) }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(indication = null, interactionSource = none, onClick = onClose)) {
         Box(Modifier.align(Alignment.BottomCenter).entrance().safeDrawingPadding().padding(Spacing.L).clickable(indication = null, interactionSource = none) {}) {
             TextBox {
@@ -783,6 +790,7 @@ internal fun AppSheet(app: LauncherApp, prefs: LauncherPrefs, onPrefs: (Launcher
                             }
                         }
                     } else if (!moving) {
+                        shortcuts.forEach { s -> PixelButton(s.label, { host.openShortcut(app.key, s.id); onClose() }, Modifier.fillMaxWidth(), Pixel.Green, compact = true) }
                         if (!hidden) PixelButton(if (pinned) "Unpin from home" else "Pin to home", { onPrefs(if (pinned) prefs.unpin(app.key) else prefs.pin(app.key)); onClose() }, Modifier.fillMaxWidth(), Pixel.Blue, sound = if (pinned) Sfx.UNPIN else Sfx.PIN)
                         PixelButton(if (hidden) "Show again" else "Hide", { onPrefs(if (hidden) prefs.unhide(app.key) else prefs.hide(app.key)); onClose() }, Modifier.fillMaxWidth(), Pixel.InkSoft, sound = if (hidden) Sfx.UNPIN else Sfx.HIDE)
                         PixelButton("Category: ${prefs.categoryOf(app).label}", { moving = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, sound = Sfx.MOVE_PICKUP)
@@ -896,6 +904,9 @@ internal fun LauncherSettings(
                 PmdChoiceLine("Pokémon in the town", "${prefs.townSize}", pixel, icon = "pa-heart") {
                     choose("Pokémon in the town", listOf(8, 16, 24).map { ChoiceOption(it, "$it Pokémon") }, prefs.townSize) { onPrefs(prefs.copy(townSize = it)) }
                 }
+                PmdChoiceLine("Pokémon on town maps", prefs.mapTownSize?.toString() ?: "Same", pixel, icon = "pa-heart") {
+                    choose("Pokémon on town maps", listOf(ChoiceOption<Int?>(null, "Same as elsewhere")) + MAP_TOWN_SIZES.map { ChoiceOption<Int?>(it, "$it Pokémon") }, prefs.mapTownSize) { onPrefs(prefs.withMapTownSize(it)) }
+                }
                 PmdChoiceLine("Movement", prefs.movement.label, pixel, icon = "pa-zap") {
                     choose("Movement", Movement.entries.map { ChoiceOption(it, it.label) }, prefs.movement) { onPrefs(prefs.withMovement(it)) }
                 }
@@ -988,7 +999,7 @@ private val WEATHER_NOTES = mapOf(
 private fun LookPreview(model: AppModel, prefs: LauncherPrefs, pixel: Int) {
     Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT).clipToBounds().semantics { contentDescription = "Preview of the town" }) {
         Town(
-            model, prefs.sceneAt(model.store.now.hour), prefs.walking, onMenu = {}, modifier = Modifier.fillMaxSize(), size = prefs.townSize,
+            model, prefs.sceneAt(model.store.now.hour), prefs.walking, onMenu = {}, modifier = Modifier.fillMaxSize(), size = prefs.townSizeOn(prefs.sceneAt(model.store.now.hour)),
             weather = prefs.weather.takeUnless { it == Weather.LIVE || it == Weather.GUARDIAN } ?: Weather.CLEAR, activity = prefs.activity,
             interactive = false, reactions = false, collects = false,
         )

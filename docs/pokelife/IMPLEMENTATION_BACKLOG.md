@@ -45,7 +45,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
 | REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
-| REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
@@ -135,9 +134,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-045 | **Launcher, waiting on the owner:** launcher settings in the backup, and changing an Android widget's setup without removing it | The owner says yes first | T3.30 |
+| REP-045 | **Launcher settings in the backup** | - | T3.30 |
 | REP-022 | **Upcoming birthdays on the launcher:** opt-in, first names only, generic words when locked | - | T3.30 |
-| REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads | - | T3.30b |
 
 ### Reminders and connections
 
@@ -152,7 +150,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-008 | One archive format that holds the database and its attachments, encrypted as a whole | REP-034 | T4.36 |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first | T4.34 |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |
-| REP-033 | **One Android test** that the Mint home-screen widgets hide amounts. A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
+| REP-033 | A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
 | REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
@@ -169,8 +167,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-019 | Split `RewardEngine` (about 900 lines) by kind of reward | REP-018 | T4.33 |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
-| REP-240 | The launcher town's tap handler has an empty `if` branch for a sleeping Pokémon | `ui/launcher/Town.kt`: guard the other branches instead | - |
-| REP-253 | The launcher, receivers and widgets crash when the database cannot be opened (`docs/code-review-2026-12.md`, not traced) | Show a plain "cannot open" state | - |
 | REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |
 | REP-243 | The bold game font draws a broken degree sign, so bold temperatures need a wrapper | `ui/theme/DegreeSign.kt`: fix or replace the glyph | - |
 | REP-244 | In the Pokédex, a swipe up anywhere in the list can close open filters | `ui/pokemon/Pokedex.kt`: pass the lazy list's own scroll state to the pull reveal | - |

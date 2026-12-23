@@ -50,6 +50,7 @@ data class GeoPlace(val name: String, val latitude: Double, val longitude: Doubl
 
 const val MIN_LAUNCHES = 3
 const val NEW_TOWN_SIZE = 8
+val MAP_TOWN_SIZES = listOf(4, 8, 12, 16)
 private const val MAX_LAUNCHES = 60
 
 enum class Weather(val label: String) {
@@ -134,6 +135,7 @@ data class LauncherPrefs(
     val walking: Boolean = true,
     val chirps: Boolean = true,
     val townSize: Int = NEW_TOWN_SIZE,
+    val mapTownSize: Int? = null,
     val activity: Int = TownBehavior.ACTIVITY_DEFAULT,
     val layoutDay: Long = 0,
     val layoutRoll: Int = 0,
@@ -297,6 +299,10 @@ data class LauncherPrefs(
         apps.filter { it.key !in pinned && it.key !in hidden && (launches[it.key] ?: 0) >= MIN_LAUNCHES }.sortedWith(compareByDescending<LauncherApp> { launches[it.key] ?: 0 }.thenBy { foldedName(it.label) }).take(limit)
 
     fun nextWeather() = copy(weather = Weather.entries[(weather.ordinal + 1) % Weather.entries.size])
+    fun townSizeOn(scene: String): Int = mapTownSize?.takeIf { TownMaps.isMap(scene) } ?: townSize
+
+    fun withMapTownSize(n: Int?) = copy(mapTownSize = n?.takeIf { it in MAP_TOWN_SIZES })
+
     fun nextTownSize() = copy(townSize = when (townSize) { 8 -> 16; 16 -> 24; else -> 8 })
     fun withoutPins() = copy(pinned = emptyList(), icons = emptyMap())
 
@@ -330,6 +336,7 @@ data class LauncherPrefs(
         if (!walking) append("K walking\t0\n")
         if (!chirps) append("K chirps\t0\n")
         if (townSize != NEW_TOWN_SIZE) append("K townSize\t").append(townSize).append('\n')
+        mapTownSize?.let { append("K mapTownSize\t").append(it).append('\n') }
         if (activity != TownBehavior.ACTIVITY_DEFAULT) append("K activity\t").append(activity).append('\n')
         if (layoutRoll != 0) append("K layout\t").append(layoutDay).append(',').append(layoutRoll).append('\n')
         if (!showStatus) append("K showStatus\t0\n")
@@ -368,7 +375,7 @@ data class LauncherPrefs(
                     'Q', 'N', 'C', 'T' -> { panelLines += line; prefs }
                     'H' -> prefs.copy(hidden = prefs.hidden + rest)
                     'S' -> prefs.withScene(rest)
-                    'K' -> rest.split('\t').let { f -> if (f.size != 2) prefs else when (f[0]) { "walking" -> prefs.withWalking(f[1] != "0"); "chirps" -> prefs.withChirps(f[1] != "0"); "showStatus" -> prefs.withShowStatus(f[1] != "0"); "edgeDrag" -> prefs.withEdgeDrag(f[1] != "0"); "weather" -> prefs.copy(weather = Weather.entries.firstOrNull { it.name == f[1] } ?: Weather.LIVE); "fahrenheit" -> prefs.withFahrenheit(f[1] != "0"); "pageSwipe" -> prefs.withPageSwipe(f[1] != "0"); "batterySaver" -> prefs.copy(batterySaver = BatterySaver.entries.firstOrNull { it.name == f[1] } ?: BatterySaver.AUTO); "showSeconds" -> prefs.withShowSeconds(f[1] != "0"); "gatherTap" -> prefs.withGatherTap(f[1] != "0"); "panelHandle" -> prefs.withPanelHandle(f[1] != "0"); "pages" -> prefs.withPages(f[1].toIntOrNull() ?: WidgetPage.MIN); "pageOrder" -> f[1].split(',').mapNotNull { n -> WidgetPage.entries.firstOrNull { it.name == n } }.let { o -> if (o.distinct().size == o.size && WidgetPage.HOME in o && WidgetPage.TODAY in o && o.size <= WidgetPage.MAX) prefs.copy(pageOrder = o) else prefs }; "showClock" -> prefs.withShowClock(f[1] != "0"); "townSize" -> prefs.copy(townSize = f[1].toIntOrNull()?.takeIf { it in listOf(8, 16, 24) } ?: NEW_TOWN_SIZE); "clockBand" -> prefs.copy(clockBand = f[1] != "0"); "appBand" -> prefs.copy(appBand = f[1] != "0"); "shade" -> prefs.copy(shade = BandShade.entries.firstOrNull { it.name == f[1] } ?: BandShade.DARK); "appNames" -> prefs.copy(appNames = f[1] != "0"); "framed" -> prefs.copy(framed = f[1] != "0"); "bigIcons" -> prefs.copy(bigIcons = f[1] != "0"); "clockStyle" -> prefs.copy(clockStyle = ClockStyle.entries.firstOrNull { it.name == f[1] } ?: ClockStyle.LARGE); "activity" -> prefs.withActivity(f[1].toIntOrNull() ?: TownBehavior.ACTIVITY_DEFAULT); "layout" -> f[1].split(',').let { v -> val d = v.getOrNull(0)?.toLongOrNull(); val r = v.getOrNull(1)?.toIntOrNull(); if (d != null && r != null) prefs.copy(layoutDay = d, layoutRoll = r) else prefs }; else -> if (f[0].startsWith("scene.")) DayPart.entries.firstOrNull { it.name == f[0].removePrefix("scene.") }?.let { prefs.withDayScene(it, f[1]) } ?: prefs else if (f[0].startsWith("gesture.")) GestureTrigger.entries.firstOrNull { it.name == f[0].removePrefix("gesture.") }?.let { t -> GestureAction.entries.firstOrNull { it.name == f[1] }?.let { a -> prefs.withGesture(t, a) } } ?: prefs else prefs } }
+                    'K' -> rest.split('\t').let { f -> if (f.size != 2) prefs else when (f[0]) { "walking" -> prefs.withWalking(f[1] != "0"); "chirps" -> prefs.withChirps(f[1] != "0"); "showStatus" -> prefs.withShowStatus(f[1] != "0"); "edgeDrag" -> prefs.withEdgeDrag(f[1] != "0"); "weather" -> prefs.copy(weather = Weather.entries.firstOrNull { it.name == f[1] } ?: Weather.LIVE); "fahrenheit" -> prefs.withFahrenheit(f[1] != "0"); "pageSwipe" -> prefs.withPageSwipe(f[1] != "0"); "batterySaver" -> prefs.copy(batterySaver = BatterySaver.entries.firstOrNull { it.name == f[1] } ?: BatterySaver.AUTO); "showSeconds" -> prefs.withShowSeconds(f[1] != "0"); "gatherTap" -> prefs.withGatherTap(f[1] != "0"); "panelHandle" -> prefs.withPanelHandle(f[1] != "0"); "pages" -> prefs.withPages(f[1].toIntOrNull() ?: WidgetPage.MIN); "pageOrder" -> f[1].split(',').mapNotNull { n -> WidgetPage.entries.firstOrNull { it.name == n } }.let { o -> if (o.distinct().size == o.size && WidgetPage.HOME in o && WidgetPage.TODAY in o && o.size <= WidgetPage.MAX) prefs.copy(pageOrder = o) else prefs }; "showClock" -> prefs.withShowClock(f[1] != "0"); "townSize" -> prefs.copy(townSize = f[1].toIntOrNull()?.takeIf { it in listOf(8, 16, 24) } ?: NEW_TOWN_SIZE); "clockBand" -> prefs.copy(clockBand = f[1] != "0"); "appBand" -> prefs.copy(appBand = f[1] != "0"); "shade" -> prefs.copy(shade = BandShade.entries.firstOrNull { it.name == f[1] } ?: BandShade.DARK); "appNames" -> prefs.copy(appNames = f[1] != "0"); "framed" -> prefs.copy(framed = f[1] != "0"); "bigIcons" -> prefs.copy(bigIcons = f[1] != "0"); "clockStyle" -> prefs.copy(clockStyle = ClockStyle.entries.firstOrNull { it.name == f[1] } ?: ClockStyle.LARGE); "mapTownSize" -> prefs.withMapTownSize(f[1].toIntOrNull()); "activity" -> prefs.withActivity(f[1].toIntOrNull() ?: TownBehavior.ACTIVITY_DEFAULT); "layout" -> f[1].split(',').let { v -> val d = v.getOrNull(0)?.toLongOrNull(); val r = v.getOrNull(1)?.toIntOrNull(); if (d != null && r != null) prefs.copy(layoutDay = d, layoutRoll = r) else prefs }; else -> if (f[0].startsWith("scene.")) DayPart.entries.firstOrNull { it.name == f[0].removePrefix("scene.") }?.let { prefs.withDayScene(it, f[1]) } ?: prefs else if (f[0].startsWith("gesture.")) GestureTrigger.entries.firstOrNull { it.name == f[0].removePrefix("gesture.") }?.let { t -> GestureAction.entries.firstOrNull { it.name == f[1] }?.let { a -> prefs.withGesture(t, a) } } ?: prefs else prefs } }
                     'W' -> rest.split('\t').let { f -> val lat = f.getOrNull(1)?.toDoubleOrNull(); val lon = f.getOrNull(2)?.toDoubleOrNull(); if (f.size == 3 && f[0].isNotBlank() && lat != null && lon != null) prefs.withPlace(GeoPlace(f[0], lat, lon)) else prefs }
                     'L' -> rest.lastIndexOf('\t').let { at -> val count = if (at > 0) rest.substring(at + 1).toIntOrNull() else null; if (count != null && count > 0) prefs.copy(launches = prefs.launches + (rest.substring(0, at) to count)) else prefs }
                     'G' -> if (rest == "-") prefs.copy(layout = prefs.layout ?: emptyList()) else rest.split('\t').let { f ->
