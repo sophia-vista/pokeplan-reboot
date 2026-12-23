@@ -1,5 +1,7 @@
 package app.pokeplan.app
 
+import app.pokeplan.core.pokemon.TeamGrowth
+import app.pokeplan.core.pokemon.TeamRules
 import kotlinx.datetime.Instant
 import app.pokeplan.plan.Countdown
 import app.pokeplan.plan.Tracker
@@ -518,6 +520,68 @@ class GameStore(
             noted(d, log(SAFARI_SOURCE, outcome.rewards, d.copy(player = outcome.state, linkPaid = (d.linkPaid + event.id).takeLast(LINK_PAID_KEPT)), origin = Origin(Origin.How.SAFARI, Region.LINK)), event.id, event.module, event.ref, "safari", event.nowMillis)
         }
         return outcome.rewards
+    }
+
+    override fun growTeams(people: Set<String>, earns: Boolean, today: LocalDate, milestones: (String, LocalDate, LocalDate) -> List<LocalDate>) {
+        val day = today.toEpochDays().toLong()
+        var growth = data.teamGrowth
+        var gains = emptyMap<String, Int>()
+        for (person in people) {
+            val partyId = PartyIds.person(person)
+            val old = growth[person]
+            if (data.player.partyOf(partyId).isEmpty()) continue
+            if (old == null || !earns || !earns(LifeModule.LINK)) {
+                if (old == null || day > old.day) growth = growth + (person to (old?.let { TeamRules.thisWeek(it.copy(day = day), day) } ?: TeamRules.start(day)))
+                continue
+            }
+            val reached = milestones(person, LocalDate.fromEpochDays(old.day.toInt()), today).map { it.toEpochDays().toLong() }.toSet()
+            val (next, points) = TeamRules.settle(old, day, reached)
+            if (next != old) growth = growth + (person to next)
+            if (points > 0) gains = gains + (partyId to points)
+        }
+        if (growth != data.teamGrowth) giveTeams(growth, gains)
+    }
+
+    override fun teamMemory(people: List<String>, today: LocalDate) {
+        if (!earns(LifeModule.LINK)) return
+        val day = today.toEpochDays().toLong()
+        var growth = data.teamGrowth
+        var gains = emptyMap<String, Int>()
+        for (person in people) {
+            val partyId = PartyIds.person(person)
+            val old = growth[person] ?: continue
+            if (data.player.partyOf(partyId).isEmpty()) continue
+            val (next, points) = TeamRules.memory(old, day)
+            growth = growth + (person to next)
+            if (points > 0) gains = gains + (partyId to points)
+        }
+        if (growth != data.teamGrowth) giveTeams(growth, gains)
+    }
+
+    private fun giveTeams(growth: Map<String, TeamGrowth>, gains: Map<String, Int>) = update { d ->
+        d.copy(
+            teamGrowth = growth,
+            player = d.player.copy(pokemon = d.player.pokemon.map { p -> p.partyId?.takeIf { p.inParty }?.let(gains::get)?.let { p.gainXp(it) } ?: p }),
+        )
+    }
+
+    override fun joinTeam(personId: String, pokemonId: String, today: LocalDate): Boolean {
+        val partyId = PartyIds.person(personId)
+        val empty = data.player.partyOf(partyId).isEmpty()
+        if (!setInParty(pokemonId, true, partyId)) return false
+        if (empty || personId !in data.teamGrowth) {
+            val day = today.toEpochDays().toLong()
+            val next = data.teamGrowth[personId]?.let { TeamRules.thisWeek(it.copy(day = day), day) } ?: TeamRules.start(day)
+            update { d -> d.copy(teamGrowth = d.teamGrowth + (personId to next)) }
+        }
+        return true
+    }
+
+    override fun dropTeams(people: Collection<String>) {
+        val parties = people.map(PartyIds::person).toSet()
+        val members = data.player.pokemon.filter { it.inParty && it.partyId in parties }.map { it.id }
+        if (members.isEmpty() && people.none { it in data.teamGrowth }) return
+        update { d -> members.fold(d) { acc, id -> Places.vacate(acc, id) }.copy(teamGrowth = d.teamGrowth - people.toSet()) }
     }
 
     override fun safariDay(eventId: String): SafariDay = SafariDay(eventId in data.linkPaid)
@@ -1186,7 +1250,7 @@ class GameStore(
                 val pokemon = next.player.pokemon.firstOrNull { it.id == x.companionId }
                 if (!earns(LifeModule.PLAN) || pokemon == null || !pokemon.inParty || pokemon.partyId != PartyIds.PLAN || !pokemon.canFeed) continue
                 val candies = x.candies
-                val partner = next.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level }
+                val partner = next.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
                 val grown = pokemon.gainXp(candies * CandyRules.XP_PER_CANDY, partner ?: pokemon.level)
                 val rewards = mutableListOf<Reward>(Reward.Exp(candies * CandyRules.XP_PER_CANDY, pokemon.nickname))
                 var inventory = next.player.inventory
@@ -1596,7 +1660,7 @@ class GameStore(
     fun feedRareCandy(id: String, count: Int = 1): Int {
         val first = pokemon(id)
         var p = first
-        val partnerLevel = data.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level } ?: p.level
+        val partnerLevel = data.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
         var used = 0
         while (used < count && p.canFeed && data.player.inventory.has(Items.RARE_CANDY, used + 1)) {
             p = p.feedRareCandy(partnerLevel)
@@ -1726,7 +1790,7 @@ class GameStore(
 
     fun levelProgress(p: OwnedPokemon): Float {
         if (!p.canFeed) return 1f
-        val partner = data.player.pokemon.filter { it.inParty }.maxOfOrNull { it.level } ?: p.level
+        val partner = data.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
         return ((p.candyProgress + p.xp.toFloat() / CandyRules.XP_PER_CANDY) / CandyRules.candiesNeeded(p.level, partner)).coerceIn(0f, 1f)
     }
 
