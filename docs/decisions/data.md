@@ -315,3 +315,8 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Ph
 ### LINK in a snapshot
 
 `snapshot(linkClear = true)` is only for a backup that seals every whole file itself: LINK with its photos is too large to seal twice in memory. A copy saved without a passphrase seals it with the phone's key first (`BackupBundle.deviceSealed`). `LiveBackup` deletes an old backup only if it holds `link.json` with no seal at all.
+
+## Note attachments
+
+- Picture and PDF bytes are sealed files outside the notes document. The daily copies on the phone leave them out (eleven kept copies of 30 MB each would fill the phone), so the sweep waits 35 days, longer than the oldest copy.
+- A copy that leaves the phone carries them inside the notes document under `blobs`, so the passphrase seals them with the words. A restore puts them back into files before the document is written.

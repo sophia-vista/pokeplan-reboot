@@ -74,6 +74,7 @@ object LiveStore {
         return try {
             val s = openOrRecover(app, backups, now, choice)
             s.photoFiles = AndroidPhotoFiles(File(app.filesDir, "link-photos"))
+            s.noteFiles = AndroidPhotoFiles(File(app.filesDir, "note-files"))
             s.live.normalizer = GameStore::normalizeDocument
             s.live.activate(legacy(app, choice, "save.json"), legacy(app, choice, "care.json"), now)
             File(app.filesDir, ACTIVE_FLAG).writeText("database")

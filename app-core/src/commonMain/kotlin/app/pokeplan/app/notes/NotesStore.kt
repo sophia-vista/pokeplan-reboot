@@ -37,7 +37,7 @@ class NotesStore(
         if (old == null && note.title.isBlank() && note.body.isBlank() && note.fields.isEmpty()) return emptyList()
         if (old != null && old.copy(updatedAtMillis = note.updatedAtMillis, createdAtMillis = note.createdAtMillis, written = note.written) == note) return emptyList()
         val id = note.id.ifBlank { newId() }
-        val added = maxOf(0, note.body.take(Note.MAX_BODY).length - (old?.body?.length ?: 0))
+        val added = maxOf(0, app.pokeplan.plan.notes.NoteDocs.written(note.body.take(Note.MAX_BODY)) - app.pokeplan.plan.notes.NoteDocs.written(old?.body.orEmpty()))
         val before = old?.written ?: 0
         val written = minOf(REWARD_CHARS, before + added)
         val saved = note.copy(written = written, id = id, title = note.title.take(Note.MAX_TITLE), body = note.body.take(Note.MAX_BODY), createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now())
