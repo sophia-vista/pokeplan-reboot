@@ -864,6 +864,12 @@ A queued write is visible to other stores in the process until it is on disk. A 
 
 Every change to a store is made one at a time across all stores in the process: the app, a widget and a notification each open their own store on the same save, so a lock per store would not keep them apart. A store is changed from the UI thread, widgets, notification receivers and background work, and a change reads the document, builds the next and writes it, so two at once would start from the same document and the later write would silently drop the earlier. The lock is re-entrant so a change may call another store function, and changes are short.
 
+### Listeners have their own lock
+
+Subscribing from the screen waited behind whatever held the store lock, which froze a frame for over a second on the owner's phone. The listener list has its own lock. A change is assigned before the listeners are copied, so a listener added during a change either gets the call or already sees the new value.
+
+The "lock ..." timings in the diagnostics report say how long opening, updating and reloading each document held the store lock.
+
 ### newStoreLock platforms
 
 The platform lock is one re-entrant lock for the whole process on the JVM and Android, and none in the browser, where there is one thread.

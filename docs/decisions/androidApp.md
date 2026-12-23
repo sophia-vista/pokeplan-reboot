@@ -18,6 +18,10 @@ The androidApp unit tests point `robolectric.dependency.repo.url` at Google's mi
 
 The installed app is the release build (owner decision): not debuggable, minified, and signed with the same committed key as the earlier debug builds, so it installs over them with no reinstall and no data move. The committed key has a public password, like any Android debug key. A private key from CI secrets (POKEPLAN_KEYSTORE and its password and alias variables) is used only when set, because Android refuses an update signed with another key, so switching would need a one time export, reinstall and restore that the owner has to decide on.
 
+### The trial build
+
+The published APK is the debug build (REP-141), and Android does not fully optimise a debuggable app. The `trial` type is the release type without R8 or resource shrinking, under its own application id and label, so it installs beside the real app and a failure to open costs nothing. It starts empty; a saved copy with a passphrase restores into it. Its launcher shortcuts still name the real app, and its updater must not be used.
+
 ### R8 keeps names and compiles the baseline profile
 
 R8 shrinks and optimises but does not rename, so stack traces and the diagnostics report stay readable. The baseline profile is compiled into the APK, and the profileinstaller library installs it on a sideloaded install, so startup code is compiled ahead of time.
