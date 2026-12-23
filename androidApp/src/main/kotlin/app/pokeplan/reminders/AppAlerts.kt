@@ -34,6 +34,8 @@ object AppAlerts {
         JOB(9107, Channels.WORLD_JOBS, 7107),
         EXPEDITION(9109, Channels.WORLD_JOBS, 7109),
 
+        NEWS(9110, Channels.WORLD_NEWS, 7110),
+
         TIMER(9108, Channels.GEAR_TIMERS, 7108),
     }
 
@@ -97,6 +99,7 @@ object AppAlerts {
         manager.createNotificationChannel(NotificationChannel(Channels.FOCUS_END, "Focus time is up", NotificationManager.IMPORTANCE_DEFAULT).withGameSound(context))
         manager.createNotificationChannel(NotificationChannel(Channels.EVENING_NUDGES, "Streak and weekly recap", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(Channels.WORLD_JOBS, "Finished World jobs", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(Channels.WORLD_NEWS, "World news", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(Channels.GEAR_TIMERS, "Pokégear timers", NotificationManager.IMPORTANCE_HIGH).withGameSound(context))
         return manager
     }
@@ -163,6 +166,12 @@ class NudgeReceiver : BroadcastReceiver() {
         val now = store.nowMillis
         val zone = TimeZone.currentSystemDefault()
         val session = AppAlerts.sessionAt(data, now)
+        fun settleWorld() {
+            val before = store.data.world
+            store.worldSettle()
+            if (!store.data.settings.worldNewsAlerts) return
+            WorldAlerts.news(before, store.data.world)?.let { AppAlerts.show(context, AppAlerts.Kind.NEWS, "World news", it, Place.WORLD.name) }
+        }
         when (kind) {
             AppAlerts.Kind.HALFWAY -> {
                 if (session != null && session.id == sessionId && data.settings.focusHalfway && (session.phase is Phase.Running || session.phase is Phase.Away)) {
@@ -183,7 +192,7 @@ class NudgeReceiver : BroadcastReceiver() {
             }
             AppAlerts.Kind.JOB -> {
                 if (data.settings.worldJobAlerts) {
-                    store.worldSettle()
+                    settleWorld()
                     val done = store.data.world.missions.filter { it.done }.mapNotNull { app.pokeplan.world.Missions.byId(it.id)?.title }
                     if (done.isNotEmpty()) {
                         val text = if (done.size == 1) "${done.first()}. Claim it on the mission board." else "${done.size} jobs are ready to claim on the mission board."
@@ -191,9 +200,8 @@ class NudgeReceiver : BroadcastReceiver() {
                     }
                 }
             }
-            AppAlerts.Kind.EXPEDITION -> {
-                store.worldSettle()
-            }
+            AppAlerts.Kind.EXPEDITION -> settleWorld()
+            AppAlerts.Kind.NEWS -> Unit
         }
         AppAlerts.rescheduleFromSave(context)
     }

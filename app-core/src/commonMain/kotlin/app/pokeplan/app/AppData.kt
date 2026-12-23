@@ -180,6 +180,7 @@ data class GearStopwatch(
 
 @Serializable
 data class GearData(
+    val removed: List<String> = emptyList(),
     val favorites: List<String> = emptyList(),
     val recents: List<String> = emptyList(),
     val homeCurrency: String = "PHP",
@@ -277,6 +278,7 @@ data class Settings(
     val focusEnd: Boolean = true,
     val focusSilence: Boolean = false,
     val worldJobAlerts: Boolean = true,
+    val worldNewsAlerts: Boolean = false,
     val lockedModules: Set<String> = emptySet(),
     /**
      * Modules the player does not use (owner, 12 December 2026, review question 9A): Home, the Modules menu and its search

@@ -182,4 +182,8 @@ fun GameStore.gearUsed(tool: GearTool) = changeGear { g -> g.copy(recents = (lis
 fun GameStore.gearKept(tool: GearTool): List<app.pokeplan.core.reward.Reward>? =
     kept(app.pokeplan.core.reward.KeptEvent("gear:${tool.name}:$streakDay", app.pokeplan.core.reward.KeptModule.GEAR, nowMillis))
 
+fun GameStore.gearRemove(tool: GearTool, removed: Boolean) = changeGear { g ->
+    g.copy(removed = if (removed) g.removed.filter { it != tool.name } + tool.name else g.removed - tool.name)
+}
+
 fun GameStore.gearFavorite(tool: GearTool, on: Boolean) = changeGear { g -> g.copy(favorites = if (on) (g.favorites.filter { it != tool.name } + tool.name) else g.favorites - tool.name) }

@@ -81,7 +81,7 @@ object Raids {
         val spoils = RaidSpoils(first, den.speciesId, if (first) FIRST_POKE else LATER_POKE, if (first) 3 else 2)
         val finds = if (first) data.finds + Find(den.speciesId, "tiny-woods", 1, now) else data.finds
         val next = data.copy(
-            raid = null, raidsWon = data.raidsWon + den.layer.id, finds = finds, pokeEarned = data.pokeEarned + spoils.poke,
+            raid = null, raidsWon = data.raidsWon + den.layer.id, raidWins = data.raidWins + (den.layer.id to maxOf(data.raidWins[den.layer.id] ?: 0, if (first) 0 else 1) + 1), finds = finds, pokeEarned = data.pokeEarned + spoils.poke,
             discovered = data.discovered + den.speciesId, treasure = data.treasure + (spoils.boxTier to (data.treasure[spoils.boxTier] ?: 0) + 1),
         )
         return next to spoils
