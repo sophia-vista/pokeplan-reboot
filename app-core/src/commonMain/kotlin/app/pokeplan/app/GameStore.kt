@@ -2,6 +2,7 @@ package app.pokeplan.app
 
 import kotlinx.datetime.Instant
 import app.pokeplan.plan.Countdown
+import app.pokeplan.plan.Tracker
 import app.pokeplan.plan.RepeatEnd
 import app.pokeplan.plan.RepeatMode
 import app.pokeplan.kit.Periods
@@ -400,6 +401,20 @@ class GameStore(
     // The two lists compared by identity: the save replaces them whole, and tick runs twice a second.
     private var giftCheck: Pair<List<PlanEvent>, LocalDate>? = null
     private var countsChecked: List<Countdown>? = null
+
+    fun saveTracker(next: Tracker, titles: Map<LocalDate, List<String>> = emptyMap()) = update { d ->
+        val old = d.trackers.firstOrNull { it.id == next.id }
+        if (old == null) d.copy(trackers = d.trackers + next.copy(since = today), settings = d.settings.copy(monthTracker = next.id))
+        else d.copy(trackers = d.trackers.map { if (it.id == next.id) old.changedTo(next, today, titles) else it })
+    }
+
+    fun deleteTracker(id: String) = update { d ->
+        d.copy(trackers = d.trackers.filterNot { it.id == id }, settings = d.settings.copy(monthTracker = d.settings.monthTracker?.takeIf { it != id }))
+    }
+
+    fun setTracked(trackerId: String, from: LocalDate, to: LocalDate, stateId: String?) = update { d ->
+        d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
+    }
 
     fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean) {
         if (title.isBlank()) return

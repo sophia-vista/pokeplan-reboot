@@ -93,7 +93,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-151 | **Tracked days and countdowns.** Named states per day (office or WFH, condo or home) from a tap, a phone-calendar title or a weekly pattern, and from saved places once REP-169 exists. Order: the player, a calendar title, a saved place, the pattern. Countdowns with an optional repeat, reminders, days since, a page in Events and a home-screen widget. Neither pays | - | - |
 | REP-153 | **Notes, documents:** images and attachments, tables, links between notes, templates (including a reviewer with tap to reveal), and PDF import | - | - |
 | REP-154 | **Notes, record sheets:** ready-made sheets first, such as certifications with status, exam date and expiry, with an optional countdown or list link | REP-151 for the countdown | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |

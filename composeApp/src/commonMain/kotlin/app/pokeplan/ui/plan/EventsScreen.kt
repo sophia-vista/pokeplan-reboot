@@ -125,6 +125,9 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var countdowns by rememberSaveable { mutableStateOf(false) }
     var countdown by rememberSaveable { mutableStateOf<String?>(null) }
+    var trackers by rememberSaveable { mutableStateOf(false) }
+    var tracker by rememberSaveable { mutableStateOf<String?>(null) }
+    var setting by remember { mutableStateOf<LocalDate?>(null) }
     var device by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun show(next: EventsView) {
@@ -219,12 +222,17 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     }
 
     SectionScaffold(
-        when { countdowns -> "Countdowns"; draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null,
-        onBack = if (countdowns) ({ if (countdown != null) countdown = null else countdowns = false }) else onBack,
+        when { countdowns -> "Countdowns"; trackers -> "Tracked days"; draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null,
+        onBack = when {
+            countdowns -> ({ if (countdown != null) countdown = null else countdowns = false })
+            trackers -> ({ if (tracker != null) tracker = null else trackers = false })
+            else -> onBack
+        },
         icon = null, color = ModuleAccent.PLAN.header, scroll = false,
         trailing = {
-            if (!form && countdown == null) PlanMenuKey(model, if (countdowns) null else ({ close ->
+            if (!form && countdown == null && tracker == null) PlanMenuKey(model, if (countdowns || trackers) null else ({ close ->
                 MenuLine("Countdowns") { close(); picked = null; planOpen = false; countdowns = true }
+                MenuLine("Tracked days") { close(); picked = null; planOpen = false; trackers = true }
                 if (barShown) MenuLine("Add an event") { close(); newEvent(days.first(), firstHour) }
                 if (view == EventsView.DAY) {
                     if (waiting > 0) MenuLine("Suggest times") { close(); picked = null; suggesting = true; planOpen = true }
@@ -239,6 +247,10 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
             countdowns -> {
                 UpTo { countdowns = false }
                 CountdownsPage(model, countdown) { countdown = it }
+            }
+            trackers -> {
+                UpTo { trackers = false }
+                TrackersPage(model, tracker) { tracker = it }
             }
             d != null -> {
                 UpTo { draft = null; draftFrom = null }
@@ -314,6 +326,10 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                                 model, tray, undated, planOpen, { planOpen = it; if (!it) suggesting = false }, { picked = it; planOpen = false }, grid, ::drop,
                                 instead = if (suggesting && view == EventsView.DAY) ({ PlanSuggestionsBox(model, tray + undated, plans.first(), days.first()) { suggesting = false } }) else null,
                             )
+                            view == EventsView.MONTH && model.data.trackers.any { it.id == model.data.settings.monthTracker } -> PageFoot {
+                                val day = monthDay ?: if (today.month == month.first.month && today.year == month.first.year) today else month.first
+                                FormSave(if (day == today) "Set today" else "Set ${day.short()}", { setting = day }, ModuleAccent.PLAN.accent, Modifier.weight(1f))
+                            }
                             else -> PageFoot {
                                 FormSave("Add an event", {
                                     when (view) {
@@ -334,6 +350,9 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
             }
         }
     }
+    val day = setting
+    val shownTracker = model.data.trackers.firstOrNull { it.id == model.data.settings.monthTracker }
+    if (day != null && shownTracker != null) SetDaySheet(model, shownTracker, day) { setting = null }
 }
 
 @Composable

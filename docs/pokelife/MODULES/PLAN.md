@@ -150,7 +150,7 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 4. the weekly pattern;
 5. nothing. A blank day is fine and is never chased.
 
-The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. The month view shows the states and counts them.
+The player is never asked to confirm a day. Past days do not change when the pattern or mapping does, and a tracker says nothing about days before it was made except ones the player sets. The month view shows the chosen tracker's states and counts them, and **Set today** (or the chosen day) sets one day or a run of days.
 
 **Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. They have a page of their own in Events, the next ones also show in the List view, and one of the player's choice can be a home-screen widget. A countdown can also count **days since** a past date, never shown as a streak. Past dates are kept as history. A countdown is not a task and is never overdue.
 
@@ -241,7 +241,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
+| Tracked days from saved places; a countdown as a home screen widget | REP-169, REP-151 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
 | Links from a note to records other than tasks and events | follow-ups |

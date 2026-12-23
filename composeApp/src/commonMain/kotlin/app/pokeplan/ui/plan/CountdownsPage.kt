@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,6 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 
@@ -54,7 +54,7 @@ private fun dayWords(day: LocalDate, today: LocalDate) = if (day.year == today.y
 
 private fun CountdownRow.detail(today: LocalDate): String {
     val c = countdown
-    val words = if (c.since) "Since ${dayWords(day, today)}" else dayWords(day, today)
+    val words = if (c.since) "Since ${day.short()} ${day.year}" else dayWords(day, today)
     val more = listOfNotNull(
         c.everyMonths.takeIf { it > 0 }?.let { Countdowns.repeatLabel(it).replaceFirstChar(Char::lowercase) },
         c.remindDays?.let { "reminder " + Countdowns.remindLabel(it).replaceFirstChar(Char::lowercase) },
@@ -80,7 +80,7 @@ internal fun CountdownsPage(model: AppModel, editing: String?, edit: (String?) -
                 listOf("Coming" to Countdowns.coming(all, today), "Since" to Countdowns.since(all, today), "Past" to Countdowns.past(all, today))
                     .filter { it.second.isNotEmpty() }
                     .forEach { (name, rows) ->
-                        SectionLabel(name)
+                        Text(name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
                         Column { rows.forEach { CountLine(it, today) { edit(it.countdown.id) } } }
                     }
             }

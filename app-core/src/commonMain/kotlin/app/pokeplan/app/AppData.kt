@@ -61,6 +61,7 @@ data class AppData(
     /** One-off events seen while still ahead, and those whose day came and brought a Mystery Gift. */
     val countdowns: Set<String> = emptySet(),
     val dayCounts: List<app.pokeplan.plan.Countdown> = emptyList(),
+    val trackers: List<app.pokeplan.plan.Tracker> = emptyList(),
     val giftsGiven: List<String> = emptyList(),
     val focusHistory: List<FocusRecord> = emptyList(),
     val focus: FocusSession? = null,
@@ -283,6 +284,7 @@ data class Settings(
     val defaultReward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
     val calendarHintDismissed: Boolean = false,
     val eventsView: String = "",
+    val monthTracker: String? = null,
 ) {
     val effectsLevel: Float get() = if (sound) effectsVolume / 100f else 0f
 
