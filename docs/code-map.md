@@ -359,8 +359,8 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Looking for | Where |
 |---|---|
 | PLAN Today and quick add | `plan/Planner.kt` (`PlanOverview`, `PlanView`) |
-| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
-| PLAN Events: day, month, event forms | `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
+| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/TaskPage.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
+| PLAN Events: day, month, event forms | `plan/EventsScreen.kt`, `plan/EventList.kt`, `plan/EventForm.kt`, `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
 | CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareHistory.kt` (a routine's days done), `care/CareSettings.kt` (CARE's Settings), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |

@@ -2982,6 +2982,14 @@ The order of Me's sections is kept, so a section saved by number still names the
 
 The owner's decision of 12 December 2026: Plan is always on, the rest as the player picks, and Settings changes it later.
 
+## PLAN screens
+
+- An event's own page keeps each change as it is made, words as they are typed, so Back loses nothing. A new event keeps nothing until Save.
+- The calendar overlays answer at most 62 days at a time, so a longer stretch is asked for in pieces.
+- An all-day bar measures its title first, so a long title is never cut short to make room for the source.
+- Nothing is dropped on an hour hidden under the foot or above the head.
+- A place scene can keep only the top share of its art, to leave out what stands low in the picture.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/`
 
 ### Saved launchers keep their old look

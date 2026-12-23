@@ -1,6 +1,5 @@
 package app.pokeplan.ui.plan
 
-import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,58 +95,54 @@ private const val MIN_LANES = 2
 internal val MonthTextStyle: TextStyle
     @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MonthView(
     model: AppModel, month: MonthGrid, tasks: List<Task>, events: List<CalendarEvent>,
-    offset: Int, setOffset: (Int) -> Unit, mode: Int, setMode: (Int) -> Unit,
-    openDay: (LocalDate) -> Unit, canOpen: (LocalDate) -> Boolean,
+    offset: Int, setOffset: (Int) -> Unit, chosenDay: LocalDate?, choose: (LocalDate) -> Unit,
+    open: (AgendaEntry) -> Unit, openEvent: (String) -> Unit, openDay: (LocalDate) -> Unit,
 ) {
-    app.pokeplan.ui.integrations.OpenLinkForEventRows(model)
-    val store = model.store
-    val today = store.today
-    var chosen by remember(month.first) { mutableStateOf(if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first) }
-    var picked by remember { mutableStateOf<String?>(null) }
-    var draft by rememberSaveable(stateSaver = DraftSaver) { mutableStateOf<Draft?>(null) }
-    val pickedEvent = model.data.events.flatMap { it.occurrences(month.days.first(), month.days.last()) }.firstOrNull { it.id == picked }
-    val open = tasks.filter { it.isOpen && (it.planned ?: it.due?.date) != null }
+    val today = model.store.today
+    val chosen = chosenDay ?: if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first
+    val planned = tasks.filter { it.isOpen && (it.planned ?: it.due?.date) != null }
 
-    val spans = events.filter { it.allDay }.map { DaySpan(MonthItem(it.id, it.title, eventColor(it), it), it.start.date, it.lastDay) } +
-        events.filter { !it.allDay }.sortedBy { it.start }.map { DaySpan(MonthItem(it.id, it.title, eventColor(it), it), it.start.date, it.start.date) } +
-        open.map { t -> (t.planned ?: t.due!!.date).let { d -> DaySpan(MonthItem(t.id, t.title, taskColor(t)), d, d) } }
+    val spans = events.filter { it.allDay }.map { DaySpan(MonthItem(it.id, it.shownTitle, eventColor(it), it), it.start.date, it.lastDay) } +
+        events.filter { !it.allDay }.sortedBy { it.start }.map { DaySpan(MonthItem(it.id, it.shownTitle, eventColor(it), it), it.start.date, it.start.date) } +
+        planned.map { t -> (t.planned ?: t.due!!.date).let { d -> DaySpan(MonthItem(t.id, t.title, taskColor(t)), d, d) } }
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        app.pokeplan.ui.screens.SectionGroup {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(month.label, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            if (offset != 0) PixelButton("Today", { setOffset(0) }, color = Pixel.InkSoft, compact = true)
             ArrowButton("‹", "Month before", enabled = true) { setOffset(offset - 1) }
             ArrowButton("›", "Next month", enabled = true) { setOffset(offset + 1) }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            Segmented(listOf("Day", "Week", "Month"), mode, setMode)
-            if (offset != 0) PixelButton("Today", { setOffset(0) }, color = Pixel.InkSoft, compact = true)
-            Spacer(Modifier.weight(1f))
-            PixelButton("Add event", { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }, color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, compact = true)
-        }
-        }
-        draft?.let { d -> NewEventPanel(d, { draft = it }, { d.addTo(store) { e -> if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people) }; draft = null; chosen = d.day }, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model) { draft = null } }
-        if (pickedEvent != null) EventPanel(model, pickedEvent, { picked = it }) { picked = null }
-
-        val shape = PixelShape
-        Column(
-            Modifier.fillMaxWidth().background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape).padding(Spacing.XS),
-            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
-        ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Row(Modifier.fillMaxWidth()) {
                 month.weeks.first().forEach { d ->
                     Text(dayNames[d.dayOfWeek.ordinal].take(2), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
                 }
             }
             month.weeks.forEach { week ->
-                MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), { chosen = it }) { id -> if (!model.openCalendarEntry(id)) { picked = if (picked == id) null else id; draft = null } }
+                MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), choose, openEvent)
             }
         }
-        DayAgenda(chosen, today, events.filter { it.isOn(chosen) }, open.filter { (it.planned ?: it.due?.date) == chosen }, picked, { id -> if (!model.openCalendarEntry(id)) { picked = id; draft = null } }, canOpen(chosen), { eventWith(model, it) }, { draft = Draft("", chosen, 9 * 60, 60, allDay = true); picked = null }) { openDay(chosen) }
+        HorizontalDivider(color = Pixel.Border)
+        val google = googleCalendars(model)
+        val lists = LocalTaskLists.current
+        val tone = Pixel.Tone
+        val entries = agendaEntries(
+            events.filter { it.isOn(chosen) }, planned, chosen, chosen, google,
+            { t -> lists.firstOrNull { it.id == t.listId }?.let { Color(it.color) } ?: tone }, ::eventColor,
+            { app.pokeplan.ui.integrations.eventWith(model, it) },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (chosen == today) "Today, ${chosen.dayMonth()}" else chosen.short(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                PixelButton("Open day", { openDay(chosen) }, color = Pixel.InkSoft, compact = true)
+            }
+            if (entries.isEmpty()) Text("Nothing planned", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+            entries.forEach { AgendaRow(it, open) }
+        }
     }
 }
 
@@ -159,7 +155,7 @@ private fun MonthWeek(
     val lanes = minOf(MAX_LANES, (bars.maxOfOrNull { it.lane } ?: -1) + 1)
     val room = maxOf(lanes, MIN_LANES)
     val more = hidden.any { it > 0 }
-    val lane = MonthBarHeight + BarGap
+    val lane = MonthBarHeight + 2.dp
     Column {
         Row(Modifier.fillMaxWidth()) {
             week.forEach { d ->
@@ -172,13 +168,13 @@ private fun MonthWeek(
                 ) {
                     Box(
                         Modifier.defaultMinSize(26.dp, 26.dp).clip(DialogueShape)
-                            .background(if (isToday) Pixel.Red else if (on) Pixel.Shade else Color.Transparent)
+                            .background(if (isToday) Pixel.Tone else if (on) Pixel.Shade else Color.Transparent)
                             .border(if (on && !isToday) 1.dp else 0.dp, if (on && !isToday) Pixel.Ink else Color.Transparent, DialogueShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             "${d.day}", style = MaterialTheme.typography.labelMedium,
-                            color = when { isToday -> Color.White; d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
+                            color = when { isToday -> app.pokeplan.ui.theme.onFill(Pixel.Tone); d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
                         )
                     }
                 }
@@ -211,7 +207,6 @@ private fun MonthWeek(
 private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Unit) {
     val shape = PixelShape
     val own = item.event?.isOpenable == true
-    // A bar of colour, not a title cut to a few letters; the chosen day names it below (REP-158).
     Box(
         modifier.height(MonthBarHeight)
             .then(if (own) Modifier.clickable(role = Role.Button, onClickLabel = "${if (item.event?.isOwn == true) "Edit" else "Open"} ${item.title}") { pick(item.id) } else Modifier)
@@ -224,7 +219,7 @@ private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Un
 @Composable
 private fun DayAgenda(
     day: LocalDate, today: LocalDate, events: List<CalendarEvent>, tasks: List<Task>, picked: String?, pick: (String) -> Unit,
-    canOpen: Boolean, who: (String) -> String?, newEvent: () -> Unit, open: () -> Unit,
+    canOpen: Boolean, newEvent: () -> Unit, open: () -> Unit,
 ) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -240,24 +235,21 @@ private fun DayAgenda(
                 return@Column
             }
             if (allDay.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                allDay.forEach { AllDayBar(it, it.id == picked, pick, with = who(it.id)) }
+                allDay.forEach { AllDayBar(it, it.id == picked, pick) }
             }
             timed.forEach { e ->
                 Row(
                     Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
-                    Box(Modifier.size(10.dp).background(eventColor(e), PixelShape))
+                    Box(Modifier.size(10.dp).background(eventColor(e)))
                     Text(if (e.start.date == day) clock(e.start.time) else "…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Column(Modifier.weight(1f)) {
-                        Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        who(e.id)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                    }
+                    Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             tasks.forEach { t ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Box(Modifier.size(10.dp).border(Sizes.Line, taskColor(t), PixelShape))
+                    Box(Modifier.size(10.dp).border(Sizes.Line, taskColor(t)))
                     (t.plannedTime ?: t.due?.time)?.let { Text(clock(it), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
                     Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

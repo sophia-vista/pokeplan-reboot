@@ -59,6 +59,7 @@ class TextCentreTest {
         measure("tab", Pixel.Panel) { TabButton("Week", false, {}) }
         measure("rank", rankColor(Rank.C)) { RankBadge(Rank.C) }
         measure("field", Pixel.Panel) { PixelField("Value", {}, Modifier.padding(0.dp)) }
+        measure("plain-field", Pixel.Panel) { Box(Modifier.background(Pixel.Panel)) { app.pokeplan.ui.plan.PlainField("Hod", {}, "Title", androidx.compose.material3.MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 8.dp)) } }
         measure("field-text", Pixel.Panel) { PixelField("1000", {}, singleLine = true) }
     }
 

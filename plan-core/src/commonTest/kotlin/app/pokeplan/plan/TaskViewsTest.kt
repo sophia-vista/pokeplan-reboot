@@ -77,4 +77,11 @@ class TaskViewsTest {
         val two = listOf(t("easy", planned = today, rank = Rank.E), t("hard", planned = today, rank = Rank.A))
         assertEquals(listOf("hard", "easy"), TaskViews.today(two, now).map { it.id })
     }
+
+    @Test
+    fun aDeadlineWithoutATimeIsNotAnEveningTask() {
+        fun due(h: Int, m: Int) = Task("t", "Pay", due = kotlinx.datetime.LocalDateTime(2026, 12, 22, h, m), createdAtMillis = 0)
+        assertEquals(listOf(false, true, false), listOf(due(23, 59), due(18, 0), due(17, 59)).map(TaskViews::isEvening))
+        assertEquals(true, TaskViews.isEvening(due(23, 59).copy(evening = true)))
+    }
 }
