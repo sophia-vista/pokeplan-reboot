@@ -437,7 +437,7 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
     var tags by remember(e.id) { mutableStateOf(e.tags) }
     FormBox {
         FormStack {
-            PixelField(text, { text = it.take(5_000) }, Modifier.fillMaxWidth(), minLines = 4, label = "Entry", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+            PixelField(text, { text = it.take(5_000) }, Modifier.fillMaxWidth(), minLines = 4, label = "Entry", long = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
             FormGroup {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     FormLabel("Tags")

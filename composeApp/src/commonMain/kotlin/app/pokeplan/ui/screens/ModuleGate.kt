@@ -1,5 +1,12 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.Sizes
+import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.ScreenHeader
+import app.pokeplan.ui.SceneStage
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxSize
 import app.pokeplan.app.platform.DeviceGate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,12 +91,13 @@ internal fun ScreenLockGate(model: AppModel, module: Module, on: Boolean, conten
     LaunchedEffect(Unit) { ask() }
     val toModules = { model.module = null }
     BackHandler(enabled = true, onBack = toModules)
-    Column(Modifier.fillMaxWidth().padding(Spacing.L)) { TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(module.label, onBack = toModules, color = ModuleAccent.valueOf(module.name).header)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Page), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+            SceneStage(module.look.scene, Sizes.LockScene) {}
             PixelTitle("${module.label} is locked")
             if (failed) Report(model, "That did not open it.", tone = NoticeTone.WARNING)
-            PixelButton("Unlock", ::ask, Modifier.fillMaxWidth(), module.look.accent)
-            PixelButton("Back", toModules, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            PixelButton("Unlock", ::ask, Modifier.fillMaxWidth(), module.look.accent, main = true)
         }
-    } }
+    }
 }

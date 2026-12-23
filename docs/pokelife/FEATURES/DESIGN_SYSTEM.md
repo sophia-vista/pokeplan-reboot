@@ -282,8 +282,8 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - **Quiet rewards.** A routine reward is one short toast with a haptic and no key. A WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, brief and skippable. A hatch that was not shown is never marked as seen.
 - **An empty state** is a title and one action: add the thing, go to what fills the list, or clear the search. Never a dead end.
 - **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Not built (REP-220).
-- **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private. Not built (REP-220).
-- **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**. Not built (REP-220).
+- **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private.
+- **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**.
 - **Waiting** is three blinking pixels, never a spinner or a shimmer. A placeholder has the shape and measured size of the real content. The opening screen is the wordmark, the pixels and one status line, in the palette the app closed in; it admits a longer wait after 2.5 seconds. Work runs off the screen's thread, so the pixels keep moving.
 - **Permissions** use one box everywhere: the reason, Allow, then a link to the phone's settings once refused.
 - Stale, offline, refused and partial data are shown where they apply.
@@ -352,13 +352,13 @@ A deck of cards that asks for what records are missing, one question about one r
 | PLAN | Estimate of an open task planned or due within seven days: 5, 15, 30, 60 or 120 minutes |
 | CARE, HEAL | None: CARE's fields are optional on purpose, HEAL never shows outside itself |
 
-**Look** (not built, REP-224): the question stands in the open without a box, with how many are left. The answers are large keys in two columns low on the page, Undo last and Later below them. The drawing has a "No idea" key; what it does is open.
+**Look:** the question stands in the open without a box, with how many are left. The answers are large keys in two columns low on the page, Undo last and Later below them. The drawing has "Other" and "No idea" keys; they are not built, as what "No idea" does is open.
 
 A MINT card pays once per record, as logging one does. The others pay nothing.
 
 ### Photo viewer
 
-- **Look** (not built, REP-224): the photo fills a black screen. Back, the count and a menu at the top; its title, date and three words at the bottom (Open memory, Turn, Share). A tap leaves only the photo.
+- **Look:** the photo fills a black screen. Back, the count and **More** at the top; its title, caption, date and the words at the bottom (Open memory, Turn, Share). A tap leaves only the photo. Previous, Next, zoom, Fit and the details are under More.
 - One shared full-screen viewer for every module's pictures. No module builds its own. Back returns to the same place on the page.
 - Swipe between pictures; pinch or double-tap to zoom, and drag when zoomed; Fit or Fill. A tap hides the bars.
 - Rotating never changes the file. LINK remembers the turn; elsewhere it is for viewing only.
@@ -376,7 +376,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
 - **GEAR** opens from a key in the Modules header.
-- **The buddy** also stands at the top of the Pokémon tab, which the rule does not mention.
 - **Today screens** have not been compared with the agreed order, except BASE, which opens on the room.
 - **WORLD's page** has its own order (region, expeditions) and no party.
 - **Search:** some lists also show a visible Search key that opens the pull-down: Tasks, the CARE journal, the LINK timeline and GEAR.
@@ -384,7 +383,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **Swipe to delete** is on the CARE journal and on BASE recipes. Other lists follow one at a time.
 - **Typed dates** follow the phone's day and month order.
 - **Wording:** some keys still say Log, such as **Log health** in Home's More sheet.
-- **Titles and key labels** are drawn as bitmap letters and do not grow with the phone's text size.
+- **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap. Not looked at on a phone.
 - **Tests that hold these rules:** raw sizes and colours per file (the budget only goes down), contrast, letter centring, long wording, middle dots. No test checks that a gap uses the right size or that things line up. That needs a look at a real screenshot in both palettes, on every change to a screen.
 
 ## Decided, not built
@@ -392,15 +391,12 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
-- **REP-179:** fewer frames, as under "Frames and page layout". Home is built. Elsewhere almost every section has a thick frame.
-- **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
-- **REP-180:** the switch to plain letters for long text.
+- **REP-179:** fewer frames, as under "Frames and page layout". Home and the Settings pages in Me are built. Elsewhere most sections have a thick frame.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
 - **REP-221:** the settings pages, one home for each setting, and the settings that go.
-- **REP-224:** the looks of Quick fill and the photo viewer.
 - **REP-223:** ready examples to tap (chores, supplies, upkeep, lists) show only while a page is empty. Today they come back each time something is added.
-- **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
+- **REP-220:** a module with nothing in it, with its scene and one key.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas
