@@ -121,7 +121,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) {
         val s = store ?: return onDone("The data could not be opened.")
-        val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }, s.linkCipher?.let { LiveDocuments.LINK to it }, s.notesCipher?.let { LiveDocuments.NOTES to it }).toMap()
+        val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }, s.linkCipher?.let { LiveDocuments.LINK to it }, s.notesCipher?.let { LiveDocuments.NOTES to it }, s.notesCipher?.let { LiveDocuments.PLACES to it }).toMap()
         val sealer = Pbkdf2Sealer()
         Thread {
             // A stored backup does not depend on the queue; a copy of the data now does.
@@ -168,6 +168,6 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         const val MAX_BYTES = 64 * 1024 * 1024
         const val STILL_SAVING = "The latest changes are still being saved. Try again in a moment."
         /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
-        val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.NOTES)
+        val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.NOTES, LiveDocuments.PLACES)
     }
 }

@@ -173,9 +173,12 @@ internal fun settingValue(model: AppModel, task: Task, setting: TaskSetting): St
     return when (setting) {
         TaskSetting.PLANNED -> listOfNotNull(task.planned?.let { if (task.evening && it == store.today) "This evening" else dayWord(it, store.today) }, task.plannedTime?.let(::clock)).joinToString(", ").ifEmpty { "No date" }
         TaskSetting.DEADLINE -> task.due?.let { d -> listOfNotNull(dayWord(d.date, store.today), d.time.takeIf { it != LocalTime(23, 59) }?.let(::clock)).joinToString(", ") } ?: "None"
-        TaskSetting.REMINDER ->
-            if (Reminders.baseTime(task) != null) task.reminders.joinToString(", ") { it.label }.ifEmpty { "None" }
-            else task.nudge?.let { dayWord(it.date, store.today) + ", " + clock(it.time) } ?: "None"
+        TaskSetting.REMINDER -> listOfNotNull(
+            if (Reminders.baseTime(task) != null) task.reminders.joinToString(", ") { it.label }.ifEmpty { null }
+            else task.nudge?.let { dayWord(it.date, store.today) + ", " + clock(it.time) },
+            model.placesData.reminder(task.id, true)?.let { "at ${it.name}" },
+            model.placesData.reminder(task.id, false)?.let { "leaving ${it.name}" },
+        ).joinToString(", ").ifEmpty { "None" }
         TaskSetting.REPEAT -> store.seriesOf(task)?.recurrence?.let { it.repeat.words(it.start).replaceFirstChar { c -> c.uppercase() } } ?: "Never"
         TaskSetting.LIST -> task.listId?.let { id -> model.data.lists.firstOrNull { it.id == id }?.name } ?: "No list"
         TaskSetting.TIME -> listOfNotNull(task.estimateMinutes?.let { "$it min" }, task.focusedMinutes.takeIf { it > 0 }?.let { "focused $it min" })
@@ -213,7 +216,7 @@ private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
             PlannedTime(model, task)
         }
         TaskSetting.DEADLINE -> DeadlineField(model, task)
-        TaskSetting.REMINDER -> RemindMe(model, task)
+        TaskSetting.REMINDER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { RemindMe(model, task); PlaceReminderLines(model, task) }
         TaskSetting.REPEAT -> {}
         TaskSetting.LIST -> PixelDropdown(
             listOf<String?>(null) + store.activeLists.map { it.id }, task.listId,

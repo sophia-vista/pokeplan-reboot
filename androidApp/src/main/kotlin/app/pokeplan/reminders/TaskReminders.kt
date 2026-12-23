@@ -11,6 +11,7 @@ import app.pokeplan.MainActivity
 import app.pokeplan.app.reminders.ReminderActions
 import app.pokeplan.app.reminders.ReminderRequest
 import app.pokeplan.plan.Task
+import app.pokeplan.platform.PlaceWatch
 import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.plan.clock
@@ -91,6 +92,7 @@ class ReminderBootReceiver : BroadcastReceiver() {
         doAsync {
             SharedReminders.rescheduleAfterReboot(app)
             AppAlerts.rescheduleFromSave(app)
+            PlaceWatch.rewatch(app)
         }
     }
 }
