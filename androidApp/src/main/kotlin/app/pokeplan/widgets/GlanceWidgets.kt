@@ -81,6 +81,10 @@ import app.pokeplan.plan.Task
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.careStore
+import app.pokeplan.baseStore
+import app.pokeplan.app.base.DueWork
+import app.pokeplan.app.base.dueWork
+import app.pokeplan.app.base.finishDue
 import app.pokeplan.careReadable
 import app.pokeplan.mint.summary
 import app.pokeplan.mintStore
@@ -133,7 +137,7 @@ private fun TickButton(description: String, done: Boolean = false, onClick: Acti
 }
 
 suspend fun updateWidgets(context: Context) =
-    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
+    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), ChoresWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
 
 private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidget>) {
     val manager = GlanceAppWidgetManager(context)
@@ -596,6 +600,69 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
     }
 }
 
+
+internal val DueWorkKey = ActionParameters.Key<String>("dueWork")
+
+class FinishChoreAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val key = parameters[DueWorkKey] ?: return
+        val game = widgetStore(context)
+        if (Place.BASE.name !in game.data.settings.lockedModules) baseStore(context, game).finishDue(key)
+        updateWidgets(context)
+    }
+}
+
+private data class ChoresState(val started: Boolean, val locked: Boolean, val due: List<DueWork>)
+
+class ChoresWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) =
+        provideFresh(context, id, { load(context) }) { (state, header) -> ChoresContent(context, state, header) }
+
+    private fun load(context: Context): Pair<ChoresState, Bitmap?> {
+        val game = widgetStore(context)
+        val locked = Place.BASE.name in game.data.settings.lockedModules
+        val due = if (locked) emptyList() else dueWork(baseStore(context, game).data, game.today).take(8)
+        val d = density(context)
+        val dark = BuddyScene.darkness(game.now.hour, game.now.minute)
+        val header = WidgetArt.scene(context, BuddyScene.BASE, dark, (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
+        return ChoresState(game.data.onboarded, locked, due) to header
+    }
+}
+
+class ChoresWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ChoresWidget()
+}
+
+@Composable
+private fun ChoresContent(context: Context, state: ChoresState, header: Bitmap?) {
+    val open = openApp(context, Place.BASE.name)
+    Column(GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp)) {
+        WidgetHeader(header, green, open) {
+            Text(
+                "Chores today", GlanceModifier.pill().padding(horizontal = 12.dp, vertical = 4.dp),
+                style = TextStyle(color = ColorProvider(green), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+            )
+        }
+        Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            val notice = when {
+                !state.started -> "Open PokéLife to start"
+                state.locked -> "Locked. Open Base to see your chores."
+                state.due.isEmpty() -> "Nothing due today."
+                else -> null
+            }
+            if (notice != null) Text(notice, GlanceModifier.clickable(open), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+            else LazyColumn {
+                items(state.due, itemId = { it.key.hashCode().toLong() }) { work ->
+                    Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(work.title, GlanceModifier.defaultWeight().clickable(open), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2)
+                        Spacer(GlanceModifier.width(8.dp))
+                        TickButton("Done: ${work.title}", onClick = actionRunCallback<FinishChoreAction>(actionParametersOf(DueWorkKey to work.key)))
+                    }
+                }
+            }
+        }
+    }
+}
 
 internal val MoodLevelKey = ActionParameters.Key<Int>("moodLevel")
 
