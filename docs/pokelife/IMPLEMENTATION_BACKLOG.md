@@ -115,7 +115,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-029 | A home-screen widget for today's chores | - | T3.28 |
 | REP-112 | **Recipe book extras:** a built-in browser with a Save key, recipe photos, importing a Paprika file, meal plans | - | - |
 | REP-121 | **Day agenda gaps.** Past days show only PLAN and LINK, upkeep is not in the agenda, "Remember this" uses today instead of the chore's due day | - | - |
 

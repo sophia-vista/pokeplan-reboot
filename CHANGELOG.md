@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.431.0
+
+- **A home screen widget for today's chores (REP-029).** It lists chores and upkeep that are due, each with a tick, and shows no names while Base is locked. Not run on a phone.
+
 ## 0.430.0
 
 - **Countdowns and days since (REP-151),** a page in Events, with repeats and reminders.

@@ -41,6 +41,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 
 Built (REP-198, REP-219, and the page scenes).
 
+- **Home screen widget "Chores today":** chores and upkeep due today or overdue, each with a tick. No names while BASE is locked.
 - **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
 - **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
 - **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. It fills from the day the chore or upkeep was last done, or added, to its due day, and is full from then on. An area heading says when a chore in it was last done. A record with no due day has no bar. The bar changes no colour and passes no judgement. Upkeep sits in its item's area; without one, under Everywhere.
@@ -202,7 +203,6 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order of the today screen | REP-163 |
 | Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |
