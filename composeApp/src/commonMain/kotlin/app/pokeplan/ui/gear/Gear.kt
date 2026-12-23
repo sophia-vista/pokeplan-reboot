@@ -62,6 +62,7 @@ import app.pokeplan.app.gear.assignGearHelper
 import app.pokeplan.app.gear.clearGearHelper
 import app.pokeplan.app.gear.gearCandidates
 import app.pokeplan.app.gear.gearFavorite
+import app.pokeplan.app.gear.gearRemove
 import app.pokeplan.app.gear.gearHelper
 import app.pokeplan.app.gear.gearKept
 import app.pokeplan.app.gear.gearUsed
@@ -81,24 +82,26 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
     if (tool == null) {
         var query by remember { mutableStateOf("") }
         var menu by remember { mutableStateOf(false) }
-        val recent = ToolCatalog.recents(gear.recents, gear.favorites)
+        val gone = gear.removed.toSet()
+        val recent = ToolCatalog.recents(gear.recents, gear.favorites).filter { it.tool.name !in gone }
         SectionScaffold(
             "Gear", null, onClose, color = ModuleAccent.GEAR.header,
             trailing = { if (recent.isNotEmpty()) PixelKey({ menu = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("Menu", it) } },
         ) {
             PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search tools")
             if (query.isNotBlank()) {
-                val found = ToolCatalog.search(query, gear.favorites, gear.recents)
+                val found = ToolCatalog.search(query, gear.favorites, gear.recents).filter { it.tool.name !in gone }
                 if (found.isEmpty()) {
                     Text("No tool by that name", style = MaterialTheme.typography.titleSmall)
                     PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
                 found.forEach { t -> PixelButton("${t.tool.label}: ${t.description}", { query = ""; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft, maxLines = 3) }
             } else {
-                val top = ToolCatalog.top(gear.favorites)
+                val top = ToolCatalog.top(gear.favorites).filter { it.tool.name !in gone }
                 ToolGrid("Favourites", top) { open = it }
                 val shown = top.map { it.tool }.toSet()
-                ToolCatalog.groups().forEach { group -> ToolGrid(group.category.label, group.tools.filter { it.tool !in shown }) { open = it } }
+                ToolCatalog.groups().forEach { group -> ToolGrid(group.category.label, group.tools.filter { it.tool !in shown && it.tool.name !in gone }) { open = it } }
+                RemovedTools(model, ToolCatalog.all.filter { it.tool.name in gone })
             }
         }
         if (menu) NavSheet("Recent", { menu = false }) {
@@ -109,7 +112,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         if (tool == GearTool.COMPOSITION) {
             app.pokeplan.ui.BackHandler { open = null }
             CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used) { sheet = true } }
-            if (sheet) HelperSheet(model, tool) { sheet = false }
+            if (sheet) HelperSheet(model, tool, { sheet = false }) { open = null }
             return
         }
         SectionScaffold(
@@ -143,10 +146,11 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.MEDIA -> MediaConverterTool(model, onUse)
                 GearTool.EXIF -> ExifTool(model, onUse)
                 GearTool.LOCKET -> LocketTool(model, onUse)
+                GearTool.PDF -> PdfTool(model, onUse)
                 GearTool.COMPOSITION -> Unit
             }
             if (tool != GearTool.CALCULATOR) helper()
-            if (sheet) HelperSheet(model, tool) { sheet = false }
+            if (sheet) HelperSheet(model, tool, { sheet = false }) { open = null }
         }
     }
 }
@@ -176,6 +180,24 @@ private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) ->
 private const val TOOLS_PER_ROW = 4
 
 @Composable
+private fun RemovedTools(model: AppModel, tools: List<ToolInfo>) {
+    if (tools.isEmpty()) return
+    Column {
+        Text("Removed tools", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        tools.forEach { t ->
+            app.pokeplan.ui.world.FactRow(
+                t.tool.label, if (t.tool == GearTool.LOCKET) "Its screen reading permission is off" else "Removed by you",
+                lead = { Portrait(t.face, false, t.tool.label, size = pagePortraitSize()) }, action = "Add",
+                onClick = {
+                    model.store.gearRemove(t.tool, false)
+                    if (t.tool == GearTool.LOCKET) model.services.locket?.setAvailable(true)
+                },
+            )
+        }
+    }
+}
+
+@Composable
 private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> Unit) {
     val helper = (model.store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
     var reaction by remember(tool) { mutableStateOf(false) }
@@ -199,12 +221,19 @@ private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> 
 
 
 @Composable
-private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit) {
+private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit, onRemoved: () -> Unit) {
     val store = model.store
     val helper = (store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
     val starred = tool.name in model.data.gear.favorites
     NavSheet(tool.label, onClose) {
         PixelButton(if (starred) "Remove from favourites" else "Add to favourites", { store.gearFavorite(tool, !starred); onClose() }, Modifier.fillMaxWidth(), if (starred) Pixel.Tone else Pixel.InkSoft)
+        PixelButton("Remove from Gear", {
+            store.gearRemove(tool, true)
+            if (tool == GearTool.LOCKET) model.services.locket?.let { it.turnOff(); it.setAvailable(false) }
+            onClose()
+            onRemoved()
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+        Text("Nothing is deleted. Add it back from Removed tools at the foot of Gear.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         val candidates = store.gearCandidates(tool)
         if (candidates.isNotEmpty()) Text("Helper", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         candidates.forEach { p ->
@@ -243,4 +272,5 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.EXIF -> false to "sliders"
     GearTool.LOCKET -> false to "sliders"
     GearTool.COMPOSITION -> false to "heart"
+    GearTool.PDF -> true to "oaks-letter"
 }

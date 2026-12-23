@@ -22,7 +22,8 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 | **GIF maker** | 2 to 60 pictures, or a 1 to 10 second video clip (at most 120 frames), to a looping GIF | None (system picker) | Says GIF has only 256 colours. Over the size cap it offers a smaller width. The preview starts paused under Reduce motion |
 | **Video and audio** | Converts, trims, shrinks, turns, mutes or changes the speed of a file; takes the sound out; makes a GIF | None (system picker) | See "Video and audio" below |
 | **Photo details** | Shows what a photo says about itself; removes its location or all details; corrects date, description, camera and orientation | None (system picker) | HEIC is read only. The saved copy is read back to say what is left |
-| **Locket photo dater** (temporary) | Copies the owner's Locket photos with the date and time they were taken | Accessibility service for Locket only, and photo access | See "Locket" below. Removed when the owner's photos are done |
+| **Locket photo dater** (temporary) | Copies the owner's Locket photos with the date and time they were taken | Accessibility service for Locket only, and photo access | See "Locket" below |
+| **PDF to text** | Takes the words out of a typed PDF, to search, copy, save as a text file or send to Notes | None (system picker) | A scanned page has no text, and the page says so. At most 30 MB and 500 pages. A PDF with a password is refused. The file is not kept |
 | **Timer** | Up to 8 named timers, 1 second to 99 hours, that ring with the app closed | Notifications | Says so when the phone cannot promise an exact ring. The shared reminders engine delivers the ring |
 | **Stopwatch** | Laps, fastest and slowest, copy the laps | None | Time must survive the app closing |
 | **World clock** | Time and date in chosen places, a time converted, date sums | None | Daylight saving comes from the phone's time zone data |
@@ -57,7 +58,8 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 - A tool fills the screen without a box around it. Its keys are large, and a row has one main key.
 - **Calculator:** the sum and its answer above keys that fill the width. History is a key in the header, and scientific keys are behind **More functions**.
 - **Timer:** each timer is a line with its time and one key. A tap on a length starts a new timer at once.
-- All tools stay. Only the Locket tool goes, once the owner's photos are done.
+- All tools stay. The player may remove any of them from the list and add it back: **Remove from Gear** is in the tool's Menu, and **Removed tools** at the foot of the list has **Add**. A removed tool leaves the list, search, favourites and recents. Nothing of it is deleted.
+- Removing Locket also turns its accessibility service off. Adding it back means allowing it again in Android settings.
 
 ### Finding a tool
 
@@ -161,8 +163,6 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 | What | Backlog |
 |---|---|
 | GEAR opens from a row at the top of the Modules list, set apart from the life modules | REP-163 |
-| Camera: the side-by-side check against the phone's own camera; returning a photo to another app | REP-139 |
-| Locket: a run on the owner's phone, then removing the tool | REP-113 |
 | Parked until the owner names them: unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |
 | Parked: currency rate history, `pokelife://gear/<tool>` links | Parked list |
 | Specified earlier, to keep or drop: QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites | REP-168 |
