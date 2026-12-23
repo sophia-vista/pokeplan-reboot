@@ -91,7 +91,7 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 
 - **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot.
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered. The Start Focus shortcut uses the last length (`../FEATURES/LAUNCHER.md`).
-- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
+- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done, at the same rate as a finished one** (the lead's candy perk included). Its egg is lost, and it pays no coins, points, berry or friendship.
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
 - **Allowed apps:** none by default. Opening one through Focus gives up to 5 minutes away *(tune)*, and that time counts as focused. The app never checks which app is in front.
 - The time comes from saved timestamps, so a session survives a locked screen, a call, a killed app, a restart and a changed clock.
@@ -239,7 +239,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Part pay for a cut-short focus session | REP-182 |
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |

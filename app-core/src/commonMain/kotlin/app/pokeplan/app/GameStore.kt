@@ -1401,11 +1401,15 @@ class GameStore(
             is Phase.Failed -> {
                 val minutes = (session.focusedMillis(phase.at) / 60_000L).toInt()
                 magicGuard(session, phase.reason, minutes)?.let { return it }
+                val outcome = if (earns(LifeModule.PLAN)) RewardEngine.cutShort(data.player.atStartOf(session), minutes) else null
+                val candies = outcome?.rewards?.filterIsInstance<Reward.Candies>()?.sumOf { it.amount } ?: 0
                 update { d ->
-                    d.copy(
-                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus),
+                    val ended = d.copy(
+                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus, candies = candies),
                         focusHistory = d.focusHistory + session.record(minutes, completed = false),
                     )
+                    if (candies == 0 || outcome == null) ended
+                    else log("Focus cut short: $minutes min", outcome.rewards, ended.copy(player = outcome.state.copy(planLeadId = d.player.planLeadId)), seen = true)
                 }
                 FocusResult.Failed(phase.reason)
             }

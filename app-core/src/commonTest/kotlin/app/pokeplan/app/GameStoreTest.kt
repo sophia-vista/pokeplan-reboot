@@ -269,6 +269,28 @@ class GameStoreTest {
     }
 
     @Test
+    fun aSessionCutShortPaysCandyForTheMinutesDoneAndNoEgg() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        clock.advance(12 * 60_000L)
+        s.focusEvent(FocusEvent.GaveUp)
+        assertEquals(4, s.data.lastFocusEnd!!.candies)
+        assertEquals(4, s.data.player.inventory[Items.RARE_CANDY])
+        assertEquals(1, s.data.player.pokemon.size)
+        assertEquals(0, s.data.player.coins)
+    }
+
+    @Test
+    fun aSessionCutShortBeforeFiveMinutesPaysNothing() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        clock.advance(4 * 60_000L)
+        s.focusEvent(FocusEvent.GaveUp)
+        assertEquals(0, s.data.lastFocusEnd!!.candies)
+        assertEquals(0, s.data.player.inventory[Items.RARE_CANDY])
+    }
+
+    @Test
     fun comingBackInTimeKeepsTheSession() {
         val (s, clock) = started()
         s.startFocus(25, deepFocus = false)

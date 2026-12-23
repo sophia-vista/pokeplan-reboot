@@ -527,6 +527,15 @@ object RewardEngine {
         )
     }
 
+    fun cutShort(state: PlayerState, minutes: Int): Outcome {
+        val buddy = state.planLead
+        val perks = Perks.total(buddy, state.party, PerkContext(sessionMinutes = minutes, megaActive = buddy != null && Perks.megaReady(buddy)), listOfNotNull(state.guardianOf(PartyIds.PLAN)), state.buddy)
+        val candies = scaled(minutes / 5 * CANDIES_PER_FIVE_MINUTES, perks.multiplier(PerkBucket.CANDY_YIELD))
+        if (candies <= 0) return Outcome(state, emptyList())
+        val (inventory, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candies)
+        return Outcome(state.copy(inventory = inventory, coins = state.coins + overflow), listOf(Reward.Candies(CandyType.RARE, candies)))
+    }
+
     fun achievement(state: PlayerState, e: AchievementEvent, rng: Random): Outcome {
         val tier = e.tier
         val buddy = state.planLead

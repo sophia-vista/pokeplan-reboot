@@ -101,6 +101,7 @@ Six lists hold all 1,025 species once each. A test fails if one is missing or do
 - **A quarter** of that comes from each of the other five and from the buddy.
 - **Held items** give the lead 4% (Amulet Coin 10%). **Abilities** give 3% to 10%, times the friendship factor. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
 - **Magic Guard** on the lead saves the egg of one failed session a week, if 5 minutes or more were done. It pays as a session of the minutes done.
+- A session cut short after 5 minutes or more pays candy for the minutes done, at the finished rate. No egg, Poké, points, berry or friendship.
 - **A Mega Stone** held by the matching lead raises its Egg luck and Shiny hunter by a quarter for a focus session.
 - Focus reads the lead chosen when the session starts. Tasks read the lead when the reward is paid, after the 10-second undo.
 

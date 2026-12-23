@@ -388,6 +388,7 @@ data class FocusEnd(
     val plannedMinutes: Int = 0,
     val taskId: String? = null,
     val deepFocus: Boolean = false,
+    val candies: Int = 0,
 )
 
 
