@@ -683,7 +683,7 @@ private fun SendList(model: AppModel) {
         return
     }
     val places = app.pokeplan.world.Pursuits.places(world, job).filter {
-        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == model.worldLayer else app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
+        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == model.worldLayer else it.def.id != app.pokeplan.world.Tower.ID && app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
     }
     Column {
         places.forEach { pl ->

@@ -230,6 +230,8 @@ internal fun WorldAthlonView(model: AppModel) {
     PixelButton("Let them do it", { finish(Pokeathlon.ON_THEIR_OWN) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = picked.size == Pokeathlon.ENTRANTS)
 }
 
+private val PLACES = listOf("1st", "2nd", "3rd", "4th")
+
 @Composable
 private fun CourseResults(course: Course, team: List<OwnedPokemon>, done: Pair<CourseResult, Int>, again: () -> Unit, leave: () -> Unit) {
     val (result, prize) = done
@@ -237,7 +239,7 @@ private fun CourseResults(course: Course, team: List<OwnedPokemon>, done: Pair<C
     val names = remember(result) { Pokeathlon.rivalNames(result.total.toLong()) }
     val rows = (listOf("Your team" to result.total) + names.zip(result.rivals)).sortedByDescending { it.second }
     Column {
-        rows.forEachIndexed { i, (name, score) -> FactRow(name, if (name == "Your team") team.joinToString { it.nickname } else "", value = "${i + 1}. $score") }
+        rows.forEachIndexed { i, (name, score) -> FactRow(name, if (name == "Your team") team.joinToString { it.nickname } else "", value = "${PLACES[i]}, $score points") }
     }
     if (prize > 0) Text("New team medal on the ${course.label} course, $prize Poké.", style = MaterialTheme.typography.bodyLarge)
     Head("Medals")
@@ -277,6 +279,7 @@ private fun Runner(p: OwnedPokemon, moving: Boolean, size: Int = 56) =
     AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = size.dp, animate = moving, mirror = true)
 
 private const val HURDLES = 8
+private val RIVAL_RUNNERS = listOf(128, 85, 53)
 private const val STRIDE = 1.6f
 
 @Composable
@@ -289,11 +292,21 @@ private fun HurdleDash(p: OwnedPokemon, stars: Int, moving: Boolean, finish: (Do
     val done by rememberUpdatedState(finish)
     LaunchedEffect(hurdle >= HURDLES) { if (hurdle >= HURDLES) done(cleared.size / HURDLES.toDouble()) }
     Soft("Hurdle ${minOf(hurdle + 1, HURDLES)} of $HURDLES, ${cleared.size} cleared")
-    BoxWithConstraints(Modifier.fillMaxWidth().height(96.dp).background(Pixel.Shade)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp).background(Pixel.Shade)) {
         val track = maxWidth
         Box(Modifier.align(Alignment.BottomStart).offset(x = track * 0.2f).width(track * window).height(6.dp).background(Pixel.Green))
         Box(Modifier.align(Alignment.BottomStart).offset(x = track * (0.2f + (1f - at))).width(8.dp).height(28.dp).background(Pixel.Ink))
-        Box(Modifier.align(Alignment.BottomStart).offset(y = if (hurdle in cleared && at > 0.6f) (-24).dp else 0.dp)) { Runner(p, moving) }
+        Box(Modifier.align(Alignment.BottomStart).offset(y = if (hurdle in cleared && at > 0.6f) (-12).dp else 0.dp)) { Runner(p, moving) }
+    }
+    RIVAL_RUNNERS.forEachIndexed { lane, species ->
+        BoxWithConstraints(Modifier.fillMaxWidth().height(56.dp)) {
+            val track = maxWidth
+            Box(Modifier.align(Alignment.BottomStart).offset(x = track * (0.2f + (1f - at))).width(8.dp).height(24.dp).background(Pixel.InkSoft))
+            val pace = 0.04f + 0.03f * lane + 0.05f * (now / (STRIDE * HURDLES)).coerceAtMost(1f) * lane
+            Box(Modifier.align(Alignment.BottomStart).offset(x = track * pace, y = if (at > 0.7f) (-8).dp else 0.dp)) {
+                AnimatedSprite(Dex.defaultForm(species).id, false, Dex.species(species).name, size = 56.dp, animate = moving, mirror = true)
+            }
+        }
     }
     PixelButton("Jump", {
         val gap = 1f - at
@@ -368,6 +381,7 @@ private fun RelayRun(team: List<OwnedPokemon>, stars: List<Int>, finish: (Double
 }
 
 private const val SNOWBALLS = 8
+private val TARGETS = listOf(225, 361)
 
 @Composable
 private fun SnowThrow(p: OwnedPokemon, stars: Int, moving: Boolean, finish: (Double) -> Unit) {
@@ -394,8 +408,12 @@ private fun SnowThrow(p: OwnedPokemon, stars: Int, moving: Boolean, finish: (Dou
         }
     }) {
         targets.forEachIndexed { i, x ->
-            Box(Modifier.offset(x = maxWidth * x - 24.dp, y = maxHeight * (0.2f + 0.3f * i) - 24.dp)) { ItemIcon("poke-ball", size = 48.dp) }
+            val species = TARGETS[i]
+            Box(Modifier.offset(x = maxWidth * x - 32.dp, y = maxHeight * (0.2f + 0.3f * i) - 32.dp)) {
+                AnimatedSprite(Dex.defaultForm(species).id, false, Dex.species(species).name, size = 64.dp, animate = moving)
+            }
         }
+        Box(Modifier.align(Alignment.Center)) { ItemIcon("snowball", size = 32.dp) }
         Box(Modifier.align(Alignment.BottomCenter)) { Runner(p, moving, 72) }
     }
 }

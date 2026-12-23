@@ -573,7 +573,7 @@ fun GameStore.worldCook(team: Int): Boolean {
 }
 
 fun GameStore.worldContestStart(kind: app.pokeplan.world.ContestKind, entrantId: String): app.pokeplan.world.ContestShow? =
-    if (data.player.pokemon.none { it.id == entrantId }) null else app.pokeplan.world.Contests.start(data.world, kind, entrantId, nowMillis)
+    data.player.pokemon.firstOrNull { it.id == entrantId }?.let { app.pokeplan.world.Contests.start(data.world, kind, entrantId, nowMillis, it.speciesId) }
 
 fun GameStore.worldContestFinish(kind: app.pokeplan.world.ContestKind, entrantId: String, show: app.pokeplan.world.ContestShow): app.pokeplan.world.ContestPrize? {
     val prize = app.pokeplan.world.Contests.prize(data.world, kind, entrantId, show) ?: return null

@@ -118,9 +118,9 @@ object Contests {
 
     fun rank(data: WorldData, kind: ContestKind, entrantId: String): Int = data.honours[entrantId]?.ribbons?.get(kind.name) ?: 0
 
-    fun start(data: WorldData, kind: ContestKind, entrantId: String, seed: Long): ContestShow {
+    fun start(data: WorldData, kind: ContestKind, entrantId: String, seed: Long, species: Int = 0): ContestShow {
         val rank = rank(data, kind, entrantId).coerceAtMost(RANKS.lastIndex)
-        return ContestShow(rank, rivalPool.shuffled(Random(seed * 31 + kind.ordinal)).take(3), emptyList(), seed)
+        return ContestShow(rank, rivalPool.filter { it != species }.shuffled(Random(seed * 31 + kind.ordinal)).take(3), emptyList(), seed)
     }
 
     fun fits(kind: ContestKind, move: MoveInfo): Boolean = move.type in kind.types

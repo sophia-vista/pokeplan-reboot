@@ -120,6 +120,7 @@ private fun GatherStyles(s: Sending) {
         }
     }
     val icons = gathering.table(s.place, s.style, s.world.mastery(s.style)).filterNot { it.startsWith("berry-") || it == gathering.NEWCOMER }.take(8)
+    if (icons.isNotEmpty()) Text("${s.style.label} here", style = MaterialTheme.typography.titleSmall)
     if (icons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { icons.forEach { app.pokeplan.ui.ItemIcon(it, size = 32.dp) } }
     val hauls = s.world.gatherHauls[s.style.name] ?: 0
     if (s.world.mastery(s.style) < 3) Text("Level ${s.world.mastery(s.style) + 1} at ${if (s.world.mastery(s.style) == 1) 40 else 200} hauls, $hauls so far.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
