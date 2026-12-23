@@ -8,7 +8,7 @@ description: Refactoring UI's hierarchy, spacing, colour and typography rules, f
 Source: <https://github.com/edisonmbli/refactoring-ui-skill> (unofficial, MIT; from the book by Adam Wathan and Steve Schoger; web and Tailwind). Read on 29 November 2026 from its README and `SKILL.md` only; its `references/01-08` were not read. **It never outranks `docs/pokelife/FEATURES/DESIGN_SYSTEM.md`, the `spacing-system` skill or the Art rule:** where they disagree, they win. The skill's Tailwind, token-generator and shadow parts are web-only and do not apply (the palette is the rainbow table, chrome is drawn in code with stair corners).
 
 ## Rules that fit (and where PokéLife already says them)
-1. **Hierarchy is the job.** Rank content and actions primary, secondary, tertiary before styling. One `PrimaryButton` per action group.
+1. **Hierarchy is the job.** Rank content and actions primary, secondary, tertiary before styling. One primary `PixelButton` per action group.
 2. **Emphasise by de-emphasising.** To make the key thing stand out, soften its neighbours (a lighter text colour, a smaller weight) instead of enlarging it.
 3. **Every value from a scale.** Spacing from `Spacing`, type from the semantic scale, colour from tokens; no bare numbers (`spacing-system`).
 4. **Space between groups exceeds space within groups.** A label sits closer to its own field than to the previous group; a header closer to its list than to the section above.

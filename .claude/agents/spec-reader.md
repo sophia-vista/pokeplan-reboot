@@ -1,6 +1,6 @@
 ---
 name: spec-reader
-description: Reads one section of the specs (docs/pokelife/, docs/design.md, docs/economy.md, docs/code-map.md) and reports its rules with section numbers. Use before changing a game rule or module, instead of reading the spec yourself. Give it the topic or module.
+description: Reads up to three sections of the specs (docs/pokelife/, docs/design.md, docs/economy.md, docs/code-map.md) and reports its rules with section numbers. Use before changing a game rule or module, instead of reading the spec yourself. Give it the topic or module.
 tools: Read, Grep, Glob
 model: haiku
 maxTurns: 15
