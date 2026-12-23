@@ -31,7 +31,10 @@ data class Chore(
     val createdMillis: Long = 0,
     val updatedMillis: Long = 0,
     val remind: Boolean = false,
-)
+    val fromDone: Boolean = false,
+) {
+    val countsFromDone: Boolean get() = fromDone && recurrence.kind != RepeatKind.ONCE && recurrence.weekdays.isEmpty()
+}
 
 @Serializable
 enum class EntryStatus { DONE, SKIPPED, DEFERRED }

@@ -53,7 +53,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
-| REP-232 | **AI files for BASE, edits:** change open shopping lines and chores. Adding is built | - |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
 
 ## Open work
@@ -120,8 +119,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-041 | **Specialist level.** A PLAN shopping task from a supply, and when an area was last done | REP-160 | T3.28 |
-| REP-029 | "Put off" on a daily chore does the same as Skip. Deleting asks first in some places and offers Undo in others. A home-screen widget for today's chores | - | T3.28 |
+| REP-029 | A home-screen widget for today's chores | - | T3.28 |
 | REP-112 | **Recipe book extras:** a built-in browser with a Save key, recipe photos, importing a Paprika file, meal plans | - | - |
 | REP-121 | **Day agenda gaps.** Past days show only PLAN and LINK, upkeep is not in the agenda, "Remember this" uses today instead of the chore's due day | - | - |
 
@@ -255,7 +253,7 @@ Not planned. The owner reopens one by naming it.
 |---|---|
 | REP-042 | **GEAR depth.** Unit price, ratios, recipe scaling, prices with VAT and custom shares. Date sums in a better place. Timers typed in hours, minutes and seconds, with kept presets. World clock search, free ordering and 12-hour time. Quick-settings tiles for the flashlight and timer. A steadier stopwatch clock. Fewer ways to reach the same tools |
 | REP-070 | A gameplay loop of its own for each module. The one-method-per-feature decision (REP-156) now covers most of it |
-| REP-048 | **Design review leftovers.** BASE chores that repeat from when they are done, GEAR alarm clock, notes and a large-key calculator, PC boxes and summary pages, regional Pokédexes, a cry key and form entries in the Pokédex, portraits with emotions, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers, focus length steps on the slider |
+| REP-048 | **Design review leftovers.** GEAR alarm clock, notes and a large-key calculator, PC boxes and summary pages, regional Pokédexes, a cry key and form entries in the Pokédex, portraits with emotions, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers, focus length steps on the slider |
 | REP-024 | Weather exactly as in Red Rescue Team: rain timing, the sandstorm effect, slow colour changes |
 | REP-022 | A now-playing media widget, and the fingerprint prompt in place of the phone's own lock screen |
 | REP-064 | HEAL charts by the hour, sleep stages and scores, stress spread and Huawei's own baseline. The owner deferred them, because they need new sealed data |

@@ -79,3 +79,7 @@ All plot numbers are starting values to tune, and clock and randomness are passe
 ### Only declared recipes are read
 
 Only schema.org Recipe structured data is read, never guessed from the page, and the page is not kept. Reading is capped at the same size the fetcher stops at. Text is entity decoded twice because pages often double escape.
+
+## Count from when done
+
+A chore counted from when it is done has no calendar of its own, so its first date stops applying after the first time, and Put off is how it moves. It pays only when done on or after its due day: each finish makes a new occurrence, so early finishes would otherwise pay every day.

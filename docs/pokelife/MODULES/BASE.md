@@ -43,8 +43,8 @@ Built (REP-198, REP-219, and the page scenes).
 
 - **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
 - **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
-- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. It fills from the day the chore or upkeep was last done, or added, to its due day, and is full from then on. A record with no due day has no bar. The bar changes no colour and passes no judgement. Upkeep sits in its item's area; without one, under Everywhere.
-- **Stock** has minus and plus keys on every row and opens the shopping list.
+- **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. It fills from the day the chore or upkeep was last done, or added, to its due day, and is full from then on. An area heading says when a chore in it was last done. A record with no due day has no bar. The bar changes no colour and passes no judgement. Upkeep sits in its item's area; without one, under Everywhere.
+- **Stock** has minus and plus keys on every row, with one item icon for all of them, and opens the shopping list. Recipe rows have one too; chore rows have none, so names stay on one line.
 - **Shopping** is a list to tick, grouped by area. A tick puts a line in the basket, which is remembered until it is put away. **Put away** asks on one screen how much to add to each ticked supply, starting at 1, and offers Undo. A ticked line with no supply is simply cleared.
 - **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
 - Each list page opens on a scene with BASE's lead: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
@@ -68,12 +68,16 @@ Chores is one list of chores and upkeep. What was done, what is paused and what 
 **Chores**
 - Only a title is needed. Optional: instructions, area, category, minutes, a first date, a repeat and a reminder.
 - Repeats are daily, on chosen weekdays, weekly, monthly or yearly, every 1 to 99. No expressions to write.
-- One tap completes a chore, from its row. It can also be skipped, put off, paused, resumed or archived. Pausing and archiving keep the history.
+- One tap completes a chore, from its row. It can also be skipped, put off, paused, resumed or archived. Pausing and archiving keep the history. A daily chore has no Put off: that is Skip.
+- Deleting anything in BASE happens at once and offers Undo. Erasing in Settings asks first.
 - Each occurrence stands alone: finishing one does not finish the next, putting one off does not move the rest, and an early finish counts.
 - **Missed chores never pile up.** Only the latest occurrence is shown. No penalty, no streak, no shaming words.
 - Editing a chore or its repeat never changes past entries.
+- **Count from when done** (off unless chosen, for repeats without chosen weekdays): the next due day is one interval after the day it was done or skipped. Done or skipped today, it cannot be done again today. Done before it is due, it moves the date and finds nothing, so ticking it early cannot be repeated for Pokémon. After the first time, move it with Put off; the first date no longer applies.
+- **Done before** opens on a chart of chores and upkeep done in each of the last six weeks.
 - History remembers what was done, skipped and put off. "Last done 8 Dec" is a plain date, never a count of days.
 - With no chores yet, common ones are offered as one-tap starters.
+- A supply's page has **Add to Plan**: a PLAN task "Buy" and its name, for today. It is not added twice and is not tied to the stock.
 
 **Upkeep**
 - Planned upkeep and finished upkeep are different things. A finished record keeps its own date and notes when the schedule changes later.
@@ -198,12 +202,10 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| One record's page: shopping, supply, item, chore, recipe | REP-219 |
 | A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order of the today screen | REP-163 |
 | Rotom (upkeep), rock digging (stock), Pokéblocks (recipes), replacing the egg meter | REP-156 |
-| A PLAN shopping task from a supply, "last done" for an area | REP-041 |
 | Photos in the shared photo viewer | REP-100 |
 | A LINK person as a service provider | REP-168 |
 
