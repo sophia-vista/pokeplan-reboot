@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.428.0
+
+- **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. Nothing decays. No migration. Not run on a phone.
+
 ## 0.427.0
 
 - **Your AI can now change Base chores and shopping lines (REP-232).** Export them first; each has its own tick, off by default.
