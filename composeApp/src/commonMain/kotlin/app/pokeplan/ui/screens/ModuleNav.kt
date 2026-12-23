@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -58,11 +59,9 @@ val LocalFocusTab = staticCompositionLocalOf { true }
 
 private const val TODAY = "TODAY"
 
-/**
- * The one "Menu" key at the right end of a module's header: Today, the module's [sections], then a line and Settings
- * (the entry keyed "SETTINGS") when the module has one. [current] is the key of the place the player is in, null for
- * Today; [onPlace] gets the chosen key, null for Today. The menu opens from this key only, never by an edge swipe.
- */
+
+
+
 @Composable
 internal fun ModuleMenuKey(
     model: AppModel, module: Module, sections: List<MenuEntry>, current: String?,
@@ -71,7 +70,7 @@ internal fun ModuleMenuKey(
     onPlace: (String?) -> Unit,
 ) {
     var show by remember { mutableStateOf(false) }
-    PixelKey({ show = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("Menu", look) }
+    app.pokeplan.ui.theme.GlyphKey("menu", "Menu", { show = true })
     if (show) SideMenu(module, { show = false }) { close ->
         val today = MenuEntry(TODAY, "poke-ball", "Today", tint = module.look.accent)
         SideMenuRows(module, listOf(today) + sections, current ?: TODAY, page?.let { offered -> { offered { close {} } } }) { e ->
@@ -88,20 +87,22 @@ internal fun ModuleMenuKey(
 fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = onClose)
+                .semantics { contentDescription = "Close" },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Box(Modifier.widthIn(max = 640.dp).padding(Spacing.L).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
-                Box(Modifier.background(Pixel.Paper, DialogueShape)) {
-                    TextBox {
-                        Column(Modifier.heightIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                PixelTitle(title)
-                                content()
-                            }
-                            PixelButton("Close", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                        }
-                    }
+            Column(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = 620.dp).background(Pixel.Paper)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            ) {
+                Box(Modifier.fillMaxWidth().height(2.dp).background(Pixel.Tone))
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(Spacing.Page),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.M),
+                ) {
+                    PixelTitle(title)
+                    content()
                 }
             }
         }

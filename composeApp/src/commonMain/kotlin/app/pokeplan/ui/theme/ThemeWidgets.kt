@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.tween
 import app.pokeplan.ui.pixelDissolve
 import androidx.compose.foundation.BorderStroke
@@ -108,8 +109,9 @@ fun ScreenHeader(
     trailing: @Composable () -> Unit = {},
     /** The module's own icon beside the back key: where its identity lands when a card opens the module. */
     mark: (@Composable () -> Unit)? = null,
+    flatBottom: Boolean = false,
 ) {
-    val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)
+    val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = !flatBottom)
     val chrome = LocalChromeColor.current
     // Only the page that is showing (or coming in) sets the bars' colour: a page still leaving must not paint them its own, as Plan did on the way back to Home.
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = chromeColor }
@@ -134,11 +136,13 @@ fun ScreenHeader(
 
 @Composable
 fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    PixelKey(onBack, modifier, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            app.pokeplan.ui.Glyph("chevron-left", look.ink, size = 16.dp)
-            KeyLabel("Back", look)
-        }
+    GlyphKey("chevron-left", "Back", onBack, modifier)
+}
+
+@Composable
+fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp) { look ->
+        app.pokeplan.ui.Glyph(glyph, look.ink, size = 20.dp)
     }
 }
 
@@ -240,7 +244,7 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail:
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         PixelToggle(on)
     }
