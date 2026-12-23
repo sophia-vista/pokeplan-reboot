@@ -76,7 +76,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 ### How it looks
 
 - The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
-- A widget is a plain dark band without a frame.
+- A widget is a plain dark band without a frame. Look and feel can draw widgets as framed boxes instead, the earlier look; a launcher saved before the new look starts that way.
 - No Pokémon stands under a band or a widget.
 - **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night).
 
