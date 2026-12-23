@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,6 @@ import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
 internal fun canEarn(type: AccountType): Boolean = !type.liability && type != AccountType.CASH
@@ -105,7 +105,7 @@ internal fun PendingReview(model: AppModel) {
     var adjusting by remember { mutableStateOf<String?>(null) }
     var amount by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("To confirm")
             unplaced.forEach { c ->

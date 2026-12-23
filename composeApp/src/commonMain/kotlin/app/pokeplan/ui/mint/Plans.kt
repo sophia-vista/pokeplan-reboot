@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.clickable
@@ -53,7 +55,6 @@ import app.pokeplan.mint.TxType
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.screens.Confirm
-import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormDivider
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
@@ -76,7 +77,6 @@ import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.LocalDate
 
 internal fun percentToBasisPoints(raw: String): Int? {
@@ -121,10 +121,10 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
     if (howItWorks) CardFlowInfo { howItWorks = false }
     if (buying) Dialog({ buying = false }, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            FormBox { Column(Modifier.verticalScroll(rememberScrollState())) { NewPurchaseForm(model, a, startExisting = existing) { buying = false } } }
+            TextBox { Column(Modifier.verticalScroll(rememberScrollState())) { NewPurchaseForm(model, a, startExisting = existing) { buying = false } } }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PixelTitle("Credit line") }
@@ -750,7 +750,7 @@ internal fun CardStatementsDueBox(model: AppModel) {
     val today = model.store.today
     val due = remember(model.mintData) { mint.cardObligationsWithin(30) }
     if (due.isEmpty()) return
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Card statements due")
             due.forEach { (account, cycle) ->
@@ -783,7 +783,7 @@ internal fun InstallmentsDueBox(model: AppModel, startOpenFirst: Boolean = false
     fun keyOf(d: DueBill) = d.account.id + d.bill.month
     var open by remember { mutableStateOf<String?>(if (startOpenFirst) keyOf(due.first()) else null) }
     var refused by remember { mutableStateOf<String?>(null) }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Credit bills due")
             due.forEachIndexed { i, d ->
@@ -825,7 +825,7 @@ private fun CardFlowInfo(onClose: () -> Unit) {
     )
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            TextBox {
+            OpenSection {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     PixelTitle("How a card works")
                     steps.forEach { (title, note) ->

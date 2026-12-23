@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.kit.Periods
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +39,6 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import app.pokeplan.ui.pokemon.label
@@ -61,7 +61,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
     val spent = MintRules.spent(data, from, end, currency)
     val earned = MintRules.earned(data, from, end, currency)
     if (reports) SectionGroup {
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("This month")
             if (data.transactions.none { it.day >= from && it.day < end && it.currency == currency }) Text("Nothing recorded in ${Money.label(currency)} yet.", style = MaterialTheme.typography.bodyLarge)
@@ -80,7 +80,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
             }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Insights")
             val recurring = remember(data, today) { app.pokeplan.mint.MintInsights.recurring(data, today) }
@@ -126,7 +126,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
     }
     if (!reports) SectionGroup {
     if (data.accounts.any { it.status == AccountStatus.ACTIVE }) FormBox { Accordion("Balance check and reconciliation") { ReconcileCard(model) } }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Review")
             val items = mint.reviewInbox()
