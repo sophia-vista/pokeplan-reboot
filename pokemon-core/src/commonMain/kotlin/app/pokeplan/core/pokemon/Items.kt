@@ -37,6 +37,21 @@ object Items {
 
     fun randomBerry(rng: Random): String = berry(flavors.values.toList()[rng.nextInt(flavors.size)])
     fun lure(type: PokemonType) = "lure-${type.name.lowercase()}"
+    const val TERA_ORB = "tera-orb"
+
+    val zCrystals: Map<String, PokemonType> = linkedMapOf(
+        "normalium-z" to PokemonType.NORMAL, "firium-z" to PokemonType.FIRE, "waterium-z" to PokemonType.WATER, "electrium-z" to PokemonType.ELECTRIC,
+        "grassium-z" to PokemonType.GRASS, "icium-z" to PokemonType.ICE, "fightinium-z" to PokemonType.FIGHTING, "poisonium-z" to PokemonType.POISON,
+        "groundium-z" to PokemonType.GROUND, "flyinium-z" to PokemonType.FLYING, "psychium-z" to PokemonType.PSYCHIC, "buginium-z" to PokemonType.BUG,
+        "rockium-z" to PokemonType.ROCK, "ghostium-z" to PokemonType.GHOST, "dragonium-z" to PokemonType.DRAGON, "darkinium-z" to PokemonType.DARK,
+        "steelium-z" to PokemonType.STEEL, "fairium-z" to PokemonType.FAIRY,
+    )
+
+    val fossils: Map<String, Int> = linkedMapOf(
+        "helix-fossil" to 138, "dome-fossil" to 140, "old-amber" to 142, "root-fossil" to 345, "claw-fossil" to 347, "skull-fossil" to 408,
+        "armor-fossil" to 410, "cover-fossil" to 564, "plume-fossil" to 566, "jaw-fossil" to 696, "sail-fossil" to 698,
+    )
+
     fun teraShard(type: PokemonType) = "tera-shard-${type.name.lowercase()}"
     fun megaStone(formIdentifier: String) = "mega-stone-$formIdentifier"
 
@@ -92,7 +107,7 @@ object Items {
         Dex.evolutions.filter { it.kind == EvolutionKind.TRIAL }.mapNotNull { it.heldItem }.distinct().sorted()
     }
 
-    fun holdable(id: String): Boolean = id in HeldItems.perks || id.startsWith("mega-stone-") || id == DYNAMAX_BAND || FormRoutes.isFormItem(id) || id in tradeItems || id in heldEvolutionItems || id == EVERSTONE
+    fun holdable(id: String): Boolean = id in HeldItems.perks || id.startsWith("mega-stone-") || id == DYNAMAX_BAND || FormRoutes.isFormItem(id) || id in tradeItems || id in heldEvolutionItems || id == EVERSTONE || id == TERA_ORB || id in zCrystals
 
     fun category(id: String): ItemCategory? = when {
         id in special -> special.getValue(id).second
@@ -100,7 +115,8 @@ object Items {
         id.startsWith("lure-") -> ItemCategory.LURE
         id.startsWith("tera-shard-") -> ItemCategory.TERA
         id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) -> ItemCategory.FORM
-        id in HeldItems.perks -> ItemCategory.HELD
+        id in HeldItems.perks || id == TERA_ORB || id in zCrystals -> ItemCategory.HELD
+        id in fossils -> ItemCategory.KEY
         id in evolutionItems || id in tradeItems || id in heldEvolutionItems -> ItemCategory.EVOLUTION
         else -> null
     }
