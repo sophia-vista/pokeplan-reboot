@@ -9,6 +9,10 @@ internal object SinnohChapters {
     private val stunky = npc("stunky", "Stunky", 434)
     private val skuntank = npc("skuntank", "Skuntank", 435)
     private val gible = npc("gible", "Gible", 443)
+    private val shinx = npc("shinx", "Shinx", 403)
+    private val uxie = npc("uxie", "Uxie", 480)
+    private val mesprit = npc("mesprit", "Mesprit", 481)
+    private val azelf = npc("azelf", "Azelf", 482)
     private val dialga = npc("big_dialga", "Dialga", 483)
     private val palkia = npc("big_palkia", "Palkia", 484)
     private val giratina = npc("big_giratina", "Giratina", 487)
@@ -34,7 +38,7 @@ internal object SinnohChapters {
             say("pip", "Here. Winter berry. I only brought one. I will hold the other half. It is the half I already bit.", HAPPY)
             say(BUDDY, "I will eat it on the way. Show me where the clouds stopped.", DETERMINED)
         },
-        dungeon("sinnoh-1-forest", "Eterna Forest", "eterna-forest", listOf(buddy, pip)) {
+        dungeon("sinnoh-1-forest", "Eterna Forest", "eterna-forest", listOf(buddy, pip, shinx)) {
             enter(BUDDY, 3.5f, 2.8f)
             enter("pip", 2.0f, 3.2f)
             narr("Eterna Forest is quiet. Even the Kricketot have stopped. The leaves hesitate to fall. One hangs a flipper's width above the ground, as if it has forgotten how.")
@@ -42,6 +46,12 @@ internal object SinnohChapters {
             narr("Pip pokes the hanging leaf with a flipper. It drifts down, slowly, the way a thought comes back.")
             say("pip", "...I did not like that. I want that written down. I did not like that.", SURPRISED)
             say(BUDDY, "Noted.", HAPPY)
+            show("shinx", 8.8f, 2.6f, Facing.LEFT)
+            say("shinx", "I ran this path yesterday. It was half this long.", WORRIED)
+            say("shinx", "And the pond moved. I know it did. It was on my left, and I like it on my left.", WORRIED)
+            say(BUDDY, "Maybe the forest is changing.", NORMAL)
+            say("shinx", "Forests don't move. {pause}Do they?", SURPRISED)
+            exit("shinx", 2.6f)
             emote(BUDDY, "?")
             say(BUDDY, "Tracks. Deep, heavy ones, in a perfectly straight line. Wild Pokémon do not walk in straight lines.", SURPRISED)
             say("pip", "Rule three of guiding: never follow a line that is too neat.", NORMAL)
@@ -128,6 +138,22 @@ internal object SinnohChapters {
             say(BUDDY, "Quiet and empty are not the same thing.", NORMAL)
             say("skuntank", "...Perhaps. Do tell the creators it was nothing personal.", NORMAL)
             hide("skuntank")
+        },
+        cinematic("sinnoh-3-lakes", "The three lakes", "lake", listOf(buddy, azelf, mesprit, uxie)) {
+            show(BUDDY, 5.0f, 5.2f)
+            narr("On the way back they pass a lake that is far too still. A blue light rises from the middle of it, then a pink one, then a gold one.")
+            show("azelf", 3.0f, 3.2f, Facing.RIGHT); flash(); cry("azelf")
+            show("mesprit", 5.0f, 2.4f, Facing.DOWN); cry("mesprit")
+            show("uxie", 7.0f, 3.2f, Facing.LEFT); cry("uxie")
+            say("azelf", "You should not be here.", ANGRY)
+            say(BUDDY, "Team Galactic is trying to reach you.", WORRIED)
+            say("uxie", "They seek knowledge without understanding.", NORMAL)
+            say("mesprit", "They seek power without feeling.", SAD)
+            say("azelf", "And they will not stop.", ANGRY)
+            say(BUDDY, "Then neither will we.", DETERMINED)
+            say("azelf", "...Good. Climb, then. The mountain is where this goes.", NORMAL)
+            flash(); shake(500)
+            narr("The three lights flare and are gone. The lake trembles long after.")
         },
         dialogue("sinnoh-3-rest", "Cold paws", "beach", listOf(buddy, pip)) {
             narr("On the ferry home from Iron Island the wind is cold and clean, and the sea slaps the hull in a slow beat. Pip has been silent for an unusually long time.")
