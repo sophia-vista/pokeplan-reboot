@@ -40,9 +40,9 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
         dir.listFiles()?.forEach { it.delete() }
         val one = files.singleOrNull()
         val file = File(dir, one?.name?.substringAfterLast('/') ?: "pokelife-notes.zip")
-        if (one != null) file.writeText(one.text) else file.outputStream().use { out ->
+        if (one != null) file.writeBytes(one.bytes ?: one.text.toByteArray()) else file.outputStream().use { out ->
             ZipOutputStream(out).use { zip ->
-                files.forEach { zip.putNextEntry(ZipEntry(it.name)); zip.write(it.text.toByteArray()); zip.closeEntry() }
+                files.forEach { zip.putNextEntry(ZipEntry(it.name)); zip.write(it.bytes ?: it.text.toByteArray()); zip.closeEntry() }
             }
         }
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
@@ -56,7 +56,9 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
 
     companion object {
         private const val MAX_BYTES = 5 * 1024 * 1024
+        private const val MAX_ZIP_BYTES = 30 * 1024 * 1024
         private const val MAX_FILES = 500
+        private const val ATTACHMENTS = "attachments/"
         private val ENDINGS = listOf(".md", ".markdown", ".txt", ".json")
 
         fun shared(context: Context, intent: Intent): Pair<List<NoteFile>, String?> {
@@ -72,10 +74,10 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
             require(uri.scheme == "content")
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "Shared note.md"
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_BYTES + 1) }
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_ZIP_BYTES + 1) }
             when {
                 bytes == null -> emptyList<NoteFile>() to "That file could not be opened."
-                bytes.size > MAX_BYTES -> emptyList<NoteFile>() to "That file is too big to import."
+                bytes.size > (if (name.endsWith(".zip", true)) MAX_ZIP_BYTES else MAX_BYTES) -> emptyList<NoteFile>() to "That file is too big to import."
                 name.endsWith(".zip", true) -> unzip(bytes)
                 else -> listOf(NoteFile(name, bytes.decodeToString(throwOnInvalidSequence = true))) to null
             }
@@ -91,11 +93,12 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
             ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    if (entry.isDirectory || ENDINGS.none { entry.name.endsWith(it, true) }) continue
-                    val data = zip.readNBytes(MAX_BYTES - total + 1)
+                    val attached = entry.name.startsWith(ATTACHMENTS)
+                    if (entry.isDirectory || (!attached && ENDINGS.none { entry.name.endsWith(it, true) })) continue
+                    val data = zip.readNBytes(MAX_ZIP_BYTES - total + 1)
                     total += data.size
-                    if (total > MAX_BYTES || out.size >= MAX_FILES) return emptyList<NoteFile>() to "That zip is too big to import."
-                    out += NoteFile(entry.name, data.decodeToString())
+                    if (total > MAX_ZIP_BYTES || out.size >= MAX_FILES) return emptyList<NoteFile>() to "That zip is too big to import."
+                    out += if (attached) NoteFile(entry.name, "", data) else NoteFile(entry.name, data.decodeToString())
                 }
             }
             return out to if (out.isEmpty()) "That zip holds no notes." else null
