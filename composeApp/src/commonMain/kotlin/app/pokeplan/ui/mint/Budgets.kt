@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.plan.EventTitleField
 import app.pokeplan.mint.BudgetPeriod
 import app.pokeplan.mint.CategoryKind
 import app.pokeplan.mint.MintRules
@@ -60,23 +62,12 @@ internal fun BudgetsView(model: AppModel) {
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
-    var categoryId by remember { mutableStateOf<String?>(null) }
-    var period by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
-    var amount by remember { mutableStateOf("") }
-    var usualPick by remember { mutableStateOf<Long?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
     var newAmount by remember { mutableStateOf<String?>(null) }
     var newPeriod by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
     var editMessage by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     var addingTarget by remember { mutableStateOf(false) }
-    var targetName by remember { mutableStateOf("") }
-    var targetAmount by remember { mutableStateOf("") }
-    var targetAccounts by remember { mutableStateOf(emptyList<String>()) }
-    var targetHasDay by remember { mutableStateOf(false) }
-    var targetDay by remember { mutableStateOf(today) }
-    var targetMessage by remember { mutableStateOf<String?>(null) }
     var openTargetId by remember { mutableStateOf<String?>(null) }
     var editTargetName by remember { mutableStateOf("") }
     var editTargetAmount by remember { mutableStateOf<String?>(null) }
@@ -87,16 +78,6 @@ internal fun BudgetsView(model: AppModel) {
     val currency = data.settings.currency
     val budgets = data.budgets.filter { it.status != PlanStatus.ARCHIVED }
     val page = LocalMintPage.current
-    val formShown = remember { BringIntoViewRequester() }
-    LaunchedEffect(page?.add) {
-        when (page?.add) {
-            MintAdd.BUDGET -> { adding = true; addingTarget = false }
-            MintAdd.TARGET -> { addingTarget = true; adding = false }
-            else -> return@LaunchedEffect
-        }
-        page.add = null
-    }
-    LaunchedEffect(adding, addingTarget) { if (page != null && (adding || addingTarget)) runCatching { formShown.bringIntoView() } }
     SectionGroup {
     if (budgets.isNotEmpty()) Column {
             budgets.forEachIndexed { i, b ->
@@ -243,60 +224,88 @@ internal fun BudgetsView(model: AppModel) {
             PixelButton("Add savings target", { addingTarget = true; adding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
-    if (adding) FormBox(Modifier.bringIntoViewRequester(formShown)) {
-        FormStack {
-            PixelTitle("Add budget")
-            DecimalField(
-                amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount",
-                large = true, prefix = currency, placeholder = if (usualPick != null) HIDDEN_AMOUNT else "0.00",
-            )
-            FormDivider()
-            FormGroup {
-                val budgetCategories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
-                PixelDropdown(listOf<String?>(null) + budgetCategories.map { it.id }, categoryId, { id -> budgetCategories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = ""; usualPick = null }, Modifier.fillMaxWidth(), key = accent, label = "Category")
-                PixelChoice(BudgetPeriod.entries.toList(), period, { it?.label ?: "" }, { if (it != null) period = it }, label = "Period", key = accent)
-                val usual = remember(categoryId, data.transactions) { mint.suggestedBudget(categoryId, currency) }
-                if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { if (data.settings.hideValues) { usualPick = usual; amount = "" } else amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (adding) MintBudgetForm(model) { adding = false }
+    if (addingTarget) MintTargetForm(model) { addingTarget = false }
+    }
+}
+
+@Composable
+internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
+    val mint = model.mint
+    val data = model.mintData
+    val currency = data.settings.currency
+    val accent = ModuleAccent.MINT.accent
+    var categoryId by remember { mutableStateOf<String?>(null) }
+    var period by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
+    var amount by remember { mutableStateOf("") }
+    var usualPick by remember { mutableStateOf<Long?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    MintTitle("Add budget")
+    FormStack {
+        DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount", large = true, prefix = currency, placeholder = if (usualPick != null) HIDDEN_AMOUNT else "0.00")
+        val usual = remember(categoryId, data.transactions) { mint.suggestedBudget(categoryId, currency) }
+        if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { if (data.settings.hideValues) { usualPick = usual; amount = "" } else amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        Column {
+            val categories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
+            MintSetting("Category", categories.firstOrNull { it.id == categoryId }?.name ?: "Everything", editing, { editing = it }) {
+                PixelDropdown(listOf<String?>(null) + categories.map { it.id }, categoryId, { id -> categories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = ""; usualPick = null; editing = null }, Modifier.fillMaxWidth(), key = accent)
             }
-            FormSave("Save", {
-                val minor = if (amount.isBlank()) usualPick else Money.parse(amount, currency)
-                val out = minor?.let { mint.addBudget(it, currency, period, categoryId) }
-                message = if (minor == null) "Check the amount." else out?.refused
-                if (out?.record != null) { amount = ""; usualPick = null; adding = false; model.haptic() }
-            }, ModuleAccent.MINT.accent, enabled = amount.isNotBlank() || usualPick != null)
-            message?.let { Report(model, it, NoticeTone.WARNING) }
-            PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            MintSetting("Period", period.label, editing, { editing = it }) {
+                PixelChoice(BudgetPeriod.entries.toList(), period, { it?.label ?: "" }, { if (it != null) { period = it; editing = null } }, key = accent)
+            }
         }
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
-    if (addingTarget) FormBox(Modifier.bringIntoViewRequester(formShown)) {
-        FormStack {
-            PixelTitle("Add savings target")
-            PixelField(targetName, { targetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
-            DecimalField(
-                targetAmount, { targetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
-                large = true, prefix = currency, placeholder = "0.00",
-            )
-            FormDivider()
-            Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            SavingsAccountChoices(model, currency, targetAccounts) { targetAccounts = it }
-            ToggleRow("Set a target date", targetHasDay) { targetHasDay = it }
-            if (targetHasDay) PixelDateField(targetDay, today, ModuleAccent.MINT.accent, { targetDay = it ?: targetDay }, min = today)
-            FormSave("Save target", {
-                val minor = Money.parse(targetAmount, currency)
-                val result = if (minor == null) null else mint.addSavingsTarget(targetName, minor, currency, targetAccounts, targetDay.takeIf { targetHasDay })
-                targetMessage = if (minor == null) "Check the amount." else result?.refused
-                if (result?.record != null) {
-                    targetName = ""
-                    targetAmount = ""
-                    targetAccounts = emptyList()
-                    targetHasDay = false
-                    addingTarget = false
-                    model.haptic()
-                }
-            }, ModuleAccent.MINT.accent, enabled = targetName.isNotBlank() && Money.parse(targetAmount, currency) != null)
-            targetMessage?.let { Report(model, it, NoticeTone.WARNING) }
-            PixelButton("Cancel", { addingTarget = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+    MintFoot {
+        FormSave("Save", {
+            val minor = if (amount.isBlank()) usualPick else Money.parse(amount, currency)
+            val out = minor?.let { mint.addBudget(it, currency, period, categoryId) }
+            message = if (minor == null) "Check the amount." else out?.refused
+            if (out?.record != null) { model.haptic(); onClose() }
+        }, accent, Modifier.weight(1f), enabled = amount.isNotBlank() || usualPick != null)
+    }
+}
+
+@Composable
+internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
+    val mint = model.mint
+    val today = model.store.today
+    val currency = model.mintData.settings.currency
+    val accent = ModuleAccent.MINT.accent
+    var name by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var accounts by remember { mutableStateOf(emptyList<String>()) }
+    var hasDay by remember { mutableStateOf(false) }
+    var day by remember { mutableStateOf(today) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    MintTitle("Add savings target")
+    FormStack {
+        EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
+        Column {
+            MintSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
+                DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount", large = true, prefix = currency, placeholder = "0.00")
+            }
+            MintSetting("Accounts", if (accounts.isEmpty()) "" else "${accounts.size} chosen", editing, { editing = it }, "Choose") {
+                Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                SavingsAccountChoices(model, currency, accounts) { accounts = it }
+            }
+            MintSetting("Target date", if (hasDay) AppFormats.date(day) else "", editing, { editing = it }, "None") {
+                ToggleRow("Set a target date", hasDay) { hasDay = it }
+                if (hasDay) PixelDateField(day, today, accent, { day = it ?: day }, min = today)
+            }
         }
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
+    MintFoot {
+        FormSave("Save", {
+            val minor = Money.parse(amount, currency)
+            val result = if (minor == null) null else mint.addSavingsTarget(name, minor, currency, accounts, day.takeIf { hasDay })
+            message = if (minor == null) "Check the amount." else result?.refused
+            if (result?.record != null) { model.haptic(); onClose() }
+        }, accent, Modifier.weight(1f), enabled = name.isNotBlank() && Money.parse(amount, currency) != null)
     }
 }

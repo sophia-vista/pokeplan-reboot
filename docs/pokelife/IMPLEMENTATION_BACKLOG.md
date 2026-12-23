@@ -39,7 +39,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-195 | **AI answers, what is left:** one prompt where the player ticks modules, a short one on each module's page, then removing MINT's screenshot reader. The rest is built (0.396.0). Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format and capability list in `FEATURES/AI_FORMAT.md` |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
-| REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
+| REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values". MINT's add forms (account, bill, budget, savings target) are built; its edit forms and every other module's are not | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
 | REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
@@ -95,7 +95,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-060, REP-147 | **Nutrition leftovers.** A barcode lookup, the Philippine food tables on the phone, icons and a scene on the Food pages, and the nutrition insight | Licence, region and credit review for the food data | B3 |
+| REP-060, REP-147 | **Nutrition leftovers.** Icons and a scene on the Food pages. Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
 | REP-040 | **More goals and Health Connect kinds.** Goals for workout frequency, walking, strength and nutrition. Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
 
 ### MINT
