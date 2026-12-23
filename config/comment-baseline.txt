@@ -7,7 +7,7 @@
 6 androidApp/src/main/kotlin/app/pokeplan/SaveFile.kt
 3 androidApp/src/main/kotlin/app/pokeplan/reminders/Alarms.kt
 27 app-core/src/commonMain/kotlin/app/pokeplan/app/AppData.kt
-72 app-core/src/commonMain/kotlin/app/pokeplan/app/GameStore.kt
+45 app-core/src/commonMain/kotlin/app/pokeplan/app/GameStore.kt
 33 app-core/src/commonMain/kotlin/app/pokeplan/app/base/BaseStore.kt
 2 app-core/src/commonMain/kotlin/app/pokeplan/app/gear/GearActions.kt
 7 app-core/src/commonMain/kotlin/app/pokeplan/app/world/WorldActions.kt

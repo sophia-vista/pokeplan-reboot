@@ -1151,3 +1151,73 @@ The daily check-in has its own switch: turning routine reminders off or on leave
 ## CARE's Dream World
 
 A journal entry and a check-in each pay through `GameStore.kept`, so the Dream World counts there, once a game day (`Counters.DREAM_DAY`). It counts the day the writing is done, not the day written about, and never reads it.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/TaskActions.kt`
+
+### TaskActions.saveTaskTemplate
+
+Keeps [taskId] as a template named [name] (the task's title by default); saving a name again updates that template. Null when the task is not one to copy.
+
+### TaskActions.saveRepeatPreset
+
+Keeps [repeat] as a saved repeat (PLAN 5.1A), read with [start]. False when it was already saved or the limit is reached.
+
+### TaskActions.useTaskTemplate
+
+A fresh task from a template, planned for [planned] (no day when null). The list is dropped if it no longer exists.
+
+### TaskActions.reviewLeftover
+
+One answer in the outstanding-task review (PLAN 3.5C): moves the task, or marks it won't do. Pays nothing.
+
+### TaskActions.acceptSuggestions
+
+Puts the accepted suggestions on the calendar (PLAN 3.4A); a task that is no longer open is skipped.
+
+### TaskActions.moveTaskInList
+
+Moves an open task one place up (-1) or down (+1) among its list's tasks (PLAN.md 4.8).
+
+### TaskActions.moveTasksToList
+
+Bulk actions (PLAN.md 4.8); archive and delete return the ids they changed so one Undo puts exactly those back. Nothing here pays.
+
+### TaskActions.restoreTaskStates
+
+Puts tasks back as they were before a bulk move or plan (Undo).
+
+### TaskActions.completeTasks
+
+The bar's Done (PLAN.md 4.8): each ticked open task completes as it does alone; ids not open or not found are skipped.
+
+### TaskActions.undoCompletions
+
+Undoes each of these that is still inside its window; returns the ids undone.
+
+### TaskActions.applyToFutureRepeats
+
+"This and future" for a repeating task (PLAN 5.5): what the player edited on this copy (title, notes, difficulty, list, time, estimate, reward focus, icon, steps, reminders) becomes the series' template and is copied onto the later copies nobody has touched. Earlier and finished copies, days and the repeat itself stay as they are; nothing is paid. False when the task repeats on no calendar rule (or not at all).
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/EventActions.kt`
+
+### EventActions.applyEventChanges
+
+Changes the calendar sync decided on: each replace or removal applies only if the event is still exactly the one the sync looked at (an edit made meanwhile wins and the next sync deals with it). A replaced event goes through the same companion rule as any edit (8.2): a new day, time, length or repeat restarts what its companion was there for. Returns how many were applied.
+
+### EventActions.newEventId
+
+A fresh id for a PLAN event made outside the store's own add calls (an event brought in from a phone calendar).
+
+### EventActions.setEventDetails
+
+The words and the reminder of a PLAN event (the whole series). They are not what a companion was there for, so nothing restarts.
+
+### EventActions.restartCompanions
+
+An event the edit made (a dragged occurrence, the future half of a split) starts its companion now, so no occurrence that had already passed pays on its account.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/FocusActions.kt`
+
+### FocusActions.startFocusBreak
+
+Accepts the break offered after a hatch (PLAN 6.3A): a countdown that pays nothing and cannot fail.

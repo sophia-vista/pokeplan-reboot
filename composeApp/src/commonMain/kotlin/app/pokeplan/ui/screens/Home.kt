@@ -80,6 +80,7 @@ import app.pokeplan.ui.mint.MintSection
 import app.pokeplan.ui.mint.mintSubtitle
 import app.pokeplan.ui.world.WorldSection
 import androidx.compose.runtime.key
+import app.pokeplan.app.plan.startFocus
 
 @Composable
 fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) -> Unit) {

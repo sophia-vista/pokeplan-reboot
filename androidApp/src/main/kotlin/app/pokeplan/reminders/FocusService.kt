@@ -22,6 +22,7 @@ import app.pokeplan.plan.FocusSession
 import app.pokeplan.plan.Phase
 import app.pokeplan.ui.Place
 import app.pokeplan.widgetStore
+import app.pokeplan.app.plan.focusEvent
 
 class FocusService : Service() {
     private val handler = Handler(Looper.getMainLooper())

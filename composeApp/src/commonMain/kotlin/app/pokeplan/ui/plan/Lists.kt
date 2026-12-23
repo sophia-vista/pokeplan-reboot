@@ -59,6 +59,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormStack
+import app.pokeplan.app.plan.addList
+import app.pokeplan.app.plan.deleteList
+import app.pokeplan.app.plan.restoreList
+import app.pokeplan.app.plan.saveTemplate
+import app.pokeplan.app.plan.updateList
 
 @Composable
 internal fun ListsSection(model: AppModel, tasks: List<Task>, onMade: ((String) -> Unit)? = null, open: (String) -> Unit) {

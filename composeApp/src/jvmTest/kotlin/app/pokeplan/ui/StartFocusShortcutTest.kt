@@ -9,6 +9,7 @@ import app.pokeplan.app.storage.MemoryStorage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import app.pokeplan.app.plan.startFocus
 
 class StartFocusShortcutTest {
     private val clock = Clock { 1_700_000_000_000L }

@@ -27,6 +27,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addList
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.seriesOf
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TasksPageTest {

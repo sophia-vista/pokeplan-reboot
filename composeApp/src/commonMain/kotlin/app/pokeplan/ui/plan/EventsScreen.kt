@@ -87,6 +87,11 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.math.roundToInt
+import app.pokeplan.app.plan.moveEvent
+import app.pokeplan.app.plan.scheduleTask
+import app.pokeplan.app.plan.setEstimate
+import app.pokeplan.app.plan.setPlannedTime
+import app.pokeplan.app.plan.updateEvent
 
 private fun overlays(model: AppModel, from: LocalDate, to: LocalDate): List<CalendarEvent> {
     val found = mutableListOf<CalendarEvent>()
