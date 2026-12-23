@@ -170,7 +170,7 @@ internal fun WorldContestView(model: AppModel) {
             else -> ""
         }
         val good = Contests.combo(playing, open, move) && !Contests.repeats(playing, move)
-        PixelButton(if (hint.isEmpty()) move.name else "${move.name} · $hint", { choose(i) }, Modifier.fillMaxWidth(), if (good) Module.WORLD.look.accent else Pixel.InkSoft, main = good)
+        PixelButton(if (hint.isEmpty()) move.name else "${move.name}, $hint", { choose(i) }, Modifier.fillMaxWidth(), if (good) Module.WORLD.look.accent else Pixel.InkSoft, main = good)
     }
 }
 
@@ -338,7 +338,7 @@ private fun BlockSmash(team: List<OwnedPokemon>, stars: List<Int>, finish: (Doub
     val done by rememberUpdatedState(finish)
     LaunchedEffect(over) { if (over) done(broken / 40.0) }
     Soft("${(SMASH_SECONDS - now).toInt().coerceAtLeast(0)} seconds left, ${broken.toInt()} blocks")
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         repeat(6 - broken.toInt() % 6) { Box(Modifier.width(160.dp).height(20.dp).background(Pixel.Tone).border(2.dp, Pixel.Ink)) }
         Runner(team[active], false, 72)
     }
