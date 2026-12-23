@@ -32,7 +32,7 @@ class NoteFilesBackupTest {
 
         assertFalse("blobs" in key(1).open(home.live.snapshot().getValue("notes"))!!, "daily copies leave the files out")
         val sealer = Pbkdf2Sealer(iterations = 1_000)
-        val portable = assertNotNull(BackupBundle.portable(home.live.withNoteFiles(home.live.snapshot()), mapOf("notes" to key(1)), "correct horse battery", sealer))
+        val portable = assertNotNull(BackupBundle.portable(home.live.withFiles(home.live.snapshot()), mapOf("notes" to key(1)), "correct horse battery", sealer))
         val staged = BackupBundle.stage(BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 4), DataStore.SCHEMA_VERSION) as BackupBundle.Staged.Ready
 
         val new = Files()
@@ -41,6 +41,27 @@ class NoteFilesBackupTest {
 
         assertEquals(note, other.live.read("notes"))
         assertContentEquals(picture, key(2).openBytes(new.kept.getValue("a1")))
+    }
+
+    @Test
+    fun aCopyThatLeavesThePhoneCarriesRecipePhotos() {
+        val picture = "a picture of adobo".encodeToByteArray()
+        val old = Files()
+        val home = phone(1, Files()).also { it.recipeFiles = old }
+        old.put("b2", picture)
+        val base = """{"recipes":[{"id":"r","name":"Adobo","photo":"b2"}]}"""
+        home.live.write(LiveDocuments.BASE, base, 3)
+
+        val sealer = Pbkdf2Sealer(iterations = 1_000)
+        val portable = assertNotNull(BackupBundle.portable(home.live.withFiles(home.live.snapshot()), emptyMap(), "correct horse battery", sealer))
+        val staged = BackupBundle.stage(BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 4), DataStore.SCHEMA_VERSION) as BackupBundle.Staged.Ready
+
+        val new = Files()
+        val other = phone(2, Files()).also { it.recipeFiles = new }
+        other.live.replaceAll(assertNotNull(BackupBundle.unlock(staged, "correct horse battery", sealer)), 5)
+
+        assertFalse("blobs" in other.live.read(LiveDocuments.BASE)!!)
+        assertContentEquals(picture, new.kept.getValue("b2"))
     }
 
     @Test
