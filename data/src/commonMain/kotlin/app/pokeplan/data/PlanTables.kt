@@ -19,22 +19,22 @@ class PlanTables(private val store: DataStore) {
         return JsonObject(plan) to JsonObject(parsed.filterKeys { it !in PLAN_FIELDS })
     }
 
-    private class Written(val source: JsonArray?, val rows: Map<String, RecordRows.Row>, val elements: Map<String, JsonElement>, val fingerprint: Triple<Long, Long, Long>)
+    private class Cache(val fingerprint: List<Triple<Long, Long, Long>>, val records: Map<String, Map<String, RecordRows.Row>>)
 
-    @Volatile private var cache: Map<String, Written>? = null
+    @Volatile private var cache: Cache? = null
 
-    private fun fingerprint(table: String): Triple<Long, Long, Long> {
+    private fun fingerprint(): List<Triple<Long, Long, Long>> = SLICES.map { slice ->
         var n = 0L; var len = 0L; var ids = 0L
-        store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0), COALESCE(SUM(rowid), 0) FROM $table", { c ->
+        store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0), COALESCE(SUM(rowid), 0) FROM ${slice.table}", { c ->
             if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L; ids = c.getLong(2) ?: 0L }
             app.cash.sqldelight.db.QueryResult.Unit
         }, 0)
-        return Triple(n, len, ids)
+        Triple(n, len, ids)
     }
 
-    private fun validCache(): Map<String, Written>? {
+    private fun validCache(): Cache? {
         val kept = cache ?: return null
-        if (SLICES.all { kept[it.table]?.fingerprint == fingerprint(it.table) }) return kept
+        if (kept.fingerprint == fingerprint()) return kept
         cache = null
         return null
     }
@@ -42,23 +42,17 @@ class PlanTables(private val store: DataStore) {
     fun write(plan: JsonObject) {
         try {
             val kept = validCache()
-            val written = mutableMapOf<String, Written>()
+            val written = mutableMapOf<String, Map<String, RecordRows.Row>>()
             for (slice in SLICES) {
                 val array = plan[slice.field] as? JsonArray
-                val before = kept?.get(slice.table)
-                if (before != null && before.source == array) {
-                    written[slice.table] = before
-                    continue
-                }
-                val elements = mutableMapOf<String, JsonElement>()
-                val wanted = rowsOf(slice, array, before, elements)
-                rows.diffRecords(slice.table, wanted, known = before?.rows)
-                written[slice.table] = Written(array, wanted.associateBy { it.key }, elements, fingerprint(slice.table))
+                val wanted = rowsOf(slice, array)
+                rows.diffRecords(slice.table, wanted, known = kept?.records?.get(slice.table))
+                written[slice.table] = wanted.associateBy { it.key }
             }
             diffDays(plan)
             val state = plan.filterKeys { key -> key in STATE_FIELDS }
             rows.diffState("plan_state", state.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) })
-            cache = written
+            cache = Cache(fingerprint(), written)
         } catch (e: Throwable) { cache = null; throw e }
     }
 
@@ -91,15 +85,13 @@ class PlanTables(private val store: DataStore) {
         }
     }
 
-    private fun rowsOf(slice: Slice, array: JsonArray?, before: Written?, elements: MutableMap<String, JsonElement>): List<RecordRows.Row> {
+    private fun rowsOf(slice: Slice, array: JsonArray?): List<RecordRows.Row> {
         val seen = mutableSetOf<String>()
         return array.orEmpty().mapIndexed { index, element ->
             val obj = element as? JsonObject ?: error("a record of ${slice.field} is not an object")
             var key = slice.keyOf(obj)?.takeIf { it.isNotEmpty() } ?: "#$index"
             if (!seen.add(key)) { key = "#$index"; seen.add(key) }
-            elements[key] = obj
-            val json = before?.rows?.get(key)?.takeIf { before.elements[key] == obj }?.json ?: JSON.encodeToString(JsonElement.serializer(), obj)
-            RecordRows.Row(key, index, slice.dayOf(obj), json)
+            RecordRows.Row(key, index, slice.dayOf(obj), JSON.encodeToString(JsonElement.serializer(), obj))
         }
     }
 

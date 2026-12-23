@@ -124,8 +124,6 @@ A full-device erase, after the stores have written their blank state, also remov
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/PlanTables.kt`
 
-Every change to the save reaches `write` with all of PLAN, so it keeps what it last wrote: a list equal to the last one is skipped, and an equal record reuses its text instead of being encoded again. Equality is by value, so this holds after the save text is parsed afresh. The cache is dropped when a table's row count, text length or row ids differ from what was recorded, which catches an outside change and a rolled back write. The cost is that the last parsed records stay in memory.
-
 ### Tables.write transaction contract
 
 `PlanTables.write` (and the other `*Tables.write` methods built on `RecordRows`) must only be called inside one of the store's transactions: it diffs and changes rows one by one and relies on the caller's transaction for atomicity.
