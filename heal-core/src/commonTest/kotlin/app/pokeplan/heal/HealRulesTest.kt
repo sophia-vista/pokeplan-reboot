@@ -45,6 +45,28 @@ class HealRulesTest {
     }
 
     @Test
+    fun workoutStrengthAndStepGoalsCountWhatWasLogged() {
+        fun goal(kind: GoalKind, target: Int) = HealGoal("g", kind, target, day)
+        assertNull(HealRules.progress(goal(GoalKind.WEEKLY_WORKOUTS, 3), HealData(), day).done)
+        assertNull(HealRules.progress(goal(GoalKind.DAILY_STEPS, 8000), HealData(), day).done)
+        val data = HealData(
+            activities = listOf(
+                activity(20, id = "walk"),
+                activity(30, end = now + 1, id = "lift").copy(type = ActivityType.STRENGTH),
+                activity(15, end = now + 2, id = "lift2").copy(type = ActivityType.STRENGTH),
+                activity(5, end = now + 3, id = "short").copy(type = ActivityType.STRENGTH),
+            ),
+            steps = listOf(StepsRecord("a", day, 4_000, 0), StepsRecord("b", day, 6_500, 0)),
+        )
+        assertEquals(3, HealRules.progress(goal(GoalKind.WEEKLY_WORKOUTS, 3), data, day).done)
+        assertEquals(1, HealRules.progress(goal(GoalKind.WEEKLY_STRENGTH_DAYS, 2), data, day).done)
+        assertEquals(6_500, HealRules.progress(goal(GoalKind.DAILY_STEPS, 8000), data, day).done)
+        assertTrue(HealRules.goalTargetOk(GoalKind.WEEKLY_STRENGTH_DAYS, 7))
+        assertFalse(HealRules.goalTargetOk(GoalKind.WEEKLY_STRENGTH_DAYS, 8))
+        assertFalse(HealRules.goalTargetOk(GoalKind.WEEKLY_WORKOUTS, 51))
+    }
+
+    @Test
     fun anActivityPaysOnlyWhenLongEnoughAndFresh() {
         assertTrue(HealRules.activityPays(activity(30), now))
         assertFalse(HealRules.activityPays(activity(HealRules.RESEARCH_MIN_MINUTES - 1), now), "a few minutes is logged but not researched")

@@ -66,6 +66,17 @@ class HealStepsAndVitalsTest {
 
     private fun seen(vararg s: ScreenCapture, notes: List<NotificationCapture> = emptyList()) = HuaweiSeen(s.toList(), notes)
 
+    @Test fun healthConnectStepsArriveOncePerDayAndALargerCountReplaces() {
+        val (heal, spy) = setup()
+        fun read(count: Int) = ProviderRead(listOf(Imported.Steps(HealImport.PROVIDER_HEALTH_CONNECT, "android", "steps:2026-11-14", count, at(20, 0))), at(0, 0, 8), clock.millis, false)
+        val first = heal.importFromProvider(read(4_200))
+        assertEquals(1, first.count(app.pokeplan.heal.HealthKind.STEPS))
+        heal.importFromProvider(read(6_500))
+        heal.importFromProvider(read(6_100))
+        assertEquals(listOf(6_500), heal.data.steps.map { it.steps })
+        assertEquals(3, spy.events.count { it.kind == HealKind.STEPS })
+    }
+
     @Test fun theHealthPageGivesStepsAndEveryReading() {
         val rs = HuaweiRecords.read(seen(page(at(20, 0), summary(5_120, 31), cards(), insights)), clock.millis, utc)
         val steps = rs.filterIsInstance<Imported.Steps>().single()

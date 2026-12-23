@@ -2,6 +2,8 @@ package app.pokeplan.ui.base
 
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.app.base.addBuyTask
+import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.care.openInMe
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
@@ -1070,60 +1072,25 @@ internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onC
 @Composable
 private fun BaseSettingsView(model: AppModel) {
     val home = model.base
-    val data = model.baseData
-    val settings = data.settings
-    var note by remember { mutableStateOf<String?>(null) }
-    var asking by remember { mutableStateOf<BaseKinds?>(null) }
-    var askingAll by remember { mutableStateOf(false) }
-    SectionGroup {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Pokémon rewards")
-            ToggleRow("Find Pokémon from finished records", settings.progression) { home.setProgression(it) }
-        }
+    val settings = model.baseData.settings
+    var choosing by remember { mutableStateOf<String?>(null) }
+    fun leadWords(leads: List<Pair<Int, String>>, days: Int) = leads.firstOrNull { it.first == days }?.second ?: "$days days before"
+    @Composable
+    fun lead(label: String, leads: List<Pair<Int, String>>, days: Int, set: (Int) -> Unit) {
+        SettingLine(label, leadWords(leads, days), { choosing = if (choosing == label) null else label })
+        if (choosing == label) PixelChoice(leads.map { it.first }, days, { leadWords(leads, it ?: 0) }, { d -> if (d != null) { set(d); choosing = null } }, label = label, key = accent)
     }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Reminders")
-            ToggleRow("Remind me about chores and upkeep", settings.reminders) { home.setReminders(it) }
-            if (settings.reminders) run {
-                PixelChoice(listOf(8, 9, 12, 18, 20), settings.reminderHour, { app.pokeplan.ui.AppFormats.hour(it ?: 0) }, { h -> if (h != null) home.setReminderHour(h) }, label = "At", key = accent)
-                val maintenanceLeads = listOf(0 to "On the day", 1 to "1 day before", 3 to "3 days before", 7 to "A week before")
-                PixelChoice(maintenanceLeads.map { it.first }, settings.maintenanceLeadDays, { d -> maintenanceLeads.firstOrNull { it.first == d }?.second ?: "" }, { d -> if (d != null) home.setMaintenanceLeadDays(d) }, label = "Maintenance", key = accent)
-                val warrantyLeads = listOf(7 to "A week before", 14 to "2 weeks", 30 to "A month", 60 to "2 months")
-                PixelChoice(warrantyLeads.map { it.first }, settings.warrantyLeadDays, { d -> warrantyLeads.firstOrNull { it.first == d }?.second ?: "" }, { d -> if (d != null) home.setWarrantyLeadDays(d) }, label = "Warranties", key = accent)
-                ToggleRow("Name it", settings.reminderNames) { home.setReminderNames(it) }
-            }
-        }
-    }
+    SectionLabel("Warn me early")
+    Column(Modifier.fillMaxWidth()) {
+        lead("Upkeep", listOf(0 to "On the day", 1 to "1 day before", 3 to "3 days before", 7 to "A week before"), settings.maintenanceLeadDays, home::setMaintenanceLeadDays)
+        lead("Warranties", listOf(7 to "A week before", 14 to "2 weeks before", 30 to "A month before", 60 to "2 months before"), settings.warrantyLeadDays, home::setWarrantyLeadDays)
     }
     AreasBox(model)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Your data")
-            val files = model.files
-            if (files != null) {
-                PixelButton("Export everything", { note = files.save("pokelife-home.json", home.export()) }, Modifier.fillMaxWidth(), accent, compact = true)
-                Accordion("Export") {
-                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        BaseKinds.entries.forEach { k -> PixelButton("Export ${k.label.lowercase()}", { note = files.save("pokelife-home-${k.name.lowercase()}.json", home.export(setOf(k))) }, color = Pixel.InkSoft, compact = true) }
-                    }
-                }
-            }
-            note?.let { Report(model, it) }
-            Accordion("Erase data", startOpen = asking != null || askingAll) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    BaseKinds.entries.forEach { k ->
-                        if (asking == k) Confirm(
-                            if (k == BaseKinds.ASSETS) "Erase all belongings with their maintenance and warranties? This cannot be undone." else "Erase all ${k.label.lowercase()}? This cannot be undone.",
-                            "Erase", "Keep them", onConfirm = { home.erase(k); asking = null }, onKeep = { asking = null },
-                        ) else PixelButton("Erase ${k.label.lowercase()}", { asking = k; askingAll = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    }
-                    if (askingAll) Confirm("Erase every Base record? This cannot be undone.", "Erase all", "Keep them", onConfirm = { home.eraseAll(); askingAll = false }, onKeep = { askingAll = false })
-                    else PixelButton("Erase all Base records", { askingAll = true; asking = null }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
-                }
-            }
-        }
+    SectionLabel("In Me")
+    Column(Modifier.fillMaxWidth()) {
+        SettingLine("Notifications", if (settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(settings.reminderHour)}" else "Off", { openInMe(model, "NOTIFICATIONS") })
+        SettingLine("Pokémon rewards", if (settings.progression) "On" else "Off", { openInMe(model, "GENERAL") })
+        if (model.gate != null) SettingLine("Lock", if (Module.BASE.name in model.data.settings.lockedModules) "On" else "Off", { openInMe(model, "PRIVACY") })
     }
 }
 

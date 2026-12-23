@@ -90,6 +90,7 @@ internal fun WidgetBody(slot: WidgetSlot, env: WidgetEnv) {
         WidgetKind.CALENDAR -> CalendarWidget(env, env.today, slot.size)
         WidgetKind.AGENDA -> AgendaWidget(env, env.today, slot.size)
         WidgetKind.FORECAST -> ForecastWidget(env, slot.size)
+        WidgetKind.DATES -> ComingUpWidget(env, slot.size)
         WidgetKind.ANDROID -> slot.arg.toIntOrNull()?.let { id ->
             if (env.host.hostsWidgets && env.host.widgetSpec(id) == null) UnavailableWidget(env.pixel)
             else if (LocalGridFill.current) {

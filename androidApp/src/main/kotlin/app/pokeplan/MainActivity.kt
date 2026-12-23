@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
         val textFiles = AndroidTextFiles(this)
         val noteFiles = app.pokeplan.platform.AndroidNoteFiles(this)
         val noteMedia = app.pokeplan.platform.AndroidNoteMedia(this)
+        val placeServices = app.pokeplan.platform.AndroidPlaceServices(this)
         val aiKeys = app.pokeplan.platform.AndroidAiKeyVault(this)
         val images = AndroidImagePicker(this)
         val galleryPhotos = app.pokeplan.platform.AndroidGalleryPhotos(this)
@@ -164,9 +165,10 @@ class MainActivity : ComponentActivity() {
                     val link = remember { linkStorage(this@MainActivity) }
                     val integrations = remember { integrationsStorage(this@MainActivity) }
                     val notes = remember { notesStorage(this@MainActivity) }
+                    val places = remember { placesStorage(this@MainActivity) }
                     CompositionLocalProvider(app.pokeplan.ui.base.LocalShareText provides ::shareText) {
                         App(
-                            storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, noteMedia = noteMedia, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startNewNote = first.newNote, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
+                            storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, noteMedia = noteMedia, placesStorage = places, placeServices = placeServices, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startNewNote = first.newNote, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
                             cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onBreathing = ::holdForBreathing, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                         )
                     }

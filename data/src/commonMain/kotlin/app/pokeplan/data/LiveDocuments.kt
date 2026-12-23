@@ -11,6 +11,8 @@ sealed interface Activation {
     data class Imported(val documents: List<String>) : Activation
 }
 
+private const val BLOBS = "blobs"
+
 class LiveDocuments(private val store: DataStore) {
     private val q get() = store.db.dataQueries
 
@@ -31,7 +33,7 @@ class LiveDocuments(private val store: DataStore) {
         name == BASE && inTables(name) -> store.baseTables.read()
         name == LINK && inTables(name) -> store.linkTables.readOrNull()
         planSplit(name) -> store.transaction { assembleSave() }
-        name == NOTES -> q.liveRead(name).executeAsOneOrNull()?.let { if (RowCipher.isSealed(it)) store.notesCipher?.open(it) ?: throw NotesLockedException() else it }
+        name in NOTES_SEALED -> q.liveRead(name).executeAsOneOrNull()?.let { if (RowCipher.isSealed(it)) store.notesCipher?.open(it) ?: throw NotesLockedException() else it }
         else -> q.liveRead(name).executeAsOneOrNull()
     }
 
@@ -62,7 +64,7 @@ class LiveDocuments(private val store: DataStore) {
                 store.planTables.write(plan)
                 q.liveWrite(name, JSON.encodeToString(JsonObject.serializer(), rest), nowMillis)
             }
-            name == NOTES -> store.transaction { q.liveWrite(name, (store.notesCipher ?: throw NotesLockedException()).seal(json), nowMillis) }
+            name in NOTES_SEALED -> store.transaction { q.liveWrite(name, (store.notesCipher ?: throw NotesLockedException()).seal(json), nowMillis) }
             else -> store.transaction { q.liveWrite(name, json, nowMillis) }
         }
     }
@@ -185,7 +187,7 @@ class LiveDocuments(private val store: DataStore) {
     private fun asideText(name: String, json: String): String = when {
         name == MINT -> store.mintCipher!!.seal(json)
         name == LINK && store.linkTables.isSealed() -> (store.linkCipher ?: throw LinkLockedException()).seal(json)
-        name == NOTES -> (store.notesCipher ?: throw NotesLockedException()).seal(json)
+        name in NOTES_SEALED -> (store.notesCipher ?: throw NotesLockedException()).seal(json)
         name == CARE && store.careTables.isSealed() -> (store.careCipher ?: throw CareLockedException()).seal(json)
         name == HEAL && store.healTables.isSealed() -> (store.healCipher ?: throw HealLockedException()).seal(json)
         else -> json
@@ -195,7 +197,7 @@ class LiveDocuments(private val store: DataStore) {
         MINT -> store.mintCipher
         HEAL -> store.healCipher
         CARE -> store.careCipher
-        NOTES -> store.notesCipher
+        NOTES, PLACES -> store.notesCipher
         LINK -> store.linkCipher
         else -> null
     }
@@ -247,13 +249,13 @@ class LiveDocuments(private val store: DataStore) {
     }
 
     fun replaceAll(docs: Map<String, String>, nowMillis: Long): List<String> {
-        val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES).filter { it !in docs && (if (it == NOTES) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null) }.toMutableList()
+        val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES, PLACES).filter { it !in docs && (if (it in NOTES_SEALED) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null) }.toMutableList()
         store.transaction {
             for ((name, json0) in docs) {
                 // Notes are kept aside as they are stored, so a copy this phone cannot open is kept too.
-                if (name == NOTES) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
+                if (name in NOTES_SEALED) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
                 else read(name)?.let { keepAside(name, it, nowMillis) }
-                val json = if ((name == MINT || name == HEAL || name == CARE || name == NOTES || name == LINK) && RowCipher.isSealed(json0)) {
+                val json = if ((name == MINT || name == HEAL || name == CARE || name in NOTES_SEALED || name == LINK) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
                 val ready = if (name == NOTES) takeNoteFiles(json) else json
@@ -290,7 +292,8 @@ class LiveDocuments(private val store: DataStore) {
         const val LINK = "link"
         const val INTEGRATIONS = "integrations"
         const val NOTES = "notes"
-        private const val BLOBS = "blobs"
+        const val PLACES = "places"
+        private val NOTES_SEALED = setOf(NOTES, PLACES)
         private val NOTE_FILE = Regex("note-file:([A-Za-z0-9]+)")
         const val META_LIVE = "live_store"
         const val META_LIVE_AT = "live_store_since"

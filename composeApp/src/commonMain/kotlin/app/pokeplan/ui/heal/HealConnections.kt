@@ -190,7 +190,7 @@ internal fun ImportPreview(plan: HealImportPlan, onAdd: () -> Unit, onCancel: ()
         if (plan.isEmpty) Text("Nothing new", style = MaterialTheme.typography.bodyLarge)
         else {
             HealthKind.entries.filter { plan.count(it) > 0 }.forEach { Text("${it.label}: ${plan.count(it)}", style = MaterialTheme.typography.bodyLarge) }
-            if (plan.count(HealKindOf.STEPS) > 0) Text("Step counts: ${plan.count(HealKindOf.STEPS)}", style = MaterialTheme.typography.bodyLarge)
+            if (plan.count(HealKindOf.STEPS) > 0 && plan.count(HealthKind.STEPS) == 0) Text("Step counts: ${plan.count(HealKindOf.STEPS)}", style = MaterialTheme.typography.bodyLarge)
             if (plan.count(HealKindOf.VITALS) > 0) Text("Readings: ${plan.count(HealKindOf.VITALS)}", style = MaterialTheme.typography.bodyLarge)
             if (plan.count(HealKindOf.PERIODS) > 0) Text("Period starts: ${plan.count(HealKindOf.PERIODS)}", style = MaterialTheme.typography.bodyLarge)
             if (plan.updated > 0) Text("${plan.updated} updated with a newer value", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

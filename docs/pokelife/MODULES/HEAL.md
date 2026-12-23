@@ -61,7 +61,7 @@ Activity holds steps, activities, workouts and their history, with the goals for
 - Not every workout has sets and reps. A personal record is shown only between comparable exercises and units.
 - Calories burned appear only if a source supplies them, labelled as that source's figure or estimate.
 - Daily totals and passive samples are never turned into workout sessions.
-- **Steps** are kept one record per day and provider: the largest count read. A step count is never a target and a low day is never a miss.
+- **Steps** are kept one record per day and provider: the largest count read. HEAL never sets a step target of its own, and a low day is never a miss.
 
 ### Body
 
@@ -114,7 +114,8 @@ Records is a limited private reference, not a clinical file.
 
 ### Goals
 
-- **A goal is shown and edited next to what it measures:** active minutes and active days a week in Activity, the daily drink total in Body under Water. There is no Goals place.
+- **A goal is shown and edited next to what it measures:** active minutes and active days a week in Activity, the daily drink total in Body under Water. There is no Goals place in the menu: the figure beside "This week" opens a Goals page, which also shows today's food figures against the targets in Settings (owner, 23 December 2026).
+- The goals are active minutes, active days, workouts and strength days a week, and steps a day. A workout is any logged activity of 10 minutes or more, and a strength day is a day with a strength one. Steps a day reads the largest count stored for today. A step goal is the player's own; HEAL never proposes one and never calls a day missed. Nutrition uses the targets already in Settings. Goals pay nothing.
 - Goals are optional and can be paused, archived, completed or removed without touching a record. Progress reads "so far", never "failed". Missing data is said, not hidden.
 - A missed target erases nothing and costs nothing.
 - Body weight, calories burned or a single body reading is never a goal's definition of success. A target is never put as medical advice.
@@ -236,7 +237,7 @@ Checked in the code at 0.389.0.
 - **One drink target,** a daily amount, which the Water page and its reminders use.
 - **Charts:** a day's drinks or workouts are drawn as one block each. Weight adds a thin line, the average of the last 7 days' weigh-ins.
 - **Settings** also holds the reward switch, water reminders, export and erase. The Huawei reading reminder sits in Connections.
-- **Health Connect** reads workouts, sleep (start and end), weight, body fat and drinks, for the last 7 or 30 days. It asks for no write, background or history permission. It does not read steps, heart rate, blood oxygen, temperature, stress, heart rate variability, calories, sleep stages, nutrition, medicines or symptoms.
+- **Health Connect** reads workouts, sleep (start and end), weight, body fat, drinks and one step total for each day, for the last 7 or 30 days. It asks for no write, background or history permission. It does not read heart rate, blood oxygen, temperature, stress, heart rate variability, calories, sleep stages, nutrition, medicines or symptoms.
 - **Huawei Health** has three reads: new only, everything, and Browse. Each page is reported as Read, Can't open, No record model or Not supported. Sleep stages and activity rings have no record model. Two imported copies of one event from different apps are not matched to each other.
 - Deleting a record and reading it again does not pay twice for steps or kinds; HEAL keeps those marks for 45 days.
 - A file the player exports is plain and readable, not sealed.
@@ -250,7 +251,6 @@ Checked in the code at 0.389.0.
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
-| More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
 | Checking which metrics the watch really supplies | REP-046 |
 
 ## Ideas

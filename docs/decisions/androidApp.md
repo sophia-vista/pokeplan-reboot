@@ -874,3 +874,10 @@ The mood widget never shows which mood was chosen, because the home screen is fo
 ## Note PDFs
 
 - `PdfRenderer` needs a seekable file descriptor. A proxy descriptor serves the opened bytes from memory, so a PDF is never written to disk in the clear.
+
+## `androidApp/src/main/kotlin/app/pokeplan/widgets/GlanceWidgets.kt`
+
+### Dates widget
+
+- While LINK is locked the widget does not open LINK's store at all.
+- Names are off until turned on, because a home screen is seen by others.
