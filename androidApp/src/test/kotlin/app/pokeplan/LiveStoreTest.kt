@@ -212,6 +212,35 @@ class LiveStoreTest : AndroidTestBase() {
         assertEquals(listOf("Platypusjournalline"), careStore(context, widgetStore(context)).data.journal.map { it.text }, "the sealed rows are untouched")
     }
 
+    @Test fun linkRecordsAreSealedOnTheDiskAndFailClosedWithoutTheKey() {
+        linkStore(context, widgetStore(context)).addPerson("Axolotlfriend", phone = "0917 555 0101")
+        processDeath()
+
+        assertFalse("Axolotlfriend" in databaseBytes(), "a name never reaches the disk in clear")
+        assertFalse("0917 555 0101" in databaseBytes(), "a number never reaches the disk in clear")
+        assertEquals("Axolotlfriend", linkStore(context, widgetStore(context)).data.people.single { !it.isMe }.name)
+
+        processDeath()
+        FakeAndroidKeyStore.available = false
+        val locked = linkStore(context, widgetStore(context))
+        assertTrue(locked.data.people.none { it.name == "Axolotlfriend" }, "Link shows nothing without its key")
+        assertTrue(app.pokeplan.ui.screens.Module.LINK in lockedModules(context))
+        locked.addPerson("Whilelockedperson")
+        processDeath()
+        assertFalse("Whilelockedperson" in databaseBytes(), "nothing is written in clear while the key is missing")
+
+        FakeAndroidKeyStore.available = true
+        assertEquals(listOf("Axolotlfriend"), linkStore(context, widgetStore(context)).data.people.filter { !it.isMe }.map { it.name })
+    }
+
+    @Test fun anOldLinkFileIsImportedSealedAndThenRemoved() {
+        val old = File(files, "link.json").apply { writeText("""{"people":[{"id":"p1","name":"Narwhalneighbour"}]}""") }
+        assertEquals("Narwhalneighbour", linkStore(context, widgetStore(context)).data.people.single { !it.isMe }.name)
+        processDeath()
+        assertFalse(old.exists(), "no clear copy of Link stays behind")
+        assertFalse("Narwhalneighbour" in databaseBytes())
+    }
+
     @Test fun theDailyBackupIsSealedAndNotTakenWithoutTheKey() {
         widgetStore(context).addTask("Backupsecretword")
         val backups = assertNotNull(LiveStore.backups(context))
