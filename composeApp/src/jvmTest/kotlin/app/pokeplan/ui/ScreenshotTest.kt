@@ -111,10 +111,21 @@ class ScreenshotTest {
     fun story() {
         val model = AppModel(started())
         val episode = app.pokeplan.world.story.StoryCatalog.all().first()
-        listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-2-morning", "explorers-6-hidden-land", "explorers-post-106-arrival").forEach { id ->
+        listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-2-morning", "explorers-6-hidden-land", "explorers-post-106-arrival", "unova-3-camp", "kalos-3-way", "alola-2-story", "galar-2-tangle", "paldea-4-camp", "hisui-3-highlands", "kanto-3-mansion", "johto-3-lake", "johto-4-beasts", "sinnoh-3-lakes").forEach { id ->
             val scene = app.pokeplan.world.story.StoryCatalog.scene(id)!!
             render("story-$id", frames = 120) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
         }
+    }
+
+    @Test
+    fun storyControls() {
+        val model = AppModel(started())
+        model.store.changeSettings { it.copy(storyAutoAdvance = true) }
+        val episode = app.pokeplan.world.story.StoryCatalog.all().first()
+        val scene = app.pokeplan.world.story.StoryCatalog.scene("kalos-3-way")!!
+        render("story-auto-on", frames = 20) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
+        val lines = scene.events.filterIsInstance<app.pokeplan.world.story.SceneEvent.Say>().take(8).map { say -> app.pokeplan.ui.world.LoggedLine(say.who?.let { who -> scene.cast.first { it.id == who }.displayName.replace("{buddy}", "Eevee") }, say.text.replace("{buddy}", "Eevee").replace("{player}", "Sophia")) }
+        render("story-log", frames = 30) { PixelTheme { app.pokeplan.ui.world.StoryLog(lines) {} } }
     }
 
     @Test

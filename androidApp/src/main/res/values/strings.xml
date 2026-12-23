@@ -6,10 +6,13 @@
     <string name="widget_mint_description">Mint overview: available money, net position and what is due soon. Follows Hide amounts and the screen lock. Tap to open Mint.</string>
     <string name="widget_mint_due_description">The next bills and installments due in Mint. Follows Hide amounts and the screen lock. Tap to open Mint.</string>
     <string name="widget_care_description">Today\'s Care routines. Tap the tick when one is done.</string>
+    <string name="widget_chores_description">Chores and upkeep due today. Tap the tick when one is done.</string>
     <string name="widget_care_mood_description">Save today\'s mood with one tap. It never shows which one you chose.</string>
     <string name="widget_focus_description">Start a focus session and hatch an egg; shows the running session.</string>
     <string name="shortcut_add_task">Add task</string>
     <string name="shortcut_add_task_long">Add a task to today</string>
+    <string name="shortcut_new_note">New note</string>
+    <string name="shortcut_new_note_long">Write a new note</string>
     <string name="shortcut_start_focus">Start focus</string>
     <string name="shortcut_start_focus_long">Start a focus session</string>
     <string name="shortcut_care">Care</string>

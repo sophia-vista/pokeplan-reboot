@@ -5,9 +5,30 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.431.0
+## 0.433.0
 
 - **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. The team and a Safari Ball button sit in a bar at the foot of the person page. Nothing decays. No migration. Not run on a phone.
+
+## 0.432.0
+
+- **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.
+- **More story (part of REP-037).** Kanto has the old laboratory and Pikachu's warning, Johto the quiet lake and the three beasts, Sinnoh the three lakes. Unova, Kalos, Alola, Galar, Paldea and Hisui are restaged with movement and light, and each has a choice that is remembered at the end.
+- **Read at your own pace.** Story scenes have a Log of the lines so far and an Auto switch (off unless you turn it on; a new saved setting, no migration). Not run on a phone.
+- **Story Pokémon stand on the floor.** In dungeon scenes they were drawn over the wall tiles.
+
+## 0.431.0
+
+- **A home screen widget for today's chores (REP-029).** It lists chores and upkeep that are due, each with a tick, and shows no names while Base is locked. Not run on a phone.
+
+## 0.430.0
+
+- **Countdowns and days since (REP-151),** a page in Events, with repeats and reminders.
+- **Tracked days (REP-151):** what each day was, such as Office or WFH, shown in Month and counted.
+- **Notes link tasks and events (REP-152),** and a New note home screen shortcut.
+- **Unown (REP-156):** writing in a note on 7 different days brings one, a new letter each time.
+- **A focus session cut short pays for the minutes done (REP-182),** from 5 minutes.
+- **Plan Quick fill pays as Mint's does (REP-119),** and an AI file can add and edit events (REP-195).
+- Not run on a phone.
 
 ## 0.429.0
 

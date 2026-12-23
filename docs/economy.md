@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 46 (`RewardRules.VERSION`), checked at 0.409.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 47 (`RewardRules.VERSION`), checked at 0.409.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -15,6 +15,8 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 | Action | Pays |
 |---|---|
 | **Focus session,** 5 minutes or more | One egg by length (below) · candy 2 per 5 minutes · Poké 5 per 5 minutes · pts 1 per 5 minutes · 1 berry · lead +3 |
+| **Focus session cut short** after 5 minutes or more | candy 2 per 5 minutes done, nothing else |
+| **Quick fill card** that gives a task its time, once for each task | 1 candy · 10 Poké · 2 pts · lead +1 |
 | **Task,** difficulty 1 to 5 (E to A) | Candy (below), perhaps Super Candy · Poké 10 × difficulty · pts 2 × difficulty · item chance 8% + 2% × difficulty · egg meter + difficulty · lead +1 |
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
 | **Subtask** | 1 candy, once each |
@@ -108,13 +110,14 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | Module | Way | Needs | Older egg meter | Needs |
 |---|---|---|---|---|
 | PLAN | Mystery Gift | One event reached | Task Egg | 5 |
+| PLAN | Unown, a letter not yet held | Writing in a note on 7 different days | none | none |
 | CARE | Honey Tree | 3 routines, then 10 to 60 minutes | Care Egg | 3 |
 | HEAL | Poké Radar | 2 activities | Field Egg | 4 |
 | MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
 | BASE | Secret Base visitor | 5 chores | Habitat Egg | 5 |
 | LINK | Pokémon Snap | 2 memories | Delibird mail | 3 |
 
-Each rolls like a 15-minute session, from that module's region.
+Each rolls like a 15-minute session, from that module's region. Unown is always Unown.
 
 ## Eggs
 

@@ -31,5 +31,12 @@ object StoryCatalog {
         episodes.flatMap { it.scenes }.filter { it.id in scenesDone }.flatMap { it.cast }.filter { it.speciesId != null }.distinctBy { it.id }
             .map { it.copy(displayName = it.displayName.replace("big_", "")) }
 
+    fun choices(): List<SceneEvent.Choice> = episodes.flatMap { ep -> ep.scenes.flatMap { s -> s.events.filterIsInstance<SceneEvent.Choice>() } }
+
+    fun mergeFlags(saved: Set<String>, watched: Set<String>): Set<String> {
+        val replaced = choices().map { c -> c.options.map { it.flag }.toSet() }.filter { group -> group.any { it in watched } }.flatten().toSet()
+        return saved - replaced + watched
+    }
+
     fun problems(): List<String> = episodes.flatMap { ep -> ep.scenes.flatMap { it.problems() } }
 }

@@ -3,6 +3,8 @@ package app.pokeplan.app
 import app.pokeplan.core.pokemon.TeamGrowth
 import app.pokeplan.core.pokemon.TeamRules
 import kotlinx.datetime.Instant
+import app.pokeplan.plan.Countdown
+import app.pokeplan.plan.Tracker
 import app.pokeplan.plan.RepeatEnd
 import app.pokeplan.plan.RepeatMode
 import app.pokeplan.kit.Periods
@@ -393,28 +395,54 @@ class GameStore(
         update { d ->
             val met = d.copy(player = outcome.state, encounters = d.encounters.filterNot { it.id == encounterId })
             val next = LifeLedger.advance(met, method, 0, nowMillis, rng) { newId() }
-            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(loop.methodOrigin, method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
+            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(if (method == PokemonMethod.UNOWN) Origin.How.UNOWN else loop.methodOrigin, method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
         }
         return outcome.rewards
     }
 
     // The two lists compared by identity: the save replaces them whole, and tick runs twice a second.
     private var giftCheck: Pair<List<PlanEvent>, LocalDate>? = null
+    private var countsChecked: List<Countdown>? = null
+
+    fun saveTracker(next: Tracker, titles: Map<LocalDate, List<String>> = emptyMap()) = update { d ->
+        val old = d.trackers.firstOrNull { it.id == next.id }
+        if (old == null) d.copy(trackers = d.trackers + next.copy(since = today), settings = d.settings.copy(monthTracker = next.id))
+        else d.copy(trackers = d.trackers.map { if (it.id == next.id) old.changedTo(next, today, titles) else it })
+    }
+
+    fun deleteTracker(id: String) = update { d ->
+        d.copy(trackers = d.trackers.filterNot { it.id == id }, settings = d.settings.copy(monthTracker = d.settings.monthTracker?.takeIf { it != id }))
+    }
+
+    fun setTracked(trackerId: String, from: LocalDate, to: LocalDate, stateId: String?) = update { d ->
+        d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
+    }
+
+    fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean) {
+        if (title.isBlank()) return
+        val saved = Countdown(id ?: newId(), title.trim(), date, everyMonths.takeUnless { since } ?: 0, remindDays.takeUnless { since }, since)
+        update { d -> d.copy(dayCounts = if (id == null) d.dayCounts + saved else d.dayCounts.map { if (it.id == id) saved else it }) }
+    }
+
+    fun deleteCountdown(id: String) = update { d -> d.copy(dayCounts = d.dayCounts.filterNot { it.id == id }) }
 
     /** A one-off event seen while it was still ahead brings one Mystery Gift when its day comes (`MODULES/PLAN.md` 8.7). */
     private fun settleGifts() {
         val day = streakDay
         val checked = giftCheck
-        if (checked != null && checked.first === data.events && checked.second == day) return
-        val oneOff = data.events.filter { it.repeat == null && it.id !in data.giftsGiven }
-        val ahead = oneOff.filter { it.day > day }.map { it.id }
-        val reached = oneOff.filter { it.day <= day && it.id in data.countdowns }.map { it.id }
+        if (checked != null && checked.first === data.events && checked.second == day && countsChecked === data.dayCounts) return
+        val oneOff = data.events.filter { it.repeat == null }.map { it.id to it.day } +
+            data.dayCounts.filter { it.everyMonths == 0 && !it.since }.map { it.id to it.date }
+        val open = oneOff.filter { it.first !in data.giftsGiven }
+        val ahead = open.filter { it.second > day }.map { it.first }
+        val reached = open.filter { it.second <= day && it.first in data.countdowns }.map { it.first }
         val countdowns = ahead.toSet()
         if (countdowns != data.countdowns) update { d ->
             val next = d.copy(countdowns = countdowns, giftsGiven = (d.giftsGiven + reached).takeLast(GIFTS_KEPT))
             if (reached.isEmpty() || !earns(LifeModule.PLAN)) next else LifeLedger.advance(next, PokemonMethod.MYSTERY_GIFT, reached.size, nowMillis, rng) { newId() }
         }
         giftCheck = data.events to day
+        countsChecked = data.dayCounts
     }
 
     fun claimOutbreak(outbreakId: String, speciesId: Int): List<Reward>? {
@@ -482,7 +510,7 @@ class GameStore(
     override fun wrote(nowMillis: Long) {
         val day = LifeLedger.gameDay(nowMillis, zone)
         if (!data.onboarded || !earns(LifeModule.PLAN) || day in data.noteDays) return
-        update { it.copy(noteDays = it.noteDays + day) }
+        update { LifeLedger.advance(it.copy(noteDays = it.noteDays + day), PokemonMethod.UNOWN, 1, nowMillis, rng) { newId() } }
     }
 
     override fun safari(event: SafariEvent): List<Reward>? {
@@ -947,6 +975,20 @@ class GameStore(
 
     fun setEstimate(taskId: String, minutes: Int?) = update { d ->
         d.copy(tasks = d.tasks.map { if (it.id == taskId && it.isOpen) it.copy(estimateMinutes = minutes?.takeIf { m -> m > 0 }) else it })
+    }
+
+    fun fillEstimate(taskId: String, minutes: Int): List<Reward> {
+        setEstimate(taskId, minutes)
+        if (!data.onboarded || !earns(LifeModule.PLAN) || data.tasks.none { it.id == taskId && it.estimateMinutes != null }) return emptyList()
+        val key = keptKey("plan:fill:$taskId")
+        var paid = emptyList<Reward>()
+        update { d ->
+            if (key in d.keptPaid) return@update d.also { paid = emptyList() }
+            val outcome = RewardEngine.planFill(d.player)
+            paid = outcome.rewards
+            log("Plan: Quick fill", outcome.rewards, d.copy(player = outcome.state.copy(planLeadId = d.player.planLeadId), keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT)))
+        }
+        return paid
     }
 
     fun addEvent(
@@ -1471,11 +1513,15 @@ class GameStore(
             is Phase.Failed -> {
                 val minutes = (session.focusedMillis(phase.at) / 60_000L).toInt()
                 magicGuard(session, phase.reason, minutes)?.let { return it }
+                val outcome = if (earns(LifeModule.PLAN)) RewardEngine.cutShort(data.player.atStartOf(session), minutes) else null
+                val candies = outcome?.rewards?.filterIsInstance<Reward.Candies>()?.sumOf { it.amount } ?: 0
                 update { d ->
-                    d.copy(
-                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus),
+                    val ended = d.copy(
+                        focus = null, lastFocusEnd = FocusEnd(nowMillis, false, phase.reason, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus, candies = candies),
                         focusHistory = d.focusHistory + session.record(minutes, completed = false),
                     )
+                    if (candies == 0 || outcome == null) ended
+                    else log("Focus cut short: $minutes min", outcome.rewards, ended.copy(player = outcome.state.copy(planLeadId = d.player.planLeadId)), seen = true)
                 }
                 FocusResult.Failed(phase.reason)
             }
