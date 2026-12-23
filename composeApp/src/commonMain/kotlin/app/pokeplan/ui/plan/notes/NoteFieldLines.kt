@@ -36,7 +36,7 @@ private fun shown(field: NoteField, value: String?): String = when {
 
 internal fun fieldSummary(type: NoteType, values: Map<String, String>): String {
     val all = NoteFields.of(type)
-    val choice = all.firstOrNull { it.kind == NoteFieldKind.CHOICE }?.let { shown(it, values[it.key]) }.orEmpty()
+    val choice = all.firstOrNull { it.key == NoteFields.STATUS }?.let { shown(it, values[it.key]) }.orEmpty()
     val date = all.filter { it.kind == NoteFieldKind.DATE }.firstNotNullOfOrNull { f -> shown(f, values[f.key]).takeIf { it.isNotEmpty() }?.let { "${f.label} $it" } }.orEmpty()
     return listOf(choice, date).filter { it.isNotEmpty() }.joinToString(", ")
 }
