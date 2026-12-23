@@ -271,100 +271,6 @@ internal fun CalendarsCard(model: AppModel) {
 }
 
 @Composable
-internal fun BackupsCard(model: AppModel) {
-    val backups = model.backups ?: return
-    var note by remember { mutableStateOf<String?>(null) }
-    var entries by remember { mutableStateOf(backups.automatic()) }
-    var asking by remember { mutableStateOf<Long?>(null) }
-    var chosen by remember { mutableStateOf<app.pokeplan.app.platform.StagedBackup?>(null) }
-    var portable by remember { mutableStateOf(false) }
-    var pass by remember { mutableStateOf("") }
-    var again by remember { mutableStateOf("") }
-    var shown by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var copying by remember { mutableStateOf(false) }
-    var backingUp by remember { mutableStateOf(false) }
-    var saving by remember { mutableStateOf<Long?>(null) }
-    var restoring by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val hide = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation()
-    fun restored(text: String) { model.store.reload(); model.care.reload(); model.heal.reload(); model.mint.reload(); model.base.reload(); model.link.reload(); model.notes?.reload(); entries = backups.automatic(); note = text }
-    Box {
-        OpenSection {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                GlyphTitle("Complete backup", "download")
-                if (backups.lowStorage()) Text("This phone is almost out of storage, so a backup was skipped and some changes may not be saved. Free some space and it carries on by itself.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
-                Text(entries.firstOrNull()?.let { "Last backup: ${backupLabel(it.millis)}" } ?: "No backup yet", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    PixelButton("Back up now", {
-                        // Writing the backup reads the save and the files; off this thread, so the pixels keep moving (5.6).
-                        backingUp = true
-                        scope.launch {
-                            note = withContext(Dispatchers.Default) { backups.backupNow() }
-                            entries = backups.automatic()
-                            backingUp = false
-                        }
-                    }, Modifier.weight(1f), Pixel.Tone, loading = backingUp, compact = true)
-                    PixelButton("Save a copy", { copying = true; backups.saveCopy(null) { copying = false; note = it } }, Modifier.weight(1f), Pixel.InkSoft, loading = copying, compact = true)
-                }
-                PixelButton(if (portable) "Not now" else "Export a backup", { portable = !portable; pass = ""; again = ""; shown = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                if (portable) {
-                    PixelField(pass, { pass = it.take(128) }, Modifier.fillMaxWidth(), label = "Passphrase (at least ${backups.minPassphrase} characters)", singleLine = true, visualTransformation = hide, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                    PixelField(again, { again = it.take(128) }, Modifier.fillMaxWidth(), label = "Passphrase again", singleLine = true, visualTransformation = hide, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        error = if (again.isNotEmpty() && again != pass) "The two do not match." else null)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        PixelButton("Save the copy", {
-                            busy = true
-                            backups.saveCopy(null, pass) { busy = false; note = it; if (it == "Saved.") { portable = false; pass = ""; again = "" } }
-                        }, Modifier.weight(1f), Pixel.Tone, enabled = !busy && pass.length >= backups.minPassphrase && pass == again, loading = busy, compact = true)
-                        PixelButton(if (shown) "Hide" else "Show", { shown = !shown }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                }
-                entries.forEach { e ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Text(backupLabel(e.millis), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        PixelButton("Save", { saving = e.millis; backups.saveCopy(e.millis) { saving = null; note = it } }, color = Pixel.InkSoft, loading = saving == e.millis, compact = true)
-                        PixelButton("Restore", { asking = e.millis; chosen = null }, color = Pixel.Warning, compact = true)
-                    }
-                }
-                asking?.let { millis ->
-                    Text("Put the backup from ${backupLabel(millis)} back? What is on this phone now is kept aside, so this can be undone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        PixelButton("Restore", {
-                            // Reading the backup and swapping the save is file work; off this thread, then the stores reload.
-                            restoring = true
-                            scope.launch {
-                                val text = withContext(Dispatchers.Default) { backups.restoreAutomatic(millis) }
-                                restored(text)
-                                asking = null
-                                restoring = false
-                            }
-                        }, Modifier.weight(1f), Pixel.Warning, loading = restoring, compact = true)
-                        PixelButton("Keep what I have", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                }
-                PixelButton("Restore from a file", { asking = null; chosen = null; pass = ""; backups.chooseFile { staged, why -> chosen = staged; note = why } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                chosen?.let { c ->
-                    Text("This file is a backup from ${backupLabel(c.createdAtMillis)} (${c.documents.joinToString(", ")}). Replace what is on this phone with it? What is here now is kept aside.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
-                    if (c.needsPassphrase) PixelField(pass, { pass = it.take(128) }, Modifier.fillMaxWidth(), label = "Backup passphrase", singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        PixelButton("Restore", {
-                            restoring = true
-                            backups.applyChosen(pass.takeIf { c.needsPassphrase }) { restored(it); restoring = false; if (it.startsWith("Restored")) { chosen = null; pass = "" } }
-                        }, Modifier.weight(1f), Pixel.Warning, enabled = !restoring && (!c.needsPassphrase || pass.isNotEmpty()), loading = restoring, compact = true)
-                        PixelButton("Cancel", { chosen = null; pass = "" }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                }
-                if (backups.hasOffPhone) OffPhoneSection(backups, nowMillis = model.store.nowMillis,
-                    onNote = { note = it; entries = backups.automatic() }, onStaged = { staged, why -> chosen = staged; note = why; asking = null; pass = "" })
-                note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-            }
-        }
-        if (restoring) LoadingOverlay("Restoring your save…", Modifier.matchParentSize())
-    }
-}
-
-@Composable
 internal fun OffPhoneSection(backups: app.pokeplan.app.platform.BackupAccess, nowMillis: Long, onNote: (String) -> Unit, onStaged: (app.pokeplan.app.platform.StagedBackup?, String?) -> Unit, startSetting: Boolean = false) {
     var state by remember { mutableStateOf(backups.offPhone()) }
     var setting by remember { mutableStateOf(startSetting) }
@@ -374,15 +280,13 @@ internal fun OffPhoneSection(backups: app.pokeplan.app.platform.BackupAccess, no
     var busy by remember { mutableStateOf(false) }
     var stopping by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
-    val hide = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation()
     fun done(text: String) { busy = false; state = backups.offPhone(); onNote(text) }
     val current = state
     if (current == null || setting) {
         PixelButton(if (setting) "Not now" else "Back up off this phone", { setting = !setting; pass = ""; again = ""; shown = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (setting) {
-            PixelField(pass, { pass = it.take(128) }, Modifier.fillMaxWidth(), label = "Passphrase (at least ${backups.minPassphrase} characters)", singleLine = true, visualTransformation = hide, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-            PixelField(again, { again = it.take(128) }, Modifier.fillMaxWidth(), label = "Passphrase again", singleLine = true, visualTransformation = hide, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                error = if (again.isNotEmpty() && again != pass) "The two do not match." else null)
+            PassphraseField(pass, "Passphrase (at least ${backups.minPassphrase} characters)", shown) { pass = it }
+            PassphraseField(again, "Passphrase again", shown, if (again.isNotEmpty() && again != pass) "The two do not match." else null) { again = it }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Choose the folder", { busy = true; backups.setUpOffPhone(pass) { setting = false; pass = ""; again = ""; done(it) } }, Modifier.weight(1f), Pixel.Tone,
                     enabled = !busy && pass.length >= backups.minPassphrase && pass == again, loading = busy, compact = true)
@@ -413,7 +317,16 @@ internal fun OffPhoneSection(backups: app.pokeplan.app.platform.BackupAccess, no
     }
 }
 
-private fun backupLabel(millis: Long): String {
+@Composable
+internal fun PassphraseField(value: String, label: String, shown: Boolean, error: String? = null, onChange: (String) -> Unit) {
+    PixelField(
+        value, { onChange(it.take(128)) }, Modifier.fillMaxWidth(), label = label, singleLine = true, error = error,
+        visualTransformation = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    )
+}
+
+internal fun backupLabel(millis: Long): String {
     val t = kotlinx.datetime.Instant.fromEpochMilliseconds(millis).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
     return t.date.long() + " " + app.pokeplan.ui.AppFormats.time(t.time)
 }

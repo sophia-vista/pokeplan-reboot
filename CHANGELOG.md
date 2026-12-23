@@ -5,12 +5,19 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.429.0
+## 0.430.0
 
 - **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.
 - **More story (part of REP-037).** Kanto has the old laboratory and Pikachu's warning, Johto the quiet lake and the three beasts, Sinnoh the three lakes. Unova, Kalos, Alola, Galar, Paldea and Hisui are restaged with movement and light, and each has a choice that is remembered at the end.
 - **Read at your own pace.** Story scenes have a Log of the lines so far and an Auto switch (off unless you turn it on; a new saved setting, no migration). Not run on a phone.
 - **Story Pokémon stand on the floor.** In dungeon scenes they were drawn over the wall tiles.
+
+## 0.429.0
+
+- **Backups is one short page.** It says when the last backup was made and whether a copy is off the phone. Your dates have a page of their own.
+- **Every backup file you save asks for a passphrase.** Older files still restore.
+- **Fewer boxes.** Forms and the Party row are open, and Mint has one box.
+- **An empty Mint** shows its scene and one key. Not run on a phone.
 
 ## 0.428.0
 

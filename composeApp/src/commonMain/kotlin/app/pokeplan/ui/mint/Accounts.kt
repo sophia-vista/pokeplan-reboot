@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -463,7 +464,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
     var minimumPayment by remember(account.id) { mutableStateOf("") }
     var dueDay by remember(account.id) { mutableStateOf(today.plus(DatePeriod(days = 14))) }
     var message by remember(account.id) { mutableStateOf<String?>(null) }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Statements")
             Text("Reference only; balance unchanged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -541,7 +542,7 @@ private fun ReceiveMoney(model: AppModel, a: FinancialAccount, problem: (String?
             ),
         )
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), horizontalAlignment = Alignment.CenterHorizontally) {
             PixelTitle("Receive money", Modifier.fillMaxWidth())
             val desc = if (hide) "Receive money QR code for ${a.name}, hidden" else "Receive money QR code for ${a.name}"

@@ -32,7 +32,6 @@ import app.pokeplan.ui.theme.LocalFrameTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.dialogueBox
 import app.pokeplan.ui.theme.focusRing
 
 @Composable
@@ -42,7 +41,7 @@ fun FormLabel(text: String, modifier: Modifier = Modifier, color: Color = Pixel.
 
 @Composable
 fun FormBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().dialogueBox().clip(DialogueShape).padding(horizontal = Spacing.XL - Spacing.XS, vertical = Spacing.L)) { content() }
+    Box(modifier.fillMaxWidth().padding(vertical = Spacing.S)) { content() }
 }
 
 @Composable
