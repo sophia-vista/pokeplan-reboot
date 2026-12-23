@@ -635,7 +635,7 @@ class ScreenshotTest {
         listOf(false, true).forEach { dark -> shoot("world-shop-kecleon${if (dark) "-dark" else ""}", dark) }
         shoot("world-shop-kecleon-xl", false, 1.3f)
         model.worldSection = app.pokeplan.ui.world.WorldSection.TOWN
-        for (page in listOf("CAFE", "SWAP")) for (dark in listOf(false, true)) {
+        for (page in listOf("CAFE", "SWAP", "CAMP", "LAB", "CONTEST", "ATHLON")) for (dark in listOf(false, true)) {
             app.pokeplan.ui.world.townPageToOpen = page
             render("world-shop-${page.lowercase()}${if (dark) "-dark" else ""}", height = 1500) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }

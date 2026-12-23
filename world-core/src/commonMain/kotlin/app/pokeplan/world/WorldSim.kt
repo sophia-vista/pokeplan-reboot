@@ -51,6 +51,7 @@ data class WorldReport(
     val data: WorldData,
     val perTeam: Map<Int, List<WorldEvent>>,
     val memberFloors: Map<String, Int> = emptyMap(),
+    val mealFloors: Map<String, Int> = emptyMap(),
 ) {
     val events: List<WorldEvent> get() = perTeam.values.flatten()
     val isEmpty: Boolean get() = events.isEmpty()
@@ -98,10 +99,20 @@ object WorldSim {
         else -> trip.copy(settledTo = trip.settledTo + spent - trip.creditMillis, creditMillis = 0)
     }
 
+    private fun fed(data: WorldData, teamId: Int, members: List<OwnedPokemon>, floors: Int, into: MutableMap<String, Int>): WorldData {
+        val team = data.team(teamId) ?: return data
+        val trip = team.expedition ?: return data
+        val eaten = min(floors, trip.mealFloors)
+        if (eaten <= 0) return data
+        members.forEach { into[it.id] = (into[it.id] ?: 0) + eaten }
+        return data.withTeam(team.copy(expedition = trip.copy(mealFloors = trip.mealFloors - eaten)))
+    }
+
     fun settle(data: WorldData, roster: List<OwnedPokemon>, now: Long): WorldReport {
         var out = data
         val perTeam = mutableMapOf<Int, List<WorldEvent>>()
         val memberFloors = mutableMapOf<String, Int>()
+        val mealFloors = mutableMapOf<String, Int>()
         var rewound = data.rewoundFrom
         for (team in data.teams) {
             val stored = team.expedition ?: continue
@@ -119,7 +130,9 @@ object WorldSim {
                 val done = (if (stored.job == Pursuit.GATHER) Gathering.settle(out, team.id, members, now, roster) else Battling.settle(out, team.id, members, now)) ?: continue
                 out = done.data
                 if (done.events.isNotEmpty()) perTeam[team.id] = done.events
-                if (done.units > 0) members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + maxOf(done.wins, if (stored.job == Pursuit.GATHER) done.units else 0) }
+                val paid = maxOf(done.wins, if (stored.job == Pursuit.GATHER) done.units else 0)
+                if (done.units > 0) members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + paid }
+                out = fed(out, team.id, members, paid, mealFloors)
                 continue
             }
             val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
@@ -142,6 +155,7 @@ object WorldSim {
             out = out.withTeam(current.copy(expedition = if (retreated) null else next.copy(floorsClimbed = trip.floorsClimbed + floors)))
             perTeam[team.id] = events
             members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + done }
+            out = fed(out, team.id, members, done, mealFloors)
         }
         val lines = perTeam.flatMap { (teamId, events) -> events.mapNotNull { journalLine(out.team(teamId)?.title ?: "Team $teamId", it, now) } }
             .fold(mutableListOf<Pair<JournalLine, Int>>()) { acc, l ->
@@ -149,7 +163,7 @@ object WorldSim {
                 acc
             }.map { (l, n) -> if (n > 1) l.copy(text = l.text.removeSuffix(".") + " ($n times).") else l }
         out = Choices.expire(out, now)
-        return WorldReport(out.copy(lastSeenAt = now, rewoundFrom = if (rewound <= now) 0 else rewound, journal = (out.journal + lines).takeLast(WorldData.JOURNAL_SIZE)), perTeam, memberFloors)
+        return WorldReport(out.copy(lastSeenAt = now, rewoundFrom = if (rewound <= now) 0 else rewound, journal = (out.journal + lines).takeLast(WorldData.JOURNAL_SIZE)), perTeam, memberFloors, mealFloors)
     }
 
     fun nextFloorAt(data: WorldData, roster: List<OwnedPokemon>, now: Long): Long? {

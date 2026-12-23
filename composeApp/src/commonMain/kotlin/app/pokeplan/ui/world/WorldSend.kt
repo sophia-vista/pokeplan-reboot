@@ -88,7 +88,7 @@ internal class Sending(val model: AppModel, val state: SendState, val place: Dun
     val job: Pursuit = model.worldPursuit
     val world = model.data.world
     val roster = model.data.player.pokemon
-    val free: List<WorldTeam> = world.slots(job).filter { it.expedition == null }
+    val free: List<WorldTeam> = world.slots(job).filter { it.expedition == null && !world.raiding(it.id) }
     val team: WorldTeam = free.firstOrNull { it.id == state.slot } ?: free.firstOrNull() ?: world.team(world.slotIds(job).first()) ?: WorldTeam(world.slotIds(job).first())
 
     val picks: List<String> = state.picks ?: team.members.ifEmpty { WorldSim.bestTeam(place, model.store.worldIdle()).map { it.id } }
@@ -147,6 +147,7 @@ internal fun SendPage(s: Sending) {
             },
         )
     }
+    if (s.job == Pursuit.BATTLE) app.pokeplan.world.BattleIdentity.transformation(s.members, place.favored)?.let { TransformRow(it) }
     when (s.job) {
         Pursuit.EXPLORE -> {
             val finds = Dungeons.finds(place)

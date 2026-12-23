@@ -250,7 +250,7 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 | Z-Move | Holding a Z-Crystal and a damaging move of its type | 8% more power. The 18 type Z-Crystals turn up in silver (5%) and gold (10%) treasure boxes |
 | Terastal | A Tera type (from a Tera Shard) and holding a Tera Orb | Counts its Tera type too. Kecleon sells the Orb for 1,000 Poké |
 
-**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon at level 5, with no wait.
+**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon, with no wait.
 
 **Cooking.** At the Camp, three berries make a curry for one team. It waits until that team next sets out, then gives 10% more Pokémon XP on its first 30 floors.
 
