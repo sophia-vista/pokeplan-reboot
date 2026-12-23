@@ -23,11 +23,6 @@ import app.pokeplan.plan.Phase
 import app.pokeplan.ui.Place
 import app.pokeplan.widgetStore
 
-/**
- * Focus as Forest (PLAN 6.3A): while a session runs, one ongoing notification with the time left, a Give up action and
- * the first allowed app. It shows the persisted session and stops the moment the session is over; the session itself
- * is settled by the app and the end alarm as before.
- */
 class FocusService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val wake = Runnable { refresh() }
@@ -41,7 +36,6 @@ class FocusService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = build(this, widgetStore(applicationContext).data, System.currentTimeMillis())
-        // startForegroundService() must be answered with startForeground() even when the session is already over.
         show(notification?.first ?: placeholder(this))
         if (notification == null) end() else schedule(notification.second)
         return START_NOT_STICKY
@@ -89,7 +83,6 @@ class FocusService : Service() {
         @Volatile
         private var running = false
 
-        /** Starts, updates or stops the service to match [data]; call from the foreground whenever the session changes. */
         fun sync(context: Context, data: AppData, nowMillis: Long) {
             val active = data.focus?.tick(nowMillis)?.takeIf { !it.isFinished }
             if (active == null) {
@@ -102,7 +95,6 @@ class FocusService : Service() {
                 try {
                     context.startForegroundService(Intent(context, FocusService::class.java))
                 } catch (e: RuntimeException) {
-                    // Android refused a background start; the alarms still carry the halfway and end alerts.
                 }
             }
         }

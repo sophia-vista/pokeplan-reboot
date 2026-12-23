@@ -23,7 +23,6 @@ object HealRules {
     const val EXERCISE_NAME_MAX = 60
     const val TEMPLATES_MAX = 30
 
-    /** The exercises as saved: names trimmed, blanks dropped, at most [EXERCISES_MAX], each number held to a sensible range (out of range reads as not entered). */
     fun cleanExercises(list: List<ExerciseLine>): List<ExerciseLine> = list.mapNotNull { e ->
         val name = e.name.trim().take(EXERCISE_NAME_MAX)
         if (name.isEmpty()) null else ExerciseLine(
@@ -93,17 +92,25 @@ object HealRules {
         (activity.source == SourceKind.IMPORTED && activity.provenance?.let { it.provider in HealImport.PAYING_PROVIDERS && it.possibleDuplicateOf == null } == true)
 
     fun participationPays(entry: HydrationEntry, nowMillis: Long, paidToday: Int): Boolean =
-        entry.source == SourceKind.MANUAL && entry.atMillis <= nowMillis + FUTURE_SLACK_MILLIS &&
-            entry.atMillis >= nowMillis - FRESH_MILLIS && paidToday < PARTICIPATION_PAID_PER_DAY
+        entry.source == SourceKind.MANUAL && participationPays(entry.atMillis, nowMillis, paidToday)
+
+    fun participationPays(atMillis: Long, nowMillis: Long, paidToday: Int): Boolean =
+        atMillis <= nowMillis + FUTURE_SLACK_MILLIS && atMillis >= nowMillis - FRESH_MILLIS && paidToday < PARTICIPATION_PAID_PER_DAY
 
     const val STEPS_PER_REWARD = 2_000
 
     fun stepPayments(steps: Int): Int = (steps / STEPS_PER_REWARD).coerceAtLeast(0)
 
-    /** The cycle lengths a period record accepts (days); a period start never pays, whatever the length. */
     val CYCLE_DAYS = 15..90
     val PERIOD_DAYS = 1..14
     const val GLASS_ML = 250
+    const val SYMPTOM_NAME_MAX = 80
+    const val PLACE_MAX = 80
+
+    fun matches(query: String, vararg texts: String): Boolean = query.isBlank() || texts.any { it.contains(query.trim(), ignoreCase = true) }
+
+    fun recentSymptomNames(data: HealData, limit: Int = 3): List<String> =
+        data.symptoms.sortedByDescending { it.startMillis }.map { it.name }.distinctBy { it.lowercase() }.take(limit)
 
     fun importCounts(family: HealKindOf, provider: String, atMillis: Long, nowMillis: Long): Boolean =
         family != HealKindOf.STEPS && family != HealKindOf.PERIODS && !(family == HealKindOf.ACTIVITY && provider in HealImport.PAYING_PROVIDERS) &&
@@ -120,7 +127,7 @@ object HealRules {
     fun stepsPaidOn(data: HealData, day: LocalDate): Int =
         maxOf(data.steps.filter { it.day == day }.maxOfOrNull { it.paidBuckets } ?: 0, data.settings.paidMarks.maxOfOrNull { m -> m.split('|').let { if (it[0] == "steps" && it.getOrNull(1) == day.toString()) it.getOrNull(2)?.toIntOrNull() ?: 0 else 0 } } ?: 0)
 
-    fun participationPaidOn(data: HealData, day: LocalDate): Int = data.hydration.count { it.day == day && it.paid }
+    fun participationPaidOn(data: HealData, day: LocalDate): Int = data.hydration.count { it.day == day && it.paid } + data.meals.count { it.day == day && it.paid }
 
     fun activeMinutes(data: HealData, day: LocalDate): Int? =
         data.activities.filter { it.day == day }.takeIf { it.isNotEmpty() }?.sumOf { it.minutes }
@@ -142,19 +149,13 @@ object HealRules {
 
     fun lastDrink(data: HealData): HydrationEntry? = data.hydration.maxByOrNull { it.atMillis }
 
-    /** What the water key on Today adds: the newest drink's size, or a glass before there is one (HEAL.md "Today"). */
     fun nextDrinkMl(data: HealData): Int = lastDrink(data)?.ml ?: FIRST_DRINK_ML
 
     const val FIRST_DRINK_ML = 250
 
-    /** The earliest time of [day] that still has no entry, with its medication: what the Today key takes. */
     fun nextDueDose(data: HealData, day: LocalDate): Pair<Medication, LocalTime>? =
         data.medications.flatMap { m -> medicationDueTimes(data, m, day).map { m to it } }.minByOrNull { it.second }
 
-    /**
-     * The period starts, oldest first, one per day, each with its cycle's length once the next one has started. A provider's own length wins;
-     * otherwise it is the days to the next start, and only when that is a length HEAL accepts, so a month that was never marked gives none.
-     */
     fun cycleStarts(periods: List<PeriodRecord>): List<PeriodRecord> {
         val byDay = periods.groupBy { it.day }.map { (_, same) ->
             (same.firstOrNull { it.cycleDays != null } ?: same.first()).copy(periodDays = same.firstNotNullOfOrNull { it.periodDays })
@@ -165,15 +166,10 @@ object HealRules {
         }
     }
 
-    /** Every day inside a period whose length the player set, the first days included. */
     fun periodDaysMarked(periods: List<PeriodRecord>): Set<LocalDate> = periods.flatMapTo(HashSet()) { p ->
         (0 until (p.periodDays ?: 1)).map { LocalDate.fromEpochDays(p.day.toEpochDays() + it) }
     }
 
-    /**
-     * The suggestions for today, each tied to a target the player set: the water target and the week's active-minutes goal. Nothing without a target
-     * or once it is reached, and never about weight, food, sleep or a reading (HEAL.md "Gentle ideas").
-     */
     fun gentleIdeas(data: HealData, today: LocalDate, first: DayOfWeek = DayOfWeek.MONDAY): List<String> {
         if (!data.settings.gentleIdeas) return emptyList()
         val water = data.settings.hydrationTargetMl?.let { target ->
@@ -192,21 +188,15 @@ object HealRules {
         return listOfNotNull(water, minutes)
     }
 
-    /** Which day of the running cycle [today] is, counting the start as day 1; null before any start. */
     fun cycleDay(periods: List<PeriodRecord>, today: LocalDate): Int? =
         periods.filter { it.day <= today }.maxOfOrNull { it.day }?.let { (today.toEpochDays() - it.toEpochDays()).toInt() + 1 }
 
-    /** The weight to offer again: not one already taken today, so a second tap never doubles a reading. */
     fun lastWeightToRepeat(data: HealData, today: LocalDate): Measurement? =
         latestMeasurement(data, MeasureType.WEIGHT)?.takeIf { it.day != today }
 
     fun onToday(settings: HealSettings, metric: TodayMetric): Boolean =
         if (metric == TodayMetric.WEIGHT) settings.showMeasurementsOnToday else metric !in settings.todayHidden
 
-    /**
-     * HEAL.md 2.2A: the state of every metric the player chose, never a bare zero. A value, a value older than its period (stale, with its age) or not logged.
-     * Medications show only once one exists, since nothing has to be set up.
-     */
     fun todayLines(data: HealData, today: LocalDate): List<TodayLine> = TodayMetric.entries.filter { onToday(data.settings, it) }.mapNotNull { metric ->
         fun age(day: LocalDate): String = when (val d = today.toEpochDays() - day.toEpochDays()) {
             0L -> "today"
@@ -271,8 +261,6 @@ object HealRules {
 
     fun duration(minutes: Int): String = if (minutes >= 60) "${minutes / 60} h ${(minutes % 60).toString().padStart(2, '0')} min" else "$minutes min"
 
-    // --- medications and supplements (section 8.1): user-entered, never calculated, never paid -------------------------
-
     const val MEDICATION_NAME_MAX = 80
     const val MEDICATION_STRENGTH_MAX = 40
     const val MEDICATION_TIMES_MAX = 6
@@ -290,18 +278,15 @@ object HealRules {
         else -> Check.Ok
     }
 
-    /** Whether this medication is being taken on [day]: active, started, and not past its end date. */
     fun medicationRunning(m: Medication, day: LocalDate): Boolean =
         m.status == MedicationStatus.ACTIVE && day >= m.startDay && (m.endDay == null || day <= m.endDay)
 
-    /** The times it is taken on [day]; none when it is paused, stopped, not started or finished. */
     fun medicationTimesOn(m: Medication, day: LocalDate): List<LocalTime> =
         if (!medicationRunning(m, day)) emptyList() else m.times.distinct().sorted()
 
     fun medicationDosesOn(data: HealData, medicationId: String, day: LocalDate): List<MedicationDose> =
         data.doses.filter { it.medicationId == medicationId && it.day == day }
 
-    /** The scheduled times on [day] with no adherence entry yet. */
     fun medicationDueTimes(data: HealData, m: Medication, day: LocalDate): List<LocalTime> {
         val logged = medicationDosesOn(data, m.id, day).mapTo(HashSet()) { it.time }
         return medicationTimesOn(m, day).filter { it !in logged }
@@ -311,7 +296,6 @@ object HealRules {
 
     fun medicationTakenOn(data: HealData, day: LocalDate): Int = data.doses.count { it.day == day && it.status == DoseStatus.TAKEN }
 
-    /** A count the player set, at or under the point they set: a refill reminder, never advice. */
     fun medicationLowSupply(m: Medication): Boolean =
         m.status != MedicationStatus.STOPPED && m.supplyLeft != null && m.refillAt != null && m.supplyLeft <= m.refillAt
 }

@@ -20,11 +20,6 @@ object WidgetArt {
 
     private const val RESOURCES = "composeResources/pokeplan.composeapp.generated.resources/files"
 
-    /**
-     * A widget is a RemoteViews payload, and its bitmaps travel through Binder: one 420dp x 200dp scene at 3x is ~3 MB and
-     * can make the update fail. A single picture is capped well under the ~1 MB transaction budget, and the cache is capped
-     * by bytes rather than by entry count so a few large scenes cannot keep tens of MB alive in the process.
-     */
     private const val MAX_BITMAP_BYTES = 512 * 1024
     private const val MAX_CACHE_BYTES = 16L * 1024 * 1024
     private var cachedBytes = 0L
@@ -49,7 +44,6 @@ object WidgetArt {
         return capped
     }
 
-    /** [bitmap] itself when it is small enough, else a nearest-neighbour smaller copy (the launcher scales it to the widget anyway). */
     private fun capped(bitmap: Bitmap): Bitmap {
         if (bitmap.byteCount <= MAX_BITMAP_BYTES) return bitmap
         val scale = kotlin.math.sqrt(MAX_BITMAP_BYTES.toDouble() / bitmap.byteCount).toFloat()

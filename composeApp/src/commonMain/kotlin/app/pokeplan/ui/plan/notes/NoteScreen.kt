@@ -83,10 +83,8 @@ import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.focusRing
 import kotlinx.coroutines.delay
 
-/** A block with a number that stays its own while lines are added and removed around it. */
 private data class Line(val key: Int, val block: Block)
 
-/** A line with its bold and italic shown and their marks gone. */
 private fun styled(text: String): AnnotatedString {
     val found = Inline.read(text)
     fun shifted(at: Int) = at - found.marks.sumOf { m -> m.count { it < at } }
@@ -96,7 +94,6 @@ private fun styled(text: String): AnnotatedString {
     }
 }
 
-/** Bold and italic drawn as they look, with their marks out of sight. */
 private val hideMarks = VisualTransformation { source ->
     val text = source.text
     val hidden = Inline.read(text).marks.flatMap { it.toList() }.toSet()
@@ -116,11 +113,6 @@ private val hideMarks = VisualTransformation { source ->
 
 private fun tagsOf(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
-/**
- * One note, read and written on the same page (`MODULES/PLAN.md` "Notes"). Every line is a text box, so a tap starts writing where
- * it lands; check boxes and hidden answers take their own tap. [fresh] is a new note, which opens ready to type.
- * Only what the player changes is written back, and a line the page does not know keeps the text it was read from.
- */
 @Composable
 internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: Boolean) {
     val back = { model.notesBack() }
@@ -136,7 +128,6 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     var selection by remember(id) { mutableStateOf(TextRange.Zero) }
     var wanted by remember(id) { mutableStateOf(if (fresh && start.body.isEmpty()) lines.firstOrNull()?.key else null) }
     var writing by remember(id) { mutableStateOf(fresh) }
-    // The empty line a tap under the text made: not part of the note until something is typed in it.
     var opened by remember(id) { mutableStateOf<Int?>(null) }
     var touched by remember(id) { mutableStateOf(false) }
 
@@ -150,11 +141,9 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         val words = body()
         if (!touched) touched = title != start.title || folder != start.folder || tags != start.tags.joinToString(", ") || words != start.body
         if (!touched) return
-        // Read at the moment of saving, so a pin or an archive made meanwhile is kept.
         val now = store.note(id) ?: start
         model.rewarded(store.write(now.copy(title = title.trim(), folder = folder.trim(), tags = tagsOf(tags), body = words)))
     }
-    // Saved a moment after the typing stops, and on leaving: each save seals the whole document.
     LaunchedEffect(title, folder, tags, lines) { delay(800); save() }
     DisposableEffect(id) { onDispose { save() } }
 
@@ -167,7 +156,6 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         wanted = added.last().key
     }
 
-    /** Enter starts the next line of the same kind; on an empty list line it ends the list. */
     fun typed(line: Line, text: String) {
         if ('\n' !in text) return replace(line.key, line.block.withText(text))
         val parts = text.split('\n')
@@ -190,12 +178,10 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     fun turn(kind: BlockKind) {
         val line = current ?: return insertAfter(null, listOf(Block(BlockKind.TEXT).becomes(kind)))
         replace(line.key, line.block.becomes(if (line.block.kind == kind) BlockKind.TEXT else kind))
-        // A hidden answer that stops being one keeps its answer, as lines below.
         val answer = line.block.answer.takeIf { line.block.kind == BlockKind.REVEAL && it.isNotBlank() } ?: return
         insertAfter(line.key, answer.trim('\n').split('\n').map { Block(BlockKind.TEXT, it) })
     }
 
-    /** The bold or italic span the selection sits in, if any: its sign is lit, and a tap takes the marks away. */
     fun spanAt(bold: Boolean): Inline.Span? = current?.let { line -> Inline.read(line.block.text).spans.firstOrNull { it.bold == bold && selection.min >= it.start && selection.max <= it.end } }
 
     fun wrap(bold: Boolean) {
@@ -215,7 +201,6 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     var studying by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val quiz = remember(start.body) { Quizzes.of(start.body) }
-    // Study and quizzes are a Reviewer's alone; the type never touches the words.
     val type = stored?.shownType
     val reviewer = type == NoteType.REVIEWER
     val questions = { save(); model.notesAt = NotesAt.Questions(id) }
@@ -277,7 +262,6 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
                 }
             }
             if (reviewer && quiz is QuizRead.Bad) Text(quiz.problem, style = MaterialTheme.typography.bodyLarge, color = Pixel.Warning)
-            // A tap on the empty page below carries on writing.
             Box(Modifier.fillMaxWidth().height(160.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Keep writing") {
                 val last = lines.lastOrNull()
                 writing = true
@@ -304,7 +288,6 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     }
 }
 
-/** The one row of format signs above the keyboard. */
 @Composable
 private fun FormatRow(signs: @Composable RowScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Pixel.InkSoft.copy(alpha = 0.12f))) {
@@ -313,7 +296,6 @@ private fun FormatRow(signs: @Composable RowScope.() -> Unit) {
     }
 }
 
-/** One sign of the row. A tap leaves the cursor where it is; the lit one is filled and says so. */
 @Composable
 private fun RowScope.Sign(name: String, on: Boolean, onClick: () -> Unit, draw: @Composable (androidx.compose.ui.graphics.Color) -> Unit) {
     Box(
@@ -332,7 +314,6 @@ private fun NoteLine(
     val body = MaterialTheme.typography.bodyLarge
     val indent = Modifier.padding(start = Spacing.M * (block.prefix.takeWhile { it == ' ' }.length / 2))
     when (block.kind) {
-        // The block is kept as written; its questions are changed on their own pages.
         BlockKind.QUIZ -> {
             val count = remember(block.text) { (Quizzes.parse(block.text) as? QuizRead.Ok)?.quiz?.questions?.size }
             val words = if (count == null) "Quiz" else "Quiz, ${plural(count, "question")}"
@@ -356,7 +337,6 @@ private fun NoteLine(
                 }
             }
         }
-        // A check box keeps its full touch target, drawn so its square lines up with the text above.
         else -> Row(
             if (block.kind == BlockKind.CHECK) indent.offset(x = -(Spacing.Target - Spacing.XL) / 2) else indent,
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (block.kind == BlockKind.CHECK) 0.dp else Spacing.S),
@@ -380,7 +360,6 @@ private fun Field(
     onSelect: (TextRange) -> Unit, onText: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
-    // The text also changes from outside (Bold, Enter): take it, keeping the cursor where it can stay.
     if (value.text != text) value = TextFieldValue(text, TextRange(value.selection.end.coerceAtMost(text.length)))
     val focus = remember { FocusRequester() }
     LaunchedEffect(wantsFocus) { if (wantsFocus) { focus.requestFocus(); onWanted() } }

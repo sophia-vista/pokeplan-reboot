@@ -10,10 +10,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
-/**
- * One box asking for a permission: [reason] says what and why in a line, and one lead key asks. Renders nothing once [allowed].
- * After a refusal ([denied]) the key opens the system settings instead, when [onOpenSettings] is given.
- */
 @Composable
 fun PermissionBox(
     reason: String, allowed: Boolean, onAllow: () -> Unit, onOpenSettings: (() -> Unit)? = null,

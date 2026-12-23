@@ -40,10 +40,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
-/**
- * The top of a metric's own page (HEAL.md "A metric's own page"): the latest value in large figures, the chart and its ranges. With too little
- * to draw, or charts switched off, the newest record stands alone.
- */
 @Composable
 internal fun MetricPage(
     model: AppModel, view: TrendView, note: String = "", range: Int? = null, onRange: ((Int) -> Unit)? = null, long: Boolean = true,
@@ -59,10 +55,6 @@ internal fun MetricPage(
     }
 }
 
-/**
- * The period calendar (HEAL.md "Period"): two months with the first days marked, a tap to mark or unmark one, and Started today at the foot.
- * No flow, no prediction and no word about a length.
- */
 @Composable
 internal fun PeriodPage(model: AppModel) {
     val data = model.healData
@@ -153,7 +145,6 @@ private fun Month(model: AppModel, first: LocalDate, starts: Set<LocalDate>, ins
     }
 }
 
-/** How many days the period that began on [start] lasted, as a stepper. Unset until the player says. */
 @Composable
 private fun PeriodDaysRow(model: AppModel, start: LocalDate) {
     val days = HealRules.cycleStarts(model.healData.periods).firstOrNull { it.day == start }?.periodDays
@@ -170,7 +161,6 @@ private fun PeriodDaysRow(model: AppModel, start: LocalDate) {
     }
 }
 
-/** Every first day, newest first, with the cycle's length once the next has started. Dates only; a wrong one is removed, with Undo. */
 @Composable
 private fun PeriodStartsList(model: AppModel) {
     var shown by remember { mutableStateOf(30) }

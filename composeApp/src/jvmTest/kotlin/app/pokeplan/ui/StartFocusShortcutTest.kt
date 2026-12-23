@@ -10,7 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** The Start Focus shortcut, which a Samsung routine can open (LAUNCHER.md). */
 class StartFocusShortcutTest {
     private val clock = Clock { 1_700_000_000_000L }
 

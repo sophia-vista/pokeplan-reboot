@@ -2,6 +2,7 @@ package app.pokeplan.app.gear
 
 import app.pokeplan.core.pokemon.GearTool
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -124,5 +125,15 @@ class GearTest {
         val again = GameStore(storage, FixedClock(), TimeZone.UTC, Random(3))
         assertTrue(again.data.gear.diceHistoryOn)
         assertEquals(listOf("2d6: 3 + 4 = 7"), again.data.gear.diceHistory)
+    }
+
+    @Test
+    fun aToolDoesNotPayAgainAfterMidnightBeforeTheGameDayTurns() {
+        fun at(day: Int, hour: Int) = kotlinx.datetime.LocalDateTime(2026, 11, day, hour, 0).toInstant(TimeZone.UTC).toEpochMilliseconds()
+        val clock = app.pokeplan.app.testing.FakeClock(at(14, 23))
+        val store = GameStore(MemoryStorage(), clock, TimeZone.UTC, Random(3)).also { it.start("Sophia", 25) }
+        assertTrue(store.gearKept(GearTool.FLASHLIGHT) != null)
+        clock.millis = at(15, 1)
+        assertEquals(null, store.gearKept(GearTool.FLASHLIGHT))
     }
 }

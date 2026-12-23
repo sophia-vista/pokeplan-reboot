@@ -109,12 +109,9 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         reloadApps()
         setContent {
             val ready = model
-            // Until the save is open nothing is drawn, so the window's own background (the wallpaper) shows.
             if (ready != null) LauncherScreen(ready, apps, prefs, ::savePrefs, isDefault, this, homePresses, active)
         }
         excludeLeftEdge()
-        // Opening the save (database, Keystore keys, migrations) is off the main thread, as in MainActivity; a plain
-        // empty screen shows until it is ready.
         lifecycleScope.launch {
             model = withContext(Dispatchers.IO) { AppModel(store, cries = cries, haptics = haptics, calendars = calendars) }
             keepFocusScreen()
@@ -146,10 +143,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         super.onResume()
         if (safeMode) return reloadApps()
         reloadSave()
-        // The binder call to the package manager runs off the main thread; the result lands on it.
         lifecycleScope.launch { isDefault = withContext(Dispatchers.Default) { isDefaultHome() } }
-        // The LauncherApps callback reports every install, removal and change while this screen lives, so the list is
-        // only read again here when it was never loaded.
         if (!appsLoaded) reloadApps()
     }
 
@@ -167,7 +161,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     }
 
     private fun keepFocusScreen() {
-        // Until the model is built the store is not open yet (it is opened off the main thread); onCreate calls this again when it is.
         val ready = model ?: return
         reloadSave()
         if (store.data.focus?.isFinished == false) {
@@ -190,7 +183,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         reloading?.cancel()
         reloading = lifecycleScope.launch {
             delay(150)
-            // Reading every app's label and user serial is a binder call each; all of it runs off the main thread (a diagnostics report showed 1.4 s here).
             val loaded = withContext(Dispatchers.Default) {
                 val found = try {
                     users.userProfiles.flatMap { user -> launcherApps.getActivityList(null, user) }
@@ -249,7 +241,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun open(key: String) {
         val info = entries[key] ?: return reloadApps()
-        // PokéLife's own icon opens the app the same way as its widgets and the town do; its Camera icon is a separate entry and opens the camera.
         if (info.componentName.packageName == packageName && info.componentName.className != app.pokeplan.CameraActivity::class.java.name) return enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.HOME.name))
         try {
             launcherApps.startMainActivity(info.componentName, info.user, null, null)
@@ -399,7 +390,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     private var batteryAt = 0L
     private var batteryCached: app.pokeplan.ui.launcher.BatteryStatus? = null
 
-    /** The sticky battery broadcast is a binder call; the level moves slowly, so a read is reused for a few seconds. */
     override fun battery(): app.pokeplan.ui.launcher.BatteryStatus? {
         val now = android.os.SystemClock.elapsedRealtime()
         if (batteryAt != 0L && now - batteryAt < 5_000) return batteryCached
@@ -428,6 +418,15 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.COLLECTION.name).putExtra(MainActivity.EXTRA_POKEMON, id))
     }
 
+    override fun dockApps(): List<String?> {
+        fun handler(intent: Intent) = packageManager.resolveActivity(intent, 0)?.activityInfo?.packageName
+        return listOf(
+            handler(Intent(Intent.ACTION_DIAL)),
+            android.provider.Telephony.Sms.getDefaultSmsPackage(this),
+            handler(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)),
+        )
+    }
+
     @android.annotation.SuppressLint("WrongConstant")
     override fun expandNotifications() {
         try {
@@ -440,7 +439,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, place.name))
     }
 
-    /** Keeps Android's back gesture off a band of the left edge so the side panel's drag can start there; the handle always works (8.5). */
     private fun excludeLeftEdge() {
         if (android.os.Build.VERSION.SDK_INT < 29) return
         window.decorView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
@@ -456,7 +454,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, place.name).putExtra(MainActivity.EXTRA_PANEL_TARGET, target.name))
     }
 
-    /** A link or a document the user chose in the side panel; only the schemes [PanelLinks.safe] allows are opened. */
     override fun openLink(uri: String) {
         val safe = PanelLinks.safe(uri) ?: return
         try {
@@ -469,7 +466,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         val done = onDocument
         onDocument = null
         if (uri == null || done == null) return@registerForActivityResult
-        // Keep read access across restarts: PokéLife stores only this link, never the document.
         try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) {  }
         val name = try {
             contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
@@ -484,7 +480,6 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         try { chooseDocument.launch(arrayOf("*/*")) } catch (e: Exception) { onDocument = null }
     }
 
-    /** Opens PokéLife from the launcher: the system's own window animation is switched off, and the app plays a pixel circle of its own (owner, 5 December 2026). */
     private fun enterApp(intent: Intent) {
         startActivity(intent.putExtra(MainActivity.EXTRA_FROM_LAUNCHER, true))
         if (android.os.Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)

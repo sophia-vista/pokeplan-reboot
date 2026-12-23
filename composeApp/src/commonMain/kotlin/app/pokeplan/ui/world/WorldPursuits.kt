@@ -26,10 +26,6 @@ import app.pokeplan.world.PursuitRank
 import app.pokeplan.world.Pursuits
 import app.pokeplan.world.WorldData
 
-/**
- * WORLD 3.9: Gathering and Battling are sent exactly like Exploring (the staged Place, Team, Start flow in the Expeditions place);
- * what is here is only what is specific to them: the rank card, the lock and the preview line.
- */
 internal fun pursuitXp(job: Pursuit, world: WorldData): Int = if (job == Pursuit.GATHER) world.gatherXp else world.battleXp
 
 internal fun pursuitLock(job: Pursuit, world: WorldData): String? = when (job) {
@@ -66,7 +62,6 @@ internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
     }
 }
 
-/** What a gathering site can yield at the player's Gathering Rank, as item icons with names, and what a higher rank adds. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun GatherFindings(site: DungeonDef, level: Int) {
@@ -80,7 +75,6 @@ internal fun GatherFindings(site: DungeonDef, level: Int) {
     }
 }
 
-/** One line before sending: the next opposing team against yours, or what a haul is. Null for Exploring (which has its own outcome text). */
 internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members): String? = when (job) {
     Pursuit.EXPLORE -> null
     Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.let { it.haulSize(PursuitRank.level(world.gatherXp)) + it.depthBonus(place) }.let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, PursuitRank.level(world.gatherXp)).size} kinds of item."

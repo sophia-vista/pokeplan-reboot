@@ -65,4 +65,16 @@ class TownFindsStoreTest {
             if (f.isPoke) assertTrue(f.amount in TownFinds.POKE_MIN..TownFinds.POKE_MAX) else assertEquals(1, f.amount)
         }
     }
+
+    @Test
+    fun aFindCollectedBeforeMidnightStaysCollectedUntilTheGameDayTurns() {
+        var day = 14
+        while (s.townFinds().none { it != null }) clock.millis = at(++day, 9)
+        clock.millis = at(day, 23)
+        val i = s.townFinds().indexOfFirst { it != null }
+        assertNotNull(s.collectTownFind(i))
+        clock.millis = at(day + 1, 1)
+        assertNull(s.townFinds()[i])
+        assertNull(s.collectTownFind(i))
+    }
 }

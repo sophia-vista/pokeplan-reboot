@@ -92,6 +92,7 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
             CalendarContract.Instances.TITLE, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.CALENDAR_ID,
             CalendarContract.Instances.ACCESS_LEVEL, CalendarContract.Instances.DISPLAY_COLOR,
             CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION,
+            CalendarContract.Instances.RRULE,
         )
         val status = CalendarContract.Instances.STATUS
         val mine = CalendarContract.Instances.SELF_ATTENDEE_STATUS
@@ -113,6 +114,7 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
                         private = c.getInt(6) == CalendarContract.Events.ACCESS_PRIVATE,
                         color = c.getInt(7).toLong() and 0xFFFFFFFFL,
                         location = c.getString(8).orEmpty().take(PlanEvent.MAX_TEXT), description = c.getString(9).orEmpty().take(PlanEvent.MAX_TEXT),
+                        dailyOrWeekly = c.getString(10).orEmpty().uppercase().let { "FREQ=DAILY" in it || "FREQ=WEEKLY" in it },
                     )
                 }
             }
@@ -135,9 +137,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
             null
         }
     }
-
-    // The two-way sync of PLAN's own events (PLAN 8.1). Only calendars the player may write to are offered, only the rows
-    // PokéLife made are ever touched, and every call here returns quietly (null or false) if the permission is gone.
 
     override fun writableCalendars(): List<TargetCalendar> {
         if (!permitted()) return emptyList()
@@ -192,10 +191,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
         return out
     }
 
-    /**
-     * The events the player made in this calendar: they are its organizer (an invite is someone else's), whole (not one edited
-     * occurrence of a series), and not a series that has edited occurrences (PLAN would lose them), not deleted or cancelled.
-     */
     override fun importable(calendarId: Long): List<ProviderRow> {
         if (!permitted()) return emptyList()
         val columns = arrayOf(
@@ -297,7 +292,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
         }
     }
 
-    /** A repeating row carries DURATION and no DTEND, a single one the opposite; the provider rejects a row with both. */
     private fun values(e: ProviderEvent) = ContentValues().apply {
         put(CalendarContract.Events.TITLE, e.title)
         put(CalendarContract.Events.DTSTART, e.startMillis)

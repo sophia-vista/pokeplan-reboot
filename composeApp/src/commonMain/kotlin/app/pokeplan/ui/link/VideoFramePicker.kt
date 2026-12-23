@@ -55,10 +55,6 @@ private fun clock(ms: Long): String {
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
 
-/**
- * Add a photo from a video: pick a video, scrub to a moment, keep that one frame as a JPEG. Only the frame is handed on
- * through [onFrame]; the video is never stored or remembered. Backing out of any step calls [onClose] with nothing staged.
- */
 @Composable
 internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (ByteArray) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -81,7 +77,6 @@ internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (
         }
     }
 
-    // The frame at the slider position, a moment after the slider stops; a newer position replaces an older request.
     LaunchedEffect(video, at) {
         val v = video ?: return@LaunchedEffect
         delay(SCRUB_DEBOUNCE_MS)

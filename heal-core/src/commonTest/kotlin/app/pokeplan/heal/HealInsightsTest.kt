@@ -10,7 +10,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** HEAL.md 2.4A to 2.4C: plain facts, enough data or silence, "not logged" never zero, never advice. */
 class HealInsightsTest {
     private val today = LocalDate(2026, 12, 3)
     private fun ago(n: Int) = today.minus(DatePeriod(days = n))

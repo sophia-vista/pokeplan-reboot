@@ -136,7 +136,6 @@ private fun PartyPanel(
     perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
-    // `dense` is the PLAN home's short row (DESIGN_SYSTEM.md 5.1): the slots and their tap targets only, no heading.
     TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = if (dense) Spacing.S else Spacing.BoxY)) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!dense) {

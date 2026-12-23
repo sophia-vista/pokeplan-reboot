@@ -60,7 +60,6 @@ def head_in(folder, anims, wanted, row):
         spot = [(x, y) for y in range(h) for x in range(w) if first.getpixel((x, y)) == HEAD]
         if len(spot) == 1:
             x, y = spot[0][0] - box[0], spot[0][1] - box[1]
-            # twice the distance right of the sheet's centre (so a half pixel stays whole), and the distance up from its bottom edge
             return 2 * x - (box[2] - box[0]), (box[3] - box[1]) - y
     return None
 
@@ -84,7 +83,6 @@ def main():
     tracker = json.loads(base.download(base.BASE + 'tracker.json'))
     have = {int(line.split('\t')[0]) for line in open(os.path.join(base.OUT, 'pmd.tsv'), encoding='utf-8')}
     todo = [t for t in base.targets(tracker) if t[0] in have]
-    # a head only counts on a sheet we cut: a few forms have no side or up idle row
     cut = [{int(line.split('\t')[0]) for line in open(os.path.join(base.OUT, d, f'{n}.tsv'), encoding='utf-8')} for d, n in (('.', 'pmd'), ('idle-side', 'idle-side'), ('idle-up', 'idle-up'))]
     heads = {}
     with concurrent.futures.ThreadPoolExecutor(8) as pool:

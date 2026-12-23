@@ -28,7 +28,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 **Scene**
 
 - Home pages form one continuous scene. Moving between pages moves along it.
-- The player picks the scene: a whole picture, a Mystery Dungeon floor, or a real game town. A new launcher starts on the town square of the games (Pokémon Square). Not built (REP-206): today it starts on the Meadow.
+- The player picks the scene: a whole picture, a Mystery Dungeon floor, or a real game town. A new launcher starts on the town square of the games (Pokémon Square). A launcher saved before this keeps its own scene.
 - Night and weather are for looks. They never touch rewards, deadlines or progress. Weather can follow the forecast, follow the Guardian of the day, or be fixed.
 - Real game art only, at whole-number scale, with no smoothing (`ASSETS_AND_AUDIO.md`).
 
@@ -37,7 +37,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - Only Pokémon the player owns, in this order: the buddy, one Guardian, favourites, then others. Hiding or rotating one changes nothing about it.
 - One Guardian at a time, however many there are: the buddy if it is one, otherwise a new one each day. It stands more than it walks, stays out of meetings, and others are startled by it now and then.
 - There is no "launcher party". Module parties and WORLD teams are not merged into one.
-- At most 24 Pokémon. A new launcher starts with 8 (REP-206).
+- At most 24 Pokémon. A new launcher starts with 8.
 
 **How they behave**
 
@@ -70,17 +70,15 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 
 - Pokémon Square and three parts of Treasure Town. Pokémon walk only where the game's own map allows it.
 - No stairs or traps. No parallax.
-- **Finds:** the same three places a day as on a floor, shared between them, so the daily total is the same in every scene. Not built (REP-206).
+- **Finds:** the same three places a day as on a floor, shared between them, so the daily total is the same in every scene.
 - If the map's walking data cannot be read, it stays a plain picture.
 
 ### How it looks
 
-Not built (REP-206).
-
 - The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
 - A widget is a plain dark band without a frame.
 - No Pokémon stands under a band or a widget.
-- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Not built (REP-206).
+- **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night).
 
 ### Home pages and widgets
 
@@ -88,7 +86,7 @@ Not built (REP-206).
 - Press and hold a widget to edit it: drag to move, corner to resize, X to remove (it asks first). Hold a widget at the edge to take it to the next page. Widgets in the way slide down and never jump pages.
 - Every drag has buttons too: move, wider, narrower, taller, shorter. Under Reduce motion, moves snap.
 - A widget is drawn for the space it really has: nothing clipped, no unexpected empty space.
-- **Dots in the Calendar widget** mark days with a timed event, a task, or an all-day entry that happens once. An all-day entry that repeats every day or week gives none. Not built (REP-227).
+- **Dots in the Calendar widget** mark days with a timed event, a task, or an all-day entry that happens once. An all-day entry that repeats every day or week gives none; every weekday and every two weeks count as that too.
 - **Widgets from other apps** keep their own look, their own size limits and their own setup screen. If its app goes away, the widget says so and can be removed; the rest of the layout stays.
 - A layout that is damaged in part loses only the damaged part.
 
@@ -123,7 +121,7 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 - A part shows always, only when it has something to say, or never. Removing one can be undone until the panel closes.
 - The panel adds no permission, notification or background work.
 
-**Look** (not built, REP-222): plain dark, no frames. The page behind stays visible beside it.
+**Look:** plain dark, no frames. The page behind stays visible beside it.
 
 1. **The panel:** the layout's name and Edit at the top. Then the quick actions as one row of icons, then each part as plain lines under a small heading.
 2. **Edit:** one line for each part. Hold and drag to move it, tap it for its options. One key, Add a part.
@@ -154,7 +152,7 @@ Jobs: app list, gather, PokéLife, Gear, launcher settings, widgets, side panel,
 
 ### Weather, battery and permissions
 
-- **The forecast page** opens on the town under today's sky, with the temperature large, then the days as plain lines, when it was updated, and the place. Not built (REP-224).
+- **The forecast page** opens on the town under today's sky, with the temperature large, then the days as plain lines, when it was updated, and the place.
 - The forecast uses a town the player types in, never the phone's location. It needs the network and falls back to the last forecast it had.
 - Battery saver stands the Pokémon still, stops animation, and slows the clock (every 10 seconds) and forecast (every two hours). Automatic does this at 20% while not charging, or when Android's own saver is on.
 - The launcher needs no runtime permission to work. A refused one never blocks it and is not asked for again and again.
@@ -174,15 +172,15 @@ Everything can be done without gestures or the town. Controls have names and sta
 
 Checked against the code at 0.389.0. Nothing here is a claim about how it runs on a real phone.
 
-- **First home:** the Meadow picture, 24 Pokémon (or 8, 16), liveliness 4 of 10, weather from the forecast.
+- **First home:** Pokémon Square, 8 Pokémon (or 16, 24), Calm movement, weather from the forecast, the clock band and the four-app band. A launcher saved before 0.416.0 keeps the Meadow or its own scene, its count and its widgets, with the two bands off.
+- **The bands** are parts of the home page with an on and off switch each, not widgets on the grid.
 - **Built-in widgets:** Date and time, Companion, Buddy, Shortcuts, Favorites, Often used, App buttons, Calendar, Agenda and tasks, Forecast, and any Android widget.
 - **Android widgets:** Today, Buddy, Focus, Care, World, Mint overview, Mint due.
 - **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, start Focus, Care, party, check in, calm, add an expense, Heal.
 - **Start Focus** starts a session at once with the last length, never Deep Focus, for no task. A session already running is left alone, nothing starts until the app is on screen, and reopening the app from Recents starts nothing. The quick tile only opens Focus. No shortcut records anything by itself.
-- **Launcher settings** groups: Town, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
+- **Launcher settings** groups: Look and feel, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.
-- The side panel still has thick frames, keys under every part while editing, a Comfortable or Compact choice, and the Study and Gaming layouts (REP-222).
 - On the **Buddy widget**, a tap pets the buddy; other keys give a berry or open its page.
 - An old list layout still exists behind the switch **Widget grid**. The switch goes and the grid stays (REP-221).
 - The forecast does not say how old it is.
@@ -193,8 +191,6 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 
 | What | Backlog |
 |---|---|
-| The look, the first scene with 8 Pokémon, finds in towns, the Look and feel settings | REP-206 |
-| The side panel's new look, and only three ready layouts plus an empty one | REP-222 |
 | Module widgets on the launcher's grid; landmarks in the town that open modules; Pokémon keeping their places after a restart; setting up an Android widget again; cleaning up leftover widgets; launcher settings in the backup; a short first-run guide | REP-045 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked); a now-playing widget; a GEAR favourites widget | REP-022 |
 | Weather closer to the original game | REP-024 |

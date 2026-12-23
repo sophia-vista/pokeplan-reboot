@@ -28,11 +28,6 @@ import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.Executor
 
-/**
- * The copy loop of the Locket Photo Dater (GEAR 5.23, stage 2). For each photo open in Locket it reads the date and time off the screen, taps share and
- * Download, takes the picture Android just saved, writes a dated copy into Pictures/Locket-dated and swipes to the next photo. It stops, and says why, at
- * anything it did not expect; it never carries on and mislabels a photo. Runs inside [LocketService] so it keeps going while Locket is in front.
- */
 internal class LocketRunner(private val service: LocketService) {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Executor { handler.post(it) }.asCoroutineDispatcher())
@@ -104,7 +99,6 @@ internal class LocketRunner(private val service: LocketService) {
             say("Photo ${photos + 1}: ${if (problem == null) "saved" else "skipped"}, closing the menu")
             screen = backToPhoto(pkg) ?: return stopWith("Locket's photo screen did not come back after ${if (problem == null) "the download" else "a photo that failed"}, so the run stopped there.")
             if (problem == null) {
-                // Locket turns the share button into a check for a moment after a download; let it turn back before the next photo.
                 delay(AFTER_DOWNLOAD_MS)
                 screen = waitFor(pkg, 3000) { it.found != null } ?: return stopWith("Locket's photo screen did not settle after the download.")
             }
@@ -123,7 +117,6 @@ internal class LocketRunner(private val service: LocketService) {
         }
     }
 
-    /** Copies the photo showing. Null when it was saved or was already there; otherwise why it was not copied (the run skips it and goes on). */
     private suspend fun copyOne(pkg: String, found: LocketDates.Found, seen: MutableSet<Long>): String? {
         if (found.year == null) return "the screen shows no year"
         val since = System.currentTimeMillis()
@@ -139,7 +132,6 @@ internal class LocketRunner(private val service: LocketService) {
         }
     }
 
-    /** The photo screen again after a download or a failure: closes the menu if it is still open, and goes Back once if that was not enough. Null when it did not come back. */
     private suspend fun backToPhoto(pkg: String): LocketReading? {
         service.snapshot(pkg)?.takeIf { it.found != null }?.let { return it }
         service.tapLabel(pkg, "Cancel")
@@ -148,7 +140,6 @@ internal class LocketRunner(private val service: LocketService) {
         return waitFor(pkg, 3000) { it.found != null }
     }
 
-    /** Everything on the screen that is not a plain container: the texts, descriptions and places of the photo's date, time, caption and thumbnails. */
     private fun signature(r: LocketReading): String = r.nodes.filter { it.kind != "ViewGroup" }.joinToString("|") { "${it.text}~${it.description}~${it.bounds}" }
 
     private suspend fun waitFor(pkg: String, ms: Long, until: (LocketReading) -> Boolean): LocketReading? {
@@ -160,7 +151,6 @@ internal class LocketRunner(private val service: LocketService) {
         return null
     }
 
-    /** Waits for the screen to stop changing after a swipe, then returns it. */
     private suspend fun settle(pkg: String, first: LocketReading): LocketReading {
         var now = first
         repeat(6) {
@@ -181,7 +171,6 @@ internal class LocketRunner(private val service: LocketService) {
         return false
     }
 
-    /** The newest picture Android added since [since], outside the output folder and not one already taken in this run; waits up to 10 seconds for it. */
     private suspend fun awaitPicture(since: Long, seen: Set<Long>): Long? {
         repeat(20) {
             newest(since, seen)?.let { return it }
@@ -210,7 +199,6 @@ internal class LocketRunner(private val service: LocketService) {
     private object Duplicate : Outcome
     private class Failed(val why: String) : Outcome
 
-    /** Copies picture [id] into Pictures/Locket-dated with the screen's date and time written in (EXIF and the gallery's date taken) and a name made from them. */
     private fun save(id: Long, f: LocketDates.Found): Outcome {
         val cr = service.contentResolver
         val source = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
@@ -258,11 +246,6 @@ internal class LocketRunner(private val service: LocketService) {
         }
     }
 
-    /**
-     * Gives the saved copy the capture time in every date an app may set: the gallery's date added, date taken and date modified, then the file's own modified
-     * time, and has Android re-read it (Samsung Gallery sorts by the file's dates, not the date taken inside the picture). Each is tried on its own, since
-     * Android may refuse one (the date added is normally the system's) without stopping the rest; [report] shows which stuck.
-     */
     private fun stamp(uri: Uri, mime: String, millis: Long) {
         val resolver = service.contentResolver
         listOf(MediaStore.MediaColumns.DATE_ADDED to millis / 1000, MediaStore.Images.Media.DATE_TAKEN to millis, MediaStore.MediaColumns.DATE_MODIFIED to millis / 1000).forEach { (column, value) ->
@@ -273,7 +256,6 @@ internal class LocketRunner(private val service: LocketService) {
         if (set) runCatching { MediaScannerConnection.scanFile(service, arrayOf(path), arrayOf(mime.ifBlank { "image/jpeg" }), null) }
     }
 
-    /** Lists what each date says on the newest copies in Pictures/Locket-dated, so it is clear which ones took the capture time. */
     fun report() {
         if (job?.isActive == true) return
         job = scope.launch {
@@ -303,7 +285,6 @@ internal class LocketRunner(private val service: LocketService) {
         return out
     }
 
-    /** Fixes the file dates of the copies already saved in Pictures/Locket-dated, from the date taken written in each one. Reports how many it changed. */
     fun redate() {
         if (job?.isActive == true) return
         copied = 0; duplicates = 0; last = ""; skipped.clear()

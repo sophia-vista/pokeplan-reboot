@@ -81,6 +81,7 @@ import app.pokeplan.plan.Task
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.careStore
+import app.pokeplan.careReadable
 import app.pokeplan.mint.summary
 import app.pokeplan.mintStore
 import app.pokeplan.widgetStore
@@ -132,12 +133,11 @@ private fun TickButton(description: String, done: Boolean = false, onClick: Acti
 }
 
 suspend fun updateWidgets(context: Context) =
-    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
+    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
 
 private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidget>) {
     val manager = GlanceAppWidgetManager(context)
     for (widget in widgets) {
-        // Nothing on the home screen of this kind: no state write and no remote-views pass for it.
         val ids = manager.getGlanceIds(widget.javaClass)
         if (ids.isEmpty()) continue
         val stamp = System.currentTimeMillis()
@@ -148,11 +148,6 @@ private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidge
 
 private val RefreshKey = longPreferencesKey("refresh")
 
-/**
- * Every load opens the save (and a module) and waits for the store lock, so it runs off the main thread: a diagnostics
- * report (12 December 2026, 0.376.0) showed the Focus widget's load holding the main thread 7 s at app start, before
- * the first frame.
- */
 private suspend fun <T> GlanceAppWidget.provideFresh(context: Context, id: GlanceId, load: suspend () -> T, content: @Composable (T) -> Unit): Nothing {
     val offMain: suspend () -> T = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { load() } }
     val first = offMain()
@@ -261,7 +256,6 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
                             }
                             Spacer(GlanceModifier.width(10.dp))
                             Text(
-                                // The title opens Plan; only the tick finishes, so a stray tap never finishes a task (owner, 12 December 2026: 2A).
                                 t.title, GlanceModifier.defaultWeight().clickable(openApp(context, Place.PLANNER.name)),
                                 style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2,
                             )
@@ -304,10 +298,6 @@ private object BuddyTalk {
     }
 }
 
-/**
- * Called when the app is left: an event that just happened (an egg hatched, a payout) gets a few seconds of reaction.
- * [updateWhenQuiet] false skips the plain "bring the widgets up to date" pass when nothing changed while the app was open.
- */
 suspend fun announceBuddyEvent(context: Context, updateWhenQuiet: Boolean = false) {
     val store = widgetStore(context)
     val event = store.buddyEvent()
@@ -607,6 +597,63 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
 }
 
 
+internal val MoodLevelKey = ActionParameters.Key<Int>("moodLevel")
+
+class SetMoodAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val level = parameters[MoodLevelKey] ?: return
+        if (careReadable(context)) {
+            val care = careStore(context)
+            if (care.diaryToday()?.mood == null) care.setMood(level)
+        }
+        updateWidgets(context)
+    }
+}
+
+private data class MoodState(val started: Boolean, val readable: Boolean, val saved: Boolean)
+
+class CareMoodWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) =
+        provideFresh(context, id, { load(context) }) { MoodContent(context, it) }
+
+    private fun load(context: Context): MoodState {
+        val game = widgetStore(context)
+        val readable = careReadable(context)
+        return MoodState(game.data.onboarded, readable, readable && careStore(context, game).diaryToday()?.mood != null)
+    }
+}
+
+class CareMoodWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CareMoodWidget()
+}
+
+@Composable
+private fun MoodContent(context: Context, state: MoodState) {
+    val open = openApp(context, Place.CARE.name)
+    Column(GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp).padding(12.dp).clickable(open), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            when {
+                !state.started -> "Open PokéLife to start"
+                !state.readable -> "Open PokéLife to check in"
+                state.saved -> "Saved today"
+                else -> "How is today?"
+            },
+            style = TextStyle(color = ColorProvider(ink), fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        )
+        if (state.started && state.readable && !state.saved) Row(GlanceModifier.fillMaxWidth().padding(top = 8.dp)) {
+            listOf("Rough", "Low", "Okay", "Good", "Great").forEachIndexed { i, word ->
+                Box(GlanceModifier.defaultWeight().padding(horizontal = 2.dp)) {
+                    Box(
+                        GlanceModifier.fillMaxWidth().height(40.dp).pill().clickable(actionRunCallback<SetMoodAction>(actionParametersOf(MoodLevelKey to i + 1))),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(word, style = TextStyle(color = ColorProvider(green), fontSize = 12.sp), maxLines = 1) }
+                }
+            }
+        }
+    }
+}
+
+
 private val teal = Color(0xFF0E8F85)
 
 private data class WorldState(val started: Boolean, val rank: String, val lines: List<String>, val finds: Int, val jobsReady: Int)
@@ -671,7 +718,6 @@ private fun WorldContent(context: Context, state: WorldState, header: Bitmap?) {
 
 private val gold = Color(0xFF8A6700)
 
-/** The Mint widgets show dots until tapped (MINT.md, "Widgets"). Only the moment the figures hide again is kept. */
 internal object MintReveal {
     const val SHOWN_MILLIS = 5_000L
     private const val FILE = "mint_widget"
@@ -680,7 +726,6 @@ internal object MintReveal {
 
     fun show(context: Context, now: Long = System.currentTimeMillis()) = prefs(context).edit().putLong("until", now + SHOWN_MILLIS).apply()
 
-    /** An expiry further off than one reveal lasts means the clock moved back: the figures stay hidden. */
     fun shown(context: Context, now: Long = System.currentTimeMillis()): Boolean =
         prefs(context).getLong("until", 0) - now in 1..SHOWN_MILLIS
 }
@@ -712,7 +757,6 @@ private fun loadMint(context: Context): Pair<MintState, Bitmap?> {
     val locked = data.settings.gate
     val summary = if (locked || data.accounts.none { it.status == app.pokeplan.mint.AccountStatus.ACTIVE }) null else app.pokeplan.mint.OverviewCounts.summary(data, today, limit = 8)
     val hidden = data.settings.hideValues || !MintReveal.shown(context)
-    // A tap has nothing to show when Hide amounts is on: it opens Mint instead.
     val canReveal = hidden && !data.settings.hideValues && summary != null
     return MintState(game.data.onboarded, locked, hidden, canReveal, summary, data.settings.overviewWindow.label, today) to header
 }
@@ -805,7 +849,6 @@ private fun MintDueContent(context: Context, state: MintState, header: Bitmap?) 
             Text("Nothing due. ${state.windowLabel}.", style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
             return@MintFrame
         }
-        // A list row takes its own taps, so each one needs the same action as the space around it.
         val tap = mintTap(state, openApp(context, Place.MINT.name))
         LazyColumn {
             items(s.next, itemId = { (it.name + it.day).hashCode().toLong() }) { item ->

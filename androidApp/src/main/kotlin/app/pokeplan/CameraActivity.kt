@@ -26,18 +26,11 @@ import app.pokeplan.ui.gear.CameraScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * PokéLife Camera (GEAR 5.24A.4): the Composition Camera on its own, so a photo is a tap away and never waits for the app to open.
- * It starts at once from the camera's small private file; when the phone is unlocked it then opens the save for the favourites and
- * keeps them in step. Over the lock screen ([ACTION_SECURE_CAMERA]) it never opens the save, the calendar or the
- * Keystore, opens no photo and no part of the app, and ignores the location switch.
- */
 class CameraActivity : ComponentActivity() {
     private var store: GameStore? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The same rule as the app: phones stay portrait (the camera turns its buttons and guide itself), tablets rotate.
         requestedOrientation = if (resources.configuration.smallestScreenWidthDp < 600) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         val keyguard = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
@@ -53,7 +46,6 @@ class CameraActivity : ComponentActivity() {
             var prefs by remember { mutableStateOf(saved.prefs) }
             var haptics by remember { mutableStateOf(saved.haptics) }
             var reduce by remember { mutableStateOf(saved.reduceMotion) }
-            // Unlocked only: open the save off the main thread, after the view is already live, and take its copy of the choices.
             LaunchedEffect(Unit) {
                 if (secure) return@LaunchedEffect
                 val opened = withContext(Dispatchers.IO) { runCatching { widgetStore(applicationContext) }.getOrNull() } ?: return@LaunchedEffect
@@ -79,12 +71,10 @@ class CameraActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        // Leaving the screen: let a changed choice reach the disk before the system may end the process (unlocked only; locked never opened the save).
         if (store != null) Thread({ StoreWrites.flush(1_000) }, "store-flush").start()
     }
 
     companion object {
-        /** `MediaStore.ACTION_STILL_IMAGE_CAMERA_SECURE`, which the Android SDK does not expose as a constant. */
         const val ACTION_SECURE_CAMERA = "android.media.action.STILL_IMAGE_CAMERA_SECURE"
         const val EXTRA_FRONT = "app.pokeplan.FRONT"
         private const val PAPER_LIGHT = 0xFFF7F5F0.toInt()

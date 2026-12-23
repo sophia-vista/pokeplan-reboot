@@ -36,7 +36,6 @@ fun PixelToggle(on: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** A tick box, for choosing among items. A [PixelToggle] is for a setting that takes effect at once. */
 @Composable
 fun PixelCheck(on: Boolean, modifier: Modifier = Modifier, color: Color = Pixel.Green) {
     Box(
@@ -45,7 +44,6 @@ fun PixelCheck(on: Boolean, modifier: Modifier = Modifier, color: Color = Pixel.
     ) { if (on) app.pokeplan.ui.Glyph("check", Color.White, size = 16.dp) }
 }
 
-/** A row that is ticked or not: the box first, the words beside it, the whole row the target. */
 @Composable
 fun CheckRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, color: Color = Pixel.Green, onChange: (Boolean) -> Unit) {
     Row(

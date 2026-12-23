@@ -39,7 +39,6 @@ import app.pokeplan.ui.theme.TickButton
 
 internal enum class QuestionKind(val label: String) { CHOICE("One or more right answers"), TRUE_FALSE("True or false"), TYPED("Typed answer"), MATCHING("Matching") }
 
-/** The boxes of one question as typed. Every kind keeps its own, so changing the kind and back loses nothing. */
 internal data class QuestionDraft(
     val kind: QuestionKind = QuestionKind.CHOICE,
     val q: String = "",
@@ -59,10 +58,8 @@ internal data class QuestionDraft(
         QuestionKind.MATCHING -> Question.Matching(q.trim(), pairs.map { it.first.trim() to it.second.trim() }.filter { it.first.isNotEmpty() || it.second.isNotEmpty() }, explain.trim())
     }
 
-    /** What stands in the way of saving, in the player's words, and whether it belongs to the question box or the answers. */
     fun problem(): Pair<Boolean, String>? {
         val made = question()
-        // Reading a quiz drops a repeated answer without a word, so it is caught here.
         if (made is Question.Choice && made.choices.distinct().size != made.choices.size) return false to "Two answers are the same."
         if (made is Question.Matching && made.pairs.any { it.first.isEmpty() || it.second.isEmpty() }) return false to "Fill both sides of each pair."
         val why = Quizzes.problem(made) ?: return null
@@ -88,12 +85,10 @@ internal data class QuestionDraft(
 
 private fun questionsOf(body: String): List<Question> = (Quizzes.of(body) as? QuizRead.Ok)?.quiz?.questions.orEmpty()
 
-/** A draft belongs to one question as it was, so it never lands on another one after a delete. */
 private fun draftKey(id: String, original: Question?) = "$id/${original?.hashCode() ?: "new"}"
 
 private fun kindWords(question: Question) = QuestionDraft.of(question).kind.label
 
-/** A note's questions as rows, and the key that adds one. */
 @Composable
 internal fun QuestionList(model: AppModel, id: String) {
     val back = { model.notesBack() }
@@ -127,7 +122,6 @@ internal fun QuestionList(model: AppModel, id: String) {
     }
 }
 
-/** One question, changed in place. What is typed is kept while the app runs, until it is saved or deleted. */
 @Composable
 internal fun QuestionPage(model: AppModel, store: NotesStore, id: String, at: Int) {
     val back = { model.notesBack() }
@@ -146,7 +140,6 @@ internal fun QuestionPage(model: AppModel, store: NotesStore, id: String, at: In
         if (to == blank) model.questionDrafts.remove(key) else model.questionDrafts[key] = to
     }
 
-    /** True once the question is in the note; an untouched new page is nothing to save. */
     fun save(): Boolean {
         if (draft == blank) return true
         draft.problem()?.let { error = it; return false }
@@ -169,7 +162,6 @@ internal fun QuestionPage(model: AppModel, store: NotesStore, id: String, at: In
         val before = store.note(id) ?: return
         val body = Quizzes.edited(before.body, at, null) ?: return
         store.write(before.copy(body = body))
-        // Put back through import, which never pays; it is left alone if the note has changed since.
         model.offerUndo("Question deleted") { store.note(id)?.takeIf { it.body == body }?.let { store.import(it.copy(body = before.body), replace = true) } }
     }
 
@@ -180,7 +172,6 @@ internal fun QuestionPage(model: AppModel, store: NotesStore, id: String, at: In
             PageFoot {
                 PixelButton("Delete", ::delete, Modifier.weight(1f), Pixel.InkSoft)
                 PixelButton("Next question", {
-                    // A new page with nothing typed stays where it is.
                     if (save()) {
                         val count = questionsOf(store.note(id)?.body.orEmpty()).size
                         model.notesAt = NotesAt.Asking(id, minOf(at + 1, count))

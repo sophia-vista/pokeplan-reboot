@@ -61,13 +61,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-/**
- * The Composition Camera's phone side (GEAR 5.24): CameraX preview and still capture, the camera permission and the gallery save.
- * The preview and the saved picture share one viewport, so the guide the screen draws over [Viewfinder] sits on exactly what is saved.
- * The camera is bound to the activity's lifecycle (it stops in the background) and released when the view leaves the screen.
- * Nothing is uploaded, no file name is remembered, and a photo carries a place only when the owner has switched that on (GEAR 5.24A.6).
- * [secure] is the camera opened over the lock screen (5.24A.4): it opens no photo, ignores the location switch and reads nothing but its own small file.
- */
 class AndroidCameraHost(private val activity: ComponentActivity, private val secure: Boolean = false) : CameraHost {
     private val permission = PermissionAsker(activity, Manifest.permission.CAMERA)
     private val places = PermissionAsker(activity, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -118,7 +111,6 @@ class AndroidCameraHost(private val activity: ComponentActivity, private val sec
             onDispose { session.release(); onController(null) }
         }
         LaunchedEffect(settings) { session.bind(settings) }
-        // The view scales its picture to fill and is not clipped by itself: without this, 1:1 shows more than is saved.
         AndroidView(factory = { view }, modifier = modifier.clipToBounds())
     }
 }
@@ -163,7 +155,6 @@ private class CameraSession(
                 val got = future.get()
                 provider = got
                 if (extensions != null) { rebind(); return@addListener }
-                // The extensions manager answers a moment later; the camera opens plain first so the view is never waiting on it.
                 rebind()
                 val ask = ExtensionsManager.getInstanceAsync(activity, got)
                 ask.addListener({
@@ -206,7 +197,6 @@ private class CameraSession(
             val bound = try {
                 p.bindToLifecycle(activity, selector(base, s.enhance), group)
             } catch (e: Exception) {
-                // An extension that will not bind with this set of use cases: fall back to the plain camera.
                 p.unbindAll()
                 p.bindToLifecycle(activity, base, group)
             }
@@ -289,7 +279,6 @@ private class CameraSession(
         }
     }
 
-    /** Uses the view's own haptic feedback, so the phone's touch-vibration setting applies and no vibrate permission is needed. */
     private fun buzz(kind: Int) {
         if (haptics) try { view.performHapticFeedback(kind) } catch (e: Exception) { }
     }
@@ -298,7 +287,6 @@ private class CameraSession(
 
     private fun failed() = buzz(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
 
-    /** The click follows the phone's silent mode, and plays whatever the switch says where the phone is set to require it (GEAR 5.24A.2). */
     private fun click() {
         if (sound || soundRequired()) try { (chime ?: MediaActionSound().also { chime = it }).play(MediaActionSound.SHUTTER_CLICK) } catch (e: Exception) { }
     }
@@ -314,7 +302,6 @@ private class CameraSession(
         places.ask { ok -> location = ok; result(ok) }
     }
 
-    /** The newest last-known place the phone already holds; nothing is looked up for it. */
     @android.annotation.SuppressLint("MissingPermission")
     private fun lastPlace(): Location? {
         if (secure || !location || !places.granted()) return null

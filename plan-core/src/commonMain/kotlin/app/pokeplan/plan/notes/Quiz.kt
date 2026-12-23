@@ -13,7 +13,6 @@ sealed interface Question {
     val q: String
     val explain: String
 
-    /** The right answer in words, for the screen after an answer and for the back of a flashcard. */
     val answerText: String
 
     data class Choice(override val q: String, val choices: List<String>, val answers: Set<String>, override val explain: String = "") : Question {
@@ -59,7 +58,6 @@ sealed interface QuizRead {
 object Quizzes {
     const val MAX_QUESTIONS = 500
 
-    /** Every quiz block of a note as one quiz; null when the note has none. */
     fun of(body: String): QuizRead? {
         val blocks = MarkdownBlocks.parse(body).filter { it.kind == BlockKind.QUIZ }
         if (blocks.isEmpty()) return null
@@ -85,14 +83,8 @@ object Quizzes {
         return QuizRead.Ok(Quiz(root.string("title").orEmpty(), out))
     }
 
-    /** Why [question] cannot be saved, or null when it can. */
     fun problem(question: Question): String? = question(json(question)).exceptionOrNull()?.message
 
-    /**
-     * [body] with question number [at] (counted over every quiz block) changed to [question], or taken out when that is null.
-     * An [at] past the last one adds it to the last quiz block, or to a new one at the end. Everything else in the note, unknown
-     * fields of a quiz included, stays as it is. Null when the quiz cannot be read, the question is not valid, or there is no room.
-     */
     fun edited(body: String, at: Int, question: Question?): String? {
         if (question != null && problem(question) != null) return null
         val blocks = MarkdownBlocks.parse(body).toMutableList()
@@ -129,7 +121,6 @@ object Quizzes {
 
     private fun rebuilt(root: JsonObject, list: List<JsonElement>) = block(JsonObject(root + ("questions" to JsonArray(list)))).let { MarkdownBlocks.parse(it).single() }
 
-    /** A quiz block with one question on each line, so the file stays readable. */
     private fun block(root: JsonObject): String = buildString {
         append("```quiz\n{")
         root.filterKeys { it != "questions" }.forEach { (k, v) -> append(JsonPrimitive(k)).append(": ").append(v).append(", ") }
@@ -190,26 +181,21 @@ object Quizzes {
     }
 }
 
-/** One run through a quiz, held in memory only: nothing about results is kept. Questions may be skipped and taken in any order. */
 data class QuizSession(
     val questions: List<Question>,
     val at: Int = 0,
-    /** The answers given so far, by question number. */
     val answers: Map<Int, Response> = emptyMap(),
     val finished: Boolean = false,
-    /** Whether an answer is marked at once, which also makes it final; else it can be changed until the end. */
     val showAnswers: Boolean = true,
 ) {
     val current: Question get() = questions[at]
     val response: Response? get() = answers[at]
     val unanswered: Int get() = questions.size - answers.size
     val right: Int get() = questions.indices.count { isRight(it) == true }
-    /** Once finished, what was wrong or left open; before that, only what was wrong. */
     val missed: List<Question> get() = questions.filterIndexed { i, _ -> isRight(i).let { it == false || (it == null && finished) } }
 
     fun isRight(i: Int): Boolean? = answers[i]?.let { questions[i].isRight(it) }
 
-    /** Whether question [i] is marked, and so takes no more answers. */
     fun marked(i: Int = at): Boolean = finished || (showAnswers && i in answers)
 
     fun answer(r: Response): QuizSession = if (marked()) this else copy(answers = answers + (at to r))
@@ -219,7 +205,6 @@ data class QuizSession(
     fun finish(): QuizSession = if (answers.isEmpty()) this else copy(finished = true)
 
     companion object {
-        /** A run of [questions]: shuffled and cut short as [settings] say. */
         fun start(questions: List<Question>, settings: NotesSettings = NotesSettings(), random: Random = Random.Default): QuizSession {
             val ordered = if (settings.shuffleQuestions) questions.shuffled(random) else questions
             val cut = if (settings.perRun > 0) ordered.take(settings.perRun) else ordered

@@ -62,7 +62,6 @@ internal fun BuddyWidget(env: WidgetEnv) {
         PmdBox(env.pixel, Modifier.weight(1f).height(frameHeight).clickable(role = Role.Button, onClickLabel = "Open PokéLife") { env.host.openApp(Place.HOME) }, inset = 0, compact = true) {
             Column(Modifier.fillMaxWidth().align(Alignment.CenterStart).padding(horizontal = pmdRowPad(env.pixel, density)), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PmdText("${buddy.nickname}  Lv. ${buddy.level}", env.pixel)
-                // The first page names the next thing to do (REP-158).
                 val next = env.model.store.openTodayTasks().firstOrNull()
                 PmdText(if (data.focus != null) "Focusing" else if (next != null) "Next: ${next.title}" else "Nothing planned", env.pixel, alpha = 0.75f)
             }

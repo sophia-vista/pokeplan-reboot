@@ -5,43 +5,33 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** The pixel work behind the Image Converter and the GIF Maker (GEAR 5.19, 5.20): sizes, flattening, fitting, limits. */
 object PictureMath {
-    /** The Image Converter's longest-side presets; 0 means keep the size the picture has. */
     val EDGES = listOf(0, 4096, 2048, 1080, 720, 480)
 
-    /** The GIF Maker's width presets, narrowest first. */
     val GIF_WIDTHS = listOf(240, 360, 480, 720)
 
     const val GIF_MIN_FRAMES = 2
     const val GIF_MAX_FRAMES = 60
 
-    /** The most pixels the GIF Maker will compress in one go (all frames together): 720 x 720 x 60 is about 31 million. */
     const val GIF_MAX_PIXELS = 36_000_000L
 
     const val CONVERT_MAX_PICTURES = 20
 
-    /** A GIF made from a video holds at most this many frames. */
     const val VIDEO_MAX_FRAMES = 120
 
-    /** How long a clip the GIF Maker takes from a video, in milliseconds, and how many frames a second it keeps. */
     val VIDEO_LENGTHS_MS = listOf(1000L, 2000L, 3000L, 5000L, 8000L, 10000L)
     val VIDEO_FPS = listOf(5, 8, 10, 12, 15)
 
-    /** The moments to take a frame at: [fps] a second from [startMs] for [lengthMs], never past the end of the video, at most [VIDEO_MAX_FRAMES]. */
     fun videoFrameTimes(startMs: Long, lengthMs: Long, durationMs: Long, fps: Int): List<Long> {
         val end = min(startMs + lengthMs, durationMs)
         val n = ((end - startMs).coerceAtLeast(0) * fps / 1000).toInt().coerceIn(0, VIDEO_MAX_FRAMES)
         return List(n) { startMs + (it * 1000.0 / fps).toLong() }
     }
 
-    /** The delay between frames for [fps], in whole hundredths of a second as the GIF format counts (at least 20 ms). */
     fun videoDelayMs(fps: Int): Int = (100.0 / fps).roundToInt().coerceAtLeast(2) * 10
 
-    /** "0:07" for 7 seconds, "1:05" for 65 seconds. */
     fun clock(ms: Long): String = "${ms / 60_000}:${(ms / 1000 % 60).toString().padStart(2, '0')}"
 
-    /** The size with the longest side at most [maxEdge] (0 or more than the picture has: unchanged), never enlarged. */
     fun fit(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {
         val longest = max(width, height)
         if (maxEdge <= 0 || longest <= maxEdge) return width to height
@@ -49,7 +39,6 @@ object PictureMath {
         return max(1, (width * scale).roundToInt()) to max(1, (height * scale).roundToInt())
     }
 
-    /** Lays an ARGB pixel over [background] (0xRRGGBB), returning an opaque 0xFFRRGGBB value. */
     fun over(argb: Int, background: Int): Int {
         val a = argb ushr 24
         if (a == 255) return argb or (0xFF shl 24)
@@ -58,16 +47,10 @@ object PictureMath {
         return (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
     }
 
-    /** True if any pixel is not fully opaque. */
     fun hasTransparency(p: Picture): Boolean = p.argb.any { it ushr 24 != 255 }
 
-    /** The picture with every pixel laid over [background] (used before JPEG, which has no transparency). */
     fun flatten(p: Picture, background: Int): Picture = Picture(p.width, p.height, IntArray(p.argb.size) { over(p.argb[it], background) })
 
-    /**
-     * The picture drawn into a [width] x [height] canvas of opaque 0xFFRRGGBB pixels. [cover] false fits the whole picture and
-     * fills the rest with [background]; true fills the canvas and crops the overhang from the centre.
-     */
     fun compose(src: Picture, width: Int, height: Int, cover: Boolean, background: Int): IntArray {
         val flat = flatten(src, background).argb
         val scale = if (cover) max(width.toDouble() / src.width, height.toDouble() / src.height) else min(width.toDouble() / src.width, height.toDouble() / src.height)
@@ -101,23 +84,17 @@ object PictureMath {
         return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 
-    /** Frame numbers for a ping-pong: forward, then back without repeating the two ends (0 1 2 3 2 1). */
     fun pingPong(count: Int): List<Int> = if (count < 3) (0 until count).toList() else (0 until count).toList() + (count - 2 downTo 1).toList()
 
-    /** The canvas height for a GIF [width] wide whose first picture is [firstWidth] x [firstHeight]; never more than twice as tall as wide. */
     fun gifHeight(width: Int, firstWidth: Int, firstHeight: Int): Int = (width.toDouble() * firstHeight / firstWidth).roundToInt().coerceIn(1, width * 2)
 
-    /** About how big the GIF will be, in bytes; real files vary a lot with the pictures, so this is a guide, not a promise. */
     fun gifEstimate(width: Int, height: Int, frames: Int): Long = width.toLong() * height * frames / 4 + frames * 800L
 
-    /** True if [frames] frames of [width] x [height] fit the pixel limit. */
     fun gifFits(width: Int, height: Int, frames: Int): Boolean = width.toLong() * height * frames <= GIF_MAX_PIXELS
 
-    /** The widest preset not above [wanted] that fits the limit for these pictures, or null if even the narrowest does not fit. */
     fun gifWidthFor(wanted: Int, firstWidth: Int, firstHeight: Int, frames: Int): Int? =
         GIF_WIDTHS.filter { it <= wanted }.sortedDescending().firstOrNull { gifFits(it, gifHeight(it, firstWidth, firstHeight), frames) }
 
-    /** "1.2 MB", "340 KB", "812 B". */
     fun size(bytes: Long): String = when {
         bytes >= 1_000_000 -> "${(bytes / 100_000) / 10.0} MB"
         bytes >= 1_000 -> "${bytes / 1_000} KB"

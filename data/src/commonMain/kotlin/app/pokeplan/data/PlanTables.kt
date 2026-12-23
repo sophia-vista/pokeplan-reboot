@@ -19,11 +19,6 @@ class PlanTables(private val store: DataStore) {
         return JsonObject(plan) to JsonObject(parsed.filterKeys { it !in PLAN_FIELDS })
     }
 
-    /**
-     * The record rows as last written (plain: PLAN rows are not sealed), so a save need not read every table to learn which rows changed. It is used only while it
-     * provably still matches the database: each table's row count, total text length and sum of row ids (a replaced row gets a new id, so a rolled-back write
-     * shows too) are the same as when it was made; anything else, or any failure, throws it away.
-     */
     private class Cache(val fingerprint: List<Triple<Long, Long, Long>>, val records: Map<String, Map<String, RecordRows.Row>>)
 
     @Volatile private var cache: Cache? = null

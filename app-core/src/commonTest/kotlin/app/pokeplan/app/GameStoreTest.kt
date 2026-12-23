@@ -1172,6 +1172,45 @@ class GameStoreTest {
         assertEquals(40, s.data.player.coins)
         assertEquals(0, s.martBuy(app.pokeplan.core.pokemon.Items.LINK_CORD, 1), "the Mart sells no specialty stock")
     }
+
+    @Test
+    fun aFocusSessionSettledLaterCountsForTheDayItFinished() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        clock.advanceDays(2)
+        assertIs<FocusResult.Hatched>(s.tickFocus())
+        val finished = kotlinx.datetime.LocalDate(2026, 10, 19)
+        assertEquals(setOf(finished), s.data.activeDays)
+        assertEquals(setOf(finished), s.data.lifeDays.keys)
+    }
+
+    @Test
+    fun emergencyPausesFromAnEarlierDaysSessionDoNotUseUpTodays() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        s.focusEvent(FocusEvent.EmergencyPauseStarted)
+        clock.advance(60_000)
+        s.focusEvent(FocusEvent.EmergencyPauseEnded)
+        clock.advanceDays(1)
+        assertIs<FocusResult.Hatched>(s.tickFocus())
+        assertEquals(0, s.startFocus(25, deepFocus = false).emergencyPausesUsed)
+    }
+
+    @Test
+    fun applyingEditsToFutureRepeatsKeepsAStepThatAlreadyPaidPaid() {
+        val (s, _) = started()
+        val task = s.addTask("Water plants", Rank.E)
+        s.addSubtask(task.id, "Fill the can")
+        s.makeRepeating(task.id, Repeat.Daily())
+        val later = s.data.tasks.filter { it.seriesId != null }.sortedBy { it.planned }
+        val paidCopy = later[3]
+        val step = paidCopy.subtasks.single().id
+        assertTrue(s.completeSubtask(paidCopy.id, step))
+        s.reopenSubtask(paidCopy.id, step)
+        assertTrue(s.applyToFutureRepeats(later[2].id))
+        assertTrue(s.data.tasks.first { it.id == paidCopy.id }.subtasks.single().paid)
+        assertFalse(s.completeSubtask(paidCopy.id, step), "ticking it again pays nothing")
+    }
 }
 
 class QuickAddTimeTest {

@@ -53,7 +53,6 @@ object OverviewCounts {
 }
 
 data class DueItem(val name: String, val day: LocalDate, val overdue: Boolean, val amountMinor: Long?, val installment: Boolean) {
-    /** What a widget may print: a bill's own name, but never an account name (MINT.md). A monthly credit bill is named after its account. */
     val widgetName: String get() = if (installment) "Credit bill" else name
 }
 

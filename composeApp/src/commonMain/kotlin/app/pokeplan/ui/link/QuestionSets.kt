@@ -37,10 +37,6 @@ import app.pokeplan.ui.theme.TextBox
 
 private val accent get() = ModuleAccent.LINK.accent
 
-/**
- * The slambook question sets, in LINK's Settings (REP-217): General, Family, Friends, Work and the player's own. A tap on a
- * question moves or hides it. Removing a question or a set never deletes an answer, and changing one set changes no other.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun QuestionSetsBox(model: AppModel) {

@@ -81,7 +81,6 @@ class CareSealingTest {
         assertTrue(texts.all { RowCipher.isSealed(it) } && texts.none { "second-secret" in it })
         assertEquals(2, count(s, "SELECT count(*) FROM care_journal_entry"))
         assertTrue("second-secret" in s.live.read("care")!!)
-        // The same document again changes nothing on disk.
         s.driver.execute(null, "CREATE TABLE log(t TEXT)", 0)
         s.driver.execute(null, "CREATE TRIGGER l1 AFTER INSERT ON care_journal_entry BEGIN INSERT INTO log VALUES ('i'); END", 0)
         s.driver.execute(null, "CREATE TRIGGER l2 AFTER INSERT ON care_state BEGIN INSERT INTO log VALUES ('s'); END", 0)

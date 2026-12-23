@@ -5,11 +5,6 @@ import android.util.Log
 import app.pokeplan.app.platform.AiKeyVault
 import app.pokeplan.data.KeystoreAiKey
 
-/**
- * The AI screenshot reader's switch and API key (REP-137). The key is sealed with its own Android Keystore key
- * (AES-256-GCM) and kept in app-private preferences, which are excluded from every Android backup. It is not in any
- * Mint, Heal or save record, and nothing here logs it.
- */
 class AndroidAiKeyVault(context: Context) : AiKeyVault {
     private val prefs = context.applicationContext.getSharedPreferences("pokelife_ai_reader", Context.MODE_PRIVATE)
 

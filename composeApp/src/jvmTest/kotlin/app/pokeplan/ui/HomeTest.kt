@@ -9,7 +9,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The module cards' live lines: which card carries each, in what order, and nothing when nothing is live. */
 class HomeTest {
     private val several = HomeLive(
         reportFloors = 3,

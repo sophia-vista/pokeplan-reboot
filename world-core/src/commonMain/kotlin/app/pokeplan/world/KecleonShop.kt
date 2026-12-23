@@ -37,10 +37,8 @@ object KecleonShop {
             )
     }
 
-    /** Every Mega form's stone, always sold on its own shelf (the catalogue would take months to cycle). */
     val megaStones: List<ShopOffer> by lazy { Items.megaStones.map { ShopOffer(it, MEGA_STONE_PRICE) } }
 
-    /** Every form item (Gracidea, Reveal Glass...), always sold on its own shelf. */
     val formItems: List<ShopOffer> by lazy { FormRoutes.formItems.map { ShopOffer(it.id, FORM_ITEM_PRICE) } }
 
     fun shelf(day: Long): List<ShopOffer> = catalogue.shuffled(Random(day * 2_654_435_761L + 17)).take(SHELF_SIZE)

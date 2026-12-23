@@ -58,10 +58,8 @@ import app.pokeplan.ui.theme.Spacing
 
 internal const val SIDE_MENU_MS = 220
 
-/** The key of the entry that sits at the foot of the menu. */
 private const val SETTINGS_KEY = "SETTINGS"
 
-/** The line icon (assets/pixelarticons) of a menu row, by module and entry key; null for a row nobody has drawn one for. */
 internal fun menuGlyph(module: Module, key: String): String? = when (key) {
     "TODAY" -> "home"
     SETTINGS_KEY -> "settings-cog"
@@ -76,21 +74,15 @@ internal fun menuGlyph(module: Module, key: String): String? = when (key) {
     }[key]
 }
 
-/** Lets the app's window leave the motion to [SideMenu]; [shown] runs from 0 (closed) to 1 (open). */
 @Composable
 internal expect fun MenuWindow(shown: () -> Float)
 
-/**
- * A panel from the right edge over a dimmed page, sliding in and out (still under Reduce motion). Back or a tap outside
- * closes it. [content] gets `close`, which slides the panel away and then runs what it is given.
- */
 @Composable
 internal fun SideMenu(module: Module, onClosed: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.(close: (then: () -> Unit) -> Unit) -> Unit) {
     val reduce = LocalReduceMotion.current
     val state = remember { MutableTransitionState(false).apply { targetState = true } }
     var after by remember { mutableStateOf<(() -> Unit)?>(null) }
     val close: (() -> Unit) -> Unit = { then ->
-        // The first way out wins: a second tap on the leaving panel does nothing.
         if (state.targetState) { after = then; state.targetState = false }
     }
     val transition = rememberTransition(state, label = "side menu")
@@ -103,7 +95,6 @@ internal fun SideMenu(module: Module, onClosed: () -> Unit, content: @Composable
     Dialog({ close {} }, DialogProperties(usePlatformDefaultWidth = false)) {
         MenuWindow { shown.value }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            // The dimmed page is a sibling of the panel, not its parent, so a screen reader does not read the menu as one button.
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = 0.4f))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close {} }
@@ -122,7 +113,6 @@ internal fun SideMenu(module: Module, onClosed: () -> Unit, content: @Composable
     }
 }
 
-/** The places of a module: ruled rows with a line icon each, [current] marked, Settings held at the foot, then what the page offers. */
 @Composable
 internal fun androidx.compose.foundation.layout.ColumnScope.SideMenuRows(
     module: Module, entries: List<MenuEntry>, current: String, page: (@Composable () -> Unit)?, onOpen: (MenuEntry) -> Unit,
@@ -162,7 +152,6 @@ private fun SideMenuRow(module: Module, e: MenuEntry, here: Boolean, onOpen: (Me
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The place the player is in has a bar in the module's colour and a bold title, so it reads without colour too.
         Box(Modifier.width(6.dp).fillMaxHeight().background(if (here) accent else Color.Transparent))
         Row(Modifier.weight(1f).padding(start = Spacing.M, end = Spacing.L, top = Spacing.S, bottom = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             val glyph = menuGlyph(module, e.key)

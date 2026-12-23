@@ -191,17 +191,12 @@ object Installments {
 
     fun views(data: MintData, today: LocalDate): List<PlanView> = data.plans.map { view(data, it, today) }
 
-    // --- editing a schedule, and what blocks it (MINT.md 5.6A, 5.6C) ----------------------------------------------
-
-    /** The fixed names a purchase or a schedule gets when the player leaves the name blank. */
     const val DEFAULT_PURCHASE_NAME = "Installment purchase"
     const val DEFAULT_SCHEDULE_NAME = "Existing installments"
 
-    /** The records already made against one plan that fix its schedule: payments, fees and refunds. */
     data class ScheduleLock(val payments: Int, val fees: Int, val refunds: Int) {
         val blocks: Boolean get() = payments > 0 || fees > 0 || refunds > 0
 
-        /** In words, or null when nothing blocks a change to the schedule. */
         val reason: String?
             get() {
                 if (!blocks) return null
@@ -219,7 +214,6 @@ object Installments {
             }
     }
 
-    /** Counts the records that block a change to [plan]'s schedule; its own purchase record does not count. */
     fun scheduleLock(data: MintData, plan: InstallmentPlan): ScheduleLock {
         val purchaseId = plan.purchaseTxId
         val records = data.transactions.filter { t ->
@@ -232,7 +226,6 @@ object Installments {
         )
     }
 
-    /** Why one installment can no longer be changed, or null when it can. */
     fun installmentLock(data: MintData, plan: InstallmentPlan, view: InstallmentView): String? {
         if (data.transactions.any { t -> t.type == TxType.REFUND && (t.planId == plan.id || (plan.purchaseTxId != null && t.refundOf == plan.purchaseTxId)) }) {
             return "A refund has already changed this schedule."
@@ -243,10 +236,6 @@ object Installments {
         return null
     }
 
-    /**
-     * What deleting a purchase and its schedule would take away, and what would stay (MINT.md 5.6A): the purchase and the
-     * schedule go; a payment, a fee or a refund already recorded on it is real history, so it blocks the deletion.
-     */
     data class DeletionPreview(
         val purchaseId: String?,
         val installments: Int,
@@ -260,7 +249,6 @@ object Installments {
     ) {
         val canDelete: Boolean get() = purchaseId != null && payments == 0 && fees == 0 && refunds == 0
 
-        /** What the records that stay are, or null when nothing would stay. */
         val blockedReason: String?
             get() {
                 if (payments == 0 && fees == 0 && refunds == 0) return null
@@ -278,7 +266,6 @@ object Installments {
             }
     }
 
-    /** The preview of deleting one plan's purchase and schedule; null when the plan is gone. */
     fun deletionPreview(data: MintData, plan: InstallmentPlan, today: LocalDate): DeletionPreview {
         val purchase = plan.purchaseTxId?.let { id -> data.transactions.firstOrNull { it.id == id } }
         val records = data.transactions.filter { t ->

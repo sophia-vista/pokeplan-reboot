@@ -8,7 +8,6 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.plus
 import kotlinx.serialization.Serializable
 
-/** One step of a routine; [minutes] is set only when the player chose a timer for it. */
 @Serializable
 data class RoutineStep(val text: String, val minutes: Int? = null) {
     companion object {
@@ -30,7 +29,6 @@ data class Routine(
     val paidOn: LocalDate? = null,
     val archived: Boolean = false,
     val skipped: Set<LocalDate> = emptySet(),
-    /** Steps gone through one by one; none for a plain routine. */
     val steps: List<RoutineStep> = emptyList(),
 ) {
     fun isDueOn(date: LocalDate): Boolean = !archived && date >= createdOn && (days.isEmpty() || date.dayOfWeek in days)
@@ -76,7 +74,6 @@ data class DiaryCard(
     val mood: Int? = null,
     val tags: Set<String> = emptySet(),
 ) {
-    /** Nothing chosen or written: such a card is not kept. */
     val isEmpty: Boolean get() = mood == null && feelings.isEmpty() && urges.isEmpty() && skills.isEmpty() && note == null && tags.isEmpty()
 }
 
@@ -134,6 +131,8 @@ data class CareData(
 data class CareSettings(
     val reminders: Boolean = true,
     val urges: List<String> = emptyList(),
+    val breathVibrate: Boolean = false,
+    val checkInAt: LocalTime? = null,
 )
 
 object CareRules {
@@ -142,7 +141,6 @@ object CareRules {
 
     const val RHYTHM_DAYS = 4
 
-    /** "Kept a rhythm" moments that pay: one a week, since the rhythm is a weekly milestone (CARE.md 5). */
     const val RHYTHMS_PAID_PER_WEEK = 1
 
     fun skillPaysOn(data: CareData, skillId: String, date: LocalDate): Boolean =

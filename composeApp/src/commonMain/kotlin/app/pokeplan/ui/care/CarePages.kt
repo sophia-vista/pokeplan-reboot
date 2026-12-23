@@ -78,10 +78,6 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
-/**
- * A page of CARE opened from Today or Dream (CARE.md, "Dream"). [from] is where Back goes: null closes the page onto the
- * section it was opened from. A null day means today.
- */
 sealed interface CarePage {
     val from: CarePage?
 
@@ -89,15 +85,14 @@ sealed interface CarePage {
     data class Write(val day: LocalDate? = null, override val from: CarePage? = null) : CarePage
     data class Day(val day: LocalDate, val entry: String? = null, override val from: CarePage? = null) : CarePage
     data object Visitors : CarePage { override val from: CarePage? = null }
-    /** The routine editor; [id] is null for a new routine. */
     data class Edit(val id: String? = null, override val from: CarePage? = null) : CarePage
     data class Steps(val id: String, override val from: CarePage? = null) : CarePage
     data class Skill(val id: String, override val from: CarePage? = null) : CarePage
+    data class History(val id: String, override val from: CarePage? = null) : CarePage
 }
 
 internal val JOURNAL_TAGS = listOf("Gratitude", "People", "Work", "Rest", "Health", "Outside")
 
-/** A page that scrolls, with an optional foot of keys under it. */
 @Composable
 internal fun CareScroll(foot: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
@@ -106,7 +101,6 @@ internal fun CareScroll(foot: (@Composable () -> Unit)? = null, content: @Compos
     }
 }
 
-/** Check in and Write, the two keys at the foot of Dream and of a day. */
 @Composable
 internal fun WritingFoot(model: AppModel, day: LocalDate? = null) {
     val here = model.carePage
@@ -115,8 +109,6 @@ internal fun WritingFoot(model: AppModel, day: LocalDate? = null) {
         PixelButton("Write", { model.carePage = CarePage.Write(day, here) }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
     }
 }
-
-// Dream: the days, newest first.
 
 private fun summary(card: DiaryCard?): String = listOfNotNull(
     card?.mood?.let { moodNames[it - 1] },
@@ -137,7 +129,6 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
     val cards = if (query.isBlank()) data.diary else emptyList()
     val days = (found.map { it.day } + cards.map { it.day }).distinct().sortedDescending()
 
-    // A journal entry opened from a link (REP-122): its day opens with the entry's editor.
     val wanted = model.openRequest?.takeIf { it.module == RecordRef.JOURNAL }?.id
     LaunchedEffect(wanted, data) {
         val entry = data.journal.firstOrNull { it.id == wanted } ?: return@LaunchedEffect
@@ -145,7 +136,6 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
         model.carePage = CarePage.Day(entry.day, entry.id)
     }
 
-    // CARE.md: quiet (no streak, no shame), shown only while today has nothing.
     if (query.isBlank() && care.diaryToday() == null && data.journal.none { it.day == today }) {
         Text("Not logged today", Modifier.padding(horizontal = Spacing.XS), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
@@ -178,8 +168,6 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
     }
     if (days.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
-
-// One day: its card and its entries.
 
 @Composable
 internal fun DayPage(model: AppModel, page: CarePage.Day) {
@@ -228,7 +216,6 @@ private fun EntryRow(e: JournalEntry, open: () -> Unit) {
     }
 }
 
-/** The day a page is about, and a line that opens the choice of another. */
 @Composable
 private fun DayLine(model: AppModel, day: LocalDate, choose: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -244,8 +231,6 @@ private fun DayLine(model: AppModel, day: LocalDate, choose: (LocalDate) -> Unit
     if (open) PixelDateField(day, today, ModuleAccent.CARE.accent, { it?.let { d -> choose(d); open = false } }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
 }
 
-// Check in: one tap for each feeling, saved as it is chosen.
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
@@ -253,7 +238,6 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
     val data = model.careData
     val day = page.day ?: care.today
     val card = care.diaryOn(day)
-    // A skill practised today is offered already chosen, until something on this page is changed.
     var touched by remember(day) { mutableStateOf(false) }
     val feelings = card?.feelings.orEmpty()
     val urges = card?.urges.orEmpty()
@@ -287,7 +271,6 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
     }
 }
 
-/** Six keys, 0 to 5; a tap on the chosen one clears it. Large text puts the keys on their own line under the word. */
 @Composable
 private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
     val keys: @Composable (Modifier) -> Unit = { modifier ->
@@ -383,16 +366,12 @@ internal fun TagChips(tags: Set<String>, change: (Set<String>) -> Unit) {
     }
 }
 
-// Write: one journal entry. The unfinished text is kept as a draft.
-
 @Composable
 internal fun WritePage(model: AppModel, page: CarePage.Write) {
     val care = model.care
     val data = model.careData
     val day = page.day ?: care.today
     val prompt = care.prompt()
-    // The field reads a local copy, not the model's state: binding the editor straight to the model made every keystroke
-    // recompose the whole page. The model still keeps the draft for another screen, and the save debounce still runs.
     var text by rememberSaveable { mutableStateOf(model.journalDraft.ifEmpty { data.journalDraft }) }
     LaunchedEffect(Unit) { model.journalDraft = text }
     LaunchedEffect(text) { kotlinx.coroutines.delay(1_200); care.setJournalDraft(text) }
@@ -400,7 +379,6 @@ internal fun WritePage(model: AppModel, page: CarePage.Write) {
     var answering by remember { mutableStateOf<String?>(null) }
     var tags by remember { mutableStateOf(emptySet<String>()) }
     var more by remember { mutableStateOf(false) }
-    // An entry started from another record (a memory, an event): it is linked to that record when saved, in this visit (REP-121).
     val start = remember { model.startRequest as? StartJournal }
     LaunchedEffect(Unit) { if (model.startRequest is StartJournal) model.startRequest = null }
 

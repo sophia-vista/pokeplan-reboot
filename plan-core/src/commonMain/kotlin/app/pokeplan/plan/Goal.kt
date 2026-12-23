@@ -2,11 +2,6 @@ package app.pokeplan.plan
 
 import kotlinx.serialization.Serializable
 
-/*
- * PLAN has no goals since 0.384.0 (owner, 22 December 2026; `MODULES/PLAN.md` 9). These classes only read what an older save holds,
- * so a backup keeps it, and [GoalExport] copies it into a note once.
- */
-
 @Serializable
 data class Milestone(
     val id: String,
@@ -21,7 +16,6 @@ data class Milestone(
 @Serializable
 data class GoalPartyMember(val formId: Int, val level: Int, val shiny: Boolean = false)
 
-/** A finished goal is told apart by `completedAtMillis`, not here. */
 @Serializable
 enum class PlanGoalStatus { ACTIVE, ON_HOLD, ARCHIVED }
 
@@ -48,7 +42,6 @@ data class Goal(
 object GoalExport {
     const val TITLE = "My old goals"
 
-    /** Every saved goal as plain note text: its title, date and steps, ticked when done. */
     fun noteBody(goals: List<Goal>): String = goals.joinToString("\n\n") { g ->
         buildList {
             add("## " + g.title)
