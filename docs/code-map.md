@@ -457,7 +457,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 |---|---|
 | Generating the Dex JSON | `tools/species/generate.py`, `tools/species/custom_forms.txt` |
 | Which species each module's region holds | `tools/species/regions/` |
-| Fetching sprites, cries, items, scenes, sounds | `tools/sprites/fetch.py` and the other `fetch_` scripts |
+| Fetching sprites, cries, items, scenes, sounds | `tools/sprites/fetch.py` and the other `fetch_` scripts; their source commit in `tools/sprites/pins.py` |
 | Mystery Dungeon sprites and head points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py` |
 | Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
