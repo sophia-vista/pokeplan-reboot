@@ -99,6 +99,21 @@ class WorldStoreTest {
     }
 
     @Test
+    fun oneTapFillsSendsAndRecallsEveryTeam() {
+        val store = store(Clock())
+        listOf(7, 4, 1, 10, 16, 74, 25, 6).forEach { store.grantPokemon(it, "test") }
+
+        assertTrue(store.worldSendIdle() >= 2)
+        val out = store.data.world.teams.filter { it.expedition != null }
+        assertEquals(out.size, store.worldRecallAll())
+        assertTrue(store.data.world.teams.all { it.expedition == null })
+
+        val first = out.first()
+        assertTrue(store.worldSendAgain(first.id))
+        assertEquals(first.last, store.data.world.team(first.id)!!.expedition!!.dungeonId)
+    }
+
+    @Test
     fun gatheringAndBattlingAreSentCreditedAndRecalledLikeExploring() {
         val clock = Clock()
         val store = store(clock)
@@ -109,7 +124,6 @@ class WorldStoreTest {
         val gather = assertNotNull(store.data.world.team(101))
         assertEquals(app.pokeplan.world.Pursuit.GATHER, gather.expedition!!.job)
         assertTrue(gather.members.isNotEmpty())
-        assertFalse(store.worldQuickSend("tiny-woods", app.pokeplan.world.Pursuit.GATHER), "the only Gathering team is out")
 
         assertTrue(store.worldQuickSend(app.pokeplan.world.Ladders.kanto.id, app.pokeplan.world.Pursuit.BATTLE))
         assertEquals(app.pokeplan.world.Pursuit.BATTLE, store.data.world.team(201)!!.expedition!!.job)

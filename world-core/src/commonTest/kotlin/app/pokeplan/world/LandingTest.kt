@@ -19,10 +19,10 @@ class LandingTest {
     @Test
     fun theNextRankSaysWhatItOpens() {
         val bronze = ExplorerRank.NORMAL.nextRankOpens()
-        assertTrue(bronze.none { "expedition teams" in it }, "Bronze brings no new team: $bronze")
+        assertTrue(bronze.any { "5 expedition teams (now 4)" in it }, bronze.toString())
         assertTrue(bronze.any { it.startsWith("the dungeons") && "Rock Tunnel" in it && "Mt. Steel" in it }, bronze.toString())
         val silver = ExplorerRank.BRONZE.nextRankOpens()
-        assertTrue(silver.any { "3 expedition teams (now 2)" in it }, silver.toString())
+        assertTrue(silver.any { "6 expedition teams (now 5)" in it }, silver.toString())
         assertTrue(ExplorerRank.DIAMOND.nextRankOpens().isEmpty(), "nothing after the top rank")
         val named = ExplorerRank.entries.flatMap { r -> r.nextRankOpens().filter { it.startsWith("the dungeons") } }
         assertTrue(named.isNotEmpty())

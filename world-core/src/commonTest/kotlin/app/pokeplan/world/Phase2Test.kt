@@ -25,12 +25,12 @@ class Phase2Test {
     }
 
     @Test
-    fun presetsKeepTheNewestSixAndComeBackWithWhoIsStillThere() {
+    fun presetsKeepTheNewestTwelveAndComeBackWithWhoIsStillThere() {
         var d = WorldData()
-        for (i in 1..8) d = d.savePreset("P$i", listOf("a"))!!
+        for (i in 1..14) d = d.savePreset("P$i", listOf("a"))!!
         assertEquals(WorldData.MAX_PRESETS, d.presets.size)
         assertEquals("P3", d.presets.first().name)
-        assertEquals(1, d.savePreset("P8", listOf("b"))!!.presets.count { it.name == "P8" }, "the same name replaces")
+        assertEquals(1, d.savePreset("P14", listOf("b"))!!.presets.count { it.name == "P14" }, "the same name replaces")
         assertNull(WorldData().savePreset("", listOf("a")))
         assertNull(WorldData().savePreset("Empty", emptyList()))
         val saved = WorldData().savePreset("Duo", listOf("a", "b"))!!
@@ -51,5 +51,22 @@ class Phase2Test {
         val back = json.decodeFromString(WorldData.serializer(), json.encodeToString(WorldData.serializer(), d.renameTeam(1, "Scouts")!!.savePreset("S", listOf("a"))!!))
         assertEquals("Scouts", back.team(1)!!.name)
         assertEquals(1, back.presets.size)
+    }
+}
+
+class TeamSlotsTest {
+    @Test
+    fun everyKindStartsWithFourTeamsAndReachesEight() {
+        assertEquals(4, WorldData().slots(Pursuit.EXPLORE).size)
+        assertEquals(4, WorldData().slots(Pursuit.GATHER).size)
+        assertEquals(4, WorldData().slots(Pursuit.BATTLE).size)
+        assertEquals(8, Pursuits.teamSlots(100_000))
+        assertEquals(8, ExplorerRank.DIAMOND.teamSlots)
+    }
+
+    @Test
+    fun aTeamRemembersWhereItWentAfterComingBack() {
+        val home = WorldData().assign(1, listOf("a"))!!.start(1, "tiny-woods", 0L)!!.recall(1)!!
+        assertEquals("tiny-woods", home.team(1)!!.last)
     }
 }

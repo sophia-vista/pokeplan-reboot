@@ -124,6 +124,7 @@ import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldBrew
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.app.world.worldChoose
+import app.pokeplan.app.world.worldClaimAll
 import app.pokeplan.app.world.worldClaimMission
 import app.pokeplan.app.world.worldClaimResearch
 import app.pokeplan.app.world.worldDeletePreset
@@ -154,6 +155,7 @@ enum class WorldSection(val label: String, val icon: String) {
     SEND("Send a team", "exp-share"),
     SHOP("Kecleon", "rare-candy"),
     RAID("Raid den", "exp-share"),
+    ALL_TEAMS("All teams", "exp-share"),
 }
 
 @Composable
@@ -226,6 +228,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.RAID -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.EXPLORE }, color = color, trailing = { WorldMenuKey(model) }) {
             WorldRaidView(model, app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == model.worldRaidLayer } ?: app.pokeplan.world.WorldLayer.RESCUE)
         }
+        WorldSection.ALL_TEAMS -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TEAMS }, color = color, trailing = { WorldMenuKey(model) }) { WorldAllTeamsView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
@@ -326,6 +329,8 @@ private fun WorldMissionsView(model: AppModel) {
     }
     SectionGroup {
     WorldBanner("map:sky-g01p02a", "The mission board", "${world.missions.count { it.done }} ready to report, ${world.missions.size} of ${Missions.MAX_ACTIVE} taken", sky = Color(0xFF101038), top = true) // copy-ok: game
+        val ready = world.missions.count { it.done }
+        if (ready > 0) PixelButton("Claim all $ready finished", { if (store.worldClaimAll() > 0) model.effect(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
         world.missions.forEach { p ->
         val m = Missions.byId(p.id) ?: return@forEach
         TextBox {
@@ -555,6 +560,7 @@ private fun WorldTeamsView(model: AppModel) {
         }
         if (!explore) PursuitRankCard(job, world)
     }
+    PixelButton("All teams", { model.worldSection = WorldSection.ALL_TEAMS }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)
     if (pursuitLock(job, world) != null) return
     if (explore) ChoicesCard(model)
 

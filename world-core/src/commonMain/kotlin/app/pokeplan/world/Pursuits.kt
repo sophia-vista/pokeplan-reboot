@@ -26,6 +26,7 @@ object Pursuits {
     const val BATTLE_BASE_SECONDS = 1800
     const val REMATCH_DIVISOR = 6
     const val GATHER_XP = 3
+    const val BASE_TEAMS = 4
     const val BATTLE_XP_BASE = 10
     const val BATTLE_XP_STEP = 5
 
@@ -71,7 +72,7 @@ object Pursuits {
     fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double =
         WorldSim.power(members, favouring(favoured)) + (BattleIdentity.transformation(members, favoured)?.bonus ?: 0.0)
 
-    fun teamSlots(xp: Int): Int = 1 + (PursuitRank.level(xp) - 1) / 2
+    fun teamSlots(xp: Int): Int = BASE_TEAMS + PursuitRank.level(xp) - 1
 
     fun gatherOpen(data: WorldData): Boolean = data.rank >= ExplorerRank.BRONZE
 

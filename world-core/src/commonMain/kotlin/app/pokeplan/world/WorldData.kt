@@ -35,7 +35,7 @@ data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo:
 @Serializable
 data class WorldTeam(
     val id: Int, val members: List<String> = emptyList(), val expedition: Expedition? = null,
-    val name: String = "", val accent: Int = 0,
+    val name: String = "", val accent: Int = 0, val last: String = "",
 ) {
     val pursuit: Pursuit get() = Pursuit.ofTeam(id)
 
@@ -123,7 +123,7 @@ data class WorldData(
     fun legendTreasurePercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).sumOf { LegendPower.scaled(it.treasurePercent, it.levelIn(roster)) }
 
-    companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 6 }
+    companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 12 }
 
     fun renameTeam(id: Int, name: String): WorldData? {
         if (id !in slotIds(Pursuit.ofTeam(id))) return null
@@ -186,13 +186,13 @@ data class WorldData(
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val dungeon = Dungeons.byId(dungeonId) ?: return null
         if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
-        return replace(team.copy(expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
+        return replace(team.copy(last = dungeonId, expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
     }
 
     fun startGather(id: Int, siteId: String, now: Long): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
-        return replace(team.copy(expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))).copy(meals = meals - id)
+        return replace(team.copy(last = siteId, expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))).copy(meals = meals - id)
     }
 
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
@@ -200,13 +200,27 @@ data class WorldData(
         val ladder = Ladders.byId(ladderId) ?: return null
         if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
         val fresh = if (Battling.done(this, ladder)) copy(ladderWins = ladderWins + (ladderId to 0)) else this
-        return fresh.replace(team.copy(expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
+        return fresh.replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
     }
 
     fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
         Pursuit.EXPLORE -> start(id, placeId, now)
         Pursuit.GATHER -> startGather(id, placeId, now)
         Pursuit.BATTLE -> startBattle(id, placeId, now)
+    }
+
+    fun bestPlace(pursuit: Pursuit, members: List<OwnedPokemon>): String? = when (pursuit) {
+        Pursuit.EXPLORE -> {
+            val open = Dungeons.all.filter { rank >= it.needs && Story.opened(this, it.layer) >= it.chapter && (!it.postStory || layerDone(it.layer)) }
+            val power = WorldSim.power(members, open.firstOrNull() ?: Dungeons.all.first())
+            open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id ?: open.firstOrNull()?.id
+        }
+        Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
+        Pursuit.BATTLE -> {
+            val open = Ladders.all.filter { Battling.lockReason(this, it) == null }
+            open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured), it) } == true }
+                .maxByOrNull { Battling.next(this, it)?.strength ?: 0.0 }?.id ?: open.firstOrNull()?.id
+        }
     }
 
     fun recall(id: Int): WorldData? {

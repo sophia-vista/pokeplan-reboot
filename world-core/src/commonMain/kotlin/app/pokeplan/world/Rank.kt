@@ -1,12 +1,12 @@
 package app.pokeplan.world
 
 enum class ExplorerRank(val label: String, val points: Int, val teamSlots: Int) {
-    NORMAL("Normal", 0, 2),
-    BRONZE("Bronze", 300, 2),
-    SILVER("Silver", 1_500, 3),
-    GOLD("Gold", 6_000, 3),
-    PLATINUM("Platinum", 20_000, 4),
-    DIAMOND("Diamond", 60_000, 4),
+    NORMAL("Normal", 0, 4),
+    BRONZE("Bronze", 300, 5),
+    SILVER("Silver", 1_500, 6),
+    GOLD("Gold", 6_000, 7),
+    PLATINUM("Platinum", 20_000, 8),
+    DIAMOND("Diamond", 60_000, 8),
     ;
 
     val badge: String get() = "pmd2-" + listOf(197, 198, 199, 200, 201, 211)[ordinal.coerceAtMost(5)]
