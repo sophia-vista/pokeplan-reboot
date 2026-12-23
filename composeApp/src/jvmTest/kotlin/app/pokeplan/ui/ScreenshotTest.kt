@@ -2073,8 +2073,10 @@ class ScreenshotTest {
         model.heal.setHydrationTarget(2000)
         model.heal.addGoal(app.pokeplan.heal.GoalKind.WEEKLY_ACTIVE_MINUTES, 150)
         model.heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 40)
+        model.heal.logDrink(500, atMillis = clock.millis - 5 * 3_600_000L)
         model.heal.logDrink(250)
         model.heal.logSleep(clock.millis - 9 * 3_600_000L, clock.millis - 2 * 3_600_000L)
+        listOf(1, 3, 4, 6).forEach { model.heal.logSleep(clock.millis - it * 86_400_000L - (9 - it % 2) * 3_600_000L, clock.millis - it * 86_400_000L - 2 * 3_600_000L) }
         model.heal.saveAppointment(app.pokeplan.heal.Appointment("", "Dentist", model.store.today, kotlinx.datetime.LocalTime(14, 30)))
         repeat(7) { store.healFound(app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE) }
         store.healFound(app.pokeplan.core.life.PokemonMethod.FISHING_ROD)

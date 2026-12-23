@@ -35,18 +35,19 @@ internal object HealPlace {
         TODAY -> 0.72f
         ACTIVITY -> 0.66f
         BODY -> 0.6f
+        WATER -> 0.72f
         else -> 0.999f
     }
 }
 
 @Composable
-internal fun HealScene(model: AppModel, scene: String, height: Dp = Sizes.PageScene, says: String? = null, keep: Float = HealPlace.keepOf(scene)) {
+internal fun HealScene(model: AppModel, scene: String, height: Dp = Sizes.PageScene, says: String? = null, keep: Float = HealPlace.keepOf(scene), night: Float? = null, saysWidth: Dp = SAYING_WIDTH, saysAt: Alignment = Alignment.CenterEnd) {
     Box {
         ModuleLeadStage(
             model, Module.HEAL, model.data.player.healLead, model.store.moduleEvent(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX),
-            scene = scene, height = height, openPokemon = LocalHealOpen.current, keep = keep,
+            scene = scene, height = height, openPokemon = LocalHealOpen.current, keep = keep, night = night,
         )
-        if (says != null) Box(Modifier.align(Alignment.CenterEnd).padding(Spacing.S).width(SAYING_WIDTH).background(Pixel.Paper, PixelShape).border(Sizes.Hairline, Pixel.Ink, PixelShape).padding(Spacing.S)) {
+        if (says != null) Box(Modifier.align(saysAt).padding(Spacing.S).then(if (saysWidth == Dp.Unspecified) Modifier else Modifier.width(saysWidth)).background(Pixel.Paper, PixelShape).border(Sizes.Hairline, Pixel.Ink, PixelShape).padding(Spacing.S)) {
             Text(says, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
         }
     }

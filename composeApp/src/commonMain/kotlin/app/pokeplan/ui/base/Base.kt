@@ -430,24 +430,6 @@ private fun quantityText(s: Supply): String {
     return Quantity.format(s.quantityMilli) + if (s.quantityMilli != null && unit.isNotEmpty()) " $unit" else ""
 }
 
-private fun choreLine(data: app.pokeplan.base.BaseData, v: ChoreView, today: LocalDate): String {
-    val first = when (v.state) {
-        ChoreState.OVERDUE -> "Overdue, ${v.dueDay?.short()}"
-        ChoreState.DUE -> "Due today"
-        ChoreState.UPCOMING -> if (v.entry?.status == EntryStatus.DEFERRED) "Put off, ${v.dueDay?.short()}" else v.dueDay?.short().orEmpty()
-        ChoreState.ANYTIME -> "Whenever"
-        ChoreState.DONE -> if (v.entry?.day == today) "Done today" else "Done, ${v.entry?.day?.short()}"
-        ChoreState.SKIPPED -> if (v.entry?.day == today) "Skipped today" else "Skipped, ${v.entry?.day?.short()}"
-        ChoreState.PAUSED -> "Paused"
-        ChoreState.ARCHIVED -> "Archived"
-    }
-    val following = v.dueDay
-    val next = if ((v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) && v.chore.recurrence.kind != RepeatKind.ONCE && following != null && following != v.entry?.dueDay) "next ${following.short()}" else null
-    // A chore that is not finished says when it was last done (a plain date; never a count of days since).
-    val last = if (v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED) null else app.pokeplan.base.BaseRules.lastDone(data, v.chore.id)?.let { "last done ${it.short()}" }
-    return listOfNotNull(first.takeIf { it.isNotEmpty() }, next, last, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }, v.chore.minutes?.let { "$it min" }).joinToString(", ")
-}
-
 private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.ScheduleView): String {
     val s = v.schedule
     val when_ = if (v.state == DueState.PAUSED) "Paused, ${s.nextDue.short()}" else if (v.state == DueState.DUE) "Due today" else "${v.state.label}, ${s.nextDue.short()}"

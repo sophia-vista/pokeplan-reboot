@@ -241,9 +241,6 @@ private fun NextVisit(model: AppModel) {
 }
 
 @Composable
-private fun HistoryBox(content: @Composable () -> Unit) = Column { content() }
-
-@Composable
 internal fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = onClickLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S),
@@ -558,7 +555,16 @@ private fun HydrationView(model: AppModel) {
     }
     val target = data.settings.hydrationTargetMl
     val drinks = data.hydration.filter { it.day == day }.sortedByDescending { it.atMillis }
-    FootedPage(foot = if (adding) null else ({ PixelButton("Add a drink", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
+    FootedPage(foot = if (adding) null else ({
+        val next = HealRules.nextDrinkMl(data)
+        PixelButton("+ $next ml", {
+            val out = heal.logDrink(next, HealRules.lastDrink(data)?.drink.orEmpty())
+            val added = out.record
+            if (added == null) message = out.refused
+            else { message = null; day = today; model.haptic(); model.effect(Sfx.HEAL); model.offerUndo("Added: $next ml") { model.heal.deleteDrink(added.id) } }
+        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Other amount", { otherAmount = true; adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+    })) {
         if (adding) {
             OpenSection {
                 FormStack {
@@ -590,11 +596,13 @@ private fun HydrationView(model: AppModel) {
         }
         HealScene(model, HealPlace.WATER)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
-        MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
-        InsightLine(model, InsightView.HYDRATION)
-        WaterTarget(model)
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+        val drunk = HealRules.hydrationOn(data, day) ?: 0
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle((if (day == today) "Today " else "${day.short()} ") + (target?.let { "${litres(drunk)} of ${litres(it)} L" } ?: "${litres(drunk)} L"))
+            target?.let { PixelBar((drunk.toFloat() / it).coerceIn(0f, 1f), color = Pixel.Tone, label = null) }
+        }
         Column {
-            SectionLabel(if (day == today) "Today" else day.short())
             if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             var openDrink by remember { mutableStateOf<String?>(null) }
             drinks.forEach { d ->
@@ -606,9 +614,14 @@ private fun HydrationView(model: AppModel) {
             val earlierDay = LocalDate.fromEpochDays(today.toEpochDays() - back)
             HealRules.hydrationOn(data, earlierDay)?.let { earlierDay to it }
         }
-        if (earlier.isNotEmpty()) Accordion("Earlier this week", summary = "${earlier.size} ${if (earlier.size == 1) "day" else "days"}") {
-            Column {
-                earlier.forEach { (d, v) -> Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) } }
+        Accordion("Trends and target") {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
+                InsightLine(model, InsightView.HYDRATION)
+                WaterTarget(model)
+                Column {
+                    earlier.forEach { (d, v) -> Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) } }
+                }
             }
         }
     }
@@ -639,11 +652,9 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
     var at by remember(d.id) { mutableStateOf(d.atMillis) }
     var error by remember(d.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
-    HistoryRow(onClick = onToggle, onClickLabel = "Show options", trail = { Text(ml(d.ml), style = MaterialTheme.typography.bodyLarge) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-            Text(d.drink.ifBlank { "Water" }, style = MaterialTheme.typography.bodyLarge)
-        }
+    RowWithChevron(onToggle, "moomoo-milk") {
+        Text("${d.drink.ifBlank { "Water" }}, ${ml(d.ml)}", style = MaterialTheme.typography.bodyLarge)
+        Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink") { heal.restore(before) } }
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -683,7 +694,7 @@ private fun SleepView(model: AppModel) {
     var settingAlarm by remember { mutableStateOf(false) }
     val nights = remember(data.sleep) { data.sleep.sortedByDescending { it.endMillis } }
     var shown by remember { mutableStateOf(PAGE) }
-    FootedPage(foot = if (adding) null else ({ PixelButton("Add a night", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
+    FootedPage(foot = if (adding) null else ({ PixelButton("Add sleep", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) })) {
         if (adding) {
             OpenSection {
                 FormStack {
@@ -702,21 +713,14 @@ private fun SleepView(model: AppModel) {
             }
             return@FootedPage
         }
-        HealScene(model, HealPlace.SLEEP)
+        HealScene(model, HealPlace.SLEEP, night = NIGHT_SHADE, says = "z z z", saysWidth = androidx.compose.ui.unit.Dp.Unspecified, saysAt = Alignment.TopEnd)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
-        MetricPage(model, TrendView.SLEEP, range = sleepRange, onRange = { sleepRange = it }, long = false)
-        InsightLine(model, InsightView.SLEEP)
-        SleepChart(model, sleepRange)
-        model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
-            // One line with the time on a tap (REP-223); it sets an alarm in the phone's own clock.
-            SettingLine("Alarm", clockText(alarm), { settingAlarm = !settingAlarm })
-            if (settingAlarm) FormStack {
-                PixelTimeField(alarm, { it?.let { t -> alarm = t } }, ModuleAccent.HEAL.accent, label = "Wake-up alarm: ring at")
-                FormSave("Set the alarm", { phone.setAlarm(alarm.hour, alarm.minute, "PokéLife"); settingAlarm = false }, ModuleAccent.HEAL.accent)
-            }
+        val week = (6 downTo 0).map { LocalDate.fromEpochDays(model.store.today.toEpochDays() - it) }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelTitle("This week")
+            WeekBars(week, week.map { d -> data.sleep.filter { it.day == d }.sumOf { it.minutes }.takeIf { it > 0 } }, model.store.today, "minutes")
         }
         Column {
-            SectionLabel("Nights")
             if (nights.isEmpty()) Text("No nights logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             var openNight by remember { mutableStateOf<String?>(null) }
             nights.take(shown).forEach { s ->
@@ -725,6 +729,21 @@ private fun SleepView(model: AppModel) {
             }
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
+        Accordion("Trends and alarm") {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                MetricPage(model, TrendView.SLEEP, range = sleepRange, onRange = { sleepRange = it }, long = false)
+                InsightLine(model, InsightView.SLEEP)
+                SleepChart(model, sleepRange)
+                model.phone?.takeIf { it.canSetAlarm }?.let { phone ->
+                    // One line with the time on a tap (REP-223); it sets an alarm in the phone's own clock.
+                    SettingLine("Alarm", clockText(alarm), { settingAlarm = !settingAlarm })
+                    if (settingAlarm) FormStack {
+                        PixelTimeField(alarm, { it?.let { t -> alarm = t } }, ModuleAccent.HEAL.accent, label = "Wake-up alarm: ring at")
+                        FormSave("Set the alarm", { phone.setAlarm(alarm.hour, alarm.minute, "PokéLife"); settingAlarm = false }, ModuleAccent.HEAL.accent)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -737,9 +756,10 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
     var note by remember(s.id) { mutableStateOf(s.note) }
     var error by remember(s.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
-    HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
-        Text(HealRules.duration(s.minutes), style = MaterialTheme.typography.bodyLarge)
-        Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, woke ${s.day.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    val today = model.store.today
+    RowWithChevron(onToggle, null) {
+        Text(if (s.day == today) "Last night" else s.day.short(), style = MaterialTheme.typography.bodyLarge)
+        Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, ${HealRules.duration(s.minutes)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep") { heal.restore(before) } }
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -754,6 +774,20 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
         PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
+
+@Composable
+private fun RowWithChevron(onClick: () -> Unit, icon: String?, content: @Composable () -> Unit) {
+    HistoryRow(onClick = onClick, onClickLabel = "Show options", trail = { Text(">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            if (icon != null) app.pokeplan.ui.ItemIcon(icon, description = null)
+            Column { content() }
+        }
+    }
+}
+
+private fun litres(ml: Int) = HealRules.format(ml / 1000.0)
+
+private const val NIGHT_SHADE = 0.45f
 
 private const val PAGE = 30
 
