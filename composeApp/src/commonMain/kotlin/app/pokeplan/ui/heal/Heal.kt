@@ -168,6 +168,10 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
         HealMenu(model, toModules, openPokemon)
         return
     }
+    if (section == HealSection.WELLNESS && model.healWellnessTab == 5) {
+        FoodView(model, openPokemon = openPokemon)
+        return
+    }
     val footed = section == HealSection.ACTIVITY || section == HealSection.RECORDS || section == HealSection.WELLNESS
     SectionScaffold(if (section == HealSection.WELLNESS) bodyTitle(model) else section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }, scroll = !footed) {
         when (section) {
@@ -186,7 +190,6 @@ private fun bodyTitle(model: AppModel) = when (model.healWellnessTab) {
     2 -> "Measures"
     3 -> if (model.healPeriodOpen) "Period" else model.healReadingGroup?.label ?: HealSection.WELLNESS.label
     4 -> "Sleep"
-    5 -> "Food"
     else -> HealSection.WELLNESS.label
 }
 
@@ -248,7 +251,6 @@ private fun WellnessPlace(model: AppModel) {
         2 -> BodyView(model)
         3 -> ReadingsView(model)
         4 -> SleepView(model)
-        5 -> FoodView(model)
         else -> WellnessOverview(model)
     }
 }
@@ -392,21 +394,26 @@ private fun ActivityWeek(model: AppModel) {
             PixelTitle("This week", Modifier.weight(1f))
             Text("$figure >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        val top = minutes.maxOf { it ?: 0 }.coerceAtLeast(1)
-        val said = days.indices.joinToString(", ") { days[it].short() + " " + (minutes[it]?.let { m -> "$m minutes" } ?: "nothing logged") }
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            days.forEachIndexed { i, d ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Box(Modifier.height(WEEK_BAR).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                        val m = minutes[i]
-                        if (m == null) Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Pixel.Border))
-                        else Box(Modifier.fillMaxWidth(0.6f).height((WEEK_BAR * (m.toFloat() / top)).coerceAtLeast(4.dp)).background(ModuleAccent.HEAL.accent))
-                    }
-                    Text(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.bodySmall, color = if (d == today) Pixel.Ink else Pixel.InkSoft)
+        WeekBars(days, minutes, today, "minutes")
+        if (editing) ActivityGoals(model)
+    }
+}
+
+@Composable
+internal fun WeekBars(days: List<LocalDate>, values: List<Int?>, today: LocalDate, unit: String) {
+    val top = values.maxOf { it ?: 0 }.coerceAtLeast(1)
+    val said = days.indices.joinToString(", ") { days[it].short() + " " + (values[it]?.let { v -> "$v $unit" } ?: "nothing logged") }
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = said }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        days.forEachIndexed { i, d ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Box(Modifier.height(WEEK_BAR).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    val v = values[i]
+                    if (v == null) Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Pixel.Border))
+                    else Box(Modifier.fillMaxWidth(0.6f).height((WEEK_BAR * (v.toFloat() / top)).coerceAtLeast(4.dp)).background(ModuleAccent.HEAL.accent))
                 }
+                Text(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.bodySmall, color = if (d == today) Pixel.Ink else Pixel.InkSoft)
             }
         }
-        if (editing) ActivityGoals(model)
     }
 }
 

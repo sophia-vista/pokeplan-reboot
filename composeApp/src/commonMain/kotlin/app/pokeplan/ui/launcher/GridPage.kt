@@ -46,6 +46,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
@@ -66,7 +67,7 @@ internal fun GridCanvas(env: WidgetEnv, page: WidgetPage, modifier: Modifier = M
     val current by rememberUpdatedState(all)
     val live by rememberUpdatedState(env)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val inset = Spacing.Page - CELL_GAP
+        val inset = env.prefs.gridInset
         val column = (maxWidth - inset * 2) / WidgetGrid.COLUMNS
         val row = WidgetGrid.ROW_DP.dp
         val colPx = with(density) { column.toPx() }
@@ -152,6 +153,10 @@ internal fun GridCanvas(env: WidgetEnv, page: WidgetPage, modifier: Modifier = M
     }
 }
 
+internal val LauncherPrefs.widgetMargin: Dp get() = if (framed) Spacing.Page else 0.dp
+
+internal val LauncherPrefs.gridInset: Dp get() = widgetMargin - CELL_GAP
+
 @Composable
 private fun EditFrame(
     w: GridWidget, env: WidgetEnv, onStart: (resize: Boolean, startX: Float) -> Unit, onDrag: (Float, Float) -> Unit, onEnd: () -> Unit, onCancel: () -> Unit,
@@ -194,7 +199,7 @@ private fun removeIt(env: WidgetEnv, w: GridWidget) {
 
 @Composable
 internal fun GridEditBar(env: WidgetEnv, page: WidgetPage, modifier: Modifier = Modifier) {
-    PmdBox(env.pixel, modifier.fillMaxWidth().padding(horizontal = Spacing.Page).padding(bottom = Spacing.S), inset = 1) {
+    PmdBox(env.pixel, modifier.fillMaxWidth().padding(horizontal = env.prefs.widgetMargin).padding(bottom = Spacing.S), inset = 1) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth()) {
                 PmdMenuLine("Add", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
@@ -219,7 +224,7 @@ internal fun GridEditBar(env: WidgetEnv, page: WidgetPage, modifier: Modifier = 
 @Composable
 internal fun GridHomePage(env: WidgetEnv, note: Pair<String, () -> Unit>?, underClock: Boolean = false, overApps: Boolean = false) {
     Column(Modifier.fillMaxSize().homeInsets(underClock, overApps).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L)) {
-        if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = Spacing.Page).padding(bottom = Spacing.M), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
+        if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = env.prefs.widgetMargin).padding(bottom = Spacing.M), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
         GridCanvas(env, WidgetPage.HOME)
     }
 }

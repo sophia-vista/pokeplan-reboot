@@ -5,11 +5,27 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.428.0
+## 0.429.1
 
 - **Scan a barcode for food (REP-060).** Heal asks each time, sends only the number to Open Food Facts, and shows the figures with their credit. A code already on a saved food opens it with nothing sent.
 - **Your own food table (REP-147).** Import a CSV file from the phone. Importing only adds, and search finds the foods.
-- **A food line** on the Food page: the week's average energy and protein over the days with every figure known. Not run on a phone.
+- **A food line** on the Food page: the week's average energy and protein over the days with every figure known, with a bar for each day.
+- **The Food pages follow their drawings:** the scene, a row of totals, pictures and "+" keys on foods, and the meal or food name at the top. Not run on a phone.
+
+## 0.429.0
+
+- **Backups is one short page.** It says when the last backup was made and whether a copy is off the phone. Your dates have a page of their own.
+- **Every backup file you save asks for a passphrase.** Older files still restore.
+- **Fewer boxes.** Forms and the Party row are open, and Mint has one box.
+- **An empty Mint** shows its scene and one key. Not run on a phone.
+
+## 0.428.0
+
+- **Plain widgets reach the screen edges.** Framed boxes keep their margin.
+- **Erase this device now clears the launcher at once,** so it can no longer write the old settings back.
+- **The launcher follows Android's Remove animations,** not only the app's Reduce motion.
+- **An old forecast says so.** Days are named by date, and the update line says yesterday or the date.
+- **Reset launcher settings** also releases the Android widgets it removes. Not run on a phone.
 
 ## 0.427.1
 

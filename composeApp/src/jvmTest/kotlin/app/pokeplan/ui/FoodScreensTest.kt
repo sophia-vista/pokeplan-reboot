@@ -47,19 +47,22 @@ class FoodScreensTest {
             },
         )
         val rice = model.heal.saveFood(Food("", "Garlic rice", "1 cup", Nutrients(mapOf(Nutrient.KCAL to 242.0, Nutrient.PROTEIN to 4.4)))).record!!
+        store.setInParty(store.data.player.pokemon.first().id, true, app.pokeplan.core.pokemon.PartyIds.HEAL)
+        assertTrue(store.data.player.healLead != null)
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 30)
         for (ago in 0..4) model.heal.logFood(rice.id, 2.0, MealSlot.LUNCH, clock.nowMillis() - ago * 86_400_000L)
         return model
     }
 
-    private fun shoot(name: String, model: AppModel, start: FoodScreen, taps: List<Offset> = emptyList()) {
+    private fun shoot(name: String, model: AppModel, start: FoodScreen, taps: List<Offset> = emptyList(), height: Int = 1170) {
         val client = FoodLookupClient {
             HttpClient(MockEngine { request ->
                 asked += request.url.toString()
                 respond("""{"status":1,"product":{"product_name":"Crackers","serving_size":"1 pack","serving_quantity":25,"nutriments":{"energy-kcal_100g":440,"proteins_100g":8}}}""")
             })
         }
-        val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
-            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { FoodView(model, start, client) } }
+        val scene = ImageComposeScene(width = 540, height = height, density = Density(1.5f, 1f)) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.HEAL) { FoodView(model, start, client) } } }
         }
         var nanos = 0L
         fun settle(n: Int = 40) = repeat(n) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
@@ -76,13 +79,14 @@ class FoodScreensTest {
 
     @Test
     fun theFoodScreensDrawAndALookupSendsOnlyWhenAsked() {
-        shoot("food-day", model(), FoodScreen.Day)
+        shoot("food-day", model(), FoodScreen.Day, height = 1600)
         shoot("food-add", model(), FoodScreen.Add)
-        shoot("food-scan-ask", model(), FoodScreen.Lookup("4800016552017"))
+        model().let { shoot("food-portion", it, FoodScreen.Portion(it.healData.foods.first().id)) }
         assertTrue(asked.isEmpty())
-        shoot("food-scan-found", model(), FoodScreen.Lookup("4800016552017"), listOf(Offset(392f, 1122f)))
+        shoot("food-table-ask", model(), FoodScreen.Day, listOf(Offset(270f, 1096f)), height = 1600)
+        shoot("food-scan-ask", model(), FoodScreen.Add, listOf(Offset(430f, 262f)))
+        assertTrue(asked.isEmpty())
+        shoot("food-scan-found", model(), FoodScreen.Lookup("4800016552017"))
         assertTrue(asked.single().endsWith("/api/v2/product/4800016552017.json?fields=product_name,brands,serving_size,serving_quantity,nutriments"))
-        shoot("food-foods", model(), FoodScreen.Add, listOf(Offset(330f, 365f)))
-        shoot("food-table-ask", model(), FoodScreen.Add, listOf(Offset(330f, 365f), Offset(270f, 584f)))
     }
 }
