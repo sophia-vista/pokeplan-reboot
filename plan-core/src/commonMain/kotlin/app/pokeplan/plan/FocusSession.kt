@@ -32,7 +32,6 @@ sealed interface FocusEvent {
 
     data object Returned : FocusEvent
 
-    /** The player opened one of their allowed apps from Focus (PLAN 6.3A): the away time gets the longer allowance. */
     data object HandedOff : FocusEvent
 
     data object ScreenLocked : FocusEvent
@@ -151,10 +150,8 @@ data class FocusSession(
 object FocusRules {
     const val GRACE_MILLIS = 10_000L
 
-    /** Away time allowed per hand-off to an allowed app (PLAN 6.3A) *(tune)*. */
     const val HAND_OFF_MILLIS = 5 * 60_000L
 
-    /** The break offered after a hatch (PLAN 6.3A) *(tune)*. */
     const val BREAK_MILLIS = 5 * 60_000L
 
     const val EMERGENCY_PAUSES_PER_DAY = 2

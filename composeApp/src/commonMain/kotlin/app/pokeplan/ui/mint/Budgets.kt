@@ -64,10 +64,10 @@ internal fun BudgetsView(model: AppModel) {
     var categoryId by remember { mutableStateOf<String?>(null) }
     var period by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
     var amount by remember { mutableStateOf("") }
-    var usualPick by remember { mutableStateOf<Long?>(null) } // "the usual month" taken while hidden
+    var usualPick by remember { mutableStateOf<Long?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
-    var newAmount by remember { mutableStateOf<String?>(null) } // null until typed (HiddenAmount.kt)
+    var newAmount by remember { mutableStateOf<String?>(null) }
     var newPeriod by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
     var editMessage by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -80,7 +80,7 @@ internal fun BudgetsView(model: AppModel) {
     var targetMessage by remember { mutableStateOf<String?>(null) }
     var openTargetId by remember { mutableStateOf<String?>(null) }
     var editTargetName by remember { mutableStateOf("") }
-    var editTargetAmount by remember { mutableStateOf<String?>(null) } // null until typed
+    var editTargetAmount by remember { mutableStateOf<String?>(null) }
     var editTargetAccounts by remember { mutableStateOf(emptyList<String>()) }
     var editTargetHasDay by remember { mutableStateOf(false) }
     var editTargetDay by remember { mutableStateOf(today) }
@@ -97,7 +97,6 @@ internal fun BudgetsView(model: AppModel) {
         }
         page.add = null
     }
-    // The form opens where its section is, which can be off the screen from the Add key.
     LaunchedEffect(adding, addingTarget) { if (page != null && (adding || addingTarget)) runCatching { formShown.bringIntoView() } }
     SectionGroup {
     if (budgets.isNotEmpty()) Column {
@@ -122,7 +121,6 @@ internal fun BudgetsView(model: AppModel) {
                         if (p.carriedMinor > 0) "Carried from the period before: ${mint.show(p.carriedMinor, b.currency)}" else "Overspent the period before by ${mint.show(-p.carriedMinor, b.currency)}",
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
-                    // The pace is said unasked only when it runs over; the rest is in the row's options.
                     MintRules.pace(p, today)?.takeIf { it > b.plannedMinor || openId == b.id }?.let { pace ->
                         Text(
                             "At this pace the period reaches ${mint.show(pace, b.currency)}" + if (pace > b.plannedMinor) ", over the plan." else ".",

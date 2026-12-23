@@ -122,7 +122,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 ## As built
 
-Checked at 0.389.0. **Schema version 17** (16 numbered migrations). Backup format version 1. The database is `pokelife.db`, in app-private storage. Android's own app backup is off.
+Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup format version 1. The database is `pokelife.db`, in app-private storage. Android's own app backup is off.
 
 ### Stores
 
@@ -132,7 +132,7 @@ Checked at 0.389.0. **Schema version 17** (16 numbered migrations). Backup forma
 | PLAN notes | One `notes` document | Yes, whole |
 | CARE | `care_*`: routines and completions, calm breaks, skill practice, visitors, dismissed visitors | No |
 | CARE private | `care_diary_card`, `care_journal_entry`, `care_state` | Yes |
-| HEAL | `heal_*`: activity, hydration, sleep, measurements, goals, steps, vitals, medications, doses, periods, state | Yes, every row |
+| HEAL | `heal_*`: activity, hydration, sleep, measurements, goals, steps, vitals, medications, doses, periods, symptoms, appointments, health notes, foods, saved meals, meals, state | Yes, every row |
 | MINT | `mint_*`: accounts, categories, transactions, budgets, bills, payments, reconciliations, reviews, state | Yes, every row |
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most) | Yes, with MINT's key |
 | BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired, REP-199), room, plots, recipes, state | No |

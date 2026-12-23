@@ -12,16 +12,9 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
-/** Where a tap on a LINK entry in the PLAN calendar goes: the person if the entry has one, else the matching LINK place. */
 data class LinkTarget(val personId: String?, val followUp: Boolean)
 
-/**
- * LINK dates and follow-ups as read-only PLAN calendar entries. Pure: it reads a [LinkData] and returns [CalendarEvent]s that
- * PLAN draws like any other outside entry. Nothing here is written back to LINK or to the phone's calendar, pays, or reaches
- * a reminder, the launcher or a widget (LINK 2.3, 7).
- */
 object LinkInPlan {
-    /** The calendar id every entry carries, apart from the phone's calendars (positive) and PLAN's own (-1). */
     const val CALENDAR_ID = -2L
 
     private const val PREFIX = "link:"
@@ -44,7 +37,6 @@ object LinkInPlan {
         return out
     }
 
-    /** Where a tap on [eventId] should go, or null when it is not one of ours or what it pointed at is gone. */
     fun target(data: LinkData, eventId: String): LinkTarget? {
         val parts = eventId.split(':')
         if (parts.size < 3 || parts[0] != "link") return null
@@ -68,7 +60,6 @@ object LinkInPlan {
     }
 
     private fun labelled(data: LinkData, personIds: List<String>, title: String): String {
-        // The first names only: an all-day bar in a narrow week has little room, and the colour already says it is LINK's.
         val names = personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id } }
             .map { LinkRules.displayName(it).trim().substringBefore(' ') }
         if (names.isEmpty() || names.any { title.contains(it, ignoreCase = true) }) return title

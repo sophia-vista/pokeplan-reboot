@@ -14,13 +14,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
 
-/** How an action reached the app: typed by the player, read from Health or a watch, or one row of a bulk import. */
 enum class LifeOrigin { TYPED, READ, BULK }
 
-/**
- * One paid life action, the same shape from every module (`POKEMON_ECOSYSTEM.md` 10.1A). It carries no title, name, amount,
- * health value or note text: only the module, what kind of thing it was, how big, and when it was done.
- */
 data class LifeEvent(
     val id: String,
     val module: LifeModule,
@@ -29,13 +24,10 @@ data class LifeEvent(
     val doneAtMillis: Long,
     val ref: String = "",
     val origin: LifeOrigin = LifeOrigin.TYPED,
-    /** How many times this counts for the module's Pokémon method; 0 when the feature has no method yet. */
     val methodActions: Int = 0,
-    /** Points on the module's egg meter, for features that have no method yet. */
     val eggPoints: Int = 0,
 )
 
-/** What still differs between modules in the app: where the egg meter is kept and what a find is called. */
 internal data class ModuleLoop(val meterKey: String, val meterSize: Int, val eggOrigin: Origin.How, val methodOrigin: Origin.How, val logPrefix: String)
 
 internal object ModuleLoops {
@@ -51,17 +43,13 @@ internal object ModuleLoops {
     fun of(module: LifeModule): ModuleLoop = loops.getValue(module)
 }
 
-/** The day book of life actions and the methods' progress: pure `AppData` in, `AppData` out. */
 object LifeLedger {
-    /** Two years of days are kept; a quest looks back only to when it was accepted. */
     const val DAYS_KEPT = 730
 
-    /** The game day of a moment: it turns at 4:00 (owner, 22 December 2026), while records keep their calendar date. */
     fun gameDay(atMillis: Long, zone: TimeZone): LocalDate = Streaks.streakDay(atMillis.toLocalDateTime(zone))
 
     fun key(module: LifeModule, kind: String, weight: LifeWeight): String = "${module.id}:$kind:${weight.id}"
 
-    /** Counts [event] on the day it was done and marks that day active. A bulk row counts for neither. */
     fun lived(d: AppData, event: LifeEvent, zone: TimeZone): AppData {
         if (event.origin == LifeOrigin.BULK) return d
         val day = gameDay(event.doneAtMillis, zone)
@@ -76,7 +64,6 @@ object LifeLedger {
 
     fun progress(d: AppData, method: PokemonMethod): Int = d.methodProgress[method.name] ?: 0
 
-    /** Adds [added] actions to [method] and opens the encounters that are due. */
     fun advance(d: AppData, method: PokemonMethod, added: Int, nowMillis: Long, rng: Random, bulk: Boolean = false, newId: () -> String): AppData {
         if (added <= 0 && progress(d, method) < method.needed) return d
         val step = Methods.advance(method, progress(d, method), added, waiting(d, method.module).size, bulk)

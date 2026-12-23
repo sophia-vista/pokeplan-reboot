@@ -30,11 +30,19 @@ Diary card feelings are rated 0 (not at all) to 5 (very strongly), the scale of 
 
 `CareData.met` holds the species of every visitor the player has cared for, whether or not it became a friend; it is the 'met' album and is separate from `friends`.
 
+### Rhythm pays weekly
+
+The "kept a rhythm" moment pays at most once a week, because the rhythm is a weekly milestone.
+
 ## `care-core/src/commonMain/kotlin/app/pokeplan/care/CareTrends.kt`
 
 ### FeelingWeek averages
 
 A `FeelingWeek` averages each feeling only over the diary cards that rated it, so an unrated feeling has no average rather than a 0.
+
+### What counts as a planned day
+
+A day counts as planned when a routine was on it or was done on it, since the routine may have been put away since.
 
 ## `care-core/src/commonMain/kotlin/app/pokeplan/care/Visitors.kt`
 
@@ -73,3 +81,13 @@ In a visit, an unnoticed `Bid` is let go without cost, and after every action bu
 ### Visitors.likedBerry
 
 The berry a species likes (`Visitors.likedBerry`, one of the five flavours) is the same every time, so what the player learned stays learned.
+
+## `care-core/src/commonMain/kotlin/app/pokeplan/care/Skills.kt`
+
+### Skill answers are never stored
+
+A prompt's text box lives only on its page and is never saved, logged or sent, because skills responses are private CARE data. The method of a skill is the cited source's; the wording of the steps is ours.
+
+## CARE, 22 December 2026
+
+The Grounding walks are common exercises and not from the DBT handouts, so their source line says so.

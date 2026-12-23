@@ -14,7 +14,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.ToggleRow
 
-/** The Notes and Quizzes groups of Plan settings. The choices live in the sealed notes, so a locked run shows neither. */
 @Composable
 internal fun NotesSettingsGroups(model: AppModel) {
     LaunchedEffect(Unit) { model.openNotes() }

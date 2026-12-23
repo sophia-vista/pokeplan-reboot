@@ -17,7 +17,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The push notification that says a captured transaction is waiting (MINT.md 10.4). */
 @RunWith(RobolectricTestRunner::class)
 class MintAlertNotificationTest : AndroidTestBase() {
     private val manager get() = context.getSystemService(NotificationManager::class.java)

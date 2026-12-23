@@ -108,7 +108,6 @@ data class WorldData(
 
     private fun given(layer: WorldLayer): List<LegendQuest> = Legends.of(layer).filter { it.id in legends }
 
-    /** The legends' bonuses grow with the level of the owned Pokémon each quest granted, found in [roster] (level 1 when it is not there). */
     fun legendFaster(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).filter { q -> q.types.any { it in dungeon.favored } }.sumOf { LegendPower.scaled(Legends.FASTER_PERCENT, it.levelIn(roster)) }
 
@@ -152,7 +151,6 @@ data class WorldData(
 
     fun team(id: Int): WorldTeam? = teams.firstOrNull { it.id == id }
 
-    /** Team ids of a pursuit: Exploring uses 1.., Gathering 101.., Battling 201.. (WORLD 3.9: each pursuit has its own teams). */
     fun slotIds(pursuit: Pursuit): List<Int> = when (pursuit) {
         Pursuit.EXPLORE -> (1..teamSlots).toList()
         Pursuit.GATHER -> (1..Pursuits.teamSlots(gatherXp)).map { pursuit.base + it }
@@ -181,24 +179,20 @@ data class WorldData(
         return replace(team.copy(expedition = Expedition(dungeonId, now, now)))
     }
 
-    /** Sends a team to gather at a site it has cleared (3.9.1). */
     fun startGather(id: Int, siteId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
         return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))
     }
 
-    /** Sends a team up a ladder from the next team it has not beaten, or from the first when every team is beaten (3.9.2). */
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id) ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
         if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
-        // A ladder already beaten is fought again from its first team: the Poké is a sixth and there is no bonus, as `ladderBest` already says (3.9.2).
         val fresh = if (Battling.done(this, ladder)) copy(ladderWins = ladderWins + (ladderId to 0)) else this
         return fresh.replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
     }
 
-    /** Sends a team on its own pursuit's trip to [placeId]: a dungeon, a gathering site or a ladder. */
     fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
         Pursuit.EXPLORE -> start(id, placeId, now)
         Pursuit.GATHER -> startGather(id, placeId, now)
@@ -276,7 +270,6 @@ data class WorldData(
 
     internal fun withTeam(team: WorldTeam) = replace(team)
 
-    /** Adds [millis] of Game Corner credit to the team's expedition once per [roundId]; null if there is no such expedition or the round was counted. */
     fun withCredit(teamId: Int, millis: Long, roundId: String, at: Long): WorldData? {
         if (gameRounds.any { it.id == roundId }) return null
         val team = team(teamId) ?: return null

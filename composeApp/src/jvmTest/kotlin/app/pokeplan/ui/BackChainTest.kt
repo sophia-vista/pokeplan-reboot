@@ -44,7 +44,6 @@ class BackChainTest {
             val at = Offset(90f, 58f)
             scene.sendPointerEvent(PointerEventType.Press, at); settle(2)
             scene.sendPointerEvent(PointerEventType.Release, at); settle()
-            // Away from the key again, so a page that also has a Back key does not show it hovered.
             scene.sendPointerEvent(PointerEventType.Exit, at); settle()
         }
         fun header(): List<Int> {
@@ -58,7 +57,6 @@ class BackChainTest {
     fun planSectionsGoBackToTodayThenToModules() {
         for (section in PlanSection.entries) {
             val m = model().also { it.module = Module.PLAN; it.planSection = section }
-            // Notes is drawn over the tabs by the app, so the scene draws it the same way.
             scene({ app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {}; if (m.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(m) }) { s ->
                 s.settle()
                 s.back()
@@ -125,7 +123,6 @@ class BackChainTest {
     fun meSectionsGoBackToTheMeMenu() {
         fun headerOf(start: Int) = model().let { m -> var h: List<Int> = emptyList(); scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = start) }) { s -> s.settle(); h = s.header() }; h }
         val menu = headerOf(-1)
-        // Help and about, Stats and the four setting groups open straight from Me.
         for (i in listOf(0, 4, 5, 6, 7, 8)) {
             val m = model()
             scene({ app.pokeplan.ui.screens.MeScreen(m, startSection = i) }) { s ->
@@ -135,7 +132,6 @@ class BackChainTest {
                 assertEquals(menu, s.header(), "Back from Me section $i shows the Me page")
             }
         }
-        // Help, Diagnostics and About sit one level further in, under Help and about.
         val helpAndAbout = headerOf(0)
         for (i in listOf(1, 9, 10)) {
             val m = model()
@@ -153,7 +149,6 @@ class BackChainTest {
     fun aTabKeepsItsSectionWhenAnotherTabIsShown() {
         val m = model()
         val tab = mutableStateOf(0)
-        // The first visit opens Help and about by name; the second is a plain visit (as the shell makes it), so only a saved place keeps it.
         var first = true
         scene({
             val start = if (first) 0 else -1
@@ -174,7 +169,6 @@ class BackChainTest {
     fun thePokemonTabKeepsItsSectionWhenAnotherTabIsShown() {
         val m = model()
         val tab = mutableStateOf(0)
-        // Opened on the Pokédex the first time; a plain visit the second, so only a saved place shows the Pokédex again.
         var first = true
         scene({
             val start = if (first) 2 else -1

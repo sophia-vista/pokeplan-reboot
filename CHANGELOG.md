@@ -5,10 +5,45 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.415.0
+## 0.420.0
 
 - **WORLD's pages are new (REP-203, REP-218).** Today shows a team walking in its place, what waits for you and the free teams. The Map has the chosen place under it, and sending is one page with a team picked from pictures. The Town is Pokémon Square with its places to tap. Kecleon is one shop. The Journal is a diary by day. All ten games share one frame, going back counts what was done, and Voltorb Flip keeps your best score (a new saved field, no migration). Story scenes fill the screen. Not run on a phone.
 - **Finishing Rescue Team now pays what it promised (REP-167):** 5 more floors in 100 turn up a Pokémon, in every region.
+
+## 0.418.1
+
+Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists what is still open). Not run on a phone.
+
+- **No second payout** for town finds, gear tools or paused focus around midnight, a follow-up after its task is deleted, a step after "apply to future", or expedition hours after the clock is moved back.
+- **Reminders.** Adding or moving an event reschedules its reminder, and a late routine held by quiet hours is no longer dropped.
+- **Nothing comes or goes by itself.** A removed phone calendar no longer deletes linked events, and a finished one-time chore stays finished after 400 days.
+- **Screens.** The card statement form closes once paid, a refund link no longer sticks to the wrong account, and water and the launcher follow the day past midnight.
+
+## 0.418.0
+
+- **More of CARE (REP-161, REP-162, REP-233, REP-036, REP-030).** CARE has a Settings page in its menu. An AI file can change routines, from an export with its own tick. Grounding (5-4-3-2-1) and a body scan join the walks in Calm and pay like other skills. A breathing break can vibrate on each breath. The first routine form offers four starter names, and each routine has a month view of the days done. A daily check-in reminder (off at first, set in Me) and a mood widget for the home screen. No schema migration. The widget, the vibration and the notification have not run on a phone.
+
+## 0.417.0
+
+- **Food in Body (REP-060, REP-147).** Log what you ate by meal: your own foods with their figures, recipes and saved meals, recent foods in one tap, Repeat yesterday, and optional daily targets. An unknown figure says unknown, never zero. No barcode and no food database yet.
+- **Meals from an AI file (REP-234).** Add only, with Undo.
+- The day's first drink or meal pays, once between them. Encrypted like the rest of Heal. Database migration 18. Not run on a phone.
+
+## 0.416.0
+
+- **A new launcher look (REP-206).** A new launcher opens on Pokémon Square with 8 Pokémon, the time in a plain band at the top and four apps in one at the bottom. Launcher settings has a Look and feel group with a live preview, and towns now have the same three finds a day as dungeon floors. A launcher you already set up keeps its scene, count and widgets, with the bands off.
+- **A plainer side panel (REP-222).** No frames, quick actions as one row, editing as one line per part that you hold and drag, and Daily life, Work, Travel or Empty for a new layout. Layouts you already saved keep their parts.
+- **Calendar widget dots (REP-227)** skip all-day entries that repeat every day or week, and today's number is dark on white.
+- **The forecast page** shows the town under today's sky with a large temperature, and temperatures have a degree sign. Not run on a phone.
+
+## 0.415.0
+
+- **Base's records have their own pages (REP-219).** A chore shows when it is due, when it was last done and its last 14 days. A supply shows what is left in large figures. An item leads with its warranty and next care. A recipe lines up its amounts. Shopping keeps the basket apart, says which recipe a line is for, and has Share list. No database migration. Not run on a phone.
+- **Base's pages open on a scene (REP-194):** the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping and the guild's dining hall for Recipes, each with Base's lead.
+
+## 0.414.0
+
+- **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.
 
 ## 0.413.0
 

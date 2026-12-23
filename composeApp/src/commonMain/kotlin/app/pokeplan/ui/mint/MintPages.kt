@@ -54,7 +54,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 
-/** The real item art that stands for a category (the seeded ones by id), an account and a record (MINT.md, "Today screen"). */
 internal fun categoryIcon(categoryId: String?): String = when (categoryId) {
     "cat-food" -> "sweet-apple"
     "cat-dining" -> "leftovers"
@@ -92,7 +91,6 @@ internal fun recordIcon(t: Transaction): String = when {
     else -> "oval-stone"
 }
 
-/** A heading with its figure at the end of the line. */
 @Composable
 internal fun HeadedFigure(title: String, figure: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +99,6 @@ internal fun HeadedFigure(title: String, figure: String, modifier: Modifier = Mo
     }
 }
 
-/** A key with an item on it, for picking a category. */
 @Composable
 internal fun IconKey(label: String, icon: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
@@ -116,7 +113,6 @@ internal fun IconKey(label: String, icon: String, selected: Boolean, onClick: ()
     }
 }
 
-/** Lays [items] out in rows of [columns] keys of equal width. */
 @Composable
 internal fun <T> KeyGrid(items: List<T>, columns: Int, key: @Composable (T, Modifier) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -129,7 +125,6 @@ internal fun <T> KeyGrid(items: List<T>, columns: Int, key: @Composable (T, Modi
     }
 }
 
-/** One bar split by share, strongest first. The words under it say the same, so it is silent to a screen reader. */
 @Composable
 internal fun ShareBar(percents: List<Int>) {
     Row(Modifier.fillMaxWidth().height(12.dp).border(1.dp, Pixel.Border).padding(Spacing.XS / 4).clearAndSetSemantics { }) {
@@ -139,7 +134,6 @@ internal fun ShareBar(percents: List<Int>) {
     }
 }
 
-/** What a page under Mint hands up to its scaffold: the keys at the foot, a title while a form is open, and what Add asked for. */
 internal class MintPageState {
     var foot by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     var title by mutableStateOf<String?>(null)
@@ -150,7 +144,6 @@ internal enum class MintAdd { BUDGET, TARGET, BILL }
 
 internal val LocalMintPage = staticCompositionLocalOf<MintPageState?> { null }
 
-/** [content] at the foot of the page. A page drawn without a scaffold (a test) shows it where it is called. */
 @Composable
 internal fun MintFoot(content: @Composable RowScope.() -> Unit) {
     val page = LocalMintPage.current
@@ -175,7 +168,6 @@ internal fun MintTitle(title: String) {
     }
 }
 
-/** A quiet key that is only its words. */
 @Composable
 internal fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.CenterStart) {
@@ -183,7 +175,6 @@ internal fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     }
 }
 
-/** One line of a form: what it is, what it holds, and a tap that opens the field under it. */
 @Composable
 internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () -> Unit) {
     Column {
@@ -198,10 +189,6 @@ internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () 
     }
 }
 
-/**
- * The place at the head of a page under Mint, cut from a real map, with the lead standing in it beside whoever lives there.
- * [left] and [top] are the corner of the cut in the map's own pixels. The feet are dp from the middle and the top edge.
- */
 internal enum class MintPlaceScene(
     val map: String, val left: Int, val top: Int,
     val resident: Int, val residentName: String, val residentX: Int, val residentY: Int,
@@ -214,13 +201,11 @@ internal enum class MintPlaceScene(
 
 private val SCENE_HEIGHT = 135.dp
 private val SCENE_SPRITE = 96.dp
-/** Half of 320 dp in map pixels. */
 private const val SCENE_HALF_WIDTH = 107
 
 @Composable
 internal fun MintScene(model: AppModel, place: MintPlaceScene) {
     val image = rememberScene(place.map)
-    // One map pixel is a dp and a half, held to whole screen pixels so the map and the sprites share a grid.
     val pixel = (LocalDensity.current.density * 1.5f).roundToInt().coerceAtLeast(1)
     val animate = !model.data.settings.reduceMotion
     Box(Modifier.fillMaxWidth().height(SCENE_HEIGHT).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
@@ -228,7 +213,6 @@ internal fun MintScene(model: AppModel, place: MintPlaceScene) {
             val map = image ?: return@Canvas
             val width = ceil(size.width / pixel).toInt().coerceAtMost(map.width)
             val height = ceil(size.height / pixel).toInt().coerceAtMost(map.height)
-            // The cut was chosen on a 320 by 135 dp head; a wider one grows evenly on both sides.
             val x = (place.left + SCENE_HALF_WIDTH - width / 2).coerceIn(0, map.width - width)
             val y = place.top.coerceIn(0, map.height - height)
             drawImage(map, IntOffset(x, y), IntSize(width, height), IntOffset.Zero, IntSize(width * pixel, height * pixel), filterQuality = FilterQuality.None)

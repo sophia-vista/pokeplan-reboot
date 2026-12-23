@@ -23,7 +23,6 @@ data class Profile(
 @Serializable
 data class Social(val platform: String, val handle: String)
 
-/** The player's own version of one category's slambook questions (REP-085); [category] is [ProfileKit.GENERAL] for the general set. */
 @Serializable
 data class QuestionSet(val category: String, val questions: List<String>)
 
@@ -70,10 +69,8 @@ object ProfileKit {
         "Dream job", "Dream place to visit", "Best memory with me", "Motto", "Pet peeve", "Hidden talent", "Biggest fear", "Comfort food", "One word for me",
     )
 
-    /** The set a person without a matching category is offered, and the key its customisation is stored under. */
     const val GENERAL = ""
 
-    /** The sets LINK starts with beside the general one (REP-217); the player's own sit after them. */
     val builtInSets = listOf("Family", "Friends", "Work")
 
     private val starting: Map<String, List<String>> = mapOf(
@@ -86,16 +83,11 @@ object ProfileKit {
 
     private fun setKey(category: String): String = category.trim().lowercase()
 
-    /** Every set on offer: the general one, the built-in three, then the player's own in the order made. */
     fun setNames(settings: LinkSettings): List<String> = listOf(GENERAL) + builtInSets +
         settings.questionSets.map { it.category }.filter { c -> setKey(c).isNotEmpty() && builtInSets.none { setKey(it) == setKey(c) } }
 
     fun isBuiltIn(set: String): Boolean = setKey(set).isEmpty() || builtInSets.any { setKey(it) == setKey(set) }
 
-    /**
-     * The set for a person: the one the player picked for them, else the player's own set named like their category (so a set
-     * made before for School, Services or Colleagues still applies), else the built-in set of that category, else the general one.
-     */
     fun setFor(settings: LinkSettings, category: String, picked: String = ""): String {
         val names = setNames(settings)
         if (picked.isNotBlank()) {
@@ -106,20 +98,16 @@ object ProfileKit {
             ?: categorySet[setKey(category)] ?: GENERAL
     }
 
-    /** The questions a set starts with, before the player customises it. */
     fun defaultQuestions(category: String): List<String> =
         starting[setKey(categorySet[setKey(category)] ?: category)] ?: questions
 
-    /** The questions of the set [set]: the player's version if they made one, else its starting list. */
     fun questionsOfSet(settings: LinkSettings, set: String): List<String> =
         settings.questionSets.firstOrNull { setKey(it.category) == setKey(set) }?.questions ?: defaultQuestions(set)
 
-    /** The questions offered for a person of [category] (REP-085); changing a set never changes an answer already written. */
     fun questionsFor(settings: LinkSettings, category: String): List<String> = questionsOfSet(settings, setFor(settings, category))
 
     fun isCustomised(settings: LinkSettings, category: String): Boolean = settings.questionSets.any { setKey(it.category) == setKey(category) }
 
-    /** The settings with [category]'s set replaced by [list] (cleaned), or back to its starting set when [list] is null. */
     fun withQuestions(settings: LinkSettings, category: String, list: List<String>?): LinkSettings {
         val rest = settings.questionSets.filterNot { setKey(it.category) == setKey(category) }
         return settings.copy(questionSets = if (list == null) rest else rest + QuestionSet(category.trim(), clean(list)))

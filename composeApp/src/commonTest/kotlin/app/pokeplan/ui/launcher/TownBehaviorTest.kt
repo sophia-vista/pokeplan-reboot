@@ -13,7 +13,6 @@ import kotlin.test.assertTrue
 class TownBehaviorTest {
     @Test
     fun aWalkRunsAtTheEnginesPace() {
-        // An ordinary walk (0.7969 pixels a frame at 59.83 frames a second) takes 503 ms over a 24-pixel square, a run of 2.0 a 2.51 times shorter one.
         assertEquals(503, TownBehavior.stepMillis(1f, 1f))
         assertEquals(1006, TownBehavior.stepMillis(2f, 1f))
         assertEquals(200, TownBehavior.stepMillis(1f, 2f / TownBehavior.WALK_SPEED))
@@ -21,11 +20,8 @@ class TownBehaviorTest {
 
     @Test
     fun aBubbleFloatsAboveTheHeadPoint() {
-        // Pikachu's idle sheet is 30 high with the head at 19: a "!" (11 above the head) sits 22 above the sprite's bottom.
         assertEquals(22, TownBehavior.bubbleRise(30, 11, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
-        // The ducks ring the head, so their 32-pixel cell reaches below it.
         assertEquals(0, TownBehavior.bubbleRise(30, 12, StatusKind.DUCKS.gap, StatusKind.DUCKS.cell))
-        // A form with no head point keeps the old guess.
         assertEquals(24, TownBehavior.bubbleRise(30, null, StatusKind.ALERT.gap, StatusKind.ALERT.cell))
     }
 

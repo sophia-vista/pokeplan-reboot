@@ -13,10 +13,10 @@ The one format for adding and changing records through an AI app. The rules are 
 - Add shopping items, chores and supplies (BASE)
 - Import recipes from a link (BASE)
 - Add memories, dates and follow-ups, and edit open follow-ups (LINK, REP-236)
+- Edit routines (CARE)
 
 **Planned**
 - Add and edit events (PLAN)
-- Edit routines (CARE, REP-233)
 - Edit shopping items and chores (BASE, REP-232)
 - Add meals (HEAL, after meal storage exists, REP-234)
 - Add transfers (MINT, REP-235)
@@ -64,6 +64,12 @@ The one format for adding and changing records through an AI app. The rules are 
 | `link.memory` | `title`*, `text`, `date`, `person` |
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
+
+## `care.routine` changes
+
+- `name`, `days` and `time` of a routine that is not archived, with `was` as for a task; a `null` in `days` means every day and in `time` no time. Steps and ticks cannot change.
+- The export is its own tick, off by default, under `routines`: `id`, `name`, `days` (left out is every day) and `time`. A locked CARE is not offered.
+- Nothing is saved until Add. A routine changed after the export is left out.
 
 ## `plan.task`
 

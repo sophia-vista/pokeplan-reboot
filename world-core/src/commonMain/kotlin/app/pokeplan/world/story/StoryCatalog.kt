@@ -14,11 +14,6 @@ object StoryCatalog {
 
     fun intro(): StoryEpisode = episodes.first { it.layer == null && it.chapter == 1 }
 
-    /**
-     * The seven optional follow-up Mythical introductions (`docs/world-story-rewrite.md`). They belong
-     * to no region, like the opening, and are reachable from the story archive rather than from a
-     * regional chapter; the table that pairs each one with its recruit is [MythicalChapters.recruits].
-     */
     fun mythicalEpisodes(): List<StoryEpisode> = episodes.filter { it.layer == null && it.chapter >= MythicalChapters.FIRST_CHAPTER }
 
     fun mythical(chapter: Int): StoryEpisode? =

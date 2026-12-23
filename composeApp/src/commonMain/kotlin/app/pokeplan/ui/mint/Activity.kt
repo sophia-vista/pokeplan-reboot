@@ -226,7 +226,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         val out = mint.record(
             type, minor, from!!.id, toAccountId = if (type == TxType.TRANSFER) to?.id else null,
             categoryId = categoryId.takeIf { type != TxType.TRANSFER && type != TxType.ADJUSTMENT && splits.isEmpty() },
-            payee = payee, note = note, atMillis = at, up = up, refundOf = refundOfId.takeIf { type == TxType.REFUND && splits.isEmpty() },
+            payee = payee, note = note, atMillis = at, up = up, refundOf = refundOfId.takeIf { id -> type == TxType.REFUND && splits.isEmpty() && data.transactions.any { it.id == id && it.accountId == from?.id } },
             splits = splits, feeMinor = feeMinor,
             status = TxStatus.POSTED, iou = isIou,
         )

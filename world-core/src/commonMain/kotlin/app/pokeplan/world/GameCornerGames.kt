@@ -4,17 +4,14 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.PokemonType
 import kotlin.random.Random
 
-/** More Game Corner games (WORLD 3.8). Each one is seeded, has no failure state worse than a low score, and ends in 0 to 5 points. */
 private fun pool(seen: Set<Int>, min: Int): List<Int> = seen.filter { it in 1..SilhouetteQuiz.LAST }.sorted().let { if (it.size >= min) it else (1..SilhouetteQuiz.LAST).toList() }
 
-/** Sound Memory: four Pokémon pads; repeat the cries in order, one note longer each round. */
 object SoundMemory {
     const val PADS = 4
     const val ROUNDS = 5
 
     fun pads(seed: Long, seen: Set<Int>): List<Int> = pool(seen, PADS).shuffled(Random(seed)).take(PADS)
 
-    /** The pad numbers to repeat; round n (1 to 5) plays the first n + 1. */
     fun sequence(seed: Long): List<Int> { val rng = Random(seed + 1); return List(ROUNDS + 1) { rng.nextInt(PADS) } }
 
     fun length(round: Int): Int = round + 1
@@ -27,11 +24,9 @@ object SoundMemory {
         else -> Check.MORE
     }
 
-    /** One point per round repeated without a mistake. */
     fun points(roundsDone: Int): Int = roundsDone.coerceIn(0, GameCorner.MAX_POINTS)
 }
 
-/** Sprite Memory: six species, two cards each. A mismatch simply turns over again on the next flip. */
 object SpriteMemory {
     const val PAIRS = 6
 
@@ -55,18 +50,14 @@ object SpriteMemory {
     }
 }
 
-/** Ball Merge: 2048 with Poké Balls. Slide the board; two balls of the same kind merge into the next. */
 object BallMerge {
     const val SIZE = 4
     val tiers = listOf("poke-ball", "great-ball", "ultra-ball", "premier-ball", "luxury-ball", "timer-ball", "nest-ball", "net-ball", "dive-ball", "repeat-ball", "master-ball")
 
     enum class Dir { LEFT, RIGHT, UP, DOWN }
 
-    /** [cells] hold a tier (1 to 11) or 0 for empty. */
-    /** One ball's trip in a move: from square [from] to square [to]; [merged] when it joined an equal ball there (both balls of the pair have the same [to]). */
     data class Slide(val from: Int, val to: Int, val tier: Int, val merged: Boolean)
 
-    /** [slides] and [spawned] describe the move that made this board, for animation only; they change no rule. */
     data class Board(val cells: List<Int>, val moves: Int = 0, val seed: Long = 0, val slides: List<Slide> = emptyList(), val spawned: Int = -1) {
         val best: Int get() = cells.max()
         val over: Boolean get() = 0 !in cells && Dir.entries.none { slide(cells, it) != cells }
@@ -92,7 +83,6 @@ object BallMerge {
         return cells.toMutableList().also { it[at] = if (rng.nextInt(10) == 0) 2 else 1 }
     }
 
-    /** Where every ball goes when the board slides [dir], in the order slide() resolves them. */
     fun trace(cells: List<Int>, dir: Dir): List<Slide> {
         val out = mutableListOf<Slide>()
         for (line in 0 until SIZE) {
@@ -127,7 +117,6 @@ object BallMerge {
     }
 }
 
-/** Word Guess: a five-letter Pokémon name in six tries. Only Pokémon names are accepted as guesses. */
 object WordGuess {
     const val LENGTH = 5
     const val TRIES = 6
@@ -141,14 +130,12 @@ object WordGuess {
         return (if (known.size >= 3) known else words).let { it[Random(seed).nextInt(it.size)].second }
     }
 
-    /** Every five-letter Pokémon name of any generation is a fair guess; only the answers are limited to the pictured ones. */
     private val accepted: Set<String> by lazy {
         Dex.species.mapNotNull { sp -> sp.name.lowercase().takeIf { n -> n.length == LENGTH && n.all { it in 'a'..'z' } } }.toSet()
     }
 
     fun valid(guess: String): Boolean = guess.lowercase() in accepted
 
-    /** 2 right place, 1 elsewhere in the word, 0 not in the word (repeated letters counted the usual way). */
     fun feedback(answer: String, guess: String): List<Int> {
         val out = MutableList(LENGTH) { 0 }
         val left = answer.toMutableList()
@@ -160,7 +147,6 @@ object WordGuess {
     fun points(solvedIn: Int?): Int = if (solvedIn == null) 0 else (TRIES + 1 - solvedIn).coerceIn(1, GameCorner.MAX_POINTS)
 }
 
-/** Guess the Pokémon: sixteen candidates and one hidden. Each question greys out what it rules out. */
 object GuessThePokemon {
     const val CANDIDATES = 16
 
@@ -192,7 +178,6 @@ object GuessThePokemon {
 
         fun guess(species: Int): Round = if (over || species !in candidates) this else copy(guessed = species)
 
-        /** The questions worth asking: the types some candidate has, plus the two yes-or-no ones. */
         val questions: List<Question> get() = candidates.flatMap { Dex.defaultForm(it).types }.distinct().sortedBy { it.ordinal }.map { Question.OfType(it) } + Question.TwoTypes + Question.CanEvolve
     }
 
@@ -203,11 +188,9 @@ object GuessThePokemon {
     }
 }
 
-/** Slide Puzzle: eight tiles of a Pokémon picture and a gap, 3 by 3. */
 object SlidePuzzle {
     const val SIZE = 3
 
-    /** Tile numbers 1 to 8 and 0 for the gap; solved is 1..8 then 0. Shuffled by legal moves, so always solvable. */
     fun start(seed: Long): List<Int> {
         val rng = Random(seed)
         var cells = solved
@@ -232,19 +215,16 @@ object SlidePuzzle {
 
     private fun swap(cells: List<Int>, a: Int, b: Int) = cells.toMutableList().also { it[a] = cells[b]; it[b] = cells[a] }
 
-    /** Slides the tile at [i] into the gap if they touch. */
     fun tap(cells: List<Int>, i: Int): List<Int> { val gap = cells.indexOf(0); return if (i in neighbours(gap)) swap(cells, gap, i) else cells }
 
     fun points(moves: Int): Int = when { moves <= 30 -> 5; moves <= 45 -> 4; moves <= 70 -> 3; moves <= 110 -> 2; else -> 1 }
 }
 
-/** Berry Sort: tubes of berries to sort by flavour; pour the top run of one tube onto the same flavour or an empty tube. */
 object BerrySort {
     const val CAPACITY = 4
     const val FLAVOURS = 4
     val flavours = listOf("sweet", "dry", "sour", "spicy")
 
-    /** Tubes bottom to top; four full tubes of mixed berries and two empty ones. */
     fun start(seed: Long): List<List<Int>> {
         val rng = Random(seed)
         val all = (0 until FLAVOURS).flatMap { f -> List(CAPACITY) { f } }.shuffled(rng)
@@ -265,14 +245,12 @@ object BerrySort {
     fun points(moves: Int): Int = when { moves <= 14 -> 5; moves <= 20 -> 4; moves <= 28 -> 3; moves <= 40 -> 2; else -> 1 }
 }
 
-/** Sudoku: the real 9 by 9 game with numbers. Three lives; a wrong number costs one and is not placed. */
 object Sudoku {
     const val SIZE = 9
     const val LIVES = 3
     const val CELLS = SIZE * SIZE
     private const val KEEP = 34
 
-    /** [solution] holds 1 to 9 for every cell; [given] are the cells shown from the start. The puzzle has exactly one solution. */
     data class Puzzle(val solution: List<Int>, val given: Set<Int>)
 
     fun peers(i: Int): List<Int> {
@@ -308,7 +286,6 @@ object Sudoku {
         return null
     }
 
-    /** How many fillings of the blanks obey the rules, counted up to [limit]. */
     internal fun solutions(solution: List<Int>, given: Set<Int>, limit: Int): Int {
         val grid = MutableList(CELLS) { if (it in given) solution[it] else 0 }
         var count = 0
@@ -329,7 +306,6 @@ object Sudoku {
         return count
     }
 
-    /** Solved: 5 less a point for each mistake and each hint, never under 1. Out of lives: 1 if over half the blanks were filled, else 0. */
     fun points(solved: Boolean, mistakes: Int, hints: Int, filled: Int, blanks: Int): Int =
         if (solved) (GameCorner.MAX_POINTS - mistakes - hints).coerceIn(1, GameCorner.MAX_POINTS) else if (blanks > 0 && filled * 2 > blanks) 1 else 0
 }

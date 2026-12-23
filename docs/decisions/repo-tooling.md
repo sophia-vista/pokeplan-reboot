@@ -48,6 +48,10 @@ The APK artifact upload step has `continue-on-error: true`: it is a convenience,
 
 ## `.github/workflows/release-apk.yml`
 
+### release-apk
+
+A publish is never cancelled half way, because `latest` is deleted and then created again. Only `main` publishes, so a manual run on another branch cannot replace what the phone updates to.
+
 ### Release workflow concurrency
 
 The release workflow runs in one concurrency group (`latest-apk`) with `cancel-in-progress: true`, so two merges close together cannot delete each other's release halfway and the newer one wins.

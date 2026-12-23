@@ -79,7 +79,6 @@ class TownMapFloorTest {
                 val y = view.offsetY + c.y
                 assertTrue(m.chunkFree(x, y), "$scene: ${c} is reachable but blocked in the game's data")
             }
-            // a path round the floor never leaves the free squares
             val far = region.maxBy { kotlin.math.abs(it.x - floor.stairs.x) + kotlin.math.abs(it.y - floor.stairs.y) }
             val way = assertNotNull(floor.path(floor.stairs, far, Mover.WALKER), "$scene: a path to the farthest square")
             assertTrue(way.all { floor.canStand(it, Mover.WALKER) })
@@ -87,10 +86,25 @@ class TownMapFloorTest {
     }
 
     @Test
+    fun aTownHidesTheSameThreeFindsOnReachableGroundAwayFromTheBands() {
+        for ((scene, _) in TownMaps.all) {
+            val m = mask(scene)
+            val view = MapView.of(m, widthPx = 3 * 1080f, heightPx = 2400f, minimum = 3)
+            val home = view.cols / 3 until view.cols * 2 / 3
+            val soft: (Cell) -> Boolean = { it.y < 3 }
+            val floor = TownMapFloor.build(m, view, soft, finds = 3, seed = 7L, home = home)
+            assertEquals(3, floor.finds.toSet().size, scene)
+            val region = floor.region(Mover.WALKER)
+            assertTrue(floor.finds.all { it in region && !soft(it) && it != floor.stairs }, "$scene: ${floor.finds}")
+            assertEquals(floor.finds, TownMapFloor.build(m, view, soft, finds = 3, seed = 7L, home = home).finds)
+        }
+    }
+
+    @Test
     fun theEntranceIsInTheBiggestStretchNearTheTopMiddle() {
         val cells = Array(5 * 4) { TownCell.WALL }
         fun free(x: Int, y: Int) { cells[y * 5 + x] = TownCell.GROUND }
-        free(0, 0) // a pocket on its own, higher than anything else
+        free(0, 0)
         for (x in 1..4) free(x, 2)
         free(2, 1)
         val entrance = TownMapFloor.entrance(TownMap(5, 4, cells))

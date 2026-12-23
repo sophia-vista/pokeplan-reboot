@@ -54,7 +54,7 @@ class HealSealingTest {
     private fun count(s: DataStore, sql: String): Long =
         s.driver.executeQuery(null, sql, { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
 
-    private val tables = listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_state")
+    private val tables = listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_symptom", "heal_appointment", "heal_note", "heal_food", "heal_saved_meal", "heal_meal", "heal_state")
 
     private fun everyStoredText(s: DataStore): List<String> = tables.flatMap { t ->
         val out = mutableListOf<String>()
@@ -343,7 +343,6 @@ class HealSealingTest {
     }
 }
 
-/** A database driver whose `VACUUM` can be made to fail, standing in for a file or phone that cannot complete it. */
 private class VacuumFails(private val driver: app.cash.sqldelight.db.SqlDriver) : app.cash.sqldelight.db.SqlDriver by driver {
     var fail = true
 

@@ -31,7 +31,6 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 
-/** The six life modules are equal (owner, 22 December 2026; POKEMON_ECOSYSTEM 10.1A). */
 class EqualModulesTest {
     private val utc = TimeZone.UTC
     private var millis = at(2026, 12, 1, 12)

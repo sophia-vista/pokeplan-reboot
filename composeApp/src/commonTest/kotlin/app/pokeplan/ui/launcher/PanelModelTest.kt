@@ -256,3 +256,29 @@ class PanelModelTest {
         assertNull(set.setVisibility("t", trip.id, PanelVisibility.HIDDEN).active.trip, "a hidden Trip card is not followed")
     }
 }
+
+class PanelLookTest {
+    private fun c(id: String, kind: PanelKind) = PanelComponent(id, kind)
+
+    @Test
+    fun theQuickActionsAreOneLineAndMoveTogether() {
+        val parts = listOf(c("a", PanelKind.TIMER), c("b", PanelKind.ACTION), c("c", PanelKind.NEXT), c("d", PanelKind.ACTION))
+        assertEquals(listOf(listOf("a"), listOf("b", "d"), listOf("c")), PanelUnits.of(parts).map { u -> u.map { it.id } })
+        val state = PanelState(layouts = listOf(PanelLayout("l", "L", PanelMode.DAILY, components = parts)))
+        assertEquals(listOf("b", "d", "a", "c"), state.moveUnit("l", "b", -1).layouts[0].components.map { it.id })
+        assertEquals(state, state.moveUnit("l", "a", -1))
+    }
+
+    @Test
+    fun onlyThreeKindsAreOfferedAndTheOthersStillBuild() {
+        assertEquals(listOf(PanelMode.DAILY, PanelMode.WORK, PanelMode.TRAVEL), PanelPresets.offered)
+        listOf(PanelMode.STUDY, PanelMode.GAMING).forEach { assertTrue(PanelPresets.create(it, "x").components.isNotEmpty()) }
+    }
+
+    @Test
+    fun aScheduleSaysItsDaysAndHours() {
+        val time = { m: Int -> "${m / 60}:00" }
+        assertEquals("Mon to Fri, 9:00 to 17:00", PanelSchedule(setOf(1, 2, 3, 4, 5), 540, 1020).summary(time))
+        assertEquals("Sat, Sun, 8:00 to 9:00", PanelSchedule(setOf(6, 7), 480, 540).summary(time))
+    }
+}

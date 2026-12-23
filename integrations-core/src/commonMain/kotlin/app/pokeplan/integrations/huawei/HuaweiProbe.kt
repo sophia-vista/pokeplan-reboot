@@ -31,9 +31,7 @@ data class ScreenNode(
     val depth: Int = 0,
     val clickable: Boolean = false,
     val scrollable: Boolean = false,
-    /** What Android says can be done to it, short names ("click", "long-click", "scroll-fwd", "scroll-back", "set-text", "expand", "collapse"); empty when none. A debug aid. */
     val actions: List<String> = emptyList(),
-    /** The element that takes a tap on this one: itself or its nearest clickable ancestor within 8 levels (how the walk taps a card by its title); empty when none. */
     val tapVia: String = "",
 ) {
     fun line(): String = buildString {
@@ -54,7 +52,6 @@ data class NotificationCapture(val atMillis: Long, val title: String, val text: 
     val steps: Int? get() = HuaweiHealth.stepsIn(title, text, bigText, subText)
 }
 
-/** Everything the probe saw since it was last cleared. */
 data class HuaweiSeen(val screens: List<ScreenCapture> = emptyList(), val notifications: List<NotificationCapture> = emptyList(), val log: List<String> = emptyList(), val visits: List<HuaweiVisit> = emptyList()) {
     val latestSteps: Int? get() = notifications.lastOrNull { it.steps != null }?.steps
 
@@ -93,7 +90,6 @@ data class HuaweiSeen(val screens: List<ScreenCapture> = emptyList(), val notifi
     }
 }
 
-/** Collects captures in memory: the same page twice is kept once, and only the newest [maxScreens] pages and [maxNotifications] notifications stay. */
 class HuaweiProbe(var maxScreens: Int = 150, private val maxNotifications: Int = 5, private val maxLog: Int = 400, private val maxVisits: Int = 40) {
     var seen: HuaweiSeen = HuaweiSeen()
         private set
@@ -106,7 +102,6 @@ class HuaweiProbe(var maxScreens: Int = 150, private val maxNotifications: Int =
         return true
     }
 
-    /** Remembers what one card page opened and what could be read there; a later visit of the same card replaces the older one. */
     fun addVisit(visit: HuaweiVisit) {
         if (visit.title.isBlank()) return
         val key = HuaweiWalk.canonical(visit.title)
@@ -120,7 +115,6 @@ class HuaweiProbe(var maxScreens: Int = 150, private val maxNotifications: Int =
         seen = seen.copy(notifications = (list + n).takeLast(maxNotifications))
     }
 
-    /** Adds one line to the walk log (what the reader did and what happened); only the newest [maxLog] stay. No Huawei text goes in, only titles of cards and outcomes. */
     fun addLog(line: String) { seen = seen.copy(log = (seen.log + line).takeLast(maxLog)) }
 
     fun clear() { seen = HuaweiSeen() }
@@ -161,7 +155,6 @@ data class HuaweiHome(
         private val sleepScoreText = Regex("""Sleep score is\s*(\d{1,3})\s*points?""", RegexOption.IGNORE_CASE)
 
         fun read(capture: ScreenCapture): HuaweiHome {
-            // Only the Health page itself: an All data list's rows ("6,842 steps") and a detail page's lines are not today's figures.
             if (capture.title.startsWith("PrivacyDataModel") || capture.title.startsWith("FitnessStepDetail")) return HuaweiHome()
             var home = HuaweiHome()
             var card = ""

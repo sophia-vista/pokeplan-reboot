@@ -217,8 +217,8 @@ internal fun GridEditBar(env: WidgetEnv, page: WidgetPage, modifier: Modifier = 
 }
 
 @Composable
-internal fun GridHomePage(env: WidgetEnv, note: Pair<String, () -> Unit>?) {
-    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(vertical = Spacing.L)) {
+internal fun GridHomePage(env: WidgetEnv, note: Pair<String, () -> Unit>?, underClock: Boolean = false, overApps: Boolean = false) {
+    Column(Modifier.fillMaxSize().homeInsets(underClock, overApps).verticalScroll(rememberScrollState()).padding(vertical = Spacing.L)) {
         if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = Spacing.Page).padding(bottom = Spacing.M), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
         GridCanvas(env, WidgetPage.HOME)
     }

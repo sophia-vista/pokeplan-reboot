@@ -15,7 +15,6 @@ class GalleryOrderTest {
     private fun ids(sort: GallerySort, desc: Boolean) = orderPhotos(data, sort, desc).map { it.id }
 
     @Test fun memoryDateNewestFirstWithUndatedLast() {
-        // 2020-02-01 (f added later, then c), then year-only 2020-01-01, then 2019; undated by added desc then id.
         assertEquals(listOf("f", "c", "b", "a", "d", "e"), ids(GallerySort.MEMORY_DATE, true))
     }
 

@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A page that scrolls on its own leaves as much room under its last row as the saved, error and undo bars are tall (0.376.3 follow-up). */
 class OverlayRoomTest {
     private fun scrollRange(inset: Float): Int {
         val state = androidx.compose.foundation.ScrollState(0)

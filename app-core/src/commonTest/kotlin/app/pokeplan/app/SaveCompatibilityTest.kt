@@ -55,7 +55,6 @@ class SaveCompatibilityTest {
 
     @Test
     fun aSaveWithRetiredSettingsStillLoads() {
-        // The retire of careModule, worldKeepPartyOut and musicVolume must not stop an older save (Json ignores unknown keys).
         val full = GameStore.json.encodeToJsonElement(AppData.serializer(), store().data) as JsonObject
         val settings = LinkedHashMap<String, JsonElement>(full["settings"] as JsonObject).apply {
             put("careModule", JsonPrimitive(false))

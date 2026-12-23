@@ -71,7 +71,6 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
     var name by remember { mutableStateOf(if (startStep > 1) "Sophia" else "") }
     var starter by remember { mutableStateOf(GameStore.starters.first()) }
     var hidden by remember { mutableStateOf(emptySet<String>()) }
-    // Back goes to the step before (the greeting line by line, then the step); on the very first line it leaves the app.
     BackHandler(enabled = step != Step.GREETING || line > 0) {
         when (step) {
             Step.GREETING -> if (line > 0) line--
@@ -83,7 +82,6 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
         }
     }
 
-    // All the starters on one screen, with its own prompt and key, so it does not share the dialogue layout below.
     if (step == Step.STARTER) {
         StarterPicker("Now, ${name.trim()}, choose your first partner.", starter, { starter = it }) { step = Step.MODULES }
         return
@@ -117,7 +115,6 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
                 YesNo(onYes = { line = 0; step = Step.STARTER }, onNo = { step = Step.NAME })
             }
             Step.STARTER -> {}
-            // "Modules I use" (owner, 12 December 2026, review question 9A): Plan always, the rest as the player picks; Settings changes it later.
             Step.MODULES -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Dialogue("Which parts of your life shall we look after? Plan is always here. You can change this later in Settings.") {}
                 TextBox {
@@ -148,7 +145,6 @@ private fun YesNo(onYes: () -> Unit, onNo: () -> Unit) {
 
 private const val STARTERS_ACROSS = 6
 
-/** The first partner: every starter at once, the chosen one large below them, and one key that takes it. It scrolls only when the text is very large. */
 @Composable
 private fun StarterPicker(prompt: String, selected: Int, onSelect: (Int) -> Unit, onChoose: () -> Unit) {
     val name = Dex.species(selected).name

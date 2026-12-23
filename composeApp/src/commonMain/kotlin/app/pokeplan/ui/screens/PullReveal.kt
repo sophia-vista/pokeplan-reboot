@@ -30,16 +30,8 @@ import androidx.compose.ui.unit.Velocity
 import app.pokeplan.ui.BackHandler
 import app.pokeplan.ui.theme.Spacing
 
-/** A hidden-by-default block (search, filters) opens and closes in this long: snappy, and skipped under Reduce motion. */
 private const val REVEAL_MS = 140
 
-/**
- * The pull-down that puts away a screen's search or filters until they are wanted (the Modules search
- * is the model). Pull a list down at its top to open; a swipe up, the close key or Back puts it away.
- *
- * Build one with [rememberPullReveal], attach [connection] with `Modifier.nestedScroll`, and draw the
- * block inside a [PullRevealSlot] at the top of the same scrolling column.
- */
 @Stable
 class PullRevealState internal constructor(private val scroll: ScrollState, private val threshold: Float, private val keepOpen: () -> Boolean, private val onClose: () -> Unit) {
     var open by mutableStateOf(false)
@@ -50,7 +42,6 @@ class PullRevealState internal constructor(private val scroll: ScrollState, priv
 
     fun close() { open = false; onClose() }
 
-    /** A drag down at the top opens it; a swipe up with nothing typed in it puts it away. Both are consumed so the page does not bounce first. */
     val connection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             if (source != NestedScrollSource.UserInput || scroll.value > 0 || available.y <= 0f) {
@@ -78,7 +69,6 @@ class PullRevealState internal constructor(private val scroll: ScrollState, priv
     }
 }
 
-/** [keepOpen] is true while the block holds something the person typed (a swipe up then leaves it); [onClose] clears it. */
 @Composable
 fun rememberPullReveal(scroll: ScrollState, keepOpen: () -> Boolean = { false }, onClose: () -> Unit = {}): PullRevealState {
     val threshold = with(LocalDensity.current) { Spacing.XXL.toPx() }
@@ -87,10 +77,8 @@ fun rememberPullReveal(scroll: ScrollState, keepOpen: () -> Boolean = { false },
     return state
 }
 
-/** The scrolling column's modifier that listens for the pull. */
 fun Modifier.pullReveal(state: PullRevealState): Modifier = nestedScroll(state.connection)
 
-/** The hidden block: its bottom gap sits inside the animation, so the list starts at the page inset while it is hidden. */
 @Composable
 fun PullRevealSlot(state: PullRevealState, reduceMotion: Boolean, content: @Composable ColumnScope.() -> Unit) {
     AnimatedVisibility(

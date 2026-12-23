@@ -4,13 +4,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/**
- * Screens take their gaps, insets and sizes from the tokens in `theme/PixelTheme.kt` (`Spacing`, `Sizes`, `pageFrame()`), and their
- * colours from `Pixel`. A literal `12.dp` in a padding or a raw `Color(0x...)` is how two screens end up with different margins.
- *
- * This is a ratchet: each file may keep the count below (art placement, scene palettes) but never exceed it, and a new file starts at 0.
- * Lower a number when you remove a literal; to add one, use a token instead (or add a token to the theme).
- */
 class TokenBudgetTest {
     private val root = File("src/commonMain/kotlin/app/pokeplan/ui")
 

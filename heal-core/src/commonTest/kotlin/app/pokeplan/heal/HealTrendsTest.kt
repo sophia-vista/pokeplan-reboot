@@ -12,7 +12,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** HEAL.md 2.4D: a trend chart needs three logged days, leaves a missing day empty (never zero), and follows the Insights switch; sleep is a strip per calendar day. */
 class HealTrendsTest {
     private val utc = TimeZone.UTC
     private val today = LocalDate(2026, 12, 8)
@@ -99,7 +98,6 @@ class HealTrendsTest {
         val days = assertNotNull(HealTrends.sleepDays(data, today, utc))
         assertEquals(7, days.size)
         assertEquals(today, days.first().day, "newest first")
-        // Last night (11:30 pm to 6:10 am): its morning is today, its evening is yesterday; yesterday's own morning is the night before.
         assertEquals(listOf(SleepSpan(0, 6 * 60 + 10)), days[0].spans)
         assertEquals(listOf(SleepSpan(0, 7 * 60), SleepSpan(23 * 60 + 30, 24 * 60)), days[1].spans)
         assertEquals(listOf(SleepSpan(23 * 60, 24 * 60)), days[2].spans)
@@ -130,8 +128,6 @@ class HealTrendsTest {
         assertNotNull(HealTrends.sleepDays(three, today, utc))
         assertNull(HealTrends.sleepDays(three.copy(settings = HealSettings(showInsights = false)), today, utc))
     }
-
-    // ---- HEAL.md 2.4E: ranges, comparison, sources, averages ----
 
     private fun weigh(d: Int, kg: Double, source: SourceKind = SourceKind.MANUAL, provenance: Provenance? = null) =
         Measurement("w$d-$kg", MeasureType.WEIGHT, kg, "kg", 1_000L - d, ago(d), source = source, provenance = provenance)

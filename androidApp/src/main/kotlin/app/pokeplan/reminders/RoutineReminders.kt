@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import app.pokeplan.app.care.CareReminders
 import app.pokeplan.MainActivity
 import app.pokeplan.app.reminders.ReminderActions
 import app.pokeplan.app.reminders.ReminderRequest
@@ -24,14 +25,15 @@ object RoutineReminders {
             context, id, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.CARE.name),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val checkIn = routineId == CareReminders.CHECK_IN
         val notification = Notification.Builder(context, Channels.CARE_ROUTINES)
             .setSmallIcon(notificationIcon(context, "oaks-parcel"))
             .setContentTitle(title)
-            .setContentText("A small thing for you, whenever you're ready.")
+            .setContentText(if (checkIn) "Only if you want to." else "A small thing for you, whenever you're ready.")
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(Notification.Action.Builder(null, "Done", action(ReminderActions.DONE)).build())
+            .apply { if (!checkIn) addAction(Notification.Action.Builder(null, "Done", action(ReminderActions.DONE)).build()) }
             .addAction(Notification.Action.Builder(null, "In 30 min", action(ReminderActions.SNOOZE_30)).build())
             .build()
         notifySafely(context, id, notification)

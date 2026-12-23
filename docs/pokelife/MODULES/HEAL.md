@@ -48,7 +48,7 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
 - **Records** opens on today's medicines by time of day (Morning before 12:00, Afternoon to 17:00, then Evening), each with a tick, then those taken as needed, then all medicines.
 - Not built (REP-194): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
-- Not built (REP-040): **Records** also holds visits, and symptoms and notes, below the medicines.
+- **Records** also holds visits, symptoms and notes below the medicines, with one search over all of them.
 - **A metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot. A reading from the watch is never typed, so its foot reads the watch instead.
 
 ### Activity
@@ -87,7 +87,7 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - No flow, symptoms, ovulation, fertile window, predicted date, or word such as "regular" or "late". Anything more needs the owner first.
 - Period starts never enter Today, facts in words, CARE, WORLD or rewards.
 
-**Nutrition** (not built). It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
+**Nutrition.** It lives in Body. Speed, calories and nutrients, and Filipino food all matter to the owner.
 - Meals are breakfast, lunch, dinner and snacks, with labels the player can change. Foods have a portion and a unit. The player can save foods and meals and make a recipe of saved foods.
 - Fast: recent and frequent foods first, one tap each at the last portion; then search; then add a food. The meal is guessed from the time of day. Repeating a meal is one action. Drinks are logged on the same screen.
 - Accurate: every value shows its source (checked database, provider, estimate, typed by you). The per-serving basis is never rounded. An unknown nutrient reads "unknown", and a meal with one says its total is incomplete.
@@ -107,9 +107,9 @@ Records is a limited private reference, not a clinical file.
 - Dose log: one entry per medication, day and time, "taken" or "skipped", with Undo. It is optional and is never a target, a streak or a score. "Taken" lowers the player's own count by one; Undo returns one only if that entry took one. "Skipped" changes no count.
 - Editing, renaming or pausing keeps the log. Deleting the record deletes its log.
 
-**Symptoms, appointments and notes** (not built)
+**Symptoms, appointments and notes**
 - A symptom is added on one page: what (names used before are keys), how strong if wanted (mild, medium, strong), when it started and ended, and a note.
-- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter CARE or WORLD.
+- Written by the player: a symptom with time, optional severity and note; an appointment with name, time, place and note; a health note. They are private, searchable and editable. They never enter Today, CARE or WORLD, never pay and set no reminder.
 
 ### Goals
 
@@ -202,7 +202,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - **Steps are the one count that pays by amount,** because they are movement and not a reading of the body.
 - Paid: an activity of 10 minutes or more that ended within the last 12 hours, the day's first drink, today's steps, and reading a new kind of record in, once a day per kind.
 - A workout read from Huawei Health pays like one logged by hand if it ended within 8 days and is not flagged as a repeat. A Health Connect workout never pays as a workout. The same session never pays twice, and older history never pays.
-- Drinks and meals pay at most once a day, so that rewards never push the player to log more.
+- Drinks and meals pay at most once a day, together: the day's first drink or meal logged pays and nothing after it does, so that rewards never push the player to log more. Saving a food or a meal pays nothing.
 - Any other record typed by the player pays the flat "record kept" reward once, the same whatever it says. For a dose, "taken" and "skipped" pay the same. Templates and period starts pay nothing.
 - The buddy may react to a finished activity or a find. It never comments on weight, food, sleep or readings.
 
@@ -249,12 +249,9 @@ Checked in the code at 0.389.0.
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
-| Symptoms, appointments and health notes; one searchable health history | REP-040 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
-| Nutrition as described under Body, including a barcode lookup after a review of licence, coverage and credit | REP-060, REP-147 |
+| Barcode lookup (Scan) and the Philippine food tables, after a review of licence, coverage and credit | REP-060, REP-147 |
 | Checking which metrics the watch really supplies | REP-046 |
-
-The nutrition records need a new sealed table, so the owner approves that migration first.
 
 ## Ideas
 

@@ -4,11 +4,6 @@ import app.pokeplan.kit.FillCard
 import app.pokeplan.kit.FillChoice
 import app.pokeplan.kit.FillEntry
 
-/**
- * Quick fill cards for MINT (REP-119): a posted expense or income with no category and no split. The suggestion is
- * the category of the newest categorised record with the same payee and type; with none, the card is a pick among
- * the categories used most. Never a transfer or a balance adjustment (they have no category).
- */
 object MintFill {
     const val MAX_CARDS = 30
     const val MAX_CHOICES = 12

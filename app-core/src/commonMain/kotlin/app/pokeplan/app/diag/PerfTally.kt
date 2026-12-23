@@ -1,9 +1,7 @@
 package app.pokeplan.app.diag
 
-/** One line of the report: when, what kind, which name, how much, and a short detail with no personal text. */
 data class PerfEvent(val timeMillis: Long, val kind: String, val name: String, val value: Long, val detail: String)
 
-/** Frame timings for one screen, in buckets so the report stays small however long the app has run. */
 class ScreenFrames(val screen: String) {
     var frames = 0L; private set
     var over16 = 0L; private set
@@ -24,13 +22,11 @@ class ScreenFrames(val screen: String) {
     }
 
     val averageMillis: Long get() = if (frames == 0L) 0 else totalMillis / frames
-    /** Percent of frames that missed a 60 Hz deadline. */
     val jankPercent: Int get() = if (frames == 0L) 0 else (over16 * 100 / frames).toInt()
 
     companion object { const val FROZEN_MILLIS = 700L }
 }
 
-/** Not thread safe: the platform recorder wraps it in a lock. */
 class PerfTally(private val maxEvents: Int = 300, private val spanSamples: Int = 120, private val slowSpanMillis: Long = 100) {
     private val events = ArrayDeque<PerfEvent>()
     private val screens = LinkedHashMap<String, ScreenFrames>()
@@ -71,7 +67,6 @@ class PerfTally(private val maxEvents: Int = 300, private val spanSamples: Int =
         SpanSummary(name, spanCounts[name] ?: 0, percentile(sorted, 50), percentile(sorted, 95), spanWorst[name] ?: 0)
     }.sortedByDescending { it.p95 }
 
-    /** A few plain lines for the Diagnostics screen. */
     fun summaryLines(): List<String> {
         val all = screens.values
         val frames = all.sumOf { it.frames }
