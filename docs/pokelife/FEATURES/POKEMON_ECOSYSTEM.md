@@ -207,7 +207,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
 - **Mini-quests** come from the player's own records, such as one chore due today or one account to check, and tick themselves when it is done in its module. Not built that way yet (REP-176).
-- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Things done in any module count, so that each way of living can earn each one. Uxie asks for focus and notes only. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
+- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Every module counts equally: a goal is bigger things or active days from any module, never focus, tasks or notes alone, and the ways under "Special Pokémon" favour no module either. Progress already made on a quest is never lost. New targets are set with the build. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
 
 ### Privacy
 
@@ -249,6 +249,7 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
+| Quest goals that count every module equally | REP-255 |
 | The other twelve ways of finding Pokémon | REP-156 |
 | A Pokémon's own page on one dark page | REP-210 |
 | Lures that work everywhere | REP-171 |

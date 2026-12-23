@@ -136,7 +136,8 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 These work with any launcher. They show what the module already knows, act through that module, and send the player to the right place.
 
 - A widget never shows more than the player's privacy settings allow. The two MINT widgets follow **Hide amounts** and show only a line saying it is locked while MINT is locked.
-- Ticking a task or a routine from a widget is the same as ticking it in the app.
+- The **Today** widget lists what is due today as Home's agenda does: tasks, routines and chores. A locked or hidden module's records are left out.
+- Ticking a task, a routine or a chore from a widget is the same as ticking it in the app.
 - A module hidden under "Modules I use" keeps its widgets.
 
 ### Gestures
@@ -196,6 +197,7 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 
 | What | Backlog |
 |---|---|
+| The Today widget lists routines and chores beside tasks | REP-256 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked) | REP-022 |
 
 ## Ideas
