@@ -484,7 +484,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Labels and touch sizes | `SemanticsTest` |
 | Bundled assets exist | `PmdAssetsTest`, `ItemIconAssetsTest`, `SfxAssetsTest`, `FloorAssetsTest` |
 | Android tests on the JVM (Robolectric) | `androidApp/src/test`, starting at `AndroidTestBase`; `./gradlew :androidApp:testDebugUnitTest` |
-| CI and releases | `.github/workflows/ci.yml`, `.github/workflows/release-apk.yml` |
+| CI and releases | `tools/update/version.py`, `.github/workflows/release-apk.yml` |
 
 ## Elsewhere
 
