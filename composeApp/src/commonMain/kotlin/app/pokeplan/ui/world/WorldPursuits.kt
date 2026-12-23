@@ -78,10 +78,13 @@ internal fun GatherFindings(site: DungeonDef, level: Int) {
 internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members): String? = when (job) {
     Pursuit.EXPLORE -> null
     Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.let { it.haulSize(PursuitRank.level(world.gatherXp)) + it.depthBonus(place) }.let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, PursuitRank.level(world.gatherXp)).size} kinds of item."
-    Pursuit.BATTLE -> Ladders.byId(place.id)?.let { l -> (Battling.next(world, l) ?: l.teams.first()).let { foe -> foe to (Battling.next(world, l) == null) } }?.let { (foe, again) ->
-        val power = Pursuits.power(members, foe.favoured)
-        (if (again) "Every team here is beaten; this is a rematch for a sixth of the Poké and no bonus. " else "") + "${foe.name}: your team ${power.toInt()} against ${foe.strength.toInt()}. " +
-            if (Battling.win(power, foe)) "Looks winnable." else "Not strong enough yet; a loss just brings the team home."
+    Pursuit.BATTLE -> Ladders.byId(place.id)?.let { l ->
+        Battling.next(world, l)?.let { foe ->
+            val power = Pursuits.power(members, foe.favoured)
+            "${foe.name}: your team ${power.toInt()} against ${foe.strength.toInt()}. " +
+                if (Battling.win(power, foe)) "Looks winnable. The team stays out and keeps fighting."
+                else "Not strong enough yet; a loss starts the climb again."
+        }
     }
 }
 

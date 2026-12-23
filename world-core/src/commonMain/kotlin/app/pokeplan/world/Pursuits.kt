@@ -47,7 +47,7 @@ object Pursuits {
 
     fun position(data: WorldData, trip: Expedition): Pair<Int, Int>? = when (trip.job) {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
-        Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { (data.ladderWins[it.id] ?: 0) to it.teams.size }
+        Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { Battling.position(data, it) }
         Pursuit.EXPLORE -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
     }
 
@@ -56,13 +56,11 @@ object Pursuits {
             val clears = data.clears[d.id] ?: 0
             PursuitPlace(d, "${d.region.label}, ${d.floors} floors, cleared $clears ${if (clears == 1) "time" else "times"}", data.deepest[d.id] ?: 0, d.floors, null)
         }
-        Pursuit.BATTLE -> Ladders.all.map { l ->
-            val wins = data.ladderWins[l.id] ?: 0
-            val next = Battling.next(data, l)
-            PursuitPlace(
-                Ladders.def(data, l), if (next == null) "Every team beaten. Fight them again for Poké" else "Next: ${next.name}, ${next.title}", wins, l.teams.size,
-                Battling.lockReason(data, l),
-            )
+        Pursuit.BATTLE -> (listOf(Tower.ladder) + Ladders.all).map { l ->
+            val (at, size) = Battling.position(data, l)
+            val next = Battling.next(data, l) ?: l.teams.first()
+            val note = if (l.id == Tower.ID) "Floor ${Battling.wins(data, l) + 1}, best ${data.ladderBest[l.id] ?: 0}" else "Tier ${Battling.tier(data, l) + 1}: ${next.name}, ${next.title}"
+            PursuitPlace(Ladders.def(data, l), note, at, size, Battling.lockReason(data, l))
         }
         Pursuit.EXPLORE -> emptyList()
     }
@@ -164,8 +162,8 @@ object Gathering {
     }
 }
 
-data class Opponent(val name: String, val title: String, val species: List<Pair<Int, Int>>, val favoured: Set<PokemonType>) {
-    val strength: Double get() = species.sumOf { it.second }.toDouble()
+data class Opponent(val name: String, val title: String, val species: List<Pair<Int, Int>>, val favoured: Set<PokemonType>, val asks: Double? = null) {
+    val strength: Double get() = asks ?: species.sumOf { it.second }.toDouble()
 }
 
 data class Ladder(val id: String, val name: String, val teams: List<Opponent>, val layer: WorldLayer = WorldLayer.KANTO, val needsRank: Int = 1)
@@ -333,15 +331,64 @@ object Ladders {
     fun of(layer: WorldLayer): List<Ladder> = all.filter { it.layer == layer }
 
     fun def(data: WorldData, ladder: Ladder): DungeonDef =
-        Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = ladder.teams.size, favored = (Battling.next(data, ladder) ?: ladder.teams.first()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
+        Dungeons.all.first().copy(id = ladder.id, name = ladder.name, floors = Battling.size(ladder), favored = (Battling.next(data, ladder) ?: ladder.teams.first()).favoured, baseFloorSeconds = Pursuits.BATTLE_BASE_SECONDS)
 
-    fun byId(id: String): Ladder? = all.firstOrNull { it.id == id }
+    fun byId(id: String): Ladder? = all.firstOrNull { it.id == id } ?: Tower.ladder.takeIf { it.id == id }
+}
+
+object Tower {
+    const val ID = "tower"
+    const val PRIZE_EVERY = 5
+
+    private val foes: List<Opponent> get() = Ladders.all.flatMap { it.teams }
+
+    val ladder: Ladder by lazy { Ladder(ID, "Battle Tower", listOf(opponent(1))) }
+
+    fun asks(floor: Int): Double = 40.0 + 12.0 * floor
+
+    fun opponent(floor: Int): Opponent {
+        val from = foes[(floor * 7) % foes.size]
+        return from.copy(name = "Floor $floor", title = "${from.name}'s team", asks = asks(floor))
+    }
+
+    private val newcomers = listOf(447, 246, 147, 371, 374, 443, 633, 782, 885, 996)
+
+    fun prizeItem(floor: Int): Pair<String, Int>? {
+        val round = floor / PRIZE_EVERY - 1
+        return when (round % 5) {
+            0 -> Items.RARE_CANDY to 2
+            1 -> Items.vitamins.keys.toList().let { it[(round / 5) % it.size] } to 1
+            2 -> Items.ABILITY_CAPSULE to 1
+            3 -> Items.BOTTLE_CAP to 1
+            else -> null
+        }
+    }
+
+    fun prizeSpecies(floor: Int): Int = newcomers[(floor / (PRIZE_EVERY * 5) - 1).mod(newcomers.size)]
+
+    fun prizeName(floor: Int): String = prizeItem(floor)?.let { (id, n) -> Items.name(id) + if (n > 1) " x$n" else "" } ?: "a rare Pokémon"
 }
 
 object Battling {
-    fun next(data: WorldData, ladder: Ladder): Opponent? = ladder.teams.getOrNull(data.ladderWins[ladder.id] ?: 0)
+    const val TIERS = 5
+    const val TIER_STEP = 0.25
 
-    fun done(data: WorldData, ladder: Ladder): Boolean = next(data, ladder) == null
+    fun wins(data: WorldData, ladder: Ladder): Int = data.ladderWins[ladder.id] ?: 0
+
+    fun tier(data: WorldData, ladder: Ladder): Int = (wins(data, ladder) / ladder.teams.size).coerceAtMost(TIERS - 1)
+
+    fun size(ladder: Ladder): Int = if (ladder.id == Tower.ID) Tower.PRIZE_EVERY else ladder.teams.size
+
+    fun position(data: WorldData, ladder: Ladder): Pair<Int, Int> =
+        if (ladder.id == Tower.ID) wins(data, ladder) % Tower.PRIZE_EVERY to Tower.PRIZE_EVERY
+        else wins(data, ladder) % ladder.teams.size to ladder.teams.size
+
+    fun next(data: WorldData, ladder: Ladder): Opponent? {
+        if (ladder.id == Tower.ID) return Tower.opponent(wins(data, ladder) + 1)
+        val index = wins(data, ladder).let { if (it >= TIERS * ladder.teams.size) (TIERS - 1) * ladder.teams.size else it }
+        val foe = ladder.teams[index % ladder.teams.size]
+        return foe.copy(asks = foe.strength * (1 + TIER_STEP * (index / ladder.teams.size)))
+    }
 
     fun lockReason(data: WorldData, ladder: Ladder): String? {
         val rank = PursuitRank.level(data.battleXp)
@@ -362,39 +409,56 @@ object Battling {
         if (fights <= 0) return null
         var out = data
         var wins = 0
-        var fought = 0
-        var home = false
+        var newcomer: Find? = null
+        val tower = ladder.id == Tower.ID
+        val size = ladder.teams.size
         val lines = mutableListOf<JournalLine>()
-        val events = mutableListOf<WorldEvent>()
+        val events = LinkedHashMap<Pair<String, Boolean>, WorldEvent.Fought>()
+        fun record(event: WorldEvent.Fought) {
+            val key = event.opponent to event.won
+            events[key] = events[key]?.let { it.copy(poke = it.poke + event.poke, bonusItem = it.bonusItem ?: event.bonusItem) } ?: event
+        }
         for (n in 0 until fights) {
-            val foe = next(out, ladder)
-            if (foe == null) { home = true; break }
-            val index = out.ladderWins[ladder.id] ?: 0
-            fought++
+            var index = wins(out, ladder)
+            if (!tower && index >= TIERS * size) index = (TIERS - 1) * size
+            val foe = next(out, ladder) ?: break
             if (win(Pursuits.power(members, foe.favoured), foe)) {
                 wins++
-                val first = index >= (data.ladderBest[ladder.id] ?: 0)
+                val best = out.ladderBest[ladder.id] ?: 0
+                val first = index >= best
                 val poke = if (first) foe.strength.toInt() else maxOf(1, foe.strength.toInt() / Pursuits.REMATCH_DIVISOR)
-                val items = if (first) out.items + (bonus(index) to ((out.items[bonus(index)] ?: 0) + 1)) else out.items
-                events += WorldEvent.Fought(ladder.id, foe.name, foe.title, true, poke, if (first) bonus(index) else null)
+                var items = out.items
+                var bonusItem: String? = null
+                if (first && !tower) {
+                    bonusItem = bonus(index)
+                    items = items + (bonusItem to ((items[bonusItem] ?: 0) + 1))
+                }
+                val floor = index + 1
+                if (first && tower && floor % Tower.PRIZE_EVERY == 0) {
+                    val prize = Tower.prizeItem(floor)
+                    if (prize != null) {
+                        bonusItem = prize.first
+                        items = items + (prize.first to ((items[prize.first] ?: 0) + prize.second))
+                    } else newcomer = Find(Tower.prizeSpecies(floor), "tiny-woods", 1, now)
+                }
+                record(WorldEvent.Fought(ladder.id, foe.name, foe.title, true, poke, bonusItem))
                 out = out.copy(
-                    ladderWins = out.ladderWins + (ladder.id to index + 1), ladderBest = out.ladderBest + (ladder.id to maxOf(index + 1, out.ladderBest[ladder.id] ?: 0)),
-                    battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + if (first) Pursuits.BATTLE_XP_STEP * index else 0,
+                    ladderWins = out.ladderWins + (ladder.id to index + 1), ladderBest = out.ladderBest + (ladder.id to maxOf(index + 1, best)),
+                    battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + if (first) Pursuits.BATTLE_XP_STEP * (index % size.coerceAtLeast(8)) else 0,
                     pokeEarned = out.pokeEarned + poke, items = items,
                 )
-                lines += JournalLine(now, "${team.title} beat ${foe.name}, ${foe.title}.", JournalLine.KIND_NOTE, ladder.name)
+                if (first) lines += JournalLine(now, "${team.title} beat ${foe.name}, ${foe.title}.", JournalLine.KIND_NOTE, ladder.name)
             } else {
-                events += WorldEvent.Fought(ladder.id, foe.name, foe.title, false, 0, null)
-                lines += JournalLine(now, "${team.title} lost to ${foe.name} and went home safely.", JournalLine.KIND_NOTE, ladder.name)
-                home = true
-                break
+                record(WorldEvent.Fought(ladder.id, foe.name, foe.title, false, 0, null))
+                out = out.copy(ladderWins = out.ladderWins + (ladder.id to if (tower) 0 else index / size * size))
             }
-            if (done(out, ladder)) { home = true; break }
         }
+        events.values.filter { !it.won }.forEach { lines += JournalLine(now, "${team.title} lost to ${it.opponent} and started the climb again.", JournalLine.KIND_NOTE, ladder.name) }
+        newcomer?.let { find -> out = out.copy(finds = out.finds + find) }
         val cur = out.team(teamId) ?: team
-        out = out.withTeam(cur.copy(expedition = if (home) null else WorldSim.advanced(trip, now, fought * per).copy(floorsClimbed = trip.floorsClimbed + fought)))
+        out = out.withTeam(cur.copy(expedition = WorldSim.advanced(trip, now, fights * per).copy(floorsClimbed = trip.floorsClimbed + fights)))
             .copy(journal = (out.journal + lines).takeLast(WorldData.JOURNAL_SIZE))
-        return PursuitResult(out, fought, wins, events)
+        return PursuitResult(out, fights, wins, events.values.toList())
     }
 
     fun bonus(index: Int): String = Items.evolutionItems.let { it[index % it.size] }

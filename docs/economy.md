@@ -217,7 +217,8 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
 | A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
-| First Battle win | Poké equal to the other team's levels added up, and an evolution stone. A rematch pays a sixth |
+| First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
+| Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Rare Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 

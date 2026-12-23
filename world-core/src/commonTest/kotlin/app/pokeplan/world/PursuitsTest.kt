@@ -83,32 +83,50 @@ class PursuitsTest {
     }
 
     @Test
-    fun aStrongTeamBeatsTheLadderAndTheBonusComesOnce() {
+    fun aStrongTeamClimbsTheTiersAndStaysOut() {
         val d = ready(strong, gather = 30, id = 201).startBattle(201, Ladders.kanto.id, start)!!
         val end = WorldSim.settle(d, strong, start + 12 * 3_600_000L).data
-        assertEquals(8, end.ladderWins[Ladders.kanto.id], "all eight leaders beaten")
-        assertNull(end.team(201)!!.expedition, "the team comes home at the end of the ladder")
-        assertTrue(end.battleXp > 0)
-        assertTrue(end.pokeEarned > 0)
-        assertEquals(8, end.items.values.sum(), "one bonus item per first win")
-        val again = end.startBattle(201, Ladders.kanto.id, start + 1)
-        assertNotNull(again, "a beaten ladder can be fought again")
-        assertEquals(0, again.ladderWins[Ladders.kanto.id], "from its first team")
-        assertEquals(8, again.ladderBest[Ladders.kanto.id], "the best reached is kept, so no bonus is paid twice")
+        val wins = end.ladderWins[Ladders.kanto.id]!!
+        assertTrue(wins > Ladders.kanto.teams.size, "a second tier follows the first: $wins")
+        assertNotNull(end.team(201)!!.expedition, "the trip repeats until recalled")
+        val best = end.ladderBest[Ladders.kanto.id]!!
+        assertTrue(best >= wins)
+        assertEquals(best, end.items.values.sum(), "one bonus item per first win")
     }
 
     @Test
-    fun aRematchPaysASixthOfThePokeTheBaseXpAndNoBonus() {
-        val first = ready(strong, gather = 30, id = 201).startBattle(201, Ladders.kanto.id, start)!!
-        val done = WorldSim.settle(first, strong, start + 12 * 3_600_000L).data
-        val strength = Ladders.kanto.teams.sumOf { it.strength.toInt() }
-        assertEquals(strength, done.pokeEarned, "the first pass pays every team's strength")
-        val again = done.copy(pokeEarned = 0).startBattle(201, Ladders.kanto.id, start + 12 * 3_600_000L + 1)!!
-        val end = WorldSim.settle(again, strong, start + 24 * 3_600_000L).data
-        assertEquals(Ladders.kanto.teams.sumOf { maxOf(1, it.strength.toInt() / Pursuits.REMATCH_DIVISOR) }, end.pokeEarned)
-        assertEquals(done.battleXp + 8 * Pursuits.BATTLE_XP_BASE, end.battleXp, "a rematch pays the base XP only")
-        assertEquals(done.items, end.items, "and no bonus item")
-        assertEquals(8, end.ladderWins[Ladders.kanto.id])
+    fun aLaterTierAsksMoreAndPaysInFullOnce() {
+        val data = WorldData()
+        val first = Battling.next(data, Ladders.kanto)!!
+        val second = Battling.next(data.copy(ladderWins = mapOf(Ladders.kanto.id to 8)), Ladders.kanto)!!
+        assertEquals(first.strength * 1.25, second.strength, 0.001)
+        val past = data.copy(ladderWins = mapOf(Ladders.kanto.id to 40))
+        assertEquals(first.strength * 2.0, Battling.next(past, Ladders.kanto)!!.strength, 0.001)
+    }
+
+    @Test
+    fun aRematchPaysASixthAndNoBonus() {
+        val kanto = Ladders.kanto
+        val done = ready(strong, gather = 30, id = 201).copy(ladderBest = mapOf(kanto.id to 40), ladderWins = mapOf(kanto.id to 0))
+        val trip = done.startBattle(201, kanto.id, start)!!
+        val one = Pursuits.unitMillis(trip.team(201)!!.expedition!!, strong)!!
+        val end = WorldSim.settle(trip, strong, start + one).data
+        assertEquals(maxOf(1, kanto.teams.first().strength.toInt() / Pursuits.REMATCH_DIVISOR), end.pokeEarned)
+        assertTrue(end.items.isEmpty())
+    }
+
+    @Test
+    fun theTowerRecordsTheBestFloorAndPaysEveryFifthOnce() {
+        val d = ready(strong, gather = 30, id = 201).startBattle(201, Tower.ID, start)!!
+        val end = WorldSim.settle(d, strong, start + 12 * 3_600_000L).data
+        val best = end.ladderBest[Tower.ID]!!
+        assertTrue(best >= Tower.PRIZE_EVERY, "a strong team gets past floor 5: $best")
+        assertTrue((end.items[app.pokeplan.core.pokemon.Items.RARE_CANDY] ?: 0) == 2, "${end.items}")
+        assertTrue(Tower.asks(best + 1) > Tower.asks(best))
+        val again = end.copy(items = emptyMap(), ladderWins = mapOf(Tower.ID to 0), teams = emptyList())
+            .assign(201, strong.map { it.id })!!.startBattle(201, Tower.ID, start)!!
+        val second = WorldSim.settle(again, strong, start + 3_600_000L).data
+        assertTrue(second.items.isEmpty(), "a floor's prize is paid once")
     }
 
     @Test
@@ -125,13 +143,13 @@ class PursuitsTest {
     }
 
     @Test
-    fun aWeakTeamLosesSafelyAndKeepsEarlierProgress() {
+    fun aWeakTeamLosesSafelyAndStartsTheTierAgain() {
         val d = ready(weak, gather = 30, id = 201).startBattle(201, Ladders.kanto.id, start)!!
         val end = WorldSim.settle(d, weak, start + 2 * 3_600_000L).data
         assertEquals(0, end.ladderWins[Ladders.kanto.id] ?: 0)
-        assertNull(end.team(201)!!.expedition, "a loss sends the team home")
+        assertNotNull(end.team(201)!!.expedition, "the team stays out")
         assertEquals(listOf("w"), end.team(201)!!.members, "the team and its Pokémon are untouched")
-        assertTrue(end.journal.any { "lost to Team Onix" in it.text })
+        assertEquals(1, end.journal.count { "lost to Team Onix" in it.text }, "one line a settle, not one a fight")
     }
 
     @Test
@@ -173,12 +191,12 @@ class PursuitsTest {
         assertEquals(ladder.teams.size, place.floors)
         assertEquals(ladder.name, place.name)
         assertEquals(setOf(site.id), Pursuits.places(d, Pursuit.GATHER).map { it.def.id }.toSet())
-        assertEquals(Ladders.all.map { it.id }, Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
+        assertEquals(listOf(Tower.ID) + Ladders.all.map { it.id }, Pursuits.places(d, Pursuit.BATTLE).map { it.def.id })
         assertNull(Pursuits.places(d, Pursuit.BATTLE).first { it.def.id == ladder.id }.lock)
         val fought = WorldData(xp = 300, gatherXp = 30, ladderWins = mapOf(ladder.id to ladder.teams.size))
         val beaten = Pursuits.places(fought, Pursuit.BATTLE).first { it.def.id == ladder.id }
         assertNull(beaten.lock, "a beaten ladder is not locked: it can be fought again")
-        assertTrue("again" in beaten.note)
+        assertTrue("Tier 2" in beaten.note, beaten.note)
     }
 
     @Test
@@ -224,7 +242,7 @@ class PursuitsTest {
         assertTrue(ReportSummary.of(fought, 0).bonusItems.isNotEmpty(), "a first win names its bonus item")
 
         val lost = WorldSim.settle(WorldData(xp = 300, gatherXp = 30).assign(201, weak.map { it.id })!!.startBattle(201, Ladders.kanto.id, start)!!, weak, start + 3_600_000L)
-        assertEquals(listOf(FightLine("Team Onix", false)), ReportSummary.of(lost, 0).fights, "a loss is reported and ends the trip")
+        assertEquals(listOf(FightLine("Team Onix", false)), ReportSummary.of(lost, 0).fights, "a loss is reported once")
     }
 
     @Test

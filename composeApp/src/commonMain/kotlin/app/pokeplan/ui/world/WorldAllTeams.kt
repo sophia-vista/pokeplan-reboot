@@ -71,6 +71,6 @@ private fun TeamRow(model: AppModel, team: WorldTeam, members: List<app.pokeplan
     else Pursuits.unitMillis(trip, members, world, roster)
     val next = unit?.takeIf { it > 0 }?.let { "next in ${duration(it - (now - trip.settledTo).coerceAtLeast(0) % it)}" }
     val where = if (team.pursuit == Pursuit.BATTLE) "Battling" else place?.name.orEmpty()
-    val progress = Pursuits.position(world, trip)?.let { (at, total) -> "${if (team.pursuit == Pursuit.BATTLE) "Team" else "Floor"} ${(at + 1).coerceAtMost(total)} of $total" }
+    val progress = Pursuits.position(world, trip)?.let { (at, total) -> if (trip.dungeonId == app.pokeplan.world.Tower.ID) "Floor ${(world.ladderWins[trip.dungeonId] ?: 0) + 1}" else "${if (team.pursuit == Pursuit.BATTLE) "Team" else "Floor"} ${at + 1} of $total" }
     FactRow("$name · ${place?.name ?: where}", listOfNotNull(progress, next).joinToString(", "), lead = lead, chevron = true, onClick = open)
 }

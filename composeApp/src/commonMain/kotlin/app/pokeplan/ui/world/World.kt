@@ -580,7 +580,7 @@ private fun WorldTeamsView(model: AppModel) {
                     when (job) {
                         app.pokeplan.world.Pursuit.EXPLORE -> "Exploring ${dungeon.name}: floor ${floor + 1} of $total"
                         app.pokeplan.world.Pursuit.GATHER -> "Gathering at ${dungeon.name}: floor ${floor + 1} of $total"
-                        app.pokeplan.world.Pursuit.BATTLE -> "Battling the ${dungeon.name}: ${if (floor >= total) "every team beaten" else "fight ${floor + 1} of $total"}"
+                        app.pokeplan.world.Pursuit.BATTLE -> battleLine(world, trip.dungeonId)
                     },
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -618,6 +618,13 @@ private fun SendList(model: AppModel) {
     val explore = job == app.pokeplan.world.Pursuit.EXPLORE
     val battleLayer = if (model.worldLayer in app.pokeplan.world.Ladders.layers) model.worldLayer else app.pokeplan.world.Ladders.layers.first()
     Heading("Send a team")
+    if (job == app.pokeplan.world.Pursuit.BATTLE) {
+        val tower = app.pokeplan.world.Tower
+        val floor = app.pokeplan.world.Battling.wins(world, tower.ladder) + 1
+        val prizeAt = ((maxOf(world.ladderBest[tower.ID] ?: 0, floor - 1) / tower.PRIZE_EVERY) + 1) * tower.PRIZE_EVERY
+        FactRow("Battle Tower, floor $floor", "Best floor ${world.ladderBest[tower.ID] ?: 0}. Next prize at floor $prizeAt: ${tower.prizeName(prizeAt)}", chevron = true,
+            onClick = { model.openSend(tower.ID, WorldSection.TEAMS) })
+    }
     if (world.slots(job).none { it.expedition == null }) Text(if (world.slotIds(job).size == 1) "The team is out. Recall it above to send it again." else "Every team is out. Recall one above to send another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) // copy-ok: game
     if (explore || job == app.pokeplan.world.Pursuit.GATHER && app.pokeplan.world.Gathering.sites(world).isNotEmpty()) WorldLayerSwitch(model)
     if (job == app.pokeplan.world.Pursuit.BATTLE) WorldLayerSwitch(model, app.pokeplan.world.Ladders.layers, battleLayer)
@@ -640,7 +647,7 @@ private fun SendList(model: AppModel) {
     }
     Column {
         places.forEach { pl ->
-            val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} teams beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
+            val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
             FactRow(pl.def.name, pl.lock ?: (pl.note + beaten), chevron = pl.lock == null, onClick = if (pl.lock == null) ({ open(pl.def.id) }) else null)
         }
     }
@@ -656,6 +663,13 @@ private fun SendList(model: AppModel) {
         )
         if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) PixelButton("Go to Explore", { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
     }
+}
+
+private fun battleLine(world: WorldData, id: String): String {
+    val ladder = app.pokeplan.world.Ladders.byId(id) ?: return "Battling"
+    val (at, size) = app.pokeplan.world.Battling.position(world, ladder)
+    return if (id == app.pokeplan.world.Tower.ID) "Battle Tower: floor ${app.pokeplan.world.Battling.wins(world, ladder) + 1}, best ${world.ladderBest[id] ?: 0}"
+    else "Battling the ${ladder.name}: tier ${app.pokeplan.world.Battling.tier(world, ladder) + 1}, team ${at + 1} of $size"
 }
 
 @Composable

@@ -199,8 +199,7 @@ data class WorldData(
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
         if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
-        val fresh = if (Battling.done(this, ladder)) copy(ladderWins = ladderWins + (ladderId to 0)) else this
-        return fresh.replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
+        return replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
     }
 
     fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
@@ -217,7 +216,7 @@ data class WorldData(
         }
         Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
         Pursuit.BATTLE -> {
-            val open = Ladders.all.filter { Battling.lockReason(this, it) == null }
+            val open = (Ladders.all + Tower.ladder).filter { Battling.lockReason(this, it) == null }
             open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured), it) } == true }
                 .maxByOrNull { Battling.next(this, it)?.strength ?: 0.0 }?.id ?: open.firstOrNull()?.id
         }

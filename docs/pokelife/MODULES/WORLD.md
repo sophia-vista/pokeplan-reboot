@@ -206,7 +206,7 @@ Rare items are one in 24 at level 2 and one in 60 at level 3. **Pearls, Big Pear
 
 - **A trip repeats** until it is recalled. A lost fight keeps everything won and starts again from the first team of the tier.
 - **Five tiers** for each ladder. After the eighth team the ladder starts again with teams 25% stronger each tier. A first win in a tier pays Poké equal to the team's strength and a prize; a repeat win pays a sixth. After tier five, tier five repeats.
-- **Battle Tower:** endless floors, open with Battling. A floor asks 40 + 12 × floor power. A loss starts again from floor 1. The best floor is recorded. A first clear of every fifth floor pays a prize: Rare Candies, a vitamin, an Ability Capsule, a Bottle Cap, then a Pokémon, then round again.
+- **Battle Tower:** endless floors, open with Battling. A floor asks 40 + 12 × floor power. A loss starts again from floor 1. The best floor is recorded. A first clear of a floor pays Poké equal to what it asks; a repeat pays a sixth. A first clear of every fifth floor also pays a prize: Rare Candies, a vitamin, an Ability Capsule, a Bottle Cap, then a Pokémon, then round again.
 - **Ladders:** Kanto and Johto open at Battle Rank 1, Hoenn and Sinnoh at 2, Unova and Kalos at 3, Alola and Galar at 4, Paldea at 5. Rescue Team, Explorers and Hisui have none.
 - An opposing team is a fixed set of Pokémon named after its strongest member ("Team Onix"), taken from the games. Fights are automatic.
 - No player against player, and no leaderboards.
