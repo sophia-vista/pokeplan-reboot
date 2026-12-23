@@ -49,7 +49,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - Text typed into a prompt stays on that page. It is never saved, logged, exported or sent.
 - A step that carries a health risk says so on the step. Cold water (TIPP): skip it with a heart condition or a medicine that slows the heart, and ask a doctor first.
 
-**How they look.** A breathing break (in for 4, out for 6) shows only the scene, the breath in words, the count and what is left, with **End** at the foot. A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
+**How they look.** A breathing break (in for 4, out for 6) shows only the scene, a pixel circle that grows and shrinks with the breath, the breath in words and what is left, with **End** at the foot (owner, 23 December 2026). A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
 
 ### Dream
 

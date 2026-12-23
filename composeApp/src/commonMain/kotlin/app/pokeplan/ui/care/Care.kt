@@ -18,8 +18,6 @@ import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
-import app.pokeplan.ui.theme.drawPixelDisc
-import app.pokeplan.ui.theme.drawPixelRing
 
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.layout.Box
