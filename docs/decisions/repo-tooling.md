@@ -20,32 +20,6 @@ The session start hook installs `platforms;android-37.0` and `build-tools;37.0.0
 
 Maven Central rate-limits the shared cloud proxy, so the session start hook writes a Gradle init script (`~/.gradle/init.d/mirror.gradle.kts`) that tries Google's mirror of Maven Central first. It applies only where repositories are already declared, so the settings repositories (Google's Maven among them) stay in use.
 
-## `.github/workflows/ci.yml`
-
-### CI token scope
-
-The CI job only reads the repository and uploads an artifact, so `permissions` grants `contents: read` and no write scope on the token.
-
-### CI timeout-minutes
-
-The CI job has `timeout-minutes: 30` so a run that hangs cannot eat the month's Actions minutes; the whole job normally takes about ten minutes.
-
-### CI step order
-
-The cheap CI checks (VERSION format and the like) come before the Gradle build, so a PR that breaks one stops before the ten-minute build and spends fewer Actions minutes.
-
-### Gradle cache key shared by CI and release
-
-`ci.yml` and `release-apk.yml` use the same `GRADLE_BUILD_ACTION_CACHE_KEY_PREFIX` and `GRADLE_BUILD_ACTION_CACHE_KEY_JOB`, so a PR starts from what the last merge to main downloaded and compiled. A PR can read main's caches but not write them. Change both workflows together.
-
-### CI Android compile condition
-
-Compiling the Android app costs about as much as packaging it (most of it is compiling the shared modules a second time), so CI does it only when the PR touches the Android app, an Android source set or the Gradle setup, or carries the `android` or `apk` label. Shared code is already compiled for JVM and web, and every merge to main is built and published as a release, which would show anything else.
-
-### APK artifact upload continue-on-error
-
-The APK artifact upload step has `continue-on-error: true`: it is a convenience, not a check, and a full artifact storage quota must not fail the PR or skip the checks after it.
-
 ## `.github/workflows/release-apk.yml`
 
 ### release-apk
@@ -54,11 +28,7 @@ A publish is never cancelled half way, because `latest` is deleted and then crea
 
 ### Release workflow concurrency
 
-The release workflow runs in one concurrency group (`latest-apk`) with `cancel-in-progress: true`, so two merges close together cannot delete each other's release halfway and the newer one wins.
-
-### Gradle cache key shared by CI and release
-
-`release-apk.yml` uses the same Gradle cache key prefix and job as `ci.yml`, so pull requests that follow start from this build's downloads and compiled code.
+The release workflow runs in one concurrency group (`latest-apk`) with `cancel-in-progress: false`, so two merges close together cannot delete each other's release halfway.
 
 ### The update manifests beside the APK
 
@@ -66,7 +36,7 @@ Every release carries `update.json` as well as its APK: version, build, asset na
 a separate asset so the app can learn of a build without downloading 120 MB and without the GitHub API's
 unauthenticated rate limit. The rolling release's manifest is attached under the fixed tag `latest`, which every merge
 deletes and recreates (the asset URL stays the same); `pokeplan.apk` itself is never renamed, because the app builds its
-download URL from that name. A version's own release (`vX.Y.Z`, created the first time a VERSION is seen) carries a
+download URL from that name. A version's own release (`vX.Y.Z`, one per merge, its number from `tools/update/version.py`; only the newest 10 are kept, the tags all stay) carries a
 second manifest for the versioned APK (`pokeplan-vX.Y.Z.apk`), plus the small update patches. The repository is public,
 so the app reads them without a token; making it private again would need an authentication path before the updater
 could work.
@@ -85,4 +55,4 @@ the app; a patch that does not reproduce the manifest's SHA-256 is dropped and t
 
 ### Test logging in root build
 
-The root build sets Gradle `testLogging` to print a failing test's whole stack trace (the default is one line), so a failure that only happens on the CI runner can be diagnosed from its log.
+The root build sets Gradle `testLogging` to print a failing test's whole stack trace (the default is one line), so a failure can be diagnosed from the log.

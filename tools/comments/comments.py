@@ -6,7 +6,7 @@ import sys
 import tokenize
 
 BASELINE = "config/comment-baseline.txt"
-SKIPPED = ("legacy-android/",)
+SKIPPED = ()
 EXTENSIONS = (".kt", ".kts", ".java", ".py", ".sh", ".sq", ".sqm", ".yml", ".yaml", ".xml")
 ALLOWED = re.compile(r"copy-ok|noinspection|language=|shellcheck|type: ignore|noqa|^#!|^# -\*-")
 
