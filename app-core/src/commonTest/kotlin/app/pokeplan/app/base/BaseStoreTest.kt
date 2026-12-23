@@ -52,6 +52,7 @@ class BaseStoreTest {
         val events = mutableListOf<BaseEvent>()
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun base(event: BaseEvent): List<Reward>? { events += event; return inner.base(event) }
+        override fun baseFilled(recordId: String) = inner.baseFilled(recordId)
         val kept = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
         override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { kept += event; return inner.kept(event) }
     }
@@ -77,6 +78,29 @@ class BaseStoreTest {
     private val weekly = Recurrence(RepeatKind.WEEKLY)
 
     private val secrets = listOf("Zorblax-9000 sweep", "Quuxville-Annex", "Zorblax-instr-77", "Zorblax-note-55", "Zorblax-supply", "Zorblax-asset", "SN-ZORBLAX-0042", "Zorblax-cost-4500")
+
+    @Test
+    fun aFilledCardPaysOnceForItsSupply() {
+        val s = setup()
+        val soap = assertNotNull(s.home.addSupply("Dish soap").record)
+        val candies = s.candies
+        val kitchen = s.home.data.areas.first { it.name == "Kitchen" }.id
+        assertTrue(s.home.fillQuantity(soap.id, 2000).rewards.isNotEmpty())
+        assertTrue(s.home.fillArea(soap.id, kitchen).rewards.isEmpty())
+        assertEquals(candies + 1, s.candies)
+        assertEquals(kitchen, s.home.data.supplies.single().areaId)
+        assertEquals(2000L, s.home.data.supplies.single().quantityMilli)
+    }
+
+    @Test
+    fun aFilledCardPaysNothingWithRewardsOff() {
+        val s = setup()
+        val soap = assertNotNull(s.home.addSupply("Dish soap").record)
+        s.home.setProgression(false)
+        val candies = s.candies
+        assertTrue(s.home.fillQuantity(soap.id, 1000).rewards.isEmpty())
+        assertEquals(candies, s.candies)
+    }
 
     @Test
     fun theStartingAreasAreSeededOnceAndDeletingThemAllDoesNotBringThemBack() {
