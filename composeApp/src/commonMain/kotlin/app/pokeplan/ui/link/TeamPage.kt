@@ -58,7 +58,7 @@ private val BAND_EDGE = 3.dp
 private const val BAND_TINT = 0.1f
 private val BAR_HEIGHT = 56.dp
 private val SAFARI_WIDTH = 64.dp
-private const val SHUT_ALPHA = 0.5f
+private const val SHUT_ALPHA = 0.6f
 
 internal fun personTeam(model: AppModel, personId: String): List<OwnedPokemon> = model.data.player.partyOf(PartyIds.person(personId))
 
@@ -109,7 +109,7 @@ private fun SafariKey(model: AppModel, p: Person, onSafari: () -> Unit) {
             .semantics(mergeDescendants = true) { contentDescription = "Friend Safari, $state" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = 28.dp, description = null)
+        ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = 36.dp, description = null)
         Text(label, style = MaterialTheme.typography.bodySmall, color = if (open) Pixel.OnInk else Pixel.InkSoft, maxLines = 1)
     }
 }

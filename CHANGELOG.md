@@ -5,9 +5,28 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.431.0
+
+- **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. The team and a Safari Ball button sit in a bar at the foot of the person page. Nothing decays. No migration. Not run on a phone.
+
+## 0.429.0
+
+- **Backups is one short page.** It says when the last backup was made and whether a copy is off the phone. Your dates have a page of their own.
+- **Every backup file you save asks for a passphrase.** Older files still restore.
+- **Fewer boxes.** Forms and the Party row are open, and Mint has one box.
+- **An empty Mint** shows its scene and one key. Not run on a phone.
+
 ## 0.428.0
 
-- **A Pokémon team for each person (REP-086).** Up to six from your PC box. Each gains 8 experience a day, 20 more for a new memory with that person and 80 on their milestone date, up to 160 a week. Nothing decays. No migration. Not run on a phone.
+- **Plain widgets reach the screen edges.** Framed boxes keep their margin.
+- **Erase this device now clears the launcher at once,** so it can no longer write the old settings back.
+- **The launcher follows Android's Remove animations,** not only the app's Reduce motion.
+- **An old forecast says so.** Days are named by date, and the update line says yesterday or the date.
+- **Reset launcher settings** also releases the Android widgets it removes. Not run on a phone.
+
+## 0.427.1
+
+- **Huawei Health reading (REP-249).** A wellbeing pill tapped by screen position is read only if the page changed. Not run on a phone.
 
 ## 0.427.0
 

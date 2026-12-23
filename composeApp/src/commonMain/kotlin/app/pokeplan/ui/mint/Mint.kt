@@ -225,14 +225,21 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
+            val empty = data.accounts.isEmpty() && data.transactions.isEmpty()
+            if (!empty) ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
             FirstRecordEgg(model, Tutorials.MINT_TALLY, data.accounts.size + data.transactions.size)
             app.pokeplan.ui.screens.QuickFillEntry(model, Module.MINT)
-            OverviewCard(model)
-            PendingReview(model)
-            OutbreakPanel(model)
-            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT)
-            MintPartyPanel(model, openPokemon)
+            if (empty) {
+                app.pokeplan.ui.SceneStage(Module.MINT.look.scene, app.pokeplan.ui.theme.Sizes.LockScene) {}
+                Text("See what you have and owe.", style = MaterialTheme.typography.bodyLarge)
+                PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
+            } else {
+                OverviewCard(model)
+                PendingReview(model)
+                OutbreakPanel(model)
+                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, line = true)
+                MintPartyPanel(model, openPokemon)
+            }
         }
     }
 }

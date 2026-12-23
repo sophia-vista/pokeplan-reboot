@@ -2348,7 +2348,7 @@ class ScreenshotTest {
         link("link-person-with-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, dark = true, prepare = open(0))
         link("link-person-with-team-safari", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = { m ->
             open(0)(m)
-            val ana = m.linkData.people.first { it.name == "Ana Reyes" }
+            val ana = m.linkData.people.first { it.id == m.linkPersonId }
             m.link.addNote(ana.id, "Likes the window seat.")
             m.link.setBirthday(ana.id, 3, 14, 1994)
         })
@@ -3757,8 +3757,9 @@ class ScreenshotTest {
             app.pokeplan.ui.launcher.LauncherScreen(AppModel(phone), fakeApps, app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages"), {}, isDefault = true, phone = fakeHost)
         }
         val days = listOf("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04").mapIndexed { n, d -> app.pokeplan.ui.launcher.DayForecast(d, listOf(61, 3, 0, 71, 95)[n], 31.0 - n, 25.0) }
-        val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, 0L)
-        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, {}, {}) } }
+        val shownAt = kotlinx.datetime.LocalDateTime(2026, 11, 1, 9, 0).toInstant(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds()
+        val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, shownAt - 15 * 3_600_000L)
+        render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, shownAt, {}, {}) } }
         render("launcher-widgets") { PixelTheme { app.pokeplan.ui.launcher.WidgetsPage(app.pokeplan.ui.launcher.LauncherPrefs(), {}, fakeHost, 2, {}) } }
         render("launcher-editing") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.TodayPage(env(AppModel(planned), app.pokeplan.ui.launcher.LauncherPrefs().resizeWidget(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.CALENDAR), app.pokeplan.ui.launcher.WidgetSize.SMALL), editing = true)) } } }
         val moody = app.pokeplan.ui.launcher.BuddyMood().also { m -> m.meet(phone.data.player.pokemon.last(), app.pokeplan.ui.Emotion.SURPRISED, app.pokeplan.ui.Emotion.HAPPY) }
@@ -3827,7 +3828,7 @@ class ScreenshotTest {
         override fun lowStorage() = false
         override fun backupNow() = ""
         override fun restoreAutomatic(millis: Long) = ""
-        override fun saveCopy(millis: Long?, passphrase: String?, onDone: (String) -> Unit) {}
+        override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) {}
         override fun chooseFile(onChosen: (StagedBackup?, String?) -> Unit) {}
         override fun applyChosen(passphrase: String?, onDone: (String) -> Unit) {}
     }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.kit.Periods
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,6 @@ import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -243,7 +243,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     }
     val otherTypes = quickTypes.filter { it !in mainTypes }
     PullRevealSlot(reveal, model.data.settings.reduceMotion) {
-        TextBox {
+        OpenSection {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelField(find.query, { find.query = it.take(40); page = 0 }, Modifier.weight(1f), placeholder = "Search", singleLine = true)
@@ -282,7 +282,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         }
     }
     val duplicates = remember(data) { mint.duplicates() }
-    if (duplicates.isNotEmpty()) TextBox {
+    if (duplicates.isNotEmpty()) OpenSection {
         Accordion("Possible duplicates (${duplicates.size})") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(
@@ -841,7 +841,7 @@ private fun ReceiptAttachment(model: AppModel, transaction: Transaction, onChang
         onConfirm = { onChange(""); removing = false },
         onKeep = { removing = false },
     )
-    if (image.isNotEmpty() || (model.images != null && !hide)) TextBox {
+    if (image.isNotEmpty() || (model.images != null && !hide)) OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Receipt")
             when {

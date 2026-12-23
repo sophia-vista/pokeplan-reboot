@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,14 +21,13 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
 @Composable
 internal fun OutbreakPanel(model: AppModel) {
     val pending = model.data.outbreaks
     if (pending.isEmpty()) return
     pending.forEach { outbreak ->
-        TextBox {
+        OpenSection {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelTitle("Outbreak: choose one")
                 if (outbreak.shinyRolls > 1) Text("Shiny chance ×${outbreak.shinyRolls}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
