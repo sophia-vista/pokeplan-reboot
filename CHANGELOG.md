@@ -5,6 +5,13 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.437.1
+
+- **Scan a barcode for food (REP-060).** Heal asks each time, sends only the number to Open Food Facts, and shows the figures with their credit. A code already on a saved food opens it with nothing sent.
+- **Your own food table (REP-147).** Import a CSV file from the phone. Importing only adds, and search finds the foods.
+- **A food line** on the Food page: the week's average energy and protein over the days with every figure known, with a bar for each day.
+- **The Food pages follow their drawings:** the scene, a row of totals, pictures and "+" keys on foods, and the meal or food name at the top. Not run on a phone.
+
 ## 0.437.0
 
 - **Adding a bill, budget or savings target is one line per setting,** with Save at the bottom. Not run on a phone.

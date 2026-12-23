@@ -92,9 +92,10 @@ Body holds Water, Sleep and Measures, with an overview of every metric in front.
 - Fast: recent and frequent foods first, one tap each at the last portion; then search; then add a food. The meal is guessed from the time of day. Repeating a meal is one action. Drinks are logged on the same screen.
 - Accurate: every value shows its source (checked database, provider, estimate, typed by you). The per-serving basis is never rounded. An unknown nutrient reads "unknown", and a meal with one says its total is incomplete.
 - Calories, protein, carbohydrate, fat, fibre, sugar and sodium come first.
-- Logging never needs the internet. A barcode lookup sends only the barcode. A text search sends what the player is eating, so it stays off until chosen under the purpose rule of `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`.
+- Logging never needs the internet. A barcode lookup sends only the barcode, to Open Food Facts, after saying so each time (owner, 23 December 2026). A scanned code already on a saved food opens that food with nothing sent. A found product shows its figures per serving, or per 100 g without one, with a credit and the ODbL licence, and is saved as a food when added. A text search sends what the player is eating, so it stays off until chosen under the purpose rule of `../ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`.
 - **Pages:** the day by meal with its totals on top; adding food, where one tap adds the last portion, with Recent, Meals and Scan; a food's portion and figures. **Repeat yesterday** is one key.
-- **Food data:** foods the player adds, and the Philippine food tables (FNRI, about 1,600 foods), which the owner chose for personal use. This repository and its app downloads are public, so the tables never go into either. How they get onto the phone is an open question.
+- **Food data:** foods the player adds, and the Philippine food tables (FNRI, about 1,600 foods), which the owner chose for personal use. This repository and its app downloads are public, so the tables never go into either. The player imports them as a CSV file from the phone (owner, 23 December 2026): a `name` column, then any of `serving`, `kcal`, `protein`, `carbs`, `fat`, `fibre`, `sugar` (grams) and `sodium` (milligrams). Importing only adds, and a table food joins the player's foods when it is first used. The whole table is one sealed row.
+- **Food line:** the Food page says the week's average energy and protein over the days logged, counting a day only when every figure of it is known, and only from four such days (owner, 23 December 2026).
 - A target is optional, off at first, and can be for any figure, calories included. The player sets the number and the app never suggests one. It never defaults to eating less. No grades, no red and green, no streaks, no deficiency or diet advice.
 
 ### Records
@@ -250,7 +251,6 @@ Checked in the code at 0.389.0.
 | The common order for the today screen | REP-163 |
 | Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
 | More goals (workout frequency, walking, strength, nutrition), once their records exist | REP-040 |
-| Barcode lookup (Scan) and the Philippine food tables, after a review of licence, coverage and credit | REP-060, REP-147 |
 | Checking which metrics the watch really supplies | REP-046 |
 
 ## Ideas
