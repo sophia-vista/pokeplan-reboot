@@ -283,11 +283,21 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 - **Jam:** in some turns a rival interrupts and takes 2 hearts, unless the move chosen that turn does no damage.
 - Each category has Normal, Great, Ultra and Master ribbons, **won by each Pokémon** in order. A Pokémon's ribbon pays 100 Poké a rank. The player's first ribbon of each rank also pays 200, 400, 600 or 1,000 Poké, and Master a Rare Candy.
 
-**Pokéathlon.** The player picks three Pokémon and plays three short games, one each: Hurdle Dash (Speed), Block Smash (Attack) and Snow Throw (Special Attack). Each is timing one tap, three times. The Pokémon's stat and level widen the mark to hit. **Let them do it** scores from stats and level alone, so the games are never required.
+**Pokéathlon**, after HeartGold and SoulSilver. Five courses, each one event, played by a team of three against three rival teams. **Let them do it** scores from stats and level alone, so the games are never required.
 
-- Each Pokémon earns a bronze, silver or gold medal in its event. Team totals keep the first-time prizes of 400, 800 and 1,600 Poké.
+| Course | Event | How it plays | Performance |
+|---|---|---|---|
+| Speed | Hurdle Dash | Tap just before each hurdle; a trip costs time | Speed |
+| Power | Block Smash | Tap fast to break blocks; swap in a teammate when one tires | Attack |
+| Skill | Snow Throw | Tap where to throw at moving targets; near hits count less | Special Attack |
+| Stamina | Relay Run | Run laps; swap before a runner tires | HP |
+| Jump | Lamp Jump | Tap as the lamp lights to jump at the right moment | Special Defense |
 
-**Honours.** Ribbons, event medals, a Tower mark (floors 10, 25 and 50) and an explorer's mark (25 dungeon clears as a member) belong to the Pokémon and are shown on its page, where one can be picked as its title. Each complete set (all four ribbons of a category, all three gold medals, the floor 50 mark, the explorer's mark) adds 2% to its power in World, 10% at most.
+- Each Pokémon shows one to five **performance stars** for the course, from its stat. Stars and level make each tap count for more.
+- A berry eaten before a course adds one star: it is spent.
+- Each Pokémon earns a bronze, silver or gold medal in the events it plays. A team's first time at each medal mark on a course pays 400, 800 and 1,600 Poké.
+
+**Honours.** Ribbons, event medals, a Tower mark (floors 10, 25 and 50) and an explorer's mark (25 dungeon clears as a member) belong to the Pokémon and are shown on its page, where one can be picked as its title. Each complete set (all four ribbons of a category, all five gold medals, the floor 50 mark, the explorer's mark) adds 2% to its power in World, 10% at most.
 
 ### Exploration Rank and skills
 
