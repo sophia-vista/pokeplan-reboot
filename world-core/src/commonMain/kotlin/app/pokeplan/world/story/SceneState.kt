@@ -39,7 +39,7 @@ data class SceneState(
         is SceneEvent.Emote -> actors[event.who]?.let { copy(actors = actors + (event.who to it.copy(emote = event.mark.takeIf { m -> m.isNotBlank() }))) } ?: this
         is SceneEvent.Flag -> copy(flags = flags + event.name)
         is SceneEvent.Letterbox -> copy(letterbox = event.on)
-        is SceneEvent.Choice -> event.options.firstOrNull()?.let { copy(flags = flags + it.flag) } ?: this
+        is SceneEvent.Choice -> (event.options.firstOrNull { it.flag in flags } ?: event.options.firstOrNull())?.let { choose(event, it) } ?: this
         is SceneEvent.Branch -> if (event.flag in flags) event.events.fold(this) { s, e -> s.apply(e) } else this
         is SceneEvent.Pose -> actors[event.who]?.let { copy(actors = actors + (event.who to it.copy(pose = event.pose))) } ?: this
         is SceneEvent.Camera -> copy(camera = if (event.x != null && event.y != null) event.x to event.y else null)
@@ -48,6 +48,9 @@ data class SceneState(
         is SceneEvent.Shake, is SceneEvent.Flash, is SceneEvent.Cry, is SceneEvent.Sound, is SceneEvent.Act -> this
         SceneEvent.End -> copy(finished = true, line = null)
     }
+
+    fun choose(choice: SceneEvent.Choice, picked: StoryChoice): SceneState =
+        copy(flags = flags - choice.options.map { it.flag }.toSet() + picked.flag)
 
     companion object {
         fun start(scene: StoryScene, flags: Set<String> = emptySet()) = SceneState(background = scene.background, flags = flags)

@@ -38,6 +38,8 @@ class WorldPagesTest {
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ") +
                 " " + n.children.joinToString(" ") { words(it) }
 
+        fun shows(text: String) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }.any { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text in it.text } }
+
         fun press(label: String) {
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
             val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label")
@@ -75,6 +77,39 @@ class WorldPagesTest {
             press("Mega Stones")
             press("Buy for")
             assertEquals(WorldSection.SHOP, model.worldSection)
+        }
+    }
+
+    private fun story(model: AppModel, block: Page.() -> Unit) {
+        val first = app.pokeplan.world.story.SceneEvent.Say(null, "First line.")
+        val scene = app.pokeplan.world.story.StoryScene("t", "Test", app.pokeplan.world.story.SceneType.STAGE, "meadow", emptyList(), listOf(first, app.pokeplan.world.story.SceneEvent.Say(null, "Second line."), app.pokeplan.world.story.SceneEvent.End))
+        val episode = app.pokeplan.world.story.StoryEpisode(null, 99, "Test", listOf(scene))
+        val screen = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f)) {
+            PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode, {}) }
+        }
+        try { Page(screen).apply { settle() }.block() } finally { screen.close() }
+    }
+
+    @Test
+    fun theStoryLogListsTheLinesSoFar() {
+        story(model()) {
+            settle(60)
+            press("Log")
+            assertTrue(shows("First line."))
+            press("Close")
+        }
+    }
+
+    @Test
+    fun autoAdvanceIsOffUntilTurnedOnAndThenReachesTheNextLineByItself() {
+        val model = model()
+        story(model) {
+            settle(80)
+            assertTrue(shows("First line."), "waits for a tap")
+            press("Auto: off")
+            assertTrue(model.data.settings.storyAutoAdvance)
+            repeat(20) { settle(30); Thread.sleep(300) }
+            assertTrue("intro:99" in model.data.world.episodesDone, "both lines passed with no tap")
         }
     }
 
