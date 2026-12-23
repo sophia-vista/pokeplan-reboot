@@ -117,6 +117,7 @@ import app.pokeplan.plan.RecurringTasks
 import app.pokeplan.plan.Streaks
 import app.pokeplan.plan.Subtask
 import app.pokeplan.plan.Task
+import app.pokeplan.plan.WeeklyBonus
 import app.pokeplan.plan.TaskList
 import app.pokeplan.plan.TaskRules
 import app.pokeplan.plan.TaskState
@@ -1346,10 +1347,31 @@ class GameStore(
             for (p in due) {
                 val picked = p.done.id == next.pickedTaskId
                 if (p.pays && earns(LifeModule.PLAN)) next = achieve(next, p.tier, "Task: ${p.done.title}", "plan:task:${p.done.id}:complete", p.done.id, p.onTime, p.focusedOnIt, picked, p.done.reward, p.done.completedAtMillis ?: nowMillis)
+                if (p.pays && earns(LifeModule.PLAN)) next = weekKept(next, p.done)
                 if (picked) next = next.copy(pickedTaskId = null)
             }
             next
         }
+    }
+
+    private fun weekKept(d: AppData, task: Task): AppData {
+        val series = d.series.firstOrNull { (task.seriesId != null && it.template.seriesId == task.seriesId) || it.firstTaskId == task.id } ?: return d
+        val recurrence = series.recurrence ?: return d
+        val id = series.template.seriesId ?: return d
+        fun dayOf(t: Task) = t.planned ?: t.due?.date
+        val week = Periods.weekStartOf(dayOf(task) ?: return d, d.settings.weekStart)
+        if (Counters.WEEKLY_BONUS.isSet(d.counters, week, id)) return d
+        val waiting = d.pending.map { it.done.id }.toSet()
+        val done = d.tasks.filter { (it.seriesId == id || it.id == series.firstTaskId) && it.state == TaskState.DONE && it.id !in waiting }
+            .filter { t -> t.completedAtMillis?.let { Periods.weekStartOf(Streaks.streakDay(Instant.fromEpochMilliseconds(it).toLocalDateTime(zone)), d.settings.weekStart) } == week }
+            .mapNotNull(::dayOf).toSet()
+        val days = WeeklyBonus.keptDays(recurrence, week, d.settings.weekStart, done, d.tasks.firstOrNull { it.id == series.firstTaskId }?.let(::dayOf))
+        val paid = Counters.WEEKLY_BONUS.get(d.counters, week, "total")
+        val candy = minOf(days * WeeklyBonus.CANDY_PER_DAY, WeeklyBonus.CANDY_PER_WEEK - paid)
+        if (candy <= 0) return d
+        val outcome = RewardEngine.weeklyBonus(d.player, candy)
+        val counters = Counters.WEEKLY_BONUS.set(Counters.WEEKLY_BONUS.set(d.counters, week, candy, id), week, paid + candy, "total")
+        return log("Every day kept: ${task.title}", outcome.rewards, d.copy(player = outcome.state, counters = counters))
     }
 
     val weekStart: LocalDate
