@@ -105,7 +105,6 @@ object LiveStore {
             }.onFailure { Log.w(TAG, "Link tables not active this run: ${it.javaClass.simpleName}") }
             // LINK photos stored inline move to files once (a copy of the old text is kept aside first); a failure leaves the document as it was and is tried again at the next start.
             runCatching { s.live.moveLinkPhotosToFiles(now) }.onFailure { Log.w(TAG, "Link photos not moved this run: ${it.javaClass.simpleName}") }
-            // After the photos are files: LINK's records and photos are sealed once, and the old clear copies go (REP-043).
             val linkSealedNow = runCatching {
                 val sealedNow = s.linkTables.seal(now)
                 if (s.linkTables.needsScrub() && !s.linkTables.scrub()) Log.w(TAG, "The Link file scrub did not finish; it is tried again at the next start")

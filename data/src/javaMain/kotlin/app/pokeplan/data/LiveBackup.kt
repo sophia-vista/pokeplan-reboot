@@ -90,7 +90,6 @@ class LiveBackup(
         for (f in complete()) {
             if (f == fresh) continue
             val inClear = listOf("heal.json", "care.json").any { name -> File(f, name).let { it.exists() && read(it)?.let { text -> !RowCipher.isSealed(text) } == true } }
-            // LINK sits inside the backup's own seal; only a file written with no seal at all holds it in clear.
             val linkInClear = File(f, "link.json").let { it.exists() && it.readText().let { text -> !text.startsWith(SEALED) && !RowCipher.isSealed(text) } }
             if (inClear || linkInClear) f.deleteRecursively()
         }

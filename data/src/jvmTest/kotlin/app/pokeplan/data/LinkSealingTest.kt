@@ -110,7 +110,6 @@ class LinkSealingTest {
         assertNull(s.live.read("link"))
         s.live.write("link", """{"people":[{"id":"p9","name":"New"}]}""", 20)
         assertTrue("New" in s.live.read("link")!!)
-        // The set-aside copy is a list of the rows as they were, each still sealed.
         val aside = s.db.dataQueries.liveNames().executeAsList().single { it.startsWith("aside:link:locked:") }
         val kept = s.db.dataQueries.liveRead(aside).executeAsOne()
         for (secret in secrets) assertFalse(secret in kept, "still shows $secret")

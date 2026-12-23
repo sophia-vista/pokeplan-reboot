@@ -69,7 +69,6 @@ object BackupBundle {
         return out
     }
 
-    /** For a copy saved without a passphrase: whatever is still in clear is sealed with this phone's key; null when one of those keys is missing. */
     fun deviceSealed(documents: Map<String, String>, devices: Map<String, RowCipher>): Map<String, String>? {
         var out = documents
         for (name in SEALED) {

@@ -15,7 +15,6 @@ class LinkTables(private val store: DataStore) {
     private val q get() = store.db.dataQueries
     private val rows = RecordRows(store)
 
-    /** The rows as last opened, so a save or a read does not make one Android Keystore call per row (as `CareTables`). */
     private class Cache(val cipher: Any?, val fingerprint: List<Pair<Long, Long>>, val records: Map<String, List<RecordRows.Row>>, val state: Map<String, String>)
 
     @Volatile private var cache: Cache? = null
@@ -35,7 +34,6 @@ class LinkTables(private val store: DataStore) {
         return null
     }
 
-    /** Set once by [seal] and never cleared, not even by [clear]. */
     fun isSealed(): Boolean = q.meta(META_LINK_SEALED).executeAsOneOrNull() == SEALED
 
     private fun codec(): RecordRows.Codec? {
@@ -44,7 +42,6 @@ class LinkTables(private val store: DataStore) {
         return RecordRows.Codec({ c.seal(it) }, { c.open(it) ?: throw LinkLockedException() })
     }
 
-    /** Every table's rows and the state fields, opened. */
     private fun opened(): Pair<Map<String, List<RecordRows.Row>>, Map<String, String>> {
         validCache()?.let { return it.records to it.state }
         val codec = codec()
@@ -54,10 +51,6 @@ class LinkTables(private val store: DataStore) {
         return records to state
     }
 
-    /**
-     * The photo files as the rest of this class sees them: opened on the way out, and sealed on the way in once the rows are. A file says itself
-     * whether it is sealed, so a seal that was interrupted leaves every picture readable.
-     */
     private fun photos(): PhotoFiles? {
         val inner = store.photoFiles ?: return null
         return object : PhotoFiles by inner {
@@ -79,7 +72,6 @@ class LinkTables(private val store: DataStore) {
 
     fun read(): String? = store.transaction { assembleText(inlinePhotos = false) }
 
-    /** The document, or null when it is empty or locked, for the callers that must not fail inside a transaction. */
     fun readOrNull(): String? = store.transaction {
         try { assembleText(inlinePhotos = false) } catch (e: LinkLockedException) { null }
     }
@@ -114,7 +106,7 @@ class LinkTables(private val store: DataStore) {
     }
 
     fun write(document: String) {
-        if (isSealed() && store.linkCipher == null) throw LinkLockedException() // before any photo file is written
+        if (isSealed() && store.linkCipher == null) throw LinkLockedException()
         val parsed = externalized(parse(document))
         var written: Pair<Map<String, List<RecordRows.Row>>, Map<String, String>>? = null
         try {
@@ -126,7 +118,6 @@ class LinkTables(private val store: DataStore) {
         if (isSealed()) written?.let { (records, state) -> cache = Cache(store.linkCipher, fingerprint(), records, state) }
     }
 
-    /** Whether sealed rows hold one this phone's key cannot open. */
     fun locked(): Boolean {
         if (!isSealed()) return false
         val c = store.linkCipher ?: return true
@@ -134,7 +125,6 @@ class LinkTables(private val store: DataStore) {
         return SLICES.any { s -> rows.records(s.table).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
     }
 
-    /** Rows another key sealed are kept as they are, still sealed, and the tables start empty. */
     private fun keepLockedAside() {
         cache = null
         val raw = JsonObject(SLICES.associate { s -> s.table to JsonArray(rows.records(s.table).map { JsonPrimitive(it.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
@@ -143,11 +133,6 @@ class LinkTables(private val store: DataStore) {
         for (t in SLICES.map { it.table } + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
     }
 
-    /**
-     * Seals LINK once (REP-043): first each photo file, then, in one transaction, every row and state field, the copies kept aside and the marker,
-     * after which the document must read back equal. Returns false when it is already sealed, the tables are not active or there is no key.
-     * A file that does not read back equal stops it before any row changes.
-     */
     fun seal(nowMillis: Long): Boolean {
         if (isSealed() || !isActive()) return false
         val c = store.linkCipher ?: return false
@@ -186,7 +171,6 @@ class LinkTables(private val store: DataStore) {
         }
     }
 
-    /** One copy at a time: a kept copy of LINK holds its photos and can be large. */
     private fun sealKeptAside(c: RowCipher) {
         val names = mutableListOf<String>()
         store.driver.executeQuery(null, "SELECT name FROM live_document WHERE name LIKE 'aside:link:%'", { cur ->
@@ -200,7 +184,6 @@ class LinkTables(private val store: DataStore) {
         }
     }
 
-    /** After [seal]: clears what the old plaintext left in the file's free pages and write-ahead log. Retried at the next start if it fails. */
     fun scrub(): Boolean {
         val vacuumed = runCatching { store.driver.execute(null, "VACUUM", 0) }.isSuccess
         val checkpointed = runCatching { store.driver.executeQuery(null, "PRAGMA wal_checkpoint(TRUNCATE)", { cur -> while (cur.next().value) Unit; QueryResult.Unit }, 0) }.isSuccess
@@ -349,14 +332,12 @@ class LinkTables(private val store: DataStore) {
         store.photoFiles?.let { files -> for ((id, _) in files.list()) runCatching { files.delete(id) } }
     }
 
-    /** Writes the rows that differ and returns them as they now stand, opened. */
     private fun replaceRows(document: JsonObject): Pair<Map<String, List<RecordRows.Row>>, Map<String, String>> {
         val codec = codec()
         val known = validCache()
         val records = SLICES.associate { slice ->
             val built = rowsOf(slice, document[slice.field] as? JsonArray)
             rows.diffRecords(slice.table, built, codec, known?.records?.get(slice.table)?.associateBy { it.key })
-            // As [RecordRows.records] would give them back: a sealed row keeps no date beside it.
             slice.table to if (codec == null) built else built.map { RecordRows.Row(it.key, it.position, null, it.json) }
         }
         val state = document.filterKeys { key -> SLICES.none { it.field == key && document[key] is JsonArray } }

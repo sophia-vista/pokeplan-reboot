@@ -205,10 +205,6 @@ class LiveDocuments(private val store: DataStore) {
 
     fun names(): List<String> = (q.liveNames().executeAsList() + listOfNotNull(CARE.takeIf { store.careTables.isActive() && store.careTables.readOrNull() != null }, HEAL.takeIf { store.healTables.isActive() && store.healTables.readOrNull() != null }, MINT.takeIf { store.mintTables.isActive() && store.mintTables.readOrNull() != null }, BASE.takeIf { store.baseTables.isActive() && store.baseTables.read() != null }, LINK.takeIf { store.linkTables.isActive() && store.linkTables.readOrNull() != null })).distinct().sorted()
 
-    /**
-     * Every document as a copy carries it: the sealed ones sealed with this phone's key. LINK can be large with its photos, so a backup
-     * that seals each whole file itself passes [linkClear] rather than seal it twice; nothing else may.
-     */
     fun snapshot(linkClear: Boolean = false): Map<String, String> = store.transaction {
         val docs = q.liveNames().executeAsList().filter { !it.startsWith(ASIDE) }.associateWith { q.liveRead(it).executeAsOne() }.toMutableMap()
         if (store.careTables.isActive()) store.careTables.snapshot()?.let { docs[CARE] = it }

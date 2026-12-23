@@ -12,7 +12,6 @@ interface RowCipher {
     }
 }
 
-/** The same key for bytes kept outside the database (LINK's photo files), so a picture is not turned into text to be sealed. */
 interface BlobCipher {
     fun sealBytes(plain: ByteArray): ByteArray
 
@@ -21,7 +20,6 @@ interface BlobCipher {
     companion object {
         private val MAGIC = byteArrayOf('P'.code.toByte(), 'L'.code.toByte(), 'P'.code.toByte(), '1'.code.toByte())
 
-        /** A sealed file says so in its first four bytes, which no picture format starts with. */
         fun isSealed(bytes: ByteArray): Boolean = bytes.size > MAGIC.size && MAGIC.indices.all { bytes[it] == MAGIC[it] }
 
         fun marked(body: ByteArray): ByteArray = MAGIC + body
