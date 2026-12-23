@@ -41,6 +41,7 @@ internal object PaldeaChapters {
             narr("The Tagtree Thicket is thick with wild grass and the smell of sun. Somewhere close by, something is sniffing very hard.")
             show("lechonk", 9.0f, 2.8f, Facing.LEFT)
             walk("lechonk", 7.0f to 2.8f)
+            emote(BUDDY, "?")
             say("lechonk", "Oink! Careful! You're standing on my lunch.", SURPRISED)
             say("sprig", "That's grass.", NORMAL)
             say("lechonk", "It's lunch if you're patient. The grass grows. I stand here. Lunch happens.", HAPPY)
@@ -49,6 +50,7 @@ internal object PaldeaChapters {
             say("sprig", "Terastal. The Academy has a whole poster about it. I didn't read it.", NORMAL)
             say("lechonk", "Pretty! But they hit like a cupboard door. A very shiny cupboard door.", NORMAL)
             say("lechonk", "...Is it edible? No? Pity. I know a quiet way round. Follow the curly tail.", HAPPY)
+            spin("lechonk")
             say("sprig", "Everyone's tail is curly, Lechonk.", NORMAL)
             say("lechonk", "Mine is the curliest.", HAPPY)
             walk("lechonk", 10.5f to 2.8f)
@@ -66,6 +68,13 @@ internal object PaldeaChapters {
             say("sprig", "...It made me feel like picking it up.", NORMAL)
             narr("Sprig tucks the shard behind one ear, very casually, as if it has always been there.")
             say(BUDDY, "Keep it. Not a treasure. A start.", HAPPY)
+            choice("What do you say?", "It suits you." to "paldea-suits", "Don't lose it." to "paldea-safe")
+            branch("paldea-suits") {
+                say("sprig", "Obviously. I chose the ear on purpose. It is a very strategic ear.", HAPPY)
+            }
+            branch("paldea-safe") {
+                say("sprig", "I never lose things. I put them where I will be surprised later.", NORMAL)
+            }
             tone(Tint.NONE)
         },
     ))
@@ -77,6 +86,7 @@ internal object PaldeaChapters {
             narr("The old tunnels of the Dalizapa Passage thump with a beat so loud the dust jumps off the ceiling. A gang in star-marked jackets has made them a base.")
             show("houndour", 10.0f, 2.5f, Facing.LEFT)
             walk("houndour", 7.5f to 2.5f)
+            hop("houndour")
             shout("houndour", "This base is ours! Turn around or we will make some noise!", ANGRY)
             say("sprig", "Nobody is bullying anyone in here.", DETERMINED)
             say("houndour", "We're not the bullies! We're the... the ones who... we're loud on purpose, all right?", WORRIED)
@@ -87,6 +97,7 @@ internal object PaldeaChapters {
             say("sprig", "The others?", NORMAL)
             say("houndour", "From lessons. They said we smell like smoke. We do. It's a Fire thing.", SAD)
             narr("{buddy} takes a berry from the bag and holds it out. Houndour's stomach answers before Houndour does.")
+            walk(BUDDY, 5.6f to 2.8f)
             say("houndour", "Gang doesn't take food from strangers. That's a rule. It's a good rule.", NORMAL)
             say(BUDDY, "It's a good rule. It isn't food from a stranger. It's food from lunch.", HAPPY)
             say("houndour", "...It's sweet. I'm keeping the wrapper. As evidence.", HAPPY)
@@ -112,6 +123,7 @@ internal object PaldeaChapters {
             enter(BUDDY, 3.0f, 2.8f)
             enter("sprig", 1.8f, 3.2f)
             narr("Casseroya Lake glitters under the evening sky. Crystals stand at its shore like bells, and the water hums back at them, a little flat.")
+            tone(Tint.DUSK)
             show("glimmet", 9.5f, 2.8f, Facing.LEFT)
             walk("glimmet", 7.8f to 2.8f)
             say("glimmet", "Mmm. You smell of copper. That is a compliment.", HAPPY)
@@ -119,6 +131,7 @@ internal object PaldeaChapters {
             say("sprig", "From the Crater? Then they are a trail.", SURPRISED)
             say("glimmet", "A trail. Or a very long song. I never decide which.", NORMAL)
             say(BUDDY, "Is it a sad song?", NORMAL)
+            tone(Tint.DREAM)
             say("glimmet", "...{pause}It sounds like someone calling home. Every night, the same time, the same note.", NORMAL)
             say("sprig", "Calling who?", NORMAL)
             say("glimmet", "Whoever is listening. Tonight, it's you. Lucky you.", HAPPY)
@@ -130,6 +143,7 @@ internal object PaldeaChapters {
             enter("sprig", 1.8f, 3.2f)
             narr("The Asado Desert shimmers with heat. A tall shadow stands on the dune, ears twitching, very dignified and very warm.")
             show("houndoom", 9.5f, 2.6f, Facing.LEFT)
+            breathe("houndoom")
             say("houndoom", "Turn back. The Crater eats students and gives back quiet ones.", NORMAL)
             say(BUDDY, "We'll bring snacks. Sprig is very loud when fed.", DETERMINED)
             say("houndoom", "Hm. Stubborn. ...You're the ones who shared a berry with my Houndour.", NORMAL)
@@ -140,6 +154,7 @@ internal object PaldeaChapters {
             say(BUDDY, "That's a sad kind of plan.", WORRIED)
             say("houndoom", "It's a plan. I never said it was a good one.", NORMAL)
             show("houndour", 6.0f, 1.8f, Facing.RIGHT)
+            hop("houndour")
             shout("houndour", "Boss! They weren't scared! I told them you were scary!", HAPPY)
             say("houndoom", "You told them.", NORMAL)
             say("houndour", "...I did.", WORRIED)
@@ -158,12 +173,14 @@ internal object PaldeaChapters {
             enter("sprig", 2.0f, 3.2f)
             narr("Snow squeaks underfoot on Glaseado Mountain. Sprig has rolled into a tight loaf, and only its eyes are brave.")
             say("sprig", "I'm not shivering. I'm vibrating strategically.", NORMAL)
+            shakeHead("sprig")
             say(BUDDY, "Of course.", HAPPY)
             narr("The wind carries a distant roar.")
             say("sprig", "Something is running beside us. Do you see it?", SURPRISED)
             say(BUDDY, "Yes. Something big, and not hostile.", DETERMINED)
             say("sprig", "How can you tell it's not hostile?", WORRIED)
             say(BUDDY, "It keeps stopping to wait for us.", NORMAL)
+            together { walk(BUDDY, 6.0f to 2.8f); walk("sprig", 4.6f to 3.2f) }
             say("sprig", "...It's slower than me.", NORMAL)
             say(BUDDY, "It's four times your size.", NORMAL)
             say("sprig", "Slower than me in spirit.", NORMAL)
@@ -175,15 +192,19 @@ internal object PaldeaChapters {
             narr("On the Socarrat Trail, a red-and-black giant steps out of the rocks and lowers its head, slowly, the way you would to a skittish friend.")
             show("big_koraidon", 7.0f, 4.6f, Facing.LEFT); flash(); shake(700); cry("big_koraidon")
             say("big_koraidon", "Grrr. Rooaar.", NORMAL)
+            walk("sprig", 0.8f to 4.6f)
             narr("Sprig is now entirely behind {buddy}, and only one ear is looking.")
             narr("The giant sniffs at {player}, stops, and looks past them down the trail, as though expecting someone who isn't there. Then it seems to decide you will do.")
+            walk(BUDDY, 3.6f to 4.8f)
             say(BUDDY, "It wants us to follow it. To the Crater.", HAPPY)
             say("sprig", "How can you understand that? It said rooaar.", SURPRISED)
             say(BUDDY, "It said it twice. The second one was please.", HAPPY)
             say("big_koraidon", "Rooaar!", HAPPY)
             say("sprig", "That one meant lunch.", NORMAL)
         },
-        dialogue("paldea-4-camp", "The foot of the rim", "mountain", listOf(buddy, sprig)) {
+        stage("paldea-4-camp", "The foot of the rim", "mountain", listOf(buddy, sprig)) {
+            show(BUDDY, 3.6f, 3.4f)
+            show("sprig", 6.4f, 3.4f, Facing.LEFT)
             tone(Tint.NIGHT)
             narr("They camp at the foot of the rim. Koraidon curls around them like a warm red hill, and begins, loudly, to snore.")
             say("sprig", "I told everyone the Crater was the end of every road. What if it's just a hole?", WORRIED)
@@ -191,6 +212,7 @@ internal object PaldeaChapters {
             say("sprig", "That is a terrible comfort.", NORMAL)
             say(BUDDY, "Yes. But Koraidon is keeping the wind off. That part is real.", HAPPY)
             say("sprig", "...I'm not wilting. Can I borrow the blanket anyway.", NORMAL)
+            walk("sprig", 5.0f to 3.4f)
             narr("From somewhere to the south, the crystals begin to hum. Same time, same note.")
             tone(Tint.NONE)
         },
@@ -201,7 +223,9 @@ internal object PaldeaChapters {
             enter(BUDDY, 3.5f, 2.8f)
             enter("sprig", 2.0f, 3.2f)
             narr("In the Zero Lab, old machines hum on their own and a time machine waits behind glass. Every lamp is lit, and not one has been dusted in years.")
+            tone(Tint.DREAM)
             show("rotom", 8.5f, 2.4f, Facing.LEFT)
+            spin("rotom")
             emote("rotom", "!")
             say("rotom", "Visitors! Don't touch anything. Except the third lamp. It likes it.", JOYOUS)
             say("rotom", "I am the lab assistant. Also the lights, the doors and the kettle. The kettle has opinions.", HAPPY)
@@ -214,6 +238,7 @@ internal object PaldeaChapters {
             say("rotom", "I never learned how to turn anything off. Not even myself.", WORRIED)
             say(BUDDY, "You don't have to turn yourself off. Only the machine. It has to be stopped carefully, one lamp at a time.", DETERMINED)
             say("rotom", "Both sound equally brave.", NORMAL)
+            tone(Tint.DUSK)
             narr("One by one the lamps go amber, then low. The hum fades like a held note let go. Far below, something answers once, properly in tune.")
             shake(400)
             say("rotom", "...She'd have liked that. Leave the third lamp on. It likes it.", HAPPY)
@@ -228,14 +253,18 @@ internal object PaldeaChapters {
             whisper(BUDDY, "A very polite house.")
             say(BUDDY, "So this is the treasure everyone was looking for.", HAPPY)
             say("big_terapagos", "Pah...?", WORRIED)
+            walk("big_terapagos", 8.0f to 4.6f)
             narr("Terapagos edges back a step, then another.")
             say("sprig", "Everyone said treasure. Nobody said it would be shy.", NORMAL)
+            walk("sprig", 4.0f to 5.0f)
             narr("Sprig sets the little crystal shard from the Thicket on the floor between them and steps back. It is the politest thing Sprig has ever done.")
             say("big_terapagos", "Pah!", JOYOUS)
             flash()
             narr("Its crown lights your team: Paldea's expeditions find treasure a little more often.")
         },
-        dialogue("paldea-5-steps", "The top step", "city", listOf(buddy, sprig)) {
+        stage("paldea-5-steps", "The top step", "city", listOf(buddy, sprig)) {
+            show(BUDDY, 3.6f, 3.4f)
+            show("sprig", 6.4f, 3.4f, Facing.LEFT)
             tone(Tint.DAWN)
             narr("Back at the academy, the morning bell rolls out again. A small cat sits on the top step, and this time it is not alone.")
             say("sprig", "I chose.", NORMAL)
@@ -245,6 +274,13 @@ internal object PaldeaChapters {
             say(BUDDY, "I thought I was carrying the map.", NORMAL)
             say("sprig", "You were holding it upside down.", NORMAL)
             narr("{buddy} sits on the step. Sprig moves over, grumbling, by exactly one paw's width.")
+            walk("sprig", 5.0f to 3.4f)
+            branch("paldea-suits") {
+                say("sprig", "I kept the shard. Behind the same ear. It still suits me.", HAPPY)
+            }
+            branch("paldea-safe") {
+                say("sprig", "I did not lose the shard. I gave it away. That is different.", HAPPY)
+            }
             narr("They share the last sandwich, and for once Sprig is not washing a paw.")
             tone(Tint.NONE)
         },

@@ -9,11 +9,23 @@ class RegionalChoicesTest {
         "johto-2-union" to ("johto-close" to "johto-lead"),
         "hoenn-3-tide" to ("hoenn-blue" to "hoenn-share"),
         "sinnoh-4-camp" to ("sinnoh-thanks" to "sinnoh-bite"),
+        "unova-3-camp" to ("unova-tight" to "unova-loose"),
+        "kalos-2-story" to ("kalos-first" to "kalos-galette"),
+        "alola-1-iki" to ("alola-wear" to "alola-share"),
+        "galar-1-camp" to ("galar-berry" to "galar-fire"),
+        "paldea-1-dusk" to ("paldea-suits" to "paldea-safe"),
+        "hisui-1-village" to ("hisui-stew" to "hisui-glad"),
     )
     private val callbacks = mapOf(
         "johto-5-ascent" to ("johto-close" to "johto-lead"),
         "hoenn-5-climb" to ("hoenn-blue" to "hoenn-share"),
         "sinnoh-5-home" to ("sinnoh-thanks" to "sinnoh-bite"),
+        "unova-5-end" to ("unova-tight" to "unova-loose"),
+        "kalos-5-end" to ("kalos-first" to "kalos-galette"),
+        "alola-5-malasada" to ("alola-wear" to "alola-share"),
+        "galar-5-dawn" to ("galar-berry" to "galar-fire"),
+        "paldea-5-steps" to ("paldea-suits" to "paldea-safe"),
+        "hisui-5-ledger" to ("hisui-stew" to "hisui-glad"),
     )
 
     @Test

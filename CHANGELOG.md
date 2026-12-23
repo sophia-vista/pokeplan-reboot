@@ -5,10 +5,21 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.431.0
+## 0.433.0
 
 - **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.
 - **Item art and still sprites are drawn in whole pixels,** and the region map fills the width where no dungeon would be cut off. Not run on a phone.
+
+## 0.432.0
+
+- **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.
+- **More story (part of REP-037).** Kanto has the old laboratory and Pikachu's warning, Johto the quiet lake and the three beasts, Sinnoh the three lakes. Unova, Kalos, Alola, Galar, Paldea and Hisui are restaged with movement and light, and each has a choice that is remembered at the end.
+- **Read at your own pace.** Story scenes have a Log of the lines so far and an Auto switch (off unless you turn it on; a new saved setting, no migration). Not run on a phone.
+- **Story Pokémon stand on the floor.** In dungeon scenes they were drawn over the wall tiles.
+
+## 0.431.0
+
+- **A home screen widget for today's chores (REP-029).** It lists chores and upkeep that are due, each with a tick, and shows no names while Base is locked. Not run on a phone.
 
 ## 0.430.0
 
