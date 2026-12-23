@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.orNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import pokeplan.composeapp.generated.resources.Res
+import pokeplan.composeapp.generated.resources.fusion_pixel_12px
 import kotlin.math.roundToInt
 
 private fun lettersOnly(color: Color) = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -99,7 +100,7 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
             val next = if (line.isEmpty()) words[i] else line + " " + words[i]
             if (width(next) <= limit || line.isEmpty() && lines.size == maxLines - 1) { line = next; i++ }
             else if (line.isEmpty()) { lines += fit(words[i], limit); i++ }
-            else { lines += line; line = "" }
+            else { lines += if (lines.size == maxLines - 1) fit(next, limit) else fit(line, limit); line = "" }
             if (lines.size == maxLines) return lines
         }
         if (line.isNotEmpty()) lines += if (lines.size == maxLines - 1) fit(line, limit) else line
@@ -164,6 +165,24 @@ internal fun splitEmoji(text: String): List<TextRun> {
 
 internal fun hasEmoji(text: String): Boolean = splitEmoji(text).any { it.emoji }
 
+internal fun isCjk(c: Char): Boolean = c.code in 0x2E80..0x9FFF || c.code in 0xF900..0xFAFF || c.code in 0xFF00..0xFF60
+
+private const val CJK_PX = 12f
+
+@Composable
+private fun PmdWide(text: String, pixel: Int, alpha: Float, onLight: Boolean, tint: Color?, maxLines: Int) {
+    val scale = LocalDensity.current.density * LocalDensity.current.fontScale
+    Text(
+        text, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+        style = androidx.compose.ui.text.TextStyle(
+            color = (tint ?: if (onLight) Color.Black else Color.White).copy(alpha = alpha),
+            fontFamily = androidx.compose.ui.text.font.FontFamily(org.jetbrains.compose.resources.Font(Res.font.fusion_pixel_12px)),
+            fontSize = (CJK_PX * pixel / scale).sp, lineHeight = (PmdFont.LINE * pixel / scale).sp,
+            shadow = androidx.compose.ui.graphics.Shadow((if (onLight) Color.White else Color.Black).copy(alpha = alpha), Offset(pixel.toFloat(), pixel.toFloat()), 0f),
+        ),
+    )
+}
+
 @Composable
 fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = false, tint: Color? = null, maxLines: Int = 1) {
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
@@ -171,6 +190,10 @@ fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Floa
     val density = LocalDensity.current.density
     BoxWithConstraints(modifier) {
         val limit = if (constraints.hasBoundedWidth) constraints.maxWidth / pixel else Int.MAX_VALUE
+        if (text.any(::isCjk)) {
+            PmdWide(text, pixel, alpha, onLight, tint, maxLines)
+            return@BoxWithConstraints
+        }
         if (!hasEmoji(text) && maxLines > 1) {
             val lines = f.wrap(f.clean(text), limit, maxLines)
             Column(Modifier.semantics { contentDescription = text }) { lines.forEach { PmdRun(f, it, pixel, density, alpha, onLight, tint, Modifier) } }

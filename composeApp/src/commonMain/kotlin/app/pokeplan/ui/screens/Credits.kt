@@ -19,6 +19,7 @@ internal val CREDITS: List<Credit> = listOf(
     Credit("Mystery Dungeon maps, tiles, items, effects and sounds", "Pokémon Mystery Dungeon: Red Rescue Team and Explorers of Sky (Chunsoft), item sheet ripped by redblueyellow", "Private use"),
     Credit("PC box wallpapers", "PKHeX", "Game Freak's art, private use"),
     Credit("Dialogue font", "Ripped by John2k4", "Game Freak's art, private use"),
+    Credit("Chinese and Japanese pixel letters", "Fusion Pixel Font by TakWolf", "SIL Open Font License 1.1"),
     Credit("Display font and sound effects", "hexparrot and itsjavi pokemon-assets", "MIT for the package, game files private use"),
     Credit("Video and audio conversion in Gear", "FFmpeg (ffmpeg.org) through the community-maintained FFmpegKit fork (github.com/ffmpegkit-maintained/ffmpeg); source at github.com/ffmpegkit-maintained/ffmpeg, kept as separate shared libraries so they can be replaced", "LGPL-3.0"),
     Credit("Control glyphs", "Pixelarticons by Gerrit Halfmann", "MIT"),
