@@ -27,7 +27,7 @@ data needs a migration. Plain words, lead words in bold, PR number at the end of
 
 ## 3. The PR
 
-One commit, `chore(repo): Update the changelog`. Open the PR, add no CI label (`ship-pr`), and **stop**.
+One commit, `chore(repo): Update the changelog`. Open the PR and **stop**.
 
 ## Report
 
