@@ -4,11 +4,6 @@ Versions are `MAJOR.MINOR.PATCH` ([semantic versioning](https://semver.org)). Wh
 below 1.0, a new feature bumps the minor number and a fix bumps the patch number. A pull request adds
 a fragment in `changes/` instead of editing this file; `/release` moves published fragments here.
 
-## 0.438.0
-
-- **New note types with their own lines:** Certification, Subscription, Book or course, and Meeting. Start one with New from a type in the Notes menu.
-- **A date on those notes can count down,** off unless you switch it on. The note's title then shows in Events, which is not encrypted. Not run on a phone.
-
 ## 0.437.1
 
 - **Scan a barcode for food (REP-060).** Heal asks each time, sends only the number to Open Food Facts, and shows the figures with their credit. A code already on a saved food opens it with nothing sent.
