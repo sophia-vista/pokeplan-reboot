@@ -288,6 +288,7 @@ data class Settings(
     val calendarHintDismissed: Boolean = false,
     val eventsView: String = "",
     val monthTracker: String? = null,
+    val widgetCountdown: String? = null,
 ) {
     val effectsLevel: Float get() = if (sound) effectsVolume / 100f else 0f
 

@@ -416,10 +416,17 @@ class GameStore(
         d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
     }
 
-    fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean) {
+    fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean, onWidget: Boolean? = null) {
         if (title.isBlank()) return
         val saved = Countdown(id ?: newId(), title.trim(), date, everyMonths.takeUnless { since } ?: 0, remindDays.takeUnless { since }, since)
-        update { d -> d.copy(dayCounts = if (id == null) d.dayCounts + saved else d.dayCounts.map { if (it.id == id) saved else it }) }
+        update { d ->
+            val widget = when (onWidget) {
+                true -> saved.id
+                false -> d.settings.widgetCountdown.takeIf { it != saved.id }
+                null -> d.settings.widgetCountdown
+            }
+            d.copy(dayCounts = if (id == null) d.dayCounts + saved else d.dayCounts.map { if (it.id == id) saved else it }, settings = d.settings.copy(widgetCountdown = widget))
+        }
     }
 
     fun deleteCountdown(id: String) = update { d -> d.copy(dayCounts = d.dayCounts.filterNot { it.id == id }) }

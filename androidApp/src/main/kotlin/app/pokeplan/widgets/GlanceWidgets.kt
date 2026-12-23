@@ -133,7 +133,7 @@ private fun TickButton(description: String, done: Boolean = false, onClick: Acti
 }
 
 suspend fun updateWidgets(context: Context) =
-    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), WorldWidget(), MintWidget(), MintDueWidget()))
+    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), WorldWidget(), MintWidget(), MintDueWidget(), CountdownWidget()))
 
 private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidget>) {
     val manager = GlanceAppWidgetManager(context)
@@ -658,6 +658,38 @@ private fun MoodContent(context: Context, state: MoodState) {
 private val teal = Color(0xFF0E8F85)
 
 private data class WorldState(val started: Boolean, val rank: String, val lines: List<String>, val finds: Int, val jobsReady: Int)
+
+class CountdownWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) =
+        provideFresh(context, id, { countdownState(context) }) { row -> CountdownContent(context, row) }
+}
+
+internal suspend fun countdownState(context: Context): app.pokeplan.plan.CountdownRow? {
+    val store = widgetStore(context)
+    return app.pokeplan.plan.Countdowns.widget(store.data.dayCounts, store.data.settings.widgetCountdown, store.today)
+}
+
+class CountdownWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CountdownWidget()
+}
+
+@Composable
+private fun CountdownContent(context: Context, row: app.pokeplan.plan.CountdownRow?) {
+    Column(
+        GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp).padding(12.dp).clickable(openApp(context, Place.PLANNER.name)),
+        verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (row == null) Text("No countdown yet", style = TextStyle(color = ColorProvider(soft), fontSize = 14.sp))
+        else {
+            Text("${row.days}", style = TextStyle(color = ColorProvider(ink), fontSize = 34.sp, fontWeight = FontWeight.Bold))
+            Text(
+                (if (row.days == 1) "day " else "days ") + if (row.countdown.since) "since" else "to",
+                style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
+            )
+            Text(row.countdown.title, style = TextStyle(color = ColorProvider(ink), fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 2)
+        }
+    }
+}
 
 class WorldWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) =
