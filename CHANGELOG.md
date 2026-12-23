@@ -10,6 +10,14 @@ release always has the newest merge).
 - **World extras (REP-204).** In a Battle fight one Pokémon Mega Evolves, uses a Z-Move or Terastallizes. Fossils and Z-Crystals turn up in silver and gold boxes, and the Research Lab revives fossils. The Camp cooks berry curry. Each region has a raid den. The Town has a Contest Hall and a Pokéathlon.
 - **Item art and still sprites are drawn in whole pixels,** and the region map fills the width where no dungeon would be cut off. Not run on a phone.
 
+## 0.428.0
+
+- **Plain widgets reach the screen edges.** Framed boxes keep their margin.
+- **Erase this device now clears the launcher at once,** so it can no longer write the old settings back.
+- **The launcher follows Android's Remove animations,** not only the app's Reduce motion.
+- **An old forecast says so.** Days are named by date, and the update line says yesterday or the date.
+- **Reset launcher settings** also releases the Android widgets it removes. Not run on a phone.
+
 ## 0.427.1
 
 - **Huawei Health reading (REP-249).** A wellbeing pill tapped by screen position is read only if the page changed. Not run on a phone.
