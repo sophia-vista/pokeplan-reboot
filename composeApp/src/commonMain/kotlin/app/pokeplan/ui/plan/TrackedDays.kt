@@ -95,7 +95,7 @@ internal fun TrackerPick(model: AppModel) {
 
 @Composable
 internal fun TrackedWeek(tracker: Tracker, week: List<LocalDate>, monthNumber: Int, today: LocalDate, chosen: LocalDate, titles: Map<LocalDate, List<String>>, choose: (LocalDate) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         week.forEach { d ->
             val shown = d.monthNumber == monthNumber
             val found = tracker.on(d, titles[d].orEmpty())
@@ -111,7 +111,7 @@ internal fun TrackedWeek(tracker: Tracker, week: List<LocalDate>, monthNumber: I
                 Text("${d.day}", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = if (shown) Pixel.Ink else Pixel.InkSoft)
                 val state = found.state.takeIf { shown }
                 Box(
-                    Modifier.padding(horizontal = 1.dp).fillMaxWidth().height(MonthBarHeight)
+                    Modifier.fillMaxWidth().height(MonthBarHeight)
                         .then(if (state != null) Modifier.background(Color(state.color), PixelShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
