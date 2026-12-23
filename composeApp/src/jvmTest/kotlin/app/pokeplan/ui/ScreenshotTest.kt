@@ -2050,12 +2050,19 @@ class ScreenshotTest {
         store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         repeat(2) { store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER) }
         store.markRewardsSeen()
+        val med = model.heal.addMedication("Metformin", "500 mg", times = listOf(kotlinx.datetime.LocalTime(8, 0), kotlinx.datetime.LocalTime(20, 0))).record!!
+        model.heal.logDose(med.id, model.store.today, kotlinx.datetime.LocalTime(8, 0), app.pokeplan.heal.DoseStatus.TAKEN)
+        model.heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, model.store.today, app.pokeplan.heal.Severity.MILD))
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.STRENGTH, 50, endedAtMillis = clock.millis - 3 * 86_400_000L)
+        model.heal.logMeasurement(app.pokeplan.heal.MeasureType.WEIGHT, 68.4, "kg")
+        store.markRewardsSeen()
         model.module = app.pokeplan.ui.screens.Module.HEAL
         fun shot(name: String, section: app.pokeplan.ui.heal.HealSection?, tab: Int = 0, height: Int = 1520) {
             model.healSection = section
             model.healWellnessTab = tab
             render(name, height = height) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
         }
+        shot("heal-method-body", app.pokeplan.ui.heal.HealSection.WELLNESS, 0)
         shot("heal-method-activity", app.pokeplan.ui.heal.HealSection.ACTIVITY)
         shot("heal-method-water", app.pokeplan.ui.heal.HealSection.WELLNESS, 1)
         shot("heal-method-sleep", app.pokeplan.ui.heal.HealSection.WELLNESS, 4)

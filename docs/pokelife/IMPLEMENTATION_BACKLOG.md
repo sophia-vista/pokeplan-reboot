@@ -30,17 +30,17 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
 | REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT. They are to come from the player's own records and tick themselves | Private names stay out of Home when a module is locked |
-| REP-177 | **Even gaps, even keys, no text on a frame, no box in a box.** The faults the owner confirmed on real screens. Listed in `FEATURES/DESIGN_SYSTEM.md`, "Decided, not built". PLAN is done | REP-178, REP-179 |
+| REP-177 | **Even gaps, even keys, no text on a frame, no box in a box.** The faults the owner confirmed on real screens. Listed in `FEATURES/DESIGN_SYSTEM.md`, "Decided, not built". PLAN is done HEAL is done. | REP-178, REP-179 |
 | REP-178 | **Before and after pictures for the owner's yes, plus an automatic layout check** on gaps and sizes | Best built before REP-177 |
 | REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home (Home and the Settings pages in Me are built), no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout". PLAN and MINT are done. Forms and Party are open everywhere. HEAL's settings, forms, lists and charts are open; its today page still frames Poké Radar, and its empty and locked states (REP-220) wait on the shared pieces | Built with REP-177, one module at a time, with pictures for the owner |
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns. PLAN's and CARE's are built | How BASE's place and its decorated room go together |
-| REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
+| REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules HEAL is done. | REP-191. A place for each page, module by module |
 | REP-195 | **AI answers, what is left:** one prompt where the player ticks modules, a short one on each module's page, then removing MINT's screenshot reader. The rest is built (0.396.0). Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format and capability list in `FEATURES/AI_FORMAT.md` |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values". MINT's add forms (account, bill, budget, savings target) are built; its edit forms and every other module's are not | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
-| REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
+| REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` HEAL is done. | REP-179, REP-191 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
 | REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
@@ -93,7 +93,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-060, REP-147 | **Nutrition leftovers.** Icons and a scene on the Food pages. Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
+| REP-060, REP-147 | **Nutrition leftovers.** Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
 | REP-040 | **More Health Connect kinds.** Goals for workouts, steps and strength days and reading daily steps are built, not tried on a phone. Left: heart rate, sleep stages, nutrition. Live workouts are only an idea | - | T3.27 |
 
 ### MINT

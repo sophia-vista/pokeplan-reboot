@@ -156,7 +156,9 @@ internal fun healSubtitle(model: AppModel): String {
 
 @Composable
 internal fun HealScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
-    ScreenSwitch(model.healSection, depth = { if (it == null) 0 else 1 }) { section -> HealPage(model, section, openPokemon) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalHealOpen provides openPokemon) {
+        ScreenSwitch(model.healSection, depth = { if (it == null) 0 else 1 }) { section -> HealPage(model, section, openPokemon) }
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -212,13 +214,29 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            ModuleLeadStage(model, Module.HEAL, model.data.player.healLead, model.store.moduleEvent(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX), openPokemon = openPokemon)
+            HealScene(model, HealPlace.TODAY, app.pokeplan.ui.theme.Sizes.TodayScene, says = HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).firstOrNull())
             FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
             TodayList(model)
-            GentleIdeas(model)
+            NextVisit(model)
             WaitingLine(model)
             HealPartyPanel(model, openPokemon)
         }
+    }
+}
+
+@Composable
+private fun NextVisit(model: AppModel) {
+    val today = model.store.today
+    val visit = model.healData.appointments.filter { it.day >= today }.minWithOrNull(compareBy({ it.day }, { it.time }))  ?: return
+    Column {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open records", role = androidx.compose.ui.semantics.Role.Button) { model.healSection = HealSection.RECORDS },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            Text("Next visit", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("${visit.name}, ${visit.day.short()} >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
@@ -265,7 +283,7 @@ private fun RecordsPlace(model: AppModel) {
     var form by remember { mutableStateOf<RecordForm?>(null) }
     var query by remember { mutableStateOf("") }
     form?.let { RecordFormPage(model, it) { form = null }; return }
-    MedicationView(model, query, { query = it }) { OtherRecords(model, query) { form = it } }
+    MedicationView(model, query, { query = it }, { form = it }) { OtherRecords(model, query) { form = it } }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -335,14 +353,16 @@ private fun ActivityView(model: AppModel) {
             return@FootedPage
         }
         if (showTemplates && savedTemplates.isNotEmpty()) TemplateList(model)
+        HealScene(model, HealPlace.ACTIVITY)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKE_RADAR)
         ActivityWeek(model)
         InsightLine(model, InsightView.ACTIVITY)
         val today = model.store.today
+        StartAgain(model, all)
         val longer = remember(model.healData, today) { HealTrends.of(TrendView.ACTIVITY, model.healData, today, HealTrends.WINDOW) != null }
         if (longer) Accordion("Longer view") { MetricChart(model, TrendView.ACTIVITY) }
-        if (all.isEmpty()) EmptyState("Nothing logged yet", icon = HealSection.ACTIVITY.icon)
+        if (all.isEmpty()) EmptyState("Nothing logged yet.", icon = HealSection.ACTIVITY.icon)
         else Column {
             var month: Pair<Int, Int>? = null
             all.take(shown).forEach { a ->
@@ -358,6 +378,31 @@ private fun ActivityView(model: AppModel) {
         if (all.size > shown) ShowOlder { shown += PAGE }
     }
 }
+
+@Composable
+private fun StartAgain(model: AppModel, all: List<ActivityRecord>) {
+    val recent = all.filter { it.source == SourceKind.MANUAL }.distinctBy { a -> againName(model, a) }.take(AGAIN_KEYS)
+    if (recent.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelTitle("Start again")
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            recent.forEach { a ->
+                val name = againName(model, a)
+                PixelButton(name, {
+                    val out = model.heal.repeatActivity(a)
+                    val added = out.record
+                    if (added == null) model.say(out.refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
+                    else { model.haptic(); model.effect(Sfx.HEAL); model.offerUndo("Added: $name") { model.heal.deleteActivity(added.id) } }
+                }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
+        }
+    }
+}
+
+private fun againName(model: AppModel, a: ActivityRecord): String =
+    model.healData.workoutTemplates.firstOrNull { it.id == a.templateId }?.name ?: a.type.label
+
+private const val AGAIN_KEYS = 3
 
 @Composable
 private fun TemplateList(model: AppModel) {
@@ -425,15 +470,7 @@ private val WEEK_BAR = 64.dp
 
 @Composable
 private fun ActivityRow(model: AppModel, a: ActivityRecord, onClick: () -> Unit) {
-    val again: @Composable () -> Unit = {
-        if (a.source == SourceKind.MANUAL) PixelButton("Again", {
-            val out = model.heal.repeatActivity(a)
-            val added = out.record
-            if (added == null) model.say(out.refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
-            else { model.haptic(); model.effect(Sfx.HEAL); model.offerUndo("Added: ${a.type.label}") { model.heal.deleteActivity(added.id) } }
-        }, color = Pixel.InkSoft, compact = true)
-    }
-    HistoryRow(onClick = onClick, onClickLabel = "Show options", trail = again) {
+    HistoryRow(onClick = onClick, onClickLabel = "Show options") {
         Text(a.type.label, style = MaterialTheme.typography.bodyLarge)
         val day = if (a.day == model.store.today) "Today" else a.day.short()
         val extra = listOfNotNull(HealRules.duration(a.minutes), a.distanceMeters?.let { HealRules.format(it / 1000.0) + " km" }, a.exercises.size.takeIf { it > 0 }?.let { if (it == 1) "1 exercise" else "$it exercises" }, a.note.takeIf { it.isNotBlank() }, a.provenance?.let { "imported" })
@@ -551,6 +588,7 @@ private fun HydrationView(model: AppModel) {
             }
             return@FootedPage
         }
+        HealScene(model, HealPlace.WATER, keep = HealPlace.WHOLE)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
         MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
         InsightLine(model, InsightView.HYDRATION)
@@ -664,6 +702,7 @@ private fun SleepView(model: AppModel) {
             }
             return@FootedPage
         }
+        HealScene(model, HealPlace.SLEEP, keep = HealPlace.WHOLE)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         MetricPage(model, TrendView.SLEEP, range = sleepRange, onRange = { sleepRange = it }, long = false)
         InsightLine(model, InsightView.SLEEP)
@@ -786,9 +825,10 @@ private fun BodyView(model: AppModel) {
             }
             return@FootedPage
         }
+        HealScene(model, HealPlace.BODY)
         MetricPage(model, TrendView.WEIGHT)
         InsightLine(model, InsightView.WEIGHT)
-        if (data.measurements.isEmpty()) EmptyState("Nothing here", icon = HealSection.WELLNESS.icon)
+        if (data.measurements.isEmpty()) EmptyState("Nothing logged yet.", icon = HealSection.WELLNESS.icon)
         MeasureType.entries.forEach { t ->
             val own = data.measurements.filter { it.type == t }
             if (own.isEmpty()) return@forEach
@@ -886,8 +926,12 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
     }
 }
 
+private const val SEARCH_OVER = 8
+
 @Composable
-private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> Unit, below: @Composable () -> Unit) {
+private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> Unit, onForm: (RecordForm) -> Unit, below: @Composable () -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    var listed by remember { mutableStateOf(false) }
     val data = model.healData
     val today = model.store.today
     var adding by remember { mutableStateOf(false) }
@@ -900,23 +944,30 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
     val edited = editing?.let { id -> data.medications.firstOrNull { it.id == id } }
     val formOpen = adding || edited != null
     FootedPage(
-        foot = if (formOpen) null else ({ PixelButton("Add medication", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true) }),
+        foot = if (formOpen) null else ({
+            if (choosing) {
+                PixelButton("Medicine", { choosing = false; adding = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Visit", { choosing = false; onForm(RecordForm.Visit(null)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Symptom", { choosing = false; onForm(RecordForm.Symptom(null)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Note", { choosing = false; onForm(RecordForm.Note(null)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            } else PixelButton("Add", { choosing = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+        }),
     ) {
         message?.let { (text, tone) -> Report(model, text, tone) }
         if (edited != null) { MedicationForm(model, edited, { editing = null }, { message = it }); return@FootedPage }
         if (adding) { MedicationForm(model, null, { adding = false }, { message = it }); return@FootedPage }
+        HealScene(model, HealPlace.RECORDS)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER)
-        if (searchable) PixelField(query, onQuery, Modifier.fillMaxWidth(), label = "Search records", singleLine = true)
-        if (data.medications.isEmpty()) EmptyState("No medications yet", icon = HealSection.RECORDS.icon)
+        if (data.medications.size + data.symptoms.size + data.appointments.size + data.healthNotes.size > SEARCH_OVER) PixelField(query, onQuery, Modifier.fillMaxWidth(), label = "Search records", singleLine = true)
+        if (!searchable) EmptyState("Nothing logged yet.", icon = HealSection.RECORDS.icon)
         val due = medications.flatMap { m -> HealRules.medicationTimesOn(m, today).map { m to it } }.sortedBy { it.second }
         val asNeeded = medications.filter { it.status == MedicationStatus.ACTIVE && it.times.isEmpty() }
         val toggle = { key: String -> open = if (open == key) null else key }
         @Composable
         fun options(m: Medication, key: String) { if (open == key) MedicationOptions(model, m, { editing = m.id; open = null }, { message = it }) }
         if (due.isNotEmpty()) Column {
-            PixelTitle("Today")
-            due.groupBy { dayPart(it.second) }.forEach { (part, rows) ->
-                Text(part, Modifier.padding(top = Spacing.L, bottom = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            PixelTitle("Medicines today")
+            due.groupBy { dayPart(it.second) }.values.forEach { rows ->
                 rows.forEach { (m, time) ->
                     val key = "due:${m.id}:$time"
                     DueRow(model, m, time, { toggle(key) }) { message = it }
@@ -948,8 +999,8 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
             }
         }
         if (medications.isNotEmpty()) Column {
-            SectionLabel("All medications")
-            medications.forEach { m ->
+            app.pokeplan.ui.screens.SettingLine("All medicines", if (medications.size == 1) "1 medicine" else "${medications.size} medicines", { listed = !listed }, placeholder = "")
+            if (listed || query.isNotBlank()) medications.forEach { m ->
                 val key = "all:${m.id}"
                 HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { Text(medicationFigure(m) + " >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
                     Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
@@ -1272,13 +1323,6 @@ private fun HealSettingsView(model: AppModel) {
 }
 
 /** The suggestions towards the player's own targets, under today's box (HEAL.md "Gentle ideas"). */
-@Composable
-private fun GentleIdeas(model: AppModel) {
-    HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).forEach {
-        Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
-}
-
 /** One plain fact about the player's own data at the top of a place (HEAL.md 2.4): softer ink, no colour, nothing when there is too little to say. */
 @Composable
 internal fun InsightLine(model: AppModel, view: InsightView) {
