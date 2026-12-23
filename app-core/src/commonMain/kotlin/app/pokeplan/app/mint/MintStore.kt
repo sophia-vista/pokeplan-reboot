@@ -314,7 +314,8 @@ class MintStore(
             iou = iou)
         (MintRules.checkTransaction(data, tx) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(transactions = it.transactions + tx) }
-        return Logged(tx, rewards = payOrKeep(tx))
+        val rewards = payOrKeep(tx)
+        return Logged(data.transactions.first { it.id == tx.id }, rewards = rewards)
     }
 
     private fun refundProblem(refundOf: String, accountId: String, amountMinor: Long, exceptId: String?): String? {

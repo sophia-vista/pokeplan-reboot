@@ -8,7 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -33,7 +33,7 @@ import app.pokeplan.ui.theme.Spacing
 private const val REVEAL_MS = 140
 
 @Stable
-class PullRevealState internal constructor(private val scroll: ScrollState, private val threshold: Float, private val keepOpen: () -> Boolean, private val onClose: () -> Unit) {
+class PullRevealState internal constructor(private val scroll: ScrollableState, private val threshold: Float, private val keepOpen: () -> Boolean, private val onClose: () -> Unit) {
     var open by mutableStateOf(false)
         private set
     private var pulled = 0f
@@ -44,7 +44,7 @@ class PullRevealState internal constructor(private val scroll: ScrollState, priv
 
     val connection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            if (source != NestedScrollSource.UserInput || scroll.value > 0 || available.y <= 0f) {
+            if (source != NestedScrollSource.UserInput || scroll.canScrollBackward || available.y <= 0f) {
                 pulled = 0f
                 return Offset.Zero
             }
@@ -57,7 +57,7 @@ class PullRevealState internal constructor(private val scroll: ScrollState, priv
         }
 
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source != NestedScrollSource.UserInput || !open || scroll.value > 0 || keepOpen() || available.y >= 0f) return Offset.Zero
+            if (source != NestedScrollSource.UserInput || !open || scroll.canScrollBackward || keepOpen() || available.y >= 0f) return Offset.Zero
             close()
             return Offset(0f, available.y)
         }
@@ -70,7 +70,7 @@ class PullRevealState internal constructor(private val scroll: ScrollState, priv
 }
 
 @Composable
-fun rememberPullReveal(scroll: ScrollState, keepOpen: () -> Boolean = { false }, onClose: () -> Unit = {}): PullRevealState {
+fun rememberPullReveal(scroll: ScrollableState, keepOpen: () -> Boolean = { false }, onClose: () -> Unit = {}): PullRevealState {
     val threshold = with(LocalDensity.current) { Spacing.XXL.toPx() }
     val state = remember(scroll, threshold) { PullRevealState(scroll, threshold, keepOpen, onClose) }
     BackHandler(enabled = state.open, onBack = state::close)

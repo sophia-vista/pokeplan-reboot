@@ -12,7 +12,6 @@ import app.pokeplan.mint.Frequency
 import app.pokeplan.mint.MintRules
 import app.pokeplan.mint.Money
 import app.pokeplan.mint.PlanStatus
-import app.pokeplan.mint.Transaction
 import app.pokeplan.mint.TxStatus
 import app.pokeplan.mint.TxType
 import kotlinx.datetime.LocalDate
@@ -154,8 +153,7 @@ private class MintRecordTarget(
         } else {
             mint.record(type, entry.amountMinor, entry.accountId, categoryId = entry.categoryId, payee = entry.payee, note = entry.note, atMillis = at, splits = entry.splits)
         }
-        val made = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
-        val saved: Transaction = mint.data.transactions.first { it.id == made.id }
+        val saved = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
         return AiAdded(entry.payee.ifEmpty { label }, mint.show(saved.amountMinor, saved.currency)) {
             val data = store().data
             val untouched = data.transactions.any { it == saved } && data.transactions.none { it.refundOf == saved.id } &&
