@@ -21,7 +21,7 @@ object DexLocations {
         Region.HEAL -> "is found by Field Research"
         Region.MINT -> "is found by Ledger Research"
         Region.BASE -> "is found by Habitat Discovery"
-        Region.LINK -> "is found by Postcard Trail or in a Friend Safari"
+        Region.LINK -> "is brought by Delibird mail or found in a Friend Safari"
         else -> "arrives in its own region"
     }
 

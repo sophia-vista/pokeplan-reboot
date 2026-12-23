@@ -14,10 +14,10 @@ The one format for adding and changing records through an AI app. The rules are 
 - Import recipes from a link (BASE)
 - Add memories, dates and follow-ups, and edit open follow-ups (LINK, REP-236)
 - Edit routines (CARE)
+- Edit shopping lines and chores (BASE, REP-232)
 
 **Planned**
 - Add and edit events (PLAN)
-- Edit shopping items and chores (BASE, REP-232)
 - Add meals (HEAL, after meal storage exists, REP-234)
 - Add transfers (MINT, REP-235)
 
@@ -38,7 +38,7 @@ The one format for adding and changing records through an AI app. The rules are 
 }
 ```
 
-- `op` is `add` or `update`. `update` works for `plan.task` and `link.followup`. There is no delete.
+- `op` is `add` or `update`. `update` works for `plan.task`, `care.routine`, `base.shopping`, `base.chore` and `link.followup`. There is no delete.
 - `id` and `was` are for `update` only. `id` comes from the export. `was` holds the exported value of every field in `fields`, with `null` for a field that had none. If the record no longer matches `was`, the change waits.
 - A `fields` value of `null` clears that field. A field left out is not touched.
 - An unknown `op`, `to` or field leaves that item out, with the reason. The other items are still applied.
@@ -70,6 +70,13 @@ The one format for adding and changing records through an AI app. The rules are 
 - `name`, `days` and `time` of a routine that is not archived, with `was` as for a task; a `null` in `days` means every day and in `time` no time. Steps and ticks cannot change.
 - The export is its own tick, off by default, under `routines`: `id`, `name`, `days` (left out is every day) and `time`. A locked CARE is not offered.
 - Nothing is saved until Add. A routine changed after the export is left out.
+
+## `base.shopping` and `base.chore` changes (REP-232)
+
+- A shopping line the player wrote: `name` only. Lines from low supplies and from recipes are not exported and cannot change.
+- A chore that is not archived: `name`, `day` (its first date) and `repeat`. An unchanged kind of repeat keeps its "every" and weekdays.
+- Each has its own export tick, off by default, under `shopping` and `chores`. A locked BASE is not offered.
+- `was` as for a task. Nothing is saved until Add, a record changed after the export is left out, and a change finds nothing.
 
 ## `plan.task`
 

@@ -32,7 +32,7 @@ class RewardTextTest {
         assertEquals("Field Research found Pikachu!", hatched.describe("Heal: Field Research"))
         assertEquals("Ledger Research catalogued Pikachu!", hatched.describe("Mint: Ledger Research"))
         assertEquals("Habitat Discovery found Pikachu!", hatched.describe("Home: Habitat Discovery"))
-        assertEquals("Postcard Trail delivered Pikachu!", hatched.describe("Link: Postcard Trail"))
+        assertEquals("Delibird mail brought Pikachu!", hatched.describe("Link: Delibird mail"))
         assertEquals("Your egg hatched: Pikachu!", hatched.describe(app.pokeplan.app.GameStore.CARE_FRIEND_SOURCE), "a visitor's gift really is an egg")
         for (source in listOf("Care: a routine", "Heal: Field Research", "Mint: Ledger Research", "Home: Habitat Discovery", "Link: Postcard Trail")) assertFalse(hatched.describe(source).contains("egg", ignoreCase = true), source)
         assertEquals(Acquisition.ARRIVAL, acquisitionOf(app.pokeplan.app.Origin.How.CARE_EGG))
