@@ -24,6 +24,6 @@ internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon
         calm = model.data.settings.reduceMotion, resting = resting || model.phoneQuiet,
         onPet = { avoid -> store.pet(pokemon.id); model.cry(pokemon); BuddyReaction.pet(pokemon, store.now.hour, avoid = avoid) },
         onOpen = { openPokemon(pokemon.id) }, onHaptic = { model.haptic() }, onEvent = { model.cry(pokemon) },
-        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = true, pixel = pixel, height = height, plate = height == null, keep = keep,
+        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = true, pixel = pixel, height = height ?: app.pokeplan.ui.theme.Sizes.TodayScene, plate = height == null, keep = keep,
     )
 }

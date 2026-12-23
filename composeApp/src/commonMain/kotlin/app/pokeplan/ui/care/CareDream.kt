@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import androidx.compose.foundation.layout.offset
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.care.CareAction
 import app.pokeplan.care.CarePlay
+import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.care.PlayActivity
 import app.pokeplan.care.PlayReaction
 import app.pokeplan.care.Visitors
@@ -92,6 +94,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     val reunion = if (dream) null else model.careData.reunion
     var panel by remember { mutableStateOf<String?>(null) }
     var line by remember { mutableStateOf<String?>(null) }
+    var speaker by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf<Int?>(null) }
     var timeWith by remember { mutableStateOf<String?>(null) }
     var awake by remember { mutableStateOf<String?>(null) }
@@ -111,21 +114,21 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     }
 
     val pixel = springPixel()
-    val spots = listOf(190 to 232, 314 to 232, 198 to 282, 306 to 282)
+    val spots = listOf(211 to 253, 308 to 253, 212 to 200, 300 to 200)
     val sceneWidth = if (dream) MIST_WIDTH else SPRING_WIDTH
-    val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - CALM_DROP
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = if (dream) 380.dp else 340.dp).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
-        if (dream) SceneImage(MIST_RISE, Modifier.matchParentSize(), DREAM_DARKNESS, scale = pixel, drop = MIST_DROP)
-        else SpringScene(Modifier.matchParentSize(), pixel)
+    val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - SHORT_DROP
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(Sizes.PageScene).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
+        if (dream) SceneImage(MIST_RISE, Modifier.matchParentSize(), DREAM_DARKNESS, scale = pixel, drop = MIST_SHORT_DROP)
+        else SpringScene(Modifier.matchParentSize(), pixel, drop = SHORT_DROP)
         val art = with(androidx.compose.ui.platform.LocalDensity.current) { pixel.toDp() }
         @Composable
         fun Resident(id: Int, shiny: Boolean, name: String, key: String, speciesId: Int, x: Int, y: Int, size: Int, cosmetic: String? = null) {
             val left = this@BoxWithConstraints.maxWidth / 2 + art * (x - sceneWidth / 2)
-            val floor = this@BoxWithConstraints.minHeight - art * (bottom - y)
+            val floor = Sizes.PageScene - art * (bottom - y)
             val asleep = dream && awake != key
             AnimatedSprite(
                 id, shiny, if (asleep) "$name, asleep" else name,
-                Modifier.align(Alignment.TopStart).padding(start = (left - (size / 2).dp).coerceAtLeast(0.dp), top = (floor - size.dp).coerceAtLeast(0.dp))
+                Modifier.align(Alignment.TopStart).offset(x = left - (size / 2).dp, y = floor - size.dp)
                     .combinedClickable(
                         onClickLabel = "Hear $name", onLongClickLabel = "Details of $name",
                         onClick = { tap(key, speciesId) }, onLongClick = { panel = key },
@@ -134,44 +137,45 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
                     .semantics { customActions = listOf(CustomAccessibilityAction("Details of $name") { panel = key; true }) },
                 size = size.dp, animate = !calm, fixedScale = pixel,
                 action = if (asleep) SpriteAction.SLEEP else SpriteAction.IDLE, cosmetic = cosmetic,
+                soak = !dream, ground = if (dream) 12.dp else 0.dp,
             )
             if (asleep && !calm) StatusIcon(
                 StatusKind.SLEEP, pixel,
                 Modifier.align(Alignment.TopStart).padding(start = left + (size / 10).dp, top = (floor - (size * 0.62f).dp - 30.dp).coerceAtLeast(0.dp)), loop = true, animate = true,
             )
         }
-        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 272 else 262, 120, cosmetic = CosmeticForms.artKey(buddy))
+        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, if (dream) sceneWidth / 2 else SPRING_POOL_X, if (dream) 279 else 227, 120, cosmetic = CosmeticForms.artKey(buddy))
+        val found = careFound(model, if (dream) PokemonMethod.DREAM_WORLD else PokemonMethod.HOT_SPRING)
+        if (found != null && stage != CareStage.VISITORS) found.options.first().let { o ->
+            Resident(
+                Dex.form(o.formIdentifier)?.id ?: Dex.defaultForm(o.speciesId).id, false, Dex.species(o.speciesId).name, found.id, o.speciesId,
+                if (dream) DREAMER_X else if (dream) DREAMER_X else BATHER_X, if (dream) DREAMER_Y else BATHER_Y, 72,
+            )
+        }
+        reunion?.friend?.let { f ->
+            Resident(
+                Dex.form(f.formIdentifier)?.id ?: Dex.defaultForm(f.speciesId).id, false, "${Dex.species(f.speciesId).name}, back to say hello",
+                f.visitorId, f.speciesId, RETURNING_X, RETURNING_Y, 72, cosmetic = CosmeticForms.visitorArtKey(f.speciesId, f.visitorId),
+            )
+        }
         meadow.zip(spots).forEach { (v, p) ->
-            Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72)
+            Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id))
         }
         if (!dream) Text(
             if (waiting == 0) "No one waiting" else "$waiting waiting",
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.TopStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
+            modifier = Modifier.align(Alignment.TopStart).padding(Spacing.XS).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
                 .semantics { contentDescription = if (waiting == 0) "No visitors waiting" else "$waiting visitors waiting for a place" },
         )
-        val points = model.store.careEggMeter()
-        if (!dream) Text(
-            "Care Egg $points/${app.pokeplan.core.reward.RewardEngine.CARE_EGG_METER_SIZE}",
-            style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS),
-        )
     }
-    line?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+    line?.let { SpeakerBox(speaker, it) }
     reunion?.let { r ->
         val name = Dex.species(r.friend.speciesId).name
-        TextBox {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedSprite(Dex.form(r.friend.formIdentifier)?.id ?: Dex.defaultForm(r.friend.speciesId).id, false, name, Modifier.size(Sizes.SpriteS), size = Sizes.SpriteS, animate = !calm)
-                Column(Modifier.weight(1f)) {
-                    Text("$name came back to say hello.", style = MaterialTheme.typography.bodyLarge)
-                }
-                PixelButton("Say hello", { line = model.care.greetReunion(); model.cry(r.friend.speciesId) }, color = Pixel.Tone, compact = true)
-            }
-        }
+        SpeakerBox(name, "$name came back to say hello.")
+        PixelButton("Say hello", { speaker = name; line = model.care.greetReunion(); model.cry(r.friend.speciesId) }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
     }
     meadow.firstOrNull { it.speciesId == (visit?.speciesId ?: playing) }?.let { open ->
-        VisitorScene(model, open, visit?.takeIf { it.speciesId == open.speciesId }, { line = it }) { playing = null }
+        VisitorScene(model, open, visit?.takeIf { it.speciesId == open.speciesId }, { line = it; speaker = Dex.species(open.speciesId).name }) { playing = null }
     }
     val key = panel
     if (key != null) {
@@ -183,7 +187,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
                 visitor == null -> if (dream) null else "Spend time" to { timeWith = key; panel = null }
                 visit?.speciesId == visitor.speciesId -> null
                 model.care.canVisit(visitor) -> "Visit" to {
-                    if (model.care.startVisit(visitor.speciesId) != null) { playing = null; line = null; panel = null; model.haptic(); model.cry(visitor.speciesId) } else line = "Not now."
+                    if (model.care.startVisit(visitor.speciesId) != null) { playing = null; line = null; panel = null; model.haptic(); model.cry(visitor.speciesId) } else { speaker = null; line = "Not now." }
                 }
                 visit == null -> "Play" to { playing = visitor.speciesId; line = null; panel = null; model.haptic() }
                 else -> null
@@ -191,7 +195,8 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             PokemonPlayPanel(model, key, Dex.species(speciesId).name, owned?.nickname, visitor?.let { it.progress to Visitors.FRIEND_PROGRESS }, { panel = null }, action)
         }
     }
-    if (dream) { days(); return }
+    if (dream) { CareMethodBox(model, PokemonMethod.DREAM_WORLD); days(); return }
+    if (stage == CareStage.VISITORS) PixelButton("Notebook", { model.carePage = CarePage.Notebook() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     if (stage == CareStage.CALM) {
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Spend time with them", role = Role.Button) { model.carePage = CarePage.Visitors }.heightIn(min = Spacing.Target),
@@ -224,8 +229,34 @@ private const val MIST_RISE = "fa-mist-rise-forest"
 private const val MIST_WIDTH = 456
 private const val MIST_HEIGHT = 312
 private const val MIST_DROP = 30
+
+private const val DREAMER_X = 290
+
+private const val DREAMER_Y = 275
+
+private const val BATHER_Y = 260
+private const val BATHER_X = 260
+private const val SPRING_POOL_X = 260
+
+private const val RETURNING_X = 260
+
+private const val RETURNING_Y = 190
 private const val SPRING_WIDTH = 504
 private const val SPRING_HEIGHT = 408
+
+private const val SHORT_DROP = 130
+
+private const val MIST_SHORT_DROP = 80
+
+@Composable
+private fun SpeakerBox(speaker: String?, line: String) {
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (speaker != null) PixelTitle(speaker)
+            Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
+}
 
 @Composable
 private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> Unit, say: (String?) -> Unit) {
@@ -250,7 +281,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                         AnimatedSprite(
                             Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name,
                             Modifier.size(Sizes.SpriteS).clickable(onClickLabel = "Hear ${species.name}", role = Role.Button) { model.cry(v.speciesId) },
-                            size = Sizes.SpriteS, animate = !model.data.settings.reduceMotion,
+                            size = Sizes.SpriteS, animate = !model.data.settings.reduceMotion, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                         )
                     },
                     trail = {
@@ -280,7 +311,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
             if (waiting.isNotEmpty()) {
                 SectionLabel("Waiting for a place (${waiting.size})")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    waiting.forEach { v -> Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, "${Dex.species(v.speciesId).name}, waiting for a place", size = Sizes.IconL) }
+                    waiting.forEach { v -> Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, "${Dex.species(v.speciesId).name}, waiting for a place", size = Sizes.IconL, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id)) }
                 }
             }
             if (open != null && visit == null) {
@@ -299,7 +330,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                     val species = Dex.species(v.speciesId)
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     PlainRow(
-                        lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL) },
+                        lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id)) },
                         trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.InkSoft, compact = true) },
                     ) { Text(species.name, style = MaterialTheme.typography.bodyLarge) }
                 }

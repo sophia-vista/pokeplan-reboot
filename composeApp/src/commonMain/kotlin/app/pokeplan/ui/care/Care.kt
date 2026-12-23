@@ -18,8 +18,6 @@ import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
-import app.pokeplan.ui.theme.drawPixelDisc
-import app.pokeplan.ui.theme.drawPixelRing
 
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.layout.Box
@@ -76,8 +74,6 @@ import app.pokeplan.care.Skill
 import app.pokeplan.care.Skills
 import app.pokeplan.care.Visitors
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.app.BuddyReaction
-import app.pokeplan.app.BuddyScene
 import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -115,7 +111,6 @@ import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.CarePartyPanel
 import app.pokeplan.ui.pokemon.label
-import app.pokeplan.ui.screens.BuddyStage
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.SwipeRow
@@ -147,11 +142,12 @@ import app.pokeplan.ui.screens.VisitorScene
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.dayNames
 import app.pokeplan.ui.screens.label
+import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
 enum class CareSection(val label: String, val icon: String) {
-    ROUTINES("Routines", "oaks-parcel"), CALM("Calm", "soothe-bell"), DREAM("Dream", "town-map"),
+    ROUTINES("Routines", "oaks-parcel"), CALM("Calm", "soothe-bell"), DREAM("Dream", "town-map"), HISTORY("History", "vs-recorder"),
     SETTINGS("Settings", "storage-key"),
 }
 
@@ -173,7 +169,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             when (page) {
-                null -> if (section == CareSection.DREAM || section == CareSection.SETTINGS) section.label else Module.CARE.label
+                null -> if (section == CareSection.DREAM || section == CareSection.HISTORY || section == CareSection.SETTINGS) section.label else Module.CARE.label
                 is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
                 is CarePage.Steps -> "Steps"
                 is CarePage.Skill -> "Skill"
@@ -182,6 +178,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Write -> "Write"
                 is CarePage.Day -> page.day.dayMonth()
                 CarePage.Visitors -> "Visitors"
+                is CarePage.Notebook -> "Notebook"
             },
             mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header,
             trailing = { if (page is CarePage.CheckIn) PixelButton("Done", { model.carePage = page.from }, color = Pixel.InkSoft, compact = true) else CareMenuKey(model) },
@@ -193,6 +190,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Day -> androidx.compose.runtime.key(page.day) { DayPage(model, page) }
                 is CarePage.History -> RoutineHistoryPage(model, page)
                 CarePage.Visitors -> CareScroll { CareScene(model, openPokemon, CareStage.VISITORS) }
+                is CarePage.Notebook -> NotebookPage(model)
                 is CarePage.Edit -> androidx.compose.runtime.key(page.id) { RoutinePage(model, page) }
                 is CarePage.Steps -> androidx.compose.runtime.key(page.id) { RoutineStepsPage(model, page) }
                 is CarePage.Skill -> Skills.byId(page.id)?.let { skill -> SkillPage(model, skill) { model.carePage = page.from } }
@@ -224,6 +222,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
                 when (page) {
                     null -> TodayView(model, openPokemon)
                     CareSection.SETTINGS -> CareSettingsView(model)
+                    CareSection.HISTORY -> CareHistoryView(model)
                     CareSection.ROUTINES -> RoutinesView(model)
                     CareSection.CALM -> CalmView(model, openPokemon)
                     CareSection.DREAM -> CareScene(model, openPokemon, CareStage.DREAM) {
@@ -234,6 +233,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
             }
         }
         if (page == CareSection.DREAM) WritingFoot(model)
+        if (page == CareSection.HISTORY) JournalExportFoot(model)
     }
 }
 
@@ -274,6 +274,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
         PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
     }
     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true)
+    CareFoundRows(model)
     CarePartyPanel(model, openPokemon)
 }
 
@@ -286,19 +287,18 @@ private fun CalmView(model: AppModel, openPokemon: (String) -> Unit) {
 @Composable
 private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
-    val data = model.data
-    val buddy = store.careBuddy ?: data.player.buddy ?: return
-    BuddyStage(
-        buddy = buddy, scene = CARE_SPRING, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
-        progress = store.levelProgress(buddy), event = store.buddyEvent(care = true),
-        calm = data.settings.reduceMotion, resting = data.focus != null || model.phoneQuiet,
-        onPet = { avoid -> store.pet(buddy.id); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
-        onOpen = { openPokemon(buddy.id) }, onHaptic = { model.haptic() },
-        onEvent = { model.cry(buddy) },
-        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it },
-        compact = true, pixel = springPixel(), drop = SPRING_SHORT,
+    val buddy = store.careBuddy ?: model.data.player.buddy ?: return
+    ModuleLeadStage(
+        model, Module.CARE, buddy, store.buddyEvent(care = true), resting = model.data.focus != null || model.phoneQuiet,
+        scene = CARE_FOREST, height = FOREST_STAGE, keep = FOREST_KEPT, openPokemon = openPokemon,
     )
 }
+
+private const val CARE_FOREST = "fa-healing-forest"
+
+private val FOREST_STAGE = app.pokeplan.ui.theme.Sizes.TodayScene
+
+private const val FOREST_KEPT = 200f / 336f
 
 @Composable
 private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = model.care.today, onToday: Boolean = false, onOpen: (() -> Unit)? = null) {
@@ -441,9 +441,7 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
             FormGroup {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     FormLabel("Tags")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        JOURNAL_TAGS.forEach { t -> TabButton(t, t in tags, { tags = if (t in tags) tags - t else tags + t }) }
-                    }
+                    TagChips(model, tags) { tags = it }
                 }
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
             }

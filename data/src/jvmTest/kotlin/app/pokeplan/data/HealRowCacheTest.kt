@@ -63,6 +63,15 @@ class HealRowCacheTest {
         assertEquals(20L, s.driver.executeQuery(null, "SELECT COUNT(*) FROM heal_steps", { cur -> QueryResult.Value(if (cur.next().value) cur.getLong(0) else null) }, 0).value)
     }
 
+    @Test fun aRowReplacedByOneOfTheSameLengthIsNoticed() {
+        val c = Counting(key(1)); val s = sealedStore(c)
+        s.healTables.write(doc(20))
+        s.driver.execute(null, "INSERT OR REPLACE INTO heal_steps SELECT * FROM heal_steps WHERE key = 's5'", 0)
+        c.opens = 0
+        assertNotNull(s.healTables.read())
+        assertTrue(c.opens > 0, "the cache is not trusted once a row was replaced")
+    }
+
     @Test fun aDifferentKeyOrNoKeyIsNeverServedFromTheCache() {
         val c = Counting(key(1)); val s = sealedStore(c)
         s.healTables.write(doc(10))

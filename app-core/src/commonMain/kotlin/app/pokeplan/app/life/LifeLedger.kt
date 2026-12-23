@@ -26,6 +26,7 @@ data class LifeEvent(
     val origin: LifeOrigin = LifeOrigin.TYPED,
     val methodActions: Int = 0,
     val eggPoints: Int = 0,
+    val method: PokemonMethod? = null,
 )
 
 internal data class ModuleLoop(val meterKey: String, val meterSize: Int, val eggOrigin: Origin.How, val methodOrigin: Origin.How, val logPrefix: String)

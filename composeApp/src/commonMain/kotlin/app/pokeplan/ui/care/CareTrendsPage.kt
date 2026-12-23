@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.SectionLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,6 +89,19 @@ private fun TrendsView(model: AppModel) {
             tags.entries.sortedByDescending { it.value }.forEach { Figure(it.key, "${it.value}") }
         }
         Line("heart-scale", "Feelings and urges", "Each one over time") { OverTime(model) }
+        TagMoodList(model, month.first)
+    }
+}
+
+@Composable
+private fun TagMoodList(model: AppModel, month: LocalDate) {
+    val data = model.careData
+    if (CareTrends.tagsByDay(data).isEmpty()) return
+    val name = month.month.name.lowercase().replaceFirstChar { it.uppercase() }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        SectionLabel("Tags and mood, $name")
+        CareTrends.tagMoods(data, month).forEach { Figure(it.tag, "Mostly ${moodNames[it.mood - 1].lowercase()}, ${count(it.days, "day")}") }
+        Text("A tag shows here after ${CareTrends.TAG_DAYS_NEEDED} days with a mood.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

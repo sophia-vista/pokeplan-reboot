@@ -18,6 +18,13 @@ class CosmeticFormsTest {
     private fun owned(speciesId: Int, cosmetic: String?) = pokemon(speciesId).copy(cosmeticForm = cosmetic)
 
     @Test
+    fun aVisitorsLookComesFromItsIdAndStaysTheSame() {
+        assertEquals(CosmeticForms.visitorLook(Ids.UNOWN, "v3"), CosmeticForms.visitorLook(Ids.UNOWN, "v3"))
+        assertTrue((1..60).map { CosmeticForms.visitorLook(Ids.UNOWN, "v$it") }.toSet().size > 5, "visitors differ")
+        assertNull(CosmeticForms.visitorLook(frillish, "v3"))
+    }
+
+    @Test
     fun genderLooksAreNotVariants() {
         assertTrue(CosmeticForms.variants(frillish).isEmpty(), "Frillish's female look is a gender difference")
         assertTrue(CosmeticForms.variants(Ids.UNOWN).size == 27)
