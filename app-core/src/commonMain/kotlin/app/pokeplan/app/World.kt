@@ -60,6 +60,8 @@ interface LinkWorld : KeptWorld {
 
     fun joinTeam(personId: String, pokemonId: String, today: kotlinx.datetime.LocalDate): Boolean = false
 
+    fun linkFill(personId: String): List<Reward> = emptyList()
+
     fun dropTeams(people: Collection<String>) {}
 
     fun link(event: LinkEvent): List<Reward>? = null

@@ -538,6 +538,8 @@ object RewardEngine {
 
     fun planFill(state: PlayerState): Outcome = filled(state, state.planLead, FriendshipRules.Source.TASK, PLAN_FILL_CANDIES, LifeWeight.DONE)
 
+    fun linkFill(state: PlayerState): Outcome = filled(state, state.linkLead, FriendshipRules.Source.TASK, PLAN_FILL_CANDIES, LifeWeight.DONE)
+
     fun baseFill(state: PlayerState): Outcome = filled(state, state.baseLead, FriendshipRules.Source.HABITAT, BASE_FILL_CANDIES, LifeWeight.QUICK)
 
     private fun filled(state: PlayerState, lead: OwnedPokemon?, source: FriendshipRules.Source, candies: Int, weight: LifeWeight): Outcome {

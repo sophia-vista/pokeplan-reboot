@@ -34,6 +34,7 @@ import app.pokeplan.link.Person
 import app.pokeplan.link.Profile
 import app.pokeplan.link.ProfileKit
 import app.pokeplan.link.birthdayOf
+import app.pokeplan.link.LinkFill
 import app.pokeplan.link.PersonNote
 import app.pokeplan.link.Sort
 import app.pokeplan.plan.toLocalDateTime
@@ -271,7 +272,7 @@ class LinkStore(
 
     fun notesOf(personId: String): List<PersonNote> = data.notes.filter { it.personId == personId }.sortedByDescending { it.atMillis }
 
-    fun addDate(kind: DateKind, title: String, month: Int, day: Int, year: Int? = null, annual: Boolean = true, personId: String? = null, note: String = "", remindDays: Int? = null, partnerId: String? = null): Logged<ImportantDate> {
+    fun addDate(kind: DateKind, title: String, month: Int, day: Int, year: Int? = null, annual: Boolean = true, personId: String? = null, note: String = "", remindDays: Int? = null, partnerId: String? = null, pays: Boolean = true): Logged<ImportantDate> {
         val remind = remindDays?.takeIf { it in LinkRules.REMIND_PRESETS }
         val me = personId?.takeIf { id -> data.people.any { it.id == id } }
         val partner = if (kind != DateKind.ANNIVERSARY || me == null) null
@@ -280,7 +281,7 @@ class LinkStore(
         (LinkRules.checkDate(d) as? Check.Refused)?.let { return Logged(null, it.reason) }
         (LinkRules.checkDateIn(data, d) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(dates = it.dates + d, settings = if (remind != null) it.settings.copy(reminders = true) else it.settings) }
-        return Logged(d, rewards = keptRewards("date", d.id))
+        return Logged(d, rewards = if (pays) keptRewards("date", d.id) else emptyList())
     }
 
     fun updateDate(d: ImportantDate): Logged<ImportantDate> {
@@ -648,6 +649,36 @@ class LinkStore(
         if (data.people.none { it.id == personId && !it.isMe }) return false
         settleTeams()
         return world.joinTeam(personId, pokemonId, today)
+    }
+
+    fun filled(card: String, answer: String): Logged<Unit> {
+        val (personId, kind) = card.split(":").let { (it.getOrNull(1) ?: "") to (it.getOrNull(2) ?: "") }
+        val person = data.people.firstOrNull { it.id == personId } ?: return Logged(null, "That person is gone.")
+        val refused = when (kind) {
+            LinkFill.GROUP -> {
+                val group = data.settings.groups.firstOrNull { it.name.equals(answer, ignoreCase = true) } ?: addGroup(answer).let { out -> out.record ?: return Logged(null, out.refused) }
+                setGroups(person.id, person.groupIds + group.id)
+                null
+            }
+            LinkFill.BIRTHDAY -> {
+                val (year, month, day) = LinkFill.readDate(answer) ?: return Logged(null, "That date is not complete.")
+                addDate(DateKind.BIRTHDAY, "Birthday", month, day, year, annual = true, personId = person.id, pays = false).refused
+            }
+            LinkFill.CONTACT -> updatePerson(if ("@" in answer) person.copy(email = answer) else person.copy(phone = answer)).refused
+            else -> "That card is out of date."
+        }
+        if (refused != null) return Logged(null, refused)
+        return Logged(Unit, rewards = if (data.settings.postcardTrail) world.linkFill(person.id) else emptyList())
+    }
+
+    fun unfill(card: String) {
+        val (personId, kind) = card.split(":").let { (it.getOrNull(1) ?: "") to (it.getOrNull(2) ?: "") }
+        val person = data.people.firstOrNull { it.id == personId } ?: return
+        when (kind) {
+            LinkFill.GROUP -> setGroups(person.id, emptyList())
+            LinkFill.BIRTHDAY -> data.birthdayOf(person.id)?.let { deleteDate(it.id) }
+            LinkFill.CONTACT -> updatePerson(person.copy(phone = "", email = "", morePhones = emptyList(), moreEmails = emptyList()))
+        }
     }
 
     private fun settings(change: (LinkSettings) -> LinkSettings) = update { it.copy(settings = change(it.settings)) }
