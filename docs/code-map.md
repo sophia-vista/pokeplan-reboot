@@ -321,7 +321,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Menus, section pages with Back, page transitions | `screens/Menu.kt` (`MenuGrid`, `SectionScaffold`, `ScreenSwitch`) |
 | Lead Pokémon scene of a module | `screens/ModuleStage.kt` (`ModuleLeadStage`) |
 | Home | `screens/Home.kt`, `HomeToday.kt`, `HomeAgenda.kt`, `HomeModules.kt` (module rows), `HomeActions.kt`, `HomeOpportunities.kt` |
-| Me, app settings, backups, privacy, help | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt` |
+| Me, app settings, backups, privacy, help | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt`, `screens/BackupsPage.kt` |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
 | Onboarding, tutorials, quests | `screens/Onboarding.kt`, `screens/Tutorials.kt`, `screens/Quests.kt` |
 | New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` |

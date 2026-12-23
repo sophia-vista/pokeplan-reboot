@@ -3772,7 +3772,7 @@ class ScreenshotTest {
         override fun lowStorage() = false
         override fun backupNow() = ""
         override fun restoreAutomatic(millis: Long) = ""
-        override fun saveCopy(millis: Long?, passphrase: String?, onDone: (String) -> Unit) {}
+        override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) {}
         override fun chooseFile(onChosen: (StagedBackup?, String?) -> Unit) {}
         override fun applyChosen(passphrase: String?, onDone: (String) -> Unit) {}
     }
