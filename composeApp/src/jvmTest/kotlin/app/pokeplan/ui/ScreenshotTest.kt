@@ -44,6 +44,7 @@ import io.ktor.client.engine.mock.respond
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
@@ -2003,6 +2004,24 @@ class ScreenshotTest {
     }
 
     @Test
+    fun healGoals() {
+        val store = storeWithTeam()
+        val model = AppModel(store)
+        listOf(app.pokeplan.heal.GoalKind.WEEKLY_ACTIVE_MINUTES to 150, app.pokeplan.heal.GoalKind.WEEKLY_WORKOUTS to 3, app.pokeplan.heal.GoalKind.WEEKLY_STRENGTH_DAYS to 2, app.pokeplan.heal.GoalKind.DAILY_STEPS to 8000).forEach { model.heal.addGoal(it.first, it.second) }
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 40)
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.STRENGTH, 30, endedAtMillis = store.nowMillis - 3_600_000)
+        model.heal.setFoodTarget(app.pokeplan.heal.Nutrient.PROTEIN, 90.0)
+        val egg = model.heal.saveFood(app.pokeplan.heal.Food("", "Eggs", "2", app.pokeplan.heal.Nutrients(mapOf(app.pokeplan.heal.Nutrient.PROTEIN to 52.0)))).record!!
+        model.heal.logFood(egg.id, 1.0, app.pokeplan.heal.MealSlot.LUNCH)
+        val at = store.nowMillis - 1_000
+        model.heal.importFromProvider(app.pokeplan.heal.ProviderRead(listOf(app.pokeplan.heal.Imported.Steps(app.pokeplan.heal.HealImport.PROVIDER_HEALTH_CONNECT, "android", "steps:${store.today}", 4_911, at)), at - 86_400_000L, at, false))
+        model.healSection = app.pokeplan.ui.heal.HealSection.ACTIVITY
+        render("heal-activity-goals-week", height = 1600) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.HEAL) { app.pokeplan.ui.heal.HealScreen(model) } } } }
+        model.healGoalsOpen = true
+        render("heal-goals", height = 1400) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.HEAL) { app.pokeplan.ui.heal.HealScreen(model) } } } }
+    }
+
+    @Test
     fun healSymptomForm() {
         val store = storeWithTeam()
         val model = AppModel(store)
@@ -3583,6 +3602,31 @@ class ScreenshotTest {
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
         render("launcher-stacked", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.withGridMode(false), {}, isDefault = true, phone = fakeHost) }
         render("launcher-grid", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.withGridMode(true), {}, isDefault = true, phone = fakeHost) }
+    }
+
+    @Test
+    fun launcherComingUp() {
+        val store = started()
+        val model = AppModel(store)
+        val ana = model.link.addPerson("Ana Reyes").record!!
+        val ben = model.link.addPerson("Ben Santos").record!!
+        model.link.setBirthday(ana.id, store.today.plus(DatePeriod(days = 0)).month.ordinal + 1, store.today.day, 1994)
+        store.today.plus(DatePeriod(days = 5)).let { model.link.addDate(app.pokeplan.link.DateKind.ANNIVERSARY, "Anniversary", it.month.ordinal + 1, it.day, personId = ben.id) }
+        fun shot(name: String) {
+            val env = app.pokeplan.ui.launcher.WidgetEnv(
+                model, fakeApps, app.pokeplan.ui.launcher.LauncherPrefs(), fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false,
+                {}, {}, {}, {}, {}, {}, {}, {},
+            )
+            val scene = ImageComposeScene(width = 540, height = 330, density = Density(1.5f, 1f)) {
+                PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night).padding(12.dp)) { app.pokeplan.ui.launcher.WidgetBody(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.DATES), env) } }
+            }
+            repeat(30) { scene.render(it * 50_000_000L); Thread.sleep(20) }
+            File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            scene.close()
+        }
+        shot("launcher-coming-up")
+        store.changeSettings { it.copy(lockedModules = it.lockedModules + "LINK") }
+        shot("launcher-coming-up-locked")
     }
 
     @Test

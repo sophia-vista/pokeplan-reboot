@@ -208,6 +208,14 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 
 Pokémon art stays with the today scene, the party, chosen pictures and these moments. Contacts are never presented as Pokémon.
 
+### Dates outside the app
+
+Both are off until added by the player, and are read from the phone only.
+
+- **Dates widget** (Android): counts by default ("Today: 1 date"), first names only when turned on in LINK Settings.
+- **Coming up** (launcher): the next dates, first names only.
+- While LINK is locked, both say "Locked. Tap to open Link" and read nothing.
+
 ### Privacy and data
 
 - Records live on the phone. No account, sync, advertising or telemetry holds LINK data. LINK reads nothing from the network.
@@ -246,13 +254,10 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 | Item | What to build | Backlog |
 |---|---|---|
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
-| Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
-| Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 
 Long lists show a page at a time with Show more: people, the timeline, the gallery, done to dos, a person's history and search results.
 
 ## Ideas
 
-- **Open question:** should Quick fill in LINK pay anything? Today only MINT's cards do.
 - **Open question:** should very old notes and memories ever be rolled up to save space? It would delete data, so nothing is done (REP-132).
 - An extension may bend the domain list or the sources of photos and people. It should not bend "never nags" or "never infers", which are the reason LINK exists.
