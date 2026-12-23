@@ -38,29 +38,38 @@ internal object UnovaChapters {
             enter(BUDDY, 3.5f, 2.8f)
             enter("osh", 2.0f, 3.2f)
             narr("Pinwheel Forest is rope bridges and rustling leaves. Every plank creaks hello, but no Pokémon does.")
+            shakeHead("osh")
             say("osh", "Strange. They usually come to say hello. By now a Sewaddle should have dropped on my head.", WORRIED)
             emote(BUDDY, "?")
             narr("A small green shape hangs from a leaf, very still, the way a Pokémon is still when it hopes you have not noticed.")
             show("sewaddle", 8.5f, 2.4f, Facing.LEFT)
+            hop("sewaddle")
             whisper("sewaddle", "Are they gone? The grey ones?", WORRIED)
             say("osh", "Only us. We are very ordinary.", NORMAL)
             say("sewaddle", "They told me I am free. They said it so loudly. Free to do what? I was already sewing leaves. I like sewing leaves.", SAD)
             say(BUDDY, "Sewing sounds like a good thing to be free for.", HAPPY)
+            together { walk("osh", 4.4f to 3.2f); walk(BUDDY, 5.6f to 2.8f) }
             say("sewaddle", "I chose it before they came! {pause}Does it still count?", WORRIED)
             say(BUDDY, "It counts most.", HAPPY)
             say("sewaddle", "They all marched deeper in, in a line, and nobody laughed. Even the Woobat stopped. Woobat always laughs.", SAD)
             hide("sewaddle")
+            walk(BUDDY, 8.0f to 2.6f)
             narr("The leaf folds around the Sewaddle again, gently, like a door shut by someone not sure it is safe to ask you in.")
             say(BUDDY, "Tracks. Small, neat, all the same size, all pointing deeper in.", SURPRISED)
             say("osh", "And a grey thread on that branch. Too clean to be bark.", SURPRISED)
         },
-        dialogue("unova-1-rest", "Bridge at dusk", "meadow", listOf(buddy, osh)) {
+        stage("unova-1-rest", "Bridge at dusk", "meadow", listOf(buddy, osh)) {
+            show(BUDDY, 3.6f, 3.4f)
+            show("osh", 6.4f, 3.4f, Facing.LEFT)
+            tone(Tint.DUSK)
             narr("They stop on a wide rope bridge as the light goes gold. Osh takes his scalchop off and polishes it with great ceremony.")
+            pose("osh")
             say("osh", "This is Scal. We have been through a great deal together.", HAPPY)
             say(BUDDY, "You named your shell.", SURPRISED)
             say("osh", "Everyone names something. I talk to it every night. It has heard all my worst ideas and kept every one of them.", NORMAL)
             say("osh", "And it has never once told me to be free of it.", NORMAL)
             narr("The bridge sways. From somewhere below the leaves comes a small, off-key hum. Someone has gone back to sewing, and nobody mentions it.")
+            together { walk("osh", 5.4f to 3.4f); walk(BUDDY, 4.2f to 3.4f) }
         },
     ))
 
@@ -69,15 +78,19 @@ internal object UnovaChapters {
             enter(BUDDY, 3.0f, 2.8f)
             enter("osh", 1.8f, 3.2f)
             narr("Sand pours through the halls of Relic Castle like water that forgot how to be wet. Murals of two great dragons peel from the walls.")
+            tone(Tint.DUSK)
             say("osh", "I do not like this place. The quiet is gritty.", WORRIED)
             narr("Osh walks very close behind {buddy}. He says he is guarding the rear.")
+            walk("osh", 2.4f to 2.9f)
             say(BUDDY, "You can walk next to me, you know.", HAPPY)
             say("osh", "I am guarding the rear. From the middle. It is a tactic.", NORMAL)
             show("yamask", 9.0f, 2.8f, Facing.LEFT)
             say("yamask", "Oh. Visitors. I would offer tea, but I cannot remember where I put the cup. Or if there was a cup.", NORMAL)
             emote("osh", "!")
+            hop("osh")
             say("osh", "You were behind that mural the whole time!", SURPRISED)
             say("yamask", "Most of the time. The rest of the time, I forget.", NORMAL)
+            tone(Tint.DREAM)
             say("yamask", "I remember the face on my mask. It belonged to someone who loved a dragon.", SAD)
             say("yamask", "I cannot remember their name. {pause}I keep the mask anyway. It would be rude to put it down.", SAD)
             say("osh", "These murals show one dragon of truth and one of ideals. The white one burns, and the black one thunders.", NORMAL)
@@ -85,6 +98,7 @@ internal object UnovaChapters {
             say("yamask", "In the picture they are back to back. Close enough to touch. Not touching. I have always thought that was the sad part.", SAD)
             say("yamask", "If you find a cup upstairs, it is mine. Probably.", NORMAL)
             hide("yamask")
+            tone(Tint.NONE)
         },
         dialogue("unova-2-wheel", "The wheel in Nimbasa", "city", listOf(buddy, n)) {
             narr("Nimbasa is all bright signs and noise. Osh has run off after a cone stall, and above the square a big wheel turns very slowly.")
@@ -120,19 +134,26 @@ internal object UnovaChapters {
             narr("Floating stones hum with charge in Chargestone Cave, and every whisker stands on end. A small knight in a grey robe waits in the way. The robe is far too long.")
             show("purrloin", 10.0f, 2.5f, Facing.LEFT)
             walk("purrloin", 7.5f to 2.5f)
+            emote("osh", "?")
             narr("She steps on her own hem, and recovers with great dignity.")
             say("purrloin", "Halt! Team Plasma sets Pokémon free from every boss and every order!", ANGRY)
+            walk("osh", 4.4f to 2.7f)
             say("osh", "Free? Nobody here is being kept against their will. Would you like a cone? You have walked a long way in that robe.", WORRIED)
             say("purrloin", "Team Plasma does not accept gifts. Gifts are bonds. Bonds are... {pause}What flavour?", NORMAL)
             say("osh", "Pecha.", HAPPY)
             say("purrloin", "...I will hold it. Only hold it. To free it from you.", NORMAL)
             say(BUDDY, "Careful. You're holding it. That is a bond.", HAPPY)
+            nod(BUDDY)
+            hop("purrloin")
             shout("purrloin", "It is a TEMPORARY hold!", ANGRY)
             say("purrloin", "Pokémon belong to themselves. Step aside.", NORMAL)
             whisper("purrloin", "...Nobody ever handed me one before. I always had to take them.", SAD)
             exit("purrloin", 2.5f)
         },
-        dialogue("unova-3-camp", "Foot of the mountain", "mountain", listOf(buddy, osh)) {
+        stage("unova-3-camp", "Foot of the mountain", "mountain", listOf(buddy, osh)) {
+            show(BUDDY, 3.6f, 3.4f)
+            show("osh", 6.4f, 3.4f, Facing.LEFT)
+            tone(Tint.NIGHT)
             narr("Night comes early at the foot of Twist Mountain. They share a small fire, and Osh holds his paws to it for far longer than they need.")
             say("osh", "I did not tell you something. My first expedition team broke up when I was small. Nobody quarrelled. They just went their own ways, one by one.", NORMAL)
             say(BUDDY, "That sounds lonely.", SAD)
@@ -140,17 +161,29 @@ internal object UnovaChapters {
             say(BUDDY, "And other times?", NORMAL)
             say("osh", "Other times I think I would have liked to be tied. Just a little. Loosely. With a bow.", HAPPY)
             narr("{buddy} shuffles a little closer to the fire, which happens to be a little closer to Osh.")
+            walk(BUDDY, 5.2f to 3.4f)
             say("osh", "...That is a very good bow.", JOYOUS)
+            choice("What do you say?", "Tie it tight." to "unova-tight", "Keep it loose." to "unova-loose")
+            branch("unova-tight") {
+                say("osh", "Tight. Yes. I will practise my knots. Scal will hold the end.", JOYOUS)
+                hop("osh")
+            }
+            branch("unova-loose") {
+                say("osh", "Loose. So either of us can breathe. That is a sensible bow.", HAPPY)
+                nod("osh")
+            }
         },
         dungeon("unova-3-mountain", "Twist Mountain", "twist-mountain", listOf(buddy, osh, liepard)) {
             enter(BUDDY, 3.0f, 2.8f)
             enter("osh", 1.8f, 3.2f)
             narr("Twist Mountain is cold and dark, its tunnels twisted like a dropped ribbon. A sage in a long robe watches from a ledge, grooming one paw very slowly.")
             show("liepard", 9.5f, 2.6f, Facing.LEFT)
+            walk("liepard", 8.2f to 2.6f)
             say("liepard", "Welcome, dears. Mind the ice. It is the only thing here that is not on my side.", NORMAL)
             say("liepard", "Our king will open the way to a new Unova. A Unova where no one carries anyone else. Doesn't that sound restful?", NORMAL)
             say("osh", "It sounds like a very large, empty room.", WORRIED)
             say("liepard", "Quiet rooms are so easy to keep, little otter. A king who hears every heart is a precious thing. Very useful. I look after him.", NORMAL)
+            walk(BUDDY, 5.0f to 2.8f)
             say(BUDDY, "Does he know you call him useful?", DETERMINED)
             narr("The paw stops grooming. Only for a moment.")
             say("liepard", "He knows everything he needs to.", NORMAL)
@@ -166,6 +199,7 @@ internal object UnovaChapters {
             enter("osh", 2.0f, 3.2f)
             narr("The Dragonspiral Tower winds up into the clouds. Every step shakes dust from the old stone, and the wind hums through the cracks.")
             say("osh", "My fur stands on end. Something big is waking up. Also, I have lost count of the stairs. Again.", SURPRISED)
+            breathe("osh")
             say(BUDDY, "Four hundred and twelve.", HAPPY)
             say("osh", "You counted?", SURPRISED)
             say(BUDDY, "No. You looked so worried that I wanted to say a number.", HAPPY)
@@ -174,6 +208,7 @@ internal object UnovaChapters {
             shake(500)
             narr("Near the top, the old carvings say only one may climb the last flight at a time.")
             say("osh", "Then I will sit on the bottom step and keep it warm for you.", NORMAL)
+            walk("osh", 1.0f to 3.4f)
             say(BUDDY, "Keep a cone for me.", HAPPY)
         },
         dialogue("unova-4-vigil", "The last landing", "mountain", listOf(buddy, n)) {
@@ -193,6 +228,7 @@ internal object UnovaChapters {
             say("big_reshiram", "Truth is a flame. It warms those who tend it and burns those who hide it.", NORMAL)
             say(BUDDY, "We came to see the truth, not to hide it.", DETERMINED)
             say("big_reshiram", "Then say one true thing. And do not make it a pretty one.", NORMAL)
+            walk(BUDDY, 3.6f to 4.8f); tone(Tint.DAWN)
             say(BUDDY, "I am scared. I climbed up anyway. {pause}And my knees are doing something I would rather not describe.", WORRIED)
             narr("The great white head tilts. A very small, very hot puff of air comes out of its nose. It might be a laugh.")
             say("big_reshiram", "Good. That one did not burn you.", HAPPY)
@@ -218,6 +254,7 @@ internal object UnovaChapters {
         cinematic("unova-5-castle", "N's Castle", "mountain", listOf(buddy, zekrom), dungeonId = "n-castle") {
             show(BUDDY, 5.0f, 5.2f)
             narr("In N's Castle, a black dragon rises from the floor, crackling with lightning, and the walls of the castle fall away.")
+            tone(Tint.STORM)
             show("big_zekrom", 7.8f, 4.0f, Facing.LEFT); flash(); shake(800); cry("big_zekrom")
             say("big_zekrom", "Hm. Another one. Everyone brings me a dream, and every dream arrives out of breath.", NORMAL)
             say("big_zekrom", "Ideals are a storm. They strike where the sky is clearest.", NORMAL)
@@ -226,14 +263,18 @@ internal object UnovaChapters {
             say("big_zekrom", "...No, I do know it. I like it.", HAPPY)
             flash(); shake(600)
             narr("The storm bows to your team, and the sky above Unova clears.")
+            tone(Tint.NONE)
             narr("Behind the broken wall a Zoroark is laughing, very quietly, for the first time in years. A grey-robed Liepard leaves by a window, tail high, still grooming.")
         },
         cinematic("unova-5-kyurem", "The frozen chasm", "icecave", listOf(buddy, osh, kyurem), dungeonId = "giant-chasm") {
             show(BUDDY, 2.6f, 4.8f); show("osh", 1.2f, 5.0f)
             narr("Past the castle lies the Giant Chasm, a crater of ice where the third dragon was left behind. Osh's teeth are chattering in time with the wind.")
+            tone(Tint.NIGHT)
             show("big_kyurem", 7.0f, 4.6f, Facing.LEFT); flash(); shake(700); cry("big_kyurem")
             say("big_kyurem", "Nobody came for the empty part of the dragon. Why do you?", SAD)
+            walk(BUDDY, 4.0f to 4.8f)
             say(BUDDY, "Because nobody should be left in the cold.", DETERMINED)
+            walk("osh", 3.0f to 5.0f)
             say("osh", "I know what it is to be the one left. It is very quiet. The quiet is mostly your own thinking.", SAD)
             say("big_kyurem", "You are shivering, small warm thing.", NORMAL)
             say("osh", "I am. It is cold. I am here anyway.", DETERMINED)
@@ -251,6 +292,12 @@ internal object UnovaChapters {
             say("osh", "The bridges will need recounting. I think there are nine.", NORMAL)
             say(BUDDY, "Eight and a half.", HAPPY)
             say("osh", "...Eight and a half. Yes. I will tell Scal. It will be thrilled.", JOYOUS)
+            branch("unova-tight") {
+                say("osh", "Our bow is still tied. I checked it this morning. Twice.", HAPPY)
+            }
+            branch("unova-loose") {
+                say("osh", "Our bow is still loose. Still there. I checked it this morning.", HAPPY)
+            }
         },
     ))
 }

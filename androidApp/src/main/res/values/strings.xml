@@ -7,6 +7,7 @@
     <string name="widget_mint_due_description">The next bills and installments due in Mint. Follows Hide amounts and the screen lock. Tap to open Mint.</string>
     <string name="widget_countdown_description">The days left to one countdown, or since one date. Choose it in the countdown.</string>
     <string name="widget_care_description">Today\'s Care routines. Tap the tick when one is done.</string>
+    <string name="widget_chores_description">Chores and upkeep due today. Tap the tick when one is done.</string>
     <string name="widget_care_mood_description">Save today\'s mood with one tap. It never shows which one you chose.</string>
     <string name="widget_focus_description">Start a focus session and hatch an egg; shows the running session.</string>
     <string name="shortcut_add_task">Add task</string>

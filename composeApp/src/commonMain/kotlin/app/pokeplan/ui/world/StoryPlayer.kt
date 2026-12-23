@@ -34,7 +34,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.mutableStateOf
@@ -107,6 +110,8 @@ import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldSceneDone
 import app.pokeplan.app.world.worldStoryProgress
 
+internal val SpeakerColor = Color(0xFFFFE27A)
+
 private const val GRID_COLUMNS = 10
 private const val GRID_ROWS = 6
 
@@ -165,16 +170,23 @@ internal fun StoryPlayer(model: AppModel, episode: StoryEpisode, onClose: () -> 
     var flags by remember(episode.key) { mutableStateOf(model.data.world.storyFlags) }
     val scene = episode.scenes.getOrNull(index)
     if (scene == null) { LaunchedEffect(episode.key) { model.store.worldEpisodeDone(episode.key, flags); onClose() }; return }
+    val log = remember(episode.key) { mutableStateListOf<LoggedLine>() }
+    var logOpen by remember(episode.key) { mutableStateOf(false) }
+    val auto = model.data.settings.storyAutoAdvance
     app.pokeplan.ui.BackHandler { onClose() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         androidx.compose.runtime.key(scene.id) {
-            SceneRunner(model, scene, flags, Modifier.fillMaxSize(), header = { skip ->
-                Row(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.6f)).safeDrawingPadding().padding(horizontal = Spacing.M, vertical = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Column(Modifier.weight(1f)) {
+            SceneRunner(model, scene, flags, Modifier.fillMaxSize(), log, { logOpen }, header = { skip ->
+                Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.6f)).safeDrawingPadding().padding(horizontal = Spacing.M, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Column(Modifier.fillMaxWidth()) {
                         Text(episode.title, style = MaterialTheme.typography.titleSmall, color = Color.White)
                         Text("${scene.title}, ${index + 1} of ${episode.scenes.size}", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
                     }
-                    PixelButton("Skip", skip, color = Pixel.InkSoft, compact = true)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.End)) {
+                        PixelButton("Log", { logOpen = true }, color = Pixel.InkSoft, compact = true)
+                        PixelButton(if (auto) "Auto: on" else "Auto: off", { model.store.changeSettings { it.copy(storyAutoAdvance = !auto) } }, color = if (auto) Pixel.Blue else Pixel.InkSoft, compact = true)
+                        PixelButton("Skip", skip, color = Pixel.InkSoft, compact = true)
+                    }
                 }
             }) { newFlags ->
                 flags = newFlags
@@ -183,11 +195,12 @@ internal fun StoryPlayer(model: AppModel, episode: StoryEpisode, onClose: () -> 
                 index++
             }
         }
+        if (logOpen) StoryLog(log) { logOpen = false }
     }
 }
 
 @Composable
-private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<String>, modifier: Modifier, header: @Composable (skip: () -> Unit) -> Unit, onEnd: (Set<String>) -> Unit) {
+private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<String>, modifier: Modifier, log: MutableList<LoggedLine>, logOpen: () -> Boolean, header: @Composable (skip: () -> Unit) -> Unit, onEnd: (Set<String>) -> Unit) {
     val still = model.data.settings.reduceMotion
     var state by remember(scene.id) { mutableStateOf(SceneState.start(scene, startFlags)) }
     var question by remember(scene.id) { mutableStateOf<SceneEvent.Choice?>(null) }
@@ -205,13 +218,21 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
     val taps = remember(scene.id) { Channel<Unit>(Channel.CONFLATED) }
 
     LaunchedEffect(scene.id, skipped) {
-        if (skipped) { val end = SceneState.finalOf(scene, startFlags); state = end; positions.clear(); motion.clear(); blackout = 0f; onEnd(end.flags); return@LaunchedEffect }
+        if (skipped) { val end = SceneState.finalOf(scene, state.flags); state = end; positions.clear(); motion.clear(); blackout = 0f; onEnd(end.flags); return@LaunchedEffect }
         fun buddyOf() = model.data.player.buddy ?: model.data.player.pokemon.firstOrNull()
         fun speciesOf(who: String): Int? = faceSpecies(scene, who) ?: if (who == app.pokeplan.world.story.BUDDY) buddyOf()?.speciesId else null
         fun voiceSeed(who: String): String = if (who == app.pokeplan.world.story.BUDDY) buddyOf()?.id ?: who else who
         var lineNo = 0
         val criedAt = mutableMapOf<String, Int>()
         if (!still) StoryCues.opening(scene).forEach { model.effect(it) }
+        fun record(who: String?, text: String) { log.add(LoggedLine(who?.let { speakerName(model, scene, it) }?.let { fill(model, it) }, text)) }
+        suspend fun awaitAdvance(length: Int) = coroutineScope {
+            val timer = launch {
+                snapshotFlow { model.data.settings.storyAutoAdvance && !logOpen() }.collectLatest { on -> if (on) { delay(autoAdvanceMillis(length)); taps.trySend(Unit) } }
+            }
+            taps.receive()
+            timer.cancel()
+        }
         suspend fun runEvent(e: SceneEvent) {
             when (e) {
                 is SceneEvent.Show -> { state = state.apply(e); positions[e.who] = Offset(e.x, e.y) }
@@ -244,11 +265,12 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                     state = state.apply(e)
                     val parsed = StoryText.parse(fill(model, e.text))
                     val full = parsed.text
+                    record(who, full)
                     val step = when (e.voice) { Voice.SAY -> 24L; Voice.THINK -> 30L; Voice.SHOUT -> 14L; Voice.WHISPER -> 38L }
                     typing = true; fast = false; shown = ""
                     for (i in 1..full.length) { if (fast || still) break; shown = full.take(i); delay(step); if (i in parsed.pauses && !fast) delay(PAUSE_MILLIS) }
                     shown = full; typing = false
-                    taps.receive()
+                    awaitAdvance(full.length)
                     model.tap(app.pokeplan.ui.Sfx.CURSOR)
                 }
                 is SceneEvent.Together -> coroutineScope { e.events.forEach { launch { runEvent(it) } } }
@@ -286,11 +308,12 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                 }
                 is SceneEvent.Sound -> runCatching { app.pokeplan.ui.Sfx.valueOf(e.name) }.getOrNull()?.let { model.effect(it) }
                 is SceneEvent.Choice -> {
-                    e.prompt?.let { state = state.apply(SceneEvent.Say(null, it)); shown = fill(model, it) }
+                    e.prompt?.let { state = state.apply(SceneEvent.Say(null, it)); shown = fill(model, it); record(null, shown) }
                     question = e
                     val picked = answers.receive()
                     question = null
-                    state = state.apply(SceneEvent.Flag(picked.flag))
+                    record(BUDDY, fill(model, picked.label))
+                    state = state.choose(e, picked)
                 }
                 is SceneEvent.Branch -> if (e.flag in state.flags) for (n in e.events) runEvent(n)
                 else -> state = state.apply(e)
@@ -340,7 +363,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
             val voice = line?.voice ?: Voice.SAY
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
-                    if (name != null) { pushStyle(androidx.compose.ui.text.SpanStyle(color = Color(0xFFFFE27A))); append("$name: "); pop() }
+                    if (name != null) { pushStyle(androidx.compose.ui.text.SpanStyle(color = SpeakerColor)); append("$name: "); pop() }
                     append(if (line != null) shown else "")
                 },
                 Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
@@ -517,6 +540,16 @@ private fun Backdrop(scene: StoryScene, darkness: Float) {
     else SceneImage(scene.background, Modifier.fillMaxSize(), darkness = darkness)
 }
 
+private const val FEET_TOP = 1.4f
+private const val FEET_BOTTOM = 5.6f
+
+internal fun storyFloor(width: Float, height: Float, tile: Int): IntRange {
+    val cell = width / GRID_COLUMNS
+    val top = (height - cell * GRID_ROWS) / 2
+    val first = ((top + cell * FEET_TOP) / tile).toInt().coerceAtLeast(1)
+    return first..((top + cell * FEET_BOTTOM) / tile).toInt().coerceAtLeast(first)
+}
+
 @Composable
 private fun DungeonFloor(dungeonId: String) {
     val tiles = dungeonTiles(dungeonId)
@@ -533,7 +566,8 @@ private fun DungeonFloor(dungeonId: String) {
             drawImage(image, IntOffset(ax * tileSize, ay * tileSize), IntSize(tileSize, tileSize), IntOffset(x, y), IntSize(tilePx, tilePx), filterQuality = FilterQuality.None)
         val seed = dungeonId.hashCode()
         val fit = alternates
-        val map = app.pokeplan.ui.launcher.DungeonFloorLayout.build(cols, rows, seed, floorRows = 4)
+        val floor = storyFloor(size.width, size.height, tilePx)
+        val map = app.pokeplan.ui.launcher.DungeonFloorLayout.build(cols, rows, seed, floorRows = floor.last - floor.first + 1, firstFloor = floor.first)
         val shift = ((cols * tilePx - size.width) / 2).toInt() / pixel * pixel
         for (r in 0 until rows) for (c in 0 until cols) {
             val (ax, ay) = map.atlas(c, r, seed).let { t -> if (t.second == 3 && !fit[t.first]) 0 to 3 else t }
