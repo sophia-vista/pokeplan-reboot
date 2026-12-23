@@ -220,6 +220,7 @@ fun SectionScaffold(
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     bodyModifier: Modifier = Modifier,
     foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
+    footModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()
@@ -238,7 +239,7 @@ fun SectionScaffold(
                 if (inset > 0.dp) Spacer(Modifier.height(inset))
             }
             else Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-            if (foot != null) PageFoot(content = foot)
+            if (foot != null) PageFoot(footModifier, content = foot)
         }
     }
 }
