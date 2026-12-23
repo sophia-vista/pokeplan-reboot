@@ -25,7 +25,7 @@ class ShortcutsTest : AndroidTestBase() {
             if (name == MainActivity.EXTRA_TAB) { places++; assertTrue(value, Place.entries.any { it.name == value }) }
             if (name == MainActivity.EXTRA_PANEL_TARGET) assertNotNull(value, PanelTarget.of(value))
         }
-        assertEquals(8, places)
+        assertEquals(9, places)
     }
 
     @Test fun startFocusAnswersOnce() {

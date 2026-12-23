@@ -37,6 +37,8 @@ import app.pokeplan.plan.Task
 import app.pokeplan.plan.isDevice
 import app.pokeplan.plan.isOpenable
 import app.pokeplan.plan.isOwn
+import app.pokeplan.plan.Countdown
+import app.pokeplan.plan.Countdowns
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.dayNames
@@ -131,9 +133,19 @@ internal fun agendaEntries(
     return found.sortedWith(compareBy<AgendaEntry>({ it.day }, { it.rank }).thenBy { it.title.lowercase() })
 }
 
+internal const val COUNTDOWN_KEY = "countdown:"
+
+internal fun withCountdowns(entries: List<AgendaEntry>, all: List<Countdown>, today: LocalDate, to: LocalDate, color: Color): List<AgendaEntry> {
+    val coming = Countdowns.coming(all, today).filter { it.day <= to }.map {
+        val left = when (it.days) { 0 -> "today"; 1 -> "tomorrow"; else -> "in ${it.days} days" }
+        AgendaEntry(COUNTDOWN_KEY + it.countdown.id, it.day, ALL_DAY_RANK, it.countdown.title, "Countdown, $left", color)
+    }
+    return (entries + coming).sortedWith(compareBy<AgendaEntry>({ it.day }, { it.rank }).thenBy { it.title.lowercase() })
+}
+
 @Composable
 internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
-    val opens = entry.taskId != null || entry.eventId != null
+    val opens = entry.taskId != null || entry.eventId != null || entry.key.startsWith(COUNTDOWN_KEY)
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
             .then(if (opens) Modifier.clickable(role = Role.Button) { open(entry) } else Modifier)

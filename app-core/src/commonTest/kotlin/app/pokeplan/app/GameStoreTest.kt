@@ -269,6 +269,40 @@ class GameStoreTest {
     }
 
     @Test
+    fun aSessionCutShortPaysCandyForTheMinutesDoneAndNoEgg() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        clock.advance(12 * 60_000L)
+        s.focusEvent(FocusEvent.GaveUp)
+        assertEquals(4, s.data.lastFocusEnd!!.candies)
+        assertEquals(4, s.data.player.inventory[Items.RARE_CANDY])
+        assertEquals(1, s.data.player.pokemon.size)
+        assertEquals(0, s.data.player.coins)
+    }
+
+    @Test
+    fun aSessionCutShortBeforeFiveMinutesPaysNothing() {
+        val (s, clock) = started()
+        s.startFocus(25, deepFocus = false)
+        clock.advance(4 * 60_000L)
+        s.focusEvent(FocusEvent.GaveUp)
+        assertEquals(0, s.data.lastFocusEnd!!.candies)
+        assertEquals(0, s.data.player.inventory[Items.RARE_CANDY])
+    }
+
+    @Test
+    fun aQuickFillCardForATaskPaysOnceForThatTask() {
+        val (s, _) = started()
+        val id = s.addTask("Write the report").id
+        assertTrue(s.fillEstimate(id, 30).isNotEmpty())
+        s.setEstimate(id, null)
+        assertTrue(s.fillEstimate(id, 60).isEmpty())
+        assertEquals(1, s.data.player.inventory[Items.RARE_CANDY])
+        assertEquals(10, s.data.player.coins)
+        assertEquals(60, s.data.tasks.single { it.id == id }.estimateMinutes)
+    }
+
+    @Test
     fun comingBackInTimeKeepsTheSession() {
         val (s, clock) = started()
         s.startFocus(25, deepFocus = false)

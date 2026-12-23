@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
                     val notes = remember { notesStorage(this@MainActivity) }
                     CompositionLocalProvider(app.pokeplan.ui.base.LocalShareText provides ::shareText) {
                         App(
-                            storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
+                            storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startNewNote = first.newNote, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
                             cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, aiKeys = aiKeys, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onBreathing = ::holdForBreathing, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
                         )
                     }
@@ -425,6 +425,7 @@ class MainActivity : ComponentActivity() {
             place = intent?.getStringExtra(EXTRA_TAB)?.let { name -> Place.entries.firstOrNull { it.name == name } },
             pokemon = intent?.getStringExtra(EXTRA_POKEMON),
             addTask = intent?.extras?.get(EXTRA_ADD_TASK)?.toString() == "true",
+            newNote = intent?.extras?.get(EXTRA_NEW_NOTE)?.toString() == "true",
             target = intent?.getStringExtra(EXTRA_PANEL_TARGET),
             sharedText = shared,
             startFocus = takeStartFocus(intent),
@@ -472,6 +473,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "app.pokeplan.TAB"
         const val EXTRA_POKEMON = "app.pokeplan.POKEMON"
         const val EXTRA_ADD_TASK = "app.pokeplan.ADD_TASK"
+        const val EXTRA_NEW_NOTE = "app.pokeplan.NEW_NOTE"
         const val EXTRA_PANEL_TARGET = "app.pokeplan.PANEL_TARGET"
         const val EXTRA_FOCUS_HAND_OFF = "app.pokeplan.FOCUS_HAND_OFF"
         const val EXTRA_FROM_LAUNCHER = "app.pokeplan.FROM_LAUNCHER"
