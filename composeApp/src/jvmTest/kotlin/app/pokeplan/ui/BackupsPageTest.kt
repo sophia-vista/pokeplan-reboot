@@ -47,7 +47,7 @@ class BackupsPageTest {
     fun everyActionIsReachableAndASavedFileAlwaysHasItsPassphrase() {
         val backups = Backups()
         val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
-        val model = AppModel(store, backups = backups)
+        val model = AppModel(store, backups = backups, files = app.pokeplan.app.platform.FileSaver { _, _ -> "" })
         val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize()) { MeScreen(model, 8) } }
         }
@@ -65,7 +65,7 @@ class BackupsPageTest {
                 settle()
             }
             settle()
-            for (line in listOf("Back up now", "Go back to a backup", "Save a copy as a file", "Restore from a file", "Erase data")) assertTrue(shows(line), line)
+            for (line in listOf("Back up now", "Go back to a backup", "Save a copy as a file", "Restore from a file", "Export one module", "Erase data")) assertTrue(shows(line), line)
             tap("Save a copy as a file")
             type("Passphrase (at least", "a long passphrase")
             type("Passphrase again", "a long passphrase")
