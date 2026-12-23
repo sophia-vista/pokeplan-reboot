@@ -531,7 +531,8 @@ class AppModel(
         }.getOrNull()
         if (opened == null) { notesLocked = true; return null }
         notesData = opened.data
-        opened.observe { notesData = it }
+        opened.observe { notesData = it; store.followNotes(it.notes) }
+        store.followNotes(opened.data.notes)
         notes = opened
         return opened
     }

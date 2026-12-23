@@ -67,6 +67,7 @@ import app.pokeplan.plan.notes.BlockKind
 import app.pokeplan.plan.notes.Inline
 import app.pokeplan.plan.notes.MarkdownBlocks
 import app.pokeplan.plan.notes.Note
+import app.pokeplan.plan.notes.NoteFields
 import app.pokeplan.plan.notes.NoteFormat
 import app.pokeplan.plan.notes.NoteType
 import app.pokeplan.ui.screens.FormLabel
@@ -115,11 +116,13 @@ private val hideMarks = VisualTransformation { source ->
 private fun tagsOf(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
 @Composable
-internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: Boolean) {
+internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: Boolean, newType: NoteType? = null) {
     val back = { model.notesBack() }
     val stored = model.notesData.notes.firstOrNull { it.id == id && !it.trashed }
     if (stored == null && !fresh) return NotePage("Note", back) { Text("That note is gone", Modifier.padding(Spacing.Page)) }
-    val start = remember(id) { store.note(id) ?: Note(id) }
+    val start = remember(id) { store.note(id) ?: Note(id, type = newType, body = newType?.let(NoteFields::starting).orEmpty()) }
+    var fields by remember(id) { mutableStateOf(start.fields) }
+    var counting by remember(id) { mutableStateOf(start.counting) }
     var title by remember(id) { mutableStateOf(start.title) }
     var folder by remember(id) { mutableStateOf(start.folder) }
     var tags by remember(id) { mutableStateOf(start.tags.joinToString(", ")) }
@@ -140,12 +143,12 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
 
     fun save() {
         val words = body()
-        if (!touched) touched = title != start.title || folder != start.folder || tags != start.tags.joinToString(", ") || words != start.body
+        if (!touched) touched = fields != start.fields || counting != start.counting || title != start.title || folder != start.folder || tags != start.tags.joinToString(", ") || words != start.body
         if (!touched) return
         val now = store.note(id) ?: start
-        model.rewarded(store.write(now.copy(title = title.trim(), folder = folder.trim(), tags = tagsOf(tags), body = words)))
+        model.rewarded(store.write(now.copy(title = title.trim(), folder = folder.trim(), tags = tagsOf(tags), body = words, fields = fields, counting = counting)))
     }
-    LaunchedEffect(title, folder, tags, lines) { delay(800); save() }
+    LaunchedEffect(title, folder, tags, lines, fields, counting) { delay(800); save() }
     DisposableEffect(id) { onDispose { save() } }
 
     fun replace(key: Int, block: Block) { lines = lines.map { if (it.key == key) it.copy(block = block) else it } }
@@ -203,7 +206,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     var linking by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val quiz = remember(start.body) { Quizzes.of(start.body) }
-    val type = stored?.shownType
+    val type = stored?.shownType ?: start.shownType
     val reviewer = type == NoteType.REVIEWER
     val questions = { save(); model.notesAt = NotesAt.Questions(id) }
 
@@ -254,6 +257,9 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
                 listOf(folder.trim(), if (stored == null) "" else dayWords(stored.updatedAtMillis)).filter { it.isNotEmpty() }.joinToString(", "),
                 Modifier.padding(bottom = Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
+            NoteFieldLines(model, type, fields, counting, { key, value -> fields = if (value.isBlank()) fields - key else fields + (key to value) }) { key, on ->
+                counting = if (on) counting + key else counting - key
+            }
             lines.forEach { line ->
                 key(line.key) {
                     NoteLine(

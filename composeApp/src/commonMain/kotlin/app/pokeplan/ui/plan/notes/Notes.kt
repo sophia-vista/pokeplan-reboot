@@ -34,6 +34,7 @@ import app.pokeplan.plan.notes.BlockKind
 import app.pokeplan.plan.notes.Inline
 import app.pokeplan.plan.notes.MarkdownBlocks
 import app.pokeplan.plan.notes.Note
+import app.pokeplan.plan.notes.NoteFields
 import app.pokeplan.plan.notes.NoteFormat
 import app.pokeplan.plan.notes.QuizRead
 import app.pokeplan.plan.notes.Quizzes
@@ -74,7 +75,7 @@ import kotlinx.datetime.toLocalDateTime
 sealed interface NotesAt {
     data object Listing : NotesAt
     data class Reading(val id: String) : NotesAt
-    data class Editing(val id: String) : NotesAt
+    data class Editing(val id: String, val type: NoteType? = null) : NotesAt
     data class Quizzing(val id: String, val overview: Boolean = false) : NotesAt
     data class Cards(val id: String, val overview: Boolean = false) : NotesAt
     data class Questions(val id: String) : NotesAt
@@ -103,7 +104,7 @@ fun NotesView(model: AppModel) {
     when (val at = model.notesAt) {
         NotesAt.Listing -> NoteList(model, store, list, back)
         is NotesAt.Reading -> key(at.id) { NoteScreen(model, store, at.id, fresh = false) }
-        is NotesAt.Editing -> key(at.id) { NoteScreen(model, store, at.id, fresh = true) }
+        is NotesAt.Editing -> key(at.id) { NoteScreen(model, store, at.id, fresh = true, newType = at.type) }
         is NotesAt.Quizzing -> QuizScreen(model, store, at.id, at.overview)
         is NotesAt.Cards -> CardsScreen(model, store, at.id, at.overview)
         is NotesAt.Questions -> QuestionList(model, at.id)
@@ -122,6 +123,7 @@ private class ListState {
 private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: () -> Unit) {
     var exporting by remember { mutableStateOf(false) }
     var emptying by remember { mutableStateOf(false) }
+    var choosingType by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val data = model.notesData
     val shelf = list.shelf
@@ -134,6 +136,7 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
         shelf.label, back,
         actions = {
             PlanMenuKey(model) { close ->
+                MenuLine("New from a type") { close(); choosingType = true }
                 FormLabel("Show")
                 NotesShelf.entries.forEach { s -> MenuLine(if (s == NotesShelf.NOTES) "All notes" else s.label, selected = shelf == s) { close(); list.shelf = s; list.folder = null } }
                 FormLabel("Type")
@@ -181,6 +184,11 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
                 }
                 items(notes, key = { it.id }) { n -> NoteRow(n, onRestore = { store.restore(n.id) }) { model.notesAt = NotesAt.Reading(n.id) } }
             }
+        }
+    }
+    if (choosingType) NavSheet("New from a type", { choosingType = false }) {
+        NoteType.entries.filter { NoteFields.of(it).isNotEmpty() }.forEach { t ->
+            SheetRow(t.label) { choosingType = false; model.notesAt = NotesAt.Editing(model.newNoteId(), t) }
         }
     }
     if (exporting) NavSheet("Export all", { exporting = false }) {
@@ -238,7 +246,7 @@ private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.PLAN.accent,
                 )
             }
-            val second = if (type == NoteType.CHECKLIST && ticks.second > 0) "${ticks.first} of ${ticks.second} ticked" else preview
+            val second = if (type == NoteType.CHECKLIST && ticks.second > 0) "${ticks.first} of ${ticks.second} ticked" else fieldSummary(type, n.fields).ifEmpty { preview }
             if (second.isNotEmpty()) Text(second, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }

@@ -167,6 +167,8 @@ Notes is to replace the owner's other notes app: quick notes, study reviewers, r
 - **A home screen shortcut, New note,** opens an empty note.
 - **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
 - **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. A note without a chosen type is a Reviewer when it has a quiz or a hidden answer, else Plain.
+- **Types with their own lines,** above the words, each optional: **Certification** (status: Planned, Studying, Booked, Passed, Not passed; exam date; expires), **Subscription** (renews on; every: Once, Month, 3 months, Year; cancel at; no amounts, money stays in MINT), **Book or course** (status: To start, In progress, Finished; progress; finished on) and **Meeting** (date; with; a new one starts with a Follow ups check list). **New from a type** in the Notes menu starts one; **New note** stays a blank note. A note changed to another type keeps what was filled in, hidden.
+- **A countdown from a date line:** off by default, on exam date, expires, renews on and a meeting's date. It takes the note's title (else the type's name, never its words) into Countdowns, which are not sealed, and the switch says so. A subscription's repeats. It follows the note, and ends when switched off, the date is cleared, the type changes, it is deleted in Countdowns, or the note is deleted for good.
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
 - **Files are first-class.** Import `.md`, `.txt`, a `.json` quiz or a `.zip`, by picker or Android Share. A known note asks Replace or Keep both. Export one note as `.md` or all as a `.zip`. The format is in `FEATURES/NOTES_FORMAT.md`.
 - **No AI call.** Outside agents write files; the app reads, shows, quizzes and gives them back. **Copy format for AI** copies the format for them.
@@ -246,7 +248,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 |---|---|
 | Tracked days from saved places | REP-169 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
-| Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
 | Links from a note to records other than tasks and events | follow-ups |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 
