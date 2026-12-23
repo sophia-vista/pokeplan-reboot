@@ -40,7 +40,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.PixelTimeField
@@ -71,7 +70,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
     val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
     val previewShowing = !plan.isEmpty && dismissed != seen.screens.size
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Huawei Health")
             if (!state.installed) Text("Huawei Health is not installed", style = MaterialTheme.typography.bodyLarge)

@@ -5,13 +5,40 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.419.0
+## 0.422.0
 
 - **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
 - **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper's portrait, and every portrait on these pages is one size; a tap changes the helper or adds the tool to favourites. Not run on a phone.
 
 - **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
 - **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.
+
+## 0.421.0
+
+- **Framed widgets are back as a choice.** Launcher settings, Look and feel, Widgets switches between framed boxes and plain bands on every widget page. A launcher from before the new look starts with frames; if yours shows plain bands, pick Framed boxes there. Not run on a phone.
+
+## 0.420.0
+
+- **A new Pokédex page (REP-207).** Three bars for every Pokémon, every form and every shiny form, then a grid with marks for normal and shiny. The buddy no longer stands on the Pokémon tab.
+- **Quick fill and the photo viewer as drawn (REP-224).** The question stands in the open with the answers low on the page. A photo fills a black screen with a few words under it.
+- **Plain letters for long text (REP-180),** a switch for notes, journal, memories and recipes.
+- **Titles and key labels grow with the phone's text size (REP-157).**
+- **Calmer Settings, locked and dark (REP-179, REP-220).** Settings pages have no boxes, Notifications is one list, a locked module shows its scene, and scenes are dimmed in dark mode.
+- Not run on a phone.
+
+## 0.419.1
+
+- **Heal has fewer frames (REP-179).** Settings, Connections, forms, histories and charts sit open on the page with a thin line between sections. Today keeps its boxes. Not run on a phone.
+
+## 0.419.0
+
+- **Tasks, rebuilt (REP-181).** The list comes first, with tabs for Today, Upcoming, All and Done and one key to add. Today has From before, Today and This evening. A task has one page: title and note, a line for each setting, its steps and Focus on this. Search, filter, lists, Select and Focus are in the menu.
+- **Events, rebuilt (REP-183).** Tabs for List, Day, Week and Month, opening on the last one used. List is new: everything coming up, day by day. Day shows its hours at once, with a To plan bar at the foot. A new event and an existing one use the same form, one line for each setting.
+- **Plan's today screen, redone.** It opens on Sky Blue Plains with your lead, then one Today box, pinned notes, and Add task and Focus. It is the only framed box on the page, and Plan's Settings have none.
+- **Pop-ups are plain panels** from the bottom, without a frame or a Close key.
+- **Back and Menu are icons.** The two header keys show a chevron and three lines, without words, in every module.
+- **One reward choice for all tasks (REP-187).** Exp, Egg or Items is chosen once in Plan settings and read when a task is ticked. A task no longer has its own, and one set before is ignored. Rules version 46. No schema migration.
+- **Adding and tidying, rebuilt (REP-212).** A new task is one line: the date, time and list it understood are marked and written out under it. From before shows one task at a time. A repeat has a page of its own with Ends and Counts from, and can count from the day you finish it. The Focus start page shows your lead and the egg on a path. Suggest times is in the calendar's menu.
 
 ## 0.418.1
 
@@ -66,6 +93,7 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 - **One switch for Heal's reminders (REP-073),** in Heal's Settings and in Settings, Life modules. It starts on.
 - **Gentle ideas (REP-193).** Under today's box, a line says how far your water target or weekly active minutes are. No target, no line. One switch turns them off. No schema migration. Not run on a phone.
 
+
 ## 0.411.0
 
 - **Link contacts keep everything (REP-043, REP-079).** Several numbers and emails for a person. A second import shows what differs and you pick. Phone groups can come in too (off at the start). Not run on a phone.
@@ -91,9 +119,11 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 - **Heal's metric pages (REP-213, REP-223).** Water, Sleep, Measures and each watch reading open on the latest figure in large type, its chart and ranges, then the entries, with the add key at the foot. The wake-up alarm is one line.
 - **A period calendar.** Tap a first day to mark or unmark it, or press Started today. No prediction and no reward. No schema migration. Not run on a phone.
 
+
 ## 0.406.0
 
 - **More of CARE (REP-189, REP-190, REP-213, REP-228).** A routine can have steps, gone through one by one, with a timer only where you set one. The routine editor is one page. A breathing break and a skill each take the whole page. Trends in Me open on a month coloured by mood. Dream is now Mist Rise Forest, and the hot spring, visitors and Care Play are in Calm. No schema migration. Not run on a phone.
+
 
 ## 0.405.0
 
@@ -107,6 +137,7 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 ## 0.400.1
 
 - **The side menu has a new look and slides in and out (REP-161).** A flat panel with the module's colour band, a line icon on each row and Settings at the foot. No motion under Reduce motion. Not run on a phone.
+
 
 ## 0.400.0
 
@@ -126,6 +157,7 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 ## 0.397.0
 
 - **OneDrive is gone from LINK (REP-202).** Photos you already added stay. The saved Microsoft sign-in is deleted from the phone when PokéLife next opens. LINK now reads nothing from the network. No schema migration. Not run on a phone.
+
 
 ## 0.396.0
 

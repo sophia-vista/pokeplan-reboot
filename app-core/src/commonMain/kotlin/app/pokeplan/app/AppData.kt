@@ -250,6 +250,7 @@ data class Settings(
     val effectsVolume: Int = 100,
     val criesVolume: Int = -1,
     val reduceMotion: Boolean = false,
+    val plainLongText: Boolean = false,
     val haptics: Boolean = true,
     val weekStartsOnMonday: Boolean = true,
     val weekStartDay: String = "",
@@ -280,7 +281,8 @@ data class Settings(
     val weeklyRecap: Boolean = true,
     val worldScroll: Boolean = true,
     val defaultReward: app.pokeplan.core.reward.RewardFocus = app.pokeplan.core.reward.RewardFocus.EXP,
-    val calendarHintDismissed: Boolean = false
+    val calendarHintDismissed: Boolean = false,
+    val eventsView: String = "",
 ) {
     val effectsLevel: Float get() = if (sound) effectsVolume / 100f else 0f
 

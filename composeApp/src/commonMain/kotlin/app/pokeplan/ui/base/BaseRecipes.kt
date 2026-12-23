@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
+import app.pokeplan.ui.theme.longText
 import app.pokeplan.base.PageRecipe
 import app.pokeplan.base.Recipe
 import app.pokeplan.base.RecipeImport
@@ -207,11 +208,11 @@ private fun RecipeView(model: AppModel, state: RecipesState, r: Recipe, onEdit: 
             r.steps.forEachIndexed { i, step ->
                 Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text("${i + 1}", style = MaterialTheme.typography.titleSmall)
-                    Text(step, style = MaterialTheme.typography.bodyLarge)
+                    Text(step, style = MaterialTheme.typography.bodyLarge.longText())
                 }
             }
         }
-        if (r.note.isNotBlank()) FormGroup(title = "Note") { Text(r.note, style = MaterialTheme.typography.bodyLarge) }
+        if (r.note.isNotBlank()) FormGroup(title = "Note") { Text(r.note, style = MaterialTheme.typography.bodyLarge.longText()) }
         FormDisclosure("More", more, { more = !more }) {
             if (r.source.isNotBlank()) PixelButton("Open the page (${RecipeRules.site(r.source).ifEmpty { "link" }})", { uri.openUri(r.source) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             Actions {
@@ -313,9 +314,9 @@ private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved
                     DigitsField(prep, { prep = it }, 4, Modifier.weight(1f), label = "Prep, min")
                     DigitsField(cook, { cook = it }, 4, Modifier.weight(1f), label = "Cook, min")
                 }
-                PixelField(ingredients, { ingredients = it }, Modifier.fillMaxWidth(), label = "Ingredients, one per line", minLines = 4)
-                PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, one per line", minLines = 4, keyboardOptions = sentenceKeys)
-                PixelField(note, { note = it.take(app.pokeplan.base.BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note, optional", minLines = 2, keyboardOptions = sentenceKeys)
+                PixelField(ingredients, { ingredients = it }, Modifier.fillMaxWidth(), label = "Ingredients, one per line", minLines = 4, long = true)
+                PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, one per line", minLines = 4, keyboardOptions = sentenceKeys, long = true)
+                PixelField(note, { note = it.take(app.pokeplan.base.BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note, optional", minLines = 2, keyboardOptions = sentenceKeys, long = true)
                 PixelField(source, { source = it.take(RecipeRules.LINK_MAX) }, Modifier.fillMaxWidth(), label = "Web address, optional", singleLine = true, keyboardOptions = linkKeys)
             }
         }
