@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.ksp)
 }
 
 val appVersion = rootProject.file("VERSION").readText().trim()
@@ -45,6 +46,8 @@ android {
     }
     buildTypes {
         debug {
+            applicationIdSuffix = ".spike"
+            ndk { abiFilters += "arm64-v8a" }
             signingConfig = signingConfigs.getByName("debugKey")
         }
         release {
@@ -84,6 +87,10 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
     implementation("androidx.camera:camera-extensions:$cameraX")
+
+    debugImplementation(libs.androidx.appfunctions)
+    "kspDebug"(libs.androidx.appfunctions.compiler)
+    testImplementation(libs.androidx.appfunctions.testing) { exclude(group = "org.robolectric") }
 
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
