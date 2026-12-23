@@ -345,6 +345,7 @@ class AppModel(
 
     /** Whether the Readings view shows the period history instead of its list. */
     var healPeriodOpen: Boolean by mutableStateOf(false)
+    var healGoalsOpen: Boolean by mutableStateOf(false)
 
     var mintSection: MintSection? by mutableStateOf(null)
 

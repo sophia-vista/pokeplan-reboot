@@ -161,6 +161,7 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
         PanelKind.FOCUS_NOW -> FocusTile(c, pe)
         PanelKind.CLOCK_CARD -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CLOCK), pe.w)
         PanelKind.BUDDY -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.BUDDY), pe.w)
+        PanelKind.DATES -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.DATES, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
         PanelKind.CALENDAR -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
         PanelKind.FAVORITES -> Column(Modifier.fillMaxWidth()) {
             PanelCard(pe) { PmdText(c.label.ifBlank { PanelKind.FAVORITES.label }, pe.pixel, alpha = 0.7f) }

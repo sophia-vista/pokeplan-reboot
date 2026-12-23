@@ -108,6 +108,9 @@ enum class GoalKind(val label: String, val unit: String) {
     WEEKLY_ACTIVE_MINUTES("Active minutes a week", "min"),
     WEEKLY_ACTIVE_DAYS("Active days a week", "days"),
     DAILY_HYDRATION("Drinks a day (ml)", "ml"),
+    WEEKLY_WORKOUTS("Workouts a week", "workouts"),
+    DAILY_STEPS("Steps a day", "steps"),
+    WEEKLY_STRENGTH_DAYS("Strength days a week", "days"),
 }
 
 @Serializable

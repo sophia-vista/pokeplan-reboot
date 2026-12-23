@@ -214,7 +214,7 @@ Checked against the code at 0.389.0. Not checked on a phone.
 | `READ_CALENDAR` | Show phone calendars in PLAN | On connecting |
 | `WRITE_CALENDAR` | PLAN's calendar sync | On turning it on |
 | `READ_CONTACTS` | LINK's import | On Import contacts |
-| Health Connect read: exercise, sleep, weight, body fat, hydration | HEAL's import. No write | Per kind |
+| Health Connect read: exercise, sleep, weight, body fat, hydration, daily step totals | HEAL's import. No write | Per kind |
 | `RECEIVE_SMS` | MINT's bank messages | On turning it on |
 | Notification access (Android setting) | Huawei Health step count; MINT's bank alerts | Set by hand, per reader |
 | Accessibility (Android setting) | Huawei Health reader; Locket Photo Dater | Set by hand, per reader |
@@ -237,7 +237,7 @@ Not declared today: background location (REP-169 will need it), usage access, Bl
 |---|---|---|---|
 | Phone calendars | Reads the chosen ones. They never become tasks or pay | PLAN | Android platform. Built |
 | Calendar sync | Both ways with one chosen calendar, while the app is open | PLAN | Android platform. Built, off by default |
-| Health Connect | Reads the five kinds above on **Read now**, from 30 days before access was given | HEAL | Android platform. Built |
+| Health Connect | Reads the six kinds above on **Read now**, from 30 days before access was given | HEAL | Android platform. Built |
 | Huawei Health | Its own screens and step notification | HEAL | Unofficial reader. Built, fragile, English only |
 | Bank alerts | Notifications and texts, as ruled above | MINT | Android platform. Built, off by default |
 | Statement file | CSV by file or paste | MINT | User-assisted. Built |
