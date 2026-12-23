@@ -6,6 +6,10 @@ import androidx.glance.action.actionParametersOf
 import androidx.glance.GlanceId
 import app.pokeplan.AndroidTestBase
 import app.pokeplan.careStore
+import app.pokeplan.baseStore
+import app.pokeplan.app.base.dueWork
+import app.pokeplan.base.Recurrence
+import app.pokeplan.base.RepeatKind
 import app.pokeplan.plan.TaskState
 import app.pokeplan.reminders.AppAlerts
 import app.pokeplan.widgetStore
@@ -55,6 +59,20 @@ class WidgetSaveTest : AndroidTestBase() {
         assertEquals(session.startedAtMillis, back.startedAtMillis)
         AppAlerts.rescheduleFromSave(context)
         assertEquals(listOf(end), focusEndAlarms(), "and its end alarm is set again from the save")
+    }
+
+    @Test fun aChoreTickedOnTheWidgetIsOnTheDisk() {
+        widgetStore(context)
+        val base = baseStore(context)
+        base.addChore("Take out the bins")
+        base.addChore("Wash the dishes", Recurrence(RepeatKind.DAILY))
+        val key = dueWork(base.data, base.today).single().key
+        runBlocking { FinishChoreAction().onAction(context, object : GlanceId {}, actionParametersOf(DueWorkKey to key)) }
+
+        processDeath()
+        val after = baseStore(context)
+        assertEquals(1, after.data.entries.size)
+        assertTrue(dueWork(after.data, after.today).isEmpty())
     }
 
     private fun moodOnTheWidget(level: Int) = runBlocking {
