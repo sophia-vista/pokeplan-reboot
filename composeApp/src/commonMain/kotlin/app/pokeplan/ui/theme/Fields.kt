@@ -85,6 +85,7 @@ fun PixelField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     large: Boolean = false,
     prefix: String? = null,
+    long: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -95,7 +96,8 @@ fun PixelField(
         !enabled -> Pixel.Border.copy(alpha = 0.5f)
         else -> Pixel.Border
     }
-    val body = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off)
+    val base = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off)
+    val body = if (long) base.longText() else base
     val soft = MaterialTheme.typography.bodyMedium
     Column(modifier.semantics { if (error != null) error(error) }, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         if (label != null) Text(label, style = soft, color = if (error != null) Pixel.Danger else Pixel.InkSoft)

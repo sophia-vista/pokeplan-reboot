@@ -5,9 +5,22 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.420.0
+## 0.421.0
 
 - **Link is sealed on the phone (REP-043).** Every record and photo is encrypted with its own phone key. What is already there is sealed once, the first time this version opens. A copy that opens on another phone needs your backup passphrase. Not run on a phone.
+
+## 0.420.0
+
+- **A new Pokédex page (REP-207).** Three bars for every Pokémon, every form and every shiny form, then a grid with marks for normal and shiny. The buddy no longer stands on the Pokémon tab.
+- **Quick fill and the photo viewer as drawn (REP-224).** The question stands in the open with the answers low on the page. A photo fills a black screen with a few words under it.
+- **Plain letters for long text (REP-180),** a switch for notes, journal, memories and recipes.
+- **Titles and key labels grow with the phone's text size (REP-157).**
+- **Calmer Settings, locked and dark (REP-179, REP-220).** Settings pages have no boxes, Notifications is one list, a locked module shows its scene, and scenes are dimmed in dark mode.
+- Not run on a phone.
+
+## 0.419.1
+
+- **Heal has fewer frames (REP-179).** Settings, Connections, forms, histories and charts sit open on the page with a thin line between sections. Today keeps its boxes. Not run on a phone.
 
 ## 0.419.0
 

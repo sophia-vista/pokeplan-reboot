@@ -52,7 +52,6 @@ import app.pokeplan.ui.theme.degreeSafe
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.LocalDate
 
 private class BodyLine(val title: String, val view: TrendView?, val group: ReadingGroup?, val open: () -> Unit)
@@ -148,7 +147,7 @@ internal fun CycleChart(model: AppModel) {
         imported = periods.count { it.source == SourceKind.IMPORTED },
         huawei = periods.count { it.source == SourceKind.IMPORTED && it.provenance?.provider == HealImport.PROVIDER_HUAWEI_SCREEN },
     )
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Cycle length")
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
