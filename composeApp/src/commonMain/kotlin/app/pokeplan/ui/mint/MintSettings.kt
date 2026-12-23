@@ -58,6 +58,7 @@ internal fun MintSettingsView(model: AppModel) {
     var asking by remember { mutableStateOf<MintKinds?>(null) }
     var askingAll by remember { mutableStateOf(false) }
     SectionGroup {
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.MINT)
     AiReaderSettings(model)
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {

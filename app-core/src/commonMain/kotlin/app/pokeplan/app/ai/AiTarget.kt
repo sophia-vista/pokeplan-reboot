@@ -66,7 +66,7 @@ fun AiTarget.clean(values: Map<String, String>, today: LocalDate? = null, monthF
         if (raw.length > 10_000) throw AiRefused("${f.label} is too long.", f.key)
         out[f.key] = when (f.kind) {
             AiKind.CHOICE -> f.choices().let { all ->
-                (all.firstOrNull { it.first == raw } ?: all.filter { it.second.equals(raw, ignoreCase = true) }.singleOrNull())?.first
+                AiNames.match(all, raw)
                     ?: throw AiRefused("${f.label} is not on this phone.", f.key)
             }
             AiKind.DATE -> today?.let { AiWords.date(raw, it, f.past, monthFirst)?.toString() } ?: raw
