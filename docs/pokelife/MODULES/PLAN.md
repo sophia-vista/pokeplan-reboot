@@ -149,7 +149,7 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 
 1. what the player set, for one day or a range;
 2. words the player mapped, found in an event's title in a phone calendar PLAN already reads. Two matches leave the day blank and marked;
-3. the player's saved places, once named places are built (REP-169);
+3. the player's saved places (`FEATURES/PLACES.md`);
 4. the weekly pattern;
 5. nothing. A blank day is fine and is never chased.
 
@@ -251,7 +251,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Tracked days from saved places | REP-169 |
 | Links from a note to records other than tasks and events | follow-ups |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 

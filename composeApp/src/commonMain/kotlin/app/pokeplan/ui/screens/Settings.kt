@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.base.BaseKinds
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.titleCased
@@ -102,6 +103,7 @@ internal fun GeneralSettings(model: AppModel) {
             }
         }
     }
+    LaunchedEffect(Unit) { model.openAllModules() }
     SettingsGroup("Pokémon rewards", "zap") {
         app.pokeplan.core.life.LifeModule.entries.filter { rewardsReady(model, it) }.forEach { m ->
             ToggleRow(m.label, app.pokeplan.ui.pokemon.rewardsOn(model, m)) { setRewards(model, m, it) }
@@ -215,6 +217,7 @@ internal fun NotificationSettings(model: AppModel) {
     SettingsGroup("Modules", "bell") {
         ToggleRow("Care routines", model.careData.settings.reminders) { on -> model.care.changeSettings { it.copy(reminders = on) } }
         ToggleRow("Base chores and upkeep", model.baseData.settings.reminders) { model.base.setReminders(it) }
+        if (model.baseData.settings.reminders) BaseReminderDetails(model)
         ToggleRow("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
         ToggleRow("Heal water, medicines and Huawei", model.healData.settings.reminders) { model.heal.setReminders(it) }
         ToggleRow("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
@@ -222,6 +225,15 @@ internal fun NotificationSettings(model: AppModel) {
         ToggleRow("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
         if (checkIn != null) PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
     }
+}
+
+@Composable
+private fun BaseReminderDetails(model: AppModel) {
+    val settings = model.baseData.settings
+    var choosing by remember { mutableStateOf(false) }
+    SettingLine("Base reminder time", app.pokeplan.ui.AppFormats.hour(settings.reminderHour), { choosing = !choosing })
+    if (choosing) PixelChoice(listOf(8, 9, 12, 18, 20), settings.reminderHour, { app.pokeplan.ui.AppFormats.hour(it ?: 0) }, { h -> if (h != null) { model.base.setReminderHour(h); choosing = false } }, label = "Base reminder time", key = ModuleAccent.BASE.accent)
+    ToggleRow("Names in Base notifications", settings.reminderNames) { model.base.setReminderNames(it) }
 }
 
 @Composable
@@ -353,6 +365,7 @@ internal fun AllModulesOpen(model: AppModel, content: @Composable () -> Unit) {
 internal fun ModuleExportsCard(model: AppModel) {
     val files = model.files ?: return
     var note by remember { mutableStateOf<String?>(null) }
+    var base by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val today = model.store.today
     OpenSection {
@@ -364,12 +377,53 @@ internal fun ModuleExportsCard(model: AppModel) {
                 PixelButton("Care", { note = files.save("pokeplan-care-$today.json", model.care.exportJson()) }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Heal", { note = files.save("pokelife-heal.json", model.heal.export()) }, color = Pixel.InkSoft, compact = true)
                 PixelButton("Mint", { note = files.save("pokelife-mint.json", model.mint.export()) }, color = Pixel.InkSoft, compact = true)
-                PixelButton("Base", { note = files.save("pokelife-base.json", model.base.export()) }, color = Pixel.InkSoft, compact = true)
+                PixelButton("Base", { base = !base; note = null }, color = if (base) ModuleAccent.BASE.accent else Pixel.InkSoft, compact = true, main = base)
                 PixelButton("Link", { note = files.save("pokelife-link.json", model.link.export()) }, color = Pixel.InkSoft, compact = true)
             }
+            if (base) BaseExportChoice(model, files) { note = it }
             note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             }
             }
+        }
+    }
+}
+
+@Composable
+private fun BaseKindLine(label: String, kind: BaseKinds?, onPick: (BaseKinds?) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    SettingLine(label, kind?.label ?: "Everything", { choosing = !choosing })
+    if (choosing) PixelChoice(listOf<BaseKinds?>(null) + BaseKinds.entries, kind, { it?.label ?: "Everything" }, { onPick(it); choosing = false }, label = label, key = ModuleAccent.BASE.accent)
+}
+
+@Composable
+private fun BaseExportChoice(model: AppModel, files: app.pokeplan.app.platform.FileSaver, onSaved: (String) -> Unit) {
+    var kind by remember { mutableStateOf<BaseKinds?>(null) }
+    BaseKindLine("Which Base records", kind) { kind = it }
+    PixelButton("Export Base", {
+        val one = kind
+        onSaved(if (one == null) files.save("pokelife-base.json", model.base.export()) else files.save("pokelife-base-${one.name.lowercase()}.json", model.base.export(setOf(one))))
+    }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent, compact = true, main = true)
+}
+
+@Composable
+private fun BaseEraseChoice(model: AppModel, onErased: () -> Unit) {
+    var kind by remember { mutableStateOf<BaseKinds?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    BaseKindLine("Base records", kind) { kind = it; asking = false }
+    val one = kind
+    if (!asking) PixelButton(if (one == null) "Erase all Base records" else "Erase Base ${one.label.lowercase()}", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    else {
+        Text(
+            when (one) {
+                null -> "Erase every Base record? This cannot be undone."
+                BaseKinds.ASSETS -> "Erase all belongings with their maintenance and warranties? This cannot be undone."
+                else -> "Erase all ${one.label.lowercase()}? This cannot be undone."
+            },
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            PixelIconButton("trash", "Erase", { if (one == null) model.base.eraseAll() else model.base.erase(one); asking = false; onErased() }, Pixel.Danger)
+            PixelButton("Keep them", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -398,15 +452,18 @@ internal fun ResetCard(model: AppModel) {
                     Text("Erase this device? Everything here is removed and the app starts over: tasks, Pokémon, every module's records and settings, the launcher's layout, reminders, and the backups on this phone and the off-phone copy setup. A copy you saved as a file is not touched. This cannot be undone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         HoldToConfirm("Hold to erase", {
-                            store.eraseDevice(); model.care.erase(); model.heal.resetAll(); model.mint.resetAll(); model.base.resetAll(); model.link.resetAll(); model.integrations.resetAll(); model.openNotes()?.erase(); model.noteMedia?.eraseAll()
+                            store.eraseDevice(); model.care.erase(); model.heal.resetAll(); model.mint.resetAll(); model.base.resetAll(); model.link.resetAll(); model.integrations.resetAll(); model.openNotes()?.erase(); model.noteMedia?.eraseAll(); model.changePlaces { app.pokeplan.plan.PlacesData() }
                             note = model.backups?.eraseLeftovers()?.ifBlank { null }; asking = null
                         }, Modifier.weight(1f))
                         PixelButton("Keep it", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                else -> {
+                    BaseEraseChoice(model) { note = "Base records were erased." }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelButton("Erase this device", { asking = "device"; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Erase Care data", { asking = "care"; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    }
                 }
             }
             note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
@@ -581,7 +638,7 @@ private fun hourText(hour: Int) = app.pokeplan.ui.AppFormats.hour(hour)
 private fun rewardsReady(model: AppModel, m: app.pokeplan.core.life.LifeModule): Boolean = when (m) {
     app.pokeplan.core.life.LifeModule.HEAL -> model.healReady && Module.HEAL.name !in model.data.settings.lockedModules
     app.pokeplan.core.life.LifeModule.MINT -> model.mintReady && Module.MINT.name !in model.data.settings.lockedModules
-    app.pokeplan.core.life.LifeModule.BASE -> model.baseReady && Module.BASE.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.BASE -> model.baseReady
     app.pokeplan.core.life.LifeModule.LINK -> model.linkReady && Module.LINK.name !in model.data.settings.lockedModules
     else -> true
 }

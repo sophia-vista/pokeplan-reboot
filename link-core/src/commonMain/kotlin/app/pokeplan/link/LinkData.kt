@@ -152,6 +152,7 @@ data class LinkSettings(
     val galleryTitles: Boolean = true,
     val gallerySort: String = "MEMORY_DATE",
     val galleryDescending: Boolean = true,
+    val dateWidgetNames: Boolean = false,
 )
 
 @Serializable

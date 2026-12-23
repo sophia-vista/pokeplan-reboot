@@ -322,3 +322,7 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Ph
 
 - Picture and PDF bytes are sealed files outside the notes document. The daily copies on the phone leave them out (eleven kept copies of 30 MB each would fill the phone), so the sweep waits 35 days, longer than the oldest copy.
 - A copy that leaves the phone carries them inside the notes document under `blobs`, so the passphrase seals them with the words. A restore puts them back into files before the document is written.
+
+## Saved places
+
+- Places, their tracker marks and place reminders live in one sealed document, so tasks and trackers need no schema change. It is read again before every change, because a geofence can write it while the app is open.

@@ -55,12 +55,12 @@ object HealInsights {
     fun goal(view: InsightView, data: HealData, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): String? {
         val kinds = when (view) {
             InsightView.HYDRATION -> listOf(GoalKind.DAILY_HYDRATION)
-            InsightView.ACTIVITY -> listOf(GoalKind.WEEKLY_ACTIVE_MINUTES, GoalKind.WEEKLY_ACTIVE_DAYS)
+            InsightView.ACTIVITY -> listOf(GoalKind.WEEKLY_ACTIVE_MINUTES, GoalKind.WEEKLY_ACTIVE_DAYS, GoalKind.WEEKLY_WORKOUTS, GoalKind.DAILY_STEPS, GoalKind.WEEKLY_STRENGTH_DAYS)
             else -> return null
         }
         val g = data.goals.firstOrNull { it.status == GoalStatus.ACTIVE && it.kind in kinds && it.startDay <= today } ?: return null
         val done = HealRules.progress(g, data, today, weekStart).done ?: return null
-        val span = if (g.kind == GoalKind.DAILY_HYDRATION) "today" else "this week"
+        val span = if (g.kind == GoalKind.DAILY_HYDRATION || g.kind == GoalKind.DAILY_STEPS) "today" else "this week"
         return "${g.kind.label}: ${thousands(done)} of ${thousands(g.target)} so far $span"
     }
 

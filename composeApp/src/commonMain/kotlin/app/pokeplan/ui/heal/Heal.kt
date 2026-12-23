@@ -172,6 +172,10 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
         FoodView(model, openPokemon = openPokemon)
         return
     }
+    if (section == HealSection.ACTIVITY && model.healGoalsOpen) {
+        GoalsPage(model)
+        return
+    }
     val footed = section == HealSection.ACTIVITY || section == HealSection.RECORDS || section == HealSection.WELLNESS
     SectionScaffold(if (section == HealSection.WELLNESS) bodyTitle(model) else section.label, null, onBack = { model.healSection = null }, icon = section.icon, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) }, scroll = !footed) {
         when (section) {
@@ -196,7 +200,7 @@ private fun bodyTitle(model: AppModel) = when (model.healWellnessTab) {
 @Composable
 private fun HealMenuKey(model: AppModel) {
     val sections = HealSection.menu.map { MenuEntry(it.name, it.icon, it.label, tint = if (it == HealSection.SETTINGS) Pixel.InkSoft else ModuleAccent.HEAL.accent) }
-    ModuleMenuKey(model, Module.HEAL, sections, model.healSection?.name) { key -> model.healWellnessTab = 0; model.healAdd = false; model.healSection = key?.let(HealSection::valueOf) }
+    ModuleMenuKey(model, Module.HEAL, sections, model.healSection?.name) { key -> model.healWellnessTab = 0; model.healAdd = false; model.healGoalsOpen = false; model.healSection = key?.let(HealSection::valueOf) }
 }
 
 @Composable
@@ -379,7 +383,6 @@ private fun ActivityWeek(model: AppModel) {
     val days = (0..6).map { LocalDate.fromEpochDays(start.toEpochDays() + it) }
     val minutes = days.map { HealRules.activeMinutes(data, it) }
     val goals = data.goals.filter { it.kind != GoalKind.DAILY_HYDRATION && it.status != GoalStatus.ARCHIVED }
-    var editing by remember { mutableStateOf(false) }
     val active = goals.firstOrNull { it.status == GoalStatus.ACTIVE }
     val figure = when {
         active != null -> "${HealRules.progress(active, data, today, first).done ?: 0} of ${active.target} ${active.kind.unit}"
@@ -388,14 +391,13 @@ private fun ActivityWeek(model: AppModel) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Goals", role = androidx.compose.ui.semantics.Role.Button) { editing = !editing },
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Goals", role = androidx.compose.ui.semantics.Role.Button) { model.healGoalsOpen = true },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PixelTitle("This week", Modifier.weight(1f))
             Text("$figure >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         WeekBars(days, minutes, today, "minutes")
-        if (editing) ActivityGoals(model)
     }
 }
 
@@ -879,61 +881,6 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
         PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
-
-private val GoalKind.title: String get() = label.substringBefore(" (")
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ActivityGoals(model: AppModel) {
-    val heal = model.heal
-    val data = model.healData
-    var adding by remember { mutableStateOf(false) }
-    var open by remember { mutableStateOf<String?>(null) }
-    var kind by remember { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
-    var target by remember { mutableStateOf("") }
-    val goals = data.goals.filter { it.kind != GoalKind.DAILY_HYDRATION && it.status != GoalStatus.ARCHIVED }
-    SectionGroup {
-    if (goals.isEmpty()) {
-        if (!adding) Text("No goals", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    } else {
-        HistoryBox {
-            goals.forEachIndexed { i, g ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                val p = HealRules.progress(g, data, model.store.today, model.data.settings.weekStart)
-                val figure = if (g.status == GoalStatus.PAUSED) "Paused" else "${p.done ?: "—"} / ${g.target} ${g.kind.unit}"
-                Column(
-                    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button) { open = if (open == g.id) null else g.id }.padding(vertical = Spacing.S),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.S),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                        Text(g.kind.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Text(figure, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if (g.status != GoalStatus.PAUSED) PixelBar(p.fraction, color = if (p.met) Pixel.Green else Pixel.Tone, label = figure)
-                }
-                if (open == g.id) Row(Modifier.padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { val before = model.healData; heal.deleteGoal(g.id); model.offerUndo("Deleted: goal") { heal.restore(before) }; open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
-        if (!adding) PixelButton("Add a goal", { adding = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
-    }
-    if (adding || goals.isEmpty()) OpenSection {
-        FormStack {
-            FormGroup {
-                PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.title ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
-                DigitsField(target, { target = it }, 5, Modifier.fillMaxWidth(), label = "Target (${kind.unit})")
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Cancel", { adding = false; target = "" }, Modifier.weight(1f), Pixel.InkSoft)
-                FormSave("Add goal", { target.toIntOrNull()?.let { heal.addGoal(kind, it); target = ""; adding = false } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), enabled = HealRules.goalTargetOk(kind, target.toIntOrNull() ?: 0))
-            }
-        }
-    }
-    }
-}
-
 
 @Composable
 private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> Unit, below: @Composable () -> Unit) {
