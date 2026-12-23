@@ -176,7 +176,7 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 - **The bands** are parts of the home page with an on and off switch each, not widgets on the grid.
 - **Built-in widgets:** Date and time, Companion, Buddy, Shortcuts, Favorites, Often used, App buttons, Calendar, Agenda and tasks, Forecast, and any Android widget.
 - **Android widgets:** Today, Buddy, Focus, Care, World, Mint overview, Mint due.
-- **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, start Focus, Care, party, check in, calm, add an expense, Heal.
+- **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, a new note, start Focus, Care, party, check in, calm, add an expense, Heal.
 - **Start Focus** starts a session at once with the last length, never Deep Focus, for no task. A session already running is left alone, nothing starts until the app is on screen, and reopening the app from Recents starts nothing. The quick tile only opens Focus. No shortcut records anything by itself.
 - **Launcher settings** groups: Look and feel, Home screen, Gestures, Clock and weather, Battery, Apps, Reset. Sound and the date and clock style are in the app's own settings.
 - **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts and the weather place. It resets the side panel too.

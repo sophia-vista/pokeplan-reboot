@@ -594,6 +594,11 @@ class AppModel(
     var openTaskReorder: Boolean = false
         private set
 
+    fun startNewNote() {
+        planSection = PlanSection.NOTES
+        notesAt = app.pokeplan.ui.plan.notes.NotesAt.Editing(newNoteId())
+    }
+
     fun openTask(id: String, reorder: Boolean = false) { openTaskId = id; openTaskReorder = reorder }
 
     fun closeTask() { openTaskId = null }
@@ -742,7 +747,7 @@ class AppModel(
     }
 }
 
-data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val startFocus: Boolean = false, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList())
+data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val startFocus: Boolean = false, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList(), val newNote: Boolean = false)
 
 @Composable
 fun App(
@@ -761,6 +766,7 @@ fun App(
     start: Place = Place.HOME,
     startPokemon: String? = null,
     startAddTask: Boolean = false,
+    startNewNote: Boolean = false,
     startFromLauncher: Boolean = false,
     startSharedText: String? = null,
     startTarget: String? = null,
@@ -830,8 +836,9 @@ fun App(
         open(start, focusTab)
         startTarget?.let { applyTargetNamed(it) }
         startFocusRequested = startFocusNow && data.onboarded
+        if (startNewNote && data.onboarded) startNewNote()
         // After the app was killed in the background: back to the module and section it was on (indexes only), unless this start asked for somewhere.
-        if (navSaved.isNotEmpty() && start == Place.HOME && startPokemon == null && !startAddTask && startSharedText == null) restoreNav(navSaved)
+        if (navSaved.isNotEmpty() && start == Place.HOME && startPokemon == null && !startAddTask && !startNewNote && startSharedText == null) restoreNav(navSaved)
     }
     // Opening the save and building the stores is a decode, a few unseals and the Dex tables: on Android the startup
     // screen stays up and keeps its pixels moving while `asyncModel` does that off the UI thread, instead of the first
@@ -999,6 +1006,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             if (launch.sharedText != null || launch.notes.isNotEmpty()) model.pendingShare = PendingShare(launch.sharedText, launch.notes)
             if (launch.fromLauncher) model.entrance++
             launch.place?.let(go)
+            if (launch.newNote) model.startNewNote()
             launch.target?.let { model.applyTargetNamed(it) }
             if (launch.startFocus) model.startFocusRequested = true
             // Focus as Forest (PLAN 6.3A): only an app on the player's own allowed list can be handed off to.

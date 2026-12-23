@@ -199,6 +199,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     var filing by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var studying by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val quiz = remember(start.body) { Quizzes.of(start.body) }
     val type = stored?.shownType
@@ -213,6 +214,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
                 if (reviewer) MenuLine("Quiz questions") { close(); questions() }
                 MenuLine("Folder and tags") { close(); filing = true }
                 if (stored != null) {
+                    MenuLine("Link a task or event") { close(); save(); linking = true }
                     MenuLine(if (stored.pinned) "Unpin" else "Pin") { save(); store.pin(id, !stored.pinned); close() }
                     if (model.noteFiles != null) MenuLine("Export") { close(); save(); exporting = true }
                     MenuLine(if (stored.archived) "Unarchive" else "Archive") { save(); store.archive(id, !stored.archived); close() }
@@ -262,6 +264,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
                 }
             }
             if (reviewer && quiz is QuizRead.Bad) Text(quiz.problem, style = MaterialTheme.typography.bodyLarge, color = Pixel.Warning)
+            NoteLinks(model, id, stored?.links.orEmpty()) { save() }
             Box(Modifier.fillMaxWidth().height(160.dp).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Keep writing") {
                 val last = lines.lastOrNull()
                 writing = true
@@ -274,6 +277,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         SheetRow("Take the quiz") { studying = false; model.notesAt = NotesAt.Quizzing(id) }
         SheetRow("Flashcards") { studying = false; model.notesAt = NotesAt.Cards(id) }
     }
+    if (linking) LinkPicker(model, id) { linking = false }
     if (filing) NavSheet("Folder and tags", { filing = false; save() }) {
         PixelField(folder, { folder = it }, Modifier.fillMaxWidth(), placeholder = "Folder", singleLine = true)
         PixelField(tags, { tags = it }, Modifier.fillMaxWidth(), placeholder = "Tags, with commas", singleLine = true)

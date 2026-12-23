@@ -160,6 +160,8 @@ Neither is written to the phone calendar. Tracking days pays nothing; a countdow
 
 Notes is to replace the owner's other notes app: quick notes, study reviewers, reference.
 
+- **Links:** a note can link tasks and events (**Link a task or event** in its menu). They show under the words with their day, open on a tap and have **Unlink**. A link shows the record and never copies it; a deleted record's row is gone. Links are not exported.
+- **A home screen shortcut, New note,** opens an empty note.
 - **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
 - **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. A note without a chosen type is a Reviewer when it has a quiz or a hidden answer, else Plain.
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
@@ -242,7 +244,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
-| Links from a note to tasks, events and other records; a launcher shortcut for quick capture | REP-152, follow-ups |
+| Links from a note to records other than tasks and events | follow-ups |
 | Unown letters as the Pokémon method for notes | REP-156 |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 
