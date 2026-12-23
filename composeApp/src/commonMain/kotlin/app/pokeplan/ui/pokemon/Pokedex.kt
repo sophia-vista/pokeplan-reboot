@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -158,7 +159,8 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
             byFilter && (text.isEmpty() || dexNumber(number).removePrefix("#").contains(text) || (state != DexState.UNKNOWN && s.name.lowercase().contains(text)))
         }
     }
-    val reveal = rememberPullReveal(rememberScrollState(), keepOpen = { view.search.isNotBlank() || view.filter != DexFilter.ALL }, onClose = { change(view.copy(search = "", filter = DexFilter.ALL)) })
+    val grid = rememberLazyGridState()
+    val reveal = rememberPullReveal(grid, keepOpen = { view.search.isNotBlank() || view.filter != DexFilter.ALL }, onClose = { change(view.copy(search = "", filter = DexFilter.ALL)) })
     Column(Modifier.fillMaxSize().pullReveal(reveal)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page)) {
             PullRevealSlot(reveal, data.settings.reduceMotion) {
@@ -172,7 +174,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
             }
         }
         LazyVerticalGrid(
-            GridCells.Fixed(DEX_ACROSS), Modifier.weight(1f).fillMaxWidth(),
+            GridCells.Fixed(DEX_ACROSS), Modifier.weight(1f).fillMaxWidth(), state = grid,
             contentPadding = PaddingValues(horizontal = Spacing.Page, vertical = Spacing.L),
             horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
             verticalArrangement = Arrangement.spacedBy(Spacing.XS),

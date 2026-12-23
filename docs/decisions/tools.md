@@ -420,7 +420,7 @@ Forms PokeAPI lacks (tools/species/custom_forms.txt) have no PokeAPI sprite, so 
 
 ### Animated sprites pin
 
-SPRITES_COMMIT in fetch_animated.py must equal the one in tools/sprites/fetch.py so stills and animations come from the same PokeAPI/sprites snapshot.
+SPRITES_COMMIT lives once in tools/sprites/pins.py so all PokeAPI/sprites art comes from one snapshot.
 
 ### GIF frame times
 
@@ -444,7 +444,7 @@ fetch_hoenn_map.py reads pret/pokeemerald at pinned commit 731ad5b for reproduci
 
 ### Item icons pin
 
-SPRITES_COMMIT in fetch_items.py must equal the one in fetch.py so all PokeAPI/sprites art comes from one snapshot.
+SPRITES_COMMIT lives once in tools/sprites/pins.py so all PokeAPI/sprites art comes from one snapshot.
 
 ### Item icon mapping
 

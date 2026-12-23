@@ -1024,4 +1024,16 @@ class MintStoreTest {
         assertEquals(MintKind.LOGGED, s.spy.events.last().kind)
         assertTrue(s.spy.kept.none { it.id.endsWith(spent.id) }, "a paid log is not also kept")
     }
+
+    @Test
+    fun recordReturnsTheTransactionAsStored() {
+        val s = setup()
+        val a = s.withHistory()
+        val spent = s.mint.record(TxType.EXPENSE, 1_000, a, categoryId = "cat-food", payee = "Market")
+        val stored = s.mint.data.transactions.first { it.id == assertNotNull(spent.record).id }
+        assertTrue(stored.paid)
+        assertEquals(stored, spent.record)
+        val income = s.mint.record(TxType.INCOME, 50_000, a, categoryId = "cat-salary")
+        assertEquals(s.mint.data.transactions.first { it.id == assertNotNull(income.record).id }, income.record)
+    }
 }
