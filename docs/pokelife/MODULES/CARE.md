@@ -49,7 +49,7 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". C
 - Text typed into a prompt stays on that page. It is never saved, logged, exported or sent.
 - A step that carries a health risk says so on the step. Cold water (TIPP): skip it with a heart condition or a medicine that slows the heart, and ask a doctor first.
 
-**How they look.** A breathing break (in for 4, out for 6) shows only the scene, the breath in words, the count and what is left, with **End** at the foot. A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
+**How they look.** A breathing break (in for 4, out for 6) shows only the scene, a pixel circle that grows and shrinks with the breath, the breath in words and what is left, with **End** at the foot (owner, 23 December 2026). A skill shows one step on a page, with a bar for progress and Back and Next at the foot.
 
 ### Dream
 
@@ -61,6 +61,9 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 - Text saves a journal entry. Only a mood, rating, skill or tag makes that day's check-in (the Diary Card). Writing alone never makes one. Tags picked on Check in are kept with the card, sealed with it; tags on an entry stay with the entry.
 - "Not logged today" shows only while the day has neither an entry nor a card.
 - Earlier entries and cards can be searched, edited, deleted and exported.
+- **Tags:** the six given ones and the player's own, added where tags are picked and removed there. The days can be filtered by one tag.
+- **Tags and mood** (in Trends): a tag shows once 5 days of the month have both the tag and a mood, with the middle mood of those days. No advice, no ranking by mood.
+- **History:** a page in CARE's menu, a month at a time, each day with its routines, breaks, entries and mood. **Export journal as text** warns first that the file is not locked.
 - The player chooses which urges to track.
 - Home offers **Check in** while today has no card.
 - **A daily check-in reminder,** off at first, with its time set in Me. It has its own switch, says nothing about a mood, has no Done key, and is not sent on a day that already has a card or an entry.
@@ -70,9 +73,9 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 ### The scenes
 
 - **Dream's scene is Mist Rise Forest,** a glowing stump in the mist, with the lead asleep and only its dreaming Pokémon around it.
-- **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there.
+- **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there. CARE's Today stands in Healing Forest with the lead alone.
 
-No dreaming Pokémon come yet (REP-156), so in Dream the lead sleeps alone. At the hot spring the lead and up to four visitors are awake. The Lavaridge spring stays behind the lead on CARE's Today until its scene is changed (REP-191). Both scenes follow these rules:
+In Dream the lead sleeps, with a dreaming Pokémon when one has come. At the hot spring the lead and up to four visitors are awake and soak waist-deep in the game's own ripples, with the pool seen whole or nearly so (owner, 23 December 2026). Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
@@ -90,13 +93,15 @@ Care Play is a short game with any owned Pokémon. It does not change the party.
 
 Wild Pokémon come to the scene, and spending time with one can make it a friend.
 
+- **Looks:** a visitor of a species with cosmetic forms shows one, taken from the visit itself, and keeps it if it joins.
 - **Arrival:** one a day, a second on 35% of days, two on the very first visit. Up to three missed days are caught up. Four stand in the scene and six more wait; then arrivals pause. A visitor never leaves on its own, is never replaced, and no species is there twice.
 - **Warmth:** 16 makes a friend, usually over about two visits. In one visit each of the five kinds of care counts once: 2 for its favourite, 1 for the others. The spot it likes to be petted and a small moment noticed add 1 each. Its favourite berry adds 4, once.
 - A visitor rests three hours between visits that count. Warmth never falls or resets.
 - Sending one away asks once. The last twenty can be brought back.
-- **A new friend** gives an egg of its family's first stage, which hatches at once in a scene. One time in ten the visitor itself joins instead, with high friendship.
-- **What the egg inherits:** the visitor's nature (40%), one strong stat (40%), and rarely a second (5%). Never a shiny, an ability, a species or a level. The Pokémon's origin keeps the note.
-- **Reunions:** a friend from before may drop by (a 20% chance a day, and not again within three days). It takes no visitor's place and pays nothing.
+- **A new friend** gives no egg (owner, 23 December 2026). One time in ten the visitor itself joins, with high friendship. Otherwise it stays a friend who may drop by.
+- **Reunions:** a friend from before may drop by (a 20% chance a day, and not again within three days). It takes no visitor's place and pays nothing. It stands in the scene and waits for **Say hello**.
+- **Speaker box:** what a visitor does or says is shown in a box under the scene, with its name.
+- **Notebook:** from Visitors. A page per species that has visited: friend or visiting, the care it likes best, its pet spot and its berry, each a question mark until found. No counts and no completion bar.
 
 ### Settings
 
@@ -108,6 +113,9 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 - Routines spread honey for the **Honey Tree**: three routines and a Pokémon is there 10 to 60 minutes later.
 - A routine, a break of a minute or more, and a skill (each skill once a day) pay. So does care done on 4 days of one week. Amounts are in `../../economy.md`.
+- **Hot spring:** three paid breaks or skills bring a Pokémon into the spring. **Meet** takes it in.
+- **Dream World:** writing on three days (a journal entry or a check-in; a day counts once) brings a dreaming Pokémon to the Dream scene. **Befriend** takes it in. What was written is never read.
+- Today keeps the Honey Tree line. A Pokémon waiting at the spring or in the dream adds one line there.
 - A day's Diary Card, or a journal entry, pays the flat record reward once, for existing. Nothing written, rated or chosen is read.
 
 ### Privacy
@@ -125,20 +133,8 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 - **Care trends in Me:** the month of moods, and each feeling or urge week by week.
 
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
-- Visitors still give the egg described above, and calm breaks and skills still fill a Care Egg meter, until the methods below replace them.
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told (owner, 22 December 2026).
-- Routines, breaks and visitors are not sealed yet and travel readable in a backup file. Decided: all of CARE will be sealed (REP-034).
-
-## Decided, not built
-
-| What | Backlog |
-|---|---|
-| The shared order of Today | REP-163 |
-| Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
-| Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
-| With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
-| A History place, a readable journal export (not asked again yet) | REP-036 |
-| Own journal tags, a visitor's notebook, Care Play through the scene's gestures (not asked again yet) | REP-030 |
+- Everything CARE stores is sealed with the phone's key: routines and the days ticked, breaks, skills, visitors and settings too. Without the key CARE shows nothing of its own and writes nothing.
 
 ## Ideas
 

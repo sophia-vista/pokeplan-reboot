@@ -104,6 +104,9 @@ data class JournalEntry(
 )
 
 @Serializable
+data class VisitorNote(val likes: CareAction? = null, val spot: PetSpot? = null, val berry: String? = null)
+
+@Serializable
 data class CareData(
     val routines: List<Routine> = emptyList(),
     val diary: List<DiaryCard> = emptyList(),
@@ -125,6 +128,7 @@ data class CareData(
     val reunionDay: LocalDate? = null,
     val reunionSeen: Map<String, LocalDate> = emptyMap(),
     val play: Map<String, PlayRecord> = emptyMap(),
+    val notebook: Map<Int, VisitorNote> = emptyMap(),
 )
 
 @Serializable
@@ -133,6 +137,7 @@ data class CareSettings(
     val urges: List<String> = emptyList(),
     val breathVibrate: Boolean = false,
     val checkInAt: LocalTime? = null,
+    val tags: List<String> = emptyList(),
 )
 
 object CareRules {

@@ -1,5 +1,9 @@
 package app.pokeplan.ui.base
 
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +61,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.coroutines.launch
 
-internal enum class Panel { LIST, NEW, IMPORT }
+internal enum class Panel { LIST, NEW, IMPORT, BROWSE }
 
 /** Which part of the recipe page is showing, held by the page so that the keys at its foot can change it. */
 internal class RecipesState(shared: String?) {
@@ -69,6 +73,12 @@ internal class RecipesState(shared: String?) {
     var picking by mutableStateOf(false)
 
     fun openImport() { link = ""; auto = false; panel = Panel.IMPORT }
+
+    val browser = BrowserState()
+
+    fun openBrowser() { panel = Panel.BROWSE }
+
+    fun saveFromBrowser(address: String) { link = address; auto = true; panel = Panel.IMPORT }
 }
 
 private const val SEARCH_FROM = 6
@@ -168,6 +178,29 @@ internal fun RowScope.RecipeFoot(state: RecipesState, r: Recipe) {
 }
 
 @Composable
+private fun RecipePhoto(model: AppModel, r: Recipe) {
+    val photos = model.recipePhotos ?: return
+    var problem by remember(r.id) { mutableStateOf<String?>(null) }
+    val image = remember(r.photo) { r.photo.takeIf { it.isNotEmpty() }?.let { photos.bytes(it) }?.let { bytes -> runCatching { bytes.decodeToImageBitmap() }.getOrNull() } }
+    fun choose() {
+        photos.pick { id, why ->
+            problem = why
+            if (id != null) { model.base.setRecipePhoto(r.id, id); model.base.sweepPhotos() }
+        }
+    }
+    if (image != null) Image(image, "Photo of ${r.name}", Modifier.fillMaxWidth().height(200.dp), contentScale = ContentScale.Crop)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton(if (image == null) "Add photo" else "Change photo", ::choose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        if (r.photo.isNotEmpty()) PixelButton("Remove", {
+            val before = r.photo
+            model.base.setRecipePhoto(r.id, "")
+            model.offerUndo("Removed: photo") { model.base.setRecipePhoto(r.id, before) }
+        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
+    problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
+}
+
+@Composable
 internal fun RecipeBody(model: AppModel, r: Recipe) = RecipeView(model, remember { RecipesState(null) }, r, onEdit = {}, onDelete = {})
 
 @Composable
@@ -182,6 +215,7 @@ private fun RecipeView(model: AppModel, state: RecipesState, r: Recipe, onEdit: 
         val base = r.servings
         val now = servings
         val total = RecipeRules.totalMinutes(r)
+        RecipePhoto(model, r)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (total != null) Text(RecipeRules.minutesLabel(total), style = MaterialTheme.typography.bodyLarge)

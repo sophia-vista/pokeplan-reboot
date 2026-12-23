@@ -39,6 +39,7 @@ internal object Counters {
 
     val MINI_QUEST_REROLL = PeriodCounter("mq-reroll-")
 
+    val DREAM_DAY = PeriodCounter("dream-day-")
     val WEEKLY_BONUS = PeriodCounter("weekly-bonus-")
 
     private val care = CareKind.entries.associateWith { PeriodCounter("care-${it.name}-") }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -155,7 +156,9 @@ fun AnimatedSprite(
     fixedScale: Int? = null,
     mirror: Boolean = false,
     cosmetic: String? = null,
+    soak: Boolean = false,
 ) {
+    val ripple = if (soak) rememberRipple(animate) else null
     val variants by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
     val variantArt = variants
     if (cosmetic != null && (variantArt == null || cosmetic in variantArt)) {
@@ -210,6 +213,7 @@ fun AnimatedSprite(
             if (i == 0 && oneOff && ++loops == action.plays) done()
         }
     }
+    val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = min(this.size.width, this.size.height - ground.toPx())
         val scale = fixedScale ?: pixelScale(box, idle)
@@ -217,13 +221,56 @@ fun AnimatedSprite(
         val h = a.height * scale
         val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
         val top = (this.size.height - ground.toPx() - h).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
+        val above = waterline ?: a.height
+        val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
+        ripple?.invoke(this, IntOffset(((this.size.width / 2).toInt() / scale - RIPPLE_CENTRE_X) * scale, ((this.size.height - ground.toPx()).toInt() / scale - RIPPLE_CENTRE_Y) * scale), scale)
         withTransform({ if (mirror) scale(-1f, 1f, Offset(this.size.width / 2f, 0f)) }) {
             drawImage(
                 image,
-                srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, a.height),
-                dstOffset = IntOffset(left, top), dstSize = IntSize(w, h),
+                srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, above),
+                dstOffset = IntOffset(left, top + sunk), dstSize = IntSize(w, above * scale),
                 filterQuality = FilterQuality.None,
             )
         }
+    }
+}
+
+private const val SOAKED_UNDER = 0.3f
+
+private fun waterline(sheet: ImageBitmap, width: Int, height: Int): Int {
+    val pixels = IntArray(width * height)
+    sheet.readPixels(pixels, width = width, height = height)
+    val drawn = (0 until height).filter { y -> (0 until width).any { x -> pixels[y * width + x] ushr 24 != 0 } }
+    if (drawn.isEmpty()) return height
+    val bottom = drawn.last() + 1
+    return bottom - ((bottom - drawn.first()) * SOAKED_UNDER).toInt()
+}
+
+private const val RIPPLE_WIDTH = 64
+private const val RIPPLE_HEIGHT = 40
+private const val RIPPLE_CENTRE_X = 32
+private const val RIPPLE_CENTRE_Y = 24
+private const val RIPPLE_FRAMES = 3
+private const val RIPPLE_MILLIS = 200L
+
+private val ripples = BitmapCache(CacheBudget.SPRITE_SHEETS)
+
+@Composable
+private fun rememberRipple(animate: Boolean): (DrawScope.(IntOffset, Int) -> Unit)? {
+    val image = rememberCachedImage(ripples, "ripple") { orNull { Res.readBytes("files/water/ripple.png").decodeToImageBitmap() } }
+    var frame by remember { mutableIntStateOf(0) }
+    val foreground = rememberInForeground()
+    LaunchedEffect(animate, foreground) {
+        while (animate && foreground) {
+            delay(RIPPLE_MILLIS)
+            frame = (frame + 1) % RIPPLE_FRAMES
+        }
+    }
+    val shown = image ?: return null
+    return { at, scale ->
+        drawImage(
+            shown, srcOffset = IntOffset(frame * RIPPLE_WIDTH, 0), srcSize = IntSize(RIPPLE_WIDTH, RIPPLE_HEIGHT),
+            dstOffset = at, dstSize = IntSize(RIPPLE_WIDTH * scale, RIPPLE_HEIGHT * scale), filterQuality = FilterQuality.None,
+        )
     }
 }

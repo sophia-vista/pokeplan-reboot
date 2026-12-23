@@ -56,8 +56,8 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | PLAN | One-off events and countdowns | **Mystery Gift**, waiting until opened. Repeating ones, days since and phone-calendar events give none | Built |
 | PLAN | Notes | **Unown:** writing in a note on 7 different days brings one, with a letter not yet held, until all 28 are | Built |
 | CARE | Routines | **Honey Tree:** honey is spread, and a Pokémon is there later | Built |
-| CARE | Calm breaks and skills | **Hot spring:** a Pokémon strolls in and joins after a few breaks | Not built |
-| CARE | Writing | **Dream World:** befriend a dreaming Pokémon | Not built |
+| CARE | Calm breaks and skills | **Hot spring:** a Pokémon strolls in and joins after a few breaks | Built |
+| CARE | Writing | **Dream World:** befriend a dreaming Pokémon | Built |
 | HEAL | Workouts | **Poké Radar:** the grass rustles, pick one of three | Built |
 | HEAL | Steps | **Safari Zone:** every 20,000 steps (ten 2,000-step payments), one appears along the walk; pick one of three | Built |
 | HEAL | Sleep | **Pokémon Sleep:** every third logged night, one gathers by the bed; pick one of three. Each night counts once, and only a night of the last week | Built |
@@ -241,7 +241,7 @@ Checked in the code at 0.389.0.
 - The mass outbreak exists only in MINT.
 - A legendary or mythical can be a Guardian, a party or team member, but not the buddy. It holds no items.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
-- A cosmetic look is missing in three places: the Pokédex page header, CARE's visitors and the Hall of Fame.
+- A cosmetic look is missing in three places: the Pokédex page header and the Hall of Fame.
 - A Pokémon's Ball, original nature and later history are not kept.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
 

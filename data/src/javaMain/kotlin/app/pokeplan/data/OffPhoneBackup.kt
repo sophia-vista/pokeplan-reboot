@@ -30,7 +30,7 @@ class OffPhoneBackup(private val folder: BackupFolder, private val keep: Int = K
 
     fun run(live: LiveDocuments, devices: Map<String, RowCipher>, passphrase: String, schema: Int, nowMillis: Long): Result {
         PassphraseSealer.refusal(passphrase)?.let { return Result.Failed(it) }
-        val docs = try { live.withNoteFiles(live.snapshot()) } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
+        val docs = try { live.withFiles(live.snapshot()) } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
         if (docs.isEmpty()) return Result.Failed("There is nothing to copy yet.")
         val portable = BackupBundle.portable(docs, devices, passphrase, sealer)
             ?: return Result.Failed("Mint, Heal, Care, Link or Notes could not be opened on this phone, so no copy was made.")

@@ -351,7 +351,7 @@ class CareStoreTest {
     }
 
     @Test
-    fun aVisitorBecomesAFriendInAFewVisitsAndTheVisitorLeavesWithAnEgg() {
+    fun aVisitorBecomesAFriendInAFewVisitsAndLeavesTheMeadow() {
         val s = setup()
         val species = s.care.visitors().first().speciesId
         var visits = 0
@@ -364,12 +364,9 @@ class CareStoreTest {
         val r = assertNotNull(last.result)
         assertTrue(r.friend)
         assertTrue(visits in 2..3, "a full visit warms 6 to 11 of ${app.pokeplan.care.Visitors.FRIEND_PROGRESS}, so it takes two or three: $visits")
-        val friend = s.game.data.player.pokemon.last()
-        assertEquals(if (r.joined) species else app.pokeplan.core.dex.Dex.lineRoot(species), friend.speciesId)
-        assertEquals(app.pokeplan.core.pokemon.PartyIds.CARE, friend.partyId)
+        assertEquals(r.joined, r.rewards.any { it is Reward.Hatched })
+        assertEquals(listOf(r.visitor.id), s.care.data.friends.map { it.visitorId })
         assertTrue(s.care.visitors().none { it.speciesId == species }, "a befriended visitor leaves, and its place goes on")
-        assertEquals("Care: made a friend", s.game.data.rewardLog.last().source)
-        assertTrue(s.game.data.rewardLog.last().rewards.any { it is Reward.Hatched })
     }
 
     @Test

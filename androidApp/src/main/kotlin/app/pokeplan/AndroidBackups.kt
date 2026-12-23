@@ -129,7 +129,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             val note = runCatching {
                 val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot()) ?: return@runCatching "That backup is gone." to null
                 app.pokeplan.data.PassphraseSealer.refusal(passphrase)?.let { return@runCatching it to null }
-                val made = BackupBundle.portable(s.live.withNoteFiles(docs), keys, passphrase, sealer) ?: return@runCatching "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
+                val made = BackupBundle.portable(s.live.withFiles(docs), keys, passphrase, sealer) ?: return@runCatching "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
                 null to BackupBundle.encode(made, DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis())
             }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." to null }
             activity.runOnUiThread {

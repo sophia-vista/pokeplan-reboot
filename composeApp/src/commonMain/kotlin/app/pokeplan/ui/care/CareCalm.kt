@@ -1,5 +1,12 @@
 package app.pokeplan.ui.care
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalDensity
+import app.pokeplan.ui.theme.drawPixelRing
+import app.pokeplan.ui.theme.drawPixelDisc
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -54,12 +61,20 @@ import app.pokeplan.ui.theme.TextBox
 
 private const val BREATHE_IN_MILLIS = 4_000
 private const val BREATH_MILLIS = 10_000
-private const val BREATH_DROP = 150
+private const val BREATH_TOP = 79
+private const val BREATH_BOTTOM = 338
+private const val BREATH_DROP = 408 - BREATH_BOTTOM
+private const val BREATH_ICON_X = 18
+private const val BREATH_ICON_RISE = 22
+private const val BREATH_SIDE = 44
+private const val BREATH_SIDE_RISE = 132
+private const val BREATH_LEAD_RISE = 94
 
 @Composable
 internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
     var seconds by model::calmBreakSeconds
     CareScene(model, openPokemon, CareStage.CALM)
+    CareMethodBox(model, app.pokeplan.core.life.PokemonMethod.HOT_SPRING)
     model.calmBreakResult?.let { line -> TextBox { Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
     FormBox {
         FormStack {
@@ -110,53 +125,49 @@ internal fun BreathPage(model: AppModel) {
         if (vibrate) model.onBreathing?.invoke(true)
         onDispose { if (vibrate) model.onBreathing?.invoke(false) }
     }
-    val count = 1 + (if (inhale) into else into - BREATHE_IN_MILLIS) / 1000
     val left = (seconds - (elapsed / 1000).toInt()).coerceAtLeast(0)
     val pixel = springPixel()
+    val art = with(LocalDensity.current) { pixel.toDp() }
     Column(Modifier.fillMaxSize().background(Pixel.Hush)) {
         Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth().height(art * (BREATH_BOTTOM - BREATH_TOP))) {
                 SpringScene(Modifier.matchParentSize(), pixel, drop = BREATH_DROP)
                 Visitors.meadow(model.careData.visitors).take(2).forEachIndexed { i, v ->
                     val name = Dex.species(v.speciesId).name
                     AnimatedSprite(
                         Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, name,
-                        Modifier.align(if (i == 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = Spacing.XXL),
-                        size = 72.dp, animate = !reduce, fixedScale = pixel,
+                        Modifier.align(Alignment.BottomCenter).offset(x = art * (if (i == 0) -BREATH_SIDE else BREATH_SIDE), y = -art * BREATH_SIDE_RISE),
+                        size = 72.dp, animate = !reduce, fixedScale = pixel, soak = true, ground = 0.dp, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                     )
                 }
                 if (buddy != null) {
                     AnimatedSprite(
-                        buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.Center),
+                        buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.BottomCenter).offset(y = -art * BREATH_LEAD_RISE),
                         size = 120.dp, animate = !reduce, fixedScale = pixel,
                         action = if (breathing) SpriteAction.DEEP_BREATH else SpriteAction.SLEEP,
-                        actionKey = wake, onActionDone = { breathing = false }, cosmetic = CosmeticForms.artKey(buddy),
+                        actionKey = wake, onActionDone = { breathing = false }, soak = true, ground = 0.dp, cosmetic = CosmeticForms.artKey(buddy),
                     )
-                    StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.Center).offset(x = 36.dp, y = (-56).dp), loop = true, animate = !reduce)
+                    StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.BottomCenter).offset(x = art * BREATH_ICON_X, y = -art * (BREATH_LEAD_RISE + BREATH_ICON_RISE)), loop = true, animate = !reduce)
                 }
             }
-            val words = if (inhale) "Breathe in" else "Breathe out"
-            Text(words, style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Text("$count", style = MaterialTheme.typography.displaySmall, color = Color.White)
-            Box(Modifier.padding(horizontal = Spacing.Page)) { BreathBar(into, still = reduce) }
-            Text(if (left >= 60) "${left / 60} min ${left % 60} s left" else "$left s left", style = MaterialTheme.typography.bodyMedium, color = Pixel.HushInk)
+            Spacer(Modifier.weight(1f))
+            BreathCircle(inhale, still = reduce)
+            Text(if (inhale) "Breathe in" else "Breathe out", style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text("${left / 60}:${(left % 60).toString().padStart(2, '0')} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.HushInk)
+            Spacer(Modifier.weight(1f))
         }
         PageFoot { PixelButton("End", { finish((elapsed / 1000).toInt()) }, Modifier.weight(1f), Pixel.InkSoft) }
     }
 }
 
 @Composable
-private fun BreathBar(into: Int, still: Boolean) {
-    Row(Modifier.fillMaxWidth().semantics { contentDescription = "In for 4, out for 6" }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        listOf(Triple("In 4", 0, BREATHE_IN_MILLIS), Triple("Out 6", BREATHE_IN_MILLIS, BREATH_MILLIS)).forEach { (label, from, to) ->
-            val target = if (into < from) 0f else if (still) (if (into < to) 1f else 0f) else ((into - from + 1000f) / (to - from)).coerceAtMost(1f)
-            val filled by animateFloatAsState(target, tween(if (still) 0 else 1000, easing = androidx.compose.animation.core.LinearEasing))
-            Column(Modifier.weight((to - from).toFloat()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Box(Modifier.fillMaxWidth().height(8.dp).background(Pixel.HushInk.copy(alpha = 0.3f))) {
-                    Box(Modifier.fillMaxWidth(filled).height(8.dp).background(Pixel.HushFill))
-                }
-                Text(label, style = MaterialTheme.typography.labelMedium, color = Pixel.HushInk)
-            }
-        }
+private fun BreathCircle(inhale: Boolean, still: Boolean) {
+    val target = if (still || inhale) 1f else 0.55f
+    val scale by animateFloatAsState(target, tween(if (still) 0 else if (inhale) BREATHE_IN_MILLIS else BREATH_MILLIS - BREATHE_IN_MILLIS))
+    Canvas(Modifier.size(160.dp)) {
+        val radius = size.minDimension / 2 * (if (still) 0.8f else scale)
+        val center = Offset(size.width / 2, size.height / 2)
+        drawPixelDisc(Color.White.copy(alpha = 0.18f), center, radius)
+        drawPixelRing(Color.White, center, radius, 4.dp.toPx())
     }
 }

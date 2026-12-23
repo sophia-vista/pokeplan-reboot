@@ -44,6 +44,8 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.SECRET_BASE -> "mountain"
     PokemonMethod.SNAP -> "beach"
     PokemonMethod.UNOWN -> "dampcave"
+    PokemonMethod.HOT_SPRING -> "spring"
+    PokemonMethod.DREAM_WORLD -> "forest"
     PokemonMethod.SAFARI_ZONE -> "meadow"
     PokemonMethod.POKEMON_SLEEP -> "forest"
     PokemonMethod.FISHING_ROD -> "beach"
@@ -69,8 +71,10 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 
 @Composable
 internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false) {
-    PokemonMethod.entries.filter { it.module == module }.forEach { MethodPanel(model, it, line) }
+    PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line) }
 }
+
+private val ON_THEIR_OWN_PAGE = setOf(PokemonMethod.HOT_SPRING, PokemonMethod.DREAM_WORLD)
 
 @Composable
 private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
@@ -139,6 +143,6 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
     }
 }
 
-private val SCENE_HEIGHT = 144.dp
+private val SCENE_HEIGHT = Sizes.PageScene
 
 private const val SCENE_DROP = 150

@@ -164,7 +164,7 @@ A module party's lead (slot 1) is the chosen lead id if that Pokémon is still i
 
 ### BefriendEvent.visitorId
 
-`BefriendEvent.visitorId` is the befriended visitor's own id; an egg it leaves may take light traits from it (`VisitorInheritance`). An empty id means a friend made before ids were kept and passes nothing on.
+`BefriendEvent.visitorId` is the befriended visitor's own id; it decides the look of a visitor that joins.
 
 ### CareKind
 
@@ -289,6 +289,10 @@ Encounters never expire. Progress beyond the waiting limit is kept and pays out 
 ### Cosmetic forms
 
 Cosmetic forms are a side collection, never part of the form dex or of Pokédex completion. Gender differences are not a find of their own.
+
+### A visitor's look
+
+A CARE visitor's cosmetic form comes from a hash of its visit id, so the scene, the lists and a visitor that joins all agree without a stored field.
 
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/FormRoutes.kt`
 

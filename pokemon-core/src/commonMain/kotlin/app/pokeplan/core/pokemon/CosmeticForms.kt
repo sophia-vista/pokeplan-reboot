@@ -29,6 +29,14 @@ object CosmeticForms {
         else -> name.split('-').joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
     }
 
+    fun visitorLook(speciesId: Int, visitorId: String): String? {
+        val forms = variants(speciesId)
+        if (forms.isEmpty() || visitorId.isEmpty()) return null
+        return (listOf<String?>(null) + forms)[(visitorId.hashCode() and Int.MAX_VALUE) % (forms.size + 1)]
+    }
+
+    fun visitorArtKey(speciesId: Int, visitorId: String): String? = visitorLook(speciesId, visitorId)?.let { artKey(speciesId, it) }
+
     fun carryOver(name: String?, toSpecies: Int): String? = name?.takeIf { it in Dex.species(toSpecies).cosmeticForms }
 
     val species: List<Int> by lazy { Dex.species.filter { variants(it.id).isNotEmpty() }.map { it.id } }

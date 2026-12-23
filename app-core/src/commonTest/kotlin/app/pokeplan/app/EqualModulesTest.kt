@@ -87,7 +87,7 @@ class EqualModulesTest {
 
     @Test
     fun everyMethodBringsAPokemonAtItsPaceAndMeetingItUsesItUp() {
-        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT && it != PokemonMethod.UNOWN }) {
+        for (method in PokemonMethod.entries.filter { it != PokemonMethod.MYSTERY_GIFT && it != PokemonMethod.UNOWN && it != PokemonMethod.HOT_SPRING && it != PokemonMethod.DREAM_WORLD }) {
             val s = store()
             fun step() {
                 if (method == PokemonMethod.of(method.module)) assertNotNull(s.act(method.module)) else s.healFound(method)
