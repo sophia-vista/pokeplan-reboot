@@ -67,6 +67,7 @@ internal fun CareSettingsView(model: AppModel) {
         SettingLine("Notifications", if (settings.reminders) "On" else "Off", { openInMe(model, "NOTIFICATIONS") })
         if (model.gate != null) SettingLine("Lock", if (Module.CARE.name in model.data.settings.lockedModules) "On" else "Off", { openInMe(model, "PRIVACY") })
     }
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.CARE)
 }
 
 internal fun openInMe(model: AppModel, section: String) {

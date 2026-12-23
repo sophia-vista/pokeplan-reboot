@@ -8,7 +8,7 @@ description: Where the real game assets come from and how to fetch or regenerate
 The art rule in `CLAUDE.md` always applies: real game assets only. Sources and licences are in `docs/assets.md`.
 
 ## Token care
-- The Dex tables are generated JSON, `pokemon-core/src/commonMain/resources/dex/*.json` (`species`, `forms`, `evolutions`, `regions`, `entries`, `moves`, `learnsets`; about 900 KB in all, one row per line): never read them whole; grep for the species or form you need. Never edit them by hand: change `generate.py` (and `DexParser.kt` if a column changes) and regenerate (commit the regenerated files; CI checks this only when started by hand or by label). The JVM and Android read them as resources (nothing generated is committed besides the JSON).
+- The Dex tables are generated JSON, `pokemon-core/src/commonMain/resources/dex/*.json` (`species`, `forms`, `evolutions`, `regions`, `entries`, `moves`, `learnsets`; about 900 KB in all, one row per line): never read them whole; grep for the species or form you need. Never edit them by hand: change `generate.py` (and `DexParser.kt` if a column changes) and regenerate (commit the regenerated files; no CI job checks this). The JVM and Android read them as resources (nothing generated is committed besides the JSON).
 - `assets/sprites`, `assets/animated` and `assets/cries` hold thousands of files: never list them; grep `manifest.tsv` or `animated.tsv`, or count with `ls | wc -l`. Open a sprite image only when you must see it.
 - The fetch scripts download a lot: run them only when the assets have to change, and keep `tools/species/cache` (git-ignored) between runs.
 

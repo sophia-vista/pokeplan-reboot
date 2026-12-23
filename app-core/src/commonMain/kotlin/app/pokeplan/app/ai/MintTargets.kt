@@ -77,9 +77,9 @@ private fun splits(store: MintStore, values: Map<String, String>, currency: Stri
     if (parts.size < 2) refuse("A split needs at least two categories.")
     val splits = parts.map { part ->
         val name = part.groupValues[1].trim()
-        val category = store.data.categories.filter { it.kind == kind && !it.archived && it.name.equals(name, ignoreCase = true) }.singleOrNull()
+        val id = AiNames.match(store.data.categories.filter { it.kind == kind && !it.archived }.map { it.id to it.name }, name)
             ?: refuse("A split category is not on this phone.")
-        TransactionSplit(category.id, amount(part.groupValues[2], currency))
+        TransactionSplit(id, amount(part.groupValues[2], currency))
     }
     if (splits.map { it.categoryId }.toSet().size != splits.size) refuse("A split names a category twice.")
     if (splits.sumOf { it.amountMinor } != total) refuse("The split must add up to the amount.")
