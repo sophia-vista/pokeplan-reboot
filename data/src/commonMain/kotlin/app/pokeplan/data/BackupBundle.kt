@@ -9,11 +9,17 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
+interface PhoneLayout {
+    fun read(): String?
+    fun write(json: String)
+}
+
 object BackupBundle {
     const val FORMAT = "pokelife-backup"
     const val VERSION = 1
+    const val LAUNCHER = "launcher"
 
-    val KNOWN = setOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES)
+    val KNOWN = setOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES, LAUNCHER)
 
     val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL, LiveDocuments.CARE, LiveDocuments.NOTES, LiveDocuments.LINK, LiveDocuments.PLACES)
 

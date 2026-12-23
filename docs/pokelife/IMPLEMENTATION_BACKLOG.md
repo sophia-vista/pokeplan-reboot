@@ -124,7 +124,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-045 | **Launcher settings in the backup** | - | T3.30 |
 
 ### Reminders and connections
 
