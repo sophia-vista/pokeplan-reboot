@@ -12,16 +12,16 @@ class CareTables(private val store: DataStore) {
     private val q get() = store.db.dataQueries
     private val rows = RecordRows(store)
 
-    private class Cache(val sealed: Boolean, val cipher: Any?, val fingerprint: List<Pair<Long, Long>>, val records: Map<String, List<RecordRows.Row>>, val state: Map<String, String>)
+    private class Cache(val sealed: Boolean, val cipher: Any?, val fingerprint: List<Triple<Long, Long, Long>>, val records: Map<String, List<RecordRows.Row>>, val state: Map<String, String>)
 
     @Volatile private var cache: Cache? = null
 
     @Volatile private var openChecked = false
 
-    private fun fingerprint(): List<Pair<Long, Long>> = (SEALED_TABLES + STATE).map { t ->
-        var n = 0L; var len = 0L
-        store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0) FROM $t", { c -> if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L }; QueryResult.Unit }, 0)
-        n to len
+    private fun fingerprint(): List<Triple<Long, Long, Long>> = (SEALED_TABLES + STATE).map { t ->
+        var n = 0L; var len = 0L; var ids = 0L
+        store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0), COALESCE(SUM(rowid), 0) FROM $t", { c -> if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L; ids = c.getLong(2) ?: 0L }; QueryResult.Unit }, 0)
+        Triple(n, len, ids)
     }
 
     private fun validCache(): Cache? {

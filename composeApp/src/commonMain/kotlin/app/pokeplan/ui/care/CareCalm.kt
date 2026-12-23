@@ -122,7 +122,7 @@ internal fun BreathPage(model: AppModel) {
                     AnimatedSprite(
                         Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, name,
                         Modifier.align(if (i == 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = Spacing.XXL),
-                        size = 72.dp, animate = !reduce, fixedScale = pixel,
+                        size = 72.dp, animate = !reduce, fixedScale = pixel, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                     )
                 }
                 if (buddy != null) {

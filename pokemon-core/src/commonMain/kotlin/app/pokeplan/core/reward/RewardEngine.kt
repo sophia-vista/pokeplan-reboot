@@ -1,5 +1,6 @@
 package app.pokeplan.core.reward
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.dex.HatchRules
@@ -610,7 +611,7 @@ object RewardEngine {
         var p = Hatching.create(e.newPokemonId, hatch, careParty, e.nowMillis, TASK_EGG_MINUTES, rng)
         val floor = BEFRIEND_IV_FLOOR + (luck / Perks.BUCKET_CAP * BEFRIEND_LUCK_IV_BONUS).toInt()
         p = p.copy(partyId = PartyIds.CARE, ivs = Stat.entries.fold(p.ivs) { ivs, stat -> ivs.with(stat, maxOf(ivs[stat], floor)) })
-        if (joins) p = p.copy(friendship = BEFRIEND_JOIN_FRIENDSHIP) else p = VisitorInheritance.apply(p, VisitorInheritance.plan(e.visitorId, e.newPokemonId))
+        if (joins) p = p.copy(friendship = BEFRIEND_JOIN_FRIENDSHIP, cosmeticForm = CosmeticForms.visitorLook(e.speciesId, e.visitorId)) else p = VisitorInheritance.apply(p, VisitorInheritance.plan(e.visitorId, e.newPokemonId))
         val lead = state.careLead?.id ?: p.id.takeIf { p.inParty }
         val (bag, overflow, newRewards) = newSpecies(state.caught + state.pokemon.map { it.speciesId }, p.speciesId, state.inventory)
         return Outcome(

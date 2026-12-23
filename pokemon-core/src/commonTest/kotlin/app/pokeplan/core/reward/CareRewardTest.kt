@@ -176,4 +176,15 @@ class CareRewardTest {
         assertTrue(joined.size in 20..70, "joined ${joined.size} of 400")
         assertTrue((joined + eggs).all { p -> app.pokeplan.core.pokemon.Stat.entries.all { p.ivs[it] >= RewardEngine.BEFRIEND_IV_FLOOR } })
     }
+
+    @Test
+    fun aVisitorThatJoinsKeepsTheLookItHadInTheScene() {
+        val unown = 201
+        val form = app.pokeplan.core.dex.Dex.defaultForm(unown).identifier
+        val joined = (1..200).firstNotNullOf { seed ->
+            RewardEngine.befriend(state(), BefriendEvent(unown, form, "friend", 5_000L, "v7"), Random(seed)).state.pokemon
+                .first { it.id == "friend" }.takeIf { it.friendship == RewardEngine.BEFRIEND_JOIN_FRIENDSHIP }
+        }
+        assertEquals(app.pokeplan.core.pokemon.CosmeticForms.visitorLook(unown, "v7"), joined.cosmeticForm)
+    }
 }

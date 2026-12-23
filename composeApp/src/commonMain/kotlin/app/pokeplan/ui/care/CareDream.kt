@@ -142,7 +142,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
         }
         if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 272 else 262, 120, cosmetic = CosmeticForms.artKey(buddy))
         meadow.zip(spots).forEach { (v, p) ->
-            Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72)
+            Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id))
         }
         if (!dream) Text(
             if (waiting == 0) "No one waiting" else "$waiting waiting",
@@ -162,7 +162,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
         val name = Dex.species(r.friend.speciesId).name
         TextBox {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedSprite(Dex.form(r.friend.formIdentifier)?.id ?: Dex.defaultForm(r.friend.speciesId).id, false, name, Modifier.size(Sizes.SpriteS), size = Sizes.SpriteS, animate = !calm)
+                AnimatedSprite(Dex.form(r.friend.formIdentifier)?.id ?: Dex.defaultForm(r.friend.speciesId).id, false, name, Modifier.size(Sizes.SpriteS), size = Sizes.SpriteS, animate = !calm, cosmetic = CosmeticForms.visitorArtKey(r.friend.speciesId, r.friend.visitorId))
                 Column(Modifier.weight(1f)) {
                     Text("$name came back to say hello.", style = MaterialTheme.typography.bodyLarge)
                 }
@@ -250,7 +250,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                         AnimatedSprite(
                             Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name,
                             Modifier.size(Sizes.SpriteS).clickable(onClickLabel = "Hear ${species.name}", role = Role.Button) { model.cry(v.speciesId) },
-                            size = Sizes.SpriteS, animate = !model.data.settings.reduceMotion,
+                            size = Sizes.SpriteS, animate = !model.data.settings.reduceMotion, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                         )
                     },
                     trail = {
@@ -280,7 +280,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
             if (waiting.isNotEmpty()) {
                 SectionLabel("Waiting for a place (${waiting.size})")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    waiting.forEach { v -> Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, "${Dex.species(v.speciesId).name}, waiting for a place", size = Sizes.IconL) }
+                    waiting.forEach { v -> Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, "${Dex.species(v.speciesId).name}, waiting for a place", size = Sizes.IconL, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id)) }
                 }
             }
             if (open != null && visit == null) {
@@ -299,7 +299,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                     val species = Dex.species(v.speciesId)
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     PlainRow(
-                        lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL) },
+                        lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id)) },
                         trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.InkSoft, compact = true) },
                     ) { Text(species.name, style = MaterialTheme.typography.bodyLarge) }
                 }

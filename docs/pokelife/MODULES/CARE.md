@@ -70,9 +70,9 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 ### The scenes
 
 - **Dream's scene is Mist Rise Forest,** a glowing stump in the mist, with the lead asleep and only its dreaming Pokémon around it.
-- **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there.
+- **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there. CARE's Today stands in Healing Forest with the lead alone.
 
-No dreaming Pokémon come yet (REP-156), so in Dream the lead sleeps alone. At the hot spring the lead and up to four visitors are awake. The Lavaridge spring stays behind the lead on CARE's Today until its scene is changed (REP-191). Both scenes follow these rules:
+No dreaming Pokémon come yet (REP-156), so in Dream the lead sleeps alone. At the hot spring the lead and up to four visitors are awake. Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
@@ -90,6 +90,7 @@ Care Play is a short game with any owned Pokémon. It does not change the party.
 
 Wild Pokémon come to the scene, and spending time with one can make it a friend.
 
+- **Looks:** a visitor of a species with cosmetic forms shows one, taken from the visit itself, and keeps it if it joins.
 - **Arrival:** one a day, a second on 35% of days, two on the very first visit. Up to three missed days are caught up. Four stand in the scene and six more wait; then arrivals pause. A visitor never leaves on its own, is never replaced, and no species is there twice.
 - **Warmth:** 16 makes a friend, usually over about two visits. In one visit each of the five kinds of care counts once: 2 for its favourite, 1 for the others. The spot it likes to be petted and a small moment noticed add 1 each. Its favourite berry adds 4, once.
 - A visitor rests three hours between visits that count. Warmth never falls or resets.
@@ -133,7 +134,6 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 | What | Backlog |
 |---|---|
-| The shared order of Today | REP-163 |
 | Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
 | Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
 | With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |

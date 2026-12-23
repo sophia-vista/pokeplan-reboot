@@ -76,8 +76,6 @@ import app.pokeplan.care.Skill
 import app.pokeplan.care.Skills
 import app.pokeplan.care.Visitors
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.app.BuddyReaction
-import app.pokeplan.app.BuddyScene
 import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -115,7 +113,6 @@ import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.CarePartyPanel
 import app.pokeplan.ui.pokemon.label
-import app.pokeplan.ui.screens.BuddyStage
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.SwipeRow
@@ -147,6 +144,7 @@ import app.pokeplan.ui.screens.VisitorScene
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.dayNames
 import app.pokeplan.ui.screens.label
+import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
@@ -286,19 +284,18 @@ private fun CalmView(model: AppModel, openPokemon: (String) -> Unit) {
 @Composable
 private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
-    val data = model.data
-    val buddy = store.careBuddy ?: data.player.buddy ?: return
-    BuddyStage(
-        buddy = buddy, scene = CARE_SPRING, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
-        progress = store.levelProgress(buddy), event = store.buddyEvent(care = true),
-        calm = data.settings.reduceMotion, resting = data.focus != null,
-        onPet = { avoid -> store.pet(buddy.id); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
-        onOpen = { openPokemon(buddy.id) }, onHaptic = { model.haptic() },
-        onEvent = { model.cry(buddy) },
-        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it },
-        compact = true, pixel = springPixel(), drop = SPRING_SHORT,
+    val buddy = store.careBuddy ?: model.data.player.buddy ?: return
+    ModuleLeadStage(
+        model, Module.CARE, buddy, store.buddyEvent(care = true), resting = model.data.focus != null,
+        scene = CARE_FOREST, height = FOREST_STAGE, keep = FOREST_KEPT, openPokemon = openPokemon,
     )
 }
+
+private const val CARE_FOREST = "fa-healing-forest"
+
+private val FOREST_STAGE = 208.dp
+
+private const val FOREST_KEPT = 200f / 336f
 
 @Composable
 private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = model.care.today, onToday: Boolean = false, onOpen: (() -> Unit)? = null) {

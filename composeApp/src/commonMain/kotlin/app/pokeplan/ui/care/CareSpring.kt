@@ -6,10 +6,6 @@ import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.SceneImage
 import kotlin.math.roundToInt
 
-internal const val CARE_SPRING = "spring"
-
-internal const val SPRING_SHORT = 80
-
 private const val CALM_SPRING = "map:sky-p02p01a"
 
 internal const val CALM_DROP = 100

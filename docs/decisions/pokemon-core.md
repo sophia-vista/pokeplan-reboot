@@ -290,6 +290,10 @@ Encounters never expire. Progress beyond the waiting limit is kept and pays out 
 
 Cosmetic forms are a side collection, never part of the form dex or of Pokédex completion. Gender differences are not a find of their own.
 
+### A visitor's look
+
+A CARE visitor's cosmetic form comes from a hash of its visit id, so the scene, the lists and a visitor that joins all agree without a stored field.
+
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon/FormRoutes.kt`
 
 ### Forms that never count
