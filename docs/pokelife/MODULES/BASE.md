@@ -4,7 +4,7 @@
 
 BASE keeps the household in order for one person: what needs doing, what is running low, what needs upkeep and when, and what was already done.
 
-It is not a task manager, a finance tracker, a general notes app, property management or a smart home. It works fully offline and with Pokémon rewards off. The one thing that uses the network is importing a recipe from a link.
+It is not a task manager, a finance tracker, a general notes app, property management or a smart home. It works fully offline and with Pokémon rewards off. The one thing that uses the network is recipes: importing one from a link, and the recipe browser.
 
 On screen the module is **Base**. Saved names keep the older word `home`.
 
@@ -47,7 +47,7 @@ Built (REP-198, REP-219, and the page scenes).
 - **Chores** is one list of chores and upkeep, grouped by area. Each row has a tick, its due day and a bar that fills as it comes due. It fills from the day the chore or upkeep was last done, or added, to its due day, and is full from then on. An area heading says when a chore in it was last done. A record with no due day has no bar. The bar changes no colour and passes no judgement. Upkeep sits in its item's area; without one, under Everywhere.
 - **Stock** has minus and plus keys on every row, with one item icon for all of them, and opens the shopping list. Recipe rows have one too; chore rows have none, so names stay on one line.
 - **Shopping** is a list to tick, grouped by area. A tick puts a line in the basket, which is remembered until it is put away. **Put away** asks on one screen how much to add to each ticked supply, starting at 1, and offers Undo. A ticked line with no supply is simply cleared.
-- **Recipes** is a page of its own. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
+- **Recipes** is a page of its own, with **From a link**, **Browse** and **Add** at its foot. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
 - Each list page opens on a scene with BASE's lead: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
 **One record's page** (built, REP-219). The less-used keys of a record sit under **More** on its page. An upkeep schedule has no page of its own: it opens under its row and on its item's page.
@@ -112,11 +112,16 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 - This is a recipe book with a shopping shortcut. It is not meal planning, a pantry matcher or nutrition.
 
 **Importing a recipe**
-- The player pastes a link and taps **Get recipe**, or shares a page to PokéLife and picks **Recipe**. Nothing is fetched at any other time, and no recipe is refreshed.
+- The player pastes a link and taps **Get recipe**, or shares a page to PokéLife and picks **Recipe**. No recipe is refreshed, and apart from the browser below nothing is fetched at any other time.
 - One request goes to that site only: no cookies, no account, a generic app name, nothing about the player or the household. An http link is fetched as https. A link with a name or password in it is refused. At most 3 MB and 15 seconds.
 - Only the recipe that the page declares is read. A page without one is not guessed at; the player may save the link alone. The page is not logged or kept, and pictures are not downloaded.
 - What was read fills an ordinary form to check first. **Save** keeps it, **Cancel** keeps nothing.
 - A link already in the book opens that recipe instead. A failure says what happened and never loses what the player typed.
+
+**Browsing**
+- **Browse** in Recipes opens a web page inside the app: an address line, **Back** and **Save recipe**. Save recipe sends the page's address to the import above.
+- Only https pages open; an http link is loaded as https and other kinds of link do nothing. No search service is built in.
+- The page gets no way into the app, the files or the location. Cookies and stored site data are cleared when the browser closes. Addresses are not kept or logged.
 
 ### The house
 
@@ -164,6 +169,7 @@ What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 - A chore done and upkeep done are BASE's paid work. One occurrence or due date pays once, however often it is undone and done again.
 - A new record pays the flat "record kept" reward once: chore, supply, item, upkeep, warranty, recipe or area. Editing, quantities, the shopping list, scaling, schedule changes, skipping, viewing and reminders pay nothing.
+- A Quick fill card that gives a supply its amount or its area pays once for that supply, only with rewards on.
 - **Household content never decides a species, a rarity or a reward's size.**
 
 ### Privacy

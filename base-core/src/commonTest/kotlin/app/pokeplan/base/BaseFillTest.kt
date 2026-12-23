@@ -13,6 +13,14 @@ class BaseFillTest {
         assertEquals("How many kg are there?", card.question)
     }
 
+    @Test fun aSupplyWithoutAnAreaGetsAPickCard() {
+        val data = BaseData(areas = listOf(BaseArea("a1", "Kitchen"), BaseArea("a2", "Attic", archived = true)), supplies = listOf(Supply("s1", "Rice", quantityMilli = 1000), Supply("s2", "Soap", quantityMilli = 1000, areaId = "a1")))
+        val card = BaseFill.cards(data).single()
+        assertEquals("BASE:s1:area", card.id)
+        assertEquals(FillEntry.PICK, card.entry)
+        assertEquals(listOf("Kitchen"), card.choices.map { it.label })
+    }
+
     @Test fun noUnitAsksPlainly() {
         assertEquals("How many are there?", BaseFill.cards(BaseData(supplies = listOf(Supply("s", "Eggs")))).single().question)
     }

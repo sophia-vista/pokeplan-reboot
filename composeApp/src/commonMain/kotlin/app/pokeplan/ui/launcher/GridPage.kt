@@ -165,6 +165,8 @@ private fun EditFrame(
     val slot = w.asSlot()
     val title = if (w.kind == WidgetKind.ANDROID) env.host.widgetLabel(w.arg.toIntOrNull() ?: -1) ?: slot.title else slot.title
     fun action(label: String, run: () -> Unit) = CustomAccessibilityAction(label) { run(); true }
+    val hosted = if (w.kind == WidgetKind.ANDROID) w.arg.toIntOrNull()?.takeIf { env.host.canSetUpWidget(it) } else null
+    val setUp: (() -> Unit)? = hosted?.let { id -> { env.host.setUpWidget(id) } }
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().border(2.dp, Color.White.copy(alpha = 0.7f)).background(Color.White.copy(alpha = 0.10f))
@@ -176,13 +178,17 @@ private fun EditFrame(
                         action("Wider") { grow(1, 0) }, action("Narrower") { grow(-1, 0) }, action("Taller") { grow(0, 1) }, action("Shorter") { grow(0, -1) },
                         action("To the next page") { toPage(1) }, action("To the previous page") { toPage(-1) },
                         action("Remove") { removeIt(env, w) },
-                    )
+                    ) + listOfNotNull(setUp?.let { action("Set up", it) })
                 },
         ) { PmdText(title, env.pixel, Modifier.padding(start = Spacing.XS, top = Spacing.XS).background(Pixel.Night.copy(alpha = 0.8f)).padding(horizontal = Spacing.XS), alpha = 0.95f) }
         Box(
             Modifier.align(Alignment.TopEnd).size(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Remove $title") { removeIt(env, w) },
             contentAlignment = Alignment.Center,
         ) { app.pokeplan.ui.Glyph("close", Color.White, size = 24.dp) }
+        if (setUp != null) Box(
+            Modifier.align(Alignment.BottomStart).height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Set up $title", onClick = setUp).padding(start = Spacing.XS),
+            contentAlignment = Alignment.Center,
+        ) { PmdText("Set up", env.pixel, Modifier.background(Pixel.Night.copy(alpha = 0.8f)).padding(horizontal = Spacing.XS)) }
         Box(
             Modifier.align(Alignment.BottomEnd).size(Spacing.Target)
                 .pointerInput(w.kind, w.arg) { detectDragGestures(onDragStart = { onStart(true, it.x) }, onDragEnd = onEnd, onDragCancel = onCancel) { change, amount -> change.consume(); onDrag(amount.x, amount.y) } }

@@ -108,8 +108,10 @@ object QuickFillSources {
                 out.refused
             }
             Module.BASE -> {
-                val milli = Quantity.parse(answer) ?: return "Enter a number like 2 or 1.5."
-                model.base.setQuantity(record, milli)
+                val out = if (card.id.endsWith(":area")) model.base.fillArea(record, answer)
+                else model.base.fillQuantity(record, Quantity.parse(answer) ?: return "Enter a number like 2 or 1.5.")
+                if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET)
+                out.refused
             }
             Module.PLAN -> {
                 val minutes = answer.toIntOrNull() ?: return "That time is not a number."
@@ -127,7 +129,7 @@ object QuickFillSources {
         when (Module.valueOf(card.module)) {
             Module.MINT -> model.mint.categorise(setOf(record), null)
             Module.LINK -> model.link.unfill(card.id)
-            Module.BASE -> model.base.setQuantity(record, null)
+            Module.BASE -> if (card.id.endsWith(":area")) model.base.clearArea(record) else model.base.setQuantity(record, null)
             Module.PLAN -> model.store.setEstimate(record, null)
             else -> Unit
         }
