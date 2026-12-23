@@ -2070,10 +2070,6 @@ The Records page words the counters World keeps as in the Adventure Log of Pokem
 
 World art images (worldArt, tileAtlases, fxSheets) are loaded in produceState keyed by name. The key can change under the same composable, so the state restarts from what is cached for the new key and never shows the previous key's image.
 
-### WorldMapHero scaling
-
-WorldMapHero scales a map picture by the whole number that covers the box, so its pixels stay square, and trims the picture's edges, which are plain margins in these maps. The caption sits on a plate along the bottom.
-
 ### Team base art by partner
 
 Team base pictures live in assets/rescue-maps and are bundled as team-base-<partner>-<stage>, for the Rescue Team games' sixteen partners; partnerLines maps each partner to its evolution line of species ids.

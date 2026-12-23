@@ -223,9 +223,6 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
 }
 
 @Composable
-private fun HistoryBox(content: @Composable () -> Unit) = Column { content() }
-
-@Composable
 internal fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().let { if (onClick != null) it.defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = onClickLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S),

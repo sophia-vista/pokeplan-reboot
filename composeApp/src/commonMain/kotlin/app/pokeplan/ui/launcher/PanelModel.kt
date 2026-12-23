@@ -281,7 +281,6 @@ data class PanelState(
     }
 
     fun setDensity(layoutId: String, d: PanelDensity) = update(layoutId) { it.copy(density = d) }
-    fun setMode(layoutId: String, m: PanelMode) = update(layoutId) { it.copy(mode = m) }
     fun setSchedule(layoutId: String, s: PanelSchedule?) = update(layoutId) { it.copy(schedule = s) }
 
     private fun freshLayoutId(): String = "l" + ((layouts.mapNotNull { it.id.removePrefix("l").toIntOrNull() }.maxOrNull() ?: 0) + 1)
