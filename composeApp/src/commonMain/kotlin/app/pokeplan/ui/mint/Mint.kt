@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import androidx.compose.runtime.DisposableEffect
 import app.pokeplan.ui.screens.LabelValueRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -190,9 +191,19 @@ private fun PlansPlace(model: AppModel) {
         MintReviewView(model, reports = true)
         return
     }
+    val page = LocalMintPage.current
+    DisposableEffect(page) { onDispose { page?.add = null } }
+    page?.add?.let { what ->
+        val close = { page.add = null }
+        when (what) {
+            MintAdd.BUDGET -> MintBudgetForm(model, onClose = close)
+            MintAdd.TARGET -> MintTargetForm(model, onClose = close)
+            MintAdd.BILL -> MintBillForm(model, onClose = close)
+        }
+        return
+    }
     MintScene(model, MintPlaceScene.PLANS)
     var choosing by remember { mutableStateOf(false) }
-    val page = LocalMintPage.current
     MintFoot {
         if (!choosing) PixelButton("Add", { choosing = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true)
         else listOf("Budget" to MintAdd.BUDGET, "Savings" to MintAdd.TARGET, "Bill or income" to MintAdd.BILL).forEach { (label, what) ->

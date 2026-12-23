@@ -5,6 +5,10 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.437.0
+
+- **Adding a bill, budget or savings target is one line per setting,** with Save at the bottom. Not run on a phone.
+
 ## 0.436.0
 
 - **Turn a task into an event.** Under More on a task's page.

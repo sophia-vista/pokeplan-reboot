@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.plan.EventTitleField
 import app.pokeplan.ui.integrations.BILL_EVENT_TITLE
 import app.pokeplan.ui.integrations.startEvent
 import app.pokeplan.ui.integrations.canStart
@@ -74,14 +76,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var frequency by remember { mutableStateOf(startFrequency) }
-    var day1 by remember { mutableStateOf("15") }
-    var day2 by remember { mutableStateOf("30") }
-    var workday by remember { mutableStateOf(false) }
-    var estimate by remember { mutableStateOf(false) }
-    var firstDue by remember { mutableStateOf<LocalDate?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
     var editName by remember { mutableStateOf("") }
     var editAmount by remember { mutableStateOf<String?>(null) }
@@ -99,10 +93,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var manage by remember { mutableStateOf(startManage) }
     var showSettled by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(startAdding) }
-    var incomeNew by remember { mutableStateOf(startIncome) }
-    var moreBill by remember { mutableStateOf(false) }
     var moreEditBill by remember { mutableStateOf(false) }
-    var incomeCategory by remember { mutableStateOf<String?>(null) }
     var recordKey by remember { mutableStateOf<String?>(null) }
     var recordAccount by remember { mutableStateOf<String?>(null) }
     val wanted = remember { model.openRequest?.takeIf { it.module == RecordRef.BILL }?.id }
@@ -126,9 +117,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
     val page = LocalMintPage.current
-    val formShown = remember { BringIntoViewRequester() }
-    androidx.compose.runtime.LaunchedEffect(page?.add) { if (page?.add == MintAdd.BILL) { adding = true; page.add = null } }
-    androidx.compose.runtime.LaunchedEffect(adding) { if (page != null && adding) runCatching { formShown.bringIntoView() } }
     SectionGroup {
     if (upcoming.isNotEmpty()) Column {
             upcoming.forEachIndexed { i, o ->
@@ -219,48 +207,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     SectionGroup {
     if (!adding && page == null) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
-    } else if (adding) FormBox(Modifier.bringIntoViewRequester(formShown)) {
-        FormStack {
-            PixelTitle(if (incomeNew) "Add income" else "Add bill")
-            PixelChoice(listOf(false, true), incomeNew, { if (it == true) "Income expected" else "Bill to pay" }, { if (it != null) { incomeNew = it; if (!it) incomeCategory = null } }, label = "Kind", key = accent)
-            PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-            DecimalField(
-                amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = if (incomeNew) "Expected amount" else "Amount", placeholder = "Varies",
-                large = true, prefix = currency,
-            )
-            FormDivider()
-            FormGroup {
-                PixelDropdown(Frequency.entries.toList(), frequency, { it?.label ?: "" }, { f -> if (f != null) frequency = f }, Modifier.fillMaxWidth(), key = accent, label = "Repeats")
-                if (frequency == Frequency.SEMI_MONTHLY) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(day1, { day1 = dayInput(it) }, Modifier.weight(1f), label = "Day 1", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    PixelField(day2, { day2 = dayInput(it) }, Modifier.weight(1f), label = "Day 2", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                }
-                FieldLabel(if (frequency == Frequency.SEMI_MONTHLY) "First payday" else "First due")
-                PixelDateField(firstDue ?: today, today, ModuleAccent.MINT.accent, { firstDue = it }, presets = listOf("Today" to 0, "In a week" to 7, "In a month" to 30))
-            }
-            FormDisclosure("Additional details", moreBill, { moreBill = !moreBill }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (incomeNew) {
-                        val incomeCategories = data.categories.filter { it.kind == CategoryKind.INCOME && !it.archived }
-                        PixelDropdown(listOf<String?>(null) + incomeCategories.map { it.id }, incomeCategory, { id -> incomeCategories.firstOrNull { it.id == id }?.name ?: "None" }, { incomeCategory = it }, Modifier.fillMaxWidth(), key = accent, label = "Category")
-                    }
-                    ToggleRow("Move to a working day", workday, detail = "Paid on the nearest weekday on or before, skipping holidays") { workday = it }
-                    if (incomeNew) ToggleRow("Estimated amount", estimate, detail = "You enter the real amount when it arrives") { estimate = it }
-                }
-            }
-            FormSave("Save", {
-                val minor = if (amount.isBlank()) null else Money.parse(amount, currency)
-                if (amount.isNotBlank() && minor == null) message = "Check the amount."
-                else {
-                    val out = mint.addBill(name, currency, frequency, firstDue ?: today, minor, categoryId = incomeCategory.takeIf { incomeNew }, income = incomeNew, days = if (frequency == Frequency.SEMI_MONTHLY) listOf(day1.toIntOrNull() ?: 15, day2.toIntOrNull() ?: 30) else emptyList(), workday = workday, estimate = estimate && incomeNew)
-                    message = out.refused
-                    if (out.record != null) { name = ""; amount = ""; firstDue = null; incomeCategory = null; workday = false; estimate = false; adding = false; model.haptic() }
-                }
-            }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())
-            PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            message?.let { Report(model, it, NoticeTone.WARNING) }
-        }
-    }
+    } else if (adding) MintBillForm(model, startIncome, startFrequency) { adding = false }
     if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             TextLink(if (manage) "Hide bills" else "All bills", { manage = !manage })
             if (manage) data.bills.forEachIndexed { i, b ->
@@ -336,5 +283,76 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
         val line = if (paid) "$stateLabel, ${o.payDay.short()}" else "$day, ${o.bill.frequency.label.lowercase()}"
         IconRow(if (o.bill.income) "amulet-coin" else "journal", o.bill.name, line)
         if (o.payDay != o.dueDay) Text("${o.payDay.short()}, for the ${ordinal(o.dueDay.dayOfMonth)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+}
+
+@Composable
+internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFrequency: Frequency = Frequency.MONTHLY, onClose: () -> Unit) {
+    val mint = model.mint
+    val data = model.mintData
+    val today = model.store.today
+    val currency = data.settings.currency
+    val accent = ModuleAccent.MINT.accent
+    var name by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var frequency by remember { mutableStateOf(startFrequency) }
+    var day1 by remember { mutableStateOf("15") }
+    var day2 by remember { mutableStateOf("30") }
+    var workday by remember { mutableStateOf(false) }
+    var estimate by remember { mutableStateOf(false) }
+    var firstDue by remember { mutableStateOf<LocalDate?>(null) }
+    var incomeNew by remember { mutableStateOf(startIncome) }
+    var more by remember { mutableStateOf(false) }
+    var incomeCategory by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    MintTitle(if (incomeNew) "Add income" else "Add bill")
+    FormStack {
+        EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
+        Column {
+            MintSetting("Kind", if (incomeNew) "Income expected" else "Bill to pay", editing, { editing = it }) {
+                PixelChoice(listOf(false, true), incomeNew, { if (it == true) "Income expected" else "Bill to pay" }, { if (it != null) { incomeNew = it; if (!it) incomeCategory = null; editing = null } }, key = accent)
+            }
+            val amountLabel = if (incomeNew) "Expected amount" else "Amount"
+            MintSetting(amountLabel, if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }, "Varies") {
+                DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = amountLabel, placeholder = "Varies", large = true, prefix = currency)
+            }
+            MintSetting("Repeats", frequency.label, editing, { editing = it }) {
+                PixelDropdown(Frequency.entries.toList(), frequency, { it?.label ?: "" }, { f -> if (f != null) { frequency = f; editing = null } }, Modifier.fillMaxWidth(), key = accent)
+            }
+            if (frequency == Frequency.SEMI_MONTHLY) MintSetting("Paydays", "$day1 and $day2", editing, { editing = it }) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelField(day1, { day1 = dayInput(it) }, Modifier.weight(1f), label = "Day 1", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    PixelField(day2, { day2 = dayInput(it) }, Modifier.weight(1f), label = "Day 2", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+            }
+            val dueLabel = if (frequency == Frequency.SEMI_MONTHLY) "First payday" else "First due"
+            MintSetting(dueLabel, AppFormats.date(firstDue ?: today), editing, { editing = it }) {
+                PixelDateField(firstDue ?: today, today, accent, { firstDue = it }, presets = listOf("Today" to 0, "In a week" to 7, "In a month" to 30))
+            }
+        }
+        FormDisclosure("Additional details", more, { more = !more }) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (incomeNew) {
+                    val incomeCategories = data.categories.filter { it.kind == CategoryKind.INCOME && !it.archived }
+                    PixelDropdown(listOf<String?>(null) + incomeCategories.map { it.id }, incomeCategory, { id -> incomeCategories.firstOrNull { it.id == id }?.name ?: "None" }, { incomeCategory = it }, Modifier.fillMaxWidth(), key = accent, label = "Category")
+                }
+                ToggleRow("Move to a working day", workday, detail = "Paid on the nearest weekday on or before, skipping holidays") { workday = it }
+                if (incomeNew) ToggleRow("Estimated amount", estimate, detail = "You enter the real amount when it arrives") { estimate = it }
+            }
+        }
+        message?.let { Report(model, it, NoticeTone.WARNING) }
+        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
+    MintFoot {
+        FormSave("Save", {
+            val minor = if (amount.isBlank()) null else Money.parse(amount, currency)
+            if (amount.isNotBlank() && minor == null) message = "Check the amount."
+            else {
+                val out = mint.addBill(name, currency, frequency, firstDue ?: today, minor, categoryId = incomeCategory.takeIf { incomeNew }, income = incomeNew, days = if (frequency == Frequency.SEMI_MONTHLY) listOf(day1.toIntOrNull() ?: 15, day2.toIntOrNull() ?: 30) else emptyList(), workday = workday, estimate = estimate && incomeNew)
+                message = out.refused
+                if (out.record != null) { model.haptic(); onClose() }
+            }
+        }, accent, Modifier.weight(1f), enabled = name.isNotBlank())
     }
 }
