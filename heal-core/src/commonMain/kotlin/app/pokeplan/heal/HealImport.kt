@@ -12,11 +12,12 @@ enum class HealthKind(val label: String, val reads: String, val kind: HealKindOf
     SLEEP("Sleep sessions", "when you fell asleep and woke up (no stages, no score)", HealKindOf.SLEEP),
     WEIGHT("Weight", "the weight and when it was measured", HealKindOf.MEASUREMENTS),
     BODY_FAT("Body fat", "the percentage and when it was measured", HealKindOf.MEASUREMENTS),
-    HYDRATION("Drinks", "the volume and the time", HealKindOf.HYDRATION);
+    HYDRATION("Drinks", "the volume and the time", HealKindOf.HYDRATION),
+    STEPS("Steps", "one total for each day", HealKindOf.STEPS);
 
     companion object {
         val unsupported: List<Pair<String, String>> = listOf(
-            "Steps, heart rate, blood oxygen, temperature, stress and sleep score from Health Connect" to "only Huawei Health's own pages carry these into HEAL (as history, never judged); Health Connect is asked for none of them.",
+            "Heart rate, blood oxygen, temperature, stress and sleep score from Health Connect" to "only Huawei Health's own pages carry these into HEAL (as history, never judged); Health Connect is asked for none of them.",
             "Heart rate variability (HRV)" to "HEAL has no record for it, so it is not read.",
             "Distance on its own, calories burned" to "HEAL never turns a number into a target; a session carries its own distance.",
             "Sleep stages" to "a night is one start and one end.",
@@ -51,7 +52,7 @@ sealed interface Imported {
         override val family get() = HealKindOf.HYDRATION
     }
     data class Steps(override val provider: String, override val app: String, override val id: String, val steps: Int, val atMillis: Long) : Imported {
-        override val kind: HealthKind? get() = null
+        override val kind: HealthKind? get() = HealthKind.STEPS.takeIf { provider == HealImport.PROVIDER_HEALTH_CONNECT }
         override val family get() = HealKindOf.STEPS
     }
     data class Vital(override val provider: String, override val app: String, override val id: String, val type: VitalType, val value: Double, val atMillis: Long) : Imported {

@@ -95,7 +95,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-060, REP-147 | **Nutrition leftovers.** Icons and a scene on the Food pages. Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
-| REP-040 | **More goals and Health Connect kinds.** Goals for workout frequency, walking, strength and nutrition. Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
+| REP-040 | **More Health Connect kinds.** Goals for workouts, steps and strength days and reading daily steps are built, not tried on a phone. Left: heart rate, sleep stages, nutrition. Live workouts are only an idea | - | T3.27 |
 
 ### MINT
 
