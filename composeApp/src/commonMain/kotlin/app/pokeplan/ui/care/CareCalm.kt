@@ -1,5 +1,7 @@
 package app.pokeplan.ui.care
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.theme.drawPixelRing
 import app.pokeplan.ui.theme.drawPixelDisc
 import androidx.compose.ui.geometry.Offset
@@ -59,7 +61,14 @@ import app.pokeplan.ui.theme.TextBox
 
 private const val BREATHE_IN_MILLIS = 4_000
 private const val BREATH_MILLIS = 10_000
-private const val BREATH_DROP = 85
+private const val BREATH_TOP = 79
+private const val BREATH_BOTTOM = 338
+private const val BREATH_DROP = 408 - BREATH_BOTTOM
+private const val BREATH_ICON_X = 18
+private const val BREATH_ICON_RISE = 22
+private const val BREATH_SIDE = 44
+private const val BREATH_SIDE_RISE = 132
+private const val BREATH_LEAD_RISE = 94
 
 @Composable
 internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
@@ -117,32 +126,35 @@ internal fun BreathPage(model: AppModel) {
         onDispose { if (vibrate) model.onBreathing?.invoke(false) }
     }
     val left = (seconds - (elapsed / 1000).toInt()).coerceAtLeast(0)
-    val pixel = breathPixel()
+    val pixel = springPixel()
+    val art = with(LocalDensity.current) { pixel.toDp() }
     Column(Modifier.fillMaxSize().background(Pixel.Hush)) {
         Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth().height(art * (BREATH_BOTTOM - BREATH_TOP))) {
                 SpringScene(Modifier.matchParentSize(), pixel, drop = BREATH_DROP)
                 Visitors.meadow(model.careData.visitors).take(2).forEachIndexed { i, v ->
                     val name = Dex.species(v.speciesId).name
                     AnimatedSprite(
                         Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, name,
-                        Modifier.align(if (i == 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = Spacing.XXL),
+                        Modifier.align(Alignment.BottomCenter).offset(x = art * (if (i == 0) -BREATH_SIDE else BREATH_SIDE), y = -art * BREATH_SIDE_RISE),
                         size = 72.dp, animate = !reduce, fixedScale = pixel, soak = true, ground = 0.dp, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                     )
                 }
                 if (buddy != null) {
                     AnimatedSprite(
-                        buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.Center),
+                        buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.BottomCenter).offset(y = -art * BREATH_LEAD_RISE),
                         size = 120.dp, animate = !reduce, fixedScale = pixel,
                         action = if (breathing) SpriteAction.DEEP_BREATH else SpriteAction.SLEEP,
                         actionKey = wake, onActionDone = { breathing = false }, soak = true, ground = 0.dp, cosmetic = CosmeticForms.artKey(buddy),
                     )
-                    StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.Center).offset(x = 30.dp, y = (-40).dp), loop = true, animate = !reduce)
+                    StatusIcon(StatusKind.SLEEP, pixel, Modifier.align(Alignment.BottomCenter).offset(x = art * BREATH_ICON_X, y = -art * (BREATH_LEAD_RISE + BREATH_ICON_RISE)), loop = true, animate = !reduce)
                 }
             }
+            Spacer(Modifier.weight(1f))
             BreathCircle(inhale, still = reduce)
             Text(if (inhale) "Breathe in" else "Breathe out", style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text("${left / 60}:${(left % 60).toString().padStart(2, '0')} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.HushInk)
+            Spacer(Modifier.weight(1f))
         }
         PageFoot { PixelButton("End", { finish((elapsed / 1000).toInt()) }, Modifier.weight(1f), Pixel.InkSoft) }
     }

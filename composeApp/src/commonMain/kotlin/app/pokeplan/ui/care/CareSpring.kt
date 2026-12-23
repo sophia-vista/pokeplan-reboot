@@ -15,6 +15,3 @@ internal fun SpringScene(modifier: Modifier, pixel: Int, drop: Int = CALM_DROP) 
 
 @Composable
 internal fun springPixel(): Int = LocalDensity.current.density.roundToInt().coerceAtLeast(1)
-
-@Composable
-internal fun breathPixel(): Int = (LocalDensity.current.density * 1.5f).roundToInt().coerceAtLeast(2)

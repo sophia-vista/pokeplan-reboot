@@ -114,7 +114,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     }
 
     val pixel = springPixel()
-    val spots = listOf(200 to 232, 304 to 232, 220 to 188, 284 to 188)
+    val spots = listOf(211 to 253, 308 to 253, 212 to 200, 300 to 200)
     val sceneWidth = if (dream) MIST_WIDTH else SPRING_WIDTH
     val bottom = if (dream) MIST_HEIGHT - MIST_DROP else SPRING_HEIGHT - SHORT_DROP
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(Sizes.PageScene).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
@@ -144,12 +144,12 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
                 Modifier.align(Alignment.TopStart).padding(start = left + (size / 10).dp, top = (floor - (size * 0.62f).dp - 30.dp).coerceAtLeast(0.dp)), loop = true, animate = true,
             )
         }
-        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 279 else 248, 120, cosmetic = CosmeticForms.artKey(buddy))
+        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, if (dream) sceneWidth / 2 else SPRING_POOL_X, if (dream) 279 else 227, 120, cosmetic = CosmeticForms.artKey(buddy))
         val found = careFound(model, if (dream) PokemonMethod.DREAM_WORLD else PokemonMethod.HOT_SPRING)
         if (found != null && stage != CareStage.VISITORS) found.options.first().let { o ->
             Resident(
                 Dex.form(o.formIdentifier)?.id ?: Dex.defaultForm(o.speciesId).id, false, Dex.species(o.speciesId).name, found.id, o.speciesId,
-                if (dream) DREAMER_X else sceneWidth / 2, if (dream) DREAMER_Y else BATHER_Y, 72,
+                if (dream) DREAMER_X else if (dream) DREAMER_X else BATHER_X, if (dream) DREAMER_Y else BATHER_Y, 72,
             )
         }
         reunion?.friend?.let { f ->
@@ -164,7 +164,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
         if (!dream) Text(
             if (waiting == 0) "No one waiting" else "$waiting waiting",
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
+            modifier = Modifier.align(Alignment.TopStart).padding(Spacing.XS).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
                 .semantics { contentDescription = if (waiting == 0) "No visitors waiting" else "$waiting visitors waiting for a place" },
         )
     }
@@ -234,11 +234,13 @@ private const val DREAMER_X = 290
 
 private const val DREAMER_Y = 275
 
-private const val BATHER_Y = 182
+private const val BATHER_Y = 260
+private const val BATHER_X = 260
+private const val SPRING_POOL_X = 260
 
-private const val RETURNING_X = 222
+private const val RETURNING_X = 260
 
-private const val RETURNING_Y = 270
+private const val RETURNING_Y = 190
 private const val SPRING_WIDTH = 504
 private const val SPRING_HEIGHT = 408
 
