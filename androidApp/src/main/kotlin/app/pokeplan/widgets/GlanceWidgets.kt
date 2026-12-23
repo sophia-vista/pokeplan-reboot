@@ -1,5 +1,8 @@
 package app.pokeplan.widgets
 
+import app.pokeplan.link.DateGlance
+import app.pokeplan.link.DateLine
+import app.pokeplan.linkStore
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -102,6 +105,7 @@ private val ink = Color(0xFF252637)
 private val soft = Color(0xFF666B7E)
 private val shade = Color(0xFFE9E9EF)
 private val green = Color(0xFF1E7F52)
+private val blue = Color(0xFF2B6CCE)
 
 private fun rankColor(rank: Rank) = when (rank) {
     Rank.E -> Color(0xFF666B7E)
@@ -137,7 +141,7 @@ private fun TickButton(description: String, done: Boolean = false, onClick: Acti
 }
 
 suspend fun updateWidgets(context: Context) =
-    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), ChoresWidget(), WorldWidget(), MintWidget(), MintDueWidget(), CountdownWidget()))
+    updateWidgets(context, listOf(TodayWidget(), BuddyWidget(), FocusWidget(), CareWidget(), CareMoodWidget(), ChoresWidget(), WorldWidget(), MintWidget(), MintDueWidget(), CountdownWidget(), DatesWidget()))
 
 private suspend fun updateWidgets(context: Context, widgets: List<GlanceAppWidget>) {
     val manager = GlanceAppWidgetManager(context)
@@ -960,6 +964,60 @@ private fun MintDueContent(context: Context, state: MintState, header: Bitmap?) 
                         maxLines = 1,
                     )
                     item.amountMinor?.let { Text("  " + money(state, it), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1) }
+                }
+            }
+        }
+    }
+}
+
+private data class DatesState(val started: Boolean, val locked: Boolean, val names: Boolean, val lines: List<DateLine>, val today: kotlinx.datetime.LocalDate)
+
+class DatesWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) =
+        provideFresh(context, id, { load(context) }) { (state, header) -> DatesContent(context, state, header) }
+
+    private fun load(context: Context): Pair<DatesState, Bitmap?> {
+        val game = widgetStore(context)
+        val locked = Place.LINK.name in game.data.settings.lockedModules
+        val data = if (locked) null else linkStore(context, game).data
+        val lines = data?.let { DateGlance.lines(it, game.today) }.orEmpty()
+        val d = density(context)
+        val dark = BuddyScene.darkness(game.now.hour, game.now.minute)
+        val header = WidgetArt.scene(context, BuddyScene.LINK, dark, (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
+        return DatesState(game.data.onboarded, locked, data?.settings?.dateWidgetNames == true, lines, game.today) to header
+    }
+}
+
+class DatesWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = DatesWidget()
+}
+
+private fun datesDay(state: DatesState, line: DateLine): String =
+    if (line.daysAway == 0) "Today" else "${line.day.day} ${line.day.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }}"
+
+@Composable
+private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
+    val open = openApp(context, Place.LINK.name)
+    Column(GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp)) {
+        WidgetHeader(header, blue, open) {
+            Text(
+                "Dates", GlanceModifier.pill().padding(horizontal = 12.dp, vertical = 4.dp),
+                style = TextStyle(color = ColorProvider(blue), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+            )
+        }
+        Column(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp).clickable(open)) {
+            val style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp)
+            val quiet = TextStyle(color = ColorProvider(soft), fontSize = 13.sp)
+            when {
+                !state.started -> Text("Open PokéLife to start", style = quiet)
+                state.locked -> Text("Locked. Tap to open Link", style = quiet)
+                !state.names -> DateGlance.counts(state.lines).forEach { Text(it, style = style) }
+                state.lines.isEmpty() -> Text("No dates soon", style = quiet)
+                else -> state.lines.take(5).forEach { line ->
+                    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                        Text(datesDay(state, line), GlanceModifier.width(56.dp), style = quiet, maxLines = 1)
+                        Text(line.text, GlanceModifier.defaultWeight(), style = style, maxLines = 1)
+                    }
                 }
             }
         }
