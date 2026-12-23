@@ -8,6 +8,7 @@ import app.pokeplan.core.reward.KeptModule
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.plan.notes.Note
 import app.pokeplan.plan.notes.NoteFormat
+import app.pokeplan.plan.notes.NoteLink
 import app.pokeplan.plan.notes.NotesData
 import app.pokeplan.plan.notes.NotesSettings
 import kotlin.random.Random
@@ -56,6 +57,13 @@ class NotesStore(
 
     private fun pay(id: String): List<Reward> = world.kept(KeptEvent(id, KeptModule.PLAN, now())).orEmpty()
 
+    fun link(noteId: String, link: NoteLink) = relink(noteId) { if (link in it) it else it + link }
+
+    fun unlink(noteId: String, link: NoteLink) = relink(noteId) { it - link }
+
+    private fun relink(noteId: String, change: (List<NoteLink>) -> List<NoteLink>) =
+        document.update { d -> d.copy(notes = d.notes.map { if (it.id == noteId) it.copy(links = change(it.links)) else it }) }
+
     fun settings(settings: NotesSettings) = document.update { it.copy(settings = settings) }
 
     fun clashes(incoming: Note): Boolean = incoming.id.isNotBlank() && note(incoming.id) != null
@@ -63,7 +71,7 @@ class NotesStore(
     fun import(incoming: Note, replace: Boolean): String {
         val id = if (incoming.id.isBlank() || (!replace && clashes(incoming))) newId() else incoming.id
         val old = note(id)
-        val saved = incoming.copy(id = id, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now(), pinned = old?.pinned ?: false, type = incoming.type ?: old?.type, written = old?.written ?: 0)
+        val saved = incoming.copy(id = id, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now(), pinned = old?.pinned ?: false, links = old?.links.orEmpty(), type = incoming.type ?: old?.type, written = old?.written ?: 0)
         document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id } + saved) }
         return id
     }

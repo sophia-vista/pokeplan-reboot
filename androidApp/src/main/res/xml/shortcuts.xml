@@ -15,6 +15,20 @@
         </intent>
     </shortcut>
     <shortcut
+        android:shortcutId="new_note"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_note"
+        android:shortcutLongLabel="@string/shortcut_new_note_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.pokeplan"
+            android:targetClass="app.pokeplan.MainActivity">
+            <extra android:name="app.pokeplan.TAB" android:value="PLANNER" />
+            <extra android:name="app.pokeplan.NEW_NOTE" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut
         android:shortcutId="start_focus"
         android:enabled="true"
         android:icon="@mipmap/ic_launcher"
