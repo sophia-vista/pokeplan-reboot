@@ -355,7 +355,7 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         FIELD_EGG("Found by Field Research"),
         LEDGER_EGG("Found by Ledger Research"),
         HABITAT_EGG("Found by Habitat Discovery"),
-        POSTCARD_EGG("Found by Postcard Trail"),
+        POSTCARD_EGG("Brought by Delibird mail"),
         SAFARI("Found in a Friend Safari"),
         MYSTERY_GIFT("From a Mystery Gift"),
         HONEY_TREE("Met at the Honey Tree"),

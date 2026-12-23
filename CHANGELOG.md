@@ -5,11 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.426.0
+## 0.427.0
 
 - **Story choices keep your answer.** Skip no longer adds the first option over your pick, and watching again and picking differently replaces the old answer.
 - **More story (part of REP-037).** Kanto has the old laboratory and Pikachu's warning, Johto the quiet lake and the three beasts, Sinnoh the three lakes. Unova, Kalos, Alola, Galar, Paldea and Hisui are restaged with movement and light, and each has a choice that is remembered at the end.
 - **Read at your own pace.** Story scenes have a Log of the lines so far and an Auto switch (off unless you turn it on; a new saved setting, no migration). Not run on a phone.
+
+## 0.426.0
+
+- **Link's Today screen** follows the shared order: Pokémon Snap is one line under the scene and Recently added has left it.
+- **Delibird mail** replaces the Postcard Trail. Delibird carries the Pokémon in. It takes the same three finished to dos.
+- **Show more** on done to dos, a person's history and search results. Not run on a phone.
 
 ## 0.425.0
 

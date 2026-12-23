@@ -313,7 +313,7 @@ class LinkStoreTest {
     fun theLogSaysOnlyLinkAndTheKindOfMoment() {
         val s = setup()
         s.link.complete(s.followUp("A").id)
-        assertTrue(s.game.data.rewardLog.any { it.source == "Link: Postcard Trail" })
+        assertTrue(s.game.data.rewardLog.any { it.source == "Link: Delibird mail" })
     }
 
     @Test
