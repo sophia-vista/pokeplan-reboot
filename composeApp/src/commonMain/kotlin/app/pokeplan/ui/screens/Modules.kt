@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import app.pokeplan.ui.overlayRoom
@@ -59,8 +60,6 @@ import app.pokeplan.ui.mint.MintScreen
 import app.pokeplan.ui.mint.mintSubtitle
 import app.pokeplan.ui.plan.AddTo
 import app.pokeplan.ui.plan.FocusScreen
-import app.pokeplan.ui.plan.PlanActionItems
-import app.pokeplan.ui.plan.PlanOverview
 import app.pokeplan.ui.plan.PlanView
 import app.pokeplan.ui.plan.ProgressView
 import app.pokeplan.ui.plan.planTasks
@@ -143,9 +142,15 @@ private fun ModulesMenu(model: AppModel) {
     }
 }
 
+private data class PlanRoute(val section: PlanSection?, val task: String?)
+
 @Composable
 private fun PlanScreen(model: AppModel, focusTab: Boolean, openPokemon: (String) -> Unit) {
-    ScreenSwitch(model.planSection, depth = { if (it == null) 0 else 1 }) { section -> PlanPage(model, section, focusTab, openPokemon) }
+    ScreenSwitch(PlanRoute(model.planSection, model.openTaskId), depth = { (if (it.section == null) 0 else 1) + (if (it.task == null) 0 else 1) }) { route ->
+        val task = route.task
+        if (task == null) PlanPage(model, route.section, focusTab, openPokemon)
+        else app.pokeplan.ui.plan.TaskPage(model, task, onFocus = if (focusTab) ({ t -> focusOn(model, t) }) else null)
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -197,13 +202,14 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon)
+            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = 208.dp, keep = 166f / 336f)
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
-            PlanOverview(model)
-            PlanActionItems(model, onFocus = if (!focusTab) null else ({ t -> focusOn(model, t) }))
-            QuickFillEntry(model, Module.PLAN)
-            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN)
-            PlanPartyPanel(model, openPokemon)
+            app.pokeplan.ui.plan.PlanToday(model, focusTab)
+            androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) {
+                QuickFillEntry(model, Module.PLAN)
+                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN)
+                PlanPartyPanel(model, openPokemon)
+            }
         }
     }
 }

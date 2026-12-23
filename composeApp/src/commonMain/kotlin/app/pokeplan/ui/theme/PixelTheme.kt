@@ -185,8 +185,19 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
 
 private val cardShape = PixelShape
 
+val LocalOpenSections = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 fun TextBox(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.BoxY), content: @Composable () -> Unit) {
+    if (LocalOpenSections.current) {
+        androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
+            androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
+            Box(Modifier.fillMaxWidth().padding(top = Spacing.L)) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSections provides false, content = content)
+            }
+        }
+        return
+    }
     Box(
         modifier
             .fillMaxWidth()
@@ -228,7 +239,7 @@ fun PixelButton(
 
 /** The tick of an undone item: an empty box, filled with a tick once done. A drawn tick on an undone row read as already finished. */
 @Composable
-fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.InkSoft, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier) {
+fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.InkSoft, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, glyph: String = "check") {
     val source = remember { MutableInteractionSource() }
     val ui = app.pokeplan.ui.LocalUiSound.current
     Box(
@@ -239,7 +250,7 @@ fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.In
     ) {
         val edge = if (enabled) color else Pixel.Border
         Box(Modifier.size(Spacing.XL).pixelFrame(if (done) edge else Pixel.Panel, edge), contentAlignment = Alignment.Center) {
-            if (done) app.pokeplan.ui.Glyph("check", onFill(edge), size = Spacing.L)
+            if (done) app.pokeplan.ui.Glyph(glyph, onFill(edge), size = Spacing.L)
         }
     }
 }

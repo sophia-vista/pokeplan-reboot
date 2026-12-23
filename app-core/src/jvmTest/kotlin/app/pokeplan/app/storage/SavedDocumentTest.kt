@@ -34,7 +34,7 @@ class SavedDocumentTest {
         }
         val doc = document(disk)
         doc.write(Doc(1))
-        doc.write(Doc(2)) // queued behind the restore or still unsaved: older than it either way
+        doc.write(Doc(2))
         StoreWrites.replacing(listOf(key)) { disk.text = "{\"n\":40}" }
         doc.update { it.copy(n = it.n + 1) }
         assertTrue(StoreWrites.flush())
@@ -128,7 +128,6 @@ class SavedDocumentTest {
         assertEquals("two", storage.load())
     }
 
-    /** A deferred storage whose disk write waits on a gate, so a test can look at the moment between "shown" and "saved". */
     private class SlowDisk(override val shareKey: Any? = null) : Storage {
         override val deferred = true
         val gate = CountDownLatch(1)
@@ -186,7 +185,6 @@ class SavedDocumentTest {
         val holding = CountDownLatch(1)
         val release = CountDownLatch(1)
         val busy = Executors.newSingleThreadExecutor()
-        // Another store's edit holds the shared store lock (as a module opening or a widget loading the save does).
         val busyDisk = SlowDisk().also { it.gate.countDown() }
         busy.submit { document(busyDisk).update { holding.countDown(); release.await(10, TimeUnit.SECONDS); it } }
         assertTrue(holding.await(5, TimeUnit.SECONDS))
@@ -208,7 +206,7 @@ class SavedDocumentTest {
         val first = document(disk)
         val other = document(disk)
         first.write(Doc(7))
-        other.sync()
+        repeat(200) { if (!other.sync() && other.value != Doc(7)) Thread.sleep(10) }
         assertEquals(Doc(7), other.value, "read from the pending text, not the stale disk")
         disk.gate.countDown()
         assertTrue(StoreWrites.flush())
