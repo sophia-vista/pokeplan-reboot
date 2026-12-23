@@ -225,9 +225,18 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         BaseSection.SHOPPING -> ({ ShoppingFoot(model, shopping) })
         BaseSection.RECIPES -> if (recipes.panel != Panel.LIST) null else ({
             PixelButton("From a link", recipes::openImport, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Browse", recipes::openBrowser, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Add", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
         })
         else -> null
+    }
+    if (section == BaseSection.RECIPES && recipes.panel == Panel.BROWSE) {
+        val close = { recipes.panel = Panel.LIST }
+        SectionScaffold(
+            "Browse", null, onBack = close, icon = section.icon, color = Module.BASE.look.header, scroll = false,
+            foot = { BrowserFoot(recipes.browser, close, recipes::saveFromBrowser) },
+        ) { RecipeBrowser(recipes.browser) }
+        return
     }
     // The open form takes the page, so it is in view however long the list is.
     SectionScaffold(
