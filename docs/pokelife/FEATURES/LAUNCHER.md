@@ -180,7 +180,7 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 - **First home:** Pokémon Square, 8 Pokémon (or 16, 24), Calm movement, weather from the forecast, the clock band and the four-app band. A launcher saved before 0.416.0 keeps the Meadow or its own scene, its count and its widgets, with the two bands off.
 - **The bands** are parts of the home page with an on and off switch each, not widgets on the grid.
 - **Built-in widgets:** Date and time, Companion, Buddy, Shortcuts, Favorites, Often used, App buttons, Calendar, Agenda and tasks, Forecast, and any Android widget.
-- **Android widgets:** Today, Buddy, Focus, Care, World, Mint overview, Mint due.
+- **Android widgets:** Today, Buddy, Focus, Care, World, Mint overview, Mint due. **Today** lists routines and chores beside tasks, ticked in place.
 - **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, a new note, start Focus, Care, party, check in, calm, add an expense, Heal.
 - **Start Focus** starts a session at once with the last length, never Deep Focus, for no task. A session already running is left alone, nothing starts until the app is on screen, and reopening the app from Recents starts nothing. The quick tile only opens Focus. No shortcut records anything by itself.
 - **Launcher settings** pages: Town, Home screen, Gestures, Weather and battery, Apps and reset. Sound and the date and clock style are in the app's own settings.
@@ -197,7 +197,6 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 
 | What | Backlog |
 |---|---|
-| The Today widget lists routines and chores beside tasks | REP-256 |
 | Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked) | REP-022 |
 
 ## Ideas
