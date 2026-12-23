@@ -186,7 +186,7 @@ private fun EditFrame(
             contentAlignment = Alignment.Center,
         ) { app.pokeplan.ui.Glyph("close", Color.White, size = 24.dp) }
         if (setUp != null) Box(
-            Modifier.align(Alignment.BottomStart).height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Set up $title", onClick = setUp),
+            Modifier.align(Alignment.BottomStart).height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Set up $title", onClick = setUp).padding(start = Spacing.XS),
             contentAlignment = Alignment.Center,
         ) { PmdText("Set up", env.pixel, Modifier.background(Pixel.Night.copy(alpha = 0.8f)).padding(horizontal = Spacing.XS)) }
         Box(

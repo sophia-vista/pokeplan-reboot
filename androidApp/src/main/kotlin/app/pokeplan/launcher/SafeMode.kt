@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
@@ -24,10 +25,9 @@ internal class SafeModeView(
     private var keys: List<String> = emptyList()
     private val labels = ArrayAdapter<String>(activity, android.R.layout.simple_list_item_1, mutableListOf())
 
-    val root: View = LinearLayout(activity).apply {
+    private val page = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(Color.parseColor("#14181F"))
-        fitsSystemWindows = true
         val pad = dp(16)
         setPadding(pad, pad, pad, pad)
         addView(text(title, 24f, bold = true))
@@ -44,6 +44,12 @@ internal class SafeModeView(
             adapter = labels
             setOnItemClickListener { _, _, position, _ -> keys.getOrNull(position)?.let(onOpen) }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    val root: View = FrameLayout(activity).apply {
+        setBackgroundColor(Color.parseColor("#14181F"))
+        fitsSystemWindows = true
+        addView(page)
     }
 
     fun show(apps: List<LauncherApp>) {
