@@ -95,12 +95,12 @@ object TownLayout {
 }
 
 internal object DungeonFloorLayout {
-    fun build(cols: Int, rows: Int, seed: Int, floorRows: Int): TownMap {
+    fun build(cols: Int, rows: Int, seed: Int, floorRows: Int, firstFloor: Int = 1): TownMap {
         val random = Random(seed)
         val cells = Array(cols * rows) { TownCell.GROUND }
-        val below = floorRows + 1
+        val below = firstFloor + floorRows
         for (x in 0 until cols) {
-            cells[x] = TownCell.WALL
+            for (y in 0 until minOf(firstFloor, rows)) cells[y * cols + x] = TownCell.WALL
             for (y in below until rows) cells[y * cols + x] = TownCell.WALL
         }
         if (below < rows - 1) {

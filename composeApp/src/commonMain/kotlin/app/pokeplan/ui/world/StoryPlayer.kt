@@ -540,6 +540,16 @@ private fun Backdrop(scene: StoryScene, darkness: Float) {
     else SceneImage(scene.background, Modifier.fillMaxSize(), darkness = darkness)
 }
 
+private const val FEET_TOP = 1.4f
+private const val FEET_BOTTOM = 5.6f
+
+internal fun storyFloor(width: Float, height: Float, tile: Int): IntRange {
+    val cell = width / GRID_COLUMNS
+    val top = (height - cell * GRID_ROWS) / 2
+    val first = ((top + cell * FEET_TOP) / tile).toInt().coerceAtLeast(1)
+    return first..((top + cell * FEET_BOTTOM) / tile).toInt().coerceAtLeast(first)
+}
+
 @Composable
 private fun DungeonFloor(dungeonId: String) {
     val tiles = dungeonTiles(dungeonId)
@@ -556,7 +566,8 @@ private fun DungeonFloor(dungeonId: String) {
             drawImage(image, IntOffset(ax * tileSize, ay * tileSize), IntSize(tileSize, tileSize), IntOffset(x, y), IntSize(tilePx, tilePx), filterQuality = FilterQuality.None)
         val seed = dungeonId.hashCode()
         val fit = alternates
-        val map = app.pokeplan.ui.launcher.DungeonFloorLayout.build(cols, rows, seed, floorRows = 4)
+        val floor = storyFloor(size.width, size.height, tilePx)
+        val map = app.pokeplan.ui.launcher.DungeonFloorLayout.build(cols, rows, seed, floorRows = floor.last - floor.first + 1, firstFloor = floor.first)
         val shift = ((cols * tilePx - size.width) / 2).toInt() / pixel * pixel
         for (r in 0 until rows) for (c in 0 until cols) {
             val (ax, ay) = map.atlas(c, r, seed).let { t -> if (t.second == 3 && !fit[t.first]) 0 to 3 else t }
