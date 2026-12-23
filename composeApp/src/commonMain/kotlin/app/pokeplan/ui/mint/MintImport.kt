@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -34,7 +35,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.screens.EmptyState
@@ -151,7 +151,7 @@ internal fun MintImportView(model: AppModel) {
             if (preview == null) Notice("Choose which column is the date and which is the amount.", tone = NoticeTone.WARNING) // copy-ok: result
             else {
                 val keep = preview.rows.filter { it.state != StatementImport.RowState.PROBLEM && it.state != StatementImport.RowState.DUPLICATE && (it.keptByDefault != (it.line in draft.flipped)) }.map { it.line }.toSet()
-                TextBox {
+                OpenSection {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                         PixelTitle("Preview")
                         Text(
@@ -197,7 +197,7 @@ internal fun MintImportView(model: AppModel) {
 
     val batches = mint.importBatches()
     if (batches.isNotEmpty()) {
-        TextBox {
+        OpenSection {
             Accordion("Earlier imports", summary = batches.size.toString(), startOpen = asking != null) {
               Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 batches.forEach { b ->

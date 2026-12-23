@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -36,7 +37,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -59,13 +59,13 @@ internal fun MintSettingsView(model: AppModel) {
     var askingAll by remember { mutableStateOf(false) }
     SectionGroup {
     AiReaderSettings(model)
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Pokémon rewards")
             ToggleRow("Find Pokémon from finished records", settings.progression) { mint.setProgression(it) }
         }
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Bill reminders")
             ToggleRow("Remind me about bills", settings.billReminders) { mint.setBillReminders(it) }
@@ -92,10 +92,10 @@ internal fun MintSettingsView(model: AppModel) {
         }
     }
     Accordion("Days off") { PaydaysAndHolidays(model) }
-    TextBox { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
+    OpenSection { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
     }
     SectionGroup {
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Privacy")
             ToggleRow("Hide amounts", settings.hideValues) { mint.setHideValues(it) }
@@ -104,7 +104,7 @@ internal fun MintSettingsView(model: AppModel) {
     }
     CaptureSettings(model)
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             val files = model.files
             Accordion("Export") {
@@ -154,7 +154,7 @@ private fun CaptureSettings(model: AppModel) {
     LaunchedEffect(settings.captureNotifications, settings.captureMessages, readScope) {
         capture.watch(settings.captureNotifications, settings.captureMessages, readScope)
     }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Capture from messages")
             Text(

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.screens.LabelValueRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,7 +31,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,7 +48,7 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
             LabelValueRow(label, mint.show(l.balanceMinor, cur), soft = !l.counted)
         }
     }
-    TextBox {
+    OpenSection {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Overview breakdown")
             if (currencies.size > 1) PixelDropdown(currencies, cur, { it ?: "" }, { c -> if (c != null) cur = c }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Currency")
@@ -82,7 +82,7 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
 internal fun OverviewCountsBox(model: AppModel) {
     val mint = model.mint
     val settings = model.mintData.settings
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Overview counts")
             PixelDropdown(app.pokeplan.mint.OverviewWindow.entries.toList(), settings.overviewWindow, { it?.label ?: "" }, { w -> if (w != null) mint.setOverviewWindow(w) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Bills and installments due")

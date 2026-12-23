@@ -94,7 +94,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                 MeSection.GENERAL -> GeneralSettings(model)
                 MeSection.PRIVACY -> AllModulesOpen(model) { PrivacySettings(model) }
                 MeSection.NOTIFICATIONS -> AllModulesOpen(model) { NotificationSettings(model) }
-                MeSection.BACKUPS -> AllModulesOpen(model) { BackupsCard(model); ModuleExportsCard(model); ResetCard(model) }
+                MeSection.BACKUPS -> AllModulesOpen(model) { BackupsPage(model) }
                 MeSection.DIAGNOSTICS -> DiagnosticsSettings(model)
                 MeSection.ABOUT -> AboutCard(model)
                 MeSection.HELP -> HelpView()
@@ -159,7 +159,7 @@ private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
 private fun updateOrVersion(model: AppModel) = if (model.updateAvailable != null) "Update" else AppVersion.NAME
 
 @Composable
-private fun MeLine(label: String, value: String, onClick: () -> Unit) {
+internal fun MeLine(label: String, value: String, detail: String = "", onClick: () -> Unit) {
     val stacked = LocalDensity.current.fontScale > 1.3f
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
@@ -169,6 +169,7 @@ private fun MeLine(label: String, value: String, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (stacked && value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         if (!stacked && value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
