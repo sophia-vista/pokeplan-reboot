@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.PixelButton
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,11 @@ internal fun LinkScene(model: AppModel, place: LinkPlaceArt, openPokemon: (Strin
         model, Module.LINK, model.data.player.linkLead, model.store.moduleEvent(app.pokeplan.app.GameStore.LINK_LOG_PREFIX),
         scene = place.scene, height = place.height, openPokemon = openPokemon,
     )
+}
+
+@Composable
+internal fun ShowMore(left: Int, onClick: () -> Unit) {
+    if (left > 0) PixelButton("Show more ($left left)", onClick, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 @Composable
