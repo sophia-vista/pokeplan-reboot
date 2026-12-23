@@ -38,7 +38,7 @@ LINK has three domains: **People**, **Memories** and **Reminders**. They read on
 
 **How the pages look** (built)
 
-- **Today:** the scene, a memory from this day in an earlier year with its picture, what is coming up, then the keys Memory, Person and To do. What was added lately, Quick fill, the Snap box and the party follow.
+- **Today** follows the shared order: the scene with one line for Pokémon Snap, a memory from this day in an earlier year with its picture, what is coming up, Quick fill as one line, the keys Memory, Person and To do, then the party. Recently added things are not on it; they are in People and Memories.
 - **People** in their groups, each with a Pokémon portrait and when you last met.
 - **A person** is one page of lines without boxes: portrait and name, the keys Memory, Call and Message, birthday, last met, what is to do, a strip of photos, then a line each for likes and answers, personality and stars, notes, connections and Friend Safari.
 - **Memories** in months with large pictures.
@@ -182,7 +182,7 @@ The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module p
 | Feature | Method | How it works |
 |---|---|---|
 | Memories | Pokémon Snap | Every 2 new memories *(tune)* give photos of three Pokémon; the player keeps one |
-| Finished follow-ups | Postcard Trail, until Delibird mail replaces it | 3 finished follow-ups *(tune)* bring a Pokémon by postcard |
+| Finished follow-ups | Delibird mail | 3 finished follow-ups *(tune)* bring a Pokémon. Delibird carries it in |
 | People | Friend Safari | Below |
 
 **Memory rewards.** A new memory pays once, on its first save from the form, with no gate and no daily cap. The amount depends on how many of five details it holds: a full date, a place, a person, a note of 40 characters or more, a photo. The steps are 0 to 1, 2 to 3, and 4 to 5. The wording is never judged.
@@ -235,14 +235,12 @@ Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
 
 | Item | What to build | Backlog |
 |---|---|---|
-| Today order | The shared order of the today screen | REP-163 |
 | One home per setting | Reminders, reward switches, export and erase move to Me; imports and connections sit in LINK Settings | REP-162 |
 | Person teams | Up to six owned Pokémon with each person. Me's team is LINK's own party, not a second one. They gain EXP slowly over time, and more from memories and milestones with that person. No decay, no attendance, no required logging. Accepted shape: a small daily trickle with a weekly cap. The numbers need an economy simulation and the owner's yes. Placement is in `../FEATURES/POKEMON_ECOSYSTEM.md` | REP-086 |
-| Delibird mail | Finished follow-ups and reminders bring a Pokémon by Delibird, replacing the Postcard track. A design note comes first | REP-156 |
 | Date widgets | Birthdays and important dates on the home screen: opt-in, general text by default, hidden while LINK is locked, read from the phone only | REP-087 |
 | Dates on the launcher | Upcoming birthdays and dates: opt-in, first names only, general text when locked | REP-022 |
 
-Specified earlier, for the owner to keep or drop (REP-168): a link from a BASE record to a LINK contact, loading a very large archive in pages, and a description of the export format.
+Long lists show a page at a time with Show more: people, the timeline, the gallery, done to dos, a person's history and search results.
 
 ## Ideas
 
