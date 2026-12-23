@@ -588,7 +588,7 @@ private fun HydrationView(model: AppModel) {
             }
             return@FootedPage
         }
-        HealScene(model, HealPlace.WATER, keep = HealPlace.WHOLE)
+        HealScene(model, HealPlace.WATER)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
         MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
         InsightLine(model, InsightView.HYDRATION)
@@ -702,7 +702,7 @@ private fun SleepView(model: AppModel) {
             }
             return@FootedPage
         }
-        HealScene(model, HealPlace.SLEEP, keep = HealPlace.WHOLE)
+        HealScene(model, HealPlace.SLEEP)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         MetricPage(model, TrendView.SLEEP, range = sleepRange, onRange = { sleepRange = it }, long = false)
         InsightLine(model, InsightView.SLEEP)

@@ -30,11 +30,17 @@ internal object HealPlace {
     const val RECORDS = "fa-turtleshell-pond"
     const val WATER = "beach"
     const val SLEEP = "forest"
-    const val WHOLE = 0.999f
+
+    fun keepOf(scene: String): Float = when (scene) {
+        TODAY -> 0.72f
+        ACTIVITY -> 0.66f
+        BODY -> 0.6f
+        else -> 0.999f
+    }
 }
 
 @Composable
-internal fun HealScene(model: AppModel, scene: String, height: Dp = Sizes.PageScene, says: String? = null, keep: Float = 1f) {
+internal fun HealScene(model: AppModel, scene: String, height: Dp = Sizes.PageScene, says: String? = null, keep: Float = HealPlace.keepOf(scene)) {
     Box {
         ModuleLeadStage(
             model, Module.HEAL, model.data.player.healLead, model.store.moduleEvent(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX),
