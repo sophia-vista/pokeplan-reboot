@@ -69,4 +69,21 @@ class InstallmentsTest {
         assertEquals(10_200L, flow.outflowMinor)
         assertEquals(89_800L, flow.netMinor)
     }
+
+    @Test
+    fun viewsForEveryPlanMatchEachPlanOnItsOwn() {
+        val day = LocalDate(2026, 11, 7)
+        fun plan(id: String) = InstallmentPlan(id, "card", id, "PHP", totalMinor = 3_000, startDay = day, every = PlanEvery.MONTH, installments = (1..3).map { Installment(it, LocalDate(2026, 11 + (it % 2), it), 1_000, 50) })
+        fun tx(id: String, type: TxType, amount: Long, planId: String?, no: Int? = null, rows: List<PlanPaymentAllocation> = emptyList(), status: TxStatus = TxStatus.POSTED, kind: FeeKind? = null) =
+            Transaction(id, type, amount, "PHP", 0, day, "cash", toAccountId = "card", planId = planId, planNo = no, planAllocations = rows, status = status, feeKind = kind)
+        val data = MintData(plans = listOf(plan("a"), plan("b"), plan("c")), transactions = listOf(
+            tx("1", TxType.TRANSFER, 700, "a"),
+            tx("2", TxType.TRANSFER, 900, "a", rows = listOf(PlanPaymentAllocation("a", 400, 2), PlanPaymentAllocation("b", 500))),
+            tx("3", TxType.FEE, 50, "a", no = 1),
+            tx("4", TxType.FEE, 25, "b", no = 2, kind = FeeKind.LATE),
+            tx("5", TxType.REFUND, 1_200, "b"),
+            tx("6", TxType.TRANSFER, 999, "c", status = TxStatus.VOIDED),
+        ))
+        assertEquals(data.plans.map { Installments.view(data, it, day) }, Installments.views(data, day))
+    }
 }

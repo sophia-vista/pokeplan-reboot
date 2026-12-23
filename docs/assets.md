@@ -33,6 +33,7 @@ Commits are the ones pinned in the scripts.
 | Showdown sprites | `play.pokemonshowdown.com/sprites/gen5` | Not pinned: a live site |
 | pokemon-assets | [hexparrot/pokemon-assets](https://github.com/hexparrot/pokemon-assets), a fork of itsjavi/pokemon-assets (MIT package) | `2386d43` |
 | PKHeX | [kwsch/PKHeX](https://github.com/kwsch/PKHeX) (GPL-3) | `bfe89c7` |
+| PokeSprite | [msikma/pokesprite](https://github.com/msikma/pokesprite), `misc/ribbon` (images © Nintendo, Creatures, Game Freak) | master, 23 December 2026: `assets/ribbons/`, the Gen 4 contest ribbons and four marks |
 | Pixelarticons | [halfmage/pixelarticons](https://github.com/halfmage/pixelarticons) (MIT) | `c9ecc2d` |
 
 ## As built
@@ -81,6 +82,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `pixelarticons/` | White 24 px glyphs for simple controls, tinted in the app | Pixelarticons, `fetch_pixelarticons.py` |
 | `fonts/pokemon_dp*.ttf` | Display font, regular and bold: a recreation of the games' font. `tools/fonts/patch_zero.py` added the barred zero and the peso sign, `centre_metrics.py` centred the letters | pokemon-assets |
 | `fonts/pmd-dialogue.*` | Dialogue bitmap font: Latin letters with accents, digits and a few marks | Ripped by John2k4; measured by `tools/fonts/cut_pmd_font.py` |
+| `fonts/fusion_pixel_12px.ttf` | Chinese characters and kana, used by the launcher's pixel text when a string has them. SIL Open Font License 1.1 (`LICENSE-fusion-pixel.txt`) | Fusion Pixel Font 12px Proportional SC by TakWolf, the `@fontsource` npm package converted from WOFF with fonttools |
 
 ### Places and scenes
 

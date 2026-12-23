@@ -80,6 +80,7 @@ import app.pokeplan.ui.mint.MintSection
 import app.pokeplan.ui.mint.mintSubtitle
 import app.pokeplan.ui.world.WorldSection
 import androidx.compose.runtime.key
+import app.pokeplan.app.plan.startFocus
 
 @Composable
 fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) -> Unit) {
@@ -129,8 +130,8 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 if (store.sees(Feature.MINI_QUESTS) && HomeBlock.MINI_QUESTS.name !in hidden) MiniQuestsCard(model, go)
                 if (HomeBlock.RECENT.name !in hidden) RecentCard(model, go)
             }
+            RestDayRow(model)
         }
-        HomeActionBar(model, go)
     }
 }
 
@@ -151,7 +152,7 @@ private fun TodayCard(model: AppModel) {
 private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     val data = model.data
-    val locked = data.settings.lockedModules + data.settings.hiddenModules
+    val locked = data.settings.lockedModules + hiddenInEffect(data.settings.hiddenModules)
     val day = store.today
     val mintOn = Module.MINT.name !in locked && !model.mintData.settings.gate
     val money = if (mintOn) MintRules.upcoming(model.mintData, day, 0).filter { it.state == OccurrenceState.DUE || it.state == OccurrenceState.OVERDUE } else emptyList()
@@ -354,7 +355,7 @@ private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
                     Text(q.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (done) Pixel.InkSoft else Color.Unspecified)
                     when {
                         done -> Text("Done", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-                        avoided && oldest != null && model.data.focus == null -> PixelButton("Start 5 min", {
+                        avoided && oldest != null && model.data.focus == null && model.uses(Module.PLAN) -> PixelButton("Start 5 min", {
                             store.completeMiniQuest(q.id)
                             model.effect(Sfx.FOCUS_START); store.startFocus(FocusRules.justFiveMinutes().minutesRoundedUp, deepFocus = false, taskId = oldest.id)
                             go(Place.FOCUS)

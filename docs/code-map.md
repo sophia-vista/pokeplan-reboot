@@ -129,7 +129,7 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
 | Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
 
-**Store:** `GameStore` (tasks, events, focus) and `NotesStore`, both in `app-core`.
+**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`), and `NotesStore`.
 
 ## care-core
 
@@ -262,7 +262,8 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 
 | Looking for | Where |
 |---|---|
-| Any PLAN, Pokémon, Bag, quest or party action | `GameStore.kt` |
+| Any Pokémon, Bag, quest or party action | `GameStore.kt` |
+| Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
 | AI answer files: parse, preview, apply, export; what each module can take | `ai/AiAnswers.kt`, `ai/AiTarget.kt`, `ai/<Module>Targets.kt` (screen in composeApp `ShareScreen.kt`, results and settings in `plan/AiChangesUi.kt`) |
@@ -334,7 +335,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Module colours and scenes | `theme/RegionLook.kt` |
 | Keys, dialogue frame, fields, switches | `theme/Controls.kt`, `theme/DialogueFrame.kt`, `theme/Fields.kt`, `theme/PixelInputs.kt` |
 | Accordion, header, notices | `theme/ThemeWidgets.kt` |
-| Dialogue font | `theme/PmdFont.kt` |
+| Dialogue font, and the Chinese pixel font fallback (`PmdWide`) | `theme/PmdFont.kt` |
 | Drawing sprites, animations, portraits, item icons | `Sprite.kt`, `AnimatedSprite.kt`, `Portrait.kt` |
 | Sound effects and cries | `Cries.kt` (`Sfx`), `CryVoice.kt`, `UiSound.kt` |
 | Background and scenes behind pages | `DayBackground.kt`, `AppBackdrop.kt`, `Background.kt`, `Scene.kt` |
@@ -382,6 +383,8 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
+| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contests and Pokéathlon rules in `Extras.kt` |
+| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldShows.kt`, `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
@@ -435,7 +438,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | LINK photo files | `AndroidPhotoFiles.kt` |
 | Launcher activity, weather requests | `launcher/LauncherActivity.kt`, `launcher/WeatherClient.kt` |
 | Camera from outside the app, Quick Settings tiles | `CameraActivity.kt`, `QuickTiles.kt` |
-| Home screen widgets | `widgets/GlanceWidgets.kt`, `widgets/WidgetArt.kt` |
+| Home screen widgets | `widgets/GlanceWidgets.kt`, `widgets/TodayList.kt`, `widgets/WidgetArt.kt` |
 | Alarms and notification channels | `reminders/Alarms.kt` |
 | Every module's reminders | `reminders/SharedReminders.kt` |
 | Timer, streak and expedition alerts | `reminders/AppAlerts.kt` |

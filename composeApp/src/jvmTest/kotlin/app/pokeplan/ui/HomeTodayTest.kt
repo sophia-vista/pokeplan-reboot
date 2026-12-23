@@ -9,6 +9,7 @@ import app.pokeplan.ui.screens.homeToday
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
 
 class HomeTodayTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }

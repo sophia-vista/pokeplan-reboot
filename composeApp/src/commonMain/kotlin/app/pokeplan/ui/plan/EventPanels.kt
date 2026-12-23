@@ -72,6 +72,14 @@ import app.pokeplan.ui.integrations.linkPeopleAvailable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.screens.short
+import app.pokeplan.app.plan.deleteEvent
+import app.pokeplan.app.plan.deleteOccurrence
+import app.pokeplan.app.plan.endEventOn
+import app.pokeplan.app.plan.repeatEvent
+import app.pokeplan.app.plan.restoreEvents
+import app.pokeplan.app.plan.setEventCompanion
+import app.pokeplan.app.plan.setEventDetails
+import app.pokeplan.app.plan.updateEvent
 
 private fun timeText(allDay: Boolean, startMinute: Int, minutes: Int): String {
     if (allDay) return "All day"

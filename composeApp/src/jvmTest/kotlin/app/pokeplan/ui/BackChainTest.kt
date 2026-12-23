@@ -97,6 +97,11 @@ class BackChainTest {
                     s.settle()
                     s.back()
                 }
+                if (section == WorldSection.ALL_TEAMS) {
+                    assertEquals(WorldSection.TEAMS, m.worldSection, "Back from All teams lands on Teams")
+                    s.settle()
+                    s.back()
+                }
                 if (section == WorldSection.RAID) {
                     assertEquals(WorldSection.EXPLORE, m.worldSection, "Back from a raid den lands on the map")
                     s.settle()

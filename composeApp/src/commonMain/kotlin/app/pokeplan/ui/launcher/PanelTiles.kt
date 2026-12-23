@@ -2,6 +2,7 @@ package app.pokeplan.ui.launcher
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import app.pokeplan.ui.theme.PmdFont
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,12 +63,16 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
 
-internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val hint: String = "", val onClick: () -> Unit)
+internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val hint: String = "", val onHold: (() -> Unit)? = null, val showLabel: Boolean = true, val onClick: () -> Unit)
+
+private val ITEM_SIZE = 48.dp
+
+private val APP_SIZE = 40.dp
 
 @Composable
 internal fun shortcutOf(kind: PanelKind, arg: String, label: String, pe: PanelEnv): Shortcut? = when (kind) {
     PanelKind.ACTION, PanelKind.MODULE -> PanelTarget.of(arg)?.let { t ->
-        Shortcut(label.ifBlank { t.label }, false, { ItemIcon(t.icon, size = 32.dp, description = null) }) {
+        Shortcut(label.ifBlank { t.short }, false, { ItemIcon(t.icon, size = ITEM_SIZE, description = null) }) {
             if (t.place == null) { pe.close(); pe.allApps() } else { pe.host.openTarget(t); pe.close() }
         }
     }
@@ -71,21 +80,37 @@ internal fun shortcutOf(kind: PanelKind, arg: String, label: String, pe: PanelEn
         val app = PanelRole.of(arg)?.resolve(pe.apps) ?: pe.apps.firstOrNull { it.key == arg }
         val name = label.ifBlank { PanelRole.of(arg)?.label ?: app?.label ?: "Choose an app" }
         if (app == null) Shortcut(name, true, { Glyph("layout", Color.White.copy(alpha = 0.6f), size = 32.dp) }, hint = if (arg.isBlank()) "" else "Not installed") {}
-        else Shortcut(name, false, { AppIcon(pe.host, app.key, 32.dp) }) { pe.host.open(app.key); pe.close() }
+        else appShortcut(pe, app, name)
     }
     PanelKind.LINK -> {
         val safe = PanelLinks.safe(arg)
-        Shortcut(label.ifBlank { if (safe == null) "Choose a link" else "Link" }, safe == null, { ItemIcon("oaks-parcel", size = 32.dp, description = null) }) { safe?.let { pe.host.openLink(it); pe.close() } }
+        Shortcut(label.ifBlank { if (safe == null) "Choose a link" else "Link" }, safe == null, { ItemIcon("oaks-parcel", size = ITEM_SIZE, description = null) }) { safe?.let { pe.host.openLink(it); pe.close() } }
     }
     else -> null
 }
 
+internal fun appShortcut(pe: PanelEnv, app: LauncherApp, name: String, item: String? = null, showLabel: Boolean = true, onRemove: (() -> Unit)? = null): Shortcut {
+    val size = if (pe.w.prefs.bigIcons) ITEM_SIZE else APP_SIZE
+    return Shortcut(
+        name, false, { if (item != null) ItemIcon(item, size = size, description = null) else AppIcon(pe.host, app.key, size) },
+        onHold = { pe.w.onHoldInPanel(app, onRemove) }, showLabel = showLabel,
+    ) { pe.host.open(app.key); pe.close() }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.shortcutClicks(pe: PanelEnv, s: Shortcut, onHeld: () -> Unit): Modifier = combinedClickable(
+    role = Role.Button,
+    onClick = { if (!pe.editing) s.onClick() },
+    onLongClick = s.onHold?.let { hold -> { if (!pe.editing) { onHeld(); hold() } } },
+)
+
 @Composable
 internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Modifier = Modifier) {
-    val go = if (pe.editing) ({}) else s.onClick
+    val sound = app.pokeplan.ui.LocalUiSound.current
+    val held = { sound(app.pokeplan.ui.Sfx.LONG_PRESS) }
     PmdBox(pe.pixel, modifier.fillMaxWidth(), compact = half) {
         if (half) Column(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clickable(role = Role.Button, onClick = go).semantics(mergeDescendants = true) { contentDescription = s.label },
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).shortcutClicks(pe, s, held).semantics(mergeDescendants = true) { contentDescription = s.label },
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
         ) {
             s.icon()
@@ -93,7 +118,7 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
             PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f, maxLines = 2)
             if (s.hint.isNotEmpty()) PmdText(s.hint, pe.pixel, alpha = 0.5f)
         } else Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClick = go).semantics(mergeDescendants = true) { contentDescription = s.label },
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).shortcutClicks(pe, s, held).semantics(mergeDescendants = true) { contentDescription = s.label },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             s.icon()
@@ -106,17 +131,21 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
 }
 
 @Composable
-internal fun IconRow(items: List<Shortcut>, pe: PanelEnv) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.ui.unit.Dp = Spacing.BoxY) {
+    val sound = app.pokeplan.ui.LocalUiSound.current
+    val labelHeight = (PmdFont.LINE * 2 * pe.pixel / LocalDensity.current.density).dp
+    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = top, bottom = Spacing.BoxY), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         items.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { s ->
                     Column(
-                        Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).clickable(role = Role.Button) { if (!pe.editing) s.onClick() }.semantics(mergeDescendants = true) { contentDescription = s.label },
+                        Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).shortcutClicks(pe, s) { sound(app.pokeplan.ui.Sfx.LONG_PRESS) }.semantics(mergeDescendants = true) { contentDescription = s.label },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S),
                     ) {
-                        s.icon()
-                        PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f, maxLines = 2)
+                        Box(Modifier.size(ITEM_SIZE), contentAlignment = Alignment.Center) { s.icon() }
+                        if (s.showLabel) Box(Modifier.fillMaxWidth().height(labelHeight).padding(horizontal = Spacing.XS), contentAlignment = Alignment.TopCenter) {
+                            PmdText(s.label, pe.pixel, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true), alpha = if (s.dim) 0.6f else 1f, maxLines = 2, center = true)
+                        }
                     }
                 }
                 repeat(4 - row.size) { Box(Modifier.weight(1f)) }
@@ -163,10 +192,8 @@ internal fun PanelTile(c: PanelComponent, pe: PanelEnv) {
         PanelKind.BUDDY -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.BUDDY), pe.w)
         PanelKind.DATES -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.DATES, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
         PanelKind.CALENDAR -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.CALENDAR, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
-        PanelKind.FAVORITES -> Column(Modifier.fillMaxWidth()) {
-            PanelCard(pe) { PmdText(c.label.ifBlank { PanelKind.FAVORITES.label }, pe.pixel, alpha = 0.7f) }
-            WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.PINNED, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
-        }
+        PanelKind.APPS -> AppsTile(c, pe)
+        PanelKind.FAVORITES -> FavoritesTile(c, pe)
         PanelKind.OFTEN -> WidgetBody(WidgetSlot(WidgetArea.TODAY, WidgetKind.OFTEN, "", if (c.size == PanelSize.TALL) WidgetSize.LARGE else WidgetSize.MEDIUM), pe.w)
     }
 }
@@ -183,18 +210,55 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
     PanelKind.FOCUS_NOW -> pe.model.data.focus != null
     PanelKind.TRIP -> PanelTrip.decode(c.arg).name.isNotBlank()
     PanelKind.FAVORITES -> LauncherList.pinned(pe.apps, pe.w.prefs).isNotEmpty()
+    PanelKind.APPS -> true
     PanelKind.OFTEN -> pe.w.prefs.suggested(pe.apps).isNotEmpty()
     else -> true
 }
 
 @Composable
+private fun TileHeading(pe: PanelEnv, text: String) =
+    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = Spacing.BoxY), alpha = 0.7f)
+
+@Composable
 private fun GroupTile(c: PanelComponent, pe: PanelEnv) {
     Column(Modifier.fillMaxWidth()) {
-        PanelCard(pe) {
-            PmdText(c.label.ifBlank { "Group" }, pe.pixel, alpha = 0.7f)
-            if (c.items.isEmpty()) PmdText("Nothing in this group yet", pe.pixel, alpha = 0.7f)
-        }
-        IconRow(c.items.mapNotNull { shortcutOf(it.kind, it.arg, it.label, pe) }, pe)
+        TileHeading(pe, c.label.ifBlank { "Group" })
+        if (c.items.isEmpty()) PmdText("Nothing in this group yet", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M), alpha = 0.7f)
+        else IconRow(c.items.mapNotNull { shortcutOf(it.kind, it.arg, it.label, pe) }, pe, top = Spacing.S)
+    }
+}
+
+internal fun panelApps(c: PanelComponent, pe: PanelEnv): List<LauncherApp> {
+    val byKey = pe.apps.associateBy { it.key }
+    return c.appKeys.mapNotNull { byKey[it] }.filter { it.key !in pe.w.prefs.hidden }
+}
+
+private fun gridShortcut(pe: PanelEnv, app: LauncherApp, onRemove: (() -> Unit)? = null) =
+    appShortcut(pe, app, app.label, pe.w.prefs.icons[app.key], pe.w.prefs.appNames, onRemove)
+
+@Composable
+private fun AppsTile(c: PanelComponent, pe: PanelEnv) {
+    Column(Modifier.fillMaxWidth()) {
+        TileHeading(pe, c.label.ifBlank { PanelKind.APPS.label })
+        val apps = panelApps(c, pe)
+        val items = apps.map { a -> gridShortcut(pe, a) { pe.edit { it.toggleApp(pe.layoutId, c.id, a.key) } } }
+        val add = Shortcut("Add apps", false, { Glyph("plus", Color.White, size = 32.dp) }) { pe.configure(c.id) }
+        IconRow(items.ifEmpty { listOf(add) }, pe, top = Spacing.S)
+    }
+}
+
+private const val FAVORITES_SHOWN = 8
+
+@Composable
+private fun FavoritesTile(c: PanelComponent, pe: PanelEnv) {
+    var all by remember(c.id) { mutableStateOf(false) }
+    val apps = LauncherList.pinned(pe.apps, pe.w.prefs)
+    val shown = if (all || c.size == PanelSize.TALL) apps else apps.take(FAVORITES_SHOWN)
+    Column(Modifier.fillMaxWidth()) {
+        TileHeading(pe, c.label.ifBlank { PanelKind.FAVORITES.label })
+        if (apps.isEmpty()) PmdText("Press and hold an app in All apps to pin it", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M), alpha = 0.7f, maxLines = 3)
+        else IconRow(shown.map { gridShortcut(pe, it) }, pe, top = Spacing.S)
+        if (apps.size > shown.size) Box(Modifier.padding(start = Spacing.BoxX, bottom = Spacing.S)) { PanelChip(pe, "${apps.size - shown.size} more") { all = true } }
     }
 }
 

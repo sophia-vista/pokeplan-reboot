@@ -60,6 +60,7 @@ internal class WidgetEnv(
     val today: TodayState, val mood: BuddyMood, val saver: Boolean, val editing: Boolean, val onPrefs: (LauncherPrefs) -> Unit, val onEdit: () -> Unit, val onDone: () -> Unit, val onAllApps: () -> Unit, val onWidgets: () -> Unit, val onGear: () -> Unit, val onForecast: () -> Unit, val onHold: (LauncherApp) -> Unit,
     val pages: Int = 2, val goToPage: (Int) -> Unit = {},
     val battery: BatteryStatus? = null,
+    val onHoldInPanel: (LauncherApp, (() -> Unit)?) -> Unit = { app, _ -> onHold(app) },
 )
 
 internal class TodayState(today: LocalDate) {

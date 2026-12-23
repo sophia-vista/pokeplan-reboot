@@ -24,9 +24,9 @@ class WorldTest {
     @Test
     fun aTeamOfTheRankAllowsAndNoPokemonTwice() {
         val d = WorldData()
-        assertEquals(2, d.teamSlots)
+        assertEquals(4, d.teamSlots)
         assertNotNull(d.assign(1, listOf("a", "b")))
-        assertNull(d.assign(3, listOf("a")), "a third team needs more rank")
+        assertNull(d.assign(5, listOf("a")), "a fifth team needs more rank")
         assertNull(d.assign(1, listOf("a", "a")))
         assertNull(d.assign(1, listOf("a", "b", "c", "d", "e")))
         val one = d.assign(1, listOf("a", "b"))!!
@@ -119,7 +119,7 @@ class WorldTest {
         assertEquals(ExplorerRank.BRONZE, ExplorerRank.at(300))
         assertEquals(ExplorerRank.DIAMOND, ExplorerRank.at(1_000_000))
         val silver = WorldData(xp = 1_500, clears = mapOf("tiny-woods" to 1))
-        assertEquals(3, silver.teamSlots)
+        assertEquals(6, silver.teamSlots)
         assertNotNull(silver.assign(3, listOf("a"))!!.start(3, "mt-steel", 0L))
     }
 

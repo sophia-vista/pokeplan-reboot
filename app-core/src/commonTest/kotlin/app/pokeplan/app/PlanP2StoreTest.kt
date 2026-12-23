@@ -20,6 +20,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.acceptSuggestions
+import app.pokeplan.app.plan.addList
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.deleteTaskTemplate
+import app.pokeplan.app.plan.forgetRepeatPreset
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.reviewLeftover
+import app.pokeplan.app.plan.saveRepeatPreset
+import app.pokeplan.app.plan.saveTaskTemplate
+import app.pokeplan.app.plan.seriesOf
+import app.pokeplan.app.plan.useTaskTemplate
 
 class PlanP2StoreTest {
 

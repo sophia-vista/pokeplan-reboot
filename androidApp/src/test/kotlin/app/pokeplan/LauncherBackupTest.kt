@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import app.pokeplan.app.plan.addTask
 
 @RunWith(RobolectricTestRunner::class)
 class LauncherBackupTest : AndroidTestBase() {

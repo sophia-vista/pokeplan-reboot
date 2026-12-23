@@ -33,6 +33,7 @@ import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.pokeplan.app.plan.restoreEvents
 
 internal suspend fun runCalendarSync(model: AppModel, sync: PlanCalendarSync): SyncReport? {
     val report = withContext(Dispatchers.Default) { sync.sync() } ?: return null

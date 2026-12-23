@@ -16,6 +16,7 @@ import kotlinx.datetime.plus
 import app.pokeplan.app.AppData
 import app.pokeplan.app.Settings
 import app.pokeplan.app.streakAt
+import app.pokeplan.core.life.LifeModule
 
 data class FocusAlert(val kind: Kind, val atMillis: Long) {
     enum class Kind { HALFWAY, END }
@@ -57,8 +58,7 @@ object Nudges {
     }
 
     fun streakText(data: AppData, nowMillis: Long, zone: TimeZone): NudgeText {
-        val days = data.streakAt(nowMillis.toLocalDateTime(zone)).current
-        return NudgeText("Anything for today?", "One task or one focus session adds a day to your active days.")
+        return NudgeText("Anything for today?", "Anything you finish today, in any module, adds to your active days.")
     }
 
     fun weeklyRecap(data: AppData, nowMillis: Long, zone: TimeZone, quietApplies: Boolean = true): NudgeText? {
@@ -67,7 +67,10 @@ object Nudges {
         if (quietApplies && data.settings.quietHours.contains(now.time)) return null
         val start: LocalDate = now.date.plus(DatePeriod(days = -6))
         val s = Reviews.summary(start, data.tasks, data.focusHistory, data.series.mapNotNull { it.asHabit() }, zone)
-        if (s.tasksDone == 0 && s.focusMinutes == 0) return null
+        val others = data.lifeDays.filterKeys { it >= start && it <= now.date }.values
+            .sumOf { day -> day.entries.sumOf { (key, count) -> if (key.startsWith("${LifeModule.PLAN.id}:")) 0 else count } }
+        val planned = s.tasksDone > 0 || s.focusMinutes > 0
+        if (!planned && others == 0) return null
         val top = s.listSplit.entries.filter { it.key != null }.sortedWith(compareBy({ -it.value }, { it.key })).firstOrNull()?.key
             ?.let { id -> data.lists.firstOrNull { it.id == id }?.name }
         val parts = buildList {
@@ -75,7 +78,12 @@ object Nudges {
             add(focusText(s.focusMinutes))
             if (top != null) add("most in $top")
         }
-        return NudgeText("Your week in PokéLife", parts.joinToString(", ") + ".")
+        val things = if (others == 1) "thing" else "things"
+        val body = listOfNotNull(
+            if (planned) parts.joinToString(", ") + "." else null,
+            if (others > 0) "$others ${if (planned) "other " else ""}$things done." else null,
+        )
+        return NudgeText("Your week in PokéLife", body.joinToString(" "))
     }
 
     private fun focusText(minutes: Int): String = when {

@@ -1,6 +1,7 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.dex.PokemonType
 import kotlinx.serialization.Serializable
 
 enum class MissionKind(val label: String) {
@@ -14,13 +15,14 @@ data class MissionDef(
     val poke: Int, val xp: Int, val itemId: String? = null, val itemCount: Int = 0,
     val give: String? = null, val giveCount: Int = 0,
     val period: Int = 0,
+    val asker: Int? = null, val wants: PokemonType? = null, val pokemon: Int? = null, val box: Int = 0,
 )
 
 @Serializable
-data class MissionProgress(val id: String, val progress: Int = 0, val done: Boolean = false)
+data class MissionProgress(val id: String, val progress: Int = 0, val done: Boolean = false, val bonus: Boolean = false)
 
 object Missions {
-    const val MAX_ACTIVE = 3
+    const val MAX_ACTIVE = 8
 
     const val BOARD_CHAPTER = 2
 
@@ -106,7 +108,7 @@ object Missions {
 
     fun layerOf(m: MissionDef): WorldLayer = m.dungeonId?.let { Dungeons.byId(it)?.layer } ?: WorldLayer.RESCUE
 
-    fun byId(id: String): MissionDef? = byId[id]
+    fun byId(id: String): MissionDef? = byId[id] ?: DailyBoard.mission(id) ?: Chains.mission(id)
 
     fun boardOpen(data: WorldData): Boolean = Story.opened(data, WorldLayer.RESCUE) >= BOARD_CHAPTER || Story.opened(data, WorldLayer.EXPLORERS) >= BOARD_CHAPTER
 
@@ -154,15 +156,15 @@ object Missions {
 
     fun day(now: Long, utcOffsetMillis: Long): Long = (now + utcOffsetMillis).floorDiv(86_400_000L)
 
-    internal fun advance(data: WorldData, dungeonId: String, floor: Int, berries: Int, at: Long, teamSize: Int, power: Double, events: MutableList<WorldEvent>, opened: Int = 0): WorldData {
+    internal fun advance(data: WorldData, dungeonId: String, floor: Int, berries: Int, at: Long, teamSize: Int, power: Double, events: MutableList<WorldEvent>, opened: Int = 0, types: Set<PokemonType> = emptySet()): WorldData {
         if (data.missions.isEmpty()) return data
         var d = data
         val updated = data.missions.map { p ->
-            val m = byId[p.id]
+            val m = byId(p.id)
             if (m == null || p.done) return@map p
             val reached = m.dungeonId == dungeonId && floor >= m.floor &&
                 (m.kind != MissionKind.ESCORT || teamSize >= m.count) && (m.kind != MissionKind.DEFEAT || power >= m.count)
-            val next = when (m.kind) {
+            var next = when (m.kind) {
                 MissionKind.EXPLORE, MissionKind.RESCUE, MissionKind.DELIVER, MissionKind.ESCORT, MissionKind.DEFEAT -> if (reached) p.copy(progress = 1, done = true) else p
                 MissionKind.CHALLENGE -> if (reached && teamSize <= m.count) p.copy(progress = 1, done = true) else p
                 MissionKind.COLLECT -> p.copy(progress = p.progress + berries).let { if (it.progress >= m.count) it.copy(done = true) else it }
@@ -170,6 +172,7 @@ object Missions {
                 MissionKind.STORY -> if (Story.opened(data, layerOf(m)) >= m.count) p.copy(progress = m.count, done = true) else p
             }
             if (next.done) {
+                next = next.copy(bonus = m.wants != null && m.wants in types)
                 events += WorldEvent.MissionDone(m.id)
                 if (m.kind == MissionKind.RESCUE && m.rescued != null) d = d.copy(finds = d.finds + Find(m.rescued, dungeonId, floor, at), discovered = d.discovered + m.rescued)
             }

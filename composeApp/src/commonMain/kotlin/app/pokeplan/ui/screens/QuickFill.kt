@@ -70,6 +70,8 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import app.pokeplan.app.plan.fillEstimate
+import app.pokeplan.app.plan.setEstimate
 
 object QuickFillSources {
     private fun open(model: AppModel, module: Module): Boolean {
@@ -84,7 +86,7 @@ object QuickFillSources {
     }
 
     fun cards(model: AppModel, only: Module? = null): List<FillCard> = buildList {
-        fun add(module: Module, build: () -> List<FillCard>) { if ((only == null || only == module) && open(model, module)) addAll(build()) }
+        fun add(module: Module, build: () -> List<FillCard>) { if ((only == module || (only == null && model.uses(module))) && open(model, module)) addAll(build()) }
         add(Module.PLAN) { PlanFill.cards(model.data.tasks, model.store.today) }
         add(Module.MINT) { MintFill.cards(model.mintData) }
         add(Module.BASE) { BaseFill.cards(model.baseData) }

@@ -12,6 +12,11 @@ import kotlinx.datetime.TimeZone
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.refresh
+import app.pokeplan.app.plan.undoCompletion
 
 class WeeklyBonusTest {
     private val utc = TimeZone.UTC

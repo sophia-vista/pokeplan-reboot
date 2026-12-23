@@ -26,6 +26,7 @@ android {
         versionCode = appVersionCode
         versionName = appVersion
         ndk { abiFilters += "arm64-v8a" }
+        manifestPlaceholders["appLabel"] = "PokéLife"
     }
     val releaseKeystore = System.getenv("POKEPLAN_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
@@ -53,6 +54,15 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release") else signingConfigs.getByName("debugKey")
+        }
+        create("trial") {
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debugKey")
+            applicationIdSuffix = ".trial"
+            manifestPlaceholders["appLabel"] = "PokéLife trial"
+            matchingFallbacks += "release"
         }
     }
     testOptions {

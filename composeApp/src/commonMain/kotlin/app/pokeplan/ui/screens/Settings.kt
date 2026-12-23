@@ -103,11 +103,15 @@ internal fun GeneralSettings(model: AppModel) {
     }
     SettingsGroup("Modules I use", "grid-2x2-2") {
         Text("Off hides it. Records stay.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        var refused by remember { mutableStateOf(false) }
         hideableModules.forEach { m ->
-            ToggleRow(m.label, m.name !in settings.hiddenModules) { use ->
-                store.changeSettings { s -> s.copy(hiddenModules = if (use) s.hiddenModules - m.name else s.hiddenModules + m.name) }
+            ToggleRow(m.label, m.name !in hiddenInEffect(settings.hiddenModules)) { use ->
+                val next = hiddenAfter(settings.hiddenModules, m, use)
+                refused = !use && m.name !in next
+                store.changeSettings { s -> s.copy(hiddenModules = next) }
             }
         }
+        if (refused) Text("Keep at least one module.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     LaunchedEffect(Unit) { model.openAllModules() }
     SettingsGroup("Pokémon rewards", "zap") {

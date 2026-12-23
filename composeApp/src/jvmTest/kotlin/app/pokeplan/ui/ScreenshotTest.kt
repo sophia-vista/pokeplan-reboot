@@ -70,6 +70,30 @@ import androidx.compose.foundation.rememberScrollState
 import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.updates.UpdatePatch
 import app.pokeplan.ui.updates.UpdateRelease
+import app.pokeplan.app.plan.addAllDayEvent
+import app.pokeplan.app.plan.addEvent
+import app.pokeplan.app.plan.addList
+import app.pokeplan.app.plan.addRecurring
+import app.pokeplan.app.plan.addSubtask
+import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.plan.archiveTasks
+import app.pokeplan.app.plan.completeSubtask
+import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.deleteTask
+import app.pokeplan.app.plan.endEventOn
+import app.pokeplan.app.plan.makeRepeating
+import app.pokeplan.app.plan.moveToList
+import app.pokeplan.app.plan.saveRepeatPreset
+import app.pokeplan.app.plan.saveTaskTemplate
+import app.pokeplan.app.plan.seriesOf
+import app.pokeplan.app.plan.setEventCompanion
+import app.pokeplan.app.plan.setEventDetails
+import app.pokeplan.app.plan.setPlannedTime
+import app.pokeplan.app.plan.setReminders
+import app.pokeplan.app.plan.startFocus
+import app.pokeplan.app.plan.tickFocus
+import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.wontDo
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenshotTest {
@@ -2073,13 +2097,21 @@ class ScreenshotTest {
         model.heal.setHydrationTarget(2000)
         model.heal.addGoal(app.pokeplan.heal.GoalKind.WEEKLY_ACTIVE_MINUTES, 150)
         model.heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 40)
+        model.heal.logDrink(500, atMillis = clock.millis - 5 * 3_600_000L)
         model.heal.logDrink(250)
         model.heal.logSleep(clock.millis - 9 * 3_600_000L, clock.millis - 2 * 3_600_000L)
+        listOf(1, 3, 4, 6).forEach { model.heal.logSleep(clock.millis - it * 86_400_000L - (9 - it % 2) * 3_600_000L, clock.millis - it * 86_400_000L - 2 * 3_600_000L) }
         model.heal.saveAppointment(app.pokeplan.heal.Appointment("", "Dentist", model.store.today, kotlinx.datetime.LocalTime(14, 30)))
         repeat(7) { store.healFound(app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE) }
         store.healFound(app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
         store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         repeat(2) { store.healFound(app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER) }
+        store.markRewardsSeen()
+        val med = model.heal.addMedication("Metformin", "500 mg", times = listOf(kotlinx.datetime.LocalTime(8, 0), kotlinx.datetime.LocalTime(20, 0))).record!!
+        model.heal.logDose(med.id, model.store.today, kotlinx.datetime.LocalTime(8, 0), app.pokeplan.heal.DoseStatus.TAKEN)
+        model.heal.saveSymptom(app.pokeplan.heal.SymptomRecord("", "Headache", clock.millis - 3_600_000L, model.store.today, app.pokeplan.heal.Severity.MILD))
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.STRENGTH, 50, endedAtMillis = clock.millis - 3 * 86_400_000L)
+        model.heal.logMeasurement(app.pokeplan.heal.MeasureType.WEIGHT, 68.4, "kg")
         store.markRewardsSeen()
         model.module = app.pokeplan.ui.screens.Module.HEAL
         fun shot(name: String, section: app.pokeplan.ui.heal.HealSection?, tab: Int = 0, height: Int = 1520) {
@@ -2087,6 +2119,7 @@ class ScreenshotTest {
             model.healWellnessTab = tab
             render(name, height = height) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
         }
+        shot("heal-method-body", app.pokeplan.ui.heal.HealSection.WELLNESS, 0)
         shot("heal-method-activity", app.pokeplan.ui.heal.HealSection.ACTIVITY)
         shot("heal-method-water", app.pokeplan.ui.heal.HealSection.WELLNESS, 1)
         shot("heal-method-sleep", app.pokeplan.ui.heal.HealSection.WELLNESS, 4)
@@ -3556,19 +3589,19 @@ class ScreenshotTest {
         override fun openApp(place: Place) {}
     }
 
-    private fun panelShot(name: String, mode: app.pokeplan.ui.launcher.PanelMode, start: (app.pokeplan.ui.launcher.PanelState) -> app.pokeplan.ui.launcher.PanelStart = { app.pokeplan.ui.launcher.PanelStart() }, height: Int = 1700, configure: (app.pokeplan.ui.launcher.PanelState) -> app.pokeplan.ui.launcher.PanelState = { it }) {
+    private fun panelShot(name: String, mode: app.pokeplan.ui.launcher.PanelMode, start: (app.pokeplan.ui.launcher.PanelState) -> app.pokeplan.ui.launcher.PanelStart = { app.pokeplan.ui.launcher.PanelStart() }, height: Int = 1700, fontScale: Float = 1f, apps: List<app.pokeplan.ui.launcher.LauncherApp> = fakeApps, pins: List<String> = listOf("pkg.Phone", "pkg.Maps", "pkg.Camera"), configure: (app.pokeplan.ui.launcher.PanelState) -> app.pokeplan.ui.launcher.PanelState = { it }, minBytes: Int = 8_000) {
         val store = started()
         listOf(1, 4, 7, 25, 133).forEach { store.grantPokemon(it, "test") }
         store.timerAdd("Tea", 180_000)?.let { store.timerStart(it.id) }
         val model = AppModel(store)
         val state = configure(app.pokeplan.ui.launcher.PanelState().addLayout(mode).let { s -> if (mode == app.pokeplan.ui.launcher.PanelMode.DAILY) app.pokeplan.ui.launcher.PanelState() else s })
-        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().withPanel(state).pin("pkg.Phone").pin("pkg.Maps").pin("pkg.Camera")
+        val prefs = pins.fold(app.pokeplan.ui.launcher.LauncherPrefs().withPanel(state)) { p, key -> p.pin(key) }
         val days = listOf("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04").mapIndexed { n, d -> app.pokeplan.ui.launcher.DayForecast(d, listOf(61, 3, 0, 71, 95)[n], 31.0 - n, 25.0) }
         val e = app.pokeplan.ui.launcher.WidgetEnv(
-            model, fakeApps, prefs, fakeHost, app.pokeplan.ui.launcher.Forecast("Tokyo, Japan", 18.4, 3, days, 0L), 2, app.pokeplan.ui.launcher.TodayState(model.store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {},
+            model, apps, prefs, fakeHost, app.pokeplan.ui.launcher.Forecast("Tokyo, Japan", 18.4, 3, days, 0L), 2, app.pokeplan.ui.launcher.TodayState(model.store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {},
             battery = app.pokeplan.ui.launcher.BatteryStatus(76, false),
         )
-        render(name, height = height, minBytes = 8_000) {
+        render(name, height = height, fontScale = fontScale, minBytes = minBytes) {
             PixelTheme {
                 Box(Modifier.fillMaxSize().background(Pixel.Night)) {
                     app.pokeplan.ui.launcher.PanelLayer(e, androidx.compose.animation.core.Animatable(1f), {}, {}, {}, start(state))
@@ -3631,6 +3664,19 @@ class ScreenshotTest {
         panelShot("launcher-panel-layouts", app.pokeplan.ui.launcher.PanelMode.WORK, { app.pokeplan.ui.launcher.PanelStart(editing = true, layouts = true) }, height = 2300)
         panelShot("launcher-panel-add", app.pokeplan.ui.launcher.PanelMode.GAMING, { app.pokeplan.ui.launcher.PanelStart(editing = true, adding = true) }, height = 3600)
         check(p.isNotEmpty())
+        panelShot("launcher-panel-empty", app.pokeplan.ui.launcher.PanelMode.DAILY, height = 1170, configure = { it.blankLayout("My panel") }, minBytes = 1_000)
+        val long = fakeApps.map { it.copy(label = it.label + " Professional Edition") }
+        panelShot("launcher-panel-full", app.pokeplan.ui.launcher.PanelMode.DAILY, height = 2000, apps = long, pins = long.map { it.key })
+        val named = long + app.pokeplan.ui.launcher.LauncherApp("pkg.wechat", "\u5fae\u4fe1", app.pokeplan.ui.launcher.AppCategory.SOCIAL) +
+            app.pokeplan.ui.launcher.LauncherApp("pkg.alipay", "\u652f\u4ed8\u5b9d Alipay", app.pokeplan.ui.launcher.AppCategory.OTHER)
+        val filled = { st: app.pokeplan.ui.launcher.PanelState ->
+            val part = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.APPS }
+            (listOf("pkg.wechat", "pkg.alipay") + fakeApps.take(10).map { it.key }).fold(st) { acc, key -> acc.toggleApp(acc.active.id, part.id, key) }
+        }
+        panelShot("launcher-panel-apps", app.pokeplan.ui.launcher.PanelMode.DAILY, height = 2000, apps = named, configure = filled)
+        panelShot("launcher-panel-apps-pick", app.pokeplan.ui.launcher.PanelMode.DAILY, { st -> app.pokeplan.ui.launcher.PanelStart(editing = true, configId = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.APPS }.id) }, height = 1700, apps = named, configure = filled)
+        panelShot("launcher-panel-apps-edit", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(editing = true) }, height = 1170, apps = named, configure = filled)
+        panelShot("launcher-panel-search", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(query = "\u4fe1") }, height = 1170, apps = named, minBytes = 1_000)
     }
 
     @Test

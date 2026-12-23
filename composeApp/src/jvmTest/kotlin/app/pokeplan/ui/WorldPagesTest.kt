@@ -13,26 +13,35 @@ import androidx.compose.ui.unit.Density
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
-import app.pokeplan.app.world.worldStart
 import app.pokeplan.app.world.worldAssign
+import app.pokeplan.app.world.worldStart
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.world.WorldSection
 import app.pokeplan.ui.world.openSend
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
 
 @OptIn(ExperimentalComposeUiApi::class)
 class WorldPagesTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() })
 
-    private class Page(val scene: ImageComposeScene) {
+    private class TestThreadQueue : CoroutineDispatcher() {
+        private val waiting = ConcurrentLinkedQueue<Runnable>()
+        override fun dispatch(context: CoroutineContext, block: Runnable) { waiting.add(block) }
+        fun drain() { while (true) (waiting.poll() ?: return).run() }
+    }
+
+    private class Page(val scene: ImageComposeScene, private val queue: TestThreadQueue? = null) {
         private var nanos = 0L
-        fun settle(frames: Int = 30) = repeat(frames) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(4) }
+        fun settle(frames: Int = 30) = repeat(frames) { queue?.drain(); scene.render(nanos); nanos += 50_000_000; Thread.sleep(4) }
         private fun nodes(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { nodes(it) }
         private fun words(n: SemanticsNode): String =
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ") +
@@ -84,10 +93,11 @@ class WorldPagesTest {
         val first = app.pokeplan.world.story.SceneEvent.Say(null, "First line.")
         val scene = app.pokeplan.world.story.StoryScene("t", "Test", app.pokeplan.world.story.SceneType.STAGE, "meadow", emptyList(), listOf(first, app.pokeplan.world.story.SceneEvent.Say(null, "Second line."), app.pokeplan.world.story.SceneEvent.End))
         val episode = app.pokeplan.world.story.StoryEpisode(null, 99, "Test", listOf(scene))
-        val screen = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f)) {
+        val queue = TestThreadQueue()
+        val screen = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f), coroutineContext = queue) {
             PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode, {}) }
         }
-        try { Page(screen).apply { settle() }.block() } finally { screen.close() }
+        try { Page(screen, queue).apply { settle() }.block() } finally { screen.close() }
     }
 
     @Test

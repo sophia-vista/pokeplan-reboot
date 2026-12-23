@@ -53,7 +53,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="PokéLife"
+        android:label="${appLabel}"
         android:theme="@style/Theme.PokeLife.Main">
         <activity
             android:name=".MainActivity"
@@ -79,7 +79,7 @@
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
                         android:theme="@style/Theme.PokeLife.Launcher"
-            android:label="PokéLife"
+            android:label="${appLabel}"
             android:launchMode="singleTask"
             android:taskAffinity=""
             android:stateNotNeeded="true">

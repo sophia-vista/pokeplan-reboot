@@ -30,12 +30,12 @@ data class GameRound(val id: String, val at: Long)
 data class TeamPreset(val name: String, val members: List<String>)
 
 @Serializable
-data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1, val mealFloors: Int = 0)
+data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1, val mealFloors: Int = 0, val style: String = "", val mastery: Int = 1)
 
 @Serializable
 data class WorldTeam(
     val id: Int, val members: List<String> = emptyList(), val expedition: Expedition? = null,
-    val name: String = "", val accent: Int = 0,
+    val name: String = "", val accent: Int = 0, val last: String = "", val style: String = "FARM",
 ) {
     val pursuit: Pursuit get() = Pursuit.ofTeam(id)
 
@@ -104,6 +104,13 @@ data class WorldData(
     val ribbons: Map<String, Int> = emptyMap(),
     val medal: Int = 0,
     val jobsDone: Int = 0,
+    val gatherHauls: Map<String, Int> = emptyMap(),
+    val honours: Map<String, Honours> = emptyMap(),
+    val courseMedals: Map<String, Int> = emptyMap(),
+    val offers: List<String> = emptyList(),
+    val offerDay: Long = 0,
+    val offerSerial: Int = 0,
+    val redrawDay: Long = 0,
     val raidWins: Map<String, Int> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
@@ -123,7 +130,7 @@ data class WorldData(
     fun legendTreasurePercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).sumOf { LegendPower.scaled(it.treasurePercent, it.levelIn(roster)) }
 
-    companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 6 }
+    companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 12 }
 
     fun renameTeam(id: Int, name: String): WorldData? {
         if (id !in slotIds(Pursuit.ofTeam(id))) return null
@@ -141,6 +148,18 @@ data class WorldData(
         if (clean.isEmpty() || members.isEmpty()) return null
         return copy(presets = (presets.filter { it.name != clean } + TeamPreset(clean, members.distinct().take(WorldTeam.MAX_MEMBERS))).takeLast(MAX_PRESETS))
     }
+
+    fun pickTitle(id: String, title: String): WorldData? {
+        val own = honours[id] ?: return null
+        if (title.isNotEmpty() && title !in own.titles()) return null
+        return copy(honours = honours + (id to own.copy(title = title)))
+    }
+
+    fun boost(members: List<OwnedPokemon>): Double = Honours.boost(honours, members.map { it.id })
+
+    fun power(members: List<OwnedPokemon>, dungeon: DungeonDef): Double = WorldSim.power(members, dungeon) * boost(members)
+
+    fun honour(ids: List<String>, change: (Honours) -> Honours): WorldData = copy(honours = honours + ids.associateWith { change(honours[it] ?: Honours()) })
 
     fun resolveChoice(id: String, option: Int, now: Long): WorldData? = choices.firstOrNull { it.id == id }?.let { Choices.answer(this, it, option, now) }
 
@@ -186,27 +205,43 @@ data class WorldData(
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val dungeon = Dungeons.byId(dungeonId) ?: return null
         if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
-        return replace(team.copy(expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
+        return replace(team.copy(last = dungeonId, expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
     }
 
-    fun startGather(id: Int, siteId: String, now: Long): WorldData? {
+    fun mastery(style: GatherStyle): Int = Gathering.mastery(gatherHauls[style.name] ?: 0)
+
+    fun startGather(id: Int, siteId: String, now: Long, style: GatherStyle? = null): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
-        return replace(team.copy(expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))).copy(meals = meals - id)
+        val chosen = style ?: GatherStyle.of(team.style)
+        return replace(team.copy(last = siteId, style = chosen.name, expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp), style = chosen.name, mastery = mastery(chosen))))).copy(meals = meals - id)
     }
 
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
         if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
-        val fresh = if (Battling.done(this, ladder)) copy(ladderWins = ladderWins + (ladderId to 0)) else this
-        return fresh.replace(team.copy(expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
+        return replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
     }
 
-    fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
+    fun startPursuit(id: Int, placeId: String, now: Long, style: GatherStyle? = null): WorldData? = when (Pursuit.ofTeam(id)) {
         Pursuit.EXPLORE -> start(id, placeId, now)
-        Pursuit.GATHER -> startGather(id, placeId, now)
+        Pursuit.GATHER -> startGather(id, placeId, now, style)
         Pursuit.BATTLE -> startBattle(id, placeId, now)
+    }
+
+    fun bestPlace(pursuit: Pursuit, members: List<OwnedPokemon>): String? = when (pursuit) {
+        Pursuit.EXPLORE -> {
+            val open = Dungeons.all.filter { rank >= it.needs && Story.opened(this, it.layer) >= it.chapter && (!it.postStory || layerDone(it.layer)) }
+            val power = power(members, open.firstOrNull() ?: Dungeons.all.first())
+            open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id ?: open.firstOrNull()?.id
+        }
+        Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
+        Pursuit.BATTLE -> {
+            val open = (Ladders.all + Tower.ladder).filter { Battling.lockReason(this, it) == null }
+            open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured) * boost(members), it) } == true }
+                .maxByOrNull { Battling.next(this, it)?.strength ?: 0.0 }?.id ?: open.firstOrNull()?.id
+        }
     }
 
     fun recall(id: Int): WorldData? {
@@ -218,10 +253,13 @@ data class WorldData(
     fun withoutFind(index: Int): WorldData = copy(finds = finds.filterIndexed { i, _ -> i != index })
 
     fun acceptMission(id: String, utcOffsetMillis: Long = 0): WorldData? {
-        val m = Missions.byId(id) ?: return null
-        if (m !in Missions.available(this, utcOffsetMillis = utcOffsetMillis) || missions.size >= Missions.MAX_ACTIVE) return null
-        return copy(missions = missions + MissionProgress(m.id))
+        if (missions.size >= Missions.MAX_ACTIVE || missions.any { it.id == id }) return null
+        val known = id in offers || Chains.next(this).any { it.id == id } || Missions.available(this, utcOffsetMillis = utcOffsetMillis).any { it.id == id }
+        if (!known) return null
+        return copy(missions = missions + MissionProgress(id), offers = offers - id)
     }
+
+    fun dismissOffer(id: String): WorldData = copy(offers = offers - id)
 
     fun abandonMission(id: String): WorldData? {
         val p = missions.firstOrNull { it.id == id } ?: return null
@@ -233,8 +271,12 @@ data class WorldData(
         val p = missions.firstOrNull { it.id == id && it.done } ?: return null
         val m = Missions.byId(id) ?: return copy(missions = missions - p)
         val bag = m.itemId?.let { items + (it to (items[it] ?: 0) + m.itemCount) } ?: items
+        val poke = if (p.bonus) m.poke + m.poke / 2 else m.poke
+        val newcomer = m.pokemon?.let { Find(it, m.dungeonId ?: "tiny-woods", m.floor.coerceAtLeast(1), lastSeenAt) }
         return copy(
-            missions = missions - p, pokeEarned = pokeEarned + m.poke, xp = xp + m.xp, items = bag,
+            treasure = if (m.box > 0) treasure + (m.box to (treasure[m.box] ?: 0) + 1) else treasure,
+            finds = finds + listOfNotNull(newcomer), discovered = discovered + listOfNotNull(m.pokemon),
+            missions = missions - p, pokeEarned = pokeEarned + poke, xp = xp + m.xp, items = bag,
             missionsDone = if (m.once) missionsDone + m.id else missionsDone,
             jobsDone = maxOf(jobsDone, missionsDone.size) + 1,
             missionClaimedDay = if (m.period > 0) missionClaimedDay + (m.id to Missions.day(lastSeenAt, utcOffsetMillis)) else missionClaimedDay,
