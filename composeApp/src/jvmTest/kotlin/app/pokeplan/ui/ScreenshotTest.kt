@@ -834,48 +834,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun secretBaseRoom() {
-        val room = HoennRoom.room(
-            HoennRoom.floor("SecretBase_Tree1", "tree", 11, 9),
-            listOf(
-                HoennRoom.Placed("thunder_mat", 88, 102),
-                HoennRoom.Placed("lapras_doll", 70, 56),
-                HoennRoom.Placed("snorlax_doll", 104, 56),
-                HoennRoom.Placed("red_plant", 140, 56),
-                HoennRoom.Placed("pretty_desk", 142, 110),
-                HoennRoom.Placed("tropical_plant", 36, 112),
-            ),
-            listOf(
-                HoennRoom.Mon(25, 52, 86),
-                HoennRoom.Mon(133, 92, 80),
-                HoennRoom.Mon(255, 128, 88),
-                HoennRoom.Mon(197, 62, 118),
-                HoennRoom.Mon(448, 112, 118),
-                HoennRoom.Mon(258, 88, 104),
-            ),
-        ).toComposeImageBitmap()
-        listOf(2, 3, 4, 5).forEach { scale ->
-            listOf(false, true).forEach { dark ->
-                render("secretbase-${scale}x-${if (dark) "dark" else "light"}", frames = 3, width = 1080, height = 900, density = 3f) {
-                    PixelTheme(dark) {
-                        Box(Modifier.fillMaxSize()) {
-                            DayBackground(12, 0, dark = dark)
-                            Box(Modifier.align(androidx.compose.ui.Alignment.Center).dialogueBox().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                                androidx.compose.foundation.Image(
-                                    room, null,
-                                    Modifier.size((room.width * scale / 3f).dp, (room.height * scale / 3f).dp),
-                                    filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /** The Berry plots panel (BASE.md 9.6): one plot a stage, then the same four after eight hours with one watered. */
-    @Test
     fun berryPlots() {
         val hour = 3_600_000L
         val start = 1_000_000_000_000L
@@ -2136,63 +2094,30 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, width = width, interact = interact) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
-    private fun baseRoom(name: String, dark: Boolean = false, arrange: Boolean = false, held: String? = null, narrow: Boolean = false, furnished: Boolean = true, party: Int = 6) {
+    @Test
+    fun baseHouse() {
         val store = storeWithTeam(hatched = 7)
         store.markRewardsSeen()
-        val mons = store.data.player.pokemon.filter { it.id != store.data.player.buddyId }
-        mons.take(party).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
+        store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(4).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
         val model = AppModel(store)
-        if (furnished) {
-            listOf("lapras_doll", "pretty_desk", "red_plant", "tropical_plant", "blue_tent", "surf_mat", "sand_ornament", "slide", "red_brick").forEach { store.grantDecoration(it) }
-            listOf(
-                Triple("thunder_mat", 5, 5), Triple("snorlax_doll", 4, 3), Triple("lapras_doll", 6, 3), Triple("red_plant", 8, 3), Triple("pretty_desk", 8, 6),
-                Triple("tropical_plant", 2, 5), Triple("big_plant", 1, 3), Triple("blue_tent", 2, 4),
-            ).forEach { (id, x, y) -> model.base.placeDecoration(id, x, y) }
-        }
-        render(name, frames = 3, width = if (narrow) 960 else 1080, height = if (arrange) 2000 else 1700, density = 3f) {
-            PixelTheme(dark = dark) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.base.RoomView(model, startArranging = arrange, startHeld = held)
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun baseRoomLightAndDark() {
-        baseRoom("home-room")
-        baseRoom("home-room-dark", dark = true)
-    }
-
-    @Test
-    fun baseRoomArranging() {
-        baseRoom("home-room-arrange", arrange = true, held = "pretty_desk")
-        baseRoom("home-room-arrange-box", arrange = true, held = "blue_tent", dark = true)
-    }
-
-    @Test
-    fun baseRoomOnANarrowPhoneAndEmpty() {
-        baseRoom("home-room-narrow", narrow = true)
-        baseRoom("home-room-empty", furnished = false, party = 0)
-    }
-
-    @Test
-    fun baseRoomLooks() {
-        val store = storeWithTeam(hatched = 7)
-        val party = store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(3)
-        app.pokeplan.base.RoomLook.entries.chunked(3).forEachIndexed { n, looks ->
-            render("home-room-looks-${n + 1}", frames = 3, width = 1080, height = 2300, density = 3f) {
-                PixelTheme(dark = false) {
+        fun shot(name: String, points: Int, design: String?, dark: Boolean = false, fontScale: Float = 1f) {
+            store.grantHouse(points, design?.let(::listOf).orEmpty(), design)
+            render(name, frames = 3, width = 1080, height = 3200, density = 3f, fontScale = fontScale) {
+                PixelTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                         androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                            looks.forEach { app.pokeplan.ui.base.RoomPicture(it, emptyList(), party) }
+                            app.pokeplan.ui.base.HouseOutside(model) {}
+                            app.pokeplan.ui.base.HouseView(model)
                         }
                     }
                 }
             }
         }
+        shot("base-house-none", 0, null)
+        shot("base-house-hut", 4, "pikachu")
+        shot("base-house-building", 14, "pikachu", dark = true)
+        shot("base-house-finished", 100, "squirtle")
+        shot("base-house-xl", 14, "treecko", fontScale = 1.3f)
     }
 
     private fun baseAreas(name: String, open: Boolean, ask: Boolean) = listOf(false, true).forEach { dark ->
@@ -2231,7 +2156,7 @@ class ScreenshotTest {
 
     @Test
     fun largeTextHousehold() {
-        app.pokeplan.ui.base.BaseSection.entries.filter { it != app.pokeplan.ui.base.BaseSection.ROOM }.forEach { household("home-xl-${it.name.lowercase()}", it, height = 2800, fontScale = 1.3f) }
+        app.pokeplan.ui.base.BaseSection.entries.filter { it != app.pokeplan.ui.base.BaseSection.HOUSE }.forEach { household("home-xl-${it.name.lowercase()}", it, height = 2800, fontScale = 1.3f) }
     }
 
     @Test

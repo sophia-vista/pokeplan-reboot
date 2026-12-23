@@ -66,7 +66,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
 | MINT | Paying a bill | **In-game trade:** a trader makes an offer | Not built |
-| BASE | Chores | **Secret Base visitor** in the room | Built |
+| BASE | Chores | **Secret Base visitor** | Built |
 | BASE | Upkeep | **Rotom:** a cared-for appliance brings a form of Rotom | Not built |
 | BASE | Stock and items | **Rock digging:** restocking breaks a rock that may hold a fossil | Not built |
 | BASE | Recipes | **Pokéblocks:** a recipe makes a block that attracts a Pokémon | Not built |

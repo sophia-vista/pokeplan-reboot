@@ -2,6 +2,7 @@ package app.pokeplan.data
 
 import app.pokeplan.base.BaseData
 import app.pokeplan.base.Chore
+import app.pokeplan.base.Placement
 import app.pokeplan.base.Project
 import app.pokeplan.base.Reference
 import kotlinx.serialization.json.Json
@@ -67,5 +68,21 @@ class RetiredBaseRecordsTest {
         RetiredBaseRecords.erase(s, backups, 1_000)
         assertFalse(RetiredBaseRecords.erase(s, backups, 5_000))
         assertNull(backups.documentsOf(5_000))
+    }
+
+    @Test
+    fun theOldRoomAndItsDecorationsAreErasedOnlyAfterABackupHoldsThem() {
+        val s = store()
+        s.baseTables.write(json.encodeToString(BaseData.serializer(), before.copy(room = listOf(Placement("tire", 1, 2)))))
+        s.live.write(LiveDocuments.SAVE, """{"decorations":["tire","slide"],"onboarded":true}""", 3)
+        assertFalse(RetiredBaseRecords.erase(s, backups(requireSeal = true), 1_000))
+        assertTrue("tire" in s.live.read(LiveDocuments.SAVE)!!)
+        val backups = backups()
+        assertTrue(RetiredBaseRecords.erase(s, backups, 2_000))
+        assertTrue(data(s).room.isEmpty())
+        assertFalse("decorations" in s.live.read(LiveDocuments.SAVE)!!)
+        assertTrue("onboarded" in s.live.read(LiveDocuments.SAVE)!!)
+        assertTrue("slide" in backups.documentsOf(2_000)!!.getValue(LiveDocuments.SAVE))
+        assertFalse(RetiredBaseRecords.erase(s, backups, 9_000))
     }
 }
