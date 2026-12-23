@@ -86,6 +86,7 @@ sealed interface CarePage {
     data class Write(val day: LocalDate? = null, override val from: CarePage? = null) : CarePage
     data class Day(val day: LocalDate, val entry: String? = null, override val from: CarePage? = null) : CarePage
     data object Visitors : CarePage { override val from: CarePage? = null }
+    data class Notebook(override val from: CarePage? = CarePage.Visitors) : CarePage
     data class Edit(val id: String? = null, override val from: CarePage? = null) : CarePage
     data class Steps(val id: String, override val from: CarePage? = null) : CarePage
     data class Skill(val id: String, override val from: CarePage? = null) : CarePage

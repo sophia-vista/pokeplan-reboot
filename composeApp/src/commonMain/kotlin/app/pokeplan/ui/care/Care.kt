@@ -180,6 +180,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Write -> "Write"
                 is CarePage.Day -> page.day.dayMonth()
                 CarePage.Visitors -> "Visitors"
+                is CarePage.Notebook -> "Notebook"
             },
             mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header,
             trailing = { if (page is CarePage.CheckIn) PixelButton("Done", { model.carePage = page.from }, color = Pixel.InkSoft, compact = true) else CareMenuKey(model) },
@@ -191,6 +192,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Day -> androidx.compose.runtime.key(page.day) { DayPage(model, page) }
                 is CarePage.History -> RoutineHistoryPage(model, page)
                 CarePage.Visitors -> CareScroll { CareScene(model, openPokemon, CareStage.VISITORS) }
+                is CarePage.Notebook -> NotebookPage(model)
                 is CarePage.Edit -> androidx.compose.runtime.key(page.id) { RoutinePage(model, page) }
                 is CarePage.Steps -> androidx.compose.runtime.key(page.id) { RoutineStepsPage(model, page) }
                 is CarePage.Skill -> Skills.byId(page.id)?.let { skill -> SkillPage(model, skill) { model.carePage = page.from } }
@@ -294,7 +296,7 @@ private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
 
 private const val CARE_FOREST = "fa-healing-forest"
 
-private val FOREST_STAGE = 208.dp
+private val FOREST_STAGE = app.pokeplan.ui.theme.Sizes.TodayScene
 
 private const val FOREST_KEPT = 200f / 336f
 

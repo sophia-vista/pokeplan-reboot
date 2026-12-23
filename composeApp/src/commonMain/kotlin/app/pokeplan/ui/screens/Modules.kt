@@ -202,7 +202,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = 208.dp, keep = 166f / 336f)
+            ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = app.pokeplan.ui.theme.Sizes.TodayScene, keep = 166f / 336f)
             FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
             app.pokeplan.ui.plan.PlanToday(model, focusTab)
             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) {

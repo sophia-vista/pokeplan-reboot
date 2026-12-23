@@ -98,7 +98,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-036 | **CARE depth.** A History place, a readable journal export, and activity tags that show what goes with better days, on the phone only | Tags need a spec first; the other two were not asked again | T3.25 |
-| REP-030 | **CARE review leftovers.** Journal tags beyond the fixed six, with a filter. A visitor's notebook (favourite, pat spot, berry; ask first, it is stored). Care Play done through the scene's gestures, with its reward shown there. Reactions in a speaker box. A returning friend waiting on arrival. No meters, streaks, quotas or visitor timers | The owner asks for them (not this time, 22 December 2026) | T3.25 |
+| REP-030 | **CARE review leftovers.** Journal tags beyond the fixed six, with a filter. Care Play done through the scene's gestures, with its reward shown there. No meters, streaks, quotas or visitor timers | Gestures: not wanted (owner, 23 December 2026) | T3.25 |
 
 ### HEAL
 

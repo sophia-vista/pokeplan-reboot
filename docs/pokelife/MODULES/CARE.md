@@ -96,7 +96,9 @@ Wild Pokémon come to the scene, and spending time with one can make it a friend
 - A visitor rests three hours between visits that count. Warmth never falls or resets.
 - Sending one away asks once. The last twenty can be brought back.
 - **A new friend** gives no egg (owner, 23 December 2026). One time in ten the visitor itself joins, with high friendship. Otherwise it stays a friend who may drop by.
-- **Reunions:** a friend from before may drop by (a 20% chance a day, and not again within three days). It takes no visitor's place and pays nothing.
+- **Reunions:** a friend from before may drop by (a 20% chance a day, and not again within three days). It takes no visitor's place and pays nothing. It stands in the scene and waits for **Say hello**.
+- **Speaker box:** what a visitor does or says is shown in a box under the scene, with its name.
+- **Notebook:** from Visitors. A page per species that has visited: friend or visiting, the care it likes best, its pet spot and its berry, each a question mark until found. No counts and no completion bar.
 
 ### Settings
 
@@ -136,7 +138,7 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 | What | Backlog |
 |---|---|
 | A History place, a readable journal export (not asked again yet) | REP-036 |
-| Own journal tags, a visitor's notebook, Care Play through the scene's gestures (not asked again yet) | REP-030 |
+| Own journal tags, Care Play through the scene's gestures (not asked again yet) | REP-030 |
 
 ## Ideas
 

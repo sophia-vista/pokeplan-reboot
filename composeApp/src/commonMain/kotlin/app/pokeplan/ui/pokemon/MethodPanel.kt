@@ -137,6 +137,6 @@ private fun EncounterScene(model: AppModel, e: Encounter) {
     }
 }
 
-private val SCENE_HEIGHT = 144.dp
+private val SCENE_HEIGHT = Sizes.PageScene
 
 private const val SCENE_DROP = 150

@@ -143,7 +143,7 @@ private fun Bid.text() = when (this) {
     Bid.SETTLE -> "It curls up a little closer."
 }
 
-private fun PetSpot.label() = when (this) {
+internal fun PetSpot.label() = when (this) {
     PetSpot.HEAD -> "its head"
     PetSpot.BACK -> "its back"
     PetSpot.CHIN -> "under its chin"
@@ -265,7 +265,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
     val bid = visit?.pendingBid
     val treats = doing == CareAction.GIFT || play == Play.TREAT
 
-    SceneStage("meadow", 208.dp) {
+    SceneStage("meadow", Sizes.PageScene) {
         Box(
             Modifier.matchParentSize().onSizeChanged { sceneWidth = it.width }.pointerInput(doing, play) {
                 when {
@@ -287,7 +287,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
             },
         )
         Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XXL)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S)
                 .offset { IntOffset(roam.value.dp.roundToPx(), lift.value.dp.roundToPx()) }
                 .onGloballyPositioned { spriteBounds = it.boundsInRoot() }
                 .pointerInput(doing, play, bid) {
@@ -329,7 +329,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
                 },
         ) {
             AnimatedSprite(
-                formId, false, name, size = 112.dp, animate = !reduce,
+                formId, false, name, size = 96.dp, animate = !reduce,
                 action = action, actionKey = moves, onActionDone = { action = SpriteAction.IDLE },
             )
         }

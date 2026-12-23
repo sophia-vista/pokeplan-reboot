@@ -283,7 +283,7 @@ private fun BasePageScene(model: AppModel, section: BaseSection, openPokemon: (S
     }
     app.pokeplan.ui.screens.ModuleLeadStage(
         model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX),
-        scene = scene, height = 128.dp, openPokemon = openPokemon,
+        scene = scene, height = app.pokeplan.ui.theme.Sizes.PageScene, openPokemon = openPokemon,
     )
 }
 
