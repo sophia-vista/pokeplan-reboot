@@ -115,7 +115,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner.
 
 - **Time decides, not the screen.** The same trip gives the same floors and finds whether it is settled often or once. A trip never needs the app open.
 - **A trip repeats** from floor 1 after the top, until it is recalled or turned back.
-- **At most 12 hours count at each settlement** (24 once built, REP-159). Time beyond that is not credited, and nothing earned is removed.
+- **At most 24 hours count at each settlement.** Time beyond that is not credited, and nothing earned is removed.
 - **A clock set back never freezes a team and never pays an hour twice.** Changing time zone changes nothing.
 
 **Power.** Each member adds `level × (1 + 20% if it has a favoured type + its share)`. The share is at most 25%:
@@ -218,7 +218,7 @@ Each place says in one line what it does and what the next step costs. A silver 
 - **A game pays nothing itself.** It adds time to one trip the player picks, and the trip pays as usual. With no team out, a game is just for fun.
 - Every game ends in 0 to 5 points. **Minutes added = 3 + 3 × points.** Zero points still adds 3.
 - **No tickets, energy, daily limit or waiting.** In a rolling hour the first three rounds count in full. Each further one counts 80% of the one before, never under 25%.
-- A round counts once. The added time is used before real time, on any of the three views, within the same 12 hours.
+- A round counts once. The added time is used before real time, on any of the three views, within the same 24 hours.
 - Games are turn-based or untimed, can be stopped at any moment, and use only real game art and Pokédex data. A new game needs its own entry here.
 
 | Game | Points |
@@ -372,10 +372,7 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
-| Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
-| At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
 | A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
-| Exploration XP and rank as one shared record | REP-037 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |
 | Settlements and routes on the maps | REP-037 |
 | Job history and Guardian records in the Journal | REP-037 |
@@ -385,7 +382,6 @@ Checked in the code at 0.389.0.
 | Later regions, one each: other Mystery Dungeon continents, Orre, the Ranger regions (Fiore, Almia, Oblivia) | REP-037 |
 | Town and dungeon music, from a licensed source | REP-037 |
 | Storage and the Duskull Bank, and more skills (Mining, Archaeology, Survival, Navigation) | REP-037 |
-| A higher Gathering Rank adds more places to choose from | REP-115 |
 | A relaxed setting for the games: hints shown longer, lighter silhouettes | REP-168 |
 | Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
 | Power that also counts stats, conditional abilities and what a move does | REP-168 |

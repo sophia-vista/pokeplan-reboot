@@ -234,7 +234,7 @@ fun main(args: Array<String>) {
         val r = ladderRun(l.id, size, lv)
         out.append("| ${l.name} | $size × Lv $lv | ${r.wins} of ${r.teams} | ${"%.0f".format(r.hours)} | ${r.poke} | ${"%.0f".format(r.poke / r.hours.coerceAtLeast(1.0))} | ${r.xp} | ${"%.0f".format(r.xp / r.hours.coerceAtLeast(1.0))} |\n")
     }
-    out.append("\n## One team over a career (best open dungeon; the 12 h away cap applies per open)\n\n")
+    out.append("\n## One team over a career (best open dungeon; the 24 h away cap applies per open)\n\n")
     out.append("| Opens | Team | Span | XP | Rank | Poké | Finds waiting | Rare Candies | Boxes |\n|---|---|---|---|---|---|---|---|---|\n")
     for (opens in listOf(1, 2, 4)) for ((size, lv) in listOf(2 to 10, 4 to 30)) for (d in listOf(30, 120)) career(opens, size, lv, d).forEach { out.append(it).append('\n') }
     out.append("\n## A year of play (one team; missions, research, facilities, Café, Swap Shop, Dojo and shop played)\n\n")

@@ -58,7 +58,7 @@ data class WorldReport(
 }
 
 object WorldSim {
-    const val MAX_AWAY_MILLIS = 12L * 60 * 60 * 1000
+    const val MAX_AWAY_MILLIS = 24L * 60 * 60 * 1000
 
     const val XP_BASE = 4
 

@@ -46,7 +46,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
 | REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
-| REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
 | REP-235 | **AI files for MINT, transfers:** add only. Expenses, income and bills are built, and an account not named in the file is picked on the phone | - |
 
@@ -65,7 +64,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-156 | **The other 11 Pokémon methods.** CARE: hot spring for calm, Dream World for writing. HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. BASE: Rotom for upkeep, rock digging for stock, Pokéblocks for recipes. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships | A design note per method, agreed with the owner | - |
-| REP-159 | **Left from the equal-modules work:** WORLD's 24-hour away limit, an offer to mute reminders when a module is hidden, a weekly recap across modules (it covers tasks and focus only), a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | REP-160 confirms each one | - |
+| REP-159 | **Left from the equal-modules work:** an offer to mute reminders when a module is hidden, a weekly recap across modules (it covers tasks and focus only), a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | REP-160 confirms each one | - |
 | REP-063 | **Rewards for long-term effort.** A small weekly bonus read from a task's own weekly repeat days, then lifetime marks for display, then one fixed item at each far-apart mark. No goal options: goals are gone. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`, "Decided, not built" | A simulation, then the owner picks the ceiling | B6 |
 | REP-068 | **Is every module level?** Measure how many Pokémon an ordinary active day finds in each life module and raise the everyday action of any that lags, with no daily limit. Re-measure first: 0.389.0 gave all six the same rules | Simulation | - |
 | REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, and one shared pick screen | REP-068 | - |
@@ -122,14 +121,11 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-037 | **Content.** More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Mission history and Guardian records in the Journal. Storage, the Duskull Bank and more skills. Notifications for finds and story. Town and dungeon music | REP-160 | T3.24 |
-| REP-037 | **Exploration XP** is still kept in WORLD's own data instead of the shared rank record (ask first) | - | T3.24 |
 
 ### GEAR
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-139 | **Camera.** The side-by-side comparison with the phone's own camera. Not built: giving a photo back to another app, a strip of the last photos, video, faster shutter. From REP-138: self-timer, burst, RAW, checking a gallery photo against a guide, the player's own guides | - | - |
-| REP-113 | **Locket Photo Dater** is a temporary tool. Remove it once the owner's photos are done | The owner says so | - |
 
 ### Launcher and widgets
 
@@ -194,11 +190,9 @@ Each question stands alone. Nothing changes until it is answered.
 6. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
 7. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
 8. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-9. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-10. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
-11. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
-12. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
-13. **REP-230.** Please send pictures of the screens only a phone shows when you can. And is the QR code in full screen fine as it is? You saw it and gave no answer.
+9. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
+10. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
+11. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
 
 **Defaults you did not choose.** Say if any is wrong.
 
@@ -212,14 +206,12 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 
 | Id | Decision |
 |---|---|
-| REP-048 | **WORLD legendary boosts (D4):** only the strongest one counts. The code still adds them together |
 | REP-048 | **Pokémon growth closer to the games:** candy prices by growth rate, and base friendship by species. Exp. Candy is the wage and a true Rare Candy the prize, rebalanced. Super Candy stays |
 | REP-048 | **Numbers in the Mystery Dungeon dialogue font,** tried on focus minutes, money, quantities and the calculator. Look at the code first: titles already use that font |
 | REP-048 | **Professor Oak's portrait** in the introduction. No such art is in the app yet |
 
 **Accepted on 22 December, then reopened as a starting point for the review.** Do not treat these as settled:
 
-- WORLD's away limit goes from 12 to 24 hours, after a simulation.
 - A hidden module keeps its reminders, and the app says so and offers to turn them off.
 - Adding a medicine or health record may count toward its method. Taking a dose never does.
 - Nights and steps read from Huawei Health count once each, for the last 8 days.
@@ -240,6 +232,12 @@ Not planned. The owner reopens one by naming it.
 | REP-046 | More from Huawei Health's pages (emotional wellbeing, high and low heart rate, HRV, period length). Closed by the owner as good enough |
 | REP-075, REP-077 | A background check for updates, small updates from older versions, and art kept apart from the app download |
 | - | A document scanner that reads text, currency rate history and alerts, direct links to a GEAR tool, a watch app or watch experiment |
+| REP-048 | Counting only the strongest legendary boost of a region. Boosts add up, as built |
+| REP-115 | More gathering places at a higher Gathering Rank |
+| REP-037 | Exploration XP as part of the shared rank record. It stays in WORLD's own data |
+| REP-139 | The camera's side-by-side check, giving a photo back to another app, and the other camera extras |
+| REP-113 | Removing the Locket tool. It stays, and can be removed from the GEAR list by the player |
+| REP-230 | A round of phone pictures of the screens only a phone shows |
 
 ## Dropped
 
