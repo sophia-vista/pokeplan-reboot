@@ -33,6 +33,7 @@ Commits are the ones pinned in the scripts.
 | Showdown sprites | `play.pokemonshowdown.com/sprites/gen5` | Not pinned: a live site |
 | pokemon-assets | [hexparrot/pokemon-assets](https://github.com/hexparrot/pokemon-assets), a fork of itsjavi/pokemon-assets (MIT package) | `2386d43` |
 | PKHeX | [kwsch/PKHeX](https://github.com/kwsch/PKHeX) (GPL-3) | `bfe89c7` |
+| PokeSprite | [msikma/pokesprite](https://github.com/msikma/pokesprite), `misc/ribbon` (images © Nintendo, Creatures, Game Freak) | master, 23 December 2026: `assets/ribbons/`, the Gen 4 contest ribbons and four marks |
 | Pixelarticons | [halfmage/pixelarticons](https://github.com/halfmage/pixelarticons) (MIT) | `c9ecc2d` |
 
 ## As built

@@ -13,6 +13,7 @@ internal data class Credit(val what: String, val by: String, val terms: String)
 
 internal val CREDITS: List<Credit> = listOf(
     Credit("Mystery Dungeon sprites and portraits", "PMD SpriteCollab: Chunsoft's sprites and the community artists who drew the rest (credits per Pokémon in the project's repository)", "CC BY-NC 4.0, non-commercial"),
+    Credit("Ribbons", "PokeSprite by msikma and contributors", "Game Freak's art, private use"),
     Credit("Pokémon sprites, item icons, badges, cries", "PokeAPI sprites and cries", "Game Freak's art and audio, private use"),
     Credit("Scenes and battle backdrops", "Pokémon Showdown client", "Game Freak's art, private use"),
     Credit("Maps, Hoenn Secret Base art and tilesets", "pret decompilations (pokeemerald, pokefirered, pokeplatinum)", "Game Freak's art, private use"),
