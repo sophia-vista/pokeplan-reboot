@@ -142,5 +142,4 @@ object PartyIds {
 
     fun isPerson(partyId: String?): Boolean = partyId?.startsWith(PERSON) == true
 
-    fun personOf(partyId: String): String = partyId.removePrefix(PERSON)
 }

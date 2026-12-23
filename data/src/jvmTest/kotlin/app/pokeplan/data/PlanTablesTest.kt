@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -189,5 +190,26 @@ class PlanTablesTest {
         s.driver.execute(null, "DELETE FROM plan_task", 0)
         s.planTables.write(plan)
         same(plan, s.planTables.read(), "after an outside change")
+    }
+
+    @Test
+    fun aCachedSaveSurvivesReorderingRemovalAndARolledBackWrite() {
+        val s = JvmDatabase.open()
+        s.live.activate(fixture("main-typical-week.json"), null, 5)
+        s.live.movePlanToTables(6)
+        fun task(id: String, title: String) = JsonObject(mapOf("id" to JsonPrimitive(id), "title" to JsonPrimitive(title)))
+        fun plan(vararg tasks: JsonObject) = JsonObject(s.planTables.read() + ("tasks" to JsonArray(tasks.toList())))
+        fun tasks() = s.planTables.read()["tasks"] as JsonArray
+        val a = task("a", "one"); val b = task("b", "two"); val c = task("c", "three")
+        s.planTables.write(plan(a, b, c))
+        s.planTables.write(plan(c, a))
+        assertEquals(listOf(c, a), tasks().toList(), "reordered and removed")
+        val kept = plan(c, a)
+        assertFailsWith<IllegalStateException> { s.transaction { s.planTables.write(plan(a, b)); error("rolled back") } }
+        assertEquals(listOf(c, a), tasks().toList())
+        s.planTables.write(plan(a, b))
+        assertEquals(listOf(a, b), tasks().toList(), "written after a rollback")
+        s.planTables.write(kept)
+        assertEquals(listOf(c, a), tasks().toList())
     }
 }
