@@ -48,7 +48,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 - **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
 - **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
-- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More.
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do, delete and **Make an event** are under More. Make an event is for an open task of PLAN's own that does not repeat: the event takes its title, note, open steps, planned day (else deadline, else today), time and length, a task with no time makes a whole-day event, the task goes to the Trash, Undo puts both back, and nothing is paid.
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists
@@ -91,6 +91,7 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 
 - **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot.
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered. The Start Focus shortcut uses the last length (`../FEATURES/LAUNCHER.md`).
+- **Count up** is a switch under Deep Focus: the clock runs from zero and **Stop** ends it. From 5 minutes it is a finished session of the whole minutes done, and it ends by itself at 180. Stopped earlier it ends like any session cut short. Leaving the app or moving the phone ends it as they do a timed one.
 - **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done, at the same rate as a finished one** (the lead's candy perk included). Its egg is lost, and it pays no coins, points, berry or friendship.
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
 - **Allowed apps:** none by default. Opening one through Focus gives up to 5 minutes away *(tune)*, and that time counts as focused. The app never checks which app is in front.
@@ -98,6 +99,8 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 - A running session shows one silent notification with the time left, the task title (hidden on the lock screen) and **Give up**.
 - The end shows a summary: time focused, finished or not, the task and the pay. An unfinished session is kept in the history and reported as a plain fact, with a short retry offered.
 - After a hatched egg, one 5 minute break is offered *(tune)*. It pays nothing and cannot fail. There is no automatic cycle.
+- **Do Not Disturb during Focus** (Android 15 or later, off by default, in the reminder settings) turns on a PokéLife mode in Do Not Disturb while a session runs, not while paused. It needs Do Not Disturb access, which the phone asks for. The session's notification always carries the line **Focus session**, for a phone routine to match.
+- While the phone is on Do Not Disturb, whoever turned it on, the buddy on a scene dozes and app sounds stay silent. No reward changes.
 - The Deep Focus rules are in Focus's menu. The timer screen has no charts, rings or other distractions.
 
 ### Events: the calendar
@@ -152,7 +155,7 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 
 The player is never asked to confirm a day. Past days do not change when the pattern or mapping does, and a tracker says nothing about days before it was made except ones the player sets. The month view shows the chosen tracker's states and counts them, and **Set today** (or the chosen day) sets one day or a run of days.
 
-**Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. They have a page of their own in Events, the next ones also show in the List view, and one of the player's choice can be a home-screen widget. A countdown can also count **days since** a past date, never shown as a streak. Past dates are kept as history. A countdown is not a task and is never overdue.
+**Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. They have a page of their own in Events, the next ones also show in the List view, and one of the player's choice can be a home-screen widget (**On the home screen widget** in the countdown; with none chosen it shows the next one). A countdown can also count **days since** a past date, never shown as a streak. Past dates are kept as history. A countdown is not a task and is never overdue.
 
 Neither is written to the phone calendar. Tracking days pays nothing; a countdown's only reward is its Mystery Gift (see Pokémon). GEAR keeps timers; LINK keeps important dates.
 
@@ -241,7 +244,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Tracked days from saved places; a countdown as a home screen widget | REP-169, REP-151 |
+| Tracked days from saved places | REP-169 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
 | Links from a note to records other than tasks and events | follow-ups |

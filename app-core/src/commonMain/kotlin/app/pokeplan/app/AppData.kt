@@ -250,6 +250,7 @@ data class Settings(
     val region: Region = Region.PLAN,
     val defaultFocusMinutes: Int = 25,
     val deepFocus: Boolean = false,
+    val focusCountUp: Boolean = false,
     val sound: Boolean = true,
     val effectsVolume: Int = 100,
     val criesVolume: Int = -1,
@@ -270,6 +271,7 @@ data class Settings(
     /** Package names of the apps the player may open from Focus without failing the session (PLAN 6.3A). */
     val focusAllowedApps: List<String> = emptyList(),
     val focusEnd: Boolean = true,
+    val focusSilence: Boolean = false,
     val worldJobAlerts: Boolean = true,
     val lockedModules: Set<String> = emptySet(),
     /**
@@ -289,6 +291,7 @@ data class Settings(
     val calendarHintDismissed: Boolean = false,
     val eventsView: String = "",
     val monthTracker: String? = null,
+    val widgetCountdown: String? = null,
 ) {
     val effectsLevel: Float get() = if (sound) effectsVolume / 100f else 0f
 

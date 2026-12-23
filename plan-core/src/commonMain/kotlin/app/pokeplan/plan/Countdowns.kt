@@ -63,6 +63,9 @@ object Countdowns {
     fun past(all: List<Countdown>, today: LocalDate): List<CountdownRow> =
         all.filter { !it.since && it.next(today) < today }.map { CountdownRow(it, it.date, it.date.daysUntil(today)) }.sortedBy { it.days }
 
+    fun widget(all: List<Countdown>, chosen: String?, today: LocalDate): CountdownRow? =
+        (coming(all, today) + since(all, today)).let { rows -> rows.firstOrNull { it.countdown.id == chosen } ?: rows.firstOrNull() }
+
     private fun row(c: Countdown, day: LocalDate, today: LocalDate) = CountdownRow(c, day, today.daysUntil(day))
 
     fun reminders(

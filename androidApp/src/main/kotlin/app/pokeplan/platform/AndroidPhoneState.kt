@@ -23,6 +23,20 @@ class AndroidPhoneState(private val context: Context) : PhoneState {
     override val exactAlarms: Boolean
         get() = app.pokeplan.reminders.Alarms.canSetExact(context)
 
+    override val canSilence: Boolean
+        get() = android.os.Build.VERSION.SDK_INT >= 35
+
+    override val silenceAllowed: Boolean
+        get() = app.pokeplan.reminders.FocusQuiet.allowed(context)
+
+    override val quiet: Boolean
+        get() = app.pokeplan.reminders.FocusQuiet.phoneQuiet(context)
+
+    override fun allowSilence() {
+        val intent = android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(intent) } catch (e: Exception) {  }
+    }
+
     override fun allowExactAlarms() {
         val intent = if (android.os.Build.VERSION.SDK_INT >= 31) android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:${context.packageName}"))
         else android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${context.packageName}"))

@@ -84,6 +84,7 @@ Home is one list of what is due today across all modules, then a row for each mo
 2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. An empty day offers **Add a task**.
    - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**.
    - The agenda and the counts come from the same source, so they cannot disagree.
+   - A past day shows what happened: bills that fell due, chores and upkeep done, with nothing to tick. Today and days ahead show upkeep with chores.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
 3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).

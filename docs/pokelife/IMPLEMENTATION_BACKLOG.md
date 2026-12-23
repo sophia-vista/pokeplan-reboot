@@ -37,10 +37,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns. PLAN's is built | How BASE's place and its decorated room go together |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules | REP-191. A place for each page, module by module |
 | REP-195 | **AI answers, what is left:** one prompt where the player ticks modules, a short one on each module's page, then removing MINT's screenshot reader. The rest is built (0.396.0). Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format and capability list in `FEATURES/AI_FORMAT.md` |
-| REP-204 | **More for WORLD,** rules in `MODULES/WORLD.md`, "More to do", built in that order: Mega in Battle, fossils, cooking at the Camp, contests. Pokéathlon, raids, Z-Moves and Terastal wait for later | Each number through the World simulation; contests need drawings first |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
-| REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
+| REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values". MINT's add forms (account, bill, budget, savings target) are built; its edit forms and every other module's are not | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
 | REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` | REP-179, REP-191 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
@@ -57,8 +56,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-238 | **Focus silences the phone:** an optional PokéLife mode in Android's Do Not Disturb while a session runs (Android 15+, off by default), and a fixed "Focus session" line on the notification for a Samsung routine to match | The owner's report on what Routines lists for the new shortcuts | B2 |
-| REP-239 | **The buddy dozes while the phone is on Do Not Disturb,** and app sounds stay silent. No rewards change | REP-238 | B2 |
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. Left: the same pay for LINK and BASE cards as MINT (PLAN's is built) (owner, 22 December 2026; amount from a simulation), remembering cards put off between openings (stored data, ask first), and more card types (a LINK phone or email: today LINK offers a card only once the player has made their own groups, a BASE area, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-100 | **Photo viewer:** use it in BASE once BASE has photos. Also not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | REP-041 for BASE | - |
@@ -83,11 +80,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-153 | **Notes, documents:** images and attachments, tables, links between notes, templates (including a reviewer with tap to reveal), and PDF import | - | - |
 | REP-253 | **GEAR: PDF to text,** to search and quiz on a PDF's words. Needs a third-party library, so the app grows | Built after notes documents (REP-153) | - |
-| REP-151 | **Countdown home screen widget.** One countdown the player chooses. Countdowns, days since, reminders and tracked days are built | - | - |
 | REP-154 | **Notes, record sheets:** ready-made sheets first, such as certifications with status, exam date and expiry, with an optional countdown or list link | - | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |
 | REP-080 | **Calendar sync edges:** one changed occurrence of an imported series, and all-day forms of skipped and end dates. Invitations stay read-only | - | - |
-| REP-030 | **Small leftovers of the PLAN review:** turn a task into an event. The CARE half is in the CARE table | - | - |
 
 ### CARE
 
@@ -116,7 +111,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-112 | **Recipe book extras:** a built-in browser with a Save key, recipe photos, importing a Paprika file, meal plans | - | - |
-| REP-121 | **Day agenda gaps.** Past days show only PLAN and LINK, upkeep is not in the agenda, "Remember this" uses today instead of the chore's due day | - | - |
 
 ### LINK
 
@@ -220,7 +214,6 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 | Id | Decision |
 |---|---|
 | REP-048 | **WORLD legendary boosts (D4):** only the strongest one counts. The code still adds them together |
-| REP-048 | **Focus with a stopwatch:** a session that counts up, beside the timer |
 | REP-048 | **Pokémon growth closer to the games:** candy prices by growth rate, and base friendship by species. Exp. Candy is the wage and a true Rare Candy the prize, rebalanced. Super Candy stays |
 | REP-048 | **Numbers in the Mystery Dungeon dialogue font,** tried on focus minutes, money, quantities and the calculator. Look at the code first: titles already use that font |
 | REP-048 | **Professor Oak's portrait** in the introduction. No such art is in the app yet |
