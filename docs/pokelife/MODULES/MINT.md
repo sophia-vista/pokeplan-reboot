@@ -284,7 +284,7 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 - A category is matched by name to an open one of the right kind. An import never creates one.
 - **Preview first:** new, already imported, may match a record the player wrote (left out unless tapped) and unreadable. Then one write, all or nothing.
 - **Importing the same file again adds nothing.** Rows are recognised by account, day, signed amount, description, reference and how many are identical.
-- On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts.
+- On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts. Money in from an imported row on a card or pay-later account is left out of every income total: it pays the card down, it is not money earned. An imported cashback or credit on a card is left out the same way.
 - Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
 
 **Read screenshots with AI.** To be removed: the player uses an AI app and shares its answer (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI"; REP-195). Until then it is the only feature that sends MINT content off the phone.

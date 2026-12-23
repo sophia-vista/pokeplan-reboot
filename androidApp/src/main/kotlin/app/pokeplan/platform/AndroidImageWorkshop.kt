@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -18,6 +20,30 @@ import app.pokeplan.app.platform.Picture
 import app.pokeplan.app.platform.PickedImage
 import app.pokeplan.app.platform.VideoInfo
 import java.io.ByteArrayOutputStream
+
+internal fun exifTransform(orientation: Int): Matrix? {
+    val (degrees, mirrored) = when (orientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0f to true
+        ExifInterface.ORIENTATION_ROTATE_180 -> 180f to false
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180f to true
+        ExifInterface.ORIENTATION_TRANSPOSE -> 90f to true
+        ExifInterface.ORIENTATION_ROTATE_90 -> 90f to false
+        ExifInterface.ORIENTATION_TRANSVERSE -> 270f to true
+        ExifInterface.ORIENTATION_ROTATE_270 -> 270f to false
+        else -> return null
+    }
+    return Matrix().apply {
+        setRotate(degrees)
+        if (mirrored) postScale(-1f, 1f)
+    }
+}
+
+internal fun upright(bitmap: Bitmap, orientation: Int): Bitmap {
+    val matrix = exifTransform(orientation) ?: return bitmap
+    val turned = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    if (turned !== bitmap) bitmap.recycle()
+    return turned
+}
 
 class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorkshop {
     private var waiting: ((List<PickedImage>?, String?) -> Unit)? = null
@@ -134,8 +160,15 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge) sample *= 2
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return null
         val (w, h) = fit(decoded.width, decoded.height, maxEdge)
-        return if (w == decoded.width && h == decoded.height) decoded else Bitmap.createScaledBitmap(decoded, w, h, true).also { decoded.recycle() }
+        val scaled = if (w == decoded.width && h == decoded.height) decoded else Bitmap.createScaledBitmap(decoded, w, h, true).also { decoded.recycle() }
+        return upright(scaled, orientationOf(uri))
     }
+
+    private fun orientationOf(uri: Uri): Int = try {
+        activity.contentResolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+    } catch (e: Exception) {
+        null
+    } ?: ExifInterface.ORIENTATION_NORMAL
 
     override fun encode(picture: Picture, format: ImageFormat, quality: Int): ByteArray? = try {
         val bitmap = Bitmap.createBitmap(picture.argb, picture.width, picture.height, Bitmap.Config.ARGB_8888)
