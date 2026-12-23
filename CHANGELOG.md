@@ -5,9 +5,17 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.426.1
+## 0.427.1
 
 - **Huawei Health reading (REP-249).** A wellbeing pill tapped by screen position is read only if the page changed. Not run on a phone.
+
+## 0.427.0
+
+- **Your AI can now change Base chores and shopping lines (REP-232).** Export them first; each has its own tick, off by default.
+- **A chore can count from when it is done (REP-048).** The next date is one interval after you do or skip it. Done early, it moves the date and finds nothing.
+- **Deleting in Base happens at once, with Undo (REP-029).** A daily chore has no Put off.
+- **Add to Plan on a supply, and "Last done" on each area (REP-041).**
+- **A weekly chart on Done before, and icons on stock and recipe rows (REP-194).** Not run on a phone.
 
 ## 0.426.0
 
