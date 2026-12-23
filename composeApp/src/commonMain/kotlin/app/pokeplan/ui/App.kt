@@ -149,6 +149,7 @@ class AppModel(
     val health: HealthSource? = null,
     val textFiles: TextFileChooser? = null,
     val noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
+    val noteMedia: app.pokeplan.app.platform.NoteMedia? = null,
     /** Null when the phone cannot seal notes on this run: they are then locked, never kept in clear. */
     private val notesStorage: Storage? = null,
     /** Mint's opt-in AI screenshot reader: its switch and sealed key; null where there is no Keystore (desktop, web). */
@@ -534,6 +535,7 @@ class AppModel(
         notesData = opened.data
         opened.observe { notesData = it; store.followNotes(it.notes) }
         store.followNotes(opened.data.notes)
+        noteMedia?.sweep(app.pokeplan.plan.notes.NoteDocs.fileIds(opened.data.notes))
         notes = opened
         return opened
     }
@@ -766,6 +768,7 @@ fun App(
     linkStorage: Storage? = null,
     integrationsStorage: Storage? = null,
     notesStorage: Storage? = MemoryStorage(),
+    noteMedia: app.pokeplan.app.platform.NoteMedia? = null,
     noteFiles: app.pokeplan.app.platform.NoteFiles? = null,
     startNotes: List<app.pokeplan.app.platform.NoteFile> = emptyList(),
     focusTab: Boolean = true,
@@ -832,7 +835,7 @@ fun App(
             health = health, textFiles = textFiles, aiKeys = aiKeys, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
             filePhotos = filePhotos, imageViewer = imageViewer, appLauncher = appLauncher, updates = updates, capture = capture,
             integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
-            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, notesStorage = notesStorage,
+            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, noteMedia = noteMedia, notesStorage = notesStorage,
         )
     }
     fun AppModel.startHere() {

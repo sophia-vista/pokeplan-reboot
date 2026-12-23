@@ -79,6 +79,7 @@ sealed interface NotesAt {
     data class Quizzing(val id: String, val overview: Boolean = false) : NotesAt
     data class Cards(val id: String, val overview: Boolean = false) : NotesAt
     data class Questions(val id: String) : NotesAt
+    data class Viewing(val id: String, val file: String) : NotesAt
     data class Asking(val id: String, val at: Int) : NotesAt
 }
 
@@ -108,6 +109,7 @@ fun NotesView(model: AppModel) {
         is NotesAt.Quizzing -> QuizScreen(model, store, at.id, at.overview)
         is NotesAt.Cards -> CardsScreen(model, store, at.id, at.overview)
         is NotesAt.Questions -> QuestionList(model, at.id)
+        is NotesAt.Viewing -> key(at) { FileViewer(model, store, at.id, at.file) }
         is NotesAt.Asking -> key(at) { QuestionPage(model, store, at.id, at.at) }
     }
 }
@@ -187,14 +189,14 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
         }
     }
     if (choosingType) NavSheet("New from a type", { choosingType = false }) {
-        NoteType.entries.filter { NoteFields.of(it).isNotEmpty() }.forEach { t ->
+        NoteType.entries.filter { NoteFields.of(it).isNotEmpty() || NoteFields.starting(it).isNotEmpty() }.forEach { t ->
             SheetRow(t.label) { choosingType = false; model.notesAt = NotesAt.Editing(model.newNoteId(), t) }
         }
     }
     if (exporting) NavSheet("Export all", { exporting = false }) {
         app.pokeplan.ui.screens.Confirm(
             "Exported files are not encrypted. Anyone who gets them can read them.", "Export", "Cancel",
-            { exporting = false; model.say(model.noteFiles?.export(store.export().map { NoteFile(it.first, it.second) }).orEmpty()) }, { exporting = false },
+            { exporting = false; model.say(model.noteFiles?.export(noteExport(model, store.export())).orEmpty()) }, { exporting = false },
         )
     }
     if (emptying) NavSheet("Trash", { emptying = false }) {
@@ -225,7 +227,7 @@ private fun FolderKey(name: String, chosen: Boolean, onClick: () -> Unit) =
 @Composable
 private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
     val preview = remember(n.title, n.body) {
-        val words = MarkdownBlocks.parse(n.body).filter { it.kind != BlockKind.QUIZ && it.kind != BlockKind.RAW && it.text.isNotBlank() }
+        val words = MarkdownBlocks.parse(n.body).filter { it.editable && it.text.isNotBlank() }
         words.drop(if (n.title.isBlank()) 1 else 0).firstOrNull()?.text?.let(Inline::plain).orEmpty()
     }
     val type = remember(n) { n.shownType }
@@ -270,7 +272,14 @@ internal fun sortName(sort: NoteSort) = when (sort) { NoteSort.EDITED -> "Last e
 
 @Composable
 private fun ImportBox(model: AppModel, store: NotesStore) {
-    val file = model.incomingNotes.first()
+    if (model.incomingNotes.any { it.bytes != null }) {
+        LaunchedEffect(Unit) {
+            takeAttachments(model, model.incomingNotes)
+            model.incomingNotes = model.incomingNotes.filter { it.bytes == null }
+        }
+        return
+    }
+    val file = model.incomingNotes.firstOrNull() ?: return
     val done = { model.incomingNotes = model.incomingNotes.drop(1) }
     val read = remember(file) { NoteFormat.read(file.name, file.text) }
     NotePage("Import", { done() }) { Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -300,6 +309,7 @@ internal fun AppModel.notesBack() {
         is NotesAt.Quizzing -> notesAt = if (at.overview) at.copy(overview = false) else NotesAt.Reading(at.id)
         is NotesAt.Cards -> notesAt = if (at.overview) at.copy(overview = false) else NotesAt.Reading(at.id)
         is NotesAt.Questions -> notesAt = NotesAt.Reading(at.id)
+        is NotesAt.Viewing -> notesAt = NotesAt.Reading(at.id)
         is NotesAt.Asking -> notesAt = NotesAt.Questions(at.id)
         is NotesAt.Reading, is NotesAt.Editing -> notesAt = NotesAt.Listing
     }

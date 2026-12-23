@@ -32,6 +32,8 @@ class DataStore private constructor(internal val driver: SqlDriver) {
 
     /** Where LINK photo bytes are kept as files (`LinkTables`); null keeps them inline in the document. */
     @Volatile var photoFiles: PhotoFiles? = null
+
+    @Volatile var noteFiles: PhotoFiles? = null
     val pokemonTables = PokemonTables(this)
     val live = LiveDocuments(this)
     val reminders = ReminderRepository(this)

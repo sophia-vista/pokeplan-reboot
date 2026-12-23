@@ -1,6 +1,6 @@
 package app.pokeplan.plan.notes
 
-enum class BlockKind { TEXT, HEADING, BULLET, NUMBER, CHECK, REVEAL, QUIZ, RAW }
+enum class BlockKind { TEXT, HEADING, BULLET, NUMBER, CHECK, REVEAL, QUIZ, RAW, PICTURE, FILE, TABLE, NOTE_LINK }
 
 data class Block(
     val kind: BlockKind,
@@ -12,6 +12,8 @@ data class Block(
     val done: Boolean get() = kind == BlockKind.CHECK && (prefix.contains("[x]") || prefix.contains("[X]"))
     val level: Int get() = if (kind == BlockKind.HEADING) prefix.count { it == '#' } else 0
 
+    val editable: Boolean get() = kind != BlockKind.QUIZ && kind != BlockKind.RAW && kind != BlockKind.PICTURE && kind != BlockKind.FILE && kind != BlockKind.TABLE && kind != BlockKind.NOTE_LINK
+
     fun markdown(): String = raw ?: when (kind) {
         BlockKind.REVEAL -> "<details><summary>$text</summary>\n$answer\n</details>"
         else -> prefix + text
@@ -22,7 +24,7 @@ data class Block(
     fun toggled(): Block = if (kind != BlockKind.CHECK) this else copy(prefix = if (done) prefix.replace("[x]", "[ ]").replace("[X]", "[ ]") else prefix.replace("[ ]", "[x]"))
 
     fun becomes(to: BlockKind, level: Int = 2): Block {
-        if (kind == BlockKind.QUIZ || kind == BlockKind.RAW) return this
+        if (!editable) return this
         val prefix = when (to) {
             BlockKind.HEADING -> "#".repeat(level) + " "
             BlockKind.BULLET -> "- "
@@ -75,7 +77,7 @@ object MarkdownBlocks {
                 var end = i
                 while (end + 1 < lines.size && lines[end + 1].trim().startsWith("|")) end++
                 val raw = lines.subList(i, end + 1).joinToString("\n")
-                out += Block(BlockKind.RAW, raw, raw = raw)
+                out += Block(BlockKind.TABLE, raw, raw = raw)
                 i = end + 1
                 continue
             }
@@ -86,6 +88,10 @@ object MarkdownBlocks {
     }
 
     private fun lineBlock(line: String): Block {
+        for ((kind, pattern) in listOf(BlockKind.PICTURE to NoteDocs.picture, BlockKind.FILE to NoteDocs.file, BlockKind.NOTE_LINK to NoteDocs.link)) {
+            val m = pattern.matchEntire(line.trim()) ?: continue
+            return Block(kind, m.groupValues[1], m.groupValues[2], raw = line)
+        }
         for ((kind, pattern) in listOf(BlockKind.HEADING to heading, BlockKind.CHECK to check, BlockKind.BULLET to bullet, BlockKind.NUMBER to number)) {
             val m = pattern.matchEntire(line) ?: continue
             return Block(kind, m.groupValues[2], m.groupValues[1])

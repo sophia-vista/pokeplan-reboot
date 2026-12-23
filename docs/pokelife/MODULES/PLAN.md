@@ -165,6 +165,11 @@ Notes is to replace the owner's other notes app: quick notes, study reviewers, r
 
 - **Links:** a note can link tasks and events (**Link a task or event** in its menu). They show under the words with their day, open on a tap and have **Unlink**. A link shows the record and never copies it; a deleted record's row is gone. Links are not exported.
 - **A home screen shortcut, New note,** opens an empty note.
+- **Pictures and PDFs** (**Add a picture**, **Add a PDF** in the note's menu): 5 MB each, 30 MB for all notes together; a picture is shrunk to 2048 pixels first. A picture shows in the note, a PDF as a card with its pages and size. Either opens full screen with pinch to zoom, **Remove**, and for a PDF **Previous**, the page number and **Next** (swipe too). Files are sealed with the notes key and never written in the clear.
+- **Tables** (**Add a table**): up to 6 columns and 50 rows, the first row the headings, changed in a sheet.
+- **Links between notes** (**Link a note**): a line "See also: title" that opens the other note; a deleted note's line says it is gone.
+- **Templates:** New from a type also starts a Reviewer (a topic and a tap to reveal question) and a Checklist.
+- **Copies:** files go with exports (a `.zip`), saved and off phone backups, and erase. The phone's daily copies do not repeat them: a file taken out of every note stays on the phone 35 days, so restoring one of those copies still finds it.
 - **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
 - **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. A note without a chosen type is a Reviewer when it has a quiz or a hidden answer, else Plain.
 - **Types with their own lines,** above the words, each optional: **Certification** (status: Planned, Studying, Booked, Passed, Not passed; exam date; expires), **Subscription** (renews on; every: Once, Month, 3 months, Year; cancel at; no amounts, money stays in MINT), **Book or course** (status: To start, In progress, Finished; progress; finished on) and **Meeting** (date; with; a new one starts with a Follow ups check list). **New from a type** in the Notes menu starts one; **New note** stays a blank note. A note changed to another type keeps what was filled in, hidden.
@@ -247,7 +252,6 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Work | Backlog |
 |---|---|
 | Tracked days from saved places | REP-169 |
-| Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Links from a note to records other than tasks and events | follow-ups |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 
