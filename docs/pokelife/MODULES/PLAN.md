@@ -48,7 +48,7 @@ The list comes first. One row of tabs (Today, Upcoming, All, Done) sits under th
 - **Day keys**, the same everywhere: Today, This evening, Tomorrow, This weekend (the coming Saturday), Next week (the coming Monday), Pick a day, and No date where it applies. Two keys never mean the same day.
 - A time is typed or picked from four common ones.
 - **Row:** check key first, then the title, then short date and list facts. No Focus key on the row.
-- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do and delete are under More.
+- **A task has one page.** Title and note first, then one line for each setting (Planned, Deadline, Reminder, Repeat, List, Time needed, Difficulty), opened with a tap, then the steps. **Focus on this** is the main key. Archive, duplicate, template, won't do, delete and **Make an event** are under More. Make an event is for an open task of PLAN's own that does not repeat: the event takes its title, note, open steps, planned day (else deadline, else today), time and length, a task with no time makes a whole-day event, the task goes to the Trash, Undo puts both back, and nothing is paid.
 - **Undo** is offered after every completion, archive, delete and batch.
 
 ### Tasks: lists

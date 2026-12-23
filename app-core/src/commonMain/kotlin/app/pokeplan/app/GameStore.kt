@@ -668,6 +668,25 @@ class GameStore(
 
     fun updateTask(task: Task) = update { d -> d.copy(tasks = d.tasks.map { if (it.id == task.id) task else it }) }
 
+    fun canMakeEvent(task: Task): Boolean = task.state == TaskState.OPEN && task.link == null && task.seriesId == null && !task.tutorial
+
+    fun makeEvent(taskId: String): PlanEvent? {
+        val task = data.tasks.firstOrNull { it.id == taskId && canMakeEvent(it) } ?: return null
+        val day = task.planned ?: task.due?.date ?: today
+        val time = task.plannedTime ?: task.due?.time?.takeIf { task.planned == null || task.due?.date == day }
+        val event = if (time == null) addAllDayEvent(task.title, day)
+        else addEvent(task.title, day, time, task.estimateMinutes ?: PlanEvent.DEFAULT_MINUTES)
+        val words = (listOf(task.notes.trim()) + task.subtasks.filter { !it.done }.map { "- " + it.title }).filter { it.isNotEmpty() }.joinToString("\n")
+        setEventDetails(event.id, words, "", null)
+        deleteTask(taskId)
+        return data.events.firstOrNull { it.id == event.id }
+    }
+
+    fun undoMakeEvent(eventId: String, taskId: String) {
+        deleteEvent(eventId)
+        restoreTask(taskId)
+    }
+
     fun duplicateTask(id: String): Task? {
         val src = data.tasks.firstOrNull { it.id == id && it.state != TaskState.DELETED && it.link == null } ?: return null
         val copy = src.copy(
