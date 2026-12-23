@@ -11,16 +11,14 @@ import app.pokeplan.base.ChoreEntry
 import app.pokeplan.base.ChoreState
 import app.pokeplan.base.ChoreView
 import app.pokeplan.base.EntryStatus
+import app.pokeplan.base.House
 import app.pokeplan.base.BaseArea
 import app.pokeplan.base.BaseData
 import app.pokeplan.base.BaseKinds
-import app.pokeplan.base.Decoration
-import app.pokeplan.base.Placement
 import app.pokeplan.base.Plot
 import app.pokeplan.base.Plots
 import app.pokeplan.base.Recipe
 import app.pokeplan.base.RecipeRules
-import app.pokeplan.base.Room
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.BaseSettings
 import app.pokeplan.base.MaintenanceRecord
@@ -60,6 +58,10 @@ class BaseStore(
     private val document = SavedDocument(storage, BaseData.serializer(), json, tidy = { tidy(it) }) { tidy(BaseData()) }
 
     val data: BaseData get() = document.value
+
+    init {
+        world.seedHouse(House.pastPoints(data))
+    }
 
     fun observe(listener: (BaseData) -> Unit): () -> Unit = document.observe(listener)
 
@@ -106,21 +108,6 @@ class BaseStore(
         update { it.copy(plots = result.plots) }
         return result
     }
-
-    val room: List<Placement> get() = data.room.filter { it.id in world.ownedDecorations() }
-
-    fun inBox(): List<Decoration> = Room.inBox(world.ownedDecorations(), data.room)
-
-    private fun arrange(result: Room.Result): String? = when (result) {
-        is Room.Result.Done -> { update { it.copy(room = result.placed) }; null }
-        is Room.Result.Refused -> result.reason
-    }
-
-    fun placeDecoration(id: String, x: Int, y: Int): String? = arrange(Room.place(world.ownedDecorations(), data.room, id, x, y))
-
-    fun moveDecoration(id: String, x: Int, y: Int): String? = arrange(Room.move(data.room, id, x, y))
-
-    fun removeDecoration(id: String): String? = arrange(Room.remove(data.room, id))
 
     fun addArea(name: String): BaseArea? {
         val n = Names.tidy(name, BaseRules.TITLE_MAX)
@@ -542,7 +529,7 @@ class BaseStore(
         const val MAX_WARRANTY_LEAD_DAYS = 90
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-        internal fun tidy(d: BaseData): BaseData = (if (d.room.isEmpty()) d else d.copy(room = Room.tidy(d.room.map { it.id }, d.room))).let { d -> if (d.plots.isEmpty()) d else d.copy(plots = Plots.tidy(d.plots)) }.let { d -> if (d.settings.areasSeeded) d else d.copy(
+        internal fun tidy(d: BaseData): BaseData = d.let { d -> if (d.plots.isEmpty()) d else d.copy(plots = Plots.tidy(d.plots)) }.let { d -> if (d.settings.areasSeeded) d else d.copy(
             areas = d.areas + BaseRules.STARTING_AREAS.map { name -> BaseArea("area-" + name.lowercase().replace(' ', '-'), name) }.filter { s -> d.areas.none { it.id == s.id } },
             settings = d.settings.copy(areasSeeded = true),
         ) }
@@ -559,7 +546,6 @@ object BaseExport {
         BaseKinds.CHORES to listOf("chores", "entries"),
         BaseKinds.SUPPLIES to listOf("supplies", "adjustments", "restock", "basket"),
         BaseKinds.ASSETS to listOf("assets", "schedules", "maintenance", "warranties"),
-        BaseKinds.ROOM to listOf("room"),
         BaseKinds.PLOTS to listOf("plots"),
         BaseKinds.RECIPES to listOf("recipes"),
     )
@@ -580,7 +566,6 @@ object BaseExport {
         BaseKinds.ASSETS -> d.copy(
             assets = emptyList(), schedules = emptyList(), maintenance = emptyList(), warranties = emptyList(),
         )
-        BaseKinds.ROOM -> d.copy(room = emptyList())
         BaseKinds.PLOTS -> d.copy(plots = emptyList())
         BaseKinds.RECIPES -> d.copy(recipes = emptyList())
     }

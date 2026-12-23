@@ -3,10 +3,16 @@ package app.pokeplan.ui.pokemon
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -14,16 +20,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.Glyph
+import app.pokeplan.app.AppData
 import app.pokeplan.app.BuddyScene
 import app.pokeplan.app.DexLocations
 import app.pokeplan.app.DexState
@@ -56,7 +60,6 @@ import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.spriteCredit
@@ -83,32 +86,66 @@ import app.pokeplan.ui.screens.rememberPullReveal
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.label
 
-private val generations = listOf(
-    "Gen 1" to 1..151, "Gen 2" to 152..251, "Gen 3" to 252..386, "Gen 4" to 387..493, "Gen 5" to 494..649,
-    "Gen 6" to 650..721, "Gen 7" to 722..809, "Gen 8" to 810..905, "Gen 9" to 906..1025,
-)
-
 internal enum class DexFilter(val label: String) { ALL("All"), CAUGHT("Caught"), MISSING("Not caught") }
 
-internal data class DexView(val region: Region = Region.PLAN, val national: Boolean = false, val generation: Int = 0, val filter: DexFilter = DexFilter.ALL, val search: String = "") {
+internal data class DexView(val region: Region? = null, val filter: DexFilter = DexFilter.ALL, val search: String = "") {
     fun rows(): List<Pair<Int, SpeciesInfo>> =
-        if (national) Dex.species.filter { it.id in generations[generation].second }.map { it.id to it }
-        else Dex.regionDex(region).mapIndexed { i, s -> (i + 1) to s }
-
-    val title: String get() = if (national) "National Dex, ${generations[generation].first}" else region.label
+        region?.let { r -> Dex.regionDex(r).mapIndexed { i, s -> (i + 1) to s } } ?: Dex.species.map { it.id to it }
 }
 
 private fun dexNumber(n: Int) = "#" + n.toString().padStart(3, '0')
 
 @Composable
-internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Unit, open: (Int) -> Unit) {
-    val player = model.data.player
-    val regions = TrainerRank.unlockedRegions(player.trainerPoints)
-    val rows = remember(view.region, view.national, view.generation) { view.rows() }
-    val states = remember(rows, player.pokemon, player.caught, model.data.seenSpecies) {
-        rows.associate { (_, s) -> s.id to DexState.of(model.data, s.id) }
+internal fun DexRegionKey(model: AppModel, view: DexView, change: (DexView) -> Unit) {
+    PixelDropdown(
+        listOf<Region?>(null) + TrainerRank.unlockedRegions(model.data.player.trainerPoints), view.region,
+        { it?.label ?: "Region" },
+        { change(view.copy(region = it)) },
+        Modifier.width(Sizes.DexRegionKey),
+    )
+}
+
+private class DexCounts(val species: Int, val speciesAll: Int, val forms: Int, val shinyForms: Int, val formsAll: Int)
+
+private fun dexCounts(data: AppData, rows: List<Pair<Int, SpeciesInfo>>): DexCounts {
+    val sets = FormDex.ownedSets(data.player.pokemon)
+    val forms = rows.flatMap { (_, s) -> Dex.formsOf(s.id).filter(FormDex::counts) }
+    return DexCounts(
+        rows.count { (_, s) -> DexState.of(data, s.id).caught }, rows.size,
+        forms.count { FormDex.caught(data, it, sets) }, forms.count { FormDex.shiny(data, it, sets) }, forms.size,
+    )
+}
+
+private fun grouped(n: Int) = n.toString().reversed().chunked(3).joinToString(",").reversed()
+
+@Composable
+private fun DexBar(label: String, have: Int, all: Int, color: Color) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("${grouped(have)} of ${grouped(all)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        PixelBar(have.toFloat() / all.coerceAtLeast(1), color = if (have == all) Pixel.Gold else color)
     }
-    val caught = states.values.count { it.caught }
+}
+
+@Composable
+private fun DexMark(on: Boolean) {
+    Box(Modifier.size(Spacing.S).background(if (on) Pixel.Blue else Color.Transparent).border(Sizes.Hairline, if (on) Pixel.Blue else Pixel.InkSoft))
+}
+
+private const val DEX_ACROSS = 5
+internal const val LARGE_TEXT = 1.3f
+
+@Composable
+internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Unit, open: (Int) -> Unit) {
+    val data = model.data
+    val player = data.player
+    val rows = remember(view.region) { view.rows() }
+    val states = remember(rows, player.pokemon, player.caught, data.seenSpecies) {
+        rows.associate { (_, s) -> s.id to DexState.of(data, s.id) }
+    }
+    val counts = remember(rows, player.pokemon, player.caught, data.caughtForms, data.shinyForms, data.shinySpecies) { dexCounts(data, rows) }
     val text = view.search.trim().lowercase().removePrefix("#")
     val shown = remember(rows, states, text, view.filter) {
         rows.filter { (number, s) ->
@@ -123,73 +160,56 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
     }
     val reveal = rememberPullReveal(rememberScrollState(), keepOpen = { view.search.isNotBlank() || view.filter != DexFilter.ALL }, onClose = { change(view.copy(search = "", filter = DexFilter.ALL)) })
     Column(Modifier.fillMaxSize().pullReveal(reveal)) {
-        Column(
-            Modifier.fillMaxWidth().pageFrame(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.M),
-        ) {
-            PixelDropdown(
-                listOf<Region?>(null) + regions, if (view.national) null else view.region,
-                { it?.label ?: "National" },
-                { r -> change(if (r == null) view.copy(national = true) else view.copy(national = false, region = r)) },
-                Modifier.fillMaxWidth(),
-            )
-            if (view.national) PixelDropdown(
-                generations.indices.toList(), view.generation,
-                { i -> if (i == null) "" else generations[i].first },
-                { i -> if (i != null) change(view.copy(generation = i)) },
-                Modifier.fillMaxWidth(),
-            )
-            TextBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text("${view.title}: $caught of ${rows.size} caught", style = MaterialTheme.typography.titleMedium)
-                    PixelBar(caught.toFloat() / rows.size.coerceAtLeast(1), color = if (caught == rows.size) Pixel.Gold else Pixel.Blue)
-                    VariantsProgress(player.pokemon)
-                }
-            }
-            PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page)) {
+            PullRevealSlot(reveal, data.settings.reduceMotion) {
                 PixelField(
                     view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
                     label = "Search by name or number",
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                     DexFilter.entries.forEach { f -> TabButton(f.label, f == view.filter, { change(view.copy(filter = f)) }, Modifier) }
                 }
             }
         }
-        if (shown.isEmpty()) {
-            when {
-                text.isNotEmpty() -> EmptyState("Nothing matches", action = "Clear the search" to { change(view.copy(search = "")) })
-                view.filter == DexFilter.CAUGHT -> EmptyState("None caught here yet", action = "Start a focus session" to { model.open(Place.FOCUS, true) })
-                else -> EmptyState("All caught!", action = "Show them all" to { change(view.copy(filter = DexFilter.entries.first())) })
+        LazyVerticalGrid(
+            GridCells.Fixed(DEX_ACROSS), Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = Spacing.Page, vertical = Spacing.L),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.fillMaxWidth().padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    if (LocalDensity.current.fontScale > LARGE_TEXT) DexRegionKey(model, view, change)
+                    DexBar("Every Pokémon", counts.species, counts.speciesAll, Pixel.Blue)
+                    DexBar("Every form", counts.forms, counts.formsAll, Pixel.Blue)
+                    DexBar("Every shiny form", counts.shinyForms, counts.formsAll, Pixel.Gold)
+                    VariantsProgress(player.pokemon)
+                }
             }
-        } else {
-            val shape = PixelShape
-            LazyColumn(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.Page).clip(shape)
-                    .background(Pixel.Panel, shape).border(Sizes.Hairline, Pixel.Border, shape),
-            ) {
-                itemsIndexed(shown, key = { _, (_, s) -> s.id }) { i, (number, s) ->
-                    val state = states.getValue(s.id)
-                    val name = if (state == DexState.UNKNOWN) "???" else s.name
-                    val isShiny = s.id in model.data.shinySpecies
-                    if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Pixel.Border))
-                    Row(
-                        Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
-                            .quietClickable(enabled = state != DexState.UNKNOWN, onClickLabel = "Open entry") { open(s.id) }
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = "Number $number, ${if (state == DexState.UNKNOWN) "Unknown" else s.name}, ${state.label}" + if (isShiny) ", shiny found" else ""
-                            }
-                            .padding(horizontal = Spacing.S, vertical = Spacing.XS),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                    ) {
-                        Text(dexNumber(number), Modifier.widthIn(min = 52.dp), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                        Sprite(Dex.defaultForm(s.id).id, false, "", size = Spacing.Target, silhouette = if (state.caught) null else Pixel.Shade)
-                        Column(Modifier.weight(1f)) {
-                            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (state == DexState.UNKNOWN) Pixel.InkSoft else Pixel.Ink)
-                            Text(if (state == DexState.UNKNOWN) "Not found yet" else state.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
+            if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                when {
+                    text.isNotEmpty() -> EmptyState("Nothing matches", action = "Clear the search" to { change(view.copy(search = "")) })
+                    view.filter == DexFilter.CAUGHT -> EmptyState("None caught here yet", action = "Start a focus session" to { model.open(Place.FOCUS, true) })
+                    else -> EmptyState("All caught!", action = "Show them all" to { change(view.copy(filter = DexFilter.ALL)) })
+                }
+            }
+            items(shown, key = { (_, s) -> s.id }) { (number, s) ->
+                val state = states.getValue(s.id)
+                val isShiny = s.id in data.shinySpecies
+                Column(
+                    Modifier.fillMaxWidth().background(Pixel.Panel, PixelShape)
+                        .quietClickable(enabled = state != DexState.UNKNOWN, onClickLabel = "Open entry") { open(s.id) }
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "Number $number, ${if (state == DexState.UNKNOWN) "Unknown" else s.name}, ${state.label}" + if (isShiny) ", shiny found" else ""
                         }
-                        if (isShiny) Glyph("star", Pixel.Gold, size = 18.dp, description = "Shiny")
-                        if (state == DexState.OWNED) ItemIcon("poke-ball", size = 20.dp, description = null)
+                        .padding(vertical = Spacing.XS),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+                ) {
+                    Sprite(Dex.defaultForm(s.id).id, false, "", size = Sizes.SpriteS, silhouette = if (state.caught) null else Pixel.InkSoft.copy(alpha = 0.35f))
+                    Text(dexNumber(number).removePrefix("#"), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        DexMark(state.caught)
+                        DexMark(isShiny)
                     }
                 }
             }
@@ -427,7 +447,7 @@ private fun LineMember(model: AppModel, speciesId: Int, current: Boolean, open: 
             .semantics(mergeDescendants = true) { contentDescription = name },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Sprite(Dex.defaultForm(speciesId).id, false, name, size = 52.dp, silhouette = if (state.caught) null else Pixel.Shade)
+        Sprite(Dex.defaultForm(speciesId).id, false, name, size = 52.dp, silhouette = if (state.caught) null else Pixel.InkSoft.copy(alpha = 0.35f))
         Text(name, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }

@@ -48,6 +48,14 @@ internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Comp
     }
 }
 
+@Composable
+internal fun OpenSection(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        content()
+        HorizontalDivider(color = Pixel.Border)
+    }
+}
+
 internal fun AppModel.openHealForm(section: HealSection, tab: Int = 0) {
     healWellnessTab = tab
     healAdd = true

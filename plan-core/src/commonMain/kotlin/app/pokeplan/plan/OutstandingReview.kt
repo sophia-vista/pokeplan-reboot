@@ -45,8 +45,11 @@ object OutstandingReview {
      */
     fun reschedule(task: Task, choice: Choice, now: LocalDateTime, weekStart: DayOfWeek): Task? {
         if (choice == Choice.WONT_DO) return null
-        val day = dayOf(choice, now.date, weekStart)
-            ?: return task.copy(planned = null, plannedTime = null, due = null, evening = false)
+        return moveTo(task, dayOf(choice, now.date, weekStart), now)
+    }
+
+    fun moveTo(task: Task, day: LocalDate?, now: LocalDateTime): Task {
+        if (day == null) return task.copy(planned = null, plannedTime = null, due = null, evening = false)
         val due = task.due?.let { d ->
             val moved = LocalDateTime(day, d.time)
             if (moved < now) LocalDateTime(day, END_OF_DAY) else moved

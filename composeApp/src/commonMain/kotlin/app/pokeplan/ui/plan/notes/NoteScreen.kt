@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.theme.longText
 import app.pokeplan.app.notes.NotesStore
 import app.pokeplan.app.platform.NoteFile
 import app.pokeplan.kit.plural
@@ -311,7 +312,7 @@ private fun NoteLine(
     block: Block, wantsFocus: Boolean, onWanted: () -> Unit, onFocus: () -> Unit, onSelect: (TextRange) -> Unit,
     onText: (String) -> Unit, onAnswer: (String) -> Unit, onToggle: () -> Unit, only: Boolean, onQuiz: (() -> Unit)?,
 ) {
-    val body = MaterialTheme.typography.bodyLarge
+    val body = MaterialTheme.typography.bodyLarge.longText()
     val indent = Modifier.padding(start = Spacing.M * (block.prefix.takeWhile { it == ' ' }.length / 2))
     when (block.kind) {
         BlockKind.QUIZ -> {
@@ -326,7 +327,7 @@ private fun NoteLine(
                 }
             }
         }
-        BlockKind.RAW -> Text(block.text.lines().filterNot { it.startsWith("```") }.joinToString("\n"), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+        BlockKind.RAW -> Text(block.text.lines().filterNot { it.startsWith("```") }.joinToString("\n"), style = MaterialTheme.typography.bodyMedium.longText(), color = Pixel.Ink)
         BlockKind.REVEAL -> {
             var open by remember { mutableStateOf(block.answer.isEmpty()) }
             Column(Modifier.fillMaxWidth().padding(top = Spacing.S)) {

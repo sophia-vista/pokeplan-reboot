@@ -1,5 +1,8 @@
 package app.pokeplan.app
 
+import kotlinx.datetime.Instant
+import app.pokeplan.plan.RepeatEnd
+import app.pokeplan.plan.RepeatMode
 import app.pokeplan.kit.Periods
 import app.pokeplan.kit.Names
 import app.pokeplan.app.quest.Quest
@@ -49,7 +52,7 @@ import app.pokeplan.core.reward.CareKind
 import app.pokeplan.core.reward.HealEvent
 import app.pokeplan.core.reward.HealKind
 import app.pokeplan.core.reward.BaseEvent
-import app.pokeplan.base.Decorations
+import app.pokeplan.base.House
 import app.pokeplan.core.reward.BaseKind
 import app.pokeplan.core.reward.LinkEvent
 import app.pokeplan.core.reward.SafariEvent
@@ -218,11 +221,11 @@ class GameStore(
             id = newId(), title = "Finish your first task", rank = Rank.E, planned = today, tutorial = true, createdAtMillis = nowMillis,
         )
         update {
-            migrations.startDecorations(it.copy(
+            it.copy(
                 trainerName = trainerName.trim().ifEmpty { "Trainer" }, onboarded = true,
                 player = it.player.copy(pokemon = listOf(starter), buddyId = starter.id, rolesVersion = ROLES_VERSION, caught = setOf(starter.speciesId)),
                 placesVersion = Places.VERSION, tasks = listOf(first), origins = mapOf(starter.id to Origin(Origin.How.STARTER)),
-            ))
+            )
         }
     }
 
@@ -426,17 +429,16 @@ class GameStore(
         val tally = Counters.base(event.kind)
         val day = streakDay
         val outcome = RewardEngine.base(data.player, event, rng)
-        val step = Decorations.advance(decorationMeter(), if (event.kind == BaseKind.CHORE) Decorations.CHORE_POINTS else Decorations.MAINTENANCE_POINTS, Decorations.missing(data.decorations).isEmpty())
-        val decoration = if (step.found) Decorations.pick(data.decorations, event.id) else null
         val life = LifeEvent(
             event.id, LifeModule.BASE, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.nowMillis, event.ref,
             methodActions = if (event.kind == BaseKind.CHORE) 1 else 0, eggPoints = RewardEngine.HOME_EGG_POINTS.getValue(event.kind),
         )
         return settleNow(life) { d ->
-            settle(d, life, BASE_SOURCES.getValue(event.kind), outcome, extra = listOfNotNull(decoration?.let { Reward.Decoration(it.id) })) {
+            settle(d, life, BASE_SOURCES.getValue(event.kind), outcome) {
                 it.copy(
-                    counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) + (Counters.HOME_DECOR_METER to step.points),
-                    decorations = it.decorations + listOfNotNull(decoration?.id), basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
+                    counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) +
+                        (Counters.HOUSE_POINTS to (it.counters[Counters.HOUSE_POINTS] ?: 0) + if (event.kind == BaseKind.CHORE) House.CHORE_POINTS else House.UPKEEP_POINTS),
+                    basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
                 )
             }
         }
@@ -501,11 +503,20 @@ class GameStore(
         return true
     }
 
-    override fun ownedDecorations(): Set<String> = data.decorations.toSet()
+    fun housePoints(): Int = data.counters[Counters.HOUSE_POINTS] ?: 0
 
-    fun grantDecoration(id: String): Boolean {
-        if (Decorations.get(id) == null || id in data.decorations) return false
-        update { d -> d.copy(decorations = d.decorations + id) }
+    override fun seedHouse(points: Int) {
+        if (points <= 0 || Counters.HOUSE_POINTS in data.counters) return
+        update { d -> d.copy(counters = d.counters + (Counters.HOUSE_POINTS to points)) }
+    }
+
+    fun grantHouse(points: Int, houses: List<String>, standing: String?) {
+        update { d -> d.copy(counters = d.counters + (Counters.HOUSE_POINTS to points), houses = houses, house = standing) }
+    }
+
+    fun chooseHouse(design: String): Boolean {
+        val owned = House.choose(data.houses, housePoints(), design) ?: return false
+        update { d -> d.copy(houses = owned, house = design) }
         return true
     }
 
@@ -519,8 +530,6 @@ class GameStore(
         }
         return true
     }
-
-    fun decorationMeter(): Int = data.counters[Counters.HOME_DECOR_METER] ?: 0
 
     fun homeEggMeter(): Int = data.counters[Counters.HOME_EGG_METER] ?: 0
 
@@ -960,8 +969,9 @@ class GameStore(
         val link = task.link?.takeIf { task.ownedElsewhere }
         if (link != null) return completeLinked(task, link)
         val c = TaskRules.complete(task, nowMillis, zone)
-        val pending = PendingCompletion(task, c.task, c.pays, c.tier, c.onTime, c.focusedOnIt, c.finalAtMillis)
-        update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) c.task else it }, pending = d.pending + pending) }
+        val done = c.task.copy(reward = data.settings.defaultReward)
+        val pending = PendingCompletion(task, done, c.pays, c.tier, c.onTime, c.focusedOnIt, c.finalAtMillis)
+        update { d -> d.copy(tasks = d.tasks.map { if (it.id == id) done else it }, pending = d.pending + pending) }
         return pending
     }
 
@@ -1039,7 +1049,7 @@ class GameStore(
     fun seriesOf(task: Task): TaskSeries? =
         data.series.firstOrNull { it.template.seriesId == task.seriesId && task.seriesId != null || it.firstTaskId == task.id }
 
-    fun makeRepeating(taskId: String, repeat: Repeat): Boolean {
+    fun makeRepeating(taskId: String, repeat: Repeat, mode: RepeatMode? = null, end: RepeatEnd? = null): Boolean {
         val task = data.tasks.firstOrNull { it.id == taskId && it.isOpen } ?: return false
         if (task.link != null) return false
         val existing = seriesOf(task)
@@ -1047,7 +1057,14 @@ class GameStore(
             val id = existing.template.seriesId!!
             update { d ->
                 d.copy(
-                    series = d.series.map { if (it.template.seriesId == id) it.copy(recurrence = it.recurrence?.copy(repeat = repeat)) else it },
+                    series = d.series.map { s ->
+                        val was = s.recurrence
+                        if (s.template.seriesId != id || was == null) s else {
+                            var next = was.copy(repeat = repeat, mode = mode ?: was.mode, end = end ?: was.end)
+                            if (next.mode != was.mode) (task.planned ?: today).let { next = next.copy(start = it, skipped = setOf(it)) }
+                            s.copy(recurrence = next)
+                        }
+                    },
                     tasks = d.tasks.filterNot { untouchedLaterInstance(it, id) },
                 )
             }
@@ -1058,7 +1075,7 @@ class GameStore(
                 id = seriesId, seriesId = seriesId, planned = null, createdAtMillis = nowMillis, paid = false, focusedMinutes = 0,
                 subtasks = task.subtasks.map { it.copy(done = false, paid = false) },
             )
-            val recurrence = Recurrence(repeat, start, skipped = setOf(start))
+            val recurrence = Recurrence(repeat, start, mode ?: RepeatMode.FIXED, end ?: RepeatEnd.Never, skipped = setOf(start))
             update { d ->
                 d.copy(
                     series = d.series + TaskSeries(template, recurrence, firstTaskId = task.id),
@@ -1111,6 +1128,7 @@ class GameStore(
         sync()
         // Most ticks have nothing to settle; checking the small lists first avoids building date/occurrence lists 2x a second.
         if (data.pending.isNotEmpty()) settlePending()
+        advanceRepeats()
         if (data.events.any { it.companionId != null && !it.allDay }) settleEvents()
         settleGifts()
         tickFocus()
@@ -1157,6 +1175,17 @@ class GameStore(
                 else -> e.copy(companionId = pokemonId, companionSince = nowMillis)
             }
         })
+    }
+
+    private fun advanceRepeats() {
+        if (data.series.none { it.recurrence?.mode == RepeatMode.AFTER_COMPLETION }) return
+        val moved = data.series.map { s ->
+            val was = s.recurrence ?: return@map s
+            val ours = data.tasks.filter { it.seriesId == s.template.seriesId || it.id == s.firstTaskId }
+            val now = RecurringTasks.advanced(was, ours) { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date }
+            if (now == was) s else s.copy(recurrence = now)
+        }
+        if (moved != data.series) { update { it.copy(series = moved) }; refresh() }
     }
 
     fun refresh() {

@@ -13,16 +13,17 @@ import app.pokeplan.ui.AppModel
 @Composable
 internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon?, event: BuddyEventNow?, resting: Boolean = false,
     /** A page with a place of its own (REP-191): its scene, how tall it stands, and one scene pixel per whole screen pixel step. */
-    scene: String = module.look.scene, height: Dp? = null, openPokemon: (String) -> Unit) {
+    scene: String = module.look.scene, height: Dp? = null,
+    keep: Float = 1f, openPokemon: (String) -> Unit) {
     val pokemon = lead ?: return
     val store = model.store
-    val pixel = if (height != null) LocalDensity.current.density.roundToInt().coerceAtLeast(1) else null
+    val pixel = if (height != null && keep == 1f) LocalDensity.current.density.roundToInt().coerceAtLeast(1) else null
     BuddyStage(
         buddy = pokemon, scene = scene, darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(pokemon), event = event,
         calm = model.data.settings.reduceMotion, resting = resting,
         onPet = { avoid -> store.pet(pokemon.id); model.cry(pokemon); BuddyReaction.pet(pokemon, store.now.hour, avoid = avoid) },
         onOpen = { openPokemon(pokemon.id) }, onHaptic = { model.haptic() }, onEvent = { model.cry(pokemon) },
-        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = true, pixel = pixel, height = height, plate = height == null,
+        celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = true, pixel = pixel, height = height, plate = height == null, keep = keep,
     )
 }

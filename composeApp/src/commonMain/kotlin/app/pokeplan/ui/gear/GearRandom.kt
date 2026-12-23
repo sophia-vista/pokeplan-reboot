@@ -41,7 +41,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -97,7 +96,7 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
         }
     }
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelField(text, { text = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = "Add something to pick from")
             PixelIconButton("plus", "Add", { store.setPickerOptions(options + text); text = "" }, Pixel.InkSoft, enabled = text.isNotBlank() && options.size < GameStore.MAX_PICKER_OPTIONS)
@@ -131,18 +130,18 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
             }
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("How many to pick")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                (1..3).forEach { n -> PixelButton(n.toString(), { count = n }, Modifier.weight(1f), if (count == n) Pixel.Tone else Pixel.InkSoft, compact = true, enabled = n <= options.size.coerceAtLeast(1)) }
-                PixelButton(if (skipLast) "Skip last: on" else "Skip last: off", { skipLast = !skipLast }, Modifier.weight(2f), if (skipLast) Pixel.Green else Pixel.InkSoft, compact = true, enabled = count == 1)
+                (1..3).forEach { n -> PixelButton(n.toString(), { count = n }, Modifier.weight(1f), if (count == n) Pixel.Tone else Pixel.InkSoft, enabled = n <= options.size.coerceAtLeast(1)) }
+                PixelButton(if (skipLast) "Skip last: on" else "Skip last: off", { skipLast = !skipLast }, Modifier.weight(2f), if (skipLast) Pixel.Green else Pixel.InkSoft, enabled = count == 1)
             }
             val answer = if (shown.isEmpty()) "" else shown.joinToString("\n")
             if (answer.isNotEmpty()) Text(answer, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "Picked: " + shown.joinToString(", ") }, style = MaterialTheme.typography.headlineSmall)
             PixelButton(if (picking) "Picking" else if (count == 1) "Pick one" else "Pick $count", { pick() }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = options.size >= 2 && !picking)
-            PixelButton("Shuffle the order", { store.setPickerOptions(Randomizer.shuffle(options, Random)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = options.size >= 2)
-            PixelButton(if (gear.pickerHistoryOn) "Keeping the last picks" else "Not keeping the last picks", { if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) clearPicks = true else store.changeGear { it.copy(pickerHistoryOn = !it.pickerHistoryOn) } }, Modifier.fillMaxWidth(), if (gear.pickerHistoryOn) Pixel.Green else Pixel.InkSoft, compact = true)
+            PixelButton("Shuffle the order", { store.setPickerOptions(Randomizer.shuffle(options, Random)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = options.size >= 2)
+            PixelButton(if (gear.pickerHistoryOn) "Keeping the last picks" else "Not keeping the last picks", { if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) clearPicks = true else store.changeGear { it.copy(pickerHistoryOn = !it.pickerHistoryOn) } }, Modifier.fillMaxWidth(), if (gear.pickerHistoryOn) Pixel.Green else Pixel.InkSoft)
             if (clearPicks) Confirm("Stop keeping picks and forget them?", "Forget", "Keep them", { clearPicks = false; store.changeGear { it.copy(pickerHistoryOn = false, pickerHistory = emptyList()) } }, { clearPicks = false })
             if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) Text("Lately: " + gear.pickerHistory.take(8).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
@@ -170,7 +169,7 @@ internal fun CoinTool(model: AppModel, onUse: () -> Unit) {
         if (r != null && historyOn) store.changeGear { g -> g.copy(diceHistory = (listOf(r.text) + g.diceHistory).take(GearData.MAX_HISTORY)) }
         onUse()
     }
-    TextBox {
+    ToolBody {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Box(Modifier.height(120.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 ItemIcon("bottle-cap", Modifier.size(Sizes.SpriteL).graphicsLayer { rotationX = spin.value }, size = Sizes.SpriteL, description = "Coin")
@@ -191,21 +190,21 @@ internal fun CoinTool(model: AppModel, onUse: () -> Unit) {
             }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !flipping)
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Dice")
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                listOf(4, 6, 8, 10, 12, 20, 100).forEach { sides -> PixelButton("d$sides", { roll("${if (count == 1) "" else count}d$sides") }, color = Pixel.InkSoft, compact = true) }
+                listOf(4, 6, 8, 10, 12, 20, 100).forEach { sides -> PixelButton("d$sides", { roll("${if (count == 1) "" else count}d$sides") }, color = Pixel.InkSoft) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                listOf(1, 2, 3, 4).forEach { n -> PixelButton("x$n", { count = n }, Modifier.weight(1f), if (count == n) Pixel.Tone else Pixel.InkSoft, compact = true) }
+                listOf(1, 2, 3, 4).forEach { n -> PixelButton("x$n", { count = n }, Modifier.weight(1f), if (count == n) Pixel.Tone else Pixel.InkSoft) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                 PixelField(dice, { dice = it.take(14) }, Modifier.weight(1f), singleLine = true, label = "Your own (2d6+3)")
-                PixelButton("Roll", { roll(dice) }, Modifier.weight(0.5f), Pixel.Tone, compact = true)
+                PixelButton("Roll", { roll(dice) }, Modifier.weight(0.5f), Pixel.Tone)
             }
             rolled?.let { Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium) }
-            PixelButton(if (historyOn) "Keeping the last rolls" else "Not keeping the last rolls", { if (historyOn && gear.diceHistory.isNotEmpty()) clearRolls = true else store.changeGear { it.copy(diceHistoryOn = !it.diceHistoryOn) } }, Modifier.fillMaxWidth(), if (historyOn) Pixel.Green else Pixel.InkSoft, compact = true)
+            PixelButton(if (historyOn) "Keeping the last rolls" else "Not keeping the last rolls", { if (historyOn && gear.diceHistory.isNotEmpty()) clearRolls = true else store.changeGear { it.copy(diceHistoryOn = !it.diceHistoryOn) } }, Modifier.fillMaxWidth(), if (historyOn) Pixel.Green else Pixel.InkSoft)
             if (clearRolls) Confirm("Stop keeping rolls and forget them?", "Forget", "Keep them", { clearRolls = false; store.changeGear { it.copy(diceHistoryOn = false, diceHistory = emptyList()) } }, { clearRolls = false })
             if (historyOn) gear.diceHistory.take(8).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         }

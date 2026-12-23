@@ -284,7 +284,7 @@ It does not delete damaged database copies, which go after 30 days (REP-166).
 
 ### Sealing
 
-Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and quizzes. Not sealed on the phone: the rest of PLAN and CARE, BASE, LINK, and the link list. They stay in the app's private storage. Decided, not built: all of LINK with its photos and the rest of CARE will be sealed. BASE stays as it is (REP-034).
+Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes, and all of LINK with its photos. Not sealed on the phone: the rest of PLAN and CARE, BASE, and the link list. They stay in the app's private storage. Decided, not built: the rest of CARE will be sealed. BASE stays as it is (REP-034).
 
 ## Decided, not built
 
@@ -293,7 +293,6 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, and PLAN's notes and qui
 | Connections and imports move into each module's Settings; reminders, reward switches, locks, export and erase live only in Me | REP-162 |
 | Named places: arriving and leaving, in the background, with consent | REP-169 |
 | Safety copy to the player's own cloud, everything encrypted | REP-170 |
-| Seal LINK's records (a schema step; ask the owner first) | REP-043 |
 | CARE's once-a-day diary reminder | REP-036 |
 | Barcode lookup for food, after a license, coverage and attribution review. Name no database until then | REP-060 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |

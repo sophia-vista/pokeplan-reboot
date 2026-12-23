@@ -231,7 +231,6 @@ enum class BaseKinds(val label: String) {
     CHORES("Chores and their history"),
     SUPPLIES("Supplies and the restocking list"),
     ASSETS("Belongings, maintenance and warranties"),
-    ROOM("Secret Base room"),
     PLOTS("Berry plots"),
     RECIPES("Recipes"),
 }

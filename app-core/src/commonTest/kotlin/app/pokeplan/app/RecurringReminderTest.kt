@@ -1,5 +1,6 @@
 package app.pokeplan.app
 
+import kotlinx.datetime.plus
 import app.pokeplan.app.testing.FakeClock
 import app.pokeplan.plan.MonthlyRule
 import app.pokeplan.plan.Rank
@@ -52,4 +53,24 @@ class RecurringReminderTest {
         s.refresh()
         assertTrue(november in s.upcomingReminders().map { it.atMillis }, "after refresh() the instance and its reminder exist")
     }
+
+    @Test
+    fun countingFromTheDayFinishedKeepsOneCopyAndSetsTheNextFromThatDay() {
+        val (store, clock) = started()
+        val task = store.addTask("Water the plants", Rank.C, planned = store.today)
+        store.makeRepeating(task.id, Repeat.Daily(3), app.pokeplan.plan.RepeatMode.AFTER_COMPLETION)
+        fun open() = store.data.tasks.filter { it.title == "Water the plants" && it.isOpen }
+        store.tick()
+        assertEquals(listOf(task.id), open().map { it.id })
+        clock.advanceDays(2)
+        store.completeTask(task.id)
+        clock.advanceMinutes(1)
+        store.tick()
+        assertEquals(listOf(store.today.plus(3, kotlinx.datetime.DateTimeUnit.DAY)), open().map { it.planned })
+        val waiting = open().single()
+        store.deleteTask(waiting.id)
+        store.tick()
+        assertEquals(listOf(waiting.planned!!.plus(3, kotlinx.datetime.DateTimeUnit.DAY)), open().map { it.planned })
+    }
 }
+

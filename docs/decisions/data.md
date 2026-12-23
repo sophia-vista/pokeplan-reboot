@@ -303,3 +303,15 @@ Retired home projects and notes are erased only after a backup that holds them h
 ### Guardian slot order
 
 The pokemon_place table stores a Guardian's slot number, not its module, so the slot order in data must always equal the module order in pokemon-core. Reordering either list would give Guardians the wrong module. data cannot depend on pokemon-core, so the JVM tests check it.
+
+## `data/src/commonMain/kotlin/app/pokeplan/data/LinkTables.kt`
+
+### Sealing LINK (REP-043)
+
+Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Photo files are sealed before any row, and each file says by its first four bytes whether it is sealed, so an interrupted run leaves every picture readable and is finished at the next start. The rows, the kept copies and the marker change in one transaction that must read back equal. A save checks for the key before it writes any photo file. Opened rows are cached, as in `CareTables`, so a save does not make one Keystore call per row. Kept copies are sealed one at a time because each holds its photos.
+
+## `data/src/commonMain/kotlin/app/pokeplan/data/LiveDocuments.kt`
+
+### LINK in a snapshot
+
+`snapshot(linkClear = true)` is only for a backup that seals every whole file itself: LINK with its photos is too large to seal twice in memory. A copy saved without a passphrase seals it with the phone's key first (`BackupBundle.deviceSealed`). `LiveBackup` deletes an old backup only if it holds `link.json` with no seal at all.

@@ -19,18 +19,18 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
-| `plan-tasks` | REP-181 | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C goes: one choice in Settings (REP-187) |
-| `plan-events-notes` | REP-183 (A, B); C is built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
+| `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
+| `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
 | `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
-| `plan-more` | REP-212, REP-183 (B) | `plan/Planner.kt`, `Focus.kt`, `OutstandingReviewBox.kt`, `EventPanels.kt` | - |
+| `plan-more` | Built | `plan/QuickAddBox.kt`, `FromBefore.kt`, `RepeatPage.kt`, `Focus.kt` | - |
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | REP-192, REP-194 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | REP-060 (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | built | `base/Base.kt`, `BaseRecipes.kt` | - |
-| `base-house` | REP-200 | `base/BaseRoom.kt` | The present decorations no longer fit |
+| `base-house` | built | `base/HouseView.kt` | The pictures of further houses are finished ones |
 | `link`, `link-more` | Built | `link/` | No count or bar on the slambook (C in `link-more`) |
 | `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |
 | `gear-launcher` | REP-205 (A to C), REP-206 (D, E) | `gear/`, `launcher/` | - |

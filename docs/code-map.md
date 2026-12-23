@@ -45,8 +45,8 @@ The database is `pokelife.db`. Its schema is `data/src/commonMain/sqldelight/app
 | HEAL | `heal` | `HealData` | `heal_*` through `HealTables` | Yes, every row |
 | MINT | `mint` | `MintData` | `mint_*` through `MintTables` | Yes, every row |
 | BASE | `home` | `BaseData` | `home_*` through `BaseTables` | No |
-| LINK | `link` | `LinkData` | `link_*` through `LinkTables`; memories, chapters, connections and settings are in `link_state` | No |
-| LINK photo files | none | `MemoryPhoto` | Files in `filesDir/link-photos/` through `PhotoFiles` | No |
+| LINK | `link` | `LinkData` | `link_*` through `LinkTables`; memories, chapters, connections and settings are in `link_state` | Yes, every row |
+| LINK photo files | none | `MemoryPhoto` | Files in `filesDir/link-photos/` through `PhotoFiles` | Yes, each file |
 | Record links, calendar sync state, event extras | `integrations` | `IntegrationData` | One row in `live_document` | No |
 | Snoozed and repeated reminders | none | `HeldReminder` | `reminder_hold` through `ReminderRepository` | No |
 
@@ -190,10 +190,10 @@ Package `app.pokeplan.base`. Rules for BASE.
 | Chore schedules, quantities, due states, search, what pays | `BaseRules.kt` (`Schedules`, `Quantity`) |
 | Recipes, scaling, shopping lines | `Recipes.kt` (`RecipeRules`) |
 | Reading a recipe from a web page | `RecipeImport.kt` |
-| The Secret Base room and its decorations | `Room.kt` |
+| The house chores build: stages, designs, points | `House.kt` |
 | Berry plots | `Plots.kt` |
 
-**Store:** `BaseStore`. Owned decorations are shared state in `AppData.decorations`.
+**Store:** `BaseStore`. The house's points and designs are shared state in `AppData`.
 
 ## link-core
 
@@ -359,8 +359,8 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Looking for | Where |
 |---|---|
 | PLAN Today and quick add | `plan/Planner.kt` (`PlanOverview`, `PlanView`) |
-| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
-| PLAN Events: day, month, event forms | `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
+| PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/TaskPage.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
+| PLAN Events: day, month, event forms | `plan/EventsScreen.kt`, `plan/EventList.kt`, `plan/EventForm.kt`, `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
 | CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareHistory.kt` (a routine's days done), `care/CareSettings.kt` (CARE's Settings), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |
@@ -377,7 +377,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
 | MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
-| BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/RecordPages.kt` (a chore, a supply, an item), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/BaseRoom.kt`, `base/BerryPlots.kt` |
+| BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/RecordPages.kt` (a chore, a supply, an item), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/HouseView.kt`, `base/BerryPlots.kt` |
 | LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |

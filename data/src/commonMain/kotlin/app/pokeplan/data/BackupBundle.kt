@@ -15,7 +15,7 @@ object BackupBundle {
 
     val KNOWN = setOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES)
 
-    val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL, LiveDocuments.CARE, LiveDocuments.NOTES)
+    val SEALED = listOf(LiveDocuments.MINT, LiveDocuments.HEAL, LiveDocuments.CARE, LiveDocuments.NOTES, LiveDocuments.LINK)
 
     sealed interface Staged {
         data class Ready(val documents: Map<String, String>, val schema: Int, val createdAtMillis: Long) : Staged {
@@ -65,6 +65,16 @@ object BackupBundle {
             val sealed = documents[name] ?: continue
             val plain = if (RowCipher.isSealed(sealed)) devices[name]?.open(sealed) ?: return null else if (PassphraseSealer.isSealed(sealed)) continue else sealed
             out = out + (name to sealer.seal(plain, passphrase))
+        }
+        return out
+    }
+
+    fun deviceSealed(documents: Map<String, String>, devices: Map<String, RowCipher>): Map<String, String>? {
+        var out = documents
+        for (name in SEALED) {
+            val text = documents[name] ?: continue
+            if (RowCipher.isSealed(text) || PassphraseSealer.isSealed(text)) continue
+            out = out + (name to (devices[name] ?: return null).seal(text))
         }
         return out
     }

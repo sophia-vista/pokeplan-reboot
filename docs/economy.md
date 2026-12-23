@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 45 (`RewardRules.VERSION`), checked at 0.409.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 46 (`RewardRules.VERSION`), checked at 0.409.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -31,7 +31,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | 4 (B) | 12 to 34 | 30% | 4 to 5 |
 | 5 (A) | 14 to 40 | 40% | 6 to 7 |
 
-**Reward choice for a task.** *Exp:* as above. *Egg:* half the candy, and the meter gains 1.5 × difficulty, rounded up. *Items:* half the candy, twice the item chance. Poké and points never change.
+**Reward choice, one for all tasks, in Plan settings, read when a task is ticked.** *Exp:* as above. *Egg:* half the candy, and the meter gains 1.5 × difficulty, rounded up. *Items:* half the candy, twice the item chance. Poké and points never change.
 
 ### CARE
 
@@ -74,12 +74,11 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 
 | Action | Pays |
 |---|---|
-| **Chore** | 2 candy · 10 Poké · 4 pts · lead +1 · Secret Base visitor +1 · decoration meter +1 |
-| **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · decoration meter +2 |
-| **Decoration meter at 5** | One room decoration not owned yet, until all 42 are |
+| **Chore** | 2 candy · 10 Poké · 4 pts · lead +1 · Secret Base visitor +1 · house point +1 |
+| **Upkeep** | 4 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · house points +2 |
+| **House points** | Building site at 10, finished house at 40, one more house for every 50 after that (`MODULES/BASE.md`, "The house") |
 | **A new area, chore, supply, item, warranty, upkeep, note, project or recipe** | The flat record reward |
 
-A new save starts with three decorations.
 
 ### LINK
 

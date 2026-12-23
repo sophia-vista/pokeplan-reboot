@@ -14,3 +14,12 @@ Also read `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` and load `spacing-system` be
 - **Module screens, menus and settings:** the rules are in `DESIGN_SYSTEM.md`, "Moving around" (today screen order, the side menu, where a setting lives). `ModuleMenuKey` in `screens/ModuleNav.kt` is the one menu key; `SettingLine`, `FormHeadline` and `PageFoot` in `screens/Form.kt` are the form style (REP-211). REP-162 and REP-163 are not built.
 - Frames follow `docs/pokelife/FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" (one main box on a module page, open sections below, none on writing, lists, forms, Settings and charts); every control is pixel-drawn with stair corners (`PixelField`, `PixelToggle`, `PixelSlider`, `PixelBar`; no Material rounded parts); module colours follow the rainbow table (Pokégear on top, World at the bottom, red is not chrome); the buddy shows on Home and on the Me trainer card (owner, 29 November 2026); a row's contents share one centre line; and no caption restates what is on the screen (empty states are a title and one action, menu cards an icon and a title).
 - Before calling a screen done, look at a real screenshot in both palettes: one per state a change adds (a toggle on and off, a filter, an empty state), with the longest label that state can show, and check no text is clipped (a fixed-height tile clipped the PC's place line in 0.180.0).
+
+## Screenshots, fast
+Pictures come from `ScreenshotTest` (`composeApp/src/jvmTest`), written under `composeApp/build/`. All of them take about 12 minutes, so draw only what changed.
+- One group: `./gradlew :composeApp:jvmTest --rerun --tests '*ScreenshotTest.planForms' -Pscreenshots` (about 2 to 3 minutes). A wildcard works (`'*ScreenshotTest.task*'`). Add a small test method per area being redesigned, so it can be drawn alone.
+- Compile first (`:composeApp:compileTestKotlinJvm`, about 1 to 2 minutes), so an error does not cost a test run.
+- Gather every change asked for before redrawing: one run for all of them.
+- While it draws, write docs or commit; wait for the finish notice instead of polling.
+- Run the screen tests (`SemanticsTest`, `TextCentreTest`, `TokenBudgetTest`, `BackChainTest`, `NavigationTest`) as a second command, only once the pictures look right.
+- To show the owner: one picture per screen group, three columns (before, approved design, as built). Take the "before" pictures before changing the code. Crop the drawing to the screen's own column, open the built PNG yourself first, and check its time is newer than your last change.

@@ -23,7 +23,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,7 +30,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
     val exif = model.services.exif
-    if (exif == null) { TextBox { Text("This phone has no photo picker, so this tool is not available here.", style = MaterialTheme.typography.bodyLarge) }; return }
+    if (exif == null) { ToolBody { Text("This phone has no photo picker, so this tool is not available here.", style = MaterialTheme.typography.bodyLarge) }; return }
     var picked by remember { mutableStateOf<PickedImage?>(null) }
     var tags by remember { mutableStateOf<ExifTags?>(null) }
     var removeLocation by remember { mutableStateOf(false) }
@@ -70,7 +69,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
     }
     val anything = edit != null && (edit.removeLocation || edit.removeAll || edit.dateTaken != null || edit.description != null || edit.make != null || edit.model != null || edit.orientation != null)
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Everything stays on this phone. Your photo is never changed: the edits are saved in a copy.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (picked == null) "Choose a photo" else "Choose a different photo", {
@@ -81,7 +80,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
         }
     }
     if (t != null) {
-        TextBox {
+        ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("What this photo says", style = MaterialTheme.typography.titleSmall)
                 ExifFormat.lines(t).forEach { (label, value) -> Text("$label: $value", style = MaterialTheme.typography.bodyMedium, color = if (label == "Location") Pixel.Danger else Pixel.Ink) }
@@ -91,7 +90,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
             }
         }
         if (t.canWrite) {
-            TextBox {
+            ToolBody {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     SwitchRow("Remove the location", removeLocation) { removeLocation = it; saved = null }
                     SwitchRow("Remove every detail (camera, date, place, notes)", removeAll) { removeAll = it; saved = null }
@@ -106,7 +105,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
                     )
                 }
             }
-            TextBox {
+            ToolBody {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(if (busy) "Saving" else "Save a copy", {
                         val e = edit ?: return@PixelButton

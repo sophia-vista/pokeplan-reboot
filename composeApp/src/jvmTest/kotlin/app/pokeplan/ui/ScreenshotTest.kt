@@ -137,6 +137,51 @@ class ScreenshotTest {
         }
     }
 
+    private class PicturedCamera : app.pokeplan.ui.gear.CameraHost {
+        override fun hasCamera() = true
+        override fun granted() = true
+        override fun ask(then: (Boolean) -> Unit) = then(true)
+        override fun openSettings() {}
+        override fun view(uri: String) {}
+        override fun thumbnail(uri: String, size: Int) = androidx.compose.ui.graphics.ImageBitmap(size, size)
+
+        @androidx.compose.runtime.Composable
+        override fun Viewfinder(
+            settings: app.pokeplan.ui.gear.CameraSettings, modifier: Modifier,
+            onController: (app.pokeplan.ui.gear.CameraController?) -> Unit, onStatus: (app.pokeplan.ui.gear.CameraStatus) -> Unit,
+        ) {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                onController(object : app.pokeplan.ui.gear.CameraController {
+                    override fun setZoom(ratio: Float) {}
+                    override fun setFlash(mode: app.pokeplan.ui.gear.CameraFlash) {}
+                    override fun focus(x: Float, y: Float) {}
+                    override fun setExposure(index: Int) {}
+                    override fun capture(done: (app.pokeplan.ui.gear.PhotoSaved?, String?) -> Unit) = done(app.pokeplan.ui.gear.PhotoSaved("Pictures", "test://photo"), null)
+                    override fun setFeedback(haptics: Boolean, sound: Boolean) {}
+                    override fun feedback(effect: app.pokeplan.ui.gear.CameraEffect) {}
+                    override fun setLocation(on: Boolean, result: (Boolean) -> Unit) {}
+                })
+                onStatus(app.pokeplan.ui.gear.CameraStatus(zoomMin = 0.6f, zoomMax = 5f, hasFlash = true, ready = true, enhancements = listOf(app.pokeplan.ui.gear.CameraEnhance.HDR)))
+            }
+            Box(modifier.background(androidx.compose.ui.graphics.Color(0xFF3A4A3A)))
+        }
+    }
+
+    @Test
+    fun compositionCamera() {
+        val host = PicturedCamera()
+        val prefs = app.pokeplan.app.CameraPrefs(template = app.pokeplan.ui.gear.CompositionGuides.strip(app.pokeplan.ui.gear.GuideFilter.FOOD, emptyList()).first().id, scene = "food")
+        var shot = false
+        render("camera", height = 1200, interact = { scene -> if (!shot) { shot = true; tap(scene, 270f, 1059f) } }) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+        for ((name, x, y) in listOf(Triple("camera-settings", 492f, 48f), Triple("camera-guides", 270f, 1170f))) {
+            var tapped = false
+            render(name, height = 1200, interact = { scene -> if (!tapped) { tapped = true; tap(scene, x, y) } }) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+        }
+        val model = AppModel(started(), camera = host)
+        render("camera-in-gear") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = app.pokeplan.core.pokemon.GearTool.COMPOSITION) {} } } }
+        render("camera-xl", fontScale = 1.3f) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+    }
+
     private fun millisNow(plus: Long) { clock.millis += plus }
 
     @Test
@@ -221,32 +266,119 @@ class ScreenshotTest {
     }
 
     @Test
-    fun taskCardSheet() {
+    fun taskPages() {
         val store = started()
-        val task = store.addTask("Write the report", planned = store.today)
-        store.addSubtask(task.id, "Outline it")
-        val finished = store.addTask("Reply to mail", planned = store.today)
-        store.completeTask(finished.id)
-        val model = AppModel(store)
-        // A finished task's card is short (title, Reopen, Duplicate, Delete), so its PNG is small even though it drew: the
-        // floor only has to catch a blank frame (it failed at 5000 on main before this pass; the card really is this short).
-        render("task-card-done-light", height = 700, frames = 8, minBytes = 4_000) {
-            PixelTheme(false) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    app.pokeplan.ui.plan.TaskCard(model, store.data.tasks.first { it.id == finished.id }, store.today, expanded = true, toggle = {}, onDeleted = {})
+        val today = store.today
+        fun day(ahead: Int) = today.plus(kotlinx.datetime.DatePeriod(days = ahead))
+        val work = store.addList("Work", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
+        val home = store.addList("Home", app.pokeplan.plan.TaskList.COLORS[2], app.pokeplan.plan.TaskList.ICONS[1])!!
+        store.addTask("Water the plants", planned = day(-2), listId = home.id)
+        val report = store.addTask(
+            "Write the report", app.pokeplan.plan.Rank.B, planned = today, listId = work.id, estimateMinutes = 45,
+            due = kotlinx.datetime.LocalDateTime(day(2), kotlinx.datetime.LocalTime(23, 59)),
+        )
+        store.addSubtask(report.id, "Outline it")
+        store.addSubtask(report.id, "Check the figures against last year")
+        store.completeSubtask(report.id, store.data.tasks.first { it.id == report.id }.subtasks.first().id)
+        store.addTask("Book the dentist", planned = today, estimateMinutes = 15)
+        store.addTask("Read a chapter", planned = today, evening = true)
+        val stretch = store.addTask("Stretch", planned = today, plannedTime = kotlinx.datetime.LocalTime(19, 0), listId = home.id)
+        store.makeRepeating(stretch.id, app.pokeplan.plan.Repeat.Daily())
+        store.addTask("Call the bank", planned = day(1), estimateMinutes = 15)
+        store.addTask("Send the invoice", planned = day(2), listId = work.id)
+        store.addTask("Pay the rent", due = kotlinx.datetime.LocalDateTime(day(3), kotlinx.datetime.LocalTime(23, 59)))
+        store.addTask("Plan the weekend", app.pokeplan.plan.Rank.D)
+        val mail = store.addTask("Reply to mail", planned = today, listId = work.id)
+        store.updateTask(mail.copy(state = app.pokeplan.plan.TaskState.DONE, completedAtMillis = store.startOfTodayMillis + 1))
+        val bread = store.addTask("Buy bread", planned = today, listId = home.id)
+        store.updateTask(bread.copy(state = app.pokeplan.plan.TaskState.DONE, completedAtMillis = store.startOfTodayMillis + 2))
+        val skipped = store.addTask("Sort the old photos", listId = home.id)
+        store.wontDo(skipped.id)
+        val gone = store.addTask("Renew the library card")
+        store.archiveTasks(setOf(gone.id))
+        store.tick()
+        val model = AppModel(store).also { it.module = app.pokeplan.ui.screens.Module.PLAN }
+        listOf("light" to (false to 1f), "dark" to (true to 1f), "xl" to (false to 1.3f)).forEach { (name, look) ->
+            val (dark, scale) = look
+            fun shot(screen: String, content: @Composable () -> Unit) = render("tasks-$screen-$name", width = 540, height = 1170, density = 1.5f, fontScale = scale, frames = 30) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } }
+            }
+            app.pokeplan.ui.plan.TasksView.entries.forEach { view ->
+                shot(view.name.lowercase()) {
+                    model.tasksView = view
+                    model.planSection = app.pokeplan.ui.screens.PlanSection.TASKS
+                    app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
                 }
             }
+            shot("page") { app.pokeplan.ui.plan.TaskPage(model, report.id, onFocus = {}) }
+            shot("page-finished") { app.pokeplan.ui.plan.TaskPage(model, mail.id, onFocus = {}) }
+            shot("page-more") { app.pokeplan.ui.plan.TaskPage(model, report.id, onFocus = {}, startMore = true) }
+            shot("page-planned") { app.pokeplan.ui.plan.TaskPage(model, report.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.PLANNED) }
+            shot("page-repeat") { app.pokeplan.ui.plan.TaskPage(model, stretch.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
+            shot("add") { model.tasksView = app.pokeplan.ui.plan.TasksView.TODAY; app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.TasksPage(model, {}, {}, startAdding = true) } }
         }
-        listOf(false, true).forEach { dark ->
-            app.pokeplan.ui.plan.CardTab.entries.forEach { tab ->
-                render("task-card-${tab.name.lowercase()}-${if (dark) "dark" else "light"}", height = 1400, frames = 8) {
-                    PixelTheme(dark) {
-                        Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                            app.pokeplan.ui.plan.TaskCard(model, store.data.tasks.first { it.id == task.id }, store.today, expanded = true, toggle = {}, onDeleted = {}, startTab = tab)
-                        }
-                    }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun RepeatOf(model: AppModel, id: String) {
+        val task = model.data.tasks.first { it.id == id }
+        val rule = model.store.seriesOf(task)?.recurrence
+        app.pokeplan.ui.plan.RepeatEditor(rule?.repeat, rule?.start ?: model.store.today, model.data.settings.weekStart, model.store) {}
+    }
+
+    @Test
+    fun planForms() {
+        val store = started()
+        store.data.player.buddyId?.let { check(store.setInParty(it, true)) }
+        val today = store.today
+        fun day(ahead: Int) = today.plus(kotlinx.datetime.DatePeriod(days = ahead))
+        val work = store.addList("Work", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
+        store.addList("Home", app.pokeplan.plan.TaskList.COLORS[2], app.pokeplan.plan.TaskList.ICONS[1])
+        store.addTask("Write the report about the spring planning round", planned = day(-4), listId = work.id)
+        store.addTask("Water the plants", planned = day(-2))
+        store.addTask("Book the dentist", planned = day(-1))
+        val gym = store.addTask("Go swimming", planned = today)
+        store.makeRepeating(gym.id, app.pokeplan.plan.Repeat.Weekly(every = 2, days = setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.THURSDAY)))
+        val report = store.addTask("Send the invoice", planned = today, listId = work.id)
+        store.saveTaskTemplate(report.id, "Invoice")
+        val model = AppModel(store)
+        model.module = app.pokeplan.ui.screens.Module.PLAN
+        model.planSection = app.pokeplan.ui.screens.PlanSection.TASKS
+        fun tap(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+            fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+            var nanos = frameNanos
+            labels.forEach { label ->
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                    androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
+                        (n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(label) })
+                }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(15) }
+            }
+            frameNanos = nanos
+        }
+        listOf("light" to false, "dark" to true, "xl" to false).forEach { (name, dark) ->
+            fun shot(screen: String, vararg labels: String, before: () -> Unit = {}, content: @androidx.compose.runtime.Composable () -> Unit) {
+                before()
+                render("forms-$screen-$name", frames = 30, fontScale = if (name == "xl") 1.3f else 1f, interact = tap(*labels)) {
+                    PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { content() } } }
                 }
             }
+            val add: @androidx.compose.runtime.Composable () -> Unit = { app.pokeplan.ui.plan.TasksPage(model, {}, {}, startAdding = true) }
+            val typed = { model.quickAddDrafts.clear(); model.quickAddDrafts["TODAY:"] = "Call the dentist friday 15:00 #home" }
+            shot("add", before = typed, content = add)
+            shot("add-date", "Date", before = typed, content = add)
+            shot("add-repeat", "Repeat", "Week", before = typed, content = add)
+            shot("add-more", "More", before = typed, content = add)
+            shot("before") { app.pokeplan.ui.plan.FromBeforePage(model) {} }
+            shot("before-pick", "Pick a day") { app.pokeplan.ui.plan.FromBeforePage(model) {} }
+            shot("repeat") { app.pokeplan.ui.plan.TaskPage(model, gym.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
+            shot("repeat-month", "Month") { app.pokeplan.ui.plan.TaskPage(model, gym.id, onFocus = {}, startEditing = app.pokeplan.ui.plan.TaskSetting.REPEAT) }
+            shot("focus") { app.pokeplan.ui.plan.FocusScreen(model) {} }
+            shot("focus-other", "Other") { app.pokeplan.ui.plan.FocusScreen(model) {} }
+            shot("focus-task", "Working on") { app.pokeplan.ui.plan.FocusScreen(model) {} }
         }
     }
 
@@ -264,9 +396,8 @@ class ScreenshotTest {
             render("task-repeat-${if (dark) "dark" else "light"}", height = 1800, frames = 8) {
                 PixelTheme(dark) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == task.id })
+                        RepeatOf(model, task.id)
                         app.pokeplan.ui.plan.RemindMe(model, store.data.tasks.first { it.id == task.id })
-                        app.pokeplan.ui.plan.TaskCard(model, store.data.tasks.first { it.id == later.id }, null, expanded = true, toggle = {}, onDeleted = {})
                     }
                 }
             }
@@ -289,7 +420,7 @@ class ScreenshotTest {
             render("repeat-presets-${if (dark) "dark" else "light"}", height = 2200, fontScale = 1.3f, frames = 8) {
                 PixelTheme(dark) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == task.id })
+                        RepeatOf(model, task.id)
                         app.pokeplan.ui.plan.QuickAddBox(model, app.pokeplan.ui.plan.AddTo.TODAY, optionsOpen = true)
                     }
                 }
@@ -303,14 +434,14 @@ class ScreenshotTest {
         val mate = store.grantPokemon(25, "Quest: Pikachu")
         store.setInParty(mate.id, true)
         store.setPlanLead(mate.id)
-        val task = store.addTask("Write the quarterly report for the whole team", Rank.B, planned = store.today, reward = app.pokeplan.core.reward.RewardFocus.EGG)
+        val task = store.addTask("Write the quarterly report for the whole team", Rank.B, planned = store.today)
         val event = store.addEvent("Dentist appointment with a long name", store.today, kotlinx.datetime.LocalTime(10, 0), 60)
         store.setEventCompanion(event.id, mate.id)
         val model = AppModel(store)
         listOf(false, true).forEach { dark ->
             val n = if (dark) "dark" else "light"
             render("task-reward-$n", height = 1100, frames = 8) {
-                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.TaskCard(model, task, store.today, true, {}, {}, startTab = app.pokeplan.ui.plan.CardTab.MORE) } }
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.TaskPage(model, task.id, onFocus = {}, startMore = true) } }
             }
             render("event-companion-$n", height = 1100, frames = 8) {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.EventPanel(model, model.data.events.single(), {}, {}) } }
@@ -338,14 +469,7 @@ class ScreenshotTest {
                         androidx.compose.foundation.layout.Column(Modifier.padding(app.pokeplan.ui.theme.Spacing.XL), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
                             app.pokeplan.ui.plan.BulkBar(model, open, setOf(first.id, long.id)) {}
                             app.pokeplan.ui.plan.TaskGroup("Groceries", open, card = { t, _ -> app.pokeplan.ui.plan.SelectableTaskRow(model, t, t.id == long.id) {} })
-                            app.pokeplan.ui.plan.TaskGroup(
-                                "Groceries", open,
-                                card = { t, day -> app.pokeplan.ui.plan.TaskCard(model, t, day, t.id == first.id, {}, {}, showList = false, startTab = app.pokeplan.ui.plan.CardTab.MORE, reorder = true) },
-                            )
-                            app.pokeplan.ui.plan.TaskGroup(
-                                null, store.data.tasks.filter { it.state == app.pokeplan.plan.TaskState.ARCHIVED },
-                                card = { t, day -> app.pokeplan.ui.plan.TaskCard(model, t, day, true, {}, {}) },
-                            )
+                            app.pokeplan.ui.plan.TaskGroup(null, store.data.tasks.filter { it.state == app.pokeplan.plan.TaskState.ARCHIVED }, card = app.pokeplan.ui.plan.taskRows(model))
                         }
                     }
                 }
@@ -385,7 +509,7 @@ class ScreenshotTest {
             render("task-repeat-monthly-${if (dark) "dark" else "light"}", height = 1100, frames = 8) {
                 PixelTheme(dark) {
                     androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.RepeatRow(model, store.data.tasks.first { it.id == rent.id })
+                        RepeatOf(model, rent.id)
                     }
                 }
             }
@@ -698,15 +822,6 @@ class ScreenshotTest {
         val weekly = store.data.tasks.first { it.title.startsWith("Finish the quarterly") }
         store.makeRepeating(weekly.id, app.pokeplan.plan.Repeat.Weekly(every = 2, days = setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.THURSDAY)))
         val fresh = AppModel(store)
-        render("plan-task-card-light", height = 1500) {
-            PixelTheme(false) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
-                    app.pokeplan.ui.plan.TaskCard(
-                        fresh, store.data.tasks.first { it.id == weekly.id }, store.today, expanded = true, toggle = {}, onDeleted = {},
-                    )
-                }
-            }
-        }
     }
 
     /** The P1 surfaces: the Calendar guide and split tray, the task Schedule tab, and the Focus setup. */
@@ -730,16 +845,6 @@ class ScreenshotTest {
                         model.planSection = app.pokeplan.ui.screens.PlanSection.CALENDAR
                         app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {}
                     }
-                }
-            }
-        }
-        render("plan-task-schedule-light", height = 1500) {
-            PixelTheme(false) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
-                    app.pokeplan.ui.plan.TaskCard(
-                        model, report, store.today, expanded = true, toggle = {}, onDeleted = {},
-                        startTab = app.pokeplan.ui.plan.CardTab.SCHEDULE, onFocus = {},
-                    )
                 }
             }
         }
@@ -771,8 +876,8 @@ class ScreenshotTest {
             render("plan-p2-review-$mode", height = 1500) {
                 PixelTheme(dark) {
                     Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.plan.OutstandingReviewBox(model) {}
-                        app.pokeplan.ui.plan.TodayList(model, null)
+                        app.pokeplan.ui.plan.FromBeforePage(model) {}
+                        app.pokeplan.ui.plan.TaskGroup("Open", store.data.tasks.filter { it.isOpen }, card = app.pokeplan.ui.plan.taskRows(model))
                     }
                 }
             }
@@ -794,7 +899,7 @@ class ScreenshotTest {
                 PixelTheme(dark) {
                     Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
                         app.pokeplan.ui.theme.TextBox {
-                            app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today, open = true)
+                            app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today) {}
                         }
                     }
                 }
@@ -803,48 +908,6 @@ class ScreenshotTest {
         check(busy.id.isNotEmpty())
     }
 
-    @Test
-    fun secretBaseRoom() {
-        val room = HoennRoom.room(
-            HoennRoom.floor("SecretBase_Tree1", "tree", 11, 9),
-            listOf(
-                HoennRoom.Placed("thunder_mat", 88, 102),
-                HoennRoom.Placed("lapras_doll", 70, 56),
-                HoennRoom.Placed("snorlax_doll", 104, 56),
-                HoennRoom.Placed("red_plant", 140, 56),
-                HoennRoom.Placed("pretty_desk", 142, 110),
-                HoennRoom.Placed("tropical_plant", 36, 112),
-            ),
-            listOf(
-                HoennRoom.Mon(25, 52, 86),
-                HoennRoom.Mon(133, 92, 80),
-                HoennRoom.Mon(255, 128, 88),
-                HoennRoom.Mon(197, 62, 118),
-                HoennRoom.Mon(448, 112, 118),
-                HoennRoom.Mon(258, 88, 104),
-            ),
-        ).toComposeImageBitmap()
-        listOf(2, 3, 4, 5).forEach { scale ->
-            listOf(false, true).forEach { dark ->
-                render("secretbase-${scale}x-${if (dark) "dark" else "light"}", frames = 3, width = 1080, height = 900, density = 3f) {
-                    PixelTheme(dark) {
-                        Box(Modifier.fillMaxSize()) {
-                            DayBackground(12, 0, dark = dark)
-                            Box(Modifier.align(androidx.compose.ui.Alignment.Center).dialogueBox().padding(horizontal = 8.dp, vertical = 6.dp)) {
-                                androidx.compose.foundation.Image(
-                                    room, null,
-                                    Modifier.size((room.width * scale / 3f).dp, (room.height * scale / 3f).dp),
-                                    filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /** The Berry plots panel (BASE.md 9.6): one plot a stage, then the same four after eight hours with one watered. */
     @Test
     fun berryPlots() {
         val hour = 3_600_000L
@@ -926,6 +989,7 @@ class ScreenshotTest {
     @Test
     fun plannerDay() {
         val model = plannerDayModel()
+        model.eventsView = app.pokeplan.ui.plan.EventsView.DAY
         render("planner-day", height = 2400) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}) } }
         }
@@ -966,7 +1030,7 @@ class ScreenshotTest {
         render("planner-month", height = 1700) {
             PixelTheme {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) { app.pokeplan.ui.plan.DayView(model, emptySet(), startMode = 2) }
+                    app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = app.pokeplan.ui.plan.EventsView.MONTH)
                 }
             }
         }
@@ -2105,63 +2169,30 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, width = width, interact = interact) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
-    private fun baseRoom(name: String, dark: Boolean = false, arrange: Boolean = false, held: String? = null, narrow: Boolean = false, furnished: Boolean = true, party: Int = 6) {
+    @Test
+    fun baseHouse() {
         val store = storeWithTeam(hatched = 7)
         store.markRewardsSeen()
-        val mons = store.data.player.pokemon.filter { it.id != store.data.player.buddyId }
-        mons.take(party).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
+        store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(4).forEach { store.setInParty(it.id, true, app.pokeplan.core.pokemon.PartyIds.BASE) }
         val model = AppModel(store)
-        if (furnished) {
-            listOf("lapras_doll", "pretty_desk", "red_plant", "tropical_plant", "blue_tent", "surf_mat", "sand_ornament", "slide", "red_brick").forEach { store.grantDecoration(it) }
-            listOf(
-                Triple("thunder_mat", 5, 5), Triple("snorlax_doll", 4, 3), Triple("lapras_doll", 6, 3), Triple("red_plant", 8, 3), Triple("pretty_desk", 8, 6),
-                Triple("tropical_plant", 2, 5), Triple("big_plant", 1, 3), Triple("blue_tent", 2, 4),
-            ).forEach { (id, x, y) -> model.base.placeDecoration(id, x, y) }
-        }
-        render(name, frames = 3, width = if (narrow) 960 else 1080, height = if (arrange) 2000 else 1700, density = 3f) {
-            PixelTheme(dark = dark) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                        app.pokeplan.ui.base.RoomView(model, startArranging = arrange, startHeld = held)
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun baseRoomLightAndDark() {
-        baseRoom("home-room")
-        baseRoom("home-room-dark", dark = true)
-    }
-
-    @Test
-    fun baseRoomArranging() {
-        baseRoom("home-room-arrange", arrange = true, held = "pretty_desk")
-        baseRoom("home-room-arrange-box", arrange = true, held = "blue_tent", dark = true)
-    }
-
-    @Test
-    fun baseRoomOnANarrowPhoneAndEmpty() {
-        baseRoom("home-room-narrow", narrow = true)
-        baseRoom("home-room-empty", furnished = false, party = 0)
-    }
-
-    @Test
-    fun baseRoomLooks() {
-        val store = storeWithTeam(hatched = 7)
-        val party = store.data.player.pokemon.filter { it.id != store.data.player.buddyId }.take(3)
-        app.pokeplan.base.RoomLook.entries.chunked(3).forEachIndexed { n, looks ->
-            render("home-room-looks-${n + 1}", frames = 3, width = 1080, height = 2300, density = 3f) {
-                PixelTheme(dark = false) {
+        fun shot(name: String, points: Int, design: String?, dark: Boolean = false, fontScale: Float = 1f) {
+            store.grantHouse(points, design?.let(::listOf).orEmpty(), design)
+            render(name, frames = 3, width = 1080, height = 3200, density = 3f, fontScale = fontScale) {
+                PixelTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                         androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                            looks.forEach { app.pokeplan.ui.base.RoomPicture(it, emptyList(), party) }
+                            app.pokeplan.ui.base.HouseOutside(model) {}
+                            app.pokeplan.ui.base.HouseView(model)
                         }
                     }
                 }
             }
         }
+        shot("base-house-none", 0, null)
+        shot("base-house-hut", 4, "pikachu")
+        shot("base-house-building", 14, "pikachu", dark = true)
+        shot("base-house-finished", 100, "squirtle")
+        shot("base-house-xl", 14, "treecko", fontScale = 1.3f)
     }
 
     private fun baseAreas(name: String, open: Boolean, ask: Boolean) = listOf(false, true).forEach { dark ->
@@ -2200,7 +2231,7 @@ class ScreenshotTest {
 
     @Test
     fun largeTextHousehold() {
-        app.pokeplan.ui.base.BaseSection.entries.filter { it != app.pokeplan.ui.base.BaseSection.ROOM }.forEach { household("home-xl-${it.name.lowercase()}", it, height = 2800, fontScale = 1.3f) }
+        app.pokeplan.ui.base.BaseSection.entries.filter { it != app.pokeplan.ui.base.BaseSection.HOUSE }.forEach { household("home-xl-${it.name.lowercase()}", it, height = 2800, fontScale = 1.3f) }
     }
 
     @Test
@@ -3076,9 +3107,8 @@ class ScreenshotTest {
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
     }
 
-    /** A task with everything set and long words, its Schedule rows closed and opened, at normal and large text. */
     @Test
-    fun taskScheduleLong() {
+    fun taskPageLong() {
         val store = started()
         val task = store.addTask("Prepare the quarterly report and the slides for the whole regional team before the holidays", planned = store.today.plus(kotlinx.datetime.DatePeriod(days = 9)))
         store.addSubtask(task.id, "Ask every department for its numbers and check them against last year"); store.addSubtask(task.id, "Go")
@@ -3087,19 +3117,11 @@ class ScreenshotTest {
         store.setReminders(task.id, listOf(app.pokeplan.plan.ReminderOffset.AtTime, app.pokeplan.plan.ReminderOffset.Before(10), app.pokeplan.plan.ReminderOffset.Before(60)))
         store.completeSubtask(task.id, store.data.tasks.first { it.id == task.id }.subtasks.last().id)
         val model = AppModel(store)
-        fun shot(name: String, scale: Float, tab: app.pokeplan.ui.plan.CardTab, y: Float?) = render("task-long-$name", height = 1400, fontScale = scale, frames = 20, interact = { scene ->
-            if (y != null) { tap(scene, 270f, y); repeat(6) { scene.render(frameNanos); frameNanos += 50_000_000; Thread.sleep(15) } }
-        }) {
-            PixelTheme {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    app.pokeplan.ui.plan.TaskCard(model, store.data.tasks.first { it.id == task.id }, store.today, expanded = true, toggle = {}, onDeleted = {}, startTab = tab)
-                }
+        listOf(1f, 1.8f).forEach { scale ->
+            render("task-long-${if (scale > 1f) "xl" else "page"}", height = 1400, fontScale = scale, frames = 20) {
+                PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.TaskPage(model, task.id, onFocus = {}) } }
             }
         }
-        shot("schedule", 1f, app.pokeplan.ui.plan.CardTab.SCHEDULE, null)
-        shot("schedule-xl", 1.8f, app.pokeplan.ui.plan.CardTab.SCHEDULE, null)
-        shot("schedule-open", 1f, app.pokeplan.ui.plan.CardTab.SCHEDULE, 340f)
-        shot("details-xl", 1.8f, app.pokeplan.ui.plan.CardTab.DETAILS, null)
     }
 
     @Composable
@@ -3489,6 +3511,9 @@ class ScreenshotTest {
         val model = AppModel(store)
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
         render("launcher-home") { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = false, phone = fakeHost) }
+        val old = app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
+        render("launcher-old-framed", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, old, {}, isDefault = true, phone = fakeHost) }
+        render("launcher-old-plain", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, old.copy(framed = false), {}, isDefault = true, phone = fakeHost) }
     }
 
     @Test
@@ -3770,16 +3795,6 @@ class ScreenshotTest {
         }
     }
 
-    @Test
-    fun planTaskEditTab() = listOf(false, true).forEach { dark ->
-        val store = started()
-        val task = store.addTask("Write the longest title a person might give a single small task today")
-        val model = AppModel(store)
-        render("plan-task-edit-${if (dark) "dark" else "light"}", height = 1500) {
-            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { app.pokeplan.ui.plan.TaskCard(model, store.data.tasks.first { it.id == task.id }, null, true, {}, {}, startTab = app.pokeplan.ui.plan.CardTab.DETAILS) } }
-        }
-    }
-
     private class FakeBackups(val off: OffPhoneState?) : BackupAccess {
         override val hasOffPhone get() = true
         override fun offPhone() = off
@@ -3892,14 +3907,49 @@ class ScreenshotTest {
         render("plan-link-week", height = 2000) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}, startWeek = true) } }
         }
-        render("plan-event-people", height = 2200) {
+        render("plan-event-new", height = 1500) {
             PixelTheme {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    androidx.compose.foundation.layout.Column(Modifier.padding(20.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
-                        app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("Choir weekend", today, 9 * 60, 60, people = listOf(ana.id)), {}, {}, today = today, model = model) {}
-                        app.pokeplan.ui.plan.EventPanel(model, model.data.events.first { it.id == event.id }, {}) {}
-                    }
+                    app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("Choir weekend", today, 9 * 60, 60, people = listOf(ana.id)), {}, {}, today = today, model = model)
                 }
+            }
+        }
+        render("plan-event-people", height = 1800) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.EventPanel(model, model.data.events.first { it.id == event.id }, {}) {} } }
+        }
+    }
+
+    @Test
+    fun planEventsViews() {
+        val model = plannerDayModel()
+        val store = model.store
+        val today = store.today
+        fun day(n: Int) = today.plus(n, DateTimeUnit.DAY)
+        val colors = app.pokeplan.plan.TaskList.COLORS
+        store.addAllDayEvent("Choir weekend", day(4), day(6), colors[5])
+        store.addEvent("Gym with Robin", day(1), kotlinx.datetime.LocalTime(18, 0), 60, colors[2], app.pokeplan.plan.EventRepeat.WEEKLY)
+        store.addEvent("Dentist check-up", day(12), kotlinx.datetime.LocalTime(10, 30), 45, colors[1])
+        store.addTask("Pay the rent", Rank.B, due = kotlinx.datetime.LocalDateTime(day(3), kotlinx.datetime.LocalTime(17, 0)))
+        store.addTask("Send the choir photos to everyone who came", Rank.C, planned = day(3))
+        val views = app.pokeplan.ui.plan.EventsView.entries
+        val shown = model.data.events.first { it.title == "Gym with Robin" }.occurrences(day(1), day(1)).single()
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f)).forEach { (mode, dark, scale) ->
+            views.forEach { view ->
+                render("events-${view.name.lowercase()}-$mode", height = 1200, fontScale = scale) {
+                    PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = view) } } }
+                }
+            }
+            render("events-toplan-$mode", height = 1200, fontScale = scale, interact = { scene -> tapAt(scene, 270f, 1170f) }) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventsScreen(model, emptySet(), {}, startView = app.pokeplan.ui.plan.EventsView.DAY) } } }
+            }
+            render("events-form-new-$mode", height = 1200, fontScale = scale) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("Choir weekend", day(3), 9 * 60, 60, description = "Bring the new score."), {}, {}, today = today, model = model) } } }
+            }
+            render("events-form-time-$mode", height = 1600, fontScale = scale) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.NewEventPanel(app.pokeplan.ui.plan.Draft("", day(3), 9 * 60, 60), {}, {}, today = today, model = model, startOpen = "Time") } } }
+            }
+            render("events-form-edit-$mode", height = 1600, fontScale = scale) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.PLAN) { app.pokeplan.ui.plan.EventPanel(model, shown, {}) {} } } }
             }
         }
     }

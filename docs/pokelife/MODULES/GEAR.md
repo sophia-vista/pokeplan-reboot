@@ -53,8 +53,6 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 
 ### How the pages look
 
-Not built (REP-205).
-
 - The first page shows every tool at once: search, favourites, then groups, each tool with the portrait of a Pokémon that suits it (Porygon for the calculator, Meowth for currency) and its name. It replaces the seven shelves.
 - A tool fills the screen without a box around it. Its keys are large, and a row has one main key.
 - **Calculator:** the sum and its answer above keys that fill the width. History is a key in the header, and scientific keys are behind **More functions**.
@@ -97,7 +95,7 @@ Not built (REP-205).
 
 This is meant to be the owner's main photo app.
 
-**How it looks** (not built, REP-225)
+**How it looks**
 
 - Flash, shape, level and settings in one row above the view. Below it a strip of guides, then the last photo, the shutter and the camera switch. The shutter and the guides are always in reach.
 - **All guides** are pulled up from the foot: scenes in one row, guides in a grid, the chosen one's tip and its heart. The shutter stays.
@@ -147,8 +145,8 @@ GEAR keeps only its own settings, lists, histories, timers and saved places, in 
 Checked against the code at 0.389.0. Nothing here is a claim about how a tool behaves on a real phone.
 
 - 21 tools. **Gear** is a key in the Modules header.
-- The menu shows Search, Units and Currency, Favourites, 3 recent tools, then seven shelves: Everyday, Numbers, Convert, Money, Time, Sensors, Utilities. Recents cannot be cleared yet, and a favourite's order is the order it was starred.
-- A helper can only be one of the few species that suit the tool. Its sprite shows inside the tool.
+- The first page shows search, favourites (Units and Currency first), then Time and sums, Pictures and sound, and Around you, each tool with a portrait. Recent tools are under Menu and cannot be cleared yet; a favourite's order is the order it was starred. The camera fills the screen with no header.
+- A helper can only be one of the few species that suit the tool. Its portrait shows inside the tool.
 - **Everyday sums** has six sums. Date sums live in World clock.
 - **Timer** and **Stopwatch** use the phone's clock on purpose, so changing the phone's time changes them.
 - **World clock** has 28 fixed places.
@@ -162,7 +160,6 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 
 | What | Backlog |
 |---|---|
-| The pages under "How the pages look" | REP-205 |
 | GEAR opens from a row at the top of the Modules list, set apart from the life modules | REP-163 |
 | One home-screen widget holding one to four favourite tools | REP-022, REP-028 |
 | Camera: the side-by-side check against the phone's own camera; returning a photo to another app | REP-139 |

@@ -5,7 +5,24 @@ import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-class AesGcmCipher(private val key: SecretKey, private val context: String = "pokelife-mint") : RowCipher {
+class AesGcmCipher(private val key: SecretKey, private val context: String = "pokelife-mint") : RowCipher, BlobCipher {
+    override fun sealBytes(plain: ByteArray): ByteArray {
+        val c = Cipher.getInstance(TRANSFORM)
+        c.init(Cipher.ENCRYPT_MODE, key)
+        c.updateAAD("$context-file".encodeToByteArray())
+        return BlobCipher.marked(c.iv + c.doFinal(plain))
+    }
+
+    override fun openBytes(sealed: ByteArray): ByteArray? = try {
+        if (!BlobCipher.isSealed(sealed)) null else {
+            val raw = BlobCipher.body(sealed)
+            val c = Cipher.getInstance(TRANSFORM)
+            c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, raw, 0, IV_BYTES))
+            c.updateAAD("$context-file".encodeToByteArray())
+            c.doFinal(raw, IV_BYTES, raw.size - IV_BYTES)
+        }
+    } catch (e: Exception) { null }
+
     override fun seal(plain: String): String {
         val c = Cipher.getInstance(TRANSFORM)
         c.init(Cipher.ENCRYPT_MODE, key)

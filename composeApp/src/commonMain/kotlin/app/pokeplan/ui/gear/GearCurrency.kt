@@ -43,7 +43,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -70,13 +69,13 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
     }
     LaunchedEffect(Unit) { if (rates == null || (rates.date < store.today.toString().take(10) && store.nowMillis - rates.fetchedAtMillis !in 0..RATES_REFETCH_MS)) refresh() }
 
-    TextBox {
+    ToolBody {
         if (rates == null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(status.ifEmpty { "No rates yet" }, style = MaterialTheme.typography.bodyLarge)
                 PixelButton("Fetch rates", { refresh() }, Modifier.fillMaxWidth(), Pixel.Tone)
             }
-            return@TextBox
+            return@ToolBody
         }
         val codes = remember(rates) { rates.perUsd.keys.toList() }
         val rows = Currencies.rows(home, gear.currencyBoard, rates.perUsd.keys)
@@ -111,12 +110,12 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                     PixelButton(Currencies.label(c.code), {
                         if (row.isEmpty()) save(Currencies.add(home, gear.currencyBoard, c.code)) else save(Currencies.change(home, gear.currencyBoard, row, c.code))
                         active = c.code; pick = null; onUse()
-                    }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton(if (pick == "") "Cancel" else "Add a currency", { pick = if (pick == "") null else ""; query = ""; managing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = rows.size < Currencies.MAX_ROWS || pick == "")
-                PixelButton(if (managing) "Done" else "Manage currencies", { managing = !managing; pick = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton(if (pick == "") "Cancel" else "Add a currency", { pick = if (pick == "") null else ""; query = ""; managing = false }, Modifier.weight(1f), Pixel.InkSoft, enabled = rows.size < Currencies.MAX_ROWS || pick == "")
+                PixelButton(if (managing) "Done" else "Manage currencies", { managing = !managing; pick = null }, Modifier.weight(1f), Pixel.InkSoft)
             }
             if (managing) {
                 Text("The top row is your home currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -134,12 +133,12 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                 FieldLabel("Offered rate ($foreign per 1 $home)")
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelField(manualText, { manualText = it.take(14) }, Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), placeholder = "Your rate", error = if (manualText.isNotBlank() && manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } == null) "Enter a rate above 0, like 56.2." else null)
-                    PixelButton("Use", { manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }?.let { v -> store.changeGear { g -> g.copy(manualRates = g.manualRates + (foreign to v)) } } }, Modifier.weight(0.5f), Pixel.Tone, compact = true)
+                    PixelButton("Use", { manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }?.let { v -> store.changeGear { g -> g.copy(manualRates = g.manualRates + (foreign to v)) } } }, Modifier.weight(0.5f), Pixel.Tone)
                     PixelIconButton("close", "Clear", { manualText = ""; store.changeGear { g -> g.copy(manualRates = g.manualRates - foreign) } }, Pixel.InkSoft)
                 }
             }
 
-            PixelButton(if (showCost) "Hide what it really costs" else "What it really costs", { showCost = !showCost }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            PixelButton(if (showCost) "Hide what it really costs" else "What it really costs", { showCost = !showCost }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             if (showCost) {
                 var priceText by remember { mutableStateOf("") }
                 var percentText by remember { mutableStateOf(if (gear.feePercent > 0) CalcEngine.format(gear.feePercent) else "") }
@@ -170,7 +169,7 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                     Text("You pay about ${Currencies.format(cost.total, home)}, ${Currencies.format(cost.extra, home)} (${CalcEngine.format(kotlin.math.round(cost.extraPercent * 100) / 100)}%) more than the reference.", style = MaterialTheme.typography.titleSmall) // copy-ok: result
                 }
             }
-            PixelButton("Refresh rates", { refresh() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            PixelButton("Refresh rates", { refresh() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
     }
 }

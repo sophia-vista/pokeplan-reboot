@@ -121,16 +121,18 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     override fun saveCopy(millis: Long?, passphrase: String?, onDone: (String) -> Unit) {
         val s = store ?: return onDone("The data could not be opened.")
-        val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }, s.notesCipher?.let { LiveDocuments.NOTES to it }).toMap()
+        val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }, s.linkCipher?.let { LiveDocuments.LINK to it }, s.notesCipher?.let { LiveDocuments.NOTES to it }).toMap()
         val sealer = Pbkdf2Sealer()
         Thread {
             // A stored backup does not depend on the queue; a copy of the data now does.
             if (!StoreWrites.flush() && millis == null) { activity.runOnUiThread { onDone(STILL_SAVING) }; return@Thread }
             val note = runCatching {
                 val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot()) ?: return@runCatching "That backup is gone." to null
-                val made = if (passphrase == null) docs else {
+                val made = if (passphrase == null) {
+                    BackupBundle.deviceSealed(docs, keys) ?: return@runCatching "A part of this backup could not be sealed on this phone, so no copy was made." to null
+                } else {
                     app.pokeplan.data.PassphraseSealer.refusal(passphrase)?.let { return@runCatching it to null }
-                    BackupBundle.portable(docs, keys, passphrase, sealer) ?: return@runCatching "Mint, Heal, Care or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
+                    BackupBundle.portable(docs, keys, passphrase, sealer) ?: return@runCatching "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it." to null
                 }
                 null to BackupBundle.encode(made, DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis())
             }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." to null }

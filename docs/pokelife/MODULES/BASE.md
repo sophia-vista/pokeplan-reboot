@@ -32,7 +32,7 @@ On screen the module is **Base**. Saved names keep the older word `home`.
 
 The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 
-- **The Secret Base room is the picture at the top. Tapping it opens the full room** (not built). The room is not in the menu.
+- **The house is the picture at the top. Tapping it opens the inside** ("The house"). It is not in the menu.
 - Below it, only what needs attention, in this order: chores due or overdue, upkeep that is overdue or coming up, supplies running low, warranties ending soon. Each row opens its record. It is not a list of everything and not a chart page.
 - The keys **Chore** and **Shopping** open the add form and the shopping list.
 - One search covers every BASE record, says what kind each result is, opens it, and works offline.
@@ -115,40 +115,20 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 
 ### The house
 
-Not built (REP-200). It takes the place of the Secret Base room and its decorations below, which the owner found do not fit the Mystery Dungeon art.
+A team base from Red Rescue Team that finished chores and upkeep build. It took the place of the Secret Base room and its decorations (REP-200).
 
-- BASE's scene shows a team base from Red Rescue Team. **Finished chores and upkeep build it:** a small hut, then a building site, then the finished house.
-- After that, more houses can be built, one for each of the game's 16 designs, and the player chooses which one stands.
-- Tapping the house opens its inside, where BASE's party stands. Inside and outside use the game's own pictures of that house and stage.
+- **Points:** a paid chore adds 1 and paid upkeep 2. Chores and upkeep recorded before the house existed count the same, once.
+- **Stages:** a small hut, a building site from 10 points, the finished house from 40.
+- **Designs:** the game's 16. The player chooses the first one at the start and may change it until it is finished. Every 50 points after 40 allow one more, chosen by the player, and it stands already finished. The player chooses which of their houses stands.
+- Today shows the standing house with BASE's lead in front. Tapping it opens its inside, where BASE's party stands, with the player's houses and the berry plots below.
+- Inside and outside use the game's own pictures of that design and stage.
 - A view, never a place: it holds and moves no Pokémon. Nothing falls down, wears out or asks for a visit.
-- Open: how much work each stage takes, and what a save that already has decorations gets for them.
-
-### The Secret Base room (until the house is built)
-
-A Hoenn Secret Base room in Pokémon Emerald art, with BASE's party standing among the decorations the player placed.
-
-- **A view, never a place.** It holds, assigns and moves no Pokémon. An empty party shows an empty, furnished room.
-- **No upkeep.** Nothing wilts, gathers dust or asks for a visit.
-- It works with rewards off; only earning stops.
-- **The look follows the main type of BASE's lead.** It cannot be chosen.
-
-| Look | Types of the lead |
-|---|---|
-| Tree | Grass, Bug, Flying |
-| Shrub | Normal, Fairy, Psychic, or no lead |
-| Red cave | Fire, Fighting, Dragon |
-| Brown cave | Rock, Ground, Steel |
-| Blue cave | Water, Ice, Ghost |
-| Yellow cave | Electric, Dark, Poison |
-
-- **One room, one size,** with the same 44 cells in every look, so a change of look or party never moves or loses a decoration.
-- **Decorations** are 42 sprites: dolls, mats, desks, plants, tents, bricks, ornaments and others. Each is owned once and is only for show: no effect, no price for selling, not in the Bag. One per cell; a mat lies flat and Pokémon may stand on it.
-- **Arrange:** placing, moving and putting away are free and unlimited, each with Undo.
-- **Earning:** a paid chore adds 1 point and paid upkeep 2. Every 5 points *(tune)* bring one random decoration the player does not own. It stops when all are owned. A new save starts with three. Undo takes nothing back.
+- It works with rewards off; only the points stop. Undo takes nothing back.
+- **The old room:** its decorations and their places are removed from the save for good, only after a backup holding them is written. Without one they stay and the removal is tried again at the next start.
 
 ### Berry plots
 
-- **Four plots** *(tune)* sit under the room, with nothing to buy or unlock. Nothing withers, needs a visit or sends a notification. A ripe berry waits as long as it takes.
+- **Four plots** *(tune)* sit under the inside of the house, with nothing to buy or unlock. Nothing withers, needs a visit or sends a notification. A ripe berry waits as long as it takes.
 - Each grows a random berry of the five flavours in **8 real hours** *(tune)*, also while the app is closed. A clock turned back never delays it by more than that.
 - A paid chore or upkeep waters the first growing plot not yet watered. A watered plot gives 2 berries *(tune)*, otherwise 1. There is no watering key and extra watering is not saved up.
 - Tapping a ripe plot puts the berries in the Bag and starts the next one. There is no Undo. A berry that does not fit pays 1 Poké.
@@ -203,7 +183,7 @@ More than one property, landlord tools or rent; shared households and accounts; 
 Checked in the code at 0.389.0.
 
 - **The new pages are built (REP-198)** with their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
-- **Today:** the whole room with **Arrange**, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, the Secret Base visitor and the party. Upkeep shows from 14 days ahead and warranties from 30.
+- **Today:** the house with BASE's lead, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, the Secret Base visitor and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
 - A change to a repeat applies to the whole schedule from a chosen date; "this and later ones" is not offered.
 - Search leaves out what is archived and one-time upkeep that is finished.
@@ -212,7 +192,6 @@ Checked in the code at 0.389.0.
 - Recipe limits: 1,000 recipes, 100 ingredients, 100 steps, servings to 999.
 - Items are always both inventory and upkeep records.
 - Settings also holds the reward switch, reminders, export and erase.
-- A screen reader can use the decoration box and the keys, but not pick a cell in the room.
 - Sharing a page to the recipe import and a live fetch have not been tried on a phone.
 
 ## Decided, not built
@@ -220,7 +199,6 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | One record's page: shopping, supply, item, chore, recipe | REP-219 |
-| The house in place of the room and decorations | REP-200 |
 | A widget to tick today's chores | REP-029 |
 | Reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order of the today screen | REP-163 |
