@@ -150,8 +150,6 @@ fun CollectionScreen(
                 ScreenHeader("Pokémon", icon = "poke-ball")
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
                     val ready = store.activeQuests.count { store.questReady(it) }
-                    player.buddyId?.let { id -> app.pokeplan.ui.screens.HomeBuddyStage(model, compact = true) { selected = id } }
-                    Spacer(Modifier.height(Spacing.L))
                     MenuList(
                         listOfNotNull(
                             MenuEntry("DEX", "great-ball", "Pokédex", count = "${player.caught.size} caught"),
@@ -171,6 +169,7 @@ fun CollectionScreen(
         val pcReveal = rememberPullReveal(pcScroll, keepOpen = { pcView.filtering }, onClose = { pcView = pcView.cleared() })
         SectionScaffold(
             current.title, null, onBack = { section = null }, icon = current.icon, scroll = current != Section.DEX,
+            trailing = if (current == Section.DEX) ({ DexRegionKey(model, dexView) { dexView = it } }) else null,
             scrollState = pcScroll, bodyModifier = if (current == Section.PC) Modifier.pullReveal(pcReveal) else Modifier,
         ) {
             when (current) {

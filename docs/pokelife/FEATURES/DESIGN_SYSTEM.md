@@ -374,7 +374,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
 - **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
 - **GEAR** opens from a key in the Modules header.
-- **The buddy** also stands at the top of the Pokémon tab, which the rule does not mention.
 - **Today screens** have not been compared with the agreed order, except BASE, which opens on the room.
 - **WORLD's page** has its own order (region, expeditions) and no party.
 - **Search:** some lists also show a visible Search key that opens the pull-down: Tasks, the CARE journal, the LINK timeline and GEAR.
