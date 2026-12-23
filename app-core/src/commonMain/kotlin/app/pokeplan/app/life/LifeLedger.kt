@@ -26,6 +26,7 @@ data class LifeEvent(
     val origin: LifeOrigin = LifeOrigin.TYPED,
     val methodActions: Int = 0,
     val eggPoints: Int = 0,
+    val method: PokemonMethod? = null,
 )
 
 internal data class ModuleLoop(val meterKey: String, val meterSize: Int, val eggOrigin: Origin.How, val methodOrigin: Origin.How, val logPrefix: String)
@@ -41,6 +42,15 @@ internal object ModuleLoops {
     )
 
     fun of(module: LifeModule): ModuleLoop = loops.getValue(module)
+
+    fun originOf(method: PokemonMethod): Origin.How = when (method) {
+        PokemonMethod.UNOWN -> Origin.How.UNOWN
+        PokemonMethod.SAFARI_ZONE -> Origin.How.SAFARI_ZONE
+        PokemonMethod.POKEMON_SLEEP -> Origin.How.POKEMON_SLEEP
+        PokemonMethod.FISHING_ROD -> Origin.How.FISHING_ROD
+        PokemonMethod.POKEMON_CENTER -> Origin.How.POKEMON_CENTER
+        else -> of(method.module).methodOrigin
+    }
 }
 
 object LifeLedger {

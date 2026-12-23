@@ -292,7 +292,7 @@ class GameStore(
         var next = change(d.copy(player = (egg ?: outcome).state))
         next = next.copy(counters = next.counters + (loop.meterKey to meter % loop.meterSize))
         next = LifeLedger.lived(next, event, zone)
-        if (advanceMethod) next = LifeLedger.advance(next, PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
+        if (advanceMethod) next = LifeLedger.advance(next, event.method ?: PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
         next = log(source, rewards, next, origin = Origin(loop.eggOrigin, event.module.region), help = outcome.helpFrom(d.player.lead(event.module.partyId)))
         return noted(d, next, event.id, event.module.id, event.ref, event.kind, event.doneAtMillis) to rewards
     }
@@ -333,7 +333,8 @@ class GameStore(
         val outcome = RewardEngine.heal(data.player, event, rng)
         val life = LifeEvent(
             event.id, LifeModule.HEAL, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.doneAtMillis ?: event.nowMillis, event.ref,
-            methodActions = if (event.kind == HealKind.ACTIVITY) 1 else 0, eggPoints = RewardEngine.HEAL_EGG_POINTS.getValue(event.kind),
+            methodActions = if (event.kind == HealKind.ACTIVITY || event.kind == HealKind.STEPS) 1 else 0, eggPoints = RewardEngine.HEAL_EGG_POINTS.getValue(event.kind),
+            method = PokemonMethod.SAFARI_ZONE.takeIf { event.kind == HealKind.STEPS },
         )
         return settleNow(life) { d ->
             settle(d, life, HEAL_SOURCES.getValue(event.kind), outcome) {
@@ -395,7 +396,7 @@ class GameStore(
         update { d ->
             val met = d.copy(player = outcome.state, encounters = d.encounters.filterNot { it.id == encounterId })
             val next = LifeLedger.advance(met, method, 0, nowMillis, rng) { newId() }
-            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(if (method == PokemonMethod.UNOWN) Origin.How.UNOWN else loop.methodOrigin, method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
+            noted(d, log(loop.logPrefix + method.label, outcome.rewards, next, origin = Origin(ModuleLoops.originOf(method), method.module.region)), "${method.module.id}:encounter:$encounterId", method.module.id, encounterId, "encounter", nowMillis)
         }
         return outcome.rewards
     }
@@ -527,6 +528,11 @@ class GameStore(
         update { LifeLedger.advance(it.copy(noteDays = it.noteDays + day), PokemonMethod.UNOWN, 1, nowMillis, rng) { newId() } }
     }
 
+    override fun healFound(method: PokemonMethod) {
+        if (!earns(LifeModule.HEAL)) return
+        update { LifeLedger.advance(it, method, 1, nowMillis, rng) { newId() } }
+    }
+
     override fun safari(event: SafariEvent): List<Reward>? {
         if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
         val outcome = RewardEngine.safariVisit(data.player, event, newId(), rng) ?: return null
@@ -655,7 +661,6 @@ class GameStore(
         return true
     }
 
-    fun healEggMeter(): Int = data.counters[Counters.HEAL_EGG_METER] ?: 0
 
     fun setHealLead(id: String): Boolean {
         val p = pokemon(id)

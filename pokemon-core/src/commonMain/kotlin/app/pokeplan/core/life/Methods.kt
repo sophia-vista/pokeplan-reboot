@@ -41,6 +41,10 @@ enum class PokemonMethod(
     @SerialName("secret-base") SECRET_BASE(LifeModule.BASE, MethodShape.FILL, 5, "Secret Base visitor", "chores", "A visitor dropped into your base"),
     @SerialName("snap") SNAP(LifeModule.LINK, MethodShape.PICK, 2, "Pokémon Snap", "memories", "Your photos are ready to look at"),
     @SerialName("unown") UNOWN(LifeModule.PLAN, MethodShape.FILL, 7, "Unown", "days of notes", "Your notes spelled something"),
+    @SerialName("safari-zone") SAFARI_ZONE(LifeModule.HEAL, MethodShape.FILL, 10, "Safari walk", "steps", "Something followed you on your walk"),
+    @SerialName("pokemon-sleep") POKEMON_SLEEP(LifeModule.HEAL, MethodShape.FILL, 3, "Pokémon Sleep", "nights", "Someone came to sleep beside you"),
+    @SerialName("fishing-rod") FISHING_ROD(LifeModule.HEAL, MethodShape.WAIT, 3, "Fishing rod", "days", "Something bit", 10..60),
+    @SerialName("pokemon-center") POKEMON_CENTER(LifeModule.HEAL, MethodShape.WAIT, 5, "Nurse's egg", "records", "The egg is ready to hatch", 10..60),
     ;
 
     val options: Int get() = if (shape == MethodShape.PICK) 3 else 1

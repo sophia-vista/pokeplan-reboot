@@ -1,5 +1,6 @@
 package app.pokeplan.app.heal
 
+import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.integrations.huawei.HuaweiRecords
 import app.pokeplan.integrations.huawei.HuaweiSeen
 import app.pokeplan.integrations.huawei.HuaweiSourceReport
@@ -69,6 +70,9 @@ import app.pokeplan.kit.newId
 
 data class HuaweiPreview(val read: ProviderRead, val plan: HealImportPlan, val report: List<HuaweiSourceReport>)
 
+private const val NIGHT_FRESH_DAYS = 7
+private const val RECORDS_COUNTED_PER_DAY = 5
+
 class HealStore(
     storage: Storage,
     private val clock: Clock,
@@ -93,7 +97,31 @@ class HealStore(
 
     private fun update(change: (HealData) -> HealData) = document.update(change)
 
-    fun restore(snapshot: HealData) = update { snapshot }
+    fun restore(snapshot: HealData) = update { current ->
+        snapshot.copy(settings = snapshot.settings.copy(paidMarks = snapshot.settings.paidMarks + current.settings.paidMarks))
+    }
+
+    private fun found(method: PokemonMethod, key: String, day: LocalDate, perDay: Int = 1): (HealData) -> HealData {
+        val none: (HealData) -> HealData = { it }
+        if (!data.settings.fieldResearch) return none
+        val prefix = "$key|$day|"
+        val done = data.settings.paidMarks.count { it.startsWith(prefix) }
+        if (done >= perDay) return none
+        world.healFound(method)
+        val today = dayOf(nowMillis)
+        return { it.copy(settings = it.settings.copy(paidMarks = HealRules.pruneMarks(it.settings.paidMarks, today) + "$prefix${done + 1}")) }
+    }
+
+    private fun sleptOn(day: LocalDate): (HealData) -> HealData {
+        val today = dayOf(nowMillis).toEpochDays()
+        return if (day.toEpochDays() in today - NIGHT_FRESH_DAYS..today) found(PokemonMethod.POKEMON_SLEEP, "night", day) else { d -> d }
+    }
+
+    private fun drankOn(day: LocalDate): (HealData) -> HealData =
+        if (day == dayOf(nowMillis)) found(PokemonMethod.FISHING_ROD, "drinkday", day) else { d -> d }
+
+    private fun recorded(new: Boolean = true): (HealData) -> HealData =
+        if (new) found(PokemonMethod.POKEMON_CENTER, "record", dayOf(nowMillis), RECORDS_COUNTED_PER_DAY) else { d -> d }
 
     private fun newId(): String = newId(nowMillis, rng)
 
@@ -147,7 +175,8 @@ class HealStore(
         val draft = HydrationEntry(newId(), atMillis, dayOf(atMillis), ml, Names.tidy(drink, 60))
         val rewards = if (HealRules.participationPays(draft, nowMillis, HealRules.participationPaidOn(data, draft.day))) pay(HealKind.PARTICIPATION, draft.id) else null
         val entry = draft.copy(paid = rewards != null)
-        update { it.copy(hydration = it.hydration + entry) }
+        val counted = drankOn(entry.day)
+        update { counted(it.copy(hydration = it.hydration + entry)) }
         return Logged(entry, rewards = rewards.orEmpty())
     }
 
@@ -165,7 +194,8 @@ class HealStore(
         (HealRules.checkSleep(startMillis, endMillis) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (endMillis > nowMillis + HealRules.FUTURE_SLACK_MILLIS) return Logged(null, "That night is not over yet.")
         val record = SleepRecord(newId(), startMillis, endMillis, dayOf(endMillis), Names.tidy(note, HealRules.NOTE_MAX))
-        update { it.copy(sleep = it.sleep + record) }
+        val counted = sleptOn(record.day)
+        update { counted(it.copy(sleep = it.sleep + record)) }
         return Logged(record, rewards = kept("sleep", record.id))
     }
 
@@ -218,7 +248,8 @@ class HealStore(
         if (s.startMillis > nowMillis) return Logged(null, "The start is still to come.")
         if (s.endMillis != null && s.endMillis!! < s.startMillis) return Logged(null, "The end is before the start.")
         val next = s.copy(id = s.id.ifBlank { newId() }, name = name, day = dayOf(s.startMillis), note = s.note.trim().take(HealRules.NOTE_MAX))
-        update { d -> d.copy(symptoms = d.symptoms.filterNot { it.id == next.id } + next) }
+        val counted = recorded(s.id.isBlank())
+        update { d -> counted(d.copy(symptoms = d.symptoms.filterNot { it.id == next.id } + next)) }
         return Logged(next)
     }
 
@@ -228,7 +259,8 @@ class HealStore(
         val name = Names.tidy(a.name, HealRules.SYMPTOM_NAME_MAX)
         if (name.isBlank()) return Logged(null, "Say what the visit is.")
         val next = a.copy(id = a.id.ifBlank { newId() }, name = name, place = Names.tidy(a.place, HealRules.PLACE_MAX), note = a.note.trim().take(HealRules.NOTE_MAX))
-        update { d -> d.copy(appointments = d.appointments.filterNot { it.id == next.id } + next) }
+        val counted = recorded(a.id.isBlank())
+        update { d -> counted(d.copy(appointments = d.appointments.filterNot { it.id == next.id } + next)) }
         return Logged(next)
     }
 
@@ -238,7 +270,8 @@ class HealStore(
         val text = n.text.trim().take(HealRules.NOTE_MAX)
         if (text.isBlank()) return Logged(null, "Write something first.")
         val next = n.copy(id = n.id.ifBlank { newId() }, text = text)
-        update { d -> d.copy(healthNotes = d.healthNotes.filterNot { it.id == next.id } + next) }
+        val counted = recorded(n.id.isBlank())
+        update { d -> counted(d.copy(healthNotes = d.healthNotes.filterNot { it.id == next.id } + next)) }
         return Logged(next)
     }
 
@@ -378,7 +411,8 @@ class HealStore(
             remind = remind && times.isNotEmpty(), supplyLeft = supplyLeft, refillAt = refillAt, createdMillis = nowMillis,
         )
         (HealRules.checkMedication(draft) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        update { it.copy(medications = it.medications + draft) }
+        val counted = recorded()
+        update { counted(it.copy(medications = it.medications + draft)) }
         return Logged(draft)
     }
 
@@ -411,11 +445,12 @@ class HealStore(
         val counted = status == DoseStatus.TAKEN && left != null && left > 0
         val supply = if (counted) left!! - 1 else left
         val dose = MedicationDose(newId(), medicationId, day, time, status, atMillis, countedSupply = counted)
+        val tally = recorded()
         update { d ->
-            d.copy(
+            tally(d.copy(
                 doses = d.doses + dose,
                 medications = d.medications.map { if (it.id == medicationId) it.copy(supplyLeft = supply) else it },
-            )
+            ))
         }
         return Logged(dose, rewards = kept("dose", dose.id))
     }
@@ -490,6 +525,10 @@ class HealStore(
         val result = added
         val huawei = read.records.any { it.provider == HealImport.PROVIDER_HUAWEI_SCREEN }
         update { if (read.failed || huawei) result else result.copy(settings = result.settings.copy(healthLastSyncMillis = nowMillis)) }
+        val nights = before.sleep.mapTo(HashSet()) { it.id }
+        result.sleep.filter { it.id !in nights }.map { it.day }.distinct().sorted().forEach { update(sleptOn(it)) }
+        val drinks = before.hydration.mapTo(HashSet()) { it.id }
+        result.hydration.filter { it.id !in drinks }.map { it.day }.distinct().forEach { update(drankOn(it)) }
         return plan
     }
 

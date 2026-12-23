@@ -316,7 +316,7 @@ class HealStoreTest {
         assertEquals(Place.Party(PartyIds.HEAL), s.game.placeOf(egg.id))
         assertEquals(egg.id, s.game.data.player.healLead?.id)
         assertEquals(app.pokeplan.core.dex.Region.HEAL, s.game.data.origins[egg.id]?.region)
-        assertEquals(0, s.game.healEggMeter(), "no meter")
+        assertEquals(0, s.game.data.counters["heal-egg-meter"] ?: 0, "no meter")
         assertTrue(s.game.data.healPaid.isEmpty() && s.game.data.activeDays.isEmpty(), "no streak, no event, no cap used")
         assertTrue(s.heal.data.activities.isEmpty() && s.heal.data.hydration.isEmpty(), "no HEAL record")
         assertFalse(s.game.tutorialOffered(Tutorials.HEAL_WALK))
