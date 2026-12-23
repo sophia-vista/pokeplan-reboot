@@ -3569,7 +3569,7 @@ class ScreenshotTest {
         val store = started()
         listOf(1, 4, 7, 39, 52, 54, 94, 133, 143, 150, 151, 25, 175, 183).forEach { store.grantPokemon(it, "test") }
         val model = AppModel(store)
-        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera").withGridMode(true)
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
         render("launcher-floor", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.copy(scene = "crystal-cave"), {}, isDefault = true, phone = fakeHost) }
         render("launcher-floor-new", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.copy(scene = "ex-090").withNewLayout(store.today.toEpochDays().toLong()), {}, isDefault = true, phone = fakeHost) }
         render("launcher-floor-rescue", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.copy(scene = "rr-14"), {}, isDefault = true, phone = fakeHost) }
@@ -3581,8 +3581,7 @@ class ScreenshotTest {
         listOf(1, 4, 7, 39, 52, 54, 94, 133, 143, 150, 151, 25, 175, 183).forEach { store.grantPokemon(it, "test") }
         val model = AppModel(store)
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera")
-        render("launcher-stacked", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.withGridMode(false), {}, isDefault = true, phone = fakeHost) }
-        render("launcher-grid", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs.withGridMode(true), {}, isDefault = true, phone = fakeHost) }
+        render("launcher-grid", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
     }
 
     @Test
@@ -3590,7 +3589,7 @@ class ScreenshotTest {
         val store = started()
         listOf(1, 4, 7, 39, 52).forEach { store.grantPokemon(it, "test") }
         val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages").withGridMode(true))
+        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages"))
         val env = {
             app.pokeplan.ui.launcher.WidgetEnv(
                 model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, true,
@@ -3647,7 +3646,7 @@ class ScreenshotTest {
                 val h = l.minH
                 listOf(app.pokeplan.ui.launcher.GridWidget(app.pokeplan.ui.launcher.WidgetPage.HOME, k, "", 0, row, w, h)).also { row += h }
             }
-            val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera").pin("pkg.Maps").withGridMode(true).withGrid(grid)
+            val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera").pin("pkg.Maps").withGrid(grid)
             val env = app.pokeplan.ui.launcher.WidgetEnv(model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {})
             render("grid-sizes-$name", height = 1500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.GridHomePage(env, null) } } }
         }
@@ -3670,7 +3669,7 @@ class ScreenshotTest {
             val l = k.limits()
             if (w !in l.minW..l.maxW || h !in l.minH..l.maxH) continue
             val grid = listOf(app.pokeplan.ui.launcher.GridWidget(app.pokeplan.ui.launcher.WidgetPage.HOME, k, "", 0, 0, w, h))
-            val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera").pin("pkg.Maps").withGridMode(true).withGrid(grid)
+            val prefs = app.pokeplan.ui.launcher.LauncherPrefs().pin("pkg.Phone").pin("pkg.Messages").pin("pkg.Camera").pin("pkg.Maps").withGrid(grid)
             val env = app.pokeplan.ui.launcher.WidgetEnv(model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {})
             val rows = app.pokeplan.ui.launcher.WidgetGrid.ROW_DP * h + 16
             render("gridsize-${k.name.lowercase()}-${w}x$h", frames = 8, height = (rows * 1.5f).toInt(), minBytes = 500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.GridHomePage(env, null) } } }
@@ -3685,7 +3684,7 @@ class ScreenshotTest {
         store.addTask("Call the bank", Rank.C, planned = store.today.plus(kotlinx.datetime.DatePeriod(days = 1)))
         val model = AppModel(store)
         val grid = listOf(app.pokeplan.ui.launcher.GridWidget(app.pokeplan.ui.launcher.WidgetPage.HOME, app.pokeplan.ui.launcher.WidgetKind.AGENDA, "", 0, 0, 4, 8))
-        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().withGridMode(true).withGrid(grid)
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().withGrid(grid)
         val env = app.pokeplan.ui.launcher.WidgetEnv(model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {})
         render("launcher-agenda-light-day", frames = 8, height = ((app.pokeplan.ui.launcher.WidgetGrid.ROW_DP * 8 + 16) * 1.5f).toInt(), minBytes = 500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.GridHomePage(env, null) } } }
     }
@@ -3694,7 +3693,7 @@ class ScreenshotTest {
     fun launcherGridHop() {
         val store = started()
         val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").withGridMode(true))
+        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode(""))
         var wentTo = -1
         val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
             PixelTheme {
@@ -3756,7 +3755,6 @@ class ScreenshotTest {
         planned.addTask("Write the report", Rank.B, planned = planned.today, estimateMinutes = 45)
         planned.addTask("Reply to mail", Rank.E, planned = planned.today)
         planned.addEvent("Gym", planned.today, kotlinx.datetime.LocalTime(18, 30))
-        render("launcher-today") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.launcher.TodayPage(env(AppModel(planned))) } } }
         app.pokeplan.ui.launcher.Weather.entries.filter { it != app.pokeplan.ui.launcher.Weather.CLEAR && it != app.pokeplan.ui.launcher.Weather.LIVE }.forEach { weather ->
             val sky = started().also { st -> listOf(1, 4, 25, 133, 150).forEach { st.grantPokemon(it, "test") } }
             render("launcher-weather-${weather.name.lowercase()}") {
@@ -3772,10 +3770,9 @@ class ScreenshotTest {
         val sample = app.pokeplan.ui.launcher.Forecast("Manila, Philippines", 29.6, 61, days, shownAt - 15 * 3_600_000L)
         render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, shownAt, {}, {}) } }
         render("launcher-widgets") { PixelTheme { app.pokeplan.ui.launcher.WidgetsPage(app.pokeplan.ui.launcher.LauncherPrefs(), {}, fakeHost, 2, {}) } }
-        render("launcher-editing") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.TodayPage(env(AppModel(planned), app.pokeplan.ui.launcher.LauncherPrefs().resizeWidget(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.CALENDAR), app.pokeplan.ui.launcher.WidgetSize.SMALL), editing = true)) } } }
         val moody = app.pokeplan.ui.launcher.BuddyMood().also { m -> m.meet(phone.data.player.pokemon.last(), app.pokeplan.ui.Emotion.SURPRISED, app.pokeplan.ui.Emotion.HAPPY) }
         render("launcher-buddy") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) {
-            app.pokeplan.ui.launcher.LauncherWidget(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.HOME_TOP, app.pokeplan.ui.launcher.WidgetKind.BUDDY), env(AppModel(phone)).let { e -> app.pokeplan.ui.launcher.WidgetEnv(e.model, e.apps, e.prefs, e.host, null, 2, e.today, moody, false, false, {}, {}, {}, {}, {}, {}, {}, {}) })
+            app.pokeplan.ui.launcher.WidgetBody(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.HOME_TOP, app.pokeplan.ui.launcher.WidgetKind.BUDDY), env(AppModel(phone)).let { e -> app.pokeplan.ui.launcher.WidgetEnv(e.model, e.apps, e.prefs, e.host, null, 2, e.today, moody, false, false, {}, {}, {}, {}, {}, {}, {}, {}) })
         } } } }
         render("launcher-towns") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.launcher.TownPicker("meadow", {}, {}) } } }
         render("launcher-pokemon-menu") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.launcher.PokemonMenu(started().data.player.buddy!!, false, 2, {}, {}, {}) } } }

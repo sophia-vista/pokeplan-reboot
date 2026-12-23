@@ -220,7 +220,6 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     val tapper = remember { TownTapper() }
     var lastTap by remember { mutableStateOf<kotlin.time.TimeMark?>(null) }
     var sheetKey by remember { mutableStateOf<String?>(null) }
-    var removing by remember { mutableStateOf<WidgetSlot?>(null) }
     var pickingTown by remember { mutableStateOf(false) }
     var menuMon by remember { mutableStateOf<OwnedPokemon?>(null) }
     var systemReduce by remember { mutableStateOf(host.systemReduceMotion) }
@@ -311,7 +310,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Pixel.Paper)) {
                 val pixel = townScale(maxWidth.value * LocalDensity.current.density)
                 val page = remember { androidx.compose.animation.core.Animatable(0f) }
-                val order = if (prefs.gridMode) prefs.pageOrder else WidgetPage.entries.take(2)
+                val order = prefs.pageOrder
                 val pageCount = order.size
                 val left = order.indexOf(WidgetPage.HOME)
                 val right = pageCount - 1 - left
@@ -321,7 +320,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 val env = WidgetEnv(
                     model, apps, prefs, host, forecast, pixel, todayState, mood, saver, editing, onPrefs, onEdit = { editing = true }, onDone = { editing = false }, onAllApps = { listOpen = true }, onWidgets = { widgetsOpen = true; editing = false }, onGear = { host.openApp(Place.GEAR) },
                     onForecast = { forecastOpen = true }, onHold = { sheetKey = it.key },
-                    pages = pageCount, battery = charge, askRemove = { removing = it },
+                    pages = pageCount, battery = charge,
                     goToPage = { i -> scope.launch { if (stillMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
                 )
                 val widthPx0 = maxWidth.value * LocalDensity.current.density
@@ -329,19 +328,11 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 val topInset = with(LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing.getTop(this).toDp() }
                 var clockHeight by remember { mutableStateOf(0.dp) }
                 var appHeight by remember { mutableStateOf(0.dp) }
-                val list = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
                 val bandRects = buildList {
                     if (prefs.clockBand && clockHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(left.toFloat(), 0f, left + 1f, clockHeight / maxHeight))
                     if (prefs.appBand && appHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(left.toFloat(), 1f - appHeight / maxHeight, left + 1f, 1f))
                 }
-                val boxWidth = maxWidth
-                val boxHeight = maxHeight
-                val listRects = if (prefs.gridMode) emptyList() else list.values.map { r ->
-                    val w = boxWidth.value * topDensity
-                    val h = boxHeight.value * topDensity
-                    androidx.compose.ui.geometry.Rect(left + r.left / w, r.top / h, left + r.right / w, r.bottom / h)
-                }
-                val gridRects = remember(prefs.gridMode, prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand, prefs.framed) { if (!prefs.gridMode) emptyList() else {
+                val gridRects = remember(prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand, prefs.framed) {
                     val inset = prefs.gridInset
                     val column = (maxWidth - inset * 2) / WidgetGrid.COLUMNS
                     order.flatMapIndexed { i, pg ->
@@ -357,8 +348,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                             )
                         }
                     }
-                } }
-                val avoidRects = bandRects + gridRects + listRects
+                }
+                val avoidRects = bandRects + gridRects
                 LaunchedEffect(pageNudge) {
                     if (pageNudge == 0) return@LaunchedEffect
                     val to = if (page.value.roundToInt() >= right) -left.toFloat() else page.value.roundToInt() + 1f
@@ -437,14 +428,13 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                                 val measured = LocalDensity.current
                                 if (prefs.clockBand) ClockBand(env, Modifier.onSizeChanged { clockHeight = with(measured) { it.height.toDp() } })
                                 Box(Modifier.weight(1f)) {
-                                    if (prefs.gridMode) GridHomePage(env, note, underClock = prefs.clockBand, overApps = prefs.appBand)
-                                    else HomePage(env, isDefault, underClock = prefs.clockBand, overApps = prefs.appBand, onPlaced = { key, rect -> if (rect == null) list.remove(key) else list[key] = rect })
+                                    GridHomePage(env, note, underClock = prefs.clockBand, overApps = prefs.appBand)
                                 }
                                 if (prefs.appBand) AppBand(env, Modifier.onSizeChanged { appHeight = with(measured) { it.height.toDp() } })
                             }
                         }
                         for (k in visibleSides) {
-                            androidx.compose.runtime.key(k) { Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) { if (prefs.gridMode) GridSidePage(env, order[left + k]) else TodayPage(env) } }
+                            androidx.compose.runtime.key(k) { Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) { GridSidePage(env, order[left + k]) } }
                         }
                     }
                 }
@@ -455,7 +445,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 if (indicator > 0.01f) Row(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = Spacing.S).graphicsLayer { alpha = indicator }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     repeat(pageCount) { i -> Box(Modifier.size(width = 16.dp, height = 4.dp).background(Color.White.copy(alpha = if (current == i) 0.9f else 0.3f))) }
                 }
-                if (prefs.gridMode && editing && !widgetsOpen) Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
+                if (editing && !widgetsOpen) Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
                     GridEditBar(env, order[current.coerceIn(0, pageCount - 1)])
                 }
                 BackHandler(enabled = true) { if (menuMon != null) menuMon = null else if (pickingTown) pickingTown = false else if (placeOpen) placeOpen = false else if (widgetsOpen) widgetsOpen = false else if (editing) editing = false else if (forecastOpen) forecastOpen = false else if (settingsOpen) settingsOpen = false else if (sheetApp != null) sheetKey = null else if (listOpen) listOpen = false else if (panel.value > 0.01f) closePanel() else if (abs(page.value) > 0.5f) scope.launch { page.animateTo(0f, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } }
@@ -547,36 +537,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, calm, model.store.nowMillis, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
                 LauncherPage(placeOpen, calm) { PlacePage(prefs, onPrefs, host, pixel, onClose = { placeOpen = false }) }
                 LauncherPage(pickingTown, calm) { TownPicker(prefs.scene, onPick = { onPrefs(prefs.withScene(it)); pickingTown = false }, onClose = { pickingTown = false }) }
-                removing?.let { slot ->
-                    PmdConfirmDialog("Remove ${slot.title}?", "It leaves this page. Add it again from the widget list.", "Remove", pixel, onConfirm = { removing = null; removeWidget(slot, env) }, onClose = { removing = null })
-                }
                 if (sheetApp != null) AppSheet(sheetApp, prefs, onPrefs, onClose = { sheetKey = null }, host = host)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomePage(env: WidgetEnv, isDefault: Boolean, underClock: Boolean, overApps: Boolean, onPlaced: (String, androidx.compose.ui.geometry.Rect?) -> Unit) {
-    val data = env.model.data
-    @Composable
-    fun Placed(slot: WidgetSlot) {
-        val key = "${slot.kind} ${slot.arg}"
-        androidx.compose.runtime.DisposableEffect(key) { onDispose { onPlaced(key, null) } }
-        Box(Modifier.onGloballyPositioned { onPlaced(key, it.boundsInRoot()) }) { LauncherWidget(slot, env) }
-    }
-    Column(Modifier.fillMaxSize().homeInsets(underClock, overApps).padding(vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        if (env.editing) EditToolbar(env, Modifier.padding(horizontal = Spacing.Page))
-        env.prefs.widgetsIn(WidgetArea.HOME_TOP).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { Placed(slot) } }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                val note = when {
-                    !data.onboarded -> "Open PokéLife to meet your first Pokémon" to { env.host.openApp(Place.HOME) }
-                    !isDefault -> "Make PokéLife your home app" to env.host::openBaseSettings
-                    else -> null
-                }
-                if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = env.prefs.widgetMargin), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
-                env.prefs.widgetsIn(WidgetArea.HOME_BOTTOM).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { Placed(slot) } }
             }
         }
     }
@@ -967,8 +928,7 @@ internal fun LauncherSettings(
                 if (TownScenes.isDungeon(prefs.scene)) PmdMenuLine("New floor layout", pixel, icon = "pa-reload") { model.effect(Sfx.STAIRS_DOWN); onPrefs(prefs.withNewLayout(model.store.today.toEpochDays().toLong())) }
             }
             Section("Home screen", "home") {
-                PmdMenuLine("Widgets: ${prefs.widgets.size}", pixel, icon = "pa-grid-2x2-2", onClick = onWidgets)
-                PmdToggleLine("Widget grid (drag, resize)", prefs.gridMode, pixel, icon = "pa-drag-and-drop") { onPrefs(prefs.withGridMode(it)) }
+                PmdMenuLine("Widgets: ${prefs.gridWidgets.size}", pixel, icon = "pa-grid-2x2-2", onClick = onWidgets)
                 PmdToggleLine("Swipe across between pages", prefs.pageSwipe, pixel, icon = "pa-sliders") { onPrefs(prefs.withPageSwipe(it)) }
                 // The handle is the visible way in, so it can go only while some gesture still opens the panel (LAUNCHER.md 8.5).
                 PmdToggleLine("Side panel handle on the left edge", prefs.panelHandle, pixel, icon = "pa-layout") { on ->

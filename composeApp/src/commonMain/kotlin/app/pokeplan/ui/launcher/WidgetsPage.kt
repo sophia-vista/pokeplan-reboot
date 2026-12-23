@@ -31,9 +31,6 @@ import app.pokeplan.ui.theme.Spacing
 
 @Composable
 internal fun WidgetsPage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, host: LauncherHost, pixel: Int, onClose: () -> Unit) {
-    val density = LocalDensity.current.density
-    val pad = pmdRowPad(pixel, density)
-    var adding by remember { mutableStateOf<WidgetArea?>(null) }
     Box(Modifier.fillMaxSize().background(Pixel.Night).safeDrawingPadding()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.XL, bottom = Spacing.XXL), verticalArrangement = Arrangement.spacedBy(Spacing.XL)) {
             PmdBox(pixel, Modifier.fillMaxWidth()) {
@@ -43,35 +40,7 @@ internal fun WidgetsPage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit,
                     PmdTitle("Widgets", pixel)
                 }
             }
-            if (prefs.gridMode) GridSections(prefs, onPrefs, host, pixel)
-            else WidgetArea.entries.forEach { area ->
-                val slots = prefs.widgetsIn(area)
-                PmdBox(pixel, Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth()) {
-                        PmdText(area.label, pixel, Modifier.padding(horizontal = pad, vertical = Spacing.M), alpha = 0.75f)
-                        PmdRule(pixel)
-                        if (slots.isEmpty()) PmdText("No widgets here", pixel, Modifier.padding(horizontal = pad, vertical = Spacing.M), alpha = 0.7f)
-                        slots.forEachIndexed { i, slot ->
-                            Row(Modifier.fillMaxWidth().height(Spacing.Target), verticalAlignment = Alignment.CenterVertically) {
-                                PmdText(if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { host.widgetLabel(it) } ?: slot.title else slot.title, pixel, Modifier.weight(1f).padding(horizontal = pad))
-                                Action("Up", enabled = i > 0, pixel) { onPrefs(prefs.moveWidget(slot, -1)) }
-                                Action("Down", enabled = i < slots.lastIndex, pixel) { onPrefs(prefs.moveWidget(slot, 1)) }
-                                Spacer(Modifier.width(Spacing.L))
-                                Action("Remove", enabled = true, pixel) { if (slot.kind == WidgetKind.ANDROID) slot.arg.toIntOrNull()?.let { host.releaseWidget(it) }; onPrefs(prefs.removeWidget(slot)) }
-                            }
-                        }
-                        PmdRule(pixel)
-                        PmdMenuLine(if (adding == area) "Close" else "Add a widget", pixel, center = true) { adding = if (adding == area) null else area }
-                        if (adding == area) {
-                            val placed = prefs.widgets.map { it.kind to it.arg }.toSet()
-                            WidgetKind.entries.filter { it != WidgetKind.ANDROID && (it to "") !in placed }.forEach { kind ->
-                                PmdMenuLine(kind.label, pixel) { onPrefs(prefs.addWidget(WidgetSlot(area, kind))); adding = null }
-                            }
-                            PmdMenuLine("Android widget from another app", pixel) { adding = null; host.pickWidget { id -> onPrefs(prefs.addWidget(WidgetSlot(area, WidgetKind.ANDROID, id.toString()), host.startingCells(id))) } }
-                        }
-                    }
-                }
-            }
+            GridSections(prefs, onPrefs, host, pixel)
         }
     }
 }
