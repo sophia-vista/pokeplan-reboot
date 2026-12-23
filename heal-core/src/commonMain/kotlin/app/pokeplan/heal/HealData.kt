@@ -211,6 +211,7 @@ data class HealData(
     val foods: List<Food> = emptyList(),
     val savedMeals: List<SavedMeal> = emptyList(),
     val meals: List<MealEntry> = emptyList(),
+    val foodTable: List<Food> = emptyList(),
     val workoutTemplates: List<WorkoutTemplate> = emptyList(),
 )
 

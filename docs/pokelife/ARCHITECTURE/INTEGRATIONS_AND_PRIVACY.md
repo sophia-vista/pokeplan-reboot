@@ -172,6 +172,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 - **Sensors and microphone** run only while their tool is open. Sound is measured on the phone and not recorded. Sensor readings do not become HEAL records.
 - **The camera** asks when opened and uploads nothing. Opened over the lock screen it touches no save, calendar or key, shows no gallery and adds no place. A place is added to a photo only if the player turns that on.
 - **Codes and scans** are read on the phone. Say so before a lookup sends a code to a service.
+- **Food barcodes** go to Open Food Facts (openfoodfacts.org) on the player's tap, one product at a time, with no account. Only the number is sent. Its data is under the Open Database License: figures show the credit and licence, and nothing from it is bundled, published or shared.
 - **Bluetooth** is used only for a verified direct connection. No scanning or list of nearby devices.
 - **Installed apps** are read only for the launcher and for picking a bank's app on a MINT account. The list is never logged, sent or used for the game.
 
@@ -294,7 +295,6 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes
 | Named places: arriving and leaving, in the background, with consent | REP-169 |
 | Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | CARE's once-a-day diary reminder | REP-036 |
-| Barcode lookup for food, after a license, coverage and attribution review. Name no database until then | REP-060 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |
 | Check on the phone which Huawei records can be read, one metric at a time | REP-046 |
 
