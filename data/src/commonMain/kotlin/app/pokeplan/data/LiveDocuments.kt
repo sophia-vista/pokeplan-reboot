@@ -1,5 +1,6 @@
 package app.pokeplan.data
 
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -225,7 +226,30 @@ class LiveDocuments(private val store: DataStore) {
         docs
     }
 
-    fun withNoteFiles(docs: Map<String, String>): Map<String, String> = docs[NOTES]?.let { docs + (NOTES to attached(it)) } ?: docs
+    fun withFiles(docs: Map<String, String>): Map<String, String> {
+        val noted = docs[NOTES]?.let { docs + (NOTES to attached(it)) } ?: docs
+        return noted[BASE]?.let { noted + (BASE to attachedPhotos(it)) } ?: noted
+    }
+
+    private fun attachedPhotos(stored: String): String {
+        val files = store.recipeFiles ?: return stored
+        val doc = JSON.parseToJsonElement(stored) as? JsonObject ?: return stored
+        val ids = (doc["recipes"] as? JsonArray).orEmpty().mapNotNull { ((it as? JsonObject)?.get("photo") as? JsonPrimitive)?.content?.takeIf(String::isNotEmpty) }
+        val found = ids.mapNotNull { id -> files.get(id)?.let { id to JsonPrimitive(Base64.encode(it)) } }.toMap()
+        return if (found.isEmpty()) stored else JSON.encodeToString(JsonObject.serializer(), JsonObject(doc + (BLOBS to JsonObject(found))))
+    }
+
+    private fun takePhotos(json: String): String {
+        val doc = JSON.parseToJsonElement(json) as? JsonObject ?: return json
+        val kept = doc[BLOBS] as? JsonObject ?: return json
+        store.recipeFiles?.let { files ->
+            for ((id, data) in kept) {
+                if (id.isEmpty() || !id.all { it.isLetterOrDigit() }) continue
+                files.put(id, Base64.decode((data as JsonPrimitive).content))
+            }
+        }
+        return JSON.encodeToString(JsonObject.serializer(), JsonObject(doc - BLOBS))
+    }
 
     private fun attached(stored: String): String {
         val files = store.noteFiles ?: return stored
@@ -261,7 +285,7 @@ class LiveDocuments(private val store: DataStore) {
                 val json = if ((name == MINT || name == HEAL || name == CARE || name in NOTES_SEALED || name == LINK) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
-                val ready = if (name == NOTES) takeNoteFiles(json) else json
+                val ready = when (name) { NOTES -> takeNoteFiles(json); BASE -> takePhotos(json); else -> json }
                 write(name, if (pokemonSplit(name)) normalizer?.invoke(ready, nowMillis) ?: ready else ready, nowMillis)
             }
         }

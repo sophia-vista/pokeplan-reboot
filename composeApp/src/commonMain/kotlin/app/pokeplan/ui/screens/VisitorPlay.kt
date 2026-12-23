@@ -143,7 +143,7 @@ private fun Bid.text() = when (this) {
     Bid.SETTLE -> "It curls up a little closer."
 }
 
-private fun PetSpot.label() = when (this) {
+internal fun PetSpot.label() = when (this) {
     PetSpot.HEAD -> "its head"
     PetSpot.BACK -> "its back"
     PetSpot.CHIN -> "under its chin"
@@ -265,7 +265,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
     val bid = visit?.pendingBid
     val treats = doing == CareAction.GIFT || play == Play.TREAT
 
-    SceneStage("meadow", 208.dp) {
+    SceneStage("meadow", Sizes.PageScene) {
         Box(
             Modifier.matchParentSize().onSizeChanged { sceneWidth = it.width }.pointerInput(doing, play) {
                 when {
@@ -287,7 +287,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
             },
         )
         Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XXL)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S)
                 .offset { IntOffset(roam.value.dp.roundToPx(), lift.value.dp.roundToPx()) }
                 .onGloballyPositioned { spriteBounds = it.boundsInRoot() }
                 .pointerInput(doing, play, bid) {
@@ -329,7 +329,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
                 },
         ) {
             AnimatedSprite(
-                formId, false, name, size = 112.dp, animate = !reduce,
+                formId, false, name, size = 96.dp, animate = !reduce,
                 action = action, actionKey = moves, onActionDone = { action = SpriteAction.IDLE },
             )
         }
@@ -390,14 +390,11 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
     }
 }
 
-private fun visitEndedLine(name: String, result: app.pokeplan.care.BefriendResult): String {
-    val hatched = result.rewards.filterIsInstance<Reward.Hatched>().firstOrNull()?.pokemon
-    return when {
-        result.friend && result.joined -> "$name wants to stay with you! It joined you." // copy-ok: game
-        result.friend -> "$name left you an Egg before heading home. It hatched: ${hatched?.nickname ?: "a new friend"}!" // copy-ok: game
-        result.waiting -> "$name is ready to be your friend. It will wait for the next visit." // copy-ok: game
-        else -> "$name enjoyed the visit. It will be ready for another in a few hours, and you can still play with it." // copy-ok: game
-    }
+private fun visitEndedLine(name: String, result: app.pokeplan.care.BefriendResult): String = when {
+    result.friend && result.joined -> "$name wants to stay with you! It joined you." // copy-ok: game
+    result.friend -> "$name is your friend now. They will drop by again." // copy-ok: game
+    result.waiting -> "$name is ready to be your friend. It will wait for the next visit." // copy-ok: game
+    else -> "$name enjoyed the visit. It will be ready for another in a few hours, and you can still play with it." // copy-ok: game
 }
 
 @Composable

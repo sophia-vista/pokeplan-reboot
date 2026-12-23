@@ -36,6 +36,30 @@ class BaseRecipesTest {
 
     private fun soup() = Recipe("", " Lentil soup ", category = "Dinner", source = "https://example.com/soup/", servings = 4, cookMinutes = 40, ingredients = listOf("1 cup lentils", "2 carrots", "salt"), steps = listOf("Simmer."))
 
+    private class Photos : app.pokeplan.app.platform.RecipePhotos {
+        val kept = mutableMapOf("p1" to byteArrayOf(1, 2, 3), "gone" to byteArrayOf(4))
+        override fun pick(done: (String?, String?) -> Unit) = done(null, null)
+        override fun bytes(id: String) = kept[id]
+        override fun sweep(keep: Set<String>) { kept.keys.retainAll(keep) }
+        override fun eraseAll() = kept.clear()
+    }
+
+    @Test
+    fun aRecipePhotoIsKeptExportedAndErasedWithTheRecipes() {
+        val photos = Photos()
+        home.photos = photos
+        val r = assertNotNull(home.addRecipe(soup()).record)
+        home.setRecipePhoto(r.id, "p1")
+        home.updateRecipe(home.data.recipes.single().copy(name = "Soup"))
+        assertEquals("p1", home.data.recipes.single().photo)
+        home.sweepPhotos()
+        assertEquals(setOf("p1"), photos.kept.keys)
+        assertTrue("\"recipePhotos\"" in home.export())
+        assertTrue("\"recipePhotos\"" !in home.export(setOf(app.pokeplan.base.BaseKinds.CHORES)))
+        home.erase(app.pokeplan.base.BaseKinds.RECIPES)
+        assertTrue(photos.kept.isEmpty())
+    }
+
     @Test
     fun aRecipeIsSavedWithItsOwnIdAndTimeAndKeptWithinTheLimits() {
         val r = assertNotNull(home.addRecipe(soup().copy(id = "forged", createdMillis = 1)).record)

@@ -26,6 +26,20 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import kotlin.random.Random
 
+private const val GONE = ".gone"
+private const val GRACE_MILLIS = 35 * 24 * 60 * 60 * 1000L
+
+internal fun sweepWithGrace(files: PhotoFiles, keep: Set<String>, nowMillis: Long) {
+    val all = files.list().toMap()
+    for (id in all.keys.filterNot { it.endsWith(GONE) }) {
+        val marker = id + GONE
+        val since = all[marker]
+        if (id in keep) { if (since != null) files.delete(marker) }
+        else if (since == null) files.put(marker, ByteArray(0))
+        else if (nowMillis - since > GRACE_MILLIS) { files.delete(id); files.delete(marker) }
+    }
+}
+
 class NoteFileBox(private val files: PhotoFiles, private val cipher: BlobCipher) {
     fun put(id: String, bytes: ByteArray) = files.put(id, cipher.sealBytes(bytes))
 
@@ -33,23 +47,9 @@ class NoteFileBox(private val files: PhotoFiles, private val cipher: BlobCipher)
 
     fun size(id: String): Long = files.size(id) ?: 0
 
-    fun sweep(keep: Set<String>, nowMillis: Long) {
-        val all = files.list().toMap()
-        for (id in all.keys.filterNot { it.endsWith(GONE) }) {
-            val marker = id + GONE
-            val since = all[marker]
-            if (id in keep) { if (since != null) files.delete(marker) }
-            else if (since == null) files.put(marker, ByteArray(0))
-            else if (nowMillis - since > GRACE_MILLIS) { files.delete(id); files.delete(marker) }
-        }
-    }
+    fun sweep(keep: Set<String>, nowMillis: Long) = sweepWithGrace(files, keep, nowMillis)
 
     fun eraseAll() = files.list().forEach { files.delete(it.first) }
-
-    private companion object {
-        const val GONE = ".gone"
-        const val GRACE_MILLIS = 35 * 24 * 60 * 60 * 1000L
-    }
 }
 
 class AndroidNoteMedia(private val activity: ComponentActivity) : NoteMedia {
@@ -117,27 +117,25 @@ class AndroidNoteMedia(private val activity: ComponentActivity) : NoteMedia {
     override fun eraseAll() { box()?.eraseAll() }
 
     private fun newId() = Random.nextLong().toULong().toString(16)
+}
 
-    private fun shrunk(context: Context, uri: Uri): ByteArray? {
-        val bitmap = if (Build.VERSION.SDK_INT >= 28) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val longest = maxOf(info.size.width, info.size.height)
-                if (longest > MAX_SIDE) decoder.setTargetSize(info.size.width * MAX_SIDE / longest, info.size.height * MAX_SIDE / longest)
-            }
-        } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE) sample *= 2
-            context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-        } ?: return null
-        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
-    }
+private const val MAX_SIDE = 2048
 
-    private companion object {
-        const val MAX_SIDE = 2048
-    }
+internal fun shrunk(context: Context, uri: Uri): ByteArray? {
+    val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > MAX_SIDE) decoder.setTargetSize(info.size.width * MAX_SIDE / longest, info.size.height * MAX_SIDE / longest)
+        }
+    } else {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE) sample *= 2
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+    } ?: return null
+    return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
 }
 
 private object PdfPages {

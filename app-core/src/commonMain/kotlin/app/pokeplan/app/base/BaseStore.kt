@@ -1,5 +1,8 @@
 package app.pokeplan.app.base
 
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.io.encoding.Base64
+import app.pokeplan.app.platform.RecipePhotos
 import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.BaseEvent
 import app.pokeplan.core.reward.BaseKind
@@ -490,6 +493,14 @@ class BaseStore(
         return Logged(next)
     }
 
+    var photos: RecipePhotos? = null
+
+    fun setRecipePhoto(id: String, photo: String) = update { d ->
+        d.copy(recipes = d.recipes.map { if (it.id == id) it.copy(photo = photo, updatedMillis = nowMillis) else it })
+    }
+
+    fun sweepPhotos() { photos?.sweep(data.recipes.map { it.photo }.filter { it.isNotEmpty() }.toSet()) }
+
     fun deleteRecipe(id: String) = update { d -> d.copy(recipes = d.recipes.filterNot { it.id == id }) }
 
     /** The saved recipe that came from this page, if any: the same page is never fetched twice (4.4B). */
@@ -537,13 +548,27 @@ class BaseStore(
 
     fun setWarrantyRemind(id: String, on: Boolean) = update { d -> d.copy(warranties = d.warranties.map { if (it.id == id) it.copy(remind = on) else it }) }
 
-    fun export(kinds: Set<BaseKinds> = BaseKinds.entries.toSet()): String = BaseExport.json(data, kinds)
+    @OptIn(ExperimentalEncodingApi::class)
+    fun export(kinds: Set<BaseKinds> = BaseKinds.entries.toSet()): String = BaseExport.json(
+        data, kinds,
+        if (BaseKinds.RECIPES !in kinds) emptyMap()
+        else data.recipes.mapNotNull { r -> photos?.takeIf { r.photo.isNotEmpty() }?.bytes(r.photo)?.let { r.photo to Base64.encode(it) } }.toMap(),
+    )
 
-    fun erase(kind: BaseKinds) = update { BaseExport.without(it, kind) }
+    fun erase(kind: BaseKinds) {
+        update { BaseExport.without(it, kind) }
+        if (kind == BaseKinds.RECIPES) photos?.eraseAll()
+    }
 
-    fun eraseAll() = update { d -> BaseKinds.entries.fold(d) { acc, k -> BaseExport.without(acc, k) } }
+    fun eraseAll() {
+        update { d -> BaseKinds.entries.fold(d) { acc, k -> BaseExport.without(acc, k) } }
+        photos?.eraseAll()
+    }
 
-    fun resetAll() = update { BaseData() }
+    fun resetAll() {
+        update { BaseData() }
+        photos?.eraseAll()
+    }
 
     companion object {
         const val MAX_LEAD_DAYS = 14
@@ -574,10 +599,10 @@ object BaseExport {
         BaseKinds.RECIPES to listOf("recipes"),
     )
 
-    fun json(data: BaseData, kinds: Set<BaseKinds>): String {
+    fun json(data: BaseData, kinds: Set<BaseKinds>, photos: Map<String, String> = emptyMap()): String {
         val all = BaseStore.json.encodeToJsonElement(BaseData.serializer(), data) as JsonObject
         val chosen = all.filterKeys { key -> fields.any { (kind, names) -> kind in kinds && key in names } }
-        return pretty.encodeToString(JsonObject.serializer(), JsonObject(mapOf("format" to JsonPrimitive("pokelife-home-export"), "unit" to JsonPrimitive("quantities are in thousandths of their unit")) + chosen))
+        return pretty.encodeToString(JsonObject.serializer(), JsonObject(mapOf("format" to JsonPrimitive("pokelife-home-export"), "unit" to JsonPrimitive("quantities are in thousandths of their unit")) + chosen + if (photos.isEmpty()) emptyMap() else mapOf("recipePhotos" to JsonObject(photos.mapValues { JsonPrimitive(it.value) }))))
     }
 
     fun without(d: BaseData, kind: BaseKinds): BaseData = when (kind) {

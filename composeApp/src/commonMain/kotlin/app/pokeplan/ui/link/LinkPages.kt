@@ -25,11 +25,12 @@ import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 
 internal enum class LinkPlaceArt(val scene: String, val height: Dp) {
-    TODAY("link-today", 208.dp), PEOPLE("link-people", 128.dp), MEMORIES("link-memories", 128.dp), REMINDERS("link-reminders", 128.dp),
+    TODAY("link-today", Sizes.TodayScene), PEOPLE("link-people", Sizes.PageScene), MEMORIES("link-memories", Sizes.PageScene), REMINDERS("link-reminders", Sizes.PageScene),
 }
 
 @Composable

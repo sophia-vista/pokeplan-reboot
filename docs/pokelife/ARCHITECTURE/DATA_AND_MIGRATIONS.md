@@ -21,7 +21,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 - Each sealed kind of data has its own key, so losing one does not lose another. Keys cannot be exported and ask for no password or screen lock.
 - A sealed text carries a fresh random IV and a context string, so a text sealed for one use never opens as another. The table's day column stays empty, so a row shows no date either.
-- CARE's diary cards, journal entries and saved state (which holds the journal draft) are sealed the same way. The rest of CARE is not.
+- Every CARE row and its saved state are sealed the same way (REP-034). A routine's ticked days are inside its row.
 - PLAN notes are sealed whole. They are never written to a plain file.
 - LINK is sealed the same way (REP-043): every row and state field, its kept copies, and each photo file, with LINK's own key. Photos are sealed before the rows, and a photo file says itself whether it is sealed, so an interrupted run leaves every picture readable.
 - **Without its key, a sealed module is neither read nor written.** The rest of the app works, and the module opens at the next start that has the key.
@@ -131,8 +131,7 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 |---|---|---|
 | PLAN | `plan_*`: tasks, lists, events, series, goals (kept but hidden), reviews, focus records, days, state | No |
 | PLAN notes | One `notes` document | Yes, whole |
-| CARE | `care_*`: routines and completions, calm breaks, skill practice, visitors, dismissed visitors | No |
-| CARE private | `care_diary_card`, `care_journal_entry`, `care_state` | Yes |
+| CARE | `care_*`: routines, diary, journal, calm breaks, skill practice, visitors, dismissed visitors, state. `care_routine_completion` stays empty once sealed | Yes, every row |
 | HEAL | `heal_*`: activity, hydration, sleep, measurements, goals, steps, vitals, medications, doses, periods, symptoms, appointments, health notes, foods, saved meals, meals, state | Yes, every row |
 | MINT | `mint_*`: accounts, categories, transactions, budgets, bills, payments, reconciliations, reviews, state | Yes, every row |
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most) | Yes, with MINT's key |
@@ -145,7 +144,7 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 | Reminders | `reminder_hold`: snoozes and repeats, with opaque ids | No |
 | Upkeep | `app_meta`; kept-aside copies in `live_document` | HEAL, MINT, notes and, once sealed, CARE and LINK copies are |
 
-A copy of the database file therefore shows PLAN, BASE, WORLD and CARE's routines in clear.
+A copy of the database file therefore shows PLAN, BASE and WORLD in clear.
 
 Preferences that belong to this phone, such as the launcher layout, are outside the database and are not in a backup. The passphrase for off-phone copies and the AI reader's key are also outside it, each sealed with its own Keystore key.
 
@@ -225,6 +224,6 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Ideas
 
-- Decided: the rest of CARE will be sealed by the same method. BASE will not (REP-034).
+- BASE will not be sealed (REP-034).
 - With REP-104: move WORLD teams and GEAR helpers into the shared Pokémon place table, and keep a history of each Pokémon's evolutions.
 - A new kind of record needs an owner module, a decision on sealing, a table and a place in backup, export and erase. An idea that needs sync, a second process or a shared copy bends **One authority for each kind of data** or **Local and offline** and has to say so.

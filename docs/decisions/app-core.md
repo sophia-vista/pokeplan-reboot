@@ -1141,3 +1141,7 @@ A saved food is reused only when the file says nothing different about it. A sav
 ## CARE, 22 December 2026
 
 The daily check-in has its own switch: turning routine reminders off or on leaves it alone.
+
+## CARE's Dream World
+
+A journal entry and a check-in each pay through `GameStore.kept`, so the Dream World counts there, once a game day (`Counters.DREAM_DAY`). It counts the day the writing is done, not the day written about, and never reads it.
