@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.care.CareTrends
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -129,7 +130,11 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
     var shown by remember { mutableStateOf(30) }
     val found = remember(data, query) { care.searchJournal(query) }
     val cards = if (query.isBlank()) data.diary else emptyList()
-    val days = (found.map { it.day } + cards.map { it.day }).distinct().sortedDescending()
+    var withTag by remember { mutableStateOf<String?>(null) }
+    val tagged = remember(data) { CareTrends.tagsByDay(data) }
+    val used = tagged.values.flatten().toSet()
+    val chosen = withTag?.takeIf { it in used && query.isBlank() }
+    val days = (found.map { it.day } + cards.map { it.day }).distinct().sortedDescending().filter { chosen == null || chosen in tagged[it].orEmpty() }
 
     val wanted = model.openRequest?.takeIf { it.module == RecordRef.JOURNAL }?.id
     LaunchedEffect(wanted, data) {
@@ -142,6 +147,17 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
         Text("Not logged today", Modifier.padding(horizontal = Spacing.XS), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     if (query.isNotBlank() && found.isEmpty()) EmptyState("Nothing found", icon = CareSection.DREAM.icon, action = "Clear the search" to clearSearch)
+    if (query.isBlank() && used.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("Show days with", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                TabButton("All", chosen == null, { withTag = null })
+                (JOURNAL_TAGS + data.settings.tags + used.sorted()).distinct().filter { it in used }.forEach { t ->
+                    TabButton(t, chosen == t, { withTag = if (chosen == t) null else t })
+                }
+            }
+        }
+    }
     Column {
         var month: String? = null
         days.take(shown).forEach { d ->
@@ -266,7 +282,7 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
             CheckRow("Skills used", if (skills.isEmpty()) "None" else "${skills.size}", open == "skills") { toggle("skills") }
             if (open == "skills") SkillChips(model, skills) { save(s = it) }
             CheckRow("Tags", if (tags.isEmpty()) "None" else "${tags.size}", open == "tags") { toggle("tags") }
-            if (open == "tags") TagChips(tags) { save(t = it) }
+            if (open == "tags") TagChips(model, tags) { save(t = it) }
             CheckRow("Write something", "", false) { model.carePage = CarePage.Write(day, page) }
         }
         Text("Leave out anything you like. It saves by itself.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -362,9 +378,41 @@ private fun SkillChips(model: AppModel, skills: Set<String>, change: (Set<String
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TagChips(tags: Set<String>, change: (Set<String>) -> Unit) {
-    FlowRow(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        JOURNAL_TAGS.forEach { t -> TabButton(t, t in tags, { change(if (t in tags) tags - t else tags + t) }) }
+internal fun TagChips(model: AppModel, tags: Set<String>, change: (Set<String>) -> Unit) {
+    val own = model.careData.settings.tags
+    var adding by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    fun add() {
+        val tag = name.trim()
+        if (tag.isNotEmpty()) {
+            val known = (JOURNAL_TAGS + own).firstOrNull { it.equals(tag, ignoreCase = true) }
+            if (known == null) model.care.changeSettings { it.copy(tags = it.tags + tag) }
+            change(tags + (known ?: tag))
+        }
+        name = ""
+        adding = false
+    }
+    Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            (JOURNAL_TAGS + own + tags.sorted()).distinct().forEach { t -> TabButton(t, t in tags, { change(if (t in tags) tags - t else tags + t) }) }
+            TabButton("Add a tag", adding, { adding = !adding })
+        }
+        if (adding) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                PixelField(
+                    name, { name = it.take(24) }, Modifier.weight(1f), singleLine = true, label = "New tag",
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { add() }),
+                )
+                PixelButton("Add", { add() }, color = ModuleAccent.CARE.accent, compact = true, enabled = name.isNotBlank())
+            }
+            own.forEach { t ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(t, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    PixelIconButton("trash", "Remove the tag $t", { model.care.changeSettings { it.copy(tags = it.tags - t) } }, Pixel.InkSoft)
+                }
+            }
+        }
     }
 }
 
@@ -418,7 +466,7 @@ internal fun WritePage(model: AppModel, page: CarePage.Write) {
         FormDisclosure("Additional details", more || tags.isNotEmpty(), { more = !more }) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 FormLabel("Tags")
-                TagChips(tags) { tags = it }
+                TagChips(model, tags) { tags = it }
             }
         }
     }

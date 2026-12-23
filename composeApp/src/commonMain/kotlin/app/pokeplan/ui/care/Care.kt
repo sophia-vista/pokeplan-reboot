@@ -149,7 +149,7 @@ import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
 enum class CareSection(val label: String, val icon: String) {
-    ROUTINES("Routines", "oaks-parcel"), CALM("Calm", "soothe-bell"), DREAM("Dream", "town-map"),
+    ROUTINES("Routines", "oaks-parcel"), CALM("Calm", "soothe-bell"), DREAM("Dream", "town-map"), HISTORY("History", "vs-recorder"),
     SETTINGS("Settings", "storage-key"),
 }
 
@@ -171,7 +171,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             when (page) {
-                null -> if (section == CareSection.DREAM || section == CareSection.SETTINGS) section.label else Module.CARE.label
+                null -> if (section == CareSection.DREAM || section == CareSection.HISTORY || section == CareSection.SETTINGS) section.label else Module.CARE.label
                 is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
                 is CarePage.Steps -> "Steps"
                 is CarePage.Skill -> "Skill"
@@ -224,6 +224,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
                 when (page) {
                     null -> TodayView(model, openPokemon)
                     CareSection.SETTINGS -> CareSettingsView(model)
+                    CareSection.HISTORY -> CareHistoryView(model)
                     CareSection.ROUTINES -> RoutinesView(model)
                     CareSection.CALM -> CalmView(model, openPokemon)
                     CareSection.DREAM -> CareScene(model, openPokemon, CareStage.DREAM) {
@@ -234,6 +235,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
             }
         }
         if (page == CareSection.DREAM) WritingFoot(model)
+        if (page == CareSection.HISTORY) JournalExportFoot(model)
     }
 }
 
@@ -441,9 +443,7 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
             FormGroup {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     FormLabel("Tags")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        JOURNAL_TAGS.forEach { t -> TabButton(t, t in tags, { tags = if (t in tags) tags - t else tags + t }) }
-                    }
+                    TagChips(model, tags) { tags = it }
                 }
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.CARE.accent, label = "Written")
             }

@@ -91,14 +91,12 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-152 | **Notes leftovers:** a launcher shortcut for quick capture, and links from a note to tasks or events | - | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |
 | REP-080 | **Calendar sync edges:** one changed occurrence of an imported series, and all-day forms of skipped and end dates. Invitations stay read-only | - | - |
-| REP-030 | **Small leftovers of the PLAN review:** turn a task into an event. The CARE half is in the CARE table | - | - |
+| REP-030 | **Small leftovers of the PLAN review:** turn a task into an event. | - | - |
 
 ### CARE
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-036 | **CARE depth.** A History place, a readable journal export, and activity tags that show what goes with better days, on the phone only | Tags need a spec first; the other two were not asked again | T3.25 |
-| REP-030 | **CARE review leftovers.** Journal tags beyond the fixed six, with a filter. Care Play done through the scene's gestures, with its reward shown there. No meters, streaks, quotas or visitor timers | Gestures: not wanted (owner, 23 December 2026) | T3.25 |
 
 ### HEAL
 

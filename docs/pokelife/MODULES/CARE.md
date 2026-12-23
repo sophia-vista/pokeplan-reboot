@@ -61,6 +61,9 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 - Text saves a journal entry. Only a mood, rating, skill or tag makes that day's check-in (the Diary Card). Writing alone never makes one. Tags picked on Check in are kept with the card, sealed with it; tags on an entry stay with the entry.
 - "Not logged today" shows only while the day has neither an entry nor a card.
 - Earlier entries and cards can be searched, edited, deleted and exported.
+- **Tags:** the six given ones and the player's own, added where tags are picked and removed there. The days can be filtered by one tag.
+- **Tags and mood** (in Trends): a tag shows once 5 days of the month have both the tag and a mood, with the middle mood of those days. No advice, no ranking by mood.
+- **History:** a page in CARE's menu, a month at a time, each day with its routines, breaks, entries and mood. **Export journal as text** warns first that the file is not locked.
 - The player chooses which urges to track.
 - Home offers **Check in** while today has no card.
 - **A daily check-in reminder,** off at first, with its time set in Me. It has its own switch, says nothing about a mood, has no Done key, and is not sent on a day that already has a card or an entry.
@@ -137,8 +140,6 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 | What | Backlog |
 |---|---|
-| A History place, a readable journal export (not asked again yet) | REP-036 |
-| Own journal tags, Care Play through the scene's gestures (not asked again yet) | REP-030 |
 
 ## Ideas
 

@@ -137,6 +137,7 @@ data class CareSettings(
     val urges: List<String> = emptyList(),
     val breathVibrate: Boolean = false,
     val checkInAt: LocalTime? = null,
+    val tags: List<String> = emptyList(),
 )
 
 object CareRules {

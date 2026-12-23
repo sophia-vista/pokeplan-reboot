@@ -23,6 +23,38 @@ object CareTrends {
         }
     }
 
+    const val TAG_DAYS_NEEDED = 5
+
+    data class TagMood(val tag: String, val mood: Int, val days: Int)
+
+    fun tagsByDay(data: CareData): Map<LocalDate, Set<String>> =
+        (data.diary.map { it.day to it.tags } + data.journal.map { it.day to it.tags })
+            .filter { it.second.isNotEmpty() }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, sets) -> sets.flatten().toSet() }
+
+    fun tagMoods(data: CareData, anyDay: LocalDate): List<TagMood> {
+        val moods = data.diary.filter { it.day.year == anyDay.year && it.day.month == anyDay.month }.mapNotNull { c -> c.mood?.let { c.day to it } }.toMap()
+        return tagsByDay(data).entries
+            .flatMap { (day, tags) -> moods[day]?.let { mood -> tags.map { it to mood } }.orEmpty() }
+            .groupBy({ it.first }, { it.second })
+            .filter { it.value.size >= TAG_DAYS_NEEDED }
+            .map { (tag, all) -> TagMood(tag, all.sorted()[(all.size - 1) / 2], all.size) }
+            .sortedWith(compareByDescending<TagMood> { it.days }.thenBy { it.tag })
+    }
+
+    data class DayRecord(val day: LocalDate, val routines: Int, val breaks: Int, val entries: Int, val checkedIn: Boolean, val mood: Int?)
+
+    fun history(data: CareData, anyDay: LocalDate, today: LocalDate): List<DayRecord> =
+        month(data, anyDay, today).days.filter { it <= today }.reversed().mapNotNull { day ->
+            val card = data.diary.firstOrNull { it.day == day }
+            val record = DayRecord(
+                day, data.routines.count { day in it.completions }, data.breaks.count { it.day == day },
+                data.journal.count { it.day == day }, card != null, card?.mood,
+            )
+            record.takeIf { it.routines + it.breaks + it.entries > 0 || it.checkedIn }
+        }
+
     data class Month(
         val first: LocalDate,
         val days: List<LocalDate>,
