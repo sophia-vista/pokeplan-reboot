@@ -108,6 +108,7 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 | Part | Rule |
 |---|---|
 | Quick actions | Open the owning module on its form. They show no figures |
+| Apps grid | One part holding up to 24 apps the player ticks, four a row. Its list is separate from the home screen pins |
 | Apps | Any installed app. Maps, Translate, Browser and Wallet find the app of that kind, or show dimmed and say it is missing |
 | Small tools | Use GEAR's own tools and saved rates. A timer started here is GEAR's timer |
 | Cards | **MINT amounts and HEAL readings never appear.** "Today so far" counts tasks only |
@@ -117,7 +118,8 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 | Link | Keeps only the link. **It never stores or reads the document** |
 | Group | Up to 8 shortcuts |
 
-- **Parts to choose from.** Shortcuts: a quick action, an app, a module, favorite apps, often used apps, a group, a link. Tools: world clock (up to 4 places), currency, calculator, timer, stopwatch, dice and coin, units. Cards: date and time, next up, agenda, calendar, weather, today so far, checklist, buddy, battery, Focus now, trip.
+- **Search** sits under the layout's name: typing shows matching apps in place of the parts. **Holding an app** opens the same options as in All apps, and from the grid also Remove from panel.
+- **Parts to choose from.** Shortcuts: a quick action, an app, the apps grid, a module, favorite apps, often used apps, a group, a link. Tools: world clock (up to 4 places), currency, calculator, timer, stopwatch, dice and coin, units. Cards: date and time, next up, agenda, calendar, weather, today so far, checklist, buddy, battery, Focus now, trip.
 - **The trip card** counts the days ("Starts in 3 days", "Day 2 of 10"). The currency and world clock parts can follow the trip.
 - Up to 8 layouts of up to 24 parts. Ready ones are copied, never edited in place. **Kept: Daily life (the default), Work, Travel, and an empty one.** Study and Gaming are dropped; a layout the player already made from them stays. The last layout cannot be deleted.
 - A layout can be tied to weekdays and hours, past midnight too. A layout picked by hand holds until that window ends. Nothing switches by location, calendar or usage.
@@ -126,7 +128,7 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 
 **Look:** plain dark, no frames. The page behind stays visible beside it.
 
-1. **The panel:** the layout's name and Edit at the top. Then the quick actions as one row of icons, then each part as plain lines under a small heading.
+1. **The panel:** the layout's name and Edit at the top, then the search line. Then the quick actions as one row of icons, then each part as plain lines under a small heading.
 2. **Edit:** one line for each part. Hold and drag to move it, tap it for its options. One key, Add a part.
 3. **A part's options:** what it shows, when it shows, width, name, move up, move down, remove.
 4. **Layouts:** a list with when each opens, Add a layout, and for the chosen one its name, schedule, copy and delete.

@@ -335,7 +335,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Module colours and scenes | `theme/RegionLook.kt` |
 | Keys, dialogue frame, fields, switches | `theme/Controls.kt`, `theme/DialogueFrame.kt`, `theme/Fields.kt`, `theme/PixelInputs.kt` |
 | Accordion, header, notices | `theme/ThemeWidgets.kt` |
-| Dialogue font | `theme/PmdFont.kt` |
+| Dialogue font, and the Chinese pixel font fallback (`PmdWide`) | `theme/PmdFont.kt` |
 | Drawing sprites, animations, portraits, item icons | `Sprite.kt`, `AnimatedSprite.kt`, `Portrait.kt` |
 | Sound effects and cries | `Cries.kt` (`Sfx`), `CryVoice.kt`, `UiSound.kt` |
 | Background and scenes behind pages | `DayBackground.kt`, `AppBackdrop.kt`, `Background.kt`, `Scene.kt` |

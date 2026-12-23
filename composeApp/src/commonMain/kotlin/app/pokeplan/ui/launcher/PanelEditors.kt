@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.gear.Currencies
 import app.pokeplan.ui.gear.WorldClock
@@ -104,6 +110,7 @@ internal fun PanelEditor(c: PanelComponent, pe: PanelEnv) {
             PanelKind.CHECKLIST -> ChecklistEditor(c, pe)
             PanelKind.LINK -> LinkEditor(c, pe)
             PanelKind.APP -> AppEditor(c, pe)
+            PanelKind.APPS -> AppsEditor(c, pe)
             PanelKind.GROUP -> GroupEditor(c, pe)
             PanelKind.UNITS -> UnitsEditor(c, pe)
             PanelKind.TRIP -> TripEditor(c, pe)
@@ -230,6 +237,29 @@ private fun AppEditor(c: PanelComponent, pe: PanelEnv) {
     PmdField(query, { query = it }, "Or search your apps")
     if (query.isNotBlank()) LauncherList.visible(pe.apps, pe.w.prefs, query).take(6).forEach { a ->
         PmdMenuLine(a.label, pe.pixel, selected = c.arg == a.key, onClick = { pe.edit { it.setArg(pe.layoutId, c.id, a.key) }; query = "" })
+    }
+}
+
+@Composable
+private fun AppsEditor(c: PanelComponent, pe: PanelEnv) {
+    var query by remember(c.id) { mutableStateOf("") }
+    val chosen = c.appKeys.toSet()
+    val full = chosen.size >= PanelState.MAX_APPS
+    Label(pe, "Apps ${chosen.size} of ${PanelState.MAX_APPS}")
+    PmdField(query, { query = it }, "Search apps")
+    val startedWith = remember(c.id) { chosen }
+    val found = LauncherList.visible(pe.apps, pe.w.prefs, query)
+    (if (query.isBlank()) found.sortedBy { it.key !in startedWith } else found).forEach { a ->
+        val on = a.key in chosen
+        Row(
+            Modifier.fillMaxWidth().height(Spacing.Target)
+                .toggleable(value = on, enabled = on || !full, role = Role.Checkbox) { pe.edit { it.toggleApp(pe.layoutId, c.id, a.key) } },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            AppIcon(pe.host, a.key, 32.dp)
+            Box(Modifier.weight(1f)) { PmdText(a.label, pe.pixel, alpha = if (on || !full) 1f else 0.5f) }
+            if (on) Glyph("check", Color.White, size = 24.dp)
+        }
     }
 }
 

@@ -17,11 +17,11 @@ enum class PanelDensity(val label: String) { COMFORTABLE("Comfortable"), COMPACT
 
 enum class PanelMode(val label: String) { DAILY("Daily life"), TRAVEL("Travel"), WORK("Work"), STUDY("Study"), GAMING("Gaming"), CUSTOM("Custom") }
 
-enum class PanelTarget(val label: String, val icon: String, val place: Place?, val quick: Boolean, val blurb: String) {
-    ADD_TASK("Add task", "oaks-letter", Place.PLANNER, true, "Opens Plan on a new task"),
-    ADD_EXPENSE("Add expense", "amulet-coin", Place.MINT, true, "Opens Mint on a new expense"),
-    ADD_JOURNAL("Add journal entry", "journal", Place.CARE, true, "Opens Care on a new journal entry"),
-    START_FOCUS("Start Focus", "mystery-egg", Place.FOCUS, true, "Opens Focus"),
+enum class PanelTarget(val label: String, val icon: String, val place: Place?, val quick: Boolean, val blurb: String, val short: String = label) {
+    ADD_TASK("Add task", "oaks-letter", Place.PLANNER, true, "Opens Plan on a new task", "Task"),
+    ADD_EXPENSE("Add expense", "amulet-coin", Place.MINT, true, "Opens Mint on a new expense", "Expense"),
+    ADD_JOURNAL("Add journal entry", "journal", Place.CARE, true, "Opens Care on a new journal entry", "Journal"),
+    START_FOCUS("Start Focus", "mystery-egg", Place.FOCUS, true, "Opens Focus", "Focus"),
     CHECK_IN("Check in", "soothe-bell", Place.CARE, true, "Opens Care's check-in"),
     ALL_APPS("All apps", "town-map", null, true, "Opens the app list"),
     PLAN("Plan", "journal", Place.PLANNER, false, "Plan's tasks"),
@@ -31,7 +31,7 @@ enum class PanelTarget(val label: String, val icon: String, val place: Place?, v
     CARE("Care", "soothe-bell", Place.CARE, false, "Care"),
     CARE_CALM("Calm", "oaks-parcel", Place.CARE, false, "Care's calm tools"),
     BASE("Base", "chipped-pot", Place.BASE, false, "Base"),
-    LINK("Link", "link-cord", Place.LINK, false, "Link"),
+    LINK("Link", "destiny-knot", Place.LINK, false, "Link"),
     GEAR("Gear", "explorer-kit", Place.GEAR, false, "Gear's tools"),
     WORLD("World", "town-map", Place.WORLD, false, "World"),
     POKEMON("Pokémon", "poke-ball", Place.COLLECTION, false, "Your Pokémon");
@@ -83,6 +83,7 @@ enum class PanelKind(
     BATTERY(PanelType.INFO_CARD, "Battery", listOf(PanelSize.HALF, PanelSize.FULL), "Charge level and whether it is charging"),
     FOCUS_NOW(PanelType.INFO_CARD, "Focus now", listOf(PanelSize.HALF, PanelSize.FULL), "The running Focus session, if any", widget = "Focus"),
     FAVORITES(PanelType.APP_SHORTCUT, "Favorite apps", listOf(PanelSize.FULL, PanelSize.TALL), "The apps you pinned in All apps"),
+    APPS(PanelType.APP_SHORTCUT, "Apps", listOf(PanelSize.FULL), "Your own grid of apps", configurable = true),
     OFTEN(PanelType.APP_SHORTCUT, "Often used apps", listOf(PanelSize.FULL, PanelSize.TALL), "The apps you open most"),
     TRIP(PanelType.INFO_CARD, "Trip", listOf(PanelSize.FULL), "A destination you set once: day of the trip, local time and currency", configurable = true),
     GROUP(PanelType.CUSTOM_GROUP, "Group", listOf(PanelSize.FULL, PanelSize.TALL), "Your own set of shortcuts", configurable = true);
@@ -108,6 +109,7 @@ data class PanelComponent(
     val items: List<PanelItem> = emptyList(),
 ) {
     val shown: Boolean get() = visibility != PanelVisibility.HIDDEN
+    val appKeys: List<String> get() = if (kind == PanelKind.APPS) arg.split(',').filter { it.isNotBlank() } else emptyList()
 }
 
 data class PanelTrip(
@@ -246,6 +248,16 @@ data class PanelState(
     fun setArg(layoutId: String, id: String, arg: String) = change(layoutId, id) { it.copy(arg = clean(arg)) }
     fun setLabel(layoutId: String, id: String, label: String) = change(layoutId, id) { it.copy(label = clean(label).take(MAX_LABEL)) }
 
+    fun toggleApp(layoutId: String, id: String, key: String): PanelState = change(layoutId, id) { c ->
+        val keys = c.appKeys
+        when {
+            c.kind != PanelKind.APPS || ',' in key -> c
+            key in keys -> c.copy(arg = (keys - key).joinToString(","))
+            keys.size >= MAX_APPS -> c
+            else -> c.copy(arg = (keys + clean(key)).joinToString(","))
+        }
+    }
+
     fun addToGroup(layoutId: String, id: String, item: PanelItem): PanelState = change(layoutId, id) { c ->
         if (c.kind != PanelKind.GROUP || !item.kind.groupable || c.items.size >= MAX_GROUP || c.items.any { it.kind == item.kind && it.arg == item.arg }) c
         else c.copy(items = c.items + item.copy(arg = clean(item.arg), label = clean(item.label).take(MAX_LABEL)))
@@ -303,6 +315,7 @@ data class PanelState(
         const val MAX_COMPONENTS = 24
         const val MAX_LAYOUTS = 8
         const val MAX_GROUP = 8
+        const val MAX_APPS = 24
         const val MAX_NAME = 24
         const val MAX_LABEL = 24
 
@@ -370,7 +383,7 @@ object PanelPresets {
             c(3, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name), c(4, PanelKind.ACTION, PanelTarget.ADD_EXPENSE.name),
             c(5, PanelKind.NEXT, size = PanelSize.FULL, vis = PanelVisibility.RELEVANT), c(8, PanelKind.TIMER), c(6, PanelKind.WEATHER, size = PanelSize.FULL),
             c(7, PanelKind.GROUP, label = "Modules", items = listOf(PanelTarget.PLAN, PanelTarget.CARE, PanelTarget.HEAL, PanelTarget.MINT_ACTIVITY, PanelTarget.BASE, PanelTarget.LINK).map { PanelItem(PanelKind.MODULE, it.name) }),
-            c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.ACTIVITY, size = PanelSize.FULL, vis = PanelVisibility.HIDDEN),
+            c(23, PanelKind.APPS), c(21, PanelKind.FAVORITES, vis = PanelVisibility.RELEVANT), c(22, PanelKind.ACTIVITY, size = PanelSize.FULL, vis = PanelVisibility.HIDDEN),
         ))
         PanelMode.TRAVEL -> PanelLayout(id, "Travel", mode, components = listOf(
             c(30, PanelKind.TRIP, vis = PanelVisibility.RELEVANT),
@@ -391,7 +404,7 @@ object PanelPresets {
             c(5, PanelKind.MODULE, PanelTarget.PLAN.name), c(6, PanelKind.MODULE, PanelTarget.LINK.name),
             c(7, PanelKind.CALCULATOR), c(8, PanelKind.WORLD_CLOCK, "local,UTC", PanelSize.FULL),
             c(9, PanelKind.ACTION, PanelTarget.ADD_JOURNAL.name),
-            c(20, PanelKind.FOCUS_NOW, size = PanelSize.FULL), c(21, PanelKind.STOPWATCH), c(22, PanelKind.CALENDAR, size = PanelSize.FULL, vis = PanelVisibility.HIDDEN),
+            c(23, PanelKind.APPS), c(20, PanelKind.FOCUS_NOW, size = PanelSize.FULL), c(21, PanelKind.STOPWATCH), c(22, PanelKind.CALENDAR, size = PanelSize.FULL, vis = PanelVisibility.HIDDEN),
         ))
         PanelMode.STUDY -> PanelLayout(id, "Study", mode, components = listOf(
             c(1, PanelKind.ACTION, PanelTarget.START_FOCUS.name), c(2, PanelKind.ACTION, PanelTarget.ADD_TASK.name),
@@ -424,7 +437,7 @@ object PanelCatalog {
         PanelRole.entries.forEach { add(PanelChoice(PanelKind.APP, PanelRole.PREFIX + it.name.lowercase(), it.label, "Opens whichever ${it.label.lowercase()} app is installed")) }
     }
 
-    val needsChoice: List<PanelKind> = listOf(PanelKind.APP, PanelKind.CHECKLIST, PanelKind.LINK, PanelKind.GROUP)
+    val needsChoice: List<PanelKind> = listOf(PanelKind.APPS, PanelKind.APP, PanelKind.CHECKLIST, PanelKind.LINK, PanelKind.GROUP)
 
     fun byType(): Map<PanelType, List<PanelChoice>> = ready.groupBy { it.kind.type }
 }

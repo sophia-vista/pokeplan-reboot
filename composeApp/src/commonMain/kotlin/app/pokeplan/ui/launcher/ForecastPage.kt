@@ -130,11 +130,11 @@ internal fun PlacePage(prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, h
 
 @Composable
 internal fun PmdField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(Spacing.Target).background(Color.White.copy(alpha = 0.14f), PixelShape).padding(horizontal = Spacing.L), contentAlignment = Alignment.CenterStart) {
-        if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.7f))
+    Box(modifier.fillMaxWidth().height(Spacing.Target).background(Color.White.copy(alpha = 0.14f), PixelShape).padding(horizontal = Spacing.M), contentAlignment = Alignment.CenterStart) {
+        if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.7f))
         BasicTextField(
             value, onChange, singleLine = true, modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White), cursorBrush = SolidColor(Color.White),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White), cursorBrush = SolidColor(Color.White),
         )
     }
 }

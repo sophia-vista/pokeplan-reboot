@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.draggable
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -56,12 +58,13 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-internal class PanelStart(val layoutId: String? = null, val editing: Boolean = false, val layouts: Boolean = false, val adding: Boolean = false, val configId: String? = null)
+internal class PanelStart(val layoutId: String? = null, val editing: Boolean = false, val layouts: Boolean = false, val adding: Boolean = false, val configId: String? = null, val query: String = "")
 
 internal class PanelEnv(
     val w: WidgetEnv, val layoutId: String, val editing: Boolean,
     val edit: ((PanelState) -> PanelState) -> Unit,
     val close: () -> Unit, val allApps: () -> Unit,
+    val configure: (String) -> Unit = {},
 ) {
     val model get() = w.model
     val pixel get() = w.pixel
@@ -119,26 +122,28 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
     var layoutsOpen by remember { mutableStateOf(start.layouts) }
     var adding by remember { mutableStateOf(start.adding) }
     var partId by remember { mutableStateOf(start.configId) }
+    var query by remember { mutableStateOf(start.query) }
     var actionsOpen by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf<Pair<String, PanelState>?>(null) }
     val edit: ((PanelState) -> PanelState) -> Unit = { f -> w.onPrefs(w.prefs.withPanel(f(w.prefs.panelState))) }
     val layout = w.prefs.panelState.layouts.firstOrNull { it.id == shown } ?: w.prefs.panelState.active
-    val pe = PanelEnv(w, layout.id, editing, edit, onClose, w.onAllApps)
+    val pe = PanelEnv(w, layout.id, editing, edit, onClose, w.onAllApps) { partId = it }
     val part = partId?.let { layout.component(it) }
+    val searchable = part == null && !actionsOpen && !layoutsOpen && !editing
     fun remove(c: PanelComponent) {
         undo = (c.label.ifBlank { c.kind.label }) to w.prefs.panelState
         edit { it.remove(layout.id, c.id) }
         partId = null
     }
-    BackHandler(enabled = part != null || actionsOpen || layoutsOpen || adding || editing) {
-        if (part != null) partId = null else if (adding) adding = false else if (actionsOpen) actionsOpen = false else if (layoutsOpen) layoutsOpen = false else editing = false
+    BackHandler(enabled = part != null || actionsOpen || layoutsOpen || adding || editing || query.isNotEmpty()) {
+        if (query.isNotEmpty()) query = "" else if (part != null) partId = null else if (adding) adding = false else if (actionsOpen) actionsOpen = false else if (layoutsOpen) layoutsOpen = false else editing = false
     }
 
     androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides Color.Transparent) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = Spacing.BoxX, end = Spacing.XS, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.BoxX, end = Spacing.M, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                 if (part != null || actionsOpen) {
-                    PanelText(pe, "Back") { if (part != null) partId = null else actionsOpen = false }
+                    PanelText(pe, "Back", Modifier.offset(x = -Spacing.S)) { if (part != null) partId = null else actionsOpen = false }
                     Box(Modifier.weight(1f).padding(start = Spacing.M).semantics { heading() }) { PmdText(part?.let { it.label.ifBlank { it.kind.label } } ?: "Quick actions", pe.pixel) }
                 } else {
                     Row(
@@ -157,8 +162,10 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
                 PanelIcon("close", "Close the side panel", onClick = onClose)
             }
             PmdRule(pe.pixel, Modifier.padding(horizontal = Spacing.BoxX))
+            if (searchable) PmdField(query, { query = it.take(40) }, "Search apps", Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.S))
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Spacing.S)) {
                 when {
+                    searchable && query.isNotBlank() -> SearchResults(pe, query)
                     part != null -> PartPage(part, pe, onRemove = { remove(part) })
                     actionsOpen -> layout.components.filter { it.kind == PanelKind.ACTION }.forEach { c ->
                         PanelLine(pe, c.label.ifBlank { PanelTarget.of(c.arg)?.label ?: c.kind.label }, "") { partId = c.id }
@@ -166,7 +173,7 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
                     layoutsOpen -> LayoutsPage(pe, onShown = { shown = it })
                     editing && adding -> AddPicker(pe, onAdded = { id, needsChoice -> adding = false; if (needsChoice) partId = id }, onCancel = { adding = false })
                     editing -> EditList(pe, onPart = { partId = it }, onActions = { actionsOpen = true }, onAdd = { adding = true })
-                    else -> PanelParts(pe)
+                    else -> PanelParts(pe) { editing = true; adding = true }
                 }
                 Spacer(Modifier.height(Spacing.L))
             }
@@ -181,10 +188,11 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
 }
 
 @Composable
-private fun PanelParts(pe: PanelEnv) {
+private fun PanelParts(pe: PanelEnv, onAdd: () -> Unit) {
     val components = pe.layout.components.filter { it.visibility != PanelVisibility.HIDDEN && (it.visibility != PanelVisibility.RELEVANT || panelHasContent(it, pe)) }
     if (components.isEmpty()) {
-        PmdText("Nothing here yet. Press Edit to add something.", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M), alpha = 0.8f, maxLines = 3)
+        PmdText("Nothing here yet.", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M), alpha = 0.8f, maxLines = 3)
+        Box(Modifier.padding(horizontal = Spacing.BoxX)) { PanelChip(pe, "Add a part", modifier = Modifier.fillMaxWidth(), onClick = onAdd) }
         return
     }
     val actions = components.filter { it.kind == PanelKind.ACTION }
@@ -201,6 +209,28 @@ private fun PanelParts(pe: PanelEnv) {
     }
 }
 
+private const val SEARCH_SHOWN = 8
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun SearchResults(pe: PanelEnv, query: String) {
+    val sound = app.pokeplan.ui.LocalUiSound.current
+    val found = LauncherList.visible(pe.apps, pe.w.prefs, query).take(SEARCH_SHOWN)
+    if (found.isEmpty()) PmdText("No app matches", pe.pixel, Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.M), alpha = 0.8f)
+    found.forEach { a ->
+        Row(
+            Modifier.fillMaxWidth().height(Spacing.Target + Spacing.S).combinedClickable(
+                role = Role.Button, onClick = { pe.host.open(a.key); pe.close() },
+                onLongClick = { sound(app.pokeplan.ui.Sfx.LONG_PRESS); pe.w.onHoldInPanel(a, null) },
+            ).semantics(mergeDescendants = true) { contentDescription = a.label }.padding(horizontal = Spacing.BoxX),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            AppIcon(pe.host, a.key, 32.dp)
+            Box(Modifier.weight(1f)) { PmdText(a.label, pe.pixel) }
+        }
+    }
+}
+
 @Composable
 private fun EditList(pe: PanelEnv, onPart: (String) -> Unit, onActions: () -> Unit, onAdd: () -> Unit) {
     val units = PanelUnits.of(pe.layout.components)
@@ -213,6 +243,7 @@ private fun EditList(pe: PanelEnv, onPart: (String) -> Unit, onActions: () -> Un
                 actions -> "${unit.size}"
                 c.visibility == PanelVisibility.HIDDEN -> "Off"
                 c.kind == PanelKind.GROUP -> "${c.items.size}"
+                c.kind == PanelKind.APPS -> "${c.appKeys.size}"
                 else -> ""
             }
             DragLine(pe, name, value, onMove = { by -> pe.edit { it.moveUnit(pe.layoutId, c.id, by) } }) { if (actions) onActions() else onPart(c.id) }
@@ -274,8 +305,8 @@ internal fun PanelLine(pe: PanelEnv, name: String, value: String, grip: Boolean 
 }
 
 @Composable
-private fun PanelText(pe: PanelEnv, text: String, onClick: () -> Unit) {
-    Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.S), contentAlignment = Alignment.Center) { PmdText(text, pe.pixel) }
+private fun PanelText(pe: PanelEnv, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.height(Spacing.Target).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.S), contentAlignment = Alignment.Center) { PmdText(text, pe.pixel) }
 }
 
 @Composable
