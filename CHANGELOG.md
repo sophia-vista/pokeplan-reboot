@@ -5,10 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.421.0
+## 0.422.0
 
 - **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.
 - **The Secret Base room and its decorations are gone.** They are removed from your save for good, only after a backup holding them is written.
+
+## 0.421.0
+
+- **Framed widgets are back as a choice.** Launcher settings, Look and feel, Widgets switches between framed boxes and plain bands on every widget page. A launcher from before the new look starts with frames; if yours shows plain bands, pick Framed boxes there. Not run on a phone.
 
 ## 0.420.0
 

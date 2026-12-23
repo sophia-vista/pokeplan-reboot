@@ -436,6 +436,7 @@ class LauncherLookTest {
         assertEquals(defaultWidgets(), kept.widgets)
         assertFalse(kept.clockBand)
         assertFalse(kept.appBand)
+        assertTrue(kept.framed)
         assertEquals(kept, LauncherPrefs.decode(kept.encode()))
         val changed = LauncherPrefs.decode("S beach\nK townSize\t8\n")
         assertEquals("beach" to 8, changed.scene to changed.townSize)
@@ -447,6 +448,9 @@ class LauncherLookTest {
         assertEquals("map:pokemon-square", new.scene)
         assertEquals(8, new.townSize)
         assertTrue(new.clockBand && new.appBand)
+        assertFalse(new.framed)
+        assertTrue(LauncherPrefs.decode(new.copy(framed = true).encode()).framed)
+        assertFalse(LauncherPrefs.decode(LauncherPrefs.decode("").copy(framed = false).encode()).framed)
         assertTrue(new.widgetsIn(WidgetArea.HOME_TOP).isEmpty() && new.widgetsIn(WidgetArea.HOME_BOTTOM).isEmpty())
     }
 
