@@ -69,7 +69,7 @@ internal fun CareSettingsView(model: AppModel) {
     }
 }
 
-private fun openInMe(model: AppModel, section: String) {
+internal fun openInMe(model: AppModel, section: String) {
     model.meRequest = section
     model.tabRequest = Tab.ME
 }
