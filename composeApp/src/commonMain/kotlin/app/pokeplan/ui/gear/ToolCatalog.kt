@@ -3,7 +3,6 @@ package app.pokeplan.ui.gear
 import app.pokeplan.core.pokemon.GearTool
 import kotlin.math.abs
 
-/** The group a tool sits in on Gear's first page, under Favourites. */
 enum class ToolCategory(val label: String) {
     TIME_SUMS("Time and sums"),
     PICTURES("Pictures and sound"),
@@ -11,7 +10,6 @@ enum class ToolCategory(val label: String) {
 }
 
 class ToolInfo(val tool: GearTool, val category: ToolCategory, val description: String, val keywords: List<String>) {
-    /** The name under the tool's portrait, short enough for a quarter of the page. */
     val short: String get() = when (tool) {
         GearTool.WORLD_CLOCK -> "Clocks"
         GearTool.EVERYDAY -> "Sums"
@@ -29,7 +27,6 @@ class ToolInfo(val tool: GearTool, val category: ToolCategory, val description: 
         else -> tool.label
     }
 
-    /** The species whose portrait stands for the tool. */
     val face: Int get() = when (tool) {
         GearTool.PICKER -> 35
         GearTool.TIMER -> 358
@@ -54,7 +51,6 @@ class ToolInfo(val tool: GearTool, val category: ToolCategory, val description: 
 data class ToolGroup(val category: ToolCategory, val tools: List<ToolInfo>)
 
 object ToolCatalog {
-    /** How many recent tools Gear's Menu lists (favourites have their own row). */
     const val RECENTS_SHOWN = 3
 
     val all: List<ToolInfo> = listOf(
@@ -83,13 +79,10 @@ object ToolCatalog {
 
     fun info(tool: GearTool): ToolInfo = all.first { it.tool == tool }
 
-    /** Always the first two keys of the page (GEAR, "Finding a tool"). */
     val PINNED = listOf(GearTool.UNITS, GearTool.CURRENCY)
 
-    /** The first row or rows of the page: Units, Currency, then the starred tools. */
     fun top(favorites: List<String>): List<ToolInfo> = (PINNED.map { info(it) } + favorites(favorites)).distinctBy { it.tool }
 
-    /** The catalogue as groups, in [ToolCategory] order; [category] narrows it to one group. Empty groups are left out. */
     fun groups(category: ToolCategory? = null): List<ToolGroup> = ToolCategory.entries.mapNotNull { c ->
         if (category != null && c != category) return@mapNotNull null
         all.filter { it.category == c }.takeIf { it.isNotEmpty() }?.let { ToolGroup(c, it) }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.theme.ModuleAccent
@@ -105,7 +106,6 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         }
     } else {
         LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
-        // The camera is the whole screen, with no header over it; Back leaves it.
         if (tool == GearTool.COMPOSITION) {
             app.pokeplan.ui.BackHandler { open = null }
             CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used) { sheet = true } }
@@ -145,14 +145,12 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.LOCKET -> LocketTool(model, onUse)
                 GearTool.COMPOSITION -> Unit
             }
-            // The calculator shows its helper in the display, over the keys; every other tool at the foot.
             if (tool != GearTool.CALCULATOR) helper()
             if (sheet) HelperSheet(model, tool) { sheet = false }
         }
     }
 }
 
-/** A named group of tools, four to a row, each a portrait over its short name. */
 @Composable
 private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
     if (tools.isEmpty()) return
@@ -165,7 +163,7 @@ private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) ->
                         Modifier.weight(1f).focusRing(DialogueShape).clickable(role = Role.Button) { onOpen(t.tool) }.clearAndSetSemantics { contentDescription = t.tool.label; role = Role.Button; onClick { onOpen(t.tool); true } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
                     ) {
-                        Portrait(t.face, false, t.tool.label, size = 56.dp)
+                        Portrait(t.face, false, t.tool.label, size = pagePortraitSize())
                         Text(t.short, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 2)
                     }
                 }
@@ -177,7 +175,6 @@ private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) ->
 
 private const val TOOLS_PER_ROW = 4
 
-/** The tool's helper as a large portrait. Tapping it opens the choice of helper and the star. */
 @Composable
 private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> Unit) {
     val helper = (model.store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
@@ -193,16 +190,14 @@ private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         Box {
-            Portrait(helper.form.id, helper.isShiny, helper.nickname, size = HELPER_FACE)
+            Portrait(helper.form.id, helper.isShiny, helper.nickname, size = pagePortraitSize())
             if (reaction) reactionFor(tool).let { (art, name) -> if (art) ItemIcon(name, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon, description = null) else Glyph(name, Pixel.Tone, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon) }
         }
         Text(helper.nickname, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
     }
 }
 
-private val HELPER_FACE = 80.dp
 
-/** A tool's Menu: the star and who helps. */
 @Composable
 private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit) {
     val store = model.store
@@ -213,7 +208,7 @@ private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit) {
         val candidates = store.gearCandidates(tool)
         if (candidates.isNotEmpty()) Text("Helper", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         candidates.forEach { p ->
-            ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); onClose() }, lead = { Portrait(p.form.id, p.isShiny, p.nickname, size = 56.dp) }) {
+            ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); onClose() }, lead = { Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize()) }) {
                 Column {
                     Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
                     if (helper?.id != p.id && store.placeOf(p.id) != app.pokeplan.app.Place.Pc) {

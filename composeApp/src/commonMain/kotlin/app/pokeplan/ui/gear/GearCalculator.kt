@@ -81,7 +81,6 @@ internal fun CalculatorTool(model: AppModel, onUse: () -> Unit, history: Boolean
     ToolBody {
         val error = (live as? CalcResult.Error)?.takeIf { showError }
         helper()
-        // The sum sits over its answer. After =, the sum that was worked out stays above the answer.
         if (answered) Text(sum, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
         else BasicTextField(
             expr, { edit(it) }, Modifier.fillMaxWidth(), singleLine = true,

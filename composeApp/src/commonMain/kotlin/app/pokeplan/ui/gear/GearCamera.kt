@@ -158,7 +158,6 @@ fun CameraScreen(
     onOpenApp: (() -> Unit)?,
     startFront: Boolean,
 ) {
-    // The camera is dark whatever the app's look is ([dark] is the app's, and the view needs none of it).
     PixelTheme(dark = true) {
         CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
             Box(Modifier.fillMaxSize().background(Pixel.CameraInk).systemBarsPadding()) {
@@ -184,7 +183,6 @@ fun CompositionCamera(
     onUse: () -> Unit = {},
     onOpenApp: (() -> Unit)? = null,
     startFront: Boolean = false,
-    /** What the screen around the camera adds under Camera settings (GEAR's helper and star). */
     extras: @Composable () -> Unit = {},
 ) {
     val foreground = rememberInForeground()
@@ -281,7 +279,6 @@ fun CompositionCamera(
     val labelSize = MaterialTheme.typography.labelLarge.fontSize
 
     val openSheet = { next: CameraSheet -> sheet = if (sheet == next) CameraSheet.NONE else next }
-    // Sideways the window is too short for a fixed column, so the page scrolls instead.
     val fixed = portrait
     val inset = Modifier.padding(horizontal = Spacing.L)
     Column(
@@ -387,13 +384,11 @@ fun CompositionCamera(
 
         val strip = CompositionGuides.strip(filter, prefs.favourites)
         if (sheet == CameraSheet.GUIDES) Column(Modifier.fillMaxWidth().then(inset), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            // A handle that puts the panel away (the drawing has no Close key).
             Box(
                 Modifier.fillMaxWidth().height(Spacing.XL).clickable(role = Role.Button) { openSheet(CameraSheet.GUIDES) }
                     .semantics { contentDescription = "Close all guides" },
                 contentAlignment = Alignment.Center,
             ) { Box(Modifier.size(Spacing.Target, Spacing.XS).background(Pixel.CameraLine)) }
-            // The chosen group leads the row, the rest follow round.
             val groups = remember { GuideFilter.entries.let { all -> all.drop(all.indexOf(filter)) + all.take(all.indexOf(filter)) } }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 groups.forEach { f -> FilterKey(f.label, f == filter) { pick(f) } }
@@ -461,7 +456,6 @@ fun CompositionCamera(
     }
 }
 
-/** What is pulled up over the foot of the camera. */
 private enum class CameraSheet { NONE, GUIDES, SETTINGS }
 
 private const val GUIDES_PER_ROW = 4
@@ -472,7 +466,6 @@ private val SIDE_KEY = 52.dp
 
 private val SIDEWAYS_VIEW = 240.dp
 
-/** A key of the row above the view: a word or a glyph on the dark, no box round it. */
 @Composable
 private fun TopKey(description: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
     Box(
@@ -483,7 +476,6 @@ private fun TopKey(description: String, onClick: () -> Unit, modifier: Modifier 
     ) { content() }
 }
 
-/** One setting as a line: its name, what it does, and a square switch in the camera's yellow. */
 @Composable
 private fun SettingSwitch(label: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) {
     Column {
@@ -504,7 +496,6 @@ private fun SettingSwitch(label: String, detail: String?, on: Boolean, onChange:
     }
 }
 
-/** A setting line that opens or cycles: its name, the value now and a chevron. */
 @Composable
 private fun CameraRow(label: String, value: String, onClick: () -> Unit) {
     Column {
@@ -520,7 +511,6 @@ private fun CameraRow(label: String, value: String, onClick: () -> Unit) {
     }
 }
 
-/** A group of guides to choose from, boxed, the chosen one in yellow. */
 @Composable
 private fun FilterKey(label: String, chosen: Boolean, onClick: () -> Unit) {
     Box(

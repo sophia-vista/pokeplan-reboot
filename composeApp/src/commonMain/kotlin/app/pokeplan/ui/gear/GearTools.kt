@@ -33,7 +33,6 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 
-/** A tool's controls straight on the page, with no box round them (GEAR, "How the pages look"). */
 @Composable
 internal fun ToolBody(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S), content = content)

@@ -136,7 +136,6 @@ class ScreenshotTest {
         }
     }
 
-    /** The camera with a drawn-in-code view, so the screen's layout can be pictured where there is no camera. */
     private class PicturedCamera : app.pokeplan.ui.gear.CameraHost {
         override fun hasCamera() = true
         override fun granted() = true

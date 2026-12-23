@@ -5,6 +5,14 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.419.0
+
+- **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
+- **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper's portrait, and every portrait on these pages is one size; a tap changes the helper or adds the tool to favourites. Not run on a phone.
+
+- **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
+- **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.
+
 ## 0.418.1
 
 Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists what is still open). Not run on a phone.
@@ -41,9 +49,6 @@ Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists w
 - **Symptoms, visits and health notes (REP-040).** Heal's Records holds them below the medicines, with one search over everything. A symptom can have a strength, a start, an end and a note. They are encrypted like the rest of Heal, never pay and set no reminder. Database migration 17. Not run on a phone.
 
 ## 0.413.0
-
-- **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
-- **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper as a large portrait; a tap changes the helper or adds the tool to favourites. Not run on a phone.
 
 - **Me is one page (REP-208).** The buddy's portrait, your rank and three numbers, then one line for each group of settings. Help, About and Diagnostics are under Help and about.
 - **First run shows all 29 starters at once**, the chosen one large below, and one key takes it. Not run on a phone.

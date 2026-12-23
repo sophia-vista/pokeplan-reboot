@@ -22,7 +22,6 @@ sealed interface CalcResult {
 }
 
 object CalcEngine {
-    /** What the one "( )" key types: a closing bracket when one is open and a value has just ended, else an opening one. */
     fun bracket(expr: String): String {
         val open = expr.count { it == '(' } - expr.count { it == ')' }
         val ended = expr.lastOrNull()?.let { it.isDigit() || it in ")π!%." } == true
