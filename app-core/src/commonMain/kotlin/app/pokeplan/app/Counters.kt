@@ -59,6 +59,8 @@ internal object Counters {
     fun base(kind: BaseKind): PeriodCounter = home.getValue(kind)
 
     const val HOME_EGG_METER = "home-egg-meter"
+    const val ROCK_DAYS = "rock-days"
+    const val ROCK_LAST_DAY = "rock-last-day"
 
     const val HOUSE_POINTS = "base-house-points"
 

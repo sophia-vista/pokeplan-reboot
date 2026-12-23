@@ -53,6 +53,8 @@ class BaseStoreTest {
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun base(event: BaseEvent): List<Reward>? { events += event; return inner.base(event) }
         override fun baseFilled(recordId: String) = inner.baseFilled(recordId)
+        override fun baseCooked(recipeId: String) = inner.baseCooked(recipeId)
+        override fun baseRestocked() = inner.baseRestocked()
         val kept = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
         override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { kept += event; return inner.kept(event) }
     }
@@ -650,6 +652,52 @@ class BaseStoreTest {
         assertNull(s.game.completeTutorial(Tutorials.BASE_TIDY))
         assertEquals(1, s.game.data.player.partyOf(PartyIds.BASE).size)
         assertEquals(2, s.game.data.player.pokemon.size)
+    }
+
+    @Test
+    fun threeCooksDrawOnePokemonToThePokeblock() {
+        val s = setup()
+        val block = app.pokeplan.core.life.PokemonMethod.POKEBLOCK
+        s.home.cooked("soup")
+        s.home.cooked("soup")
+        assertEquals(1, s.game.methodProgress(block), "a recipe counts once a day")
+        s.home.cooked("adobo")
+        s.clock.advanceDays(1)
+        s.home.cooked("soup")
+        val found = s.game.encounters(app.pokeplan.core.life.LifeModule.BASE).single()
+        assertEquals(block, found.method)
+        assertNull(s.game.meet(found.id, found.options.single().speciesId), "it takes a while to come")
+    }
+
+    @Test
+    fun fourDaysOfPuttingAwayDigUpOneFossil() {
+        val s = setup()
+        fun fossils() = Items.fossils.keys.sumOf { s.game.data.player.inventory[it] }
+        for (day in 1..4) {
+            s.game.baseRestocked()
+            s.game.baseRestocked()
+            assertEquals(day % 4, s.game.rockDays(), "day $day counts once")
+            s.clock.advanceDays(1)
+        }
+        assertEquals(1, fossils())
+        assertNotNull(s.game.data.rockFind)
+    }
+
+    @Test
+    fun threeUpkeepsBringARotomInAFormNotYetHeld() {
+        val s = setup()
+        val base = app.pokeplan.core.life.LifeModule.BASE
+        fun upkeep(n: Int) = s.game.base(BaseEvent("u$n", app.pokeplan.core.reward.BaseKind.MAINTENANCE, s.clock.nowMillis(), "r$n"))
+        val forms = (0..1).map { round ->
+            repeat(3) { upkeep(round * 3 + it) }
+            val found = s.game.encounters(base).single()
+            assertEquals(479, found.options.single().speciesId)
+            assertNotNull(s.game.meet(found.id, 479))
+            found.options.single().formIdentifier
+        }
+        assertEquals(2, forms.toSet().size)
+        assertEquals(6, app.pokeplan.core.dex.Dex.formsOf(479).size)
+        assertEquals(0, s.game.homeEggMeter(), "upkeep no longer fills the Habitat Egg meter")
     }
 
     @Test
