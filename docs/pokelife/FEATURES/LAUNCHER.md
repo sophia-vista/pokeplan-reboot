@@ -76,7 +76,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 ### How it looks
 
 - The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
-- A widget is a plain dark band without a frame. Look and feel can draw widgets as framed boxes instead, the earlier look; a launcher saved before the new look starts that way.
+- A widget is a plain dark band without a frame, flush with the screen edges. Look and feel can draw widgets as framed boxes instead, the earlier look; a launcher saved before the new look starts that way.
 - No Pokémon stands under a band or a widget.
 - **Launcher settings has a Look and feel group** with a live preview above it: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night).
 
@@ -170,7 +170,7 @@ Everything can be done without gestures or the town. Controls have names and sta
 
 ## As built
 
-Checked against the code at 0.389.0. Nothing here is a claim about how it runs on a real phone.
+Checked against the code at 0.389.0, with later changes added as they shipped. Nothing here is a claim about how it runs on a real phone.
 
 - **First home:** Pokémon Square, 8 Pokémon (or 16, 24), Calm movement, weather from the forecast, the clock band and the four-app band. A launcher saved before 0.416.0 keeps the Meadow or its own scene, its count and its widgets, with the two bands off.
 - **The bands** are parts of the home page with an on and off switch each, not widgets on the grid.
@@ -183,7 +183,8 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 - Battery saver has three choices: Off, Automatic, Always.
 - On the **Buddy widget**, a tap pets the buddy; other keys give a berry or open its page.
 - An old list layout still exists behind the switch **Widget grid**. The switch goes and the grid stays (REP-221).
-- The forecast does not say how old it is.
+- The forecast page names each day by its date and says when an old forecast was fetched.
+- Android's "Remove animations" stills the launcher as Reduce motion does.
 - Phones stay upright; tablets turn.
 - Trap and weather details still borrowed or missing: Sky art for some effects, the sandstorm animation, a gradual change of weather, the hurt pose seen from behind.
 
@@ -191,14 +192,11 @@ Checked against the code at 0.389.0. Nothing here is a claim about how it runs o
 
 | What | Backlog |
 |---|---|
-| Module widgets on the launcher's grid; landmarks in the town that open modules; Pokémon keeping their places after a restart; setting up an Android widget again; cleaning up leftover widgets; launcher settings in the backup; a short first-run guide | REP-045 |
-| Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked); a now-playing widget; a GEAR favourites widget | REP-022 |
-| Weather closer to the original game | REP-024 |
-| The rest of the original trap effects | REP-052 |
+| Launcher settings in the backup; changing an Android widget's setup (both wait for the owner's yes) | REP-045 |
+| Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked) | REP-022 |
 | Town maps: a check on the phone and how many Pokémon fit the roads | REP-140 |
-| The launcher noticing at once when "Erase this device" has run | REP-073 |
 | Removing the old list layout and its switch, while still reading old saves | REP-168 |
-| Specified earlier, to keep or drop: battery choices as Automatic, Balanced and Minimal; fewer Pokémon by default, set by measuring; the age of the forecast; seasonal looks; resetting layout and appearance separately; the phone's own app shortcuts | REP-168 |
+| The phone's own app shortcuts (waits for the owner's yes) | REP-168 |
 
 ## Ideas
 
