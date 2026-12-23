@@ -47,7 +47,6 @@ import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.PixelShape
@@ -136,7 +137,8 @@ private fun PartyPanel(
     perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
-    TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = if (dense) Spacing.S else Spacing.BoxY)) {
+    val frame: @Composable (@Composable () -> Unit) -> Unit = if (dense) { body -> TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.S)) { body() } } else { body -> OpenSection { body() } }
+    frame {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!dense) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
