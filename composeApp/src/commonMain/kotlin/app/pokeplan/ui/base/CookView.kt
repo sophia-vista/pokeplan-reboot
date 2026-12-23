@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import app.pokeplan.ui.theme.longText
 import app.pokeplan.base.Recipe
 import app.pokeplan.base.RecipeRules
 import app.pokeplan.ui.AppModel
@@ -41,7 +42,7 @@ internal fun CookView(model: AppModel, r: Recipe, servings: Int?, onClose: () ->
             listOfNotNull("Step ${step + 1} of ${r.steps.size}", servings?.let { "serves $it" }).joinToString(", "),
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
-        Text(r.steps[step], Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge, color = Pixel.Ink)
+        Text(r.steps[step], Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge.longText(), color = Pixel.Ink)
         StepTimer(model, "${r.id}:$step", RecipeRules.stepMinutes(r.steps[step]))
         Actions {
             PixelButton("Back", { index = step - 1 }, Modifier.weight(1f), Pixel.InkSoft, enabled = step > 0)

@@ -128,6 +128,7 @@ internal fun GeneralSettings(model: AppModel) {
         }
         if (choosing) app.pokeplan.ui.BackgroundChoices(settings.appBackground, store.now.hour, store.now.minute, Pixel.dark) { name -> store.changeSettings { s -> s.copy(appBackground = name) } }
         ToggleRow("Reduce motion", settings.reduceMotion) { store.changeSettings { s -> s.copy(reduceMotion = it) } }
+        ToggleRow("Plain letters for long text", settings.plainLongText) { store.changeSettings { s -> s.copy(plainLongText = it) } }
     }
     SettingsGroup("Date and time", "calendar") {
         FieldLabel("Week starts on")

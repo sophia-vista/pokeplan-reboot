@@ -928,7 +928,7 @@ fun App(
         Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
             val clock = store.now
             AppBackdrop(model.data.settings.appBackground, clock.hour, clock.minute, dark)
-            CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+            CompositionLocalProvider(LocalReduceMotion provides reduceMotion, app.pokeplan.ui.theme.LocalPlainText provides model.data.settings.plainLongText) {
                 if (!model.data.onboarded) {
                     PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
                 } else {

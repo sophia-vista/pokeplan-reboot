@@ -391,7 +391,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
 - **REP-179:** fewer frames, as under "Frames and page layout". Home is built. Elsewhere almost every section has a thick frame.
 - **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
-- **REP-180:** the switch to plain letters for long text.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
 - **REP-221:** the settings pages, one home for each setting, and the settings that go.

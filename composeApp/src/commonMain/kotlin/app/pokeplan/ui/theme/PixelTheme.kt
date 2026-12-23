@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.size
 import app.pokeplan.ui.pressScale
 import androidx.compose.foundation.BorderStroke
@@ -183,6 +184,12 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         ),
     ) { content() }
 }
+
+val LocalPlainText = staticCompositionLocalOf { false }
+
+/** For what a person writes or reads at length: the phone's plain letters when they chose them. */
+@Composable
+fun TextStyle.longText(): TextStyle = if (LocalPlainText.current) copy(fontFamily = FontFamily.Default, lineHeight = fontSize * 1.3f) else this
 
 private val cardShape = PixelShape
 
