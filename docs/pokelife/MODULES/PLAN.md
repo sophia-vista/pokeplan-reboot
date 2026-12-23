@@ -91,7 +91,7 @@ A list is the one way to group tasks. Its kind can change without losing items, 
 
 - **The start page** has the scene with the egg, the time in large figures, one row of lengths, what is being worked on, Deep Focus, and **Start** at the foot.
 - A session runs for any open task, or for none. Lengths: 5, 10, 15, 25, 45, 60 and 90 minutes or a typed one. The last length and Deep Focus choice are remembered. The Start Focus shortcut uses the last length (`../FEATURES/LAUNCHER.md`).
-- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done. Its egg is lost.** Part pay is not built (REP-182).
+- **Strict, by the owner's choice.** Leaving the app for more than 10 seconds, or moving the phone in **Deep Focus**, ends the session. **A session cut short after at least 5 minutes pays candy for the minutes done, at the same rate as a finished one** (the lead's candy perk included). Its egg is lost, and it pays no coins, points, berry or friendship.
 - The only allowances: two emergency pauses a day of up to 3 minutes, a phone call, Magic Guard, and allowed apps.
 - **Allowed apps:** none by default. Opening one through Focus gives up to 5 minutes away *(tune)*, and that time counts as focused. The app never checks which app is in front.
 - The time comes from saved timestamps, so a session survives a locked screen, a call, a killed app, a restart and a changed clock.
@@ -150,7 +150,7 @@ Any shown event can carry notes kept only in PokéLife: people (12), related tas
 4. the weekly pattern;
 5. nothing. A blank day is fine and is never chased.
 
-The player is never asked to confirm a day. Past days do not change when the pattern or mapping does. The month view shows the states and counts them.
+The player is never asked to confirm a day. Past days do not change when the pattern or mapping does, and a tracker says nothing about days before it was made except ones the player sets. The month view shows the chosen tracker's states and counts them, and **Set today** (or the chosen day) sets one day or a run of days.
 
 **Countdowns** have a title, a date, an optional repeat (yearly or every N months) and reminders. They have a page of their own in Events, the next ones also show in the List view, and one of the player's choice can be a home-screen widget. A countdown can also count **days since** a past date, never shown as a streak. Past dates are kept as history. A countdown is not a task and is never overdue.
 
@@ -160,6 +160,8 @@ Neither is written to the phone calendar. Tracking days pays nothing; a countdow
 
 Notes is to replace the owner's other notes app: quick notes, study reviewers, reference.
 
+- **Links:** a note can link tasks and events (**Link a task or event** in its menu). They show under the words with their day, open on a tap and have **Unlink**. A link shows the record and never copies it; a deleted record's row is gone. Links are not exported.
+- **A home screen shortcut, New note,** opens an empty note.
 - **A note:** optional title (120 characters), body (200,000), one folder, tags, a pin, a type.
 - **Types that do something:** **Plain** (no label shown), **Reviewer** (the only one with Study and quizzes), **Checklist** (shows how many lines are ticked) and **Reference**. The type shows on the note's row, and the menu filters by it. A note without a chosen type is a Reviewer when it has a quiz or a hidden answer, else Plain.
 - **Written visually, stored as Markdown.** The player never has to see the symbols. Headings, bold, italic, lists, check lines and hidden answers. No text colours, highlighting, handwriting or drawing. Markdown the editor does not know is kept unchanged.
@@ -203,7 +205,7 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 - **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives no egg.
 - **Task Egg:** finished tasks fill a meter by difficulty; the rest carries over.
-- **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
+- **Mystery Gift:** a one-off PLAN event or countdown made before its day brings a gift that waits. Repeating ones, days since and phone-calendar events bring none.
 - **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks. The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
 - **Event companion:** a Pokémon of the PLAN party can go along to a timed event and gains exp when it ends, once per occurrence, with no tap. It must have been set, and the event last edited, before that end, and it must be in the party then and able to gain exp. Whole-day events pay nothing. With the app closed, the last two days are still paid.
 - **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. A note from before this rule pays once when 20 more characters are typed in it. Import, restore and undo never pay.
@@ -226,7 +228,7 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
-- The **Menu** key lists Today, Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate).
+- The **Menu** key lists Today, Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate). A card pays what a MINT card does (1 candy, 10 Poké, 2 points, lead friendship), once for each task.
 - Goals are gone from every screen. Saved ones stay in the save and its backups; an old link to one shows its name and opens nothing. Old habits and frequency targets were turned into repeating tasks, paying nothing.
 - A session is at most 180 minutes. At most three allowed apps. Suggest times offers at most six at once. A checklist resets never, every day or every week.
 - Calendar sync and direct editing were tested against a stand-in only. Untested on a real phone: whole-day repeats with skipped days, how Google treats edited single days, and a calendar account that is removed and added again (additions then show as kept and cannot be re-attached).
@@ -239,12 +241,10 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Part pay for a cut-short focus session | REP-182 |
-| Tracked days and countdowns; a Mystery Gift for a countdown | REP-151, REP-156 |
+| Tracked days from saved places; a countdown as a home screen widget | REP-169, REP-151 |
 | Notes documents: images, attachments, tables, links between notes, templates, PDF files | REP-153 |
 | Record sheets in Notes, ready-made ones first (certifications: status, exam date, expiry, an optional countdown). A row may link to its Tracker item, which stays the thing to finish | REP-154 |
-| Links from a note to tasks, events and other records; a launcher shortcut for quick capture | REP-152, follow-ups |
-| Unown letters as the Pokémon method for notes | REP-156 |
+| Links from a note to records other than tasks and events | follow-ups |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
 
 ## Ideas

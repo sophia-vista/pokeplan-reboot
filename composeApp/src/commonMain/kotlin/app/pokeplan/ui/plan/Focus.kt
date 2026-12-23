@@ -177,6 +177,7 @@ private fun SessionSummary(model: AppModel, end: app.pokeplan.app.FocusEnd) {
                 if (listName != null) Text(listName, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (end.deepFocus) Text("Deep Focus", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (end.candies > 0) Text("+${end.candies} Exp. ${if (end.candies == 1) "Candy" else "Candies"} for the time done", style = MaterialTheme.typography.bodyLarge) // copy-ok: result
         }
     }
 }

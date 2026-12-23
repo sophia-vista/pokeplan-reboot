@@ -210,6 +210,7 @@ object SharedReminders {
                 PlanReminderAdapter.KIND_STREAK -> AppAlerts.show(context, AppAlerts.Kind.STREAK, title, widgetStore(context).let { Nudges.streakText(it.data, now, TimeZone.currentSystemDefault()).body }, Place.HOME.name)
                 PlanReminderAdapter.KIND_RECAP -> AppAlerts.show(context, AppAlerts.Kind.RECAP, title, Nudges.weeklyRecap(widgetStore(context).data, now, TimeZone.currentSystemDefault(), quietApplies = false)?.body.orEmpty(), Place.ME.name)
                 PlanReminderAdapter.KIND_EVENT -> TaskReminders.showEvent(context, request, title, eventBody(widgetStore(context).data, request))
+                PlanReminderAdapter.KIND_COUNTDOWN -> TaskReminders.showEvent(context, request, title, countdownBody(widgetStore(context).data, request))
                 else -> widgetStore(context).data.tasks.firstOrNull { it.id == request.sourceRef }?.let { TaskReminders.show(context, it, now, request) }
             }
             ReminderModule.CARE -> RoutineReminders.show(context, request.sourceRef, title, LocalDate.parse(request.occurrence), request)
@@ -225,6 +226,9 @@ object SharedReminders {
         val e = data.events.firstOrNull { it.id == request.sourceRef } ?: return ""
         return if (e.allDay) "All day" else "Starts at " + app.pokeplan.kit.ClockText.format(e.start.hour, e.start.minute, data.settings.clock12Hour)
     }
+
+    private fun countdownBody(data: AppData, request: ReminderRequest): String =
+        data.dayCounts.firstOrNull { it.id == request.sourceRef }?.let { app.pokeplan.plan.Countdowns.remindLabel(it.remindDays ?: 0) }.orEmpty()
 
     @Synchronized
     fun rescheduleAfterReboot(context: Context) = reschedule(context, null, force = true)
@@ -256,7 +260,7 @@ object SharedReminders {
 
     private fun cancelNotification(context: Context, request: ReminderRequest) {
         val id = when (request.module) {
-            ReminderModule.PLAN -> if (request.kind == PlanReminderAdapter.KIND_EVENT) TaskReminders.eventNotificationId(request.sourceRef, request.occurrence) else TaskReminders.notificationId(request.sourceRef)
+            ReminderModule.PLAN -> if (request.kind == PlanReminderAdapter.KIND_EVENT || request.kind == PlanReminderAdapter.KIND_COUNTDOWN) TaskReminders.eventNotificationId(request.sourceRef, request.occurrence) else TaskReminders.notificationId(request.sourceRef)
             ReminderModule.CARE -> RoutineReminders.notificationId(request.sourceRef)
             ReminderModule.HEAL -> HydrationReminders.notificationId(request.sourceRef)
             ReminderModule.MINT -> BillReminders.notificationId(request.sourceRef)
