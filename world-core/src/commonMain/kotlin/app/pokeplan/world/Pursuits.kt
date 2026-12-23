@@ -87,6 +87,14 @@ object Pursuits {
 
 data class PursuitPlace(val def: DungeonDef, val note: String, val done: Int, val total: Int, val lock: String?)
 
+enum class GatherStyle(val label: String) {
+    FARM("Farm"), MINE("Mine"), FISH("Fish");
+
+    companion object {
+        fun of(name: String): GatherStyle = entries.firstOrNull { it.name == name } ?: MINE
+    }
+}
+
 object Gathering {
     private val stones: Map<PokemonType, String> = mapOf(
         PokemonType.FIRE to "fire-stone", PokemonType.WATER to "water-stone", PokemonType.ELECTRIC to "thunder-stone", PokemonType.GRASS to "leaf-stone",
@@ -98,42 +106,64 @@ object Gathering {
 
     private val berries: List<String> by lazy { listOf("sweet", "dry", "sour", "spicy", "bitter").map { Items.berry(it) } }
 
-    private fun stonesOf(site: DungeonDef, level: Int): List<String> {
-        if (level < WIDEN_RANK) return emptyList()
+    const val STONE_ONE_IN = 24
+    const val TOP_ONE_IN = 60
+    const val NEWCOMER = "mon"
+
+    val salvage: Map<String, Int> = linkedMapOf("pearl" to 60, "big-pearl" to 200, "stardust" to 120, "nugget" to 500)
+
+    private val swimmers = listOf(129, 118, 116, 98, 72, 90, 120, 170, 223, 339, 370, 456, 550, 747)
+
+    fun mastery(hauls: Int): Int = if (hauls >= 200) 3 else if (hauls >= 40) 2 else 1
+
+    private class Drops(val common: List<String>, val rare: List<String>)
+
+    private fun drops(site: DungeonDef, style: GatherStyle, mastery: Int): Drops {
+        val types = site.favored
+        return when (style) {
+            GatherStyle.FARM -> Drops(
+                if (mastery >= 2) types.map { Items.lure(it) } else emptyList(),
+                if (mastery >= 3) listOf(Items.NATURE_MINT, Items.RARE_CANDY) else emptyList(),
+            )
+            GatherStyle.MINE -> Drops(
+                stonesOf(site) + if (mastery >= 2) Items.fossils.keys.toList() + listOf("pearl", "stardust") else emptyList(),
+                if (mastery >= 3) Items.zCrystals.filterValues { it in types }.keys.toList() + listOf(Items.BOTTLE_CAP, "nugget") else emptyList(),
+            )
+            GatherStyle.FISH -> Drops(
+                listOf("pearl") + if (mastery >= 2) listOf("big-pearl", "stardust", NEWCOMER) else emptyList(),
+                if (mastery >= 3) listOf("nugget") + Items.vitamins.keys.toList() else emptyList(),
+            )
+        }
+    }
+
+    private fun stonesOf(site: DungeonDef): List<String> {
         val have = Items.evolutionItems.toSet()
         return site.favored.mapNotNull { stones[it] }.filter { it in have }
     }
 
-    fun table(site: DungeonDef, level: Int): List<String> = berries + stonesOf(site, level)
-
-    const val STONE_ONE_IN = 24
-
-    const val WIDEN_RANK = 2
-
-    data class Findable(val now: List<String>, val later: List<String>, val laterRank: Int)
-
-    fun findable(site: DungeonDef, level: Int): Findable {
-        val now = table(site, level)
-        val top = table(site, PursuitRank.MAX)
-        return Findable(now, top.filter { it !in now }, WIDEN_RANK)
-    }
+    fun table(site: DungeonDef, style: GatherStyle, mastery: Int): List<String> = drops(site, style, mastery).let { berries + it.common + it.rare }
 
     fun haulSize(level: Int): Int = 1 + (level - 1) / 2
 
     fun depthBonus(site: DungeonDef): Int = site.needs.ordinal / 2
 
     fun haul(teamId: Int, trip: Expedition, index: Int, site: DungeonDef, level: Int): List<String> {
-        val stones = stonesOf(site, level)
+        val drops = drops(site, GatherStyle.of(trip.style), trip.mastery)
         val rng = Random(teamId * 1_000_003L + trip.startedAt * 31 + index)
         val top = if (index % site.floors == site.floors - 1) 1 else 0
         return List(haulSize(level) + depthBonus(site) + top) {
-            if (stones.isNotEmpty() && rng.nextInt(STONE_ONE_IN) == 0) stones[rng.nextInt(stones.size)] else berries[rng.nextInt(berries.size)]
+            val pick = when {
+                drops.rare.isNotEmpty() && rng.nextInt(TOP_ONE_IN) == 0 -> drops.rare[rng.nextInt(drops.rare.size)]
+                drops.common.isNotEmpty() && rng.nextInt(STONE_ONE_IN) == 0 -> drops.common[rng.nextInt(drops.common.size)]
+                else -> berries[rng.nextInt(berries.size)]
+            }
+            if (pick == NEWCOMER) NEWCOMER + swimmers[rng.nextInt(swimmers.size)] else pick
         }
     }
 
     fun hauledSoFar(teamId: Int, trip: Expedition, site: DungeonDef): Map<String, Int> {
         val out = mutableMapOf<String, Int>()
-        for (n in 0 until trip.floorsClimbed) haul(teamId, trip, n, site, trip.rank).forEach { out[it] = (out[it] ?: 0) + 1 }
+        for (n in 0 until trip.floorsClimbed) haul(teamId, trip, n, site, trip.rank).filterNot { it.startsWith(NEWCOMER) }.forEach { out[it] = (out[it] ?: 0) + 1 }
         return out
     }
 
@@ -150,14 +180,19 @@ object Gathering {
         val items = data.items.toMutableMap()
         var taken = 0
         val events = mutableListOf<WorldEvent>()
+        var newcomer: Int? = null
         for (n in 0 until hauls) {
-            val got = Gathering.haul(teamId, trip, trip.floorsClimbed + n, site, level)
+            val all = Gathering.haul(teamId, trip, trip.floorsClimbed + n, site, level)
+            val got = all.filterNot { it.startsWith(NEWCOMER) }
+            all.firstOrNull { it.startsWith(NEWCOMER) }?.let { newcomer = it.removePrefix(NEWCOMER).toInt() }
             got.forEach { items[it] = (items[it] ?: 0) + 1; taken++ }
             events += WorldEvent.Hauled(site.id, got)
         }
         val line = JournalLine(now, "${team.title} gathered $taken items at ${site.name} ($hauls ${if (hauls == 1) "haul" else "hauls"}).", JournalLine.KIND_NOTE, site.name)
         val next = data.withTeam(team.copy(expedition = WorldSim.advanced(trip, now, hauls * per).copy(floorsClimbed = trip.floorsClimbed + hauls)))
-            .copy(items = items, gatherXp = data.gatherXp + hauls * Pursuits.GATHER_XP, journal = (data.journal + line).takeLast(WorldData.JOURNAL_SIZE))
+            .copy(items = items, gatherXp = data.gatherXp + hauls * Pursuits.GATHER_XP,
+                gatherHauls = data.gatherHauls + (GatherStyle.of(trip.style).name to (data.gatherHauls[GatherStyle.of(trip.style).name] ?: 0) + hauls),
+                finds = data.finds + listOfNotNull(newcomer?.let { Find(it, site.id, 1, now) }.takeIf { data.finds.none { f -> f.speciesId == newcomer } }), journal = (data.journal + line).takeLast(WorldData.JOURNAL_SIZE))
         return PursuitResult(next, hauls, events = events)
     }
 }

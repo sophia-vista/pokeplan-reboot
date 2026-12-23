@@ -61,12 +61,15 @@ class PursuitsTest {
     }
 
     @Test
-    fun theGatheringTableWidensWithRankAndUsesExistingItemsOnly() {
-        val low = Gathering.table(site, 1)
-        val high = Gathering.table(site, 3)
-        assertEquals(5, low.size, "berries only at rank 1")
-        assertTrue(high.size >= low.size)
-        assertTrue(high.all { it.startsWith("berry-") || it in app.pokeplan.core.pokemon.Items.evolutionItems })
+    fun eachStyleWidensWithMasteryAndUsesOnlyItemsTheAppKnows() {
+        GatherStyle.entries.forEach { style ->
+            val one = Gathering.table(site, style, 1)
+            val three = Gathering.table(site, style, 3)
+            assertTrue(three.size > one.size, "$style")
+            assertTrue(three.all { it == Gathering.NEWCOMER || app.pokeplan.core.pokemon.Items.get(it) != null }, "$style $three")
+        }
+        assertEquals(5, Gathering.table(site, GatherStyle.FARM, 1).size, "berries only")
+        assertEquals(listOf(1, 2, 3), listOf(0, 40, 200).map { Gathering.mastery(it) })
         assertEquals(1, Gathering.haulSize(1))
         assertEquals(3, Gathering.haulSize(5))
         assertEquals(1, PursuitRank.level(0))
@@ -131,9 +134,9 @@ class PursuitsTest {
 
     @Test
     fun aStoneIsARareDrawAndADeeperSiteHaulsMore() {
-        val trip = Expedition(site.id, 1L, 1L, job = Pursuit.GATHER, rank = 3)
-        val stonesAtSite = Gathering.table(site, 3).filter { it !in Gathering.table(site, 1) }.toSet()
-        assertTrue(stonesAtSite.isNotEmpty(), "the test site yields a stone from rank 2")
+        val trip = Expedition(site.id, 1L, 1L, job = Pursuit.GATHER, rank = 3, style = GatherStyle.MINE.name)
+        val stonesAtSite = Gathering.table(site, GatherStyle.MINE, 1).filterNot { it.startsWith("berry-") }.toSet()
+        assertTrue(stonesAtSite.isNotEmpty(), "the test site yields a stone")
         val drawn = (0 until 600).flatMap { Gathering.haul(101, trip, it, site, 3) }
         val stones = drawn.count { it in stonesAtSite }
         assertTrue(stones in 1..drawn.size / 10, "stones are rare: $stones of ${drawn.size}")
@@ -306,14 +309,5 @@ class PursuitsTest {
         assertNull(Battling.lockReason(ranked, paldea))
         assertNotNull(ranked.startBattle(201, paldea.id, start))
         assertNotNull(Pursuits.places(ready(strong, gather = 30, id = 201), Pursuit.BATTLE).first { it.def.id == paldea.id }.lock)
-    }
-
-    @Test
-    fun aSiteShowsWhatItCanYieldAndWhatAHigherRankAdds() {
-        val low = Gathering.findable(site, 1)
-        assertEquals(Gathering.table(site, 1), low.now)
-        assertTrue(low.later.all { it !in low.now })
-        assertEquals(Gathering.table(site, PursuitRank.MAX).toSet(), (low.now + low.later).toSet())
-        assertTrue(Gathering.findable(site, PursuitRank.MAX).later.isEmpty(), "nothing is hidden at the top rank")
     }
 }

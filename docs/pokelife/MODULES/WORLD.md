@@ -200,7 +200,7 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | **Mine** | Berries, stones of the place's types | Fossils, Pearls, Stardust | Z-Crystals, Bottle Cap, Nugget |
 | **Fish** | Berries, Pearls | Big Pearls, Stardust, a water Pokémon now and then | Nuggets, Vitamins |
 
-Rare items are one in 24 at level 2 and one in 60 at level 3. **Pearls, Big Pearls, Stardust and Nuggets** are sold to Kecleon for Poké (60, 200, 120, 500).
+Anything besides a berry is a rare draw: one in 24 for the level 1 and level 2 items, one in 60 for the level 3 items. **Pearls, Big Pearls, Stardust and Nuggets** are sold to Kecleon for Poké (60, 200, 120, 500).
 
 **Battling.**
 

@@ -374,9 +374,9 @@ fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
 fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update { it.copy(world = app.pokeplan.world.WorldMoments.seen(it.world, moment)) }
 
 /** Starts a trip for [team] at [placeId] by the team's own pursuit (Exploring, Gathering or Battling). */
-fun GameStore.worldStartPursuit(team: Int, placeId: String): Boolean {
+fun GameStore.worldStartPursuit(team: Int, placeId: String, style: app.pokeplan.world.GatherStyle? = null): Boolean {
     worldSettle()
-    val next = data.world.startPursuit(team, placeId, nowMillis) ?: return false
+    val next = data.world.startPursuit(team, placeId, nowMillis, style) ?: return false
     update { it.copy(world = next) }
     return true
 }
@@ -470,6 +470,14 @@ fun GameStore.worldBuy(itemId: String): Boolean {
         val (bag, extra) = d.player.inventory.addCapped(offer.itemId, offer.count)
         d.copy(player = d.player.copy(coins = d.player.coins - offer.price + extra, inventory = bag))
     }
+    return true
+}
+
+fun GameStore.worldSell(itemId: String): Boolean {
+    val price = app.pokeplan.world.Gathering.salvage[itemId] ?: return false
+    val held = data.player.inventory[itemId]
+    if (held <= 0) return false
+    update { d -> d.copy(player = d.player.copy(coins = d.player.coins + price * held, inventory = d.player.inventory.remove(itemId, held))) }
     return true
 }
 

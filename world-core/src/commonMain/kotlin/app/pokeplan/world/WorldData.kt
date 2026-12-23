@@ -30,12 +30,12 @@ data class GameRound(val id: String, val at: Long)
 data class TeamPreset(val name: String, val members: List<String>)
 
 @Serializable
-data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1, val mealFloors: Int = 0)
+data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1, val mealFloors: Int = 0, val style: String = "", val mastery: Int = 1)
 
 @Serializable
 data class WorldTeam(
     val id: Int, val members: List<String> = emptyList(), val expedition: Expedition? = null,
-    val name: String = "", val accent: Int = 0, val last: String = "",
+    val name: String = "", val accent: Int = 0, val last: String = "", val style: String = "FARM",
 ) {
     val pursuit: Pursuit get() = Pursuit.ofTeam(id)
 
@@ -104,6 +104,7 @@ data class WorldData(
     val ribbons: Map<String, Int> = emptyMap(),
     val medal: Int = 0,
     val jobsDone: Int = 0,
+    val gatherHauls: Map<String, Int> = emptyMap(),
     val offers: List<String> = emptyList(),
     val offerDay: Long = 0,
     val offerSerial: Int = 0,
@@ -193,10 +194,13 @@ data class WorldData(
         return replace(team.copy(last = dungeonId, expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
     }
 
-    fun startGather(id: Int, siteId: String, now: Long): WorldData? {
+    fun mastery(style: GatherStyle): Int = Gathering.mastery(gatherHauls[style.name] ?: 0)
+
+    fun startGather(id: Int, siteId: String, now: Long, style: GatherStyle? = null): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
-        return replace(team.copy(last = siteId, expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))).copy(meals = meals - id)
+        val chosen = style ?: GatherStyle.of(team.style)
+        return replace(team.copy(last = siteId, style = chosen.name, expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp), style = chosen.name, mastery = mastery(chosen))))).copy(meals = meals - id)
     }
 
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
@@ -206,9 +210,9 @@ data class WorldData(
         return replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
     }
 
-    fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
+    fun startPursuit(id: Int, placeId: String, now: Long, style: GatherStyle? = null): WorldData? = when (Pursuit.ofTeam(id)) {
         Pursuit.EXPLORE -> start(id, placeId, now)
-        Pursuit.GATHER -> startGather(id, placeId, now)
+        Pursuit.GATHER -> startGather(id, placeId, now, style)
         Pursuit.BATTLE -> startBattle(id, placeId, now)
     }
 
