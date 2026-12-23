@@ -195,7 +195,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
 | REP-247 | `MintStore.record` returns the record from before it is marked paid | Return the stored record; `ai/MintTargets.kt` then reads it directly | - |
 | REP-248 | On Android 8 and 9 a sideways photo stays sideways | `AndroidImageWorkshop.kt`: read the EXIF orientation and rotate | - |
-| REP-249 | Huawei Health heart and wellbeing controls are tapped at screen positions taken from one phone | `HuaweiScreenService.kt`: find the control on screen and check the page changed | - |
+| REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
 | REP-251 | The sprite source commit is copied into four fetch scripts | `tools/sprites/`: define it once | - |
 
