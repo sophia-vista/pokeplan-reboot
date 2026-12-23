@@ -5,6 +5,13 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.429.0
+
+- **Backups is one short page.** It says when the last backup was made and whether a copy is off the phone. Your dates have a page of their own.
+- **Every backup file you save asks for a passphrase.** Older files still restore.
+- **Fewer boxes.** Forms and the Party row are open, and Mint has one box.
+- **An empty Mint** shows its scene and one key. Not run on a phone.
+
 ## 0.428.0
 
 - **Plain widgets reach the screen edges.** Framed boxes keep their margin.
