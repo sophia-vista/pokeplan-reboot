@@ -44,10 +44,10 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
 private enum class PersonSub(val title: String) {
-    LIKES("answers"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari")
+    LIKES("answers"), STARS("stars"), NOTES("notes"), TODO("to do"), CONNECTED("connections"), MEMORIES("memories"), SAFARI("Safari"), TEAM("team"), TEAM_ADD("add")
 }
 
-private fun subOf(tab: Int): PersonSub? = when (tab) { 1 -> PersonSub.LIKES; 2 -> PersonSub.NOTES; 3 -> PersonSub.TODO; else -> null }
+private fun subOf(tab: Int): PersonSub? = when (tab) { 1 -> PersonSub.LIKES; 2 -> PersonSub.NOTES; 3 -> PersonSub.TODO; 4 -> PersonSub.TEAM; 5 -> PersonSub.TEAM_ADD; else -> null }
 
 @Composable
 internal fun PersonScreen(model: AppModel, personId: String) {
@@ -63,7 +63,12 @@ internal fun PersonScreen(model: AppModel, personId: String) {
     var asked by remember(p.id) { mutableStateOf<String?>(null) }
     val name = LinkRules.displayName(p)
     val first = name.substringBefore(' ').let { if (it.length > 14) "Person" else it }
-    val title = if (p.isMe) "My profile" else sub?.let { "$first, ${it.title}" } ?: first
+    val title = when {
+        p.isMe -> "My profile"
+        sub == PersonSub.TEAM -> "$first's team"
+        sub == PersonSub.TEAM_ADD -> "Add to team"
+        else -> sub?.let { "$first, ${it.title}" } ?: first
+    }
     SectionScaffold(
         title, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
         trailing = {
@@ -79,7 +84,7 @@ internal fun PersonScreen(model: AppModel, personId: String) {
         val page = sub
         if (page == null) PersonLines(model, p, onPicture = { choosing = true }, onPage = { sub = it }, onClose = close)
         else {
-            UpTo { sub = null }
+            UpTo { sub = if (page == PersonSub.TEAM_ADD) PersonSub.TEAM else null }
             when (page) {
                 PersonSub.LIKES -> AnswersPage(model, p, asked) { asked = it }
                 PersonSub.STARS -> PersonProfileTab(model, p, firstTab = 1)
@@ -88,6 +93,8 @@ internal fun PersonScreen(model: AppModel, personId: String) {
                 PersonSub.CONNECTED -> PersonConnections(model, p)
                 PersonSub.MEMORIES -> PersonMemories(model, p)
                 PersonSub.SAFARI -> SafariPanel(model, p)
+                PersonSub.TEAM -> PersonTeamPage(model, p) { sub = PersonSub.TEAM_ADD }
+                PersonSub.TEAM_ADD -> TeamPicker(model, p) { sub = PersonSub.TEAM }
             }
         }
     }
@@ -196,6 +203,12 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
         if (connections.isNotEmpty() || data.people.size > 1) {
             val firstOne = connections.firstOrNull()?.let { (c, other) -> "${LinkRules.displayName(other)}, ${c.label}" }
             LinkLine("Connected to", when { firstOne == null -> "Add"; connections.size == 1 -> firstOne; else -> "$firstOne and ${connections.size - 1} more" }) { onPage(PersonSub.CONNECTED) }
+            Rule()
+        }
+        val team = personTeam(model, p.id)
+        if (!p.isMe && (link.data.settings.postcardTrail || team.isNotEmpty())) {
+            LinkLine("Team", if (team.isEmpty()) "Add" else "${team.size} of ${app.pokeplan.core.pokemon.OwnedPokemon.PARTY_SIZE}") { onPage(PersonSub.TEAM) }
+            TeamStrip(team)
             Rule()
         }
         if (link.safariOn && link.safariPool(p.id).isNotEmpty()) {

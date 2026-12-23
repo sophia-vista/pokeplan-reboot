@@ -210,15 +210,14 @@ Each question stands alone. Nothing changes until it is answered.
 3. **REP-063.** The rewards for long effort need a weekly ceiling. The simulation will show a light, a typical and a heavy week, and you choose.
 4. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
 5. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
-6. **REP-086.** How much EXP should a person's Pokémon team gain by itself each day, and from memories and milestones? You will get proposed numbers from a simulation to confirm.
-7. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
-8. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
-9. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-10. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
-11. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
-12. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
-13. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
-14. **REP-230.** Please send pictures of the screens only a phone shows when you can. And is the QR code in full screen fine as it is? You saw it and gave no answer.
+6. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
+7. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
+8. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
+9. **REP-113.** Are your Locket photos all dated? If so, the tool can go.
+10. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
+11. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
+12. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
+13. **REP-230.** Please send pictures of the screens only a phone shows when you can. And is the QR code in full screen fine as it is? You saw it and gave no answer.
 
 **Defaults you did not choose.** Say if any is wrong.
 

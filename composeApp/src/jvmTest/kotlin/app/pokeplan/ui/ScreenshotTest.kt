@@ -2334,6 +2334,26 @@ class ScreenshotTest {
     }
 
     @Test
+    fun linkPersonTeam() {
+        fun open(tab: Int): (AppModel) -> Unit = { m ->
+            val ana = m.link.addPerson("Ana Reyes", category = "Friend").record!!
+            listOf(133, 25, 175).forEach { species ->
+                val mon = m.store.grantPokemon(species, "test")
+                m.store.sendToPc(mon.id)
+                m.link.joinTeam(ana.id, mon.id)
+            }
+            m.link.addMemory("Lunch by the choir room", personIds = listOf(ana.id))
+            listOf(447, 1).forEach { m.store.sendToPc(m.store.grantPokemon(it, "test").id) }
+            m.linkPersonTab = tab
+            m.linkPersonId = ana.id
+        }
+        link("link-person-with-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, prepare = open(0))
+        link("link-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, prepare = open(4))
+        link("link-team-add", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(5))
+        link("link-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, dark = true, prepare = open(4))
+    }
+
+    @Test
     fun linkPersonConnections() {
         fun open(m: AppModel) {
             val ana = m.link.addPerson("Ana Reyes", category = "Friend").record!!

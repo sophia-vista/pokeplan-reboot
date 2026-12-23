@@ -1,5 +1,7 @@
 package app.pokeplan.app.link
 
+import kotlinx.datetime.plus
+import kotlinx.datetime.DateTimeUnit
 import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.KeptEvent
 import app.pokeplan.core.reward.KeptModule
@@ -223,7 +225,12 @@ class LinkStore(
         if (order != data.settings.order) settings { it.copy(order = order) }
     }
 
-    fun deletePerson(id: String, keepDates: Boolean, keepFollowUps: Boolean) = update { d ->
+    fun deletePerson(id: String, keepDates: Boolean, keepFollowUps: Boolean) {
+        world.dropTeams(listOf(id))
+        removePerson(id, keepDates, keepFollowUps)
+    }
+
+    private fun removePerson(id: String, keepDates: Boolean, keepFollowUps: Boolean) = update { d ->
         d.copy(
             people = d.people.filterNot { it.id == id },
             notes = d.notes.filterNot { it.personId == id },
@@ -352,6 +359,10 @@ class LinkStore(
         )
         (LinkRules.checkMemory(m) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(memories = it.memories + m) }
+        if (data.settings.postcardTrail && m.personIds.isNotEmpty()) {
+            settleTeams()
+            world.teamMemory(m.personIds, today)
+        }
         return Logged(m)
     }
 
@@ -621,6 +632,24 @@ class LinkStore(
 
     fun search(text: String, filter: app.pokeplan.link.SearchFilter = app.pokeplan.link.SearchFilter()) = LinkRules.search(data, text, filter)
 
+    fun settleTeams() {
+        val people = data.people.filterNot { it.isMe }.map { it.id }.toSet()
+        if (people.isEmpty()) return
+        val dates = data.dates.filter { it.kind == app.pokeplan.link.DateKind.MILESTONE }
+        world.growTeams(people, data.settings.postcardTrail, today) { person, after, through ->
+            dates.filter { it.involves(person) }.flatMap { date ->
+                generateSequence(LinkRules.next(date, after.plus(1, DateTimeUnit.DAY))?.day) { LinkRules.next(date, it.plus(1, DateTimeUnit.DAY))?.day?.takeIf { later -> later > it } }
+                    .takeWhile { it <= through }.toList()
+            }
+        }
+    }
+
+    fun joinTeam(personId: String, pokemonId: String): Boolean {
+        if (data.people.none { it.id == personId && !it.isMe }) return false
+        settleTeams()
+        return world.joinTeam(personId, pokemonId, today)
+    }
+
     private fun settings(change: (LinkSettings) -> LinkSettings) = update { it.copy(settings = change(it.settings)) }
 
     fun setPostcardTrail(on: Boolean) = settings { it.copy(postcardTrail = on) }
@@ -693,9 +722,9 @@ class LinkStore(
 
     private fun dropPhotoFiles() = storage.sweepPhotos(data.photos.map { it.id }.toSet(), 0L)
 
-    fun erase(kind: LinkKinds) { update { LinkExport.without(it, kind) }; if (kind == LinkKinds.MEMORIES) dropPhotoFiles() }
+    fun erase(kind: LinkKinds) { if (kind == LinkKinds.PEOPLE) world.dropTeams(data.people.map { it.id }); update { LinkExport.without(it, kind) }; if (kind == LinkKinds.MEMORIES) dropPhotoFiles() }
 
-    fun eraseAll() { update { d -> LinkKinds.entries.fold(d) { acc, k -> LinkExport.without(acc, k) } }; dropPhotoFiles() }
+    fun eraseAll() { world.dropTeams(data.people.map { it.id }); update { d -> LinkKinds.entries.fold(d) { acc, k -> LinkExport.without(acc, k) } }; dropPhotoFiles() }
 
     fun resetAll() { update { LinkData() }; dropPhotoFiles() }
 
