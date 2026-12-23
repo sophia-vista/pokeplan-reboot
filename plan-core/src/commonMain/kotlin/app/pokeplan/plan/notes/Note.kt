@@ -4,6 +4,11 @@ import kotlinx.serialization.Serializable
 
 enum class NoteType(val label: String) { PLAIN("Plain"), REVIEWER("Reviewer"), CHECKLIST("Checklist"), REFERENCE("Reference") }
 
+enum class NoteLinkKind { TASK, EVENT }
+
+@Serializable
+data class NoteLink(val kind: NoteLinkKind, val ref: String)
+
 @Serializable
 data class Note(
     val id: String,
@@ -18,6 +23,7 @@ data class Note(
     val updatedAtMillis: Long = 0,
     val type: NoteType? = null,
     val written: Int = 0,
+    val links: List<NoteLink> = emptyList(),
 ) {
     val shownType: NoteType
         get() = type ?: if (MarkdownBlocks.parse(body).any { it.kind == BlockKind.QUIZ || it.kind == BlockKind.REVEAL }) NoteType.REVIEWER else NoteType.PLAIN
