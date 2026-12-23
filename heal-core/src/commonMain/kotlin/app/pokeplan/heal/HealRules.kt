@@ -220,8 +220,8 @@ object HealRules {
                 val scheduled = medicationScheduledOn(data, today)
                 when {
                     data.medications.isEmpty() -> null
-                    scheduled == 0 -> TodayLine(metric, "Medications", "None due today", TodayState.VALUE)
-                    else -> TodayLine(metric, "Medications", "${medicationTakenOn(data, today)} of $scheduled taken", TodayState.VALUE)
+                    scheduled == 0 -> TodayLine(metric, "Medicines", "None due today", TodayState.VALUE)
+                    else -> TodayLine(metric, "Medicines", "${medicationTakenOn(data, today)} of $scheduled taken", TodayState.VALUE)
                 }
             }
         }

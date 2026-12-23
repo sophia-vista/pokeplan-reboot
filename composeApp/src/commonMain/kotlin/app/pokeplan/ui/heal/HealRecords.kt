@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,35 +48,37 @@ internal fun OtherRecords(model: AppModel, query: String, onForm: (RecordForm) -
     val visits = data.appointments.filter { HealRules.matches(query, it.name, it.place, it.note) }.sortedByDescending { it.day }
     val symptoms = data.symptoms.filter { HealRules.matches(query, it.name, it.note) }.sortedByDescending { it.startMillis }
     val notes = data.healthNotes.filter { HealRules.matches(query, it.text) }.sortedByDescending { it.day }
-    RecordSection("Visits", "Add visit", { onForm(RecordForm.Visit(null)) }) {
+    if (visits.isNotEmpty()) RecordSection("Visits") {
         visits.forEach { v ->
-            RecordLine(v.name, listOfNotNull(v.day.short(), v.time?.let { clockText(it) }, v.place.takeIf { it.isNotBlank() }).joinToString(", ")) { onForm(RecordForm.Visit(v)) }
+            RecordLine("town-map", v.name, listOfNotNull(v.day.short(), v.time?.let { clockText(it) }, v.place.takeIf { it.isNotBlank() }).joinToString(", ")) { onForm(RecordForm.Visit(v)) }
         }
     }
-    RecordSection("Symptoms", "Add symptom", { onForm(RecordForm.Symptom(null)) }) {
+    if (symptoms.isNotEmpty() || notes.isNotEmpty()) RecordSection("Symptoms and notes") {
         symptoms.forEach { s ->
-            RecordLine(s.name, listOfNotNull(s.day.short(), s.severity?.label).joinToString(", ")) { onForm(RecordForm.Symptom(s)) }
+            RecordLine("pretty-wing", s.name, listOfNotNull(s.day.short(), s.severity?.label).joinToString(", ")) { onForm(RecordForm.Symptom(s)) }
         }
-    }
-    RecordSection("Notes", "Add note", { onForm(RecordForm.Note(null)) }) {
-        notes.forEach { n -> RecordLine(n.text.lineSequence().first(), n.day.short()) { onForm(RecordForm.Note(n)) } }
+        notes.forEach { n -> RecordLine("journal", n.text.lineSequence().first(), n.day.short()) { onForm(RecordForm.Note(n)) } }
     }
 }
 
 @Composable
-private fun RecordSection(title: String, add: String, onAdd: () -> Unit, rows: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+private fun RecordSection(title: String, rows: @Composable () -> Unit) {
+    Column {
         SectionLabel(title)
-        Column { rows() }
-        PixelButton(add, onAdd, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        rows()
     }
 }
 
 @Composable
-private fun RecordLine(name: String, detail: String, onOpen: () -> Unit) {
-    HistoryRow(onClick = onOpen, onClickLabel = "Change") {
-        Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
-        Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+private fun RecordLine(icon: String, name: String, detail: String, onOpen: () -> Unit) {
+    HistoryRow(onClick = onOpen, onClickLabel = "Change", trail = { Text(">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            app.pokeplan.ui.ItemIcon(icon, description = null)
+            Column {
+                Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+        }
     }
     HorizontalDivider(color = Pixel.Border)
 }
