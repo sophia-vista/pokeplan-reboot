@@ -5,9 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.425.1
+## 0.426.1
 
 - **Huawei Health reading (REP-249).** A wellbeing pill tapped by screen position is read only if the page changed. Not run on a phone.
+
+## 0.426.0
+
+- **Link's Today screen** follows the shared order: Pokémon Snap is one line under the scene and Recently added has left it.
+- **Delibird mail** replaces the Postcard Trail. Delibird carries the Pokémon in. It takes the same three finished to dos.
+- **Show more** on done to dos, a person's history and search results. Not run on a phone.
 
 ## 0.425.0
 

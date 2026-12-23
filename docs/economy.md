@@ -111,7 +111,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | HEAL | Poké Radar | 2 activities | Field Egg | 4 |
 | MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
 | BASE | Secret Base visitor | 5 chores | Habitat Egg | 5 |
-| LINK | Pokémon Snap | 2 memories | Postcard Egg | 3 |
+| LINK | Pokémon Snap | 2 memories | Delibird mail | 3 |
 
 Each rolls like a 15-minute session, from that module's region.
 

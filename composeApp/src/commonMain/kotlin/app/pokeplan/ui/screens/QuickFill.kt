@@ -278,9 +278,13 @@ private fun QuietWord(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun QuickFillEntry(model: AppModel, module: Module) {
+fun QuickFillEntry(model: AppModel, module: Module, line: Boolean = false) {
     val n = QuickFillSources.cards(model, module).size
     if (n == 0) return
+    if (line) {
+        app.pokeplan.ui.link.LinkLine("Quick fill", "$n to fill in") { model.quickFillModule = module; model.quickFillOpen = true }
+        return
+    }
     val accent = ModuleAccent.valueOf(module.name).accent
     TextBox {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
