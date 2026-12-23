@@ -38,12 +38,12 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | Action | Pays |
 |---|---|
 | **Routine,** first tick that day | 3 candy · 10 Poké · 2 pts · lead +1 · Honey Tree +1 |
-| **Calm break** of a minute or more | 4 candy · 1 berry · 10 Poké · 4 pts · lead +1 · egg meter +2 |
+| **Calm break** of a minute or more | 4 candy · 1 berry · 10 Poké · 4 pts · lead +1 · Hot spring +1 |
 | **Skill,** each once a day | The same as a calm break |
 | **Care on 4 days of a week,** once a week | 15 candy · 3 berries · 30 Poké · 6 pts |
 | **Care Play,** first with each Pokémon that day | 1 candy · 1 pt · that Pokémon +2 |
-| **A visitor befriended** | Its egg, or the visitor itself, 10% of the time plus a fifth of the visitor luck (friendship 150) · every IV at least 10 · 3 pts |
-| **Diary card or journal entry** | The flat record reward |
+| **A visitor befriended** | The visitor itself, 10% of the time plus a fifth of the visitor luck (friendship 150, every IV at least 10), otherwise a friend only · 3 pts |
+| **Diary card or journal entry** | The flat record reward · Dream World +1, once a day |
 
 ### HEAL
 
@@ -107,7 +107,9 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | Module | Way | Needs | Older egg meter | Needs |
 |---|---|---|---|---|
 | PLAN | Mystery Gift | One event reached | Task Egg | 5 |
-| CARE | Honey Tree | 3 routines, then 10 to 60 minutes | Care Egg | 3 |
+| CARE | Honey Tree | 3 routines, then 10 to 60 minutes | - | - |
+| CARE | Hot spring | 3 breaks or skills | - | - |
+| CARE | Dream World | 3 days of writing | - | - |
 | HEAL | Poké Radar | 2 activities | Field Egg | 4 |
 | MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
 | BASE | Secret Base visitor | 5 chores | Habitat Egg | 5 |

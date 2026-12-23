@@ -272,6 +272,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
         PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
     }
     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true)
+    CareFoundRows(model)
     CarePartyPanel(model, openPokemon)
 }
 

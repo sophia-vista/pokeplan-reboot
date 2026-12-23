@@ -164,7 +164,7 @@ A module party's lead (slot 1) is the chosen lead id if that Pokémon is still i
 
 ### BefriendEvent.visitorId
 
-`BefriendEvent.visitorId` is the befriended visitor's own id; an egg it leaves may take light traits from it (`VisitorInheritance`). An empty id means a friend made before ids were kept and passes nothing on.
+`BefriendEvent.visitorId` is the befriended visitor's own id; it decides the look of a visitor that joins.
 
 ### CareKind
 

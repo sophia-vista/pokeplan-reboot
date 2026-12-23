@@ -39,6 +39,8 @@ internal object Counters {
 
     val MINI_QUEST_REROLL = PeriodCounter("mq-reroll-")
 
+    val DREAM_DAY = PeriodCounter("dream-day-")
+
     private val care = CareKind.entries.associateWith { PeriodCounter("care-${it.name}-") }
 
     fun care(kind: CareKind): PeriodCounter = care.getValue(kind)

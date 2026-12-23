@@ -46,7 +46,6 @@ import app.pokeplan.core.pokemon.Inventory
 import app.pokeplan.core.pokemon.Shop
 import app.pokeplan.core.reward.AchievementEvent
 import app.pokeplan.core.reward.BefriendEvent
-import app.pokeplan.core.reward.VisitorInheritance
 import app.pokeplan.core.reward.CareEvent
 import app.pokeplan.core.reward.CareKind
 import app.pokeplan.core.reward.HealEvent
@@ -288,7 +287,7 @@ class GameStore(
         var next = change(d.copy(player = (egg ?: outcome).state))
         next = next.copy(counters = next.counters + (loop.meterKey to meter % loop.meterSize))
         next = LifeLedger.lived(next, event, zone)
-        if (advanceMethod) next = LifeLedger.advance(next, PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
+        if (advanceMethod) next = LifeLedger.advance(next, event.method ?: PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
         next = log(source, rewards, next, origin = Origin(loop.eggOrigin, event.module.region), help = outcome.helpFrom(d.player.lead(event.module.partyId)))
         return noted(d, next, event.id, event.module.id, event.ref, event.kind, event.doneAtMillis) to rewards
     }
@@ -315,7 +314,8 @@ class GameStore(
         }
         val life = LifeEvent(
             "care:$kind:${day.toEpochDays()}:$n", LifeModule.CARE, kind, LifeWeight.of(event.kind), event.nowMillis, "$kind:${day.toEpochDays()}",
-            methodActions = if (event.kind == CareKind.ROUTINE) 1 else 0, eggPoints = RewardEngine.CARE_EGG_POINTS.getValue(event.kind),
+            methodActions = if (event.kind == CareKind.WEEKLY_RHYTHM) 0 else 1,
+            method = if (event.kind == CareKind.ROUTINE) PokemonMethod.HONEY_TREE else PokemonMethod.HOT_SPRING,
         )
         return settleNow(life) { d -> settle(d, life, CARE_SOURCES.getValue(event.kind), outcome) { it.copy(counters = tally.set(it.counters, day, n)) } }
     }
@@ -471,6 +471,10 @@ class GameStore(
             paid = outcome.rewards
             var counted = d.copy(player = outcome.state, keptPaid = (d.keptPaid + key).takeLast(KEPT_PAID_KEPT))
             if (module != null) counted = LifeLedger.lived(counted, LifeEvent(key, module, "kept", LifeWeight.QUICK, event.nowMillis), zone)
+            if (module == LifeModule.CARE && Counters.DREAM_DAY.get(counted.counters, streakDay) == 0) {
+                counted = LifeLedger.advance(counted, PokemonMethod.DREAM_WORLD, 1, event.nowMillis, rng) { newId() }
+                counted = counted.copy(counters = Counters.DREAM_DAY.set(counted.counters, streakDay, 1))
+            }
             noted(d, log(KEPT_SOURCES.getValue(event.module), outcome.rewards, counted), key, event.module.name.lowercase(), key, "kept", event.nowMillis)
         }
         if (paid != null && module != null) meetMiniQuest(module, "kept")
@@ -558,8 +562,6 @@ class GameStore(
         return true
     }
 
-    fun careEggMeter(): Int = data.counters[Counters.CARE_EGG_METER] ?: 0
-
     fun martBuy(itemId: String, count: Int): Int {
         val each = Shop.price(itemId) ?: return 0
         val limit = if (Items.category(itemId) == ItemCategory.CANDY) Inventory.MAX_CANDIES else Inventory.MAX_STACK
@@ -603,17 +605,9 @@ class GameStore(
     }
 
     private fun visitorOrigin(event: BefriendEvent, rewards: List<Reward>): VisitorOrigin? {
-        if (event.visitorId.isEmpty()) return null
-        val hatched = rewards.filterIsInstance<Reward.Hatched>().firstOrNull()?.pokemon
-        val joined = hatched != null && hatched.speciesId == event.speciesId && hatched.friendship >= RewardEngine.BEFRIEND_JOIN_FRIENDSHIP
-        val traits = if (joined) emptyList() else VisitorInheritance.plan(event.visitorId, event.newPokemonId).labels()
+        if (event.visitorId.isEmpty() || rewards.none { it is Reward.Hatched }) return null
         val name = Dex.species(event.speciesId).name
-        val note = when {
-            joined -> "$name came to stay after a visit to Care."
-            traits.isEmpty() -> "Left by a $name you befriended."
-            else -> "Left by a $name you befriended; it took ${traits.joinToString(", ")}."
-        }
-        return VisitorOrigin(event.speciesId, event.visitorId, today.toEpochDays(), traits, note)
+        return VisitorOrigin(event.speciesId, event.visitorId, today.toEpochDays(), emptyList(), "$name came to stay after a visit to Care.")
     }
 
     fun addTask(

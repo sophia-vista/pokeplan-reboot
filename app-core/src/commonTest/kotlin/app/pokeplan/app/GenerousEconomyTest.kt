@@ -27,18 +27,30 @@ class GenerousEconomyTest {
     private fun candies() = s.data.player.inventory[Items.RARE_CANDY]
 
     @Test
-    fun calmBreaksStillWarmACareEggWhileRoutinesFillTheHoneyTree() {
+    fun routinesFillTheHoneyTreeAndBreaksAndSkillsFillTheHotSpring() {
+        val spring = app.pokeplan.core.life.PokemonMethod.HOT_SPRING
         val owned = s.data.player.pokemon.size
         s.care(CareEvent(CareKind.ROUTINE, clock.millis))
-        assertEquals(0, s.careEggMeter())
+        assertEquals(0, s.methodProgress(spring))
         assertEquals(1, s.methodProgress(app.pokeplan.core.life.PokemonMethod.HONEY_TREE))
         s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))
-        assertEquals(2, s.careEggMeter())
-        val rewards = s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))!!
-        assertTrue(rewards.any { it is Reward.Hatched }, "2 + 2 points fill the meter of 3")
-        assertEquals(1, s.careEggMeter(), "the rest carries over")
-        assertEquals(owned + 1, s.data.player.pokemon.size)
-        assertEquals(PartyIds.CARE, s.data.player.pokemon.last().partyId)
+        s.care(CareEvent(CareKind.SKILL, clock.millis))
+        assertEquals(2, s.methodProgress(spring))
+        s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))
+        assertEquals(0, s.methodProgress(spring))
+        assertEquals(listOf(spring), s.encounters(app.pokeplan.core.life.LifeModule.CARE).map { it.method })
+        assertEquals(owned, s.data.player.pokemon.size, "nothing joins until it is met")
+    }
+
+    @Test
+    fun writingOnThreeDaysBringsOneDreamerAndADayCountsOnce() {
+        val dream = app.pokeplan.core.life.PokemonMethod.DREAM_WORLD
+        fun write(id: String) = s.kept(app.pokeplan.core.reward.KeptEvent(id, app.pokeplan.core.reward.KeptModule.CARE, clock.millis))
+        write("a"); write("b")
+        assertEquals(1, s.methodProgress(dream), "two records on one day count once")
+        clock.advanceDays(1); write("c")
+        clock.advanceDays(1); write("d")
+        assertEquals(listOf(dream), s.encounters(app.pokeplan.core.life.LifeModule.CARE).map { it.method })
     }
 
     @Test

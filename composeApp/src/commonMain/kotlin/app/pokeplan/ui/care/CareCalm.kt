@@ -60,6 +60,7 @@ private const val BREATH_DROP = 150
 internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
     var seconds by model::calmBreakSeconds
     CareScene(model, openPokemon, CareStage.CALM)
+    CareMethodBox(model, app.pokeplan.core.life.PokemonMethod.HOT_SPRING)
     model.calmBreakResult?.let { line -> TextBox { Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
     FormBox {
         FormStack {

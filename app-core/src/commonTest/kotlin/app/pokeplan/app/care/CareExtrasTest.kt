@@ -9,7 +9,6 @@ import app.pokeplan.care.PlayReaction
 import app.pokeplan.care.Reunions
 import app.pokeplan.core.pokemon.Stat
 import app.pokeplan.core.reward.RewardEngine
-import app.pokeplan.core.reward.VisitorInheritance
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -53,44 +52,15 @@ class CareExtrasTest {
         error("the visitor did not become a friend")
     }
 
-    @Test
-    fun aVisitorsTemperamentIsStableAndWhatAnEggTakesIsLightAndRepeatable() {
-        val id = "v123-9-0"
-        assertEquals(VisitorInheritance.natureOf(id), VisitorInheritance.natureOf(id))
-        assertEquals(VisitorInheritance.plan(id, "egg1"), VisitorInheritance.plan(id, "egg1"), "the same egg, the same gift")
-        assertEquals(VisitorInheritance.Plan(null, null, null), VisitorInheritance.plan("", "egg1"), "a friend of an old save passes nothing on")
-        val plans = (1..400).map { VisitorInheritance.plan(id, "egg$it") }
-        val natures = plans.count { it.nature != null }
-        assertTrue(natures in 100..240, "about ${VisitorInheritance.NATURE_PERCENT}% take the nature: $natures of 400")
-        assertTrue(plans.count { !it.any } > 40, "many take nothing")
-        assertTrue(plans.count { it.rareStat != null } in 1..60, "the rare trait is rare")
-        assertTrue(plans.all { it.stat == null || it.stat == VisitorInheritance.strongStatOf(id) })
-    }
+
 
     @Test
-    fun inheritingRaisesAnIvToItsFloorAndNeverTouchesShinyOrSpecies() {
+    fun aFriendIsRememberedAndLeavesAPokemonOnlyWhenItJoins() {
         val s = setup()
-        val base = s.game.data.player.pokemon.first().copy(isShiny = false)
-        val weak = base.copy(ivs = base.ivs.with(Stat.ATTACK, 3))
-        val out = VisitorInheritance.apply(weak, VisitorInheritance.Plan(null, Stat.ATTACK, null))
-        assertEquals(VisitorInheritance.STAT_FLOOR, out.ivs[Stat.ATTACK])
-        assertEquals(weak.speciesId, out.speciesId); assertEquals(weak.isShiny, out.isShiny); assertEquals(weak.ability, out.ability)
-        val strong = weak.copy(ivs = weak.ivs.with(Stat.ATTACK, 31))
-        assertEquals(31, VisitorInheritance.apply(strong, VisitorInheritance.Plan(null, Stat.ATTACK, null)).ivs[Stat.ATTACK], "a floor, never lowers")
-    }
-
-    @Test
-    fun aFriendKeepsAnOriginRecordOfTheVisitorAndWhatItPassedOn() {
-        val s = setup()
+        val before = s.game.data.player.pokemon.size
         val result = befriendOne(s)
         assertTrue(result.friend)
-        val hatched = result.rewards.filterIsInstance<app.pokeplan.core.reward.Reward.Hatched>().first().pokemon
-        val origin = assertNotNull(s.game.data.origins[hatched.id])
-        val record = assertNotNull(origin.visitor, "the egg and hatchling keep a small origin record")
-        assertEquals(result.visitor.speciesId, record.speciesId)
-        assertEquals(result.visitor.id, record.visitorId)
-        assertTrue(record.note.isNotBlank())
-        assertEquals(VisitorInheritance.plan(result.visitor.id, hatched.id).labels().takeIf { !result.joined } ?: emptyList(), record.inherited)
+        assertEquals(if (result.joined) before + 1 else before, s.game.data.player.pokemon.size)
         assertEquals(listOf(result.visitor.id), s.care.data.friends.map { it.visitorId })
     }
 
@@ -151,13 +121,13 @@ class CareExtrasTest {
         val (primary, secondary) = CarePlay.preferences(id)
         val favourite = PlayActivity.entries.first { it.action == primary }
         val friendshipBefore = s.game.data.player.buddy!!.friendship
-        val eggMeterBefore = s.game.careEggMeter()
+        val springBefore = s.game.methodProgress(app.pokeplan.core.life.PokemonMethod.HOT_SPRING)
         val (reaction, paid) = s.care.playWith(id, favourite)
         assertEquals(PlayReaction.DELIGHTED, reaction)
         assertNotNull(paid, "the first time with a Pokémon today pays")
         assertTrue(s.game.data.player.buddy!!.friendship > friendshipBefore, "the Pokémon played with takes the friendship")
         assertEquals(setOf(primary), s.care.discoveredLikes(id))
-        assertEquals(eggMeterBefore, s.game.careEggMeter(), "but fills no point of Care's Egg meter (rules version 29)")
+        assertEquals(springBefore, s.game.methodProgress(app.pokeplan.core.life.PokemonMethod.HOT_SPRING), "but it is not a calm break")
         val coins = s.game.data.player.coins
         repeat(20) { assertNull(s.care.playWith(id, favourite).second) }
         assertEquals(coins, s.game.data.player.coins)
@@ -166,7 +136,6 @@ class CareExtrasTest {
         assertFalse(plain.action in s.care.discoveredLikes(id))
         s.clock.advanceDays(1)
         assertNotNull(s.care.playWith(id, favourite).second)
-        assertEquals(0, RewardEngine.CARE_EGG_POINTS.getValue(app.pokeplan.core.reward.CareKind.PLAY))
     }
 
     @Test

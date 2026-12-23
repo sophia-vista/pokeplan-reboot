@@ -52,7 +52,7 @@ class TutorialTest {
         val egg = assertNotNull(s.completeTutorial(Tutorials.CARE_BREATH)).filterIsInstance<Reward.Hatched>().single().pokemon
         assertEquals(Place.Party(PartyIds.CARE), s.placeOf(egg.id))
         assertEquals(egg.id, s.data.player.careLead?.id)
-        assertEquals(0, s.careEggMeter(), "it is not a calm break: nothing fills Care's meter")
+        assertEquals(0, s.methodProgress(app.pokeplan.core.life.PokemonMethod.HOT_SPRING), "it is not a calm break: nothing fills the hot spring")
         assertNull(s.completeTutorial(Tutorials.CARE_BREATH))
         assertTrue(s.data.player.party.isEmpty(), "Plan's party is unaffected")
     }

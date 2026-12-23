@@ -19,8 +19,10 @@ import kotlin.test.assertTrue
 
 class MethodsTest {
     @Test
-    fun everyLifeModuleHasExactlyOneFirstMethod() {
-        assertEquals(LifeModule.entries.toList(), PokemonMethod.entries.map { it.module })
+    fun everyLifeModuleHasAFirstMethodAndCareHasThree() {
+        assertEquals(LifeModule.entries.toList(), PokemonMethod.entries.map { it.module }.distinct())
+        assertEquals(listOf(PokemonMethod.HONEY_TREE, PokemonMethod.HOT_SPRING, PokemonMethod.DREAM_WORLD), PokemonMethod.entries.filter { it.module == LifeModule.CARE })
+        assertEquals(PokemonMethod.HONEY_TREE, PokemonMethod.of(LifeModule.CARE))
     }
 
     @Test

@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.care.CareAction
 import app.pokeplan.care.CarePlay
+import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.care.PlayActivity
 import app.pokeplan.care.PlayReaction
 import app.pokeplan.care.Visitors
@@ -141,6 +142,13 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             )
         }
         if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, sceneWidth / 2, if (dream) 272 else 262, 120, cosmetic = CosmeticForms.artKey(buddy))
+        val found = careFound(model, if (dream) PokemonMethod.DREAM_WORLD else PokemonMethod.HOT_SPRING)
+        if (found != null && stage != CareStage.VISITORS) found.options.first().let { o ->
+            Resident(
+                Dex.form(o.formIdentifier)?.id ?: Dex.defaultForm(o.speciesId).id, false, Dex.species(o.speciesId).name, found.id, o.speciesId,
+                if (dream) DREAMER_X else sceneWidth / 2, if (dream) DREAMER_Y else BATHER_Y, 72,
+            )
+        }
         meadow.zip(spots).forEach { (v, p) ->
             Resident(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, Dex.species(v.speciesId).name, v.id, v.speciesId, p.first, p.second, 72, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id))
         }
@@ -149,12 +157,6 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
             modifier = Modifier.align(Alignment.TopStart).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS)
                 .semantics { contentDescription = if (waiting == 0) "No visitors waiting" else "$waiting visitors waiting for a place" },
-        )
-        val points = model.store.careEggMeter()
-        if (!dream) Text(
-            "Care Egg $points/${app.pokeplan.core.reward.RewardEngine.CARE_EGG_METER_SIZE}",
-            style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.5f)).padding(horizontal = Spacing.S, vertical = Spacing.XS),
         )
     }
     line?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -191,7 +193,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             PokemonPlayPanel(model, key, Dex.species(speciesId).name, owned?.nickname, visitor?.let { it.progress to Visitors.FRIEND_PROGRESS }, { panel = null }, action)
         }
     }
-    if (dream) { days(); return }
+    if (dream) { CareMethodBox(model, PokemonMethod.DREAM_WORLD); days(); return }
     if (stage == CareStage.CALM) {
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Spend time with them", role = Role.Button) { model.carePage = CarePage.Visitors }.heightIn(min = Spacing.Target),
@@ -224,6 +226,12 @@ private const val MIST_RISE = "fa-mist-rise-forest"
 private const val MIST_WIDTH = 456
 private const val MIST_HEIGHT = 312
 private const val MIST_DROP = 30
+
+private const val DREAMER_X = 274
+
+private const val DREAMER_Y = 248
+
+private const val BATHER_Y = 196
 private const val SPRING_WIDTH = 504
 private const val SPRING_HEIGHT = 408
 

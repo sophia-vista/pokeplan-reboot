@@ -72,7 +72,7 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 - **Dream's scene is Mist Rise Forest,** a glowing stump in the mist, with the lead asleep and only its dreaming Pokémon around it.
 - **The hot spring belongs to Calm,** in the Mystery Dungeon version. Every module's scene is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". Visitors and Care Play live there. CARE's Today stands in Healing Forest with the lead alone.
 
-No dreaming Pokémon come yet (REP-156), so in Dream the lead sleeps alone. At the hot spring the lead and up to four visitors are awake. Both scenes follow these rules:
+In Dream the lead sleeps, with a dreaming Pokémon when one has come. At the hot spring the lead and up to four visitors are awake. Both scenes follow these rules:
 
 - It is calm: nobody roams, nothing scrolls, nothing is needed, nothing decays.
 - A tap gets a small reaction. A long press or **Details** opens that Pokémon's panel. A sleeper that is tapped wakes for a moment.
@@ -95,8 +95,7 @@ Wild Pokémon come to the scene, and spending time with one can make it a friend
 - **Warmth:** 16 makes a friend, usually over about two visits. In one visit each of the five kinds of care counts once: 2 for its favourite, 1 for the others. The spot it likes to be petted and a small moment noticed add 1 each. Its favourite berry adds 4, once.
 - A visitor rests three hours between visits that count. Warmth never falls or resets.
 - Sending one away asks once. The last twenty can be brought back.
-- **A new friend** gives an egg of its family's first stage, which hatches at once in a scene. One time in ten the visitor itself joins instead, with high friendship.
-- **What the egg inherits:** the visitor's nature (40%), one strong stat (40%), and rarely a second (5%). Never a shiny, an ability, a species or a level. The Pokémon's origin keeps the note.
+- **A new friend** gives no egg (owner, 23 December 2026). One time in ten the visitor itself joins, with high friendship. Otherwise it stays a friend who may drop by.
 - **Reunions:** a friend from before may drop by (a 20% chance a day, and not again within three days). It takes no visitor's place and pays nothing.
 
 ### Settings
@@ -109,6 +108,9 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 - Routines spread honey for the **Honey Tree**: three routines and a Pokémon is there 10 to 60 minutes later.
 - A routine, a break of a minute or more, and a skill (each skill once a day) pay. So does care done on 4 days of one week. Amounts are in `../../economy.md`.
+- **Hot spring:** three paid breaks or skills bring a Pokémon into the spring. **Meet** takes it in.
+- **Dream World:** writing on three days (a journal entry or a check-in; a day counts once) brings a dreaming Pokémon to the Dream scene. **Befriend** takes it in. What was written is never read.
+- Today keeps the Honey Tree line. A Pokémon waiting at the spring or in the dream adds one line there.
 - A day's Diary Card, or a journal entry, pays the flat record reward once, for existing. Nothing written, rated or chosen is read.
 
 ### Privacy
@@ -126,7 +128,6 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 - **Care trends in Me:** the month of moods, and each feeling or urge week by week.
 
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
-- Visitors still give the egg described above, and calm breaks and skills still fill a Care Egg meter, until the methods below replace them.
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told (owner, 22 December 2026).
 - Routines, breaks and visitors are not sealed yet and travel readable in a backup file. Decided: all of CARE will be sealed (REP-034).
 
@@ -134,9 +135,6 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 | What | Backlog |
 |---|---|
-| Calm gets its own method: a Pokémon strolls into the hot spring and joins after a few breaks | REP-156 |
-| Dream gets its own method: writing lets the player befriend a dreaming Pokémon in the Dream World | REP-156 |
-| With both, visitors stop giving eggs and the Care Egg meter goes. Visitors stay as company and may still join | REP-156 |
 | A History place, a readable journal export (not asked again yet) | REP-036 |
 | Own journal tags, a visitor's notebook, Care Play through the scene's gestures (not asked again yet) | REP-030 |
 

@@ -43,6 +43,8 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.GIMMIGHOUL_COINS -> "dampcave"
     PokemonMethod.SECRET_BASE -> "mountain"
     PokemonMethod.SNAP -> "beach"
+    PokemonMethod.HOT_SPRING -> "spring"
+    PokemonMethod.DREAM_WORLD -> "forest"
 }
 
 private val LifeModule.accent get() = when (this) {
@@ -64,10 +66,17 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 
 @Composable
 internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false) {
+    PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line) }
+}
+
+private val ON_THEIR_OWN_PAGE = setOf(PokemonMethod.HOT_SPRING, PokemonMethod.DREAM_WORLD)
+
+@Composable
+private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
     model.data
     val store = model.store
-    val method = PokemonMethod.of(module)
-    val waiting = store.encounters(module)
+    val module = method.module
+    val waiting = store.encounters(module).filter { it.method == method }
     val ready = waiting.filter { it.isReady(store.nowMillis) }
     val counting = method.needed > 1 && rewardsOn(model, module)
     if (waiting.isEmpty() && !counting) return
