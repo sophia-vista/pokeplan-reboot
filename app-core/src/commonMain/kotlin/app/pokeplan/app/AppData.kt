@@ -103,7 +103,8 @@ data class AppData(
     val keptPaid: List<String> = emptyList(),
     val ledgerNotes: List<LedgerNote> = emptyList(),
     val decorations: List<String> = emptyList(),
-    val decorationStarters: Boolean = false,
+    val houses: List<String> = emptyList(),
+    val house: String? = null,
 ) {
     companion object {
         const val SCHEMA = 1
@@ -252,6 +253,7 @@ data class Settings(
     val effectsVolume: Int = 100,
     val criesVolume: Int = -1,
     val reduceMotion: Boolean = false,
+    val plainLongText: Boolean = false,
     val haptics: Boolean = true,
     val weekStartsOnMonday: Boolean = true,
     val weekStartDay: String = "",

@@ -1,5 +1,18 @@
 package app.pokeplan.ui.screens
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import app.pokeplan.ui.theme.quietClickable
+import app.pokeplan.ui.theme.Sizes
+import app.pokeplan.ui.theme.PixelBar
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -126,32 +139,45 @@ fun QuickFillScreen(model: AppModel, only: Module?, onClose: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     val total = remember { deck.left }
     val module = only
+    val color = (module?.let { ModuleAccent.valueOf(it.name) } ?: ModuleAccent.PLAN).header
     SectionScaffold(
-        title = if (module == null) "Quick fill" else "Quick fill: ${module.label}", subtitle = if (deck.done) null else "${deck.left} left",
-        onBack = onClose, icon = "journal", color = (module?.let { ModuleAccent.valueOf(it.name) } ?: ModuleAccent.PLAN).header,
+        title = if (module == null) "Quick fill" else "Quick fill: ${module.label}", subtitle = null,
+        onBack = onClose, icon = "journal", color = color, scroll = false,
     ) {
-        val card = deck.current
-        if (card == null) {
-            TextBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelTitle(if (total == 0) "Nothing to fill in" else "All caught up")
-                    Text(
-                        if (total == 0) "Nothing is missing right now." else "${deck.answered} filled in. Later ones return.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    if (deck.canUndo) PixelButton("Undo last", { undo(model, deck).let { deck = it } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    PixelButton("Done", onClose, Modifier.fillMaxWidth(), Pixel.Tone)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val height = maxHeight
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = height).padding(Spacing.Page),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                val card = deck.current
+                if (card == null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PixelTitle(if (total == 0) "Nothing to fill in" else "All caught up")
+                        Text(
+                            if (total == 0) "Nothing is missing right now." else "${deck.answered} filled in. Later ones return.",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        if (deck.canUndo) PixelButton("Undo last", { undo(model, deck).let { deck = it } }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                        PixelButton("Done", onClose, Modifier.fillMaxWidth(), color, main = true)
+                    }
+                } else {
+                    val answer = { key: String ->
+                        val failed = QuickFillSources.save(model, card, key)
+                        if (failed != null) message = failed else { message = null; model.haptic(); deck = deck.answer(key) }
+                    }
+                    val skip = { message = null; deck = deck.skip() }
+                    val back: (() -> Unit)? = if (deck.canUndo) ({ message = null; deck = undo(model, deck) }) else null
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        Text("${deck.left} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        PixelBar((total - deck.left).toFloat() / total.coerceAtLeast(1), color = color)
+                    }
+                    key(card.id) { FillCardView(model, card, message, onAnswer = answer, onSkip = skip, onUndo = back) }
                 }
             }
-            return@SectionScaffold
         }
-        val answer = { key: String ->
-            val failed = QuickFillSources.save(model, card, key)
-            if (failed != null) message = failed else { message = null; model.haptic(); deck = deck.answer(key) }
-        }
-        val skip = { message = null; deck = deck.skip() }
-        key(card.id) { FillCardView(model, card, message, onAnswer = answer, onSkip = skip) }
-        if (deck.canUndo) PixelButton("Undo last", { message = null; deck = undo(model, deck) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -161,7 +187,7 @@ private fun undo(model: AppModel, deck: FillDeck): FillDeck {
 }
 
 @Composable
-private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAnswer: (String) -> Unit, onSkip: () -> Unit) {
+private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAnswer: (String) -> Unit, onSkip: () -> Unit, onUndo: (() -> Unit)?) {
     val accent = ModuleAccent.valueOf(card.module).accent
     val module = Module.valueOf(card.module)
     var typed by remember { mutableStateOf("") }
@@ -179,62 +205,78 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, onAn
     var dragged by remember { mutableFloatStateOf(0f) }
     val shown by animateFloatAsState(if (dragging) dragged else 0f, if (dragging || reduce) snap() else tween(120), label = "fill")
     val saveLabel = "Save " + (card.suggestion?.label ?: "answer")
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Box(
-            Modifier.fillMaxWidth().semantics {
-                customActions = buildList {
-                    if (canSwipeSave) add(CustomAccessibilityAction(saveLabel) { save(); true })
-                    add(CustomAccessibilityAction("Later") { onSkip(); true })
-                }
-            },
-        ) {
-            Box(
-                Modifier.fillMaxWidth()
-                    .offset { IntOffset(shown.roundToInt(), 0) }
-                    .graphicsLayer { if (!reduce) rotationZ = shown / reach * 6f }
-                    .draggable(
-                        orientation = Orientation.Horizontal,
-                        state = rememberDraggableState { delta -> dragged = (dragged + delta).coerceIn(-reach * 1.5f, reach * 1.5f) },
-                        onDragStarted = { dragging = true },
-                        onDragStopped = {
-                            val d = dragged
-                            dragging = false
-                            dragged = 0f
-                            if (d <= -reach) onSkip() else if (d >= reach) save()
-                        },
-                    ),
-            ) {
-                TextBox {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            app.pokeplan.ui.ItemIcon(module.icon, size = 24.dp, description = null)
-                            Text(module.label, style = MaterialTheme.typography.bodyMedium, color = accent)
-                        }
-                        PixelTitle(card.title)
-                        if (card.detail.isNotBlank()) Text(card.detail, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-                        Text(card.question, style = MaterialTheme.typography.titleSmall)
-                        if (card.suggestion != null) Text("Suggested: ${card.suggestion!!.label}", style = MaterialTheme.typography.bodyLarge, color = accent)
-                        if (abs(shown) > reach / 3) Text(if (shown > 0) (if (canSwipeSave) "Save" else "Pick or type an answer first") else "Later", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .semantics {
+                    customActions = buildList {
+                        if (canSwipeSave) add(CustomAccessibilityAction(saveLabel) { save(); true })
+                        add(CustomAccessibilityAction("Later") { onSkip(); true })
                     }
                 }
+                .offset { IntOffset(shown.roundToInt(), 0) }
+                .graphicsLayer { if (!reduce) rotationZ = shown / reach * 6f }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { delta -> dragged = (dragged + delta).coerceIn(-reach * 1.5f, reach * 1.5f) },
+                    onDragStarted = { dragging = true },
+                    onDragStopped = {
+                        val d = dragged
+                        dragging = false
+                        dragged = 0f
+                        if (d <= -reach) onSkip() else if (d >= reach) save()
+                    },
+                ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                app.pokeplan.ui.ItemIcon(module.icon, size = Sizes.IconS, description = null)
+                Text(listOf(module.label, detailText(model, card.detail)).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = accent)
             }
+            PixelTitle(card.title)
+            Text(card.question, style = MaterialTheme.typography.bodyLarge)
+            if (card.suggestion != null) Text("Suggested: ${card.suggestion!!.label}", style = MaterialTheme.typography.bodyLarge, color = accent)
+            if (abs(shown) > reach / 3) Text(if (shown > 0) (if (canSwipeSave) "Save" else "Pick or type an answer first") else "Later", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
         when (card.entry) {
             FillEntry.TEXT -> PixelField(typed, { typed = it.take(card.maxText) }, Modifier.fillMaxWidth(), singleLine = true, label = card.question)
             FillEntry.NUMBER -> DecimalField(typed, { typed = it }, card.maxText, Modifier.fillMaxWidth(), label = card.question)
             else -> Unit
         }
-        if (card.choices.isNotEmpty()) PillFlow {
-            card.choices.forEach { c: FillChoice -> PixelButton(c.label, { onAnswer(c.key) }, color = accent, compact = true) }
-        }
-        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
-        Row(Modifier.fillMaxWidth().padding(top = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("Later", onSkip, Modifier.weight(1f), Pixel.InkSoft)
-            when {
-                card.acceptsAtOnce -> PixelButton("Save ${card.suggestion!!.label}", { save() }, Modifier.weight(1f), accent, main = true)
-                card.entry != FillEntry.PICK -> PixelButton("Save", { save() }, Modifier.weight(1f), accent, enabled = card.cleanText(typed) != null, main = true)
+        card.choices.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                pair.forEach { c: FillChoice -> PixelButton(c.label, { onAnswer(c.key) }, Modifier.weight(1f), color = accent) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        when {
+            card.acceptsAtOnce -> PixelButton("Save ${card.suggestion!!.label}", { save() }, Modifier.fillMaxWidth(), accent, main = true)
+            card.entry != FillEntry.PICK -> PixelButton("Save", { save() }, Modifier.fillMaxWidth(), accent, enabled = card.cleanText(typed) != null, main = true)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (onUndo != null) QuietWord("Undo last", onUndo)
+            Spacer(Modifier.weight(1f))
+            QuietWord("Later", onSkip)
+        }
+    }
+}
+
+private fun detailText(model: AppModel, detail: String): String {
+    val day = runCatching { LocalDate.parse(detail) }.getOrNull() ?: return detail
+    return when (day) {
+        model.store.today -> "today"
+        model.store.today.plus(1, DateTimeUnit.DAY) -> "tomorrow"
+        else -> day.short()
+    }
+}
+
+@Composable
+private fun QuietWord(label: String, onClick: () -> Unit) {
+    Box(Modifier.quietClickable(onClick = onClick).defaultMinSize(Spacing.Target, Spacing.Target), contentAlignment = Alignment.Center) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
     }
 }
 

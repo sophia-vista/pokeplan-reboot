@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.size
 import app.pokeplan.ui.pressScale
 import androidx.compose.foundation.BorderStroke
@@ -127,6 +128,8 @@ object Sizes {
     val SpriteS = 56.dp
     val SpriteM = 72.dp
     val SpriteL = 96.dp
+    val LockScene = 200.dp
+    val DexRegionKey = 120.dp
 }
 
 @Composable
@@ -182,6 +185,11 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         ),
     ) { content() }
 }
+
+val LocalPlainText = staticCompositionLocalOf { false }
+
+@Composable
+fun TextStyle.longText(): TextStyle = if (LocalPlainText.current) copy(fontFamily = FontFamily.Default, lineHeight = fontSize * 1.3f) else this
 
 private val cardShape = PixelShape
 

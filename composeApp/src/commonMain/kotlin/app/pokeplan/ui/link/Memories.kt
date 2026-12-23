@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.longText
 import app.pokeplan.ui.integrations.StartMemory
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
@@ -162,7 +163,7 @@ private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit
         if (cover != null) PhotoTile(cover, Modifier.fillMaxWidth().aspectRatio(1.8f)) { onMemory(cover.memoryId) }
         else LinkScene(model, LinkPlaceArt.MEMORIES, openPokemon)
         Text(eraLine(data, era), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        if (era.note.isNotBlank()) Text(era.note, style = MaterialTheme.typography.bodyMedium)
+        if (era.note.isNotBlank()) Text(era.note, style = MaterialTheme.typography.bodyMedium.longText())
         val who = memories.flatMap { it.personIds }.distinct().mapNotNull { id -> data.people.firstOrNull { it.id == id } }
         if (who.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             who.forEach { p ->
@@ -710,7 +711,7 @@ internal fun MemoryForm(
         if (existing == null) PixelTitle("Add a memory")
         FormGroup {
             PixelField(title, { title = it.take(LinkRules.MEMORY_TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
-            PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys)
+            PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
             PartialDateEditor(date, "Date")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelField(place, { place = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Place", singleLine = true, keyboardOptions = wordKeys)
@@ -792,7 +793,7 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
         if (existing == null) PixelTitle("Add a chapter")
         FormGroup {
             PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = wordKeys)
-            PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys)
+            PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
             PartialDateEditor(start, "Start")
             PartialDateEditor(end, "End")
         }

@@ -66,7 +66,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
 | MINT | Paying a bill | **In-game trade:** a trader makes an offer | Not built |
-| BASE | Chores | **Secret Base visitor** in the room | Built |
+| BASE | Chores | **Secret Base visitor** | Built |
 | BASE | Upkeep | **Rotom:** a cared-for appliance brings a form of Rotom | Not built |
 | BASE | Stock and items | **Rock digging:** restocking breaks a rock that may hold a fossil | Not built |
 | BASE | Recipes | **Pokéblocks:** a recipe makes a block that attracts a Pokémon | Not built |
@@ -144,8 +144,8 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - Legendaries count toward a region, so a complete region needs its quests. They are marked "Earned by quest".
 - An entry says where a species is found. It never reads the save to say so.
 - The games' own regions belong to WORLD.
-- **The Pokédex page** (not built, REP-207) opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
-- The buddy scene leaves the top of the Pokémon tab (REP-207). The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last).
+- **The Pokédex page** opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
+- The buddy does not stand on the Pokémon tab. The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last).
 - **A Pokémon's own page** (not built, REP-210) follows the summary page of the fan games: everything on one dark page. From the top: its Mystery Dungeon sprite with level, type, progress to the next level, nature, ability, place and the day it was met; the six stats; its moves in their type colours; its evolution line, with a line when one is ready. **Level up**, **Use item** and **Evolve** stay at the bottom.
 - What a Pokémon was born with (0 to 31 for each stat) shows as one word. A tap shows the numbers.
 
@@ -248,7 +248,6 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | The other twelve ways of finding Pokémon | REP-156 |
-| The Pokédex page with three bars and a grid, no buddy scene on the Pokémon tab | REP-207 |
 | A Pokémon's own page on one dark page | REP-210 |
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |

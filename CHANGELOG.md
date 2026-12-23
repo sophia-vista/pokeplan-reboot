@@ -5,6 +5,24 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.422.0
+
+- **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.
+- **The Secret Base room and its decorations are gone.** They are removed from your save for good, only after a backup holding them is written.
+
+## 0.421.0
+
+- **Framed widgets are back as a choice.** Launcher settings, Look and feel, Widgets switches between framed boxes and plain bands on every widget page. A launcher from before the new look starts with frames; if yours shows plain bands, pick Framed boxes there. Not run on a phone.
+
+## 0.420.0
+
+- **A new Pokédex page (REP-207).** Three bars for every Pokémon, every form and every shiny form, then a grid with marks for normal and shiny. The buddy no longer stands on the Pokémon tab.
+- **Quick fill and the photo viewer as drawn (REP-224).** The question stands in the open with the answers low on the page. A photo fills a black screen with a few words under it.
+- **Plain letters for long text (REP-180),** a switch for notes, journal, memories and recipes.
+- **Titles and key labels grow with the phone's text size (REP-157).**
+- **Calmer Settings, locked and dark (REP-179, REP-220).** Settings pages have no boxes, Notifications is one list, a locked module shows its scene, and scenes are dimmed in dark mode.
+- Not run on a phone.
+
 ## 0.419.1
 
 - **Heal has fewer frames (REP-179).** Settings, Connections, forms, histories and charts sit open on the page with a thin line between sections. Today keeps its boxes. Not run on a phone.
