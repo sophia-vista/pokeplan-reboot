@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import app.pokeplan.ui.theme.longText
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.care.DiaryCard
 import app.pokeplan.care.Emotion
@@ -211,7 +212,7 @@ private fun EntryRow(e: JournalEntry, open: () -> Unit) {
     ListRow(onClick = open, onClickLabel = "Edit the entry") {
         Text(AppFormats.minuteOfDay(e.atMillis.toLocalDateTime(TimeZone.currentSystemDefault()).let { it.hour * 60 + it.minute }), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         e.promptId?.let { Prompts.byId(it) }?.let { Text(it.text, style = MaterialTheme.typography.bodyMedium) }
-        Text(e.text, style = MaterialTheme.typography.bodyLarge)
+        Text(e.text, style = MaterialTheme.typography.bodyLarge.longText())
         if (e.tags.isNotEmpty()) Text(e.tags.sorted().joinToString(", "), style = MaterialTheme.typography.bodyMedium)
     }
 }
@@ -400,7 +401,7 @@ internal fun WritePage(model: AppModel, page: CarePage.Write) {
             PixelButton("Not this", { answering = null }, color = Pixel.InkSoft, compact = true)
         }
         PixelField(
-            text, { text = it.take(5_000); model.journalDraft = text }, Modifier.fillMaxWidth(), minLines = 8, label = "Entry",
+            text, { text = it.take(5_000); model.journalDraft = text }, Modifier.fillMaxWidth(), minLines = 8, label = "Entry", long = true,
             placeholder = "Write anything",
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )

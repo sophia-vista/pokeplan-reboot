@@ -1,5 +1,12 @@
 package app.pokeplan.ui.media
 
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.focusRing
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -124,35 +131,43 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
         zoomOf(it).transform(0f, 0f, factor, 0f, 0f, cw, ch, vw, vh)
         state.markZoomed(zoomOf(it).zoomed)
     }
-    val hasDetails = config.showMetadata || config.allowFitToggle || config.actions.isNotEmpty()
+    val hasMenu = config.showMetadata || config.allowFitToggle || config.allowZoom || (item != null && state.items.size > 1)
     val empty = state.items.isEmpty()
-    Column(Modifier.fillMaxSize().background(if (light) Color.White else Color(0xFF0B0B10)).safeDrawingPadding()) {
+    val ink = if (light) Color.Black else Color.White
+    Column(Modifier.fillMaxSize().background(if (light) Color.White else Color.Black).safeDrawingPadding()) {
         if (state.controlsVisible || empty) Row(
-            Modifier.fillMaxWidth().background(Pixel.Paper).padding(horizontal = Spacing.S, vertical = Spacing.XS),
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.M),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PixelIconButton("arrow-left", "Close", onClose)
-            val counter = if (config.showImageCounter && state.items.size > 1) "${state.index + 1} / ${state.items.size}" else ""
+            ViewerWord("Back", ink, onClick = onClose)
+            val counter = if (config.showImageCounter && state.items.size > 1) "${state.index + 1} of ${state.items.size}" else ""
             Text(
-                counter, if (counter.isEmpty()) Modifier.weight(1f) else Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, textAlign = TextAlign.Center,
+                counter, if (counter.isEmpty()) Modifier.weight(1f) else Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge, color = ink, textAlign = TextAlign.Center,
             )
-            if (hasDetails) PixelIconButton("more-horizontal", if (state.infoOpen) "Hide details" else "Show details", { state.toggleInfo() })
+            if (hasMenu) ViewerWord(if (state.infoOpen) "Less" else "More", ink) { state.toggleInfo() }
             else Spacer(Modifier.width(Spacing.Target))
         }
-        if (state.infoOpen && item != null && hasDetails) Column(
-            Modifier.fillMaxWidth().background(Pixel.Paper).padding(horizontal = Spacing.M, vertical = Spacing.S),
-            verticalArrangement = Arrangement.spacedBy(Spacing.S),
+        if (state.infoOpen && item != null && hasMenu) Column(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.M),
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
-            if (config.showMetadata) InfoRows(item, cache[item.id])
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (config.allowFitToggle) PixelButton(if (state.fit == ImageFitMode.FIT_CENTER) "Fill the screen" else "Fit the screen", { state.toggleFit() }, color = Pixel.InkSoft, compact = true)
-                config.actions.forEach { a -> PixelButton(a.label, { if (a.closesViewer) onClose(); a.onClick(item) }, color = config.module?.accent ?: Pixel.Blue, compact = true) }
+            if (config.showMetadata) InfoRows(item, cache[item.id], ink)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                if (state.items.size > 1) {
+                    ViewerWord("Previous", ink, enabled = state.hasPrevious) { scope.launch { pager.scrollToPage(state.index - 1) } }
+                    ViewerWord("Next", ink, enabled = state.hasNext) { scope.launch { pager.scrollToPage(state.index + 1) } }
+                }
+                if (config.allowZoom) {
+                    ViewerWord("Zoom in", ink, enabled = zoomOf(item).scale < ViewerMath.MAX_SCALE) { stepZoom(item, ZOOM_STEP) }
+                    ViewerWord("Zoom out", ink, enabled = zoomOf(item).zoomed) { stepZoom(item, 1f / ZOOM_STEP) }
+                }
+                if (config.allowFitToggle) ViewerWord(if (state.fit == ImageFitMode.FIT_CENTER) "Fill the screen" else "Fit the screen", ink) { state.toggleFit() }
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (empty) Text(
                 "Nothing to show", Modifier.align(Alignment.Center).padding(Spacing.L), style = MaterialTheme.typography.bodyLarge,
-                color = if (light) Color.Black else Color.White, textAlign = TextAlign.Center,
+                color = ink, textAlign = TextAlign.Center,
             ) else HorizontalPager(
                 pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !state.zoomed, key = { state.items[it].id },
             ) { page ->
@@ -161,50 +176,53 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
             }
         }
         if (state.controlsVisible && item != null) Column(
-            Modifier.fillMaxWidth().background(Pixel.Paper).padding(horizontal = Spacing.M, vertical = Spacing.S),
-            verticalArrangement = Arrangement.spacedBy(Spacing.XS), horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.S),
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
-            val zoom = zoomOf(item)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-                val many = state.items.size > 1
-                if (many) PixelIconButton("chevron-left", "Previous picture", { scope.launch { pager.scrollToPage(state.index - 1) } }, enabled = state.hasPrevious)
-                if (config.allowZoom) {
-                    PixelIconButton("zoom-out", "Zoom out", { stepZoom(item, 1f / ZOOM_STEP) }, enabled = zoom.zoomed)
-                    PixelIconButton("zoom-in", "Zoom in", { stepZoom(item, ZOOM_STEP) }, enabled = zoom.scale < ViewerMath.MAX_SCALE)
-                }
-                if (config.allowRotation) PixelIconButton("reload", "Rotate", {
+            item.title?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            item.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            item.dateLabel?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ink) }
+            state.notice?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = ink) }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                config.actions.forEach { a -> ViewerWord(a.label, ink) { if (a.closesViewer) onClose(); a.onClick(item) } }
+                if (config.allowRotation) ViewerWord("Turn", ink) {
                     val turns = state.rotate(item)
                     config.onRotate?.invoke(item, turns)
-                    zoom.reset()
+                    zoomOf(item).reset()
                     state.markZoomed(false)
-                })
-                if (config.allowShare && share != null) PixelIconButton("share", "Share", {
+                }
+                if (config.allowShare && share != null) ViewerWord("Share", ink) {
                     scope.launch {
                         val bytes = withContext(Dispatchers.Default) { runCatching { item.source.read() }.getOrNull() }
                         state.notice = if (bytes == null) "That ${config.shareLabel} could not be shared." else share(bytes, item.fileName ?: "${config.shareLabel.replace(' ', '-')}.${extensionOf(item, bytes)}")
                     }
-                }, color = config.module?.accent ?: Pixel.Blue)
-                if (many) PixelIconButton("chevron-right", "Next picture", { scope.launch { pager.scrollToPage(state.index + 1) } }, enabled = state.hasNext)
+                }
             }
-            item.title?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
-            item.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
-            item.dateLabel?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
-            state.notice?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
         }
     }
 }
 
 @Composable
-private fun InfoRows(item: MediaItem, bitmap: ImageBitmap?) {
+private fun ViewerWord(label: String, ink: Color, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.focusRing(PixelShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick).defaultMinSize(Spacing.Target, Spacing.Target),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, Modifier.alpha(if (enabled) 1f else 0.4f), style = MaterialTheme.typography.bodyLarge, color = ink)
+    }
+}
+
+@Composable
+private fun InfoRows(item: MediaItem, bitmap: ImageBitmap?, ink: Color) {
     val rows = buildList {
         item.fileName?.let { add("File" to it) }
         if (bitmap != null) add("Size" to "${bitmap.width} x ${bitmap.height}")
         item.mimeType?.let { add("Type" to it) }
         item.metadata.forEach { (k, v) -> add(k to v) }
     }
-    if (rows.isEmpty()) Text("No details", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (rows.isEmpty()) Text("No details", style = MaterialTheme.typography.bodyMedium, color = ink)
     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        rows.forEach { (k, v) -> Text("$k: $v", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+        rows.forEach { (k, v) -> Text("$k: $v", style = MaterialTheme.typography.bodyMedium, color = ink) }
     }
 }
 
