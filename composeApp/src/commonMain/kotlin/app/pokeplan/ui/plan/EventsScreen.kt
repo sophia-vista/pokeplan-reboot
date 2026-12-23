@@ -123,6 +123,8 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     var draftFrom by remember { mutableStateOf(started?.from) }
     LaunchedEffect(Unit) { if (started != null) { model.startRequest = null; model.openIntegrations() } }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    var countdowns by rememberSaveable { mutableStateOf(false) }
+    var countdown by rememberSaveable { mutableStateOf<String?>(null) }
     var device by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun show(next: EventsView) {
@@ -217,21 +219,27 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     }
 
     SectionScaffold(
-        when { draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null, onBack = onBack,
+        when { countdowns -> "Countdowns"; draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null,
+        onBack = if (countdowns) ({ if (countdown != null) countdown = null else countdowns = false }) else onBack,
         icon = null, color = ModuleAccent.PLAN.header, scroll = false,
         trailing = {
-            if (!form) PlanMenuKey(model, if (barShown || view == EventsView.DAY) ({ close ->
+            if (!form && countdown == null) PlanMenuKey(model, if (countdowns) null else ({ close ->
+                MenuLine("Countdowns") { close(); picked = null; planOpen = false; countdowns = true }
                 if (barShown) MenuLine("Add an event") { close(); newEvent(days.first(), firstHour) }
                 if (view == EventsView.DAY) {
                     if (waiting > 0) MenuLine("Suggest times") { close(); picked = null; suggesting = true; planOpen = true }
                     MenuLine("Week before") { close(); offset -= 7 }
                     MenuLine("Week after") { close(); offset += 7 }
                 }
-            }) else null)
+            }))
         },
     ) {
         val d = draft
         when {
+            countdowns -> {
+                UpTo { countdowns = false }
+                CountdownsPage(model, countdown) { countdown = it }
+            }
             d != null -> {
                 UpTo { draft = null; draftFrom = null }
                 NewEventPanel(d, { draft = it }, {
@@ -273,7 +281,9 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                                                 { t -> lists.firstOrNull { it.id == t.listId }?.let { androidx.compose.ui.graphics.Color(it.color) } ?: tone },
                                                 ::eventColor, { app.pokeplan.ui.integrations.eventWith(model, it) },
                                             )
-                                            EventList(entries, today, ::openEntry) { listDays += LIST_STEP_DAYS }
+                                            EventList(withCountdowns(entries, model.data.dayCounts, today, to, tone), today, { e ->
+                                                if (e.key.startsWith(COUNTDOWN_KEY)) countdowns = true else openEntry(e)
+                                            }) { listDays += LIST_STEP_DAYS }
                                         }
                                         EventsView.MONTH -> MonthView(
                                             model, month, tasks, shownEvents, monthOffset, { monthOffset = it; monthDay = null },

@@ -131,6 +131,18 @@ class EqualModulesTest {
     }
 
     @Test
+    fun aCountdownMadeAheadBringsOneMysteryGiftAndARepeatingOneNone() {
+        val s = store()
+        s.saveCountdown(null, "Trip", LocalDate(2026, 12, 3), 0, 7, since = false)
+        s.saveCountdown(null, "Birthday", LocalDate(2026, 12, 3), 12, null, since = false)
+        s.tick()
+        millis = at(2026, 12, 3, 12)
+        s.tick()
+        s.tick()
+        assertEquals(1, s.encounters(LifeModule.PLAN).size)
+    }
+
+    @Test
     fun aOneOffEventSeenAheadBringsOneMysteryGift() {
         val s = store()
         val e = s.addEvent("Concert", LocalDate(2026, 12, 3), kotlinx.datetime.LocalTime(19, 0), 60)

@@ -53,7 +53,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 |---|---|---|---|
 | PLAN | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
-| PLAN | One-off events | **Mystery Gift**, waiting until opened. Repeating and phone-calendar events give none | Built |
+| PLAN | One-off events and countdowns | **Mystery Gift**, waiting until opened. Repeating ones, days since and phone-calendar events give none | Built |
 | PLAN | Notes | **Unown:** writing in a note on 7 different days brings one, with a letter not yet held, until all 28 are | Built |
 | CARE | Routines | **Honey Tree:** honey is spread, and a Pokémon is there later | Built |
 | CARE | Calm breaks and skills | **Hot spring:** a Pokémon strolls in and joins after a few breaks | Not built |

@@ -1,6 +1,7 @@
 package app.pokeplan.app
 
 import kotlinx.datetime.Instant
+import app.pokeplan.plan.Countdown
 import app.pokeplan.plan.RepeatEnd
 import app.pokeplan.plan.RepeatMode
 import app.pokeplan.kit.Periods
@@ -398,21 +399,33 @@ class GameStore(
 
     // The two lists compared by identity: the save replaces them whole, and tick runs twice a second.
     private var giftCheck: Pair<List<PlanEvent>, LocalDate>? = null
+    private var countsChecked: List<Countdown>? = null
+
+    fun saveCountdown(id: String?, title: String, date: LocalDate, everyMonths: Int, remindDays: Int?, since: Boolean) {
+        if (title.isBlank()) return
+        val saved = Countdown(id ?: newId(), title.trim(), date, everyMonths.takeUnless { since } ?: 0, remindDays.takeUnless { since }, since)
+        update { d -> d.copy(dayCounts = if (id == null) d.dayCounts + saved else d.dayCounts.map { if (it.id == id) saved else it }) }
+    }
+
+    fun deleteCountdown(id: String) = update { d -> d.copy(dayCounts = d.dayCounts.filterNot { it.id == id }) }
 
     /** A one-off event seen while it was still ahead brings one Mystery Gift when its day comes (`MODULES/PLAN.md` 8.7). */
     private fun settleGifts() {
         val day = streakDay
         val checked = giftCheck
-        if (checked != null && checked.first === data.events && checked.second == day) return
-        val oneOff = data.events.filter { it.repeat == null && it.id !in data.giftsGiven }
-        val ahead = oneOff.filter { it.day > day }.map { it.id }
-        val reached = oneOff.filter { it.day <= day && it.id in data.countdowns }.map { it.id }
+        if (checked != null && checked.first === data.events && checked.second == day && countsChecked === data.dayCounts) return
+        val oneOff = data.events.filter { it.repeat == null }.map { it.id to it.day } +
+            data.dayCounts.filter { it.everyMonths == 0 && !it.since }.map { it.id to it.date }
+        val open = oneOff.filter { it.first !in data.giftsGiven }
+        val ahead = open.filter { it.second > day }.map { it.first }
+        val reached = open.filter { it.second <= day && it.first in data.countdowns }.map { it.first }
         val countdowns = ahead.toSet()
         if (countdowns != data.countdowns) update { d ->
             val next = d.copy(countdowns = countdowns, giftsGiven = (d.giftsGiven + reached).takeLast(GIFTS_KEPT))
             if (reached.isEmpty() || !earns(LifeModule.PLAN)) next else LifeLedger.advance(next, PokemonMethod.MYSTERY_GIFT, reached.size, nowMillis, rng) { newId() }
         }
         giftCheck = data.events to day
+        countsChecked = data.dayCounts
     }
 
     fun claimOutbreak(outbreakId: String, speciesId: Int): List<Reward>? {

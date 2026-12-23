@@ -60,6 +60,7 @@ data class AppData(
     val encounters: List<app.pokeplan.core.life.Encounter> = emptyList(),
     /** One-off events seen while still ahead, and those whose day came and brought a Mystery Gift. */
     val countdowns: Set<String> = emptySet(),
+    val dayCounts: List<app.pokeplan.plan.Countdown> = emptyList(),
     val giftsGiven: List<String> = emptyList(),
     val focusHistory: List<FocusRecord> = emptyList(),
     val focus: FocusSession? = null,

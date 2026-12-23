@@ -205,7 +205,7 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 - **Focus Egg:** a completed session of 5 minutes or more. A cut-short session, a pause or a cancel gives no egg.
 - **Task Egg:** finished tasks fill a meter by difficulty; the rest carries over.
-- **Mystery Gift:** a one-off PLAN event made before its day brings a gift that waits. Repeating and phone-calendar events bring none.
+- **Mystery Gift:** a one-off PLAN event or countdown made before its day brings a gift that waits. Repeating ones, days since and phone-calendar events bring none.
 - **Reward choice:** Exp (the default), Egg or Items, chosen once in Settings for all tasks. The last two trade half the candy for faster eggs or more items. Poké and trainer points never change. It is read when the task is ticked.
 - **Event companion:** a Pokémon of the PLAN party can go along to a timed event and gains exp when it ends, once per occurrence, with no tap. It must have been set, and the event last edited, before that end, and it must be in the party then and able to gain exp. Whole-day events pay nothing. With the app closed, the last two days are still paid.
 - **Notes and quizzes:** the first writing in a note (20 characters or an attachment) pay the flat record reward **once for each note**, and a finished quiz (5 answers, any score) pays it **once a day for each quiz**. There is no overall limit. A note from before this rule pays once when 20 more characters are typed in it. Import, restore and undo never pay.
