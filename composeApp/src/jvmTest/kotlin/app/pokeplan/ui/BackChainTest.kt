@@ -97,6 +97,11 @@ class BackChainTest {
                     s.settle()
                     s.back()
                 }
+                if (section == WorldSection.RAID) {
+                    assertEquals(WorldSection.EXPLORE, m.worldSection, "Back from a raid den lands on the map")
+                    s.settle()
+                    s.back()
+                }
                 assertNull(m.worldSection, "Back from World's ${section.label} lands on World's menu")
                 assertEquals(Module.WORLD, m.module)
                 s.back()

@@ -40,6 +40,7 @@ import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.ModuleTabs
 import app.pokeplan.ui.screens.PageFoot
 import app.pokeplan.ui.screens.PixelChoice
+import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.ModuleAccent
@@ -123,9 +124,10 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
     var since by rememberSaveable { mutableStateOf(existing?.since ?: false) }
     var every by rememberSaveable { mutableStateOf(existing?.everyMonths ?: 0) }
     var remind by rememberSaveable { mutableStateOf(existing?.remindDays ?: -1) }
+    var onWidget by rememberSaveable { mutableStateOf(existing != null && model.data.settings.widgetCountdown == existing.id) }
     val day = LocalDate.parse(date)
     EventFormPage(
-        save = { store.saveCountdown(existing?.id, title, day, every, remind.takeIf { it >= 0 }, since); done() },
+        save = { store.saveCountdown(existing?.id, title, day, every, remind.takeIf { it >= 0 }, since, onWidget); done() },
         canSave = title.isNotBlank() && (!since || day <= today),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
@@ -138,6 +140,7 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
                 val reminders = listOf<Int?>(-1) + Countdowns.REMIND_DAYS
                 PixelChoice(reminders, remind, { if (it == null || it < 0) "None" else Countdowns.remindLabel(it) }, { remind = it ?: -1 }, label = "Reminder")
             }
+            ToggleRow("On the home screen widget", onWidget) { onWidget = it }
             if (existing != null) PixelButton("Delete", { store.deleteCountdown(existing.id); done() }, color = Pixel.InkSoft, compact = true)
         }
     }

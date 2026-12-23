@@ -30,6 +30,14 @@ class CountdownsTest {
     }
 
     @Test
+    fun theWidgetShowsTheChosenOneElseTheNext() {
+        val all = listOf(Countdown("trip", "Trip", LocalDate(2027, 3, 22)), Countdown("xmas", "Christmas", LocalDate(2026, 12, 25)))
+        assertEquals("trip", Countdowns.widget(all, "trip", today)?.countdown?.id)
+        assertEquals("xmas", Countdowns.widget(all, "gone", today)?.countdown?.id)
+        assertEquals(null, Countdowns.widget(emptyList(), null, today))
+    }
+
+    @Test
     fun aReminderComesTheChosenDaysAheadAndOnlyOnce() {
         val zone = TimeZone.UTC
         val now = LocalDate(2026, 12, 17).toEpochDays() * 86_400_000L

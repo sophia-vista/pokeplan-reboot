@@ -30,7 +30,7 @@ data class GameRound(val id: String, val at: Long)
 data class TeamPreset(val name: String, val members: List<String>)
 
 @Serializable
-data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1)
+data class Expedition(val dungeonId: String, val startedAt: Long, val settledTo: Long, val floorsClimbed: Int = 0, val creditMillis: Long = 0, val job: Pursuit = Pursuit.EXPLORE, val rank: Int = 1, val mealFloors: Int = 0)
 
 @Serializable
 data class WorldTeam(
@@ -98,6 +98,11 @@ data class WorldData(
     val storyFlags: Set<String> = emptySet(),
     val storyResume: Map<String, Int> = emptyMap(),
     val gameBest: Map<String, Int> = emptyMap(),
+    val meals: Set<Int> = emptySet(),
+    val raid: RaidRun? = null,
+    val raidsWon: Set<String> = emptySet(),
+    val ribbons: Map<String, Int> = emptyMap(),
+    val medal: Int = 0,
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 
@@ -171,25 +176,29 @@ data class WorldData(
         return replace(current.copy(members = members))
     }
 
+    fun raiding(id: Int): Boolean = raid?.teams?.contains(id) == true
+
+    private fun served(id: Int, trip: Expedition): Expedition = if (id in meals) trip.copy(mealFloors = Cooking.MEAL_FLOORS) else trip
+
     fun start(id: Int, dungeonId: String, now: Long): WorldData? {
-        val team = team(id) ?: return null
+        val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val dungeon = Dungeons.byId(dungeonId) ?: return null
         if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
-        return replace(team.copy(expedition = Expedition(dungeonId, now, now)))
+        return replace(team.copy(expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
     }
 
     fun startGather(id: Int, siteId: String, now: Long): WorldData? {
-        val team = team(id) ?: return null
+        val team = team(id)?.takeUnless { raiding(id) } ?: return null
         if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
-        return replace(team.copy(expedition = Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))
+        return replace(team.copy(expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp))))).copy(meals = meals - id)
     }
 
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
-        val team = team(id) ?: return null
+        val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
         if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
         val fresh = if (Battling.done(this, ladder)) copy(ladderWins = ladderWins + (ladderId to 0)) else this
-        return fresh.replace(team.copy(expedition = Expedition(ladderId, now, now, job = Pursuit.BATTLE)))
+        return fresh.replace(team.copy(expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
     }
 
     fun startPursuit(id: Int, placeId: String, now: Long): WorldData? = when (Pursuit.ofTeam(id)) {
