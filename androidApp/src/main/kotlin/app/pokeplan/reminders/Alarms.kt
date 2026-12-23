@@ -106,6 +106,7 @@ internal fun BroadcastReceiver.doAsync(block: suspend () -> Unit) {
         try {
             block()
         } finally {
+            app.pokeplan.app.storage.StoreWrites.flush()
             pending.finish()
         }
     }

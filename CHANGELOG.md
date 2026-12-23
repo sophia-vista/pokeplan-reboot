@@ -5,9 +5,22 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.417.1
+## 0.418.2
 
 - **Heal has fewer frames (REP-179).** Settings, Connections, forms, histories and charts sit open on the page with a thin line between sections. Today keeps its boxes. Not run on a phone.
+
+## 0.418.1
+
+Fixes from a code review of the whole app (`docs/code-review-2026-12.md` lists what is still open). Not run on a phone.
+
+- **No second payout** for town finds, gear tools or paused focus around midnight, a follow-up after its task is deleted, a step after "apply to future", or expedition hours after the clock is moved back.
+- **Reminders.** Adding or moving an event reschedules its reminder, and a late routine held by quiet hours is no longer dropped.
+- **Nothing comes or goes by itself.** A removed phone calendar no longer deletes linked events, and a finished one-time chore stays finished after 400 days.
+- **Screens.** The card statement form closes once paid, a refund link no longer sticks to the wrong account, and water and the launcher follow the day past midnight.
+
+## 0.418.0
+
+- **More of CARE (REP-161, REP-162, REP-233, REP-036, REP-030).** CARE has a Settings page in its menu. An AI file can change routines, from an export with its own tick. Grounding (5-4-3-2-1) and a body scan join the walks in Calm and pay like other skills. A breathing break can vibrate on each breath. The first routine form offers four starter names, and each routine has a month view of the days done. A daily check-in reminder (off at first, set in Me) and a mood widget for the home screen. No schema migration. The widget, the vibration and the notification have not run on a phone.
 
 ## 0.417.0
 

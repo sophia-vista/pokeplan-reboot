@@ -497,7 +497,7 @@ private fun HydrationView(model: AppModel) {
     var custom by remember { mutableStateOf("") }
     var otherAmount by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var day by remember { mutableStateOf(today) }
+    var day by remember(today) { mutableStateOf(today) }
     var time by remember { mutableStateOf<LocalTime?>(null) }
     var timing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }

@@ -1076,4 +1076,16 @@ class LinkStoreTest {
         s.link.deletePerson(ana.id, keepDates = true, keepFollowUps = true)
         assertTrue(s.link.data.photos.all { it.personIds.isEmpty() })
     }
+
+    @Test
+    fun aFollowUpPaidAsATaskDoesNotPayAgainOnceTheTaskIsDeleted() {
+        val s = setup()
+        val f = s.followUp("Send photos")
+        val task = assertNotNull(s.game.planFollowUp(f.id, f.title, today))
+        s.game.completeTask(task.taskId)
+        s.clock.advance(60_000)
+        s.game.tick()
+        s.game.deleteTask(task.taskId)
+        assertNull(s.game.link(LinkEvent("link:followup:${f.id}", LinkMoment.FOLLOW_UP, s.clock.millis, f.id)))
+    }
 }

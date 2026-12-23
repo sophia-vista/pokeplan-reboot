@@ -167,3 +167,9 @@ The menu button is found only by its description "More items". The icon beside i
 ### HuaweiSeen skipping
 
 An All data list gets a day row the day after, so a newest saved row of yesterday means there is nothing new until tomorrow. The newest saved steps day may be a partial count from the Health page, so only the day before it is known to be whole.
+
+## `integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/CalendarSync.kt`
+
+### CalendarSync.run
+
+A removed calendar reads as empty. Sync does nothing then, so it is never taken as the player deleting every event.

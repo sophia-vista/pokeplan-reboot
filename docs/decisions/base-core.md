@@ -36,6 +36,10 @@ Each kind of private BASE record has its own table family whose names start with
 
 ## `base-core/src/commonMain/kotlin/app/pokeplan/base/BaseRules.kt`
 
+### BaseRules.trimEntries
+
+Each chore keeps its newest entry however old it is. That entry is what says it was done, so dropping it would bring a finished chore back.
+
 ### BaseRules.view
 
 The private `view` overload takes a chore's own entries already picked out, so listing many chores reads the history once instead of once per chore.

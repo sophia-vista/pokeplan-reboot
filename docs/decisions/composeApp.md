@@ -1466,6 +1466,10 @@ A second view that is now a pill keeps its own section id so existing links to i
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/Plans.kt`
 
+### CreditLine
+
+The statement payment form closes on success: a filled form left open invites a second payment.
+
 ### percentToBasisPoints
 
 percentToBasisPoints (Mint Plans) turns "1.5" or "1,5" into basis points (150) by plain digit parsing with no floating point, because Mint never uses binary floats for money or rates. It returns null unless the text is a percentage with at most two decimals.
@@ -2988,3 +2992,7 @@ They are no longer offered, but layouts made from them are saved by name, so the
 
 ### A preview town collects nothing
 The Look and feel preview passes `collects = false`, so looking at settings never picks up a find.
+
+## CARE, 22 December 2026
+
+Settings is last in `CareSection`, so a place saved by number still names the same page. The routine export is its own tick, off until set, so routine names never leave with the tasks by accident.
