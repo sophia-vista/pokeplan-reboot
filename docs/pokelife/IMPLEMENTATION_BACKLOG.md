@@ -95,7 +95,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-060, REP-147 | **Nutrition leftovers.** Icons and a scene on the Food pages. Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
-| REP-040 | **More goals and Health Connect kinds.** Goals for workout frequency, walking, strength and nutrition. Live workouts are only an idea now. More Health Connect kinds: steps, heart rate, sleep stages, nutrition | - | T3.27 |
+| REP-040 | **More Health Connect kinds.** Goals for workouts, steps and strength days and reading daily steps are built, not tried on a phone. Left: heart rate, sleep stages, nutrition. Live workouts are only an idea | - | T3.27 |
 
 ### MINT
 
@@ -115,7 +115,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-086 | **A Pokémon team for each person,** up to six, gaining EXP slowly over time and through memories and milestones. Rules for placement are decided: LINK's own party is your team there, other people have teams of up to six, passive EXP is a small daily trickle with a weekly cap, no attendance and no decay. A simulation comes first | The economy numbers, confirmed by the owner | L9 |
 
 ### WORLD
 
@@ -136,7 +135,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-045 | **Launcher, waiting on the owner:** launcher settings in the backup, and changing an Android widget's setup without removing it | The owner says yes first | T3.30 |
-| REP-022 | **Upcoming birthdays on the launcher:** opt-in, first names only, generic words when locked | - | T3.30 |
 | REP-140 | **Town maps:** Pokémon Square and Treasure Town are built. Left: how many Pokémon fit the narrow roads | - | T3.30b |
 
 ### Reminders and connections

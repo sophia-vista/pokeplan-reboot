@@ -236,13 +236,27 @@ object HealRules {
         val fraction: Float get() = if (done == null || target <= 0) 0f else (done.toFloat() / target).coerceIn(0f, 1f)
     }
 
-    fun goalTargetOk(kind: GoalKind, target: Int): Boolean = target in 1..(if (kind == GoalKind.WEEKLY_ACTIVE_DAYS) 7 else 100_000)
+    fun goalTargetOk(kind: GoalKind, target: Int): Boolean = target in 1..when (kind) {
+        GoalKind.WEEKLY_ACTIVE_DAYS, GoalKind.WEEKLY_STRENGTH_DAYS -> 7
+        GoalKind.WEEKLY_WORKOUTS -> WORKOUTS_GOAL_MAX
+        else -> 100_000
+    }
+
+    const val WORKOUTS_GOAL_MAX = 50
+    const val WORKOUT_MINUTES = 10
+
+    fun stepsOn(data: HealData, day: LocalDate): Int? = data.steps.filter { it.day == day }.maxOfOrNull { it.steps }
+
+    private fun workoutsIn(data: HealData, start: LocalDate): List<ActivityRecord> = data.activities.filter { it.day in weekDays(start) && it.minutes >= WORKOUT_MINUTES }
 
     fun progress(goal: HealGoal, data: HealData, today: LocalDate, first: DayOfWeek = DayOfWeek.MONDAY): Progress {
         val done: Int? = when (goal.kind) {
             GoalKind.WEEKLY_ACTIVE_MINUTES -> weekActiveMinutes(data, Periods.weekStartOf(today, first))
             GoalKind.WEEKLY_ACTIVE_DAYS -> weekActiveDays(data, Periods.weekStartOf(today, first)).takeIf { it > 0 }
             GoalKind.DAILY_HYDRATION -> hydrationOn(data, today)
+            GoalKind.WEEKLY_WORKOUTS -> workoutsIn(data, Periods.weekStartOf(today, first)).size.takeIf { it > 0 }
+            GoalKind.DAILY_STEPS -> stepsOn(data, today)
+            GoalKind.WEEKLY_STRENGTH_DAYS -> workoutsIn(data, Periods.weekStartOf(today, first)).filter { it.type == ActivityType.STRENGTH }.map { it.day }.toSet().size.takeIf { it > 0 }
         }
         return Progress(done, goal.target, done != null && done >= goal.target)
     }

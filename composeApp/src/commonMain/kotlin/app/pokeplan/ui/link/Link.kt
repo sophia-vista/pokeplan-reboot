@@ -826,6 +826,12 @@ private fun LinkSettingsView(model: AppModel) {
             if (data.settings.postcardTrail) ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
         }
     }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelTitle("Home screen")
+            ToggleRow("Dates widget: show first names", data.settings.dateWidgetNames) { link.setDateWidgetNames(it) }
+        }
+    }
     QuestionSetsBox(model)
     ArchiveCheckBox(model)
     TextBox {

@@ -73,6 +73,7 @@ enum class PanelKind(
     ACTIVITY(PanelType.INFO_CARD, "Today so far", listOf(PanelSize.HALF, PanelSize.FULL), "Tasks done and still open today"),
     CHECKLIST(PanelType.CHECKLIST, "Checklist", listOf(PanelSize.FULL, PanelSize.TALL), "A Plan list and its open tasks", configurable = true),
     LINK(PanelType.LINK, "Link", listOf(PanelSize.HALF, PanelSize.FULL), "A web page or a file you choose", configurable = true),
+    DATES(PanelType.INFO_CARD, "Coming up", listOf(PanelSize.FULL, PanelSize.TALL), "Birthdays and dates from Link, by first name"),
     STOPWATCH(PanelType.MINI_UTILITY, "Stopwatch", listOf(PanelSize.FULL), "Start, lap and reset Gear's stopwatch"),
     DICE(PanelType.MINI_UTILITY, "Dice and coin", listOf(PanelSize.HALF, PanelSize.FULL), "Roll a die or flip a coin"),
     UNITS(PanelType.MINI_UTILITY, "Unit converter", listOf(PanelSize.FULL, PanelSize.TALL), "Length, weight, temperature and more", configurable = true),
