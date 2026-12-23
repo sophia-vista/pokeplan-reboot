@@ -38,12 +38,22 @@ internal object AlolaChapters {
             narr("He offers a ring of small yellow flowers, a little crushed on one side. It was in his wing the whole time.")
             say(BUDDY, "It's perfect. {player}, look, it even smells like the island.", JOYOUS)
             say("roo", "I... yes. Good. Let us go before I cry on the list.", TEARY)
+            choice("What do you say?", "I'll wear it." to "alola-wear", "You wear it, Roo." to "alola-share")
+            branch("alola-wear") {
+                say("roo", "On you it looks like a real island challenger. Noted on the list.", JOYOUS)
+                nod("roo")
+            }
+            branch("alola-share") {
+                say("roo", "Me? {pause}Nobody has ever given me back my own present. I like it.", TEARY)
+                hop("roo")
+            }
         },
         dungeon("alola-1-cavern", "Verdant Cavern", "verdant-cavern", listOf(buddy, roo)) {
             enter(BUDDY, 3.5f, 2.8f)
             enter("roo", 2.0f, 3.2f)
             narr("Verdant Cavern is dim and damp, and the walls are scratched by someone in a hurry.")
             say("roo", "Caves are my favourite. Nothing to squint at. I can see every drip.", HAPPY)
+            walk("roo", 3.6f to 3.2f)
             say("roo", "Those scratches are fresh. Who is in a hurry in a cave like this?", WORRIED)
             emote(BUDDY, "?")
             say(BUDDY, "Scuffs of claw and paw, and a bandana with a skull on it.", SURPRISED)
@@ -57,6 +67,7 @@ internal object AlolaChapters {
             say(BUDDY, "Roo, that is amazing. I did not hear you at all.", SURPRISED)
             say("roo", "Thank you. It is my best quality, and nobody ever hears it.", HAPPY)
             think(BUDDY, "...And he is not in front of us any more. Roo?", WORRIED)
+            walk("roo", 8.0f to 1.8f)
             shout("roo", "Up here! I found the first stone! And another berry skin! It is still wet!", HAPPY)
             say(BUDDY, "Silent flying is a gift, Roo, not a plan! Wait for us!", HAPPY)
             whisper("roo", "Sorry. I was being quiet. It is a hard habit to stop.", HAPPY)
@@ -70,6 +81,7 @@ internal object AlolaChapters {
             narr("In the Lush Jungle, flowers open and close in time with a strange hum. The leaves hold last night's rain like small, full cups.")
             say("roo", "The light comes down in shards here, and I am a night bird. If I walk into a tree, please say nothing.", WORRIED)
             show("cutiefly", 9.0f, 2.8f, Facing.LEFT)
+            spin("cutiefly")
             say("cutiefly", "Bzzz! I am a Cutiefly. I follow the hum. It tastes like a very sweet sound.", HAPPY)
             say("cutiefly", "Yours taste nice too. Roo is toast. {buddy} is warm rain. Bzz.", HAPPY)
             say("roo", "I am toast. I... think I am flattered?", SURPRISED)
@@ -78,12 +90,15 @@ internal object AlolaChapters {
             say("cutiefly", "It used to have a bright, hot partner. Now only the cool one is left. It sounds lonely.", SAD)
             say(BUDDY, "A sound from above the clouds.", SURPRISED)
             narr("Cutiefly loops once around {buddy}'s head, then holds out one tiny leg with a bead of nectar on it, like a gift.")
+            together { walk("cutiefly", 5.0f to 2.0f); emote(BUDDY, "!") }
             say("cutiefly", "Taste it. It is the sweetest thing on the whole island. I saved it for someone worth it.", JOYOUS)
             say(BUDDY, "...Sunshine. It tastes like sunshine in a spoon.", JOYOUS)
             say("cutiefly", "Bzz! Come back and tell me how it ends. I will save you a flower.", HAPPY)
             hide("cutiefly")
         },
-        dialogue("alola-2-story", "The island guardians", "meadow", listOf(buddy, roo)) {
+        stage("alola-2-story", "The island guardians", "meadow", listOf(buddy, roo)) {
+            show(BUDDY, 3.6f, 3.4f)
+            show("roo", 6.4f, 3.4f, Facing.LEFT)
             narr("They rest in a meadow where every flower leans towards the same side of the sky. Roo is eating a petal. He says it is on purpose.")
             say("roo", "Each island has a guardian who watches over its trials.", NORMAL)
             say("roo", "Tapu Koko is quick and showy. Tapu Lele floats and teases. Tapu Bulu is big, and sleeps through most questions. Tapu Fini is calm.", NORMAL)
@@ -93,12 +108,14 @@ internal object AlolaChapters {
             say("roo", "But the sun and the moon above them have been silent for a long time.", WORRIED)
             say(BUDDY, "Silent how? The sun comes up every morning.", NORMAL)
             say("roo", "My grandmother says it comes up out of habit now. She says it has nobody riding it.", SAD)
+            tone(Tint.DUSK)
             narr("The breeze stops. Even the flowers hold still for a moment.")
             nod(BUDDY)
             say(BUDDY, "Then we will find who is meant to ride it. After a nap?", HAPPY)
             narr("Roo's head sinks into his feathers. It is midday. He is asleep before he finishes the word 'trial'.")
             sleep("roo")
             whisper(BUDDY, "Five minutes. Then we climb.", HAPPY)
+            tone(Tint.NONE)
             narr("Far above the clouds, very faintly, something hums.")
         },
     ))
@@ -108,10 +125,12 @@ internal object AlolaChapters {
             enter(BUDDY, 3.0f, 2.8f)
             enter("roo", 1.8f, 3.2f)
             narr("Wela Volcano Park smokes in the heat, and a hooded Zubat blasts music across the crater. Thump, thump, thump.")
+            tone(Tint.DUSK)
             show("zubat", 10.0f, 2.5f, Facing.LEFT)
             walk("zubat", 7.5f to 2.5f)
             say("zubat", "Yo, yo, yo! Team Skull owns this crater! Move along!", ANGRY)
             say("zubat", "Skull is cool, Skull is tough, Skull don't rhyme but, uh, that's enough!", ANGRY)
+            hop("zubat")
             say("roo", "You do not own anything here. It belongs to the island.", WORRIED)
             say("zubat", "The island never asked us in. So we asked ourselves. That is the Skull way. Respect.", NORMAL)
             say("roo", "Pokémon would have said yes, you know. If you had asked.", SAD)
@@ -141,6 +160,7 @@ internal object AlolaChapters {
             say(BUDDY, "Then we will go there first.", DETERMINED)
             hide("salandit")
             narr("Up a ledge, in a crack no wider than a berry basket, something small and blue is humming to itself. It stops when you arrive.")
+            tone(Tint.DREAM)
             show("cosmog", 6.5f, 2.4f, Facing.LEFT)
             emote("cosmog", "!")
             think(BUDDY, "Same note as the jungle, but tiny. It is the song's child.", SURPRISED)
@@ -149,9 +169,11 @@ internal object AlolaChapters {
             say(BUDDY, "It's all right. We have berries, and one very sleepy owl.", HAPPY)
             say("roo", "I am not sleepy. I am resting my eyes. At length.", NORMAL)
             narr("The little cloud floats out, sniffs {buddy}'s paw, and settles on {buddy}'s head like a hat that has made up its mind.")
+            walk("cosmog", 3.0f to 1.9f)
             say("roo", "He looks like a small nebula. Nebby. May we call him Nebby?", HAPPY)
             say("cosmog", "Pyu!", HAPPY)
             say(BUDDY, "Nebby it is. Hold on tight. The road gets steeper.", DETERMINED)
+            tone(Tint.NONE)
         },
     ))
 
@@ -166,7 +188,9 @@ internal object AlolaChapters {
             say(BUDDY, "You look like a snowball with opinions.", HAPPY)
             say("roo", "I am a very round owl right now. It is a strategy.", NORMAL)
             narr("Nebby floats a little ahead, then comes back, then goes again. Wherever he passes, the frost steams.")
+            walk("cosmog", 5.5f to 2.2f); walk("cosmog", 3.4f to 2.2f)
             say(BUDDY, "Nebby is warm. Roo, come here. Nebby, sit on Roo.", HAPPY)
+            walk("cosmog", 2.0f to 2.2f)
             say("cosmog", "Pyu.", HAPPY)
             say("roo", "I take back every complaint I ever made. I will add that to the list.", JOYOUS)
             say(BUDDY, "The sun is waiting at the top. We are close.", DETERMINED)
@@ -268,6 +292,12 @@ internal object AlolaChapters {
             narr("Nebby eats the sugar off one malasada, one grain at a time, with the focus of a very small scholar.")
             say(BUDDY, "Look, {player}. The sun and the moon, both up. Neither looks like it minds.", JOYOUS)
             narr("Gold on one side of the sky. Pale blue on the other. Between them, one clear, long, quiet minute.")
+            branch("alola-wear") {
+                say("roo", "The flowers have dried. You kept them. I am not looking. I am looking.", HAPPY)
+            }
+            branch("alola-share") {
+                say("roo", "I still have the flowers you gave back. They are under the list, being flat.", HAPPY)
+            }
             say("roo", "I have a new list. It has one thing on it. 'Do this again.'", TEARY)
             tone(Tint.NONE)
         },

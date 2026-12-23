@@ -128,7 +128,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-037 | **Content.** Story choices in Unova, Kalos, Alola, Galar, Paldea and Hisui (each has its five chapters). More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Mission history and Guardian records in the Journal. Storage, the Duskull Bank and more skills. Notifications for finds and story. Town and dungeon music | REP-160 | T3.24 |
+| REP-037 | **Content.** More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Mission history and Guardian records in the Journal. Storage, the Duskull Bank and more skills. Notifications for finds and story. Town and dungeon music | REP-160 | T3.24 |
 | REP-037 | **Exploration XP** is still kept in WORLD's own data instead of the shared rank record (ask first) | - | T3.24 |
 
 ### GEAR
