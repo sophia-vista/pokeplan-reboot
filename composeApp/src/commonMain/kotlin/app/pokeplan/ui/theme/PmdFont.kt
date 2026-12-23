@@ -170,33 +170,35 @@ internal fun isCjk(c: Char): Boolean = c.code in 0x2E80..0x9FFF || c.code in 0xF
 private const val CJK_PX = 12f
 
 @Composable
-private fun PmdWide(text: String, pixel: Int, alpha: Float, onLight: Boolean, tint: Color?, maxLines: Int) {
+private fun PmdWide(text: String, pixel: Int, alpha: Float, onLight: Boolean, tint: Color?, maxLines: Int, center: Boolean) {
     val scale = LocalDensity.current.density * LocalDensity.current.fontScale
     Text(
         text, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         style = androidx.compose.ui.text.TextStyle(
+            textAlign = if (center) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
             color = (tint ?: if (onLight) Color.Black else Color.White).copy(alpha = alpha),
             fontFamily = androidx.compose.ui.text.font.FontFamily(org.jetbrains.compose.resources.Font(Res.font.fusion_pixel_12px)),
             fontSize = (CJK_PX * pixel / scale).sp, lineHeight = (PmdFont.LINE * pixel / scale).sp,
+            lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both),
             shadow = androidx.compose.ui.graphics.Shadow((if (onLight) Color.White else Color.Black).copy(alpha = alpha), Offset(pixel.toFloat(), pixel.toFloat()), 0f),
         ),
     )
 }
 
 @Composable
-fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = false, tint: Color? = null, maxLines: Int = 1) {
+fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = false, tint: Color? = null, maxLines: Int = 1, center: Boolean = false) {
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
     val f = font ?: return
     val density = LocalDensity.current.density
     BoxWithConstraints(modifier) {
         val limit = if (constraints.hasBoundedWidth) constraints.maxWidth / pixel else Int.MAX_VALUE
         if (text.any(::isCjk)) {
-            PmdWide(text, pixel, alpha, onLight, tint, maxLines)
+            PmdWide(text, pixel, alpha, onLight, tint, maxLines, center)
             return@BoxWithConstraints
         }
         if (!hasEmoji(text) && maxLines > 1) {
             val lines = f.wrap(f.clean(text), limit, maxLines)
-            Column(Modifier.semantics { contentDescription = text }) { lines.forEach { PmdRun(f, it, pixel, density, alpha, onLight, tint, Modifier) } }
+            Column(Modifier.semantics { contentDescription = text }, horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) { lines.forEach { PmdRun(f, it, pixel, density, alpha, onLight, tint, Modifier) } }
             return@BoxWithConstraints
         }
         if (!hasEmoji(text)) {

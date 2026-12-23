@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -140,9 +141,9 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
 
     androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides Color.Transparent) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = Spacing.BoxX, end = Spacing.XS, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.BoxX, end = Spacing.M, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                 if (part != null || actionsOpen) {
-                    PanelText(pe, "Back") { if (part != null) partId = null else actionsOpen = false }
+                    PanelText(pe, "Back", Modifier.offset(x = -Spacing.S)) { if (part != null) partId = null else actionsOpen = false }
                     Box(Modifier.weight(1f).padding(start = Spacing.M).semantics { heading() }) { PmdText(part?.let { it.label.ifBlank { it.kind.label } } ?: "Quick actions", pe.pixel) }
                 } else {
                     Row(
@@ -304,8 +305,8 @@ internal fun PanelLine(pe: PanelEnv, name: String, value: String, grip: Boolean 
 }
 
 @Composable
-private fun PanelText(pe: PanelEnv, text: String, onClick: () -> Unit) {
-    Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.S), contentAlignment = Alignment.Center) { PmdText(text, pe.pixel) }
+private fun PanelText(pe: PanelEnv, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.height(Spacing.Target).clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.S), contentAlignment = Alignment.Center) { PmdText(text, pe.pixel) }
 }
 
 @Composable

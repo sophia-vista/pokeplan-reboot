@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import app.pokeplan.ui.theme.PmdFont
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -127,18 +131,21 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
 }
 
 @Composable
-internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.ui.unit.Dp = Spacing.M) {
+internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.ui.unit.Dp = Spacing.BoxY) {
     val sound = app.pokeplan.ui.LocalUiSound.current
-    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = top, bottom = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    val labelHeight = (PmdFont.LINE * 2 * pe.pixel / LocalDensity.current.density).dp
+    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = top, bottom = Spacing.BoxY), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         items.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(Modifier.fillMaxWidth()) {
                 row.forEach { s ->
                     Column(
                         Modifier.weight(1f).defaultMinSize(minHeight = 56.dp).shortcutClicks(pe, s) { sound(app.pokeplan.ui.Sfx.LONG_PRESS) }.semantics(mergeDescendants = true) { contentDescription = s.label },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S),
                     ) {
-                        s.icon()
-                        if (s.showLabel) PmdText(s.label, pe.pixel, alpha = if (s.dim) 0.6f else 1f, maxLines = 2)
+                        Box(Modifier.size(ITEM_SIZE), contentAlignment = Alignment.Center) { s.icon() }
+                        if (s.showLabel) Box(Modifier.fillMaxWidth().height(labelHeight).padding(horizontal = Spacing.XS), contentAlignment = Alignment.TopCenter) {
+                            PmdText(s.label, pe.pixel, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true), alpha = if (s.dim) 0.6f else 1f, maxLines = 2, center = true)
+                        }
                     }
                 }
                 repeat(4 - row.size) { Box(Modifier.weight(1f)) }
@@ -210,7 +217,7 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
 
 @Composable
 private fun TileHeading(pe: PanelEnv, text: String) =
-    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = Spacing.M), alpha = 0.7f)
+    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = Spacing.BoxY), alpha = 0.7f)
 
 @Composable
 private fun GroupTile(c: PanelComponent, pe: PanelEnv) {

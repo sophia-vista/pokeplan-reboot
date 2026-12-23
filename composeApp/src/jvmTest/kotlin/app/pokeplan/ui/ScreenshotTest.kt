@@ -3651,6 +3651,7 @@ class ScreenshotTest {
         }
         panelShot("launcher-panel-apps", app.pokeplan.ui.launcher.PanelMode.DAILY, height = 2000, apps = named, configure = filled)
         panelShot("launcher-panel-apps-pick", app.pokeplan.ui.launcher.PanelMode.DAILY, { st -> app.pokeplan.ui.launcher.PanelStart(editing = true, configId = st.active.components.first { it.kind == app.pokeplan.ui.launcher.PanelKind.APPS }.id) }, height = 1700, apps = named, configure = filled)
+        panelShot("launcher-panel-apps-edit", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(editing = true) }, height = 1170, apps = named, configure = filled)
         panelShot("launcher-panel-search", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(query = "\u4fe1") }, height = 1170, apps = named, minBytes = 1_000)
     }
 
