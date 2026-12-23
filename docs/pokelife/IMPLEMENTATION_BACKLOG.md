@@ -18,12 +18,12 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|
 | REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
 | REP-161 | **WORLD's menu** follows its own decided list. The side menu itself and HEAL's and CARE's menus are built | Building is open (owner, 22 December 2026): PLAN first |
-| REP-162 | **One home for each setting:** reminders, Pokémon rewards switches, locks, export and erase live only in Me; the other modules' Settings still hold some. One export and one erase, with a kind picker. CARE's Settings is built | REP-161 |
-| REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. BASE's room becomes its scene, and GEAR becomes a row at the top of the Modules list. PLAN's and LINK's are built | REP-161 |
+| REP-162 | **One home for each setting:** reminders, Pokémon rewards switches, locks, export and erase live only in Me; the other modules' Settings still hold some. One export and one erase, with a kind picker. CARE's and BASE's Settings are built | REP-161 |
+| REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. GEAR becomes a row at the top of the Modules list. PLAN's, BASE's and LINK's are built | REP-161 |
 | REP-165 | **Backup edges.** Check and fix: a daily or off-phone copy made while HEAL or MINT cannot be opened may leave it out without saying so; a LINK archive with many photos can make a file above the 64 MB limit, which a restore then refuses; after a restore the calendar links and event additions may keep showing the old ones until the app restarts | Same area as the backup files |
 | REP-166 | **Erase this device leaves files behind:** damaged database copies, and perhaps the sealed list of banks MINT reads | - |
 | REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
-| REP-169 | **Named places.** The player saves places. The app notices arriving and leaving, in the background too. For tracked days, reminders at a place, Pokémon from places, and a place on a memory, event or expense. No route or history | A design note first: battery, permission, and how places bring Pokémon |
+| REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders | Built; not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |
 | REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT, CARE and PLAN's notes are encrypted in it | The owner says whether the folder is enough or the app should send it to the cloud itself |
 | REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures" | How many finds, where rare and special ones come from, and the odds: a simulation first |
 | REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. Started quests simply stop |
@@ -58,7 +58,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. Left: the same pay for BASE cards as MINT (PLAN's is built) (owner, 22 December 2026; amount from a simulation), remembering cards put off between openings (stored data, ask first), and more card types (a BASE area, MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
-| REP-100 | **Photo viewer:** use it in BASE once BASE has photos. Also not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | REP-041 for BASE | - |
+| REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
 
 ### Pokémon and economy
 
@@ -71,7 +71,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, and one shared pick screen | REP-068 | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
-| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. BASE's icon and scene are stand-ins until real Secret Base art is found | The owner approves each place | T2.21 |
+| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. | The owner approves each place | T2.21 |
 | REP-136 | **Cosmetic forms.** The Pokédex page header, CARE's visitors and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 
 ### PLAN

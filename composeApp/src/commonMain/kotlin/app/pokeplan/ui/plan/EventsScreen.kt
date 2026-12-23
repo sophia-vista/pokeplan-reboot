@@ -126,6 +126,8 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     var countdowns by rememberSaveable { mutableStateOf(false) }
     var countdown by rememberSaveable { mutableStateOf<String?>(null) }
     var trackers by rememberSaveable { mutableStateOf(false) }
+    var places by rememberSaveable { mutableStateOf(false) }
+    var place by rememberSaveable { mutableStateOf<String?>(null) }
     var tracker by rememberSaveable { mutableStateOf<String?>(null) }
     var setting by remember { mutableStateOf<LocalDate?>(null) }
     var device by rememberSaveable { mutableStateOf<String?>(null) }
@@ -222,17 +224,19 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
     }
 
     SectionScaffold(
-        when { countdowns -> "Countdowns"; trackers -> "Tracked days"; draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null,
+        when { countdowns -> "Countdowns"; trackers -> "Tracked days"; places -> if (place == NEW_PLACE) "New place" else "Places"; draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null,
         onBack = when {
             countdowns -> ({ if (countdown != null) countdown = null else countdowns = false })
             trackers -> ({ if (tracker != null) tracker = null else trackers = false })
+            places -> ({ if (place != null) place = null else places = false })
             else -> onBack
         },
         icon = null, color = ModuleAccent.PLAN.header, scroll = false,
         trailing = {
-            if (!form && countdown == null && tracker == null) PlanMenuKey(model, if (countdowns || trackers) null else ({ close ->
+            if (!form && countdown == null && tracker == null && place == null) PlanMenuKey(model, if (countdowns || trackers || places) null else ({ close ->
                 MenuLine("Countdowns") { close(); picked = null; planOpen = false; countdowns = true }
                 MenuLine("Tracked days") { close(); picked = null; planOpen = false; trackers = true }
+                MenuLine("Places") { close(); picked = null; planOpen = false; places = true }
                 if (barShown) MenuLine("Add an event") { close(); newEvent(days.first(), firstHour) }
                 if (view == EventsView.DAY) {
                     if (waiting > 0) MenuLine("Suggest times") { close(); picked = null; suggesting = true; planOpen = true }
@@ -251,6 +255,10 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
             trackers -> {
                 UpTo { trackers = false }
                 TrackersPage(model, tracker) { tracker = it }
+            }
+            places -> {
+                UpTo { places = false }
+                PlacesPage(model, place) { place = it }
             }
             d != null -> {
                 UpTo { draft = null; draftFrom = null }
