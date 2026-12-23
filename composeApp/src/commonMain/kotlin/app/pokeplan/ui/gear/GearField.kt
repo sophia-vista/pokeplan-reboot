@@ -45,7 +45,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
@@ -92,11 +91,11 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
             onUse()
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton("Mark this place", { if (!busy) locate(true) }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = !busy, loading = busy)
-                PixelButton("Where am I", { if (!busy) locate(false) }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = !busy)
+                PixelButton("Mark this place", { if (!busy) locate(true) }, Modifier.weight(1f), Pixel.Tone, enabled = !busy, loading = busy)
+                PixelButton("Where am I", { if (!busy) locate(false) }, Modifier.weight(1f), Pixel.InkSoft, enabled = !busy)
             }
             if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodyMedium)
             here?.let { Text("You: ${Geo.coordinates(it.latitude, it.longitude)}", style = MaterialTheme.typography.bodyLarge) }
@@ -104,7 +103,7 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
     }
     if (gear.waypoints.isEmpty()) Text("No places saved yet. Stand where you want it and tap Mark this place.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     gear.waypoints.forEach { w ->
-        TextBox {
+        ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (editing == w.id) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -164,7 +163,7 @@ internal fun SoundTool(model: AppModel, onUse: () -> Unit) {
     if (problem.isNotEmpty()) return Missing(problem)
     val r = reading
     val est = r?.let { SoundMath.estimate(it.dbFs, offset) }
-    TextBox {
+    ToolBody {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(est?.let { "${it.toInt()} dB" } ?: "Listening", style = MaterialTheme.typography.displaySmall)
             est?.let { Text(SoundMath.describe(it), style = MaterialTheme.typography.bodyLarge) }
@@ -202,7 +201,7 @@ internal fun QrTool(model: AppModel, onUse: () -> Unit) {
     var scanned by remember { mutableStateOf<String?>(null) }
     var scanNote by remember { mutableStateOf("") }
     val code = remember(text, level) { if (text.isEmpty()) null else QrCode.encode(text, level) }
-    TextBox {
+    ToolBody {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S), horizontalAlignment = Alignment.CenterHorizontally) {
             PixelField(text, { text = it.take(400); onUse() }, Modifier.fillMaxWidth(), label = "Text or link for the code")
             PixelDropdown(
@@ -219,9 +218,9 @@ internal fun QrTool(model: AppModel, onUse: () -> Unit) {
             }
         }
     }
-    if (scanner != null) TextBox {
+    if (scanner != null) ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("Scan a code", { scanNote = ""; scanner.scan { r -> scanned = r; scanNote = if (r == null) "Nothing was scanned." else ""; onUse() } }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+            PixelButton("Scan a code", { scanNote = ""; scanner.scan { r -> scanned = r; scanNote = if (r == null) "Nothing was scanned." else ""; onUse() } }, Modifier.fillMaxWidth(), Pixel.Tone)
             if (scanNote.isNotEmpty()) Text(scanNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             scanned?.let { r ->
                 val reading = app.pokeplan.ui.gear.QrPayload.read(r)
@@ -246,7 +245,7 @@ internal fun NetworkTool(model: AppModel, onUse: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(feed) { onUse() }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val i = info
             if (i != null) {
@@ -266,7 +265,7 @@ internal fun NetworkTool(model: AppModel, onUse: () -> Unit) {
                     http.close()
                     result = NetworkCheck.Result(times); busy = false
                 }
-            }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, enabled = !busy, loading = busy)
+            }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy, loading = busy)
             result?.let { r ->
                 Text(NetworkCheck.verdict(r), style = MaterialTheme.typography.bodyLarge)
                 r.median?.let { Text("Answers in about $it ms" + (r.jitter?.let { j -> ", varying by up to $j ms" } ?: "") + ".", style = MaterialTheme.typography.bodyMedium) }

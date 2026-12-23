@@ -42,7 +42,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-195 | **AI answers, what is left:** add and edit PLAN events, one prompt where the player ticks modules, a short one on each module's page, then removing MINT's screenshot reader. The rest is built (0.396.0). Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI" | Format and capability list in `FEATURES/AI_FORMAT.md` |
 | REP-203 | **WORLD's pages:** Today with the team in its dungeon and what waits, Map with the place below it, sending on one page, the town square to tap, games as a list. Menu: Today, Map, Teams, Town, Journal, Game Corner | REP-191 |
 | REP-204 | **More for WORLD, wanted one day, no rules yet:** contests and Pokéathlon, cooking and camps, fossils and raids, Mega, Z-Moves and Terastal in battle | REP-203, then a design with the owner |
-| REP-205 | **GEAR's pages:** every tool on one page with a fitting Pokémon's portrait, tools without boxes, large keys, timers started with one tap | - |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values" | - |
@@ -53,7 +52,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | REP-162. Units and currency move without changing a stored value |
 | REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
-| REP-225 | **The camera's new look.** Rules in `MODULES/GEAR.md`, "Composition camera" | - |
 | REP-226 | **The Backups page, and one key to save a file.** Every saved file asks for a passphrase, so it opens on any phone; Save a copy without one goes. Older files still restore. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | - |
 | REP-227 | **Calendar widget:** the rest of its look (the dots and today's number are done) | The owner did not pick the drawing |
 | REP-230 | **Look at what only a phone shows:** the camera's square view after its fix, the Android widgets, quick tiles, locks, the permission lines, and the GEAR tools in `REVIEW.md`, "Not checked with the owner" | Phone pictures from the owner |

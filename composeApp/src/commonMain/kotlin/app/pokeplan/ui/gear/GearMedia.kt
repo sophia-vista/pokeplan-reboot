@@ -24,7 +24,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelSlider
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,14 +40,14 @@ private fun describe(i: MediaInfo): String = buildString {
 @Composable
 internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
     val media = model.services.media
-    if (media == null) { TextBox { Text("This phone has no converter, so this tool is not available here.", style = MaterialTheme.typography.bodyLarge) }; return }
+    if (media == null) { ToolBody { Text("This phone has no converter, so this tool is not available here.", style = MaterialTheme.typography.bodyLarge) }; return }
     var ready by remember { mutableStateOf<Boolean?>(null) }
     var encoders by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(media) {
         withContext(Dispatchers.Default) { ready = media.available; if (ready == true) encoders = media.encoders() }
     }
-    if (ready == null) { TextBox { Text("Getting the converter ready", style = MaterialTheme.typography.bodyLarge) }; return }
-    if (ready == false) { TextBox { Text("The converter does not run on this kind of phone, so this tool is not available here.", style = MaterialTheme.typography.bodyLarge) }; return }
+    if (ready == null) { ToolBody { Text("Getting the converter ready", style = MaterialTheme.typography.bodyLarge) }; return }
+    if (ready == false) { ToolBody { Text("The converter does not run on this kind of phone, so this tool is not available here.", style = MaterialTheme.typography.bodyLarge) }; return }
 
     var picked by remember { mutableStateOf<PickedImage?>(null) }
     var info by remember { mutableStateOf<MediaInfo?>(null) }
@@ -92,7 +91,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
     val kind = target.kind
     fun changed() { finished?.outputPath?.let { media.discard(it) }; finished = null; saved = ""; note = "" }
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Everything stays on this phone. The original file is never changed. Keep this screen open while it works.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (picked == null) "Choose a video or audio file" else "Choose a different file", {
@@ -103,7 +102,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
         }
     }
     if (i != null) {
-        TextBox {
+        ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelDropdown(MediaTarget.entries.filter { it.kind == MediaKind.AUDIO || i.hasVideo }, target, { it?.label ?: "" }, { t -> if (t != null) { target = t; changed() } }, Modifier.fillMaxWidth(), label = "Make it a")
                 Text("MP3, Opus and WebM files can be played and converted from, but this converter cannot make them.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -137,7 +136,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
                 }
             }
         }
-        TextBox {
+        ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (busy) {
                     Text("Converting, ${(progress * 100).toInt()}%", style = MaterialTheme.typography.titleSmall)

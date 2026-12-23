@@ -24,7 +24,6 @@ import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.PixelDropdown
@@ -46,7 +45,7 @@ internal fun EverydayTool(model: AppModel, onUse: () -> Unit) {
     fun field(i: Int, label: String, hint: String? = null) {
         PixelField(values[i], { v -> values = values.toMutableList().also { it[i] = v.take(14) } }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), label = label, placeholder = hint, error = if (bad(i)) NOT_A_NUMBER else null)
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelDropdown(Sum.entries, sum, { it?.label ?: "" }, { s -> if (s != null) sum = s }, Modifier.fillMaxWidth())
             val answer: List<String>? = if (values.indices.any(::bad)) null else when (sum) {

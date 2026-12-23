@@ -33,7 +33,6 @@ import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelSlider
 import app.pokeplan.ui.theme.PixelToggle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -72,7 +71,7 @@ private fun PngView(png: ByteArray, description: String, modifier: Modifier = Mo
 @Composable
 internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
     val images = model.services.images
-    if (images == null) { TextBox { Text(NO_PICKER, style = MaterialTheme.typography.bodyLarge) }; return }
+    if (images == null) { ToolBody { Text(NO_PICKER, style = MaterialTheme.typography.bodyLarge) }; return }
     val picked = remember { mutableStateListOf<PickedImage>() }
     val lines = remember { mutableStateListOf<String>() }
     var format by remember { mutableStateOf(ImageFormat.JPEG) }
@@ -84,7 +83,7 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
     var done by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Pictures stay on this phone. Nothing is uploaded, and the originals are never changed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (picked.isEmpty()) "Choose pictures" else "Choose different pictures", {
@@ -99,7 +98,7 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
             }
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelDropdown(ImageFormat.entries, format, { it?.label ?: "" }, { f -> if (f != null) format = f }, Modifier.fillMaxWidth(), label = "Save as")
             if (format.lossy) {
@@ -114,7 +113,7 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
             Text("Pictures are only ever made smaller, never enlarged. Location and camera details are left out of the new file.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (busy) {
                 Text("Converting $done of ${picked.size}", style = MaterialTheme.typography.titleSmall)
@@ -158,7 +157,7 @@ private class GifResult(val bytes: ByteArray, val previews: List<ByteArray>, val
 @Composable
 internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
     val images = model.services.images
-    if (images == null) { TextBox { Text(NO_PICKER, style = MaterialTheme.typography.bodyLarge) }; return }
+    if (images == null) { ToolBody { Text(NO_PICKER, style = MaterialTheme.typography.bodyLarge) }; return }
     val picked = remember { mutableStateListOf<PickedImage>() }
     var fromVideo by remember { mutableStateOf(false) }
     var video by remember { mutableStateOf<PickedImage?>(null) }
@@ -204,11 +203,11 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
     val size = aspect?.takeIf { ready }?.let { (w, h) -> PictureMath.gifWidthFor(wanted, w, h, frames.coerceAtLeast(1))?.let { it to PictureMath.gifHeight(it, w, h) } }
     val frameDelay = if (fromVideo) PictureMath.videoDelayMs(fps) else delayMs
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Pictures", { if (!busy) { fromVideo = false; result = null; note = ""; aspect = null; firstHandle?.let { h -> scope.launch { aspect = withContext(Dispatchers.Default) { images.decode(h, 64)?.let { it.width to it.height } } } } } }, Modifier.weight(1f), if (!fromVideo) Pixel.Tone else Pixel.InkSoft, compact = true)
-                PixelButton("A video", { if (!busy) { fromVideo = true; result = null; note = ""; aspect = info?.let { it.width to it.height } } }, Modifier.weight(1f), if (fromVideo) Pixel.Tone else Pixel.InkSoft, compact = true)
+                PixelButton("Pictures", { if (!busy) { fromVideo = false; result = null; note = ""; aspect = null; firstHandle?.let { h -> scope.launch { aspect = withContext(Dispatchers.Default) { images.decode(h, 64)?.let { it.width to it.height } } } } } }, Modifier.weight(1f), if (!fromVideo) Pixel.Tone else Pixel.InkSoft)
+                PixelButton("A video", { if (!busy) { fromVideo = true; result = null; note = ""; aspect = info?.let { it.width to it.height } } }, Modifier.weight(1f), if (fromVideo) Pixel.Tone else Pixel.InkSoft)
             }
             Text("Everything stays on this phone. GIFs are limited to 256 colours, so photos and video look a little rougher than they do in the gallery.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (!fromVideo) {
@@ -250,7 +249,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
             }
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!fromVideo) PixelDropdown(listOf(100, 200, 300, 500, 1000, 2000), delayMs, { "${(it ?: 0) / 1000.0} seconds per picture" }, { d -> if (d != null) { delayMs = d; result = null } }, Modifier.fillMaxWidth(), label = "Speed")
             PixelDropdown(listOf(0, 1, 2, 3, 5), plays, { p -> if (p == null || p == 0) "Loop forever" else if (p == 1) "Play once" else "Play $p times" }, { p -> if (p != null) { plays = p; result = null } }, Modifier.fillMaxWidth(), label = "Looping")
@@ -267,7 +266,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
             } else if (aspect != null && ready && frames >= minFrames) Text("That is too many pixels even at the smallest size. Use fewer pictures or a shorter clip.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (busy) {
                 Text("Making the GIF: picture $done of $frames", style = MaterialTheme.typography.titleSmall)
@@ -296,7 +295,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
         }
     }
     result?.let { r ->
-        TextBox {
+        ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 var shown by remember(r) { mutableStateOf(0) }
                 val calm = model.data.settings.reduceMotion
