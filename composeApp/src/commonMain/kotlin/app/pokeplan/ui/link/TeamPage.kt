@@ -56,7 +56,7 @@ private const val PICK_PAGE = 20
 private val BAR_PORTRAIT = 36.dp
 private val BAND_EDGE = 3.dp
 private const val BAND_TINT = 0.1f
-private val BAR_HEIGHT = 56.dp
+private val BAR_HEIGHT = 52.dp
 private val SAFARI_WIDTH = 64.dp
 private const val SHUT_ALPHA = 0.6f
 
@@ -71,12 +71,12 @@ internal fun hasPokemonBar(model: AppModel, p: Person): Boolean = teamShown(mode
 @Composable
 internal fun Modifier.pokemonBarBand(): Modifier {
     val accent = ModuleAccent.LINK.accent
-    return background(accent.copy(alpha = BAND_TINT)).drawBehind { drawRect(accent, size = Size(size.width, BAND_EDGE.toPx())) }
+    return background(accent.copy(alpha = BAND_TINT)).drawBehind { drawRect(accent, size = Size(size.width, BAND_EDGE.toPx())) }.padding(top = BAND_EDGE)
 }
 
 @Composable
 internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit, onAdd: () -> Unit, onSafari: () -> Unit) {
-    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.XS, Alignment.End)) {
         if (teamShown(model, p)) {
             val team = personTeam(model, p.id)
             repeat(OwnedPokemon.PARTY_SIZE) { slot ->
@@ -92,8 +92,8 @@ internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit,
                 }
             }
         }
+        if (safariShown(model, p)) SafariKey(model, p, onSafari)
     }
-    if (safariShown(model, p)) SafariKey(model, p, onSafari)
 }
 
 @Composable
@@ -109,7 +109,7 @@ private fun SafariKey(model: AppModel, p: Person, onSafari: () -> Unit) {
             .semantics(mergeDescendants = true) { contentDescription = "Friend Safari, $state" },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = 36.dp, description = null)
+        ItemIcon("safari-ball", Modifier.alpha(if (open) 1f else SHUT_ALPHA), size = 32.dp, description = null)
         Text(label, style = MaterialTheme.typography.bodySmall, color = if (open) Pixel.OnInk else Pixel.InkSoft, maxLines = 1)
     }
 }
