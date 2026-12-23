@@ -34,6 +34,12 @@ class HostedWidgetSpec(
     private companion object { const val MIN_ROWS = 2; const val MAX_ROWS = 16 }
 }
 
+fun LauncherPrefs.restoredOver(current: LauncherPrefs): LauncherPrefs {
+    val here = current.hostedWidgetIds()
+    fun stays(kind: WidgetKind, arg: String) = kind != WidgetKind.ANDROID || arg.toIntOrNull() in here
+    return copy(layout = layout?.filter { stays(it.kind, it.arg) }, grid = grid?.filter { stays(it.kind, it.arg) })
+}
+
 fun LauncherPrefs.changedOnDisk(stored: String?): LauncherPrefs? = LauncherPrefs.decode(stored).takeIf { it.encode() != encode() }
 
 fun LauncherPrefs.hostedWidgetIds(): Set<Int> =

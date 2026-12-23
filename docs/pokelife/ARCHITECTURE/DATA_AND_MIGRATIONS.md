@@ -192,6 +192,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 - An off-phone copy is read back and checked before any old one is removed. The card says so quietly when the last good copy is over 3 days old. Stopping forgets the folder and passphrase and leaves the copies.
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
 - PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
+- The launcher's layout and settings are in every backup, as the `launcher` document, not sealed in a saved file. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
 - When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.
 - **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
 

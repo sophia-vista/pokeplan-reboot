@@ -19,6 +19,8 @@ class LiveDocuments(private val store: DataStore) {
 
     @Volatile var normalizer: ((String, Long) -> String)? = null
 
+    @Volatile var phoneLayout: PhoneLayout? = null
+
     fun isActive(): Boolean = q.meta(META_LIVE).executeAsOneOrNull() == LIVE_DATABASE
 
     private fun inTables(name: String): Boolean = (name == CARE && store.careTables.isActive()) || (name == HEAL && store.healTables.isActive()) || (name == MINT && store.mintTables.isActive()) || (name == BASE && store.baseTables.isActive()) || (name == LINK && store.linkTables.isActive())
@@ -220,6 +222,7 @@ class LiveDocuments(private val store: DataStore) {
         }
         if (store.mintTables.isActive()) store.mintTables.sealedSnapshot()?.let { docs[MINT] = it }
         if (store.planTables.isActive()) assembleSave()?.let { docs[SAVE] = it }
+        if (docs.isNotEmpty()) phoneLayout?.read()?.let { docs[BackupBundle.LAUNCHER] = it }
         docs
     }
 
@@ -290,7 +293,7 @@ class LiveDocuments(private val store: DataStore) {
     fun replaceAll(docs: Map<String, String>, nowMillis: Long): List<String> {
         val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES, PLACES).filter { it !in docs && (if (it in NOTES_SEALED) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null) }.toMutableList()
         store.transaction {
-            for ((name, json0) in docs) {
+            for ((name, json0) in docs - BackupBundle.LAUNCHER) {
                 // Notes are kept aside as they are stored, so a copy this phone cannot open is kept too.
                 if (name in NOTES_SEALED) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
                 else read(name)?.let { keepAside(name, it, nowMillis) }
@@ -301,6 +304,7 @@ class LiveDocuments(private val store: DataStore) {
                 write(name, if (pokemonSplit(name)) normalizer?.invoke(ready, nowMillis) ?: ready else ready, nowMillis)
             }
         }
+        docs[BackupBundle.LAUNCHER]?.let { phoneLayout?.write(it) }
         return left
     }
 
