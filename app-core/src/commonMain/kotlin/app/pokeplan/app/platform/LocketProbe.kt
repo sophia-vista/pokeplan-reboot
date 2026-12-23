@@ -31,6 +31,8 @@ interface LocketProbe {
 
     fun turnOff()
 
+    fun setAvailable(available: Boolean) {}
+
     fun openScreenReadingSettings()
 
     fun read(afterSeconds: Int, done: (String?) -> Unit)

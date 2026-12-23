@@ -91,6 +91,10 @@ import app.pokeplan.world.WorldLayer
 import app.pokeplan.world.WorldEvent
 import app.pokeplan.world.WorldSim
 import app.pokeplan.world.WorldTeam
+import app.pokeplan.world.ContestKind
+import app.pokeplan.world.Contests
+import app.pokeplan.world.Pokeathlon
+import app.pokeplan.world.Raids
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.pokemon.label
@@ -239,10 +243,10 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
 
 @Composable
 private fun WorldMenuKey(model: AppModel) {
-    fun entry(s: WorldSection, group: String, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint, group = group)
+    fun entry(s: WorldSection, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint)
     val sections = listOf(
-        entry(WorldSection.EXPLORE, "Play"), entry(WorldSection.TEAMS, "Play"), entry(WorldSection.TOWN, "Play"),
-        entry(WorldSection.ARCHIVE, "Collection"), entry(WorldSection.GAMES, "Collection"), entry(WorldSection.SETTINGS, "Collection", Pixel.InkSoft),
+        entry(WorldSection.EXPLORE), entry(WorldSection.TEAMS), entry(WorldSection.TOWN),
+        entry(WorldSection.ARCHIVE), entry(WorldSection.GAMES), entry(WorldSection.SETTINGS, Pixel.InkSoft),
     )
     val here = model.worldSection
     val extras: (@Composable (close: () -> Unit) -> Unit)? = when (here) {
@@ -878,47 +882,48 @@ private fun ExpeditionLogPage(world: WorldData) {
     }
 }
 
+private val GUARDIAN_FACES = mapOf("sky-tower" to 384, "temporal-tower" to 483)
+
+@Composable
+private fun RecordHead(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+
 @Composable
 private fun RecordsPage(model: AppModel) {
     val world = model.data.world
-    val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FieldLabel("Dungeons")
-            if (entered.isEmpty()) Text("No dungeon entered yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            entered.forEach { d ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(d.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Text("floor ${world.deepest[d.id] ?: 0} of ${d.floors}, cleared ${world.clears[d.id] ?: 0}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-            }
+    fun times(n: Int) = if (n == 1) "1 time" else "$n times"
+    Column {
+        RecordHead("Guardians")
+        Dungeons.all.filter { it.guardian }.forEach { d ->
+            val cleared = world.clears[d.id] ?: 0
+            FactRow(
+                d.name, "${d.layer.label}, " + if (world.layerDone(d.layer)) "tower cleared ${times(maxOf(1, cleared))}" else "not beaten yet",
+                lead = { (Legends.of(d.layer).firstOrNull { it.dungeonId == d.id }?.speciesId ?: GUARDIAN_FACES[d.id])?.let { Portrait(app.pokeplan.core.dex.Dex.defaultForm(it).id, false, d.name, size = pagePortraitSize()) } },
+            )
         }
-    }
-    val recruited = model.data.player.pokemon.filter { model.data.origins[it.id]?.how == Origin.How.WORLD }
-    SectionGroup {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FieldLabel("Adventure Log")
-            Text("Pokémon that joined you: ${recruited.size}", style = MaterialTheme.typography.bodyLarge)
-            Text("Dungeons cleared: ${world.clears.values.sum()}", style = MaterialTheme.typography.bodyLarge)
+        RecordHead("Raids")
+        val raided = WorldLayer.entries.filter { it.id in world.raidsWon }
+        if (raided.isEmpty()) FactRow("No raid won yet", "Raid dens are in Town.")
+        raided.forEach { layer ->
+            val den = Raids.of(layer)
+            val name = app.pokeplan.core.dex.Dex.species(den.speciesId).name
+            val wins = world.raidWins[layer.id] ?: 1
+            FactRow(name, "${layer.label} den", value = if (wins == 1) "1 win" else "$wins wins", lead = { Portrait(app.pokeplan.core.dex.Dex.defaultForm(den.speciesId).id, false, name, size = pagePortraitSize()) })
         }
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FieldLabel("Recruited")
-            if (recruited.isEmpty()) Text("No one has joined from a find yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-            else FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                recruited.forEach { p ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = Spacing.Target, animate = false, cosmetic = CosmeticForms.artKey(p))
-                        Text(p.nickname, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-        }
-    }
+        RecordHead("Shows and games")
+        val ribbons = ContestKind.entries.filter { Contests.rank(world, it) > 0 }
+        FactRow(
+            "Contest ribbons", if (ribbons.isEmpty()) "None yet" else ribbons.joinToString(". ") { "${it.label}: ${Contests.RANKS[Contests.rank(world, it) - 1]}" },
+            value = "${ContestKind.entries.sumOf { Contests.rank(world, it) }} of ${ContestKind.entries.size * Contests.RANKS.size}",
+        )
+        FactRow("Pokéathlon", if (world.medal == 0) "No medal yet" else "Best medal: ${Pokeathlon.MEDALS[world.medal - 1]}")
+        RecordHead("Jobs and dungeons")
+        FactRow("Jobs done", "Claimed on the mission board", value = "${maxOf(world.jobsDone, world.missionsDone.size)}")
+        val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }
+        FactRow("Dungeons cleared", if (entered.isEmpty()) "No dungeon entered yet" else "Times each one was cleared", value = "${world.clears.values.sum()}")
+        entered.forEach { d -> FactRow(d.name, "Floor ${world.deepest[d.id] ?: 0} of ${d.floors}", value = "${world.clears[d.id] ?: 0}") }
     }
 }
+
 
 internal enum class JournalPage { LOG, RESEARCH, STORY, RECORDS }
 
@@ -963,7 +968,7 @@ private fun WorldJournalView(model: AppModel) {
         Heading("Look back")
         val moments = app.pokeplan.world.WorldMoments.reached(world).size
         FactRow("Story", "$moments ${if (moments == 1) "scene" else "scenes"} to watch again", chevron = true) { page = JournalPage.STORY }
-        FactRow("Records", "Deepest floors and clears", chevron = true) { page = JournalPage.RECORDS }
+        FactRow("Records", "Guardians, raids, ribbons and dungeons", chevron = true) { page = JournalPage.RECORDS }
     }
 }
 

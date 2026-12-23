@@ -29,4 +29,5 @@ class GearServices(
     val media: MediaWorkshop? = null,
     val exif: ExifWorkshop? = null,
     val locket: LocketProbe? = null,
+    val pdf: PdfWorkshop? = null,
 )

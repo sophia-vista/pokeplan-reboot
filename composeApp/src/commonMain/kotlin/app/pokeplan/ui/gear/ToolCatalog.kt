@@ -23,6 +23,7 @@ class ToolInfo(val tool: GearTool, val category: ToolCategory, val description: 
         GearTool.WAYPOINTS -> "Places"
         GearTool.QR -> "QR"
         GearTool.NETWORK -> "Network"
+        GearTool.PDF -> "PDF"
         GearTool.LOCKET -> "Locket"
         else -> tool.label
     }
@@ -41,6 +42,7 @@ class ToolInfo(val tool: GearTool, val category: ToolCategory, val description: 
         GearTool.GIF -> 132
         GearTool.MEDIA -> 233
         GearTool.EXIF -> 479
+        GearTool.PDF -> 64
         GearTool.LOCKET -> 370
         GearTool.COMPOSITION -> 404
         else -> tool.signature.first()
@@ -62,6 +64,7 @@ object ToolCatalog {
         ToolInfo(GearTool.GIF, ToolCategory.PICTURES, "Turn pictures or a video clip into a looping animated GIF", listOf("gif", "animation", "animated", "loop", "meme", "slideshow", "photo", "picture", "image", "frames", "flipbook", "video", "clip", "movie", "mp4", "screen recording")),
         ToolInfo(GearTool.MEDIA, ToolCategory.PICTURES, "Convert, trim and shrink a video or audio file, including AVI, or make a GIF from it", listOf("video", "audio", "avi", "mp4", "mkv", "mov", "m4a", "wav", "flac", "mp3", "movie", "clip", "trim", "cut", "compress", "extract", "convert", "converter", "ffmpeg", "mute", "rotate", "speed", "gif")),
         ToolInfo(GearTool.EXIF, ToolCategory.PICTURES, "See what a photo says about itself, and remove its location or change its details in a copy", listOf("exif", "metadata", "location", "gps", "privacy", "photo", "picture", "image", "date", "camera", "strip", "remove", "geotag", "details", "info")),
+        ToolInfo(GearTool.PDF, ToolCategory.PICTURES, "Take the words out of a typed PDF, then search, copy or keep them", listOf("pdf", "text", "extract", "document", "reader", "study", "notes")),
         ToolInfo(GearTool.LOCKET, ToolCategory.PICTURES, "Temporary: copy your Locket photos with the date and time they were taken (reads Locket's screen)", listOf("locket", "photo", "picture", "image", "date", "time", "metadata", "rename", "download", "copy", "backup", "widget", "exif")),
         ToolInfo(GearTool.TIMER, ToolCategory.TIME_SUMS, "Several timers that ring even when the app is closed", listOf("countdown", "alarm", "cooking", "egg", "tea", "remind", "minutes")),
         ToolInfo(GearTool.STOPWATCH, ToolCategory.TIME_SUMS, "Time something, with laps", listOf("laps", "lap", "race", "split", "timing", "run")),

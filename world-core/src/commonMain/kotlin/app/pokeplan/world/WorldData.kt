@@ -103,6 +103,8 @@ data class WorldData(
     val raidsWon: Set<String> = emptySet(),
     val ribbons: Map<String, Int> = emptyMap(),
     val medal: Int = 0,
+    val jobsDone: Int = 0,
+    val raidWins: Map<String, Int> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 
@@ -234,6 +236,7 @@ data class WorldData(
         return copy(
             missions = missions - p, pokeEarned = pokeEarned + m.poke, xp = xp + m.xp, items = bag,
             missionsDone = if (m.once) missionsDone + m.id else missionsDone,
+            jobsDone = maxOf(jobsDone, missionsDone.size) + 1,
             missionClaimedDay = if (m.period > 0) missionClaimedDay + (m.id to Missions.day(lastSeenAt, utcOffsetMillis)) else missionClaimedDay,
         )
     }
