@@ -1269,6 +1269,7 @@ private fun HealSettingsView(model: AppModel) {
             }
         }
     }
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.HEAL)
 }
 
 /** The suggestions towards the player's own targets, under today's box (HEAL.md "Gentle ideas"). */
