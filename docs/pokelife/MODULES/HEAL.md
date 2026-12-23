@@ -232,7 +232,7 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 Checked in the code at 0.389.0.
 
 - **Places:** the side menu has Today, Activity, Body, Records and Settings. Connections opens from Settings and from Today's read key. Body is one list; a line opens Water, Sleep, Measures, one reading's page or the period calendar. The Period line is there before the first start. Activity's weekly goals open from the figure beside "This week", and the longer chart is behind "Longer view".
-- **Today:** the lead's scene, today's lines with their keys, the read key, the Poké Radar, then the party. The first-drink egg meter shows under the lines.
+- **Today:** the lead's scene, today's lines with their keys, the read key, one line when Pokémon are waiting, then the party. Each way of finding Pokémon sits on its own page: Safari walk and Poké Radar on Activity, the fishing rod on Water, Pokémon Sleep on Sleep, the nurse's egg on Records (`FEATURES/POKEMON_ECOSYSTEM.md`). HEAL has no egg meter any more; eggs already waiting still hatch. With rewards off, none of them count, and Undo does not let a drink or record count twice.
 - **Workouts** are logged after they are done. There is no live session, no built-in exercise library and no personal records.
 - **One drink target,** a daily amount, which the Water page and its reminders use.
 - **Charts:** a day's drinks or workouts are drawn as one block each. Weight adds a thin line, the average of the last 7 days' weigh-ins.
@@ -250,7 +250,6 @@ Checked in the code at 0.389.0.
 |---|---|
 | Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
 | The common order for the today screen | REP-163 |
-| Safari Zone (steps), Pokémon Sleep (sleep), fishing rod (water), Pokémon Center (records), replacing the egg meter | REP-156 |
 | Checking which metrics the watch really supplies | REP-046 |
 
 ## Ideas

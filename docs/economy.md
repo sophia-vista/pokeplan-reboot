@@ -53,7 +53,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | Action | Pays |
 |---|---|
 | **Activity** of 10 minutes or more, ended within 12 hours (8 days if read from Huawei Health) | 4 candy · 1 berry · 10 Poké · 4 pts · lead +1 · Poké Radar +1 |
-| **First drink** of the day | 1 candy · 10 Poké · 2 pts · egg meter +1 |
+| **First drink** of the day | 1 candy · 10 Poké · 2 pts |
 | **Each full 2,000 steps** today | 1 candy · 2 pts · lead +1 |
 | **Records read in,** each kind once a day, if new and within 8 days | 1 candy · 2 pts. Steps and paid workouts are not counted again |
 | **Sleep, a measurement, a goal or a medicine dose** typed by the player | The flat record reward |
@@ -124,7 +124,11 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | CARE | Honey Tree | 3 routines, then 10 to 60 minutes | - | - |
 | CARE | Hot spring | 3 breaks or skills | - | - |
 | CARE | Dream World | 3 days of writing | - | - |
-| HEAL | Poké Radar | 2 activities | Field Egg | 4 |
+| HEAL | Poké Radar | 2 activities | none | |
+| HEAL | Safari Zone | 10 step payments (20,000 steps) | none | |
+| HEAL | Pokémon Sleep | 3 logged nights | none | |
+| HEAL | Fishing rod | 3 days with a drink, then 10 to 60 minutes | none | |
+| HEAL | Pokémon Center | 5 new records or doses (at most 5 counted a day), then 10 to 60 minutes | none | |
 | MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
 | BASE | Secret Base visitor | 5 chores | none | |
 | BASE | Rotom | 3 upkeeps | none | |

@@ -59,10 +59,10 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | CARE | Calm breaks and skills | **Hot spring:** a Pokémon strolls in and joins after a few breaks | Built |
 | CARE | Writing | **Dream World:** befriend a dreaming Pokémon | Built |
 | HEAL | Workouts | **Poké Radar:** the grass rustles, pick one of three | Built |
-| HEAL | Steps | **Safari Zone:** Pokémon appear along the walk | Not built |
-| HEAL | Sleep | **Pokémon Sleep:** one gathers by the bed for a logged night | Not built |
-| HEAL | Water | **Fishing rod:** a drink casts a line | Not built |
-| HEAL | Health records and medicines | **Pokémon Center:** the nurse hands over an egg | Not built |
+| HEAL | Steps | **Safari Zone:** every 20,000 steps (ten 2,000-step payments), one appears along the walk; pick one of three | Built |
+| HEAL | Sleep | **Pokémon Sleep:** every third logged night, one gathers by the bed; pick one of three. Each night counts once, and only a night of the last week | Built |
+| HEAL | Water | **Fishing rod:** the day's first drink casts the line; on the third such day something bites 10 to 60 minutes later | Built |
+| HEAL | Health records and medicines | **Pokémon Center:** every fifth new record or dose (taken or skipped, at most 5 a day) the nurse hands over an egg that hatches 10 to 60 minutes later | Built |
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
 | MINT | Paying a bill | **In-game trade:** a trader makes an offer | Not built |
@@ -237,7 +237,7 @@ If paying for something would need private details, it does not pay. Notificatio
 
 Checked in the code at 0.389.0.
 
-- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter.
+- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter. HEAL has all of its ways and no egg meter.
 - The mass outbreak exists only in MINT.
 - A legendary or mythical can be a Guardian, a party or team member, but not the buddy. It holds no items.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).

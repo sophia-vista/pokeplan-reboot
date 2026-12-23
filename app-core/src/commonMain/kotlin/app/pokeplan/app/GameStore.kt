@@ -334,7 +334,8 @@ class GameStore(
         val outcome = RewardEngine.heal(data.player, event, rng)
         val life = LifeEvent(
             event.id, LifeModule.HEAL, event.kind.name.lowercase(), LifeWeight.of(event.kind), event.doneAtMillis ?: event.nowMillis, event.ref,
-            methodActions = if (event.kind == HealKind.ACTIVITY) 1 else 0, eggPoints = RewardEngine.HEAL_EGG_POINTS.getValue(event.kind),
+            methodActions = if (event.kind == HealKind.ACTIVITY || event.kind == HealKind.STEPS) 1 else 0, eggPoints = RewardEngine.HEAL_EGG_POINTS.getValue(event.kind),
+            method = PokemonMethod.SAFARI_ZONE.takeIf { event.kind == HealKind.STEPS },
         )
         return settleNow(life) { d ->
             settle(d, life, HEAL_SOURCES.getValue(event.kind), outcome) {
@@ -575,6 +576,11 @@ class GameStore(
         update { LifeLedger.advance(it.copy(noteDays = it.noteDays + day), PokemonMethod.UNOWN, 1, nowMillis, rng) { newId() } }
     }
 
+    override fun healFound(method: PokemonMethod) {
+        if (!earns(LifeModule.HEAL)) return
+        update { LifeLedger.advance(it, method, 1, nowMillis, rng) { newId() } }
+    }
+
     override fun safari(event: SafariEvent): List<Reward>? {
         if (!earns(LifeModule.LINK) || event.id in data.linkPaid) return null
         val outcome = RewardEngine.safariVisit(data.player, event, newId(), rng) ?: return null
@@ -716,7 +722,6 @@ class GameStore(
         return true
     }
 
-    fun healEggMeter(): Int = data.counters[Counters.HEAL_EGG_METER] ?: 0
 
     fun setHealLead(id: String): Boolean {
         val p = pokemon(id)
