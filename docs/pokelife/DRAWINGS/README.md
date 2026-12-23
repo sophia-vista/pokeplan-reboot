@@ -31,7 +31,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | built | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | built | `base/HouseView.kt` | The pictures of further houses are finished ones |
-| `base-next` | built, the widget not yet | `base/BaseLists.kt`, `Base.kt`, `plan/AiChangesUi.kt` | Chore rows have no icon (owner) |
+| `base-next` | built | `base/BaseLists.kt`, `Base.kt`, `plan/AiChangesUi.kt` | Chore rows have no icon (owner) |
 | `link`, `link-more` | Built | `link/` | No count or bar on the slambook (C in `link-more`) |
 | `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |
 | `gear-launcher` | REP-205 (A to C), REP-206 (D, E) | `gear/`, `launcher/` | - |

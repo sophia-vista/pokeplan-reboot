@@ -111,10 +111,21 @@ class ScreenshotTest {
     fun story() {
         val model = AppModel(started())
         val episode = app.pokeplan.world.story.StoryCatalog.all().first()
-        listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-2-morning", "explorers-6-hidden-land", "explorers-post-106-arrival").forEach { id ->
+        listOf("kanto-5-cave", "kanto-4-camp", "intro-mew-1", "intro-mew-3", "intro-mew-5", "rescue-1-square", "rescue-4-absol", "explorers-1-guild", "explorers-2-morning", "explorers-6-hidden-land", "explorers-post-106-arrival", "unova-3-camp", "kalos-3-way", "alola-2-story", "galar-2-tangle", "paldea-4-camp", "hisui-3-highlands", "kanto-3-mansion", "johto-3-lake", "johto-4-beasts", "sinnoh-3-lakes").forEach { id ->
             val scene = app.pokeplan.world.story.StoryCatalog.scene(id)!!
             render("story-$id", frames = 120) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
         }
+    }
+
+    @Test
+    fun storyControls() {
+        val model = AppModel(started())
+        model.store.changeSettings { it.copy(storyAutoAdvance = true) }
+        val episode = app.pokeplan.world.story.StoryCatalog.all().first()
+        val scene = app.pokeplan.world.story.StoryCatalog.scene("kalos-3-way")!!
+        render("story-auto-on", frames = 20) { PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode.copy(scenes = listOf(scene)), {}) } }
+        val lines = scene.events.filterIsInstance<app.pokeplan.world.story.SceneEvent.Say>().take(8).map { say -> app.pokeplan.ui.world.LoggedLine(say.who?.let { who -> scene.cast.first { it.id == who }.displayName.replace("{buddy}", "Eevee") }, say.text.replace("{buddy}", "Eevee").replace("{player}", "Sophia")) }
+        render("story-log", frames = 30) { PixelTheme { app.pokeplan.ui.world.StoryLog(lines) {} } }
     }
 
     @Test
@@ -2328,6 +2339,34 @@ class ScreenshotTest {
         })
         link("link-person-notes", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1500, prepare = open(2))
         link("link-person-followups", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1500, prepare = open(3))
+    }
+
+    @Test
+    fun linkPersonTeam() {
+        fun open(tab: Int): (AppModel) -> Unit = { m ->
+            val ana = m.link.addPerson("Ana Reyes", category = "Friend").record!!
+            listOf(133, 25, 175).forEach { species ->
+                val mon = m.store.grantPokemon(species, "test")
+                m.store.sendToPc(mon.id)
+                m.link.joinTeam(ana.id, mon.id)
+            }
+            m.link.addMemory("Lunch by the choir room", personIds = listOf(ana.id))
+            listOf(447, 1).forEach { m.store.sendToPc(m.store.grantPokemon(it, "test").id) }
+            m.linkPersonTab = tab
+            m.linkPersonId = ana.id
+        }
+        link("link-person-with-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(0))
+        link("link-person-with-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, dark = true, prepare = open(0))
+        link("link-person-with-team-safari", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = { m ->
+            open(0)(m)
+            val ana = m.linkData.people.first { it.id == m.linkPersonId }
+            m.link.addNote(ana.id, "Likes the window seat.")
+            m.link.setBirthday(ana.id, 3, 14, 1994)
+        })
+        link("link-person-with-team-large", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, fontScale = 1.3f, prepare = open(0))
+        link("link-team", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, prepare = open(4))
+        link("link-team-add", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1200, prepare = open(5))
+        link("link-team-dark", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1900, dark = true, prepare = open(4))
     }
 
     @Test

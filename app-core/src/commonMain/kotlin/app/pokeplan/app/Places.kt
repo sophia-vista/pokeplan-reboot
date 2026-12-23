@@ -27,12 +27,12 @@ object Places {
 
     private fun partyName(partyId: String): String = when (partyId) {
         PartyIds.PLAN -> "Plan"; PartyIds.CARE -> "Care"; PartyIds.HEAL -> "Heal"; PartyIds.MINT -> "Mint"; PartyIds.BASE -> "Base"
-        else -> partyId.replaceFirstChar { it.uppercase() }
+        else -> if (PartyIds.isPerson(partyId)) "a person" else partyId.replaceFirstChar { it.uppercase() }
     }
 
     fun label(d: AppData, id: String): String = when (val place = of(d, id)) {
         Place.Buddy -> "Your buddy"
-        is Place.Party -> {
+        is Place.Party -> if (PartyIds.isPerson(place.partyId)) "On a person's team" else {
             val lead = when (place.partyId) {
                 PartyIds.PLAN -> d.player.planLeadId; PartyIds.CARE -> d.player.careLeadId; PartyIds.HEAL -> d.player.healLeadId
                 PartyIds.MINT -> d.player.mintLeadId; PartyIds.BASE -> d.player.baseLeadId; else -> null
@@ -47,7 +47,7 @@ object Places {
 
     fun short(d: AppData, id: String, isLead: Boolean): String? = when (val place = of(d, id)) {
         Place.Buddy -> "Buddy"
-        is Place.Party -> if (isLead) "${partyName(place.partyId)} lead" else partyName(place.partyId)
+        is Place.Party -> if (PartyIds.isPerson(place.partyId)) "Team" else if (isLead) "${partyName(place.partyId)} lead" else partyName(place.partyId)
         is Place.Guardian -> "${partyName(place.module)} Guardian"
         is Place.WorldTeam -> "World"
         is Place.GearHelper -> "Pokégear"
