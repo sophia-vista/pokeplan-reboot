@@ -2003,6 +2003,24 @@ class ScreenshotTest {
     }
 
     @Test
+    fun healGoals() {
+        val store = storeWithTeam()
+        val model = AppModel(store)
+        listOf(app.pokeplan.heal.GoalKind.WEEKLY_ACTIVE_MINUTES to 150, app.pokeplan.heal.GoalKind.WEEKLY_WORKOUTS to 3, app.pokeplan.heal.GoalKind.WEEKLY_STRENGTH_DAYS to 2, app.pokeplan.heal.GoalKind.DAILY_STEPS to 8000).forEach { model.heal.addGoal(it.first, it.second) }
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.WALK, 40)
+        model.heal.logActivity(app.pokeplan.heal.ActivityType.STRENGTH, 30, endedAtMillis = store.nowMillis - 3_600_000)
+        model.heal.setFoodTarget(app.pokeplan.heal.Nutrient.PROTEIN, 90.0)
+        val egg = model.heal.saveFood(app.pokeplan.heal.Food("", "Eggs", "2", app.pokeplan.heal.Nutrients(mapOf(app.pokeplan.heal.Nutrient.PROTEIN to 52.0)))).record!!
+        model.heal.logFood(egg.id, 1.0, app.pokeplan.heal.MealSlot.LUNCH)
+        val at = store.nowMillis - 1_000
+        model.heal.importFromProvider(app.pokeplan.heal.ProviderRead(listOf(app.pokeplan.heal.Imported.Steps(app.pokeplan.heal.HealImport.PROVIDER_HEALTH_CONNECT, "android", "steps:${store.today}", 4_911, at)), at - 86_400_000L, at, false))
+        model.healSection = app.pokeplan.ui.heal.HealSection.ACTIVITY
+        render("heal-activity-goals-week", height = 1600) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.HEAL) { app.pokeplan.ui.heal.HealScreen(model) } } } }
+        model.healGoalsOpen = true
+        render("heal-goals", height = 1400) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.HEAL) { app.pokeplan.ui.heal.HealScreen(model) } } } }
+    }
+
+    @Test
     fun healSymptomForm() {
         val store = storeWithTeam()
         val model = AppModel(store)

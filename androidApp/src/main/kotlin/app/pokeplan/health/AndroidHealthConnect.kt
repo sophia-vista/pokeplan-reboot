@@ -13,6 +13,8 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -27,6 +29,9 @@ import app.pokeplan.heal.ProviderRead
 import kotlinx.coroutines.launch
 import java.time.Instant
 import kotlin.math.roundToInt
+import java.time.LocalDateTime
+import java.time.Period
+import java.time.ZoneId
 import kotlin.reflect.KClass
 
 class AndroidHealthConnect(private val activity: ComponentActivity) : HealthSource {
@@ -41,6 +46,7 @@ class AndroidHealthConnect(private val activity: ComponentActivity) : HealthSour
     private val classes: Map<HealthKind, KClass<out Record>> = mapOf(
         HealthKind.EXERCISE to ExerciseSessionRecord::class, HealthKind.SLEEP to SleepSessionRecord::class, HealthKind.WEIGHT to WeightRecord::class,
         HealthKind.BODY_FAT to BodyFatRecord::class, HealthKind.HYDRATION to HydrationRecord::class,
+        HealthKind.STEPS to StepsRecord::class,
     )
 
     private fun permission(kind: HealthKind): String = HealthPermission.getReadPermission(classes.getValue(kind))
@@ -82,6 +88,7 @@ class AndroidHealthConnect(private val activity: ComponentActivity) : HealthSour
             var failed = false
             for (kind in use) {
                 try {
+                    if (kind == HealthKind.STEPS) { out += dailySteps(c, from, to); continue }
                     var token: String? = null
                     var pages = 0
                     do {
@@ -96,6 +103,17 @@ class AndroidHealthConnect(private val activity: ComponentActivity) : HealthSour
             }
             if (failed && out.isEmpty()) done(null, "Health Connect could not be read. Nothing was changed.")
             else done(ProviderRead(out, from.toEpochMilli(), to.toEpochMilli(), failed), null)
+        }
+    }
+
+    private suspend fun dailySteps(c: HealthConnectClient, from: Instant, to: Instant): List<Imported> {
+        val zone = ZoneId.systemDefault()
+        val range = TimeRangeFilter.between(LocalDateTime.ofInstant(from, zone).toLocalDate().atStartOfDay(), LocalDateTime.ofInstant(to, zone))
+        return c.aggregateGroupByPeriod(AggregateGroupByPeriodRequest(setOf(StepsRecord.COUNT_TOTAL), range, Period.ofDays(1))).mapNotNull { group ->
+            val count = group.result[StepsRecord.COUNT_TOTAL] ?: return@mapNotNull null
+            val day = group.startTime.toLocalDate()
+            val at = minOf(day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1, to.toEpochMilli())
+            Imported.Steps(HealImport.PROVIDER_HEALTH_CONNECT, "android", "steps:$day", count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), at)
         }
     }
 
