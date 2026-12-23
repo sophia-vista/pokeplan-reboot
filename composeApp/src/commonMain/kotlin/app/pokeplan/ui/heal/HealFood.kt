@@ -8,15 +8,20 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.pokeplan.heal.BarcodeRules
 import app.pokeplan.heal.Food
 import app.pokeplan.heal.FoodPortion
 import app.pokeplan.heal.FoodRules
+import app.pokeplan.heal.FoodTableCsv
+import app.pokeplan.heal.FoodTableRead
+import app.pokeplan.heal.InsightView
 import app.pokeplan.heal.MealEntry
 import app.pokeplan.heal.MealSlot
 import app.pokeplan.heal.Nutrient
@@ -33,9 +38,9 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
+import kotlin.math.roundToInt
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlin.math.roundToInt
 
 internal sealed interface FoodScreen {
     data object Day : FoodScreen
@@ -44,6 +49,7 @@ internal sealed interface FoodScreen {
     data class Entry(val id: String) : FoodScreen
     data class Edit(val food: Food?) : FoodScreen
     data class NameMeal(val slot: MealSlot) : FoodScreen
+    data class Lookup(val barcode: String) : FoodScreen
 }
 
 internal fun figure(value: Double): String {
@@ -65,7 +71,7 @@ private fun entryText(e: MealEntry): String {
 }
 
 @Composable
-internal fun FoodView(model: AppModel, start: FoodScreen = FoodScreen.Day) {
+internal fun FoodView(model: AppModel, start: FoodScreen = FoodScreen.Day, lookup: FoodLookupClient = remember { FoodLookupClient() }) {
     val today = model.store.today
     var screen by remember { mutableStateOf(start) }
     var day by remember { mutableStateOf(today) }
@@ -79,6 +85,7 @@ internal fun FoodView(model: AppModel, start: FoodScreen = FoodScreen.Day) {
         is FoodScreen.Entry -> EntryPage(model, s.id, back)
         is FoodScreen.Edit -> FoodForm(model, s.food) { screen = FoodScreen.Add }
         is FoodScreen.NameMeal -> NameMealPage(model, day, s.slot, back)
+        is FoodScreen.Lookup -> LookupPage(model, lookup, s.barcode, day, slot, { screen = it }) { screen = FoodScreen.Add }
     }
 }
 
@@ -111,6 +118,7 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
             PixelButton("After", { onDay(LocalDate.fromEpochDays(day.toEpochDays() + 1)) }, color = Pixel.InkSoft, enabled = day < today, compact = true)
         }
         if (entries.isEmpty()) Text("Nothing logged", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) else Totals(model, entries)
+        if (day == today) InsightLine(model, InsightView.FOOD)
         MealSlot.entries.forEach { slot ->
             val rows = entries.filter { it.slot == slot }
             if (rows.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -181,6 +189,20 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
             listOf("Recent", "Meals", "Foods").forEachIndexed { i, label ->
                 PixelButton(label, { tab = i }, Modifier.weight(1f), if (tab == i) Pixel.Tone else Pixel.InkSoft, compact = true, main = tab == i)
             }
+            model.services.scanner?.let { scanner ->
+                PixelButton("Scan", {
+                    scanner.scan { raw ->
+                        val code = raw?.let { BarcodeRules.clean(it) }
+                        val known = model.healData.foods.firstOrNull { code != null && it.barcode == code }
+                        when {
+                            raw == null -> Unit
+                            code == null -> model.say("That is not a product barcode.")
+                            known != null -> open(FoodScreen.Portion(known.id))
+                            else -> open(FoodScreen.Lookup(code))
+                        }
+                    }
+                }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
         }
         Column {
             var rows = 0
@@ -225,7 +247,95 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
                     }
                 }
             }
+            if (tab == 2 && query.isNotBlank()) data.foodTable.asSequence()
+                .filter { it.name.contains(query.trim(), ignoreCase = true) }
+                .filter { t -> data.foods.none { it.name.equals(t.name, ignoreCase = true) && it.serving.equals(t.serving, ignoreCase = true) } }
+                .take(TABLE_ROWS).forEach { t ->
+                    rows++
+                    FoodRow(listOf(t.name, t.serving).filter { it.isNotBlank() }.joinToString(", "), t.nutrients[Nutrient.KCAL], {
+                        model.heal.keepTableFood(t.id)?.let { open(FoodScreen.Portion(it.id)) }
+                    }) {
+                        val before = model.healData
+                        val food = model.heal.keepTableFood(t.id)
+                        val out = food?.let { model.heal.logFood(it.id, 1.0, slot, momentOn(model, day)) }
+                        added(t.name, before, out?.record != null, out?.refused)
+                    }
+                }
             if (rows == 0) Text(if (query.isBlank()) "Nothing here yet" else "No match", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+        }
+        if (tab == 2) FoodTableImport(model)
+    }
+}
+
+private const val TABLE_ROWS = 30
+
+@Composable
+private fun FoodTableImport(model: AppModel) {
+    val chooser = model.textFiles ?: return
+    var found by remember { mutableStateOf<FoodTableRead.Read?>(null) }
+    val read = found
+    if (read == null) {
+        if (model.healData.foodTable.isNotEmpty()) Text("Search to find the ${model.healData.foodTable.size} foods in your table.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        PixelButton("Import a food table", {
+            chooser.choose { _, text, problem ->
+                if (text == null) problem?.let { model.say(it) } else when (val out = FoodTableCsv.read(text)) {
+                    is FoodTableRead.Refused -> model.say(out.why)
+                    is FoodTableRead.Read -> found = out
+                }
+            }
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    } else {
+        Text(
+            "${read.foods.size} foods found." + (if (read.skipped > 0) " ${read.skipped} rows skipped." else "") + " Foods already in your table are kept as they are.",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Cancel", { found = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Import", {
+                val added = model.heal.importFoodTable(read.foods)
+                found = null
+                model.say("Added $added foods.")
+            }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+        }
+    }
+}
+
+@Composable
+private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: String, day: LocalDate, slot: MealSlot, open: (FoodScreen) -> Unit, onDone: () -> Unit) {
+    var asked by remember(barcode) { mutableStateOf(false) }
+    var result by remember(barcode) { mutableStateOf<FoodLookup?>(null) }
+    var typed by remember(barcode) { mutableStateOf("1") }
+    val portions = number(typed)?.takeIf { it in FoodRules.PORTIONS }
+    LaunchedEffect(barcode, asked) { if (asked && result == null) result = client.find(barcode) }
+    val found = (result as? FoodLookup.Found)?.food
+    FootedPage(
+        foot = {
+            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
+            when {
+                !asked -> PixelButton("Look it up", { asked = true }, Modifier.weight(1f), Pixel.Tone, main = true)
+                found != null -> PixelButton("Add", {
+                    val before = model.healData
+                    val food = model.heal.saveFood(found).record
+                    val out = food?.let { model.heal.logFood(it.id, portions ?: 0.0, slot, momentOn(model, day)) }
+                    if (out?.record == null) model.say(out?.refused ?: "Not saved.") else { model.offerUndo("Added: ${found.name}") { model.heal.restore(before) }; onDone() }
+                }, Modifier.weight(1f), ModuleAccent.HEAL.accent, enabled = portions != null, main = true)
+                result != null -> PixelButton("New food", { open(FoodScreen.Edit(Food("", "", barcode = barcode))) }, Modifier.weight(1f), Pixel.Tone, main = true)
+            }
+        },
+    ) {
+        when {
+            !asked -> {
+                Headline("Look up this barcode?", "Only the number $barcode is sent to Open Food Facts.")
+            }
+            found != null -> {
+                Headline(found.name, found.serving)
+                PortionChoice(portions, typed, { typed = it }) { typed = figure(it) }
+                Figures(found.nutrients.times(portions ?: 1.0))
+                Text("From Open Food Facts (openfoodfacts.org), licence ODbL. Change any figure after adding.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+            result == FoodLookup.NotFound -> Text("Open Food Facts does not have this product. You can type it in.", style = MaterialTheme.typography.bodyLarge)
+            result == FoodLookup.Failed -> Text("Could not reach Open Food Facts. Check the connection, or type the food in.", style = MaterialTheme.typography.bodyLarge)
+            else -> Text("Looking it up", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
         }
     }
 }
@@ -285,7 +395,7 @@ private fun PortionPage(model: AppModel, foodId: String, day: LocalDate, slot: M
         PortionChoice(portions, typed, { typed = it }) { typed = figure(it) }
         Figures(food.nutrients.times(portions ?: 1.0))
         Text(
-            if (food.parts.isEmpty()) "Source: typed by you." else "Source: your recipe.",
+            if (food.parts.isEmpty()) "Source: ${food.source.label}." else "Source: your recipe.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
         PixelButton("Change this food", { open(FoodScreen.Edit(food)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -345,6 +455,7 @@ private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
                         Food(
                             food?.id.orEmpty(), name, serving,
                             Nutrients(figures.mapValues { it.value!! }), if (recipe) parts else emptyList(), if (recipe) number(makes) ?: 0.0 else 1.0,
+                            barcode = food?.barcode,
                         ),
                     )
                     if (out.record == null) refused = out.refused else { model.say("Saved."); onDone() }

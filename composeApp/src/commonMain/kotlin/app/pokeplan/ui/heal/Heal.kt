@@ -1322,7 +1322,7 @@ private fun GentleIdeas(model: AppModel) {
 
 /** One plain fact about the player's own data at the top of a place (HEAL.md 2.4): softer ink, no colour, nothing when there is too little to say. */
 @Composable
-private fun InsightLine(model: AppModel, view: InsightView) {
+internal fun InsightLine(model: AppModel, view: InsightView) {
     val text = HealInsights.forView(view, model.healData, model.store.today, model.data.settings.weekStart) ?: return
     Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
