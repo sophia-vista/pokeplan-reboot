@@ -22,6 +22,12 @@ sealed interface CalcResult {
 }
 
 object CalcEngine {
+    fun bracket(expr: String): String {
+        val open = expr.count { it == '(' } - expr.count { it == ')' }
+        val ended = expr.lastOrNull()?.let { it.isDigit() || it in ")π!%." } == true
+        return if (open > 0 && ended) ")" else "("
+    }
+
     fun evaluate(expression: String, degrees: Boolean = true): CalcResult {
         val text = expression.trim().replace('−', '-').replace('–', '-')
         if (text.isEmpty()) return CalcResult.Error("Type something to work out.")

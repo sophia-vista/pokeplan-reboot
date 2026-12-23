@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import app.pokeplan.ui.world.SendFoot
 import androidx.compose.ui.semantics.getOrNull
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
@@ -134,6 +135,51 @@ class ScreenshotTest {
         app.pokeplan.core.pokemon.GearTool.entries.forEach { tool ->
             render("gear-xl-${tool.name.lowercase()}", height = 1700, fontScale = 1.3f) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = tool) {} } } }
         }
+    }
+
+    private class PicturedCamera : app.pokeplan.ui.gear.CameraHost {
+        override fun hasCamera() = true
+        override fun granted() = true
+        override fun ask(then: (Boolean) -> Unit) = then(true)
+        override fun openSettings() {}
+        override fun view(uri: String) {}
+        override fun thumbnail(uri: String, size: Int) = androidx.compose.ui.graphics.ImageBitmap(size, size)
+
+        @androidx.compose.runtime.Composable
+        override fun Viewfinder(
+            settings: app.pokeplan.ui.gear.CameraSettings, modifier: Modifier,
+            onController: (app.pokeplan.ui.gear.CameraController?) -> Unit, onStatus: (app.pokeplan.ui.gear.CameraStatus) -> Unit,
+        ) {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                onController(object : app.pokeplan.ui.gear.CameraController {
+                    override fun setZoom(ratio: Float) {}
+                    override fun setFlash(mode: app.pokeplan.ui.gear.CameraFlash) {}
+                    override fun focus(x: Float, y: Float) {}
+                    override fun setExposure(index: Int) {}
+                    override fun capture(done: (app.pokeplan.ui.gear.PhotoSaved?, String?) -> Unit) = done(app.pokeplan.ui.gear.PhotoSaved("Pictures", "test://photo"), null)
+                    override fun setFeedback(haptics: Boolean, sound: Boolean) {}
+                    override fun feedback(effect: app.pokeplan.ui.gear.CameraEffect) {}
+                    override fun setLocation(on: Boolean, result: (Boolean) -> Unit) {}
+                })
+                onStatus(app.pokeplan.ui.gear.CameraStatus(zoomMin = 0.6f, zoomMax = 5f, hasFlash = true, ready = true, enhancements = listOf(app.pokeplan.ui.gear.CameraEnhance.HDR)))
+            }
+            Box(modifier.background(androidx.compose.ui.graphics.Color(0xFF3A4A3A)))
+        }
+    }
+
+    @Test
+    fun compositionCamera() {
+        val host = PicturedCamera()
+        val prefs = app.pokeplan.app.CameraPrefs(template = app.pokeplan.ui.gear.CompositionGuides.strip(app.pokeplan.ui.gear.GuideFilter.FOOD, emptyList()).first().id, scene = "food")
+        var shot = false
+        render("camera", height = 1200, interact = { scene -> if (!shot) { shot = true; tap(scene, 270f, 1059f) } }) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+        for ((name, x, y) in listOf(Triple("camera-settings", 492f, 48f), Triple("camera-guides", 270f, 1170f))) {
+            var tapped = false
+            render(name, height = 1200, interact = { scene -> if (!tapped) { tapped = true; tap(scene, x, y) } }) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
+        }
+        val model = AppModel(started(), camera = host)
+        render("camera-in-gear") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.gear.GearScreen(model, start = app.pokeplan.core.pokemon.GearTool.COMPOSITION) {} } } }
+        render("camera-xl", fontScale = 1.3f) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
     }
 
     private fun millisNow(plus: Long) { clock.millis += plus }
@@ -538,29 +584,58 @@ class ScreenshotTest {
         val store = started()
         listOf(373, 212, 130, 25, 74, 10).forEach { store.grantPokemon(it, "test") }
         val ids = store.data.player.pokemon.map { it.id }
-        val model = AppModel(store)
-        model.worldLayer = app.pokeplan.world.WorldLayer.SINNOH
-        model.worldTeamDungeon = "victory-road-sinnoh"
         val dungeon = app.pokeplan.world.Dungeons.byId("victory-road-sinnoh")!!
-        val team = app.pokeplan.world.WorldTeam(1)
-        listOf(false, true).forEach { dark ->
-            val tag = if (dark) "dark" else "light"
-            render("world-team-advice-$tag", height = 2200, frames = 8) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(12.dp)) { app.pokeplan.ui.world.TeamEditor(model, team, dungeon, listOf(dungeon), initialAdvice = true) {} } } } }
-            render("world-team-search-$tag", height = 1800, frames = 8) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(12.dp)) { app.pokeplan.ui.world.TeamEditor(model, team, dungeon, listOf(dungeon), initialSearch = "a") {} } } } }
-        }
         val poor = ids.filter { id -> store.data.player.pokemon.first { it.id == id }.let { app.pokeplan.world.TeamAdvice.matching(dungeon, it).isEmpty() } }.take(2)
         store.worldAssign(1, poor)
-        model.worldSection = app.pokeplan.ui.world.WorldSection.TEAMS
+        val model = AppModel(store)
+        model.worldLayer = app.pokeplan.world.WorldLayer.SINNOH
+        fun shoot(name: String, dark: Boolean, scale: Float = 1f) = render(name, height = 900, frames = 30, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        model.worldSendPlace = dungeon.id
+        model.worldSection = app.pokeplan.ui.world.WorldSection.SEND
+        listOf(false, true).forEach { dark -> shoot("world-send-${if (dark) "dark" else "light"}", dark) }
+        shoot("world-send-xl", false, 1.3f)
+        val state = app.pokeplan.ui.world.SendState().also { it.picking = true }
         listOf(false, true).forEach { dark ->
-            render("world-team-poor-${if (dark) "dark" else "light"}", frames = 8) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+            render("world-picker-${if (dark) "dark" else "light"}", height = 900, frames = 30) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        val sending = app.pokeplan.ui.world.Sending(model, state, dungeon)
+                        app.pokeplan.ui.screens.SectionScaffold("Team 1", null, onBack = {}, foot = { SendFoot(sending) }) { app.pokeplan.ui.world.SendPage(sending) }
+                    }
+                }
+            }
+        }
+        model.worldSection = app.pokeplan.ui.world.WorldSection.TEAMS
+        listOf(false, true).forEach { dark -> shoot("world-team-poor-${if (dark) "dark" else "light"}", dark) }
+    }
+
+    @Test
+    fun worldGameFrame() {
+        val store = started()
+        store.worldAssign(1, listOf(store.data.player.pokemon.first().id))
+        store.worldStart(1, "tiny-woods")
+        val model = AppModel(store)
+        render("world-game-memory", height = 900, frames = 30) {
+            PixelTheme {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    app.pokeplan.ui.screens.SectionScaffold("Sprite Memory", null, onBack = {}) {
+                        app.pokeplan.ui.world.SpriteMemoryGame(model, 7L, 1, "memory:7") {}
+                    }
+                }
+            }
         }
     }
 
     @Test
     fun worldShops() {
-        val model = AppModel(started())
+        val store = started()
+        val model = AppModel(store)
+        fun shoot(name: String, dark: Boolean, scale: Float = 1f) = render(name, height = 900, frames = 30, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        model.worldSection = app.pokeplan.ui.world.WorldSection.SHOP
+        listOf(false, true).forEach { dark -> shoot("world-shop-kecleon${if (dark) "-dark" else ""}", dark) }
+        shoot("world-shop-kecleon-xl", false, 1.3f)
         model.worldSection = app.pokeplan.ui.world.WorldSection.TOWN
-        for (page in listOf("CAFE", "KECLEON", "SWAP")) for (dark in listOf(false, true)) {
+        for (page in listOf("CAFE", "SWAP")) for (dark in listOf(false, true)) {
             app.pokeplan.ui.world.townPageToOpen = page
             render("world-shop-${page.lowercase()}${if (dark) "-dark" else ""}", height = 1500) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }

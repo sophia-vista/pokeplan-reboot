@@ -23,6 +23,7 @@ It does not own what a record means (the module files), what an action pays (`do
 - A sealed text carries a fresh random IV and a context string, so a text sealed for one use never opens as another. The table's day column stays empty, so a row shows no date either.
 - CARE's diary cards, journal entries and saved state (which holds the journal draft) are sealed the same way. The rest of CARE is not.
 - PLAN notes are sealed whole. They are never written to a plain file.
+- LINK is sealed the same way (REP-043): every row and state field, its kept copies, and each photo file, with LINK's own key. Photos are sealed before the rows, and a photo file says itself whether it is sealed, so an interrupted run leaves every picture readable.
 - **Without its key, a sealed module is neither read nor written.** The rest of the app works, and the module opens at the next start that has the key.
 - Rows that another phone's key sealed are never overwritten: they are set aside, still sealed, before the first new write.
 - Sealing a store that was in clear is all or nothing: everything is read back and compared, and any difference rolls it back.
@@ -136,15 +137,15 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 | MINT | `mint_*`: accounts, categories, transactions, budgets, bills, payments, reconciliations, reviews, state | Yes, every row |
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most) | Yes, with MINT's key |
 | BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired, REP-199), room (retired, REP-200), plots, recipes, state | No |
-| LINK | `link_*`: people, notes, dates, follow-ups, state (which holds the memories and photo records). Photo images are files in `link-photos/` | No |
+| LINK | `link_*`: people, notes, dates, follow-ups, state (which holds the memories and photo records). Photo images are files in `link-photos/` | Yes, every row and photo file |
 | WORLD, GEAR, settings, reward history | Inside the `save` document | No |
 | Links between modules | The `integrations` document | No |
 | Pokémon | `owned_pokemon`, `pokemon_place`, `dex_history`, `player_progress`, `pokemon_state` | No |
 | Economy | `currency_balance`, `bag_stack`, `reward_event`, `reward_ledger_entry` | No |
 | Reminders | `reminder_hold`: snoozes and repeats, with opaque ids | No |
-| Upkeep | `app_meta`; kept-aside copies in `live_document` | HEAL, MINT, notes and, once sealed, CARE copies are |
+| Upkeep | `app_meta`; kept-aside copies in `live_document` | HEAL, MINT, notes and, once sealed, CARE and LINK copies are |
 
-A copy of the database file therefore shows PLAN, BASE, LINK, WORLD and CARE's routines in clear.
+A copy of the database file therefore shows PLAN, BASE, WORLD and CARE's routines in clear.
 
 Preferences that belong to this phone, such as the launcher layout, are outside the database and are not in a backup. The passphrase for off-phone copies and the AI reader's key are also outside it, each sealed with its own Keystore key.
 
@@ -152,7 +153,7 @@ Preferences that belong to this phone, such as the launcher layout, are outside 
 
 - A record is a row with a key, a position, sometimes a day, and the record as JSON. A field this version does not know is kept.
 - SQL cannot filter on a field inside the JSON. A screen that needs that gets a new column through a migration.
-- A save compares and writes only the rows that changed. HEAL and CARE keep their opened rows in memory, so a save need not open every sealed row.
+- A save compares and writes only the rows that changed. HEAL, CARE and LINK keep their opened rows in memory, so a save need not open every sealed row.
 - Pokémon and the ledger have typed columns, with limits enforced by the database: levels, IVs, EVs, friendship, one place per Pokémon, no negative balance.
 - The app still reads and writes one save. The storage layer splits it into PLAN's tables, the Pokémon and economy tables, and the rest.
 - A Pokémon is the buddy, in a module party or a Guardian; no place means the PC. WORLD teams and GEAR helpers are stored in the save, and the write checks that they do not overlap with the table.
@@ -172,9 +173,10 @@ The shared save opens before the first frame. Module stores open in the backgrou
 | No HEAL key, HEAL never sealed (an old install) | HEAL works in clear for that run and is sealed at the first start with the key |
 | No CARE key, CARE sealed | All of CARE is unavailable for the run and appears empty, with no locked screen |
 | No notes key | Notes are locked |
+| No LINK key, LINK sealed | LINK shows as locked. Nothing is read or stored for it |
 | Another phone's key | The module reads as empty. Its rows are set aside, sealed, at the first write |
 
-After an old install is sealed, the file is compacted so the clear text does not remain in it, and older daily backups that hold it in clear are deleted. Blocks the phone's storage chip keeps after a delete are out of reach.
+After an old install is sealed, the file is compacted so the clear text does not remain in it, and older daily backups that hold it in clear are deleted. LINK's old `link.json` file, from before the database, is deleted once LINK is sealed. Blocks the phone's storage chip keeps after a delete are out of reach.
 
 ### Backups
 
@@ -182,7 +184,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 |---|---|---|---|
 | Made | Daily job, or by hand | By hand | Daily job once set up, or by hand |
 | Where | App-private folder | Any place the player picks | A folder the player picks, such as one a cloud app syncs |
-| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT, CARE and PLAN notes only, with this phone's key or with a passphrase | HEAL, MINT, CARE and PLAN notes only, with the passphrase |
+| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT, CARE, LINK and PLAN notes only, with this phone's key or with a passphrase | HEAL, MINT, CARE, LINK and PLAN notes only, with the passphrase |
 | Opens on another phone | No | Only the passphrase version opens in full | Yes, with the passphrase |
 | Kept | 7 daily and 4 weekly | The player's | The newest 7. Only files with the app's exact name pattern are touched |
 
@@ -196,7 +198,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 ### Restore, damage and migration
 
 - A restore refuses a file that is damaged, cut short, from a newer version, or holding something unknown. Otherwise it replaces the documents in one step and keeps the old ones aside.
-- A HEAL, MINT, CARE or notes document this phone cannot open is kept aside, sealed, and what is here stays.
+- A HEAL, MINT, CARE, LINK or notes document this phone cannot open is kept aside, sealed, and what is here stays.
 - A damaged database is moved aside and the newest daily backup is put back. With no backup, if older files exist, the player chooses between those and a fresh start before anything opens.
 - A schema step runs in one transaction. No backup is made just before it; the protection is the rollback and the daily copies.
 - Moves into tables read everything back before they count, and keep the old text aside.
@@ -222,6 +224,6 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Ideas
 
-- Decided: LINK with its photos and the rest of CARE will be sealed by the same method. BASE will not (REP-034).
+- Decided: the rest of CARE will be sealed by the same method. BASE will not (REP-034).
 - With REP-104: move WORLD teams and GEAR helpers into the shared Pokémon place table, and keep a history of each Pokémon's evolutions.
 - A new kind of record needs an owner module, a decision on sealing, a table and a place in backup, export and erase. An idea that needs sync, a second process or a shared copy bends **One authority for each kind of data** or **Local and offline** and has to say so.

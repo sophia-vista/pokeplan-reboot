@@ -63,22 +63,11 @@ internal fun LinkToday(model: AppModel) {
     } else if (onThisDay.isEmpty() && !empty) Text("Nothing coming up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     if (empty) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 
+    app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
+
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), accent, main = true)
         PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("To do", { go(model, LinkSection.REMINDERS, tab = REMINDERS_ADD_TODO) }, Modifier.weight(1f), Pixel.InkSoft)
-    }
-
-    val recentPeople = LinkRules.recentPeople(data)
-    val recentMemories = LinkRules.recentMemories(data)
-    if (recentPeople.isNotEmpty() || recentMemories.isNotEmpty()) LinkColumn {
-        Heading("Recently added")
-        recentMemories.forEach { m ->
-            val label = link.memoryLabel(m)
-            RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(data, m, label, ListPortrait) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
-        }
-        recentPeople.forEach { p ->
-            RecordRow(LinkRules.displayName(p), p.category.ifBlank { p.organization }, lead = { Avatar(p.avatar, ListPortrait, "Picture") }, onClick = { openPerson(model, p.id) }, onClickLabel = "Open the profile")
-        }
     }
 }

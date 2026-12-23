@@ -232,10 +232,9 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { LinkSearch(model, query, { query = it }, reveal::close) }
             if (query.isBlank()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
+                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true)
                 FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
                 LinkToday(model)
-                app.pokeplan.ui.screens.QuickFillEntry(model, Module.LINK)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK)
                 LinkPartyPanel(model, openPokemon)
             }
         }
@@ -255,6 +254,7 @@ internal fun closedLine(f: FollowUp, today: LocalDate): String =
     "${if (f.status == FollowUpStatus.COMPLETED) "Done" else "Cancelled"}, ${(f.completedMillis?.let(::dayOf) ?: f.completedDay ?: today).short()}"
 
 private const val HITS_PER_KIND = 5
+private const val HISTORY_PAGE = 10
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -274,9 +274,13 @@ private fun LinkSearch(model: AppModel, query: String, onQuery: (String) -> Unit
     }
     if (filtersOpen) SearchFilters(model, filter) { filter = it }
     if (hits.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    var hitPages by remember(query, filter) { mutableStateOf(emptyMap<HitKind, Int>()) }
     hits.groupBy { it.kind }.forEach { (kind, group) ->
+        val pages = hitPages[kind] ?: 1
+        val shown = group.take(pages * HITS_PER_KIND)
         SectionLabel(if (group.size > HITS_PER_KIND) "${kind.plural}, ${group.size}" else kind.plural)
-        group.take(HITS_PER_KIND).forEach { h -> HitRow(model, h, query.trim()) { openHit(model, h.kind, h.id); onDone() } }
+        shown.forEach { h -> HitRow(model, h, query.trim()) { openHit(model, h.kind, h.id); onDone() } }
+        ShowMore(group.size - shown.size) { hitPages = hitPages + (kind to pages + 1) }
     }
 }
 
@@ -560,7 +564,9 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
         FormSave("Add", { if (link.addFollowUp(title, p.id, due).record != null) { title = ""; due = null; model.haptic() } }, accent, enabled = title.isNotBlank())
     }
     val open = link.openFollowUps(p.id)
-    val history = link.followUpHistory(p.id).take(10)
+    var historyPages by remember(p.id) { mutableStateOf(1) }
+    val closed = link.followUpHistory(p.id)
+    val history = closed.take(historyPages * HISTORY_PAGE)
     if (open.isEmpty() && history.isEmpty()) Text("Nothing to do. Add one above if you owe this person a call or a reply.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     open.forEach { f ->
         val task = planTask(model, f)
@@ -574,6 +580,7 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     history.forEach { f ->
         RecordRow(f.title, closedLine(f, today), trail = { if (planTask(model, f) == null) PixelButton("Reopen", { link.reopen(f.id) }, color = Pixel.InkSoft, compact = true) })
     }
+    ShowMore(closed.size - history.size) { historyPages++ }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

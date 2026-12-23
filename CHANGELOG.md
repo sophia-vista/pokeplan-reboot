@@ -5,6 +5,26 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
+## 0.426.0
+
+- **Link's Today screen** follows the shared order: Pokémon Snap is one line under the scene and Recently added has left it.
+- **Delibird mail** replaces the Postcard Trail. Delibird carries the Pokémon in. It takes the same three finished to dos.
+- **Show more** on done to dos, a person's history and search results. Not run on a phone.
+
+## 0.425.0
+
+- **WORLD's pages are new (REP-203, REP-218).** Today shows a team walking in its place, what waits for you and the free teams. The Map has the chosen place under it, and sending is one page with a team picked from pictures. The Town is Pokémon Square with its places to tap. Kecleon is one shop. The Journal is a diary by day. All ten games share one frame, going back counts what was done, and Voltorb Flip keeps your best score (a new saved field, no migration). Every portrait on these pages is one size. Story scenes fill the screen. Not run on a phone.
+- **Finishing Rescue Team now pays what it promised (REP-167):** 5 more floors in 100 turn up a Pokémon, in every region.
+
+## 0.424.0
+
+- **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
+- **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper's portrait, and every portrait on these pages is one size; a tap changes the helper or adds the tool to favourites. Not run on a phone.
+
+## 0.423.0
+
+- **Link is sealed on the phone (REP-043).** Every record and photo is encrypted with its own phone key. What is already there is sealed once, the first time this version opens. A copy that opens on another phone needs your backup passphrase. Not run on a phone.
+
 ## 0.422.0
 
 - **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.

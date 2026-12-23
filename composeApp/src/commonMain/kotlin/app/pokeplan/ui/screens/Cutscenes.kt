@@ -338,7 +338,14 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
             if (kind == Acquisition.LEDGER && !arrived) {
                 ItemIcon("star-piece", Modifier.align(Alignment.Center).graphicsLayer { alpha = 0.3f + 0.7f * glint.value; scaleX = 1f + 0.25f * glint.value; scaleY = 1f + 0.25f * glint.value }, size = Sizes.SpriteM, description = null)
             }
-            if (arrived || kind != Acquisition.LEDGER || t > 0f) {
+            if (kind == Acquisition.POSTCARD) {
+                AnimatedSprite(
+                    DELIBIRD_FORM, false, "Delibird",
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(if (arrived) Modifier.offset(x = -DELIBIRD_SIDE) else enter), size = DELIBIRD_SIZE, animate = !still,
+                    action = if (arrived) SpriteAction.IDLE else SpriteAction.WALK_SIDE,
+                )
+                if (arrived) AnimatedSprite(p.form.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).offset(x = DELIBIRD_SIDE), size = DELIBIRD_SIZE, animate = !still, cosmetic = CosmeticForms.artKey(p))
+            } else if (arrived || kind != Acquisition.LEDGER || t > 0f) {
                 val walking = !arrived && t < 1f && kind != Acquisition.LEDGER
                 AnimatedSprite(
                     p.form.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(enter), size = 176.dp, animate = !still,
@@ -354,12 +361,12 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
         val prefix = if (shiny) "shiny " else ""
         SceneText(
             text = when {
-                !arrived -> when (kind) { Acquisition.ARRIVAL -> "Oh? Someone is coming over the meadow..."; Acquisition.FIELD -> "Oh? Something is running along the route..."; Acquisition.HABITAT -> "Oh? Something has settled into the habitat..."; Acquisition.POSTCARD -> "Oh? A postcard has arrived..."; Acquisition.SAFARI -> "Oh? Something rustles in the tall grass..."; else -> "Oh? Ledger Research has turned something up..." }
+                !arrived -> when (kind) { Acquisition.ARRIVAL -> "Oh? Someone is coming over the meadow..."; Acquisition.FIELD -> "Oh? Something is running along the route..."; Acquisition.HABITAT -> "Oh? Something has settled into the habitat..."; Acquisition.POSTCARD -> "Oh? Delibird is bringing something..."; Acquisition.SAFARI -> "Oh? Something rustles in the tall grass..."; else -> "Oh? Ledger Research has turned something up..." }
                 else -> when (kind) {
                     Acquisition.ARRIVAL -> "A ${prefix}new friend wandered over: $name!"
                     Acquisition.FIELD -> "Field Research found a $prefix$name!"
                     Acquisition.HABITAT -> "Habitat Discovery found a $prefix$name!"
-                    Acquisition.POSTCARD -> "Postcard Trail delivered a $prefix$name!"
+                    Acquisition.POSTCARD -> "Delibird mail brought a $prefix$name!"
                     Acquisition.SAFARI -> "A Friend Safari had a $prefix$name!"
                     else -> "Ledger Research catalogued a $prefix$name!"
                 }
@@ -369,6 +376,10 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
         )
     }
 }
+
+private val DELIBIRD_SIZE = 128.dp
+private val DELIBIRD_SIDE = 72.dp
+private const val DELIBIRD_FORM = 225
 
 @Composable
 private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () -> Unit) {

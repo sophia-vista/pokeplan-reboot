@@ -27,6 +27,8 @@ class AndroidPhotoFiles(private val dir: File) : PhotoFiles {
 
     override fun delete(id: String) { runCatching { file(id).delete() } }
 
+    override fun clearPartial() { dir.listFiles()?.filter { it.name.endsWith(".tmp") }?.forEach { it.delete() } }
+
     override fun list(): List<Pair<String, Long>> =
         dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.map { it.name to it.lastModified() } ?: emptyList()
 }

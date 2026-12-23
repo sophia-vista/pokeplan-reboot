@@ -19,14 +19,13 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.delay
 
 /** The Locket Photo Dater, stage 1 (GEAR 5.23, temporary): shows what the phone can read from Locket's screens. */
 @Composable
 internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
     val locket = model.services.locket
-    if (locket == null) { TextBox { Text("This tool needs the Android app.", style = MaterialTheme.typography.bodyLarge) }; return }
+    if (locket == null) { ToolBody { Text("This tool needs the Android app.", style = MaterialTheme.typography.bodyLarge) }; return }
     var state by remember { mutableStateOf(locket.state()) }
     var readings by remember { mutableStateOf(locket.readings()) }
     var note by remember { mutableStateOf("") }
@@ -38,7 +37,7 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { state = locket.state(); readings = locket.readings(); run = locket.run(); access = locket.photoAccess(); delay(1000) } }
     DisposableEffect(Unit) { onDispose { locket.clear() } }
 
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Temporary tool. Locket saves a photo with the time of the download, not the time it was taken. This tool reads the date and time off Locket's own screen and saves a dated copy of each photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text("It looks at the Locket app only, only while a reading or a copy run is going, and keeps what it reads in memory until you clear it or leave this tool. Nothing is logged or sent. Copies go to Pictures/Locket-dated; your Locket downloads are not touched.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -57,13 +56,13 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
                     Modifier.fillMaxWidth(), Pixel.Tone, enabled = state.appLabel != null && state.waiting == 0,
                 )
                 Text("Locket opens. Go to a photo, then wait; the reading happens $READ_AFTER_SECONDS seconds later and you can come back here. Read the photo screen first, then tap the share button and read that menu too.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelButton("Turn off screen reading", { locket.turnOff(); state = locket.state() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                PixelButton("Turn off screen reading", { locket.turnOff(); state = locket.state() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
-            if (readings.isNotEmpty()) PixelButton("Clear the readings", { locket.clear(); readings = locket.readings() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            if (readings.isNotEmpty()) PixelButton("Clear the readings", { locket.clear(); readings = locket.readings() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
     }
-    TextBox {
+    ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Copy and date the photos", style = MaterialTheme.typography.titleSmall)
             Text("Turn on screen reading above. Then open the first photo you want in Locket and press Start here: for each photo it taps share and Download, saves a copy named by its date and time, and swipes to the next. Keep the phone unlocked. Start with 5 to check it works.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -72,10 +71,10 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 listOf(5 to "5 photos", 50 to "50 photos", 0 to "All").forEach { (n, label) ->
-                    PixelButton(label, { limit = n }, Modifier.weight(1f), if (limit == n) Pixel.Tone else Pixel.InkSoft, compact = true, enabled = !run.running)
+                    PixelButton(label, { limit = n }, Modifier.weight(1f), if (limit == n) Pixel.Tone else Pixel.InkSoft, enabled = !run.running)
                 }
             }
-            PixelButton("Next photo: swipe ${if (swipeRight) "right" else "left"} (tap to change)", { swipeRight = !swipeRight }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !run.running)
+            PixelButton("Next photo: swipe ${if (swipeRight) "right" else "left"} (tap to change)", { swipeRight = !swipeRight }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = !run.running)
             if (run.running) {
                 PixelButton("Stop", { locket.stop(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.Danger)
             } else {
@@ -86,8 +85,8 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
                 if (!state.screenReading) Text("Turn on screen reading first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             if (!run.running && state.screenReading) {
-                PixelButton("Fix the dates of copies already saved", { onUse(); locket.redate(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                PixelButton("Show the dates saved on the copies", { onUse(); locket.report(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                PixelButton("Fix the dates of copies already saved", { onUse(); locket.redate(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                PixelButton("Show the dates saved on the copies", { onUse(); locket.report(); run = locket.run() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
             if (startNote.isNotEmpty()) Text(startNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             if (run.message.isNotEmpty()) Text((if (run.running) "Running: " else "") + run.message, style = MaterialTheme.typography.bodyMedium)
@@ -101,7 +100,7 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
         }
     }
     readings.forEachIndexed { i, r ->
-        TextBox {
+        ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("Reading ${i + 1}${if (i == 0) " (newest)" else ""}: ${r.nodes.size} items", style = MaterialTheme.typography.titleSmall)
                 val f = r.found

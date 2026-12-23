@@ -34,7 +34,10 @@ fun healStorage(context: Context): Storage {
 
 fun baseStorage(context: Context): Storage = LiveStore.storage(context, "home", "home.json")
 
-fun linkStorage(context: Context): Storage = LiveStore.storage(context, "link", "link.json")
+fun linkStorage(context: Context): Storage {
+    val s = LiveStore.get(context)
+    return if (s != null && s.linkTables.isSealed() && s.linkCipher == null) MemoryStorage() else LiveStore.storage(context, "link", "link.json")
+}
 
 /** The PLAN and LINK integration's own document: people in events and what LINK shows in the calendar. */
 /** Notes are only ever in the sealed database document; with no database or no key they are locked, never written to a plain file. */
@@ -81,5 +84,6 @@ fun lockedModules(context: Context): Set<app.pokeplan.ui.screens.Module> {
     return buildSet {
         if (s.healTables.isSealed() && s.healCipher == null) add(app.pokeplan.ui.screens.Module.HEAL)
         if (s.mintCipher == null && s.mintTables.isActive()) add(app.pokeplan.ui.screens.Module.MINT)
+        if (s.linkTables.isSealed() && s.linkCipher == null) add(app.pokeplan.ui.screens.Module.LINK)
     }
 }

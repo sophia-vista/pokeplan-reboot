@@ -92,6 +92,11 @@ object Pixel {
     val Teal: Color get() = if (dark) Color(0xFF2DB5A8) else Color(0xFF0F766E)
     val Amber = Color(0xFFF59E0B)
     val Night = Color(0xFF101C3C)
+    val PickBand = Color(0xFFCFE3B5)
+    val PickInk = Color(0xFF26263A)
+    val CameraInk = Color(0xFF12131A)
+    val CameraCell = Color(0xFF1D1F2B)
+    val CameraLine = Color(0xFF3C3F52)
     val Scrim = Color(0xFF000000)
 }
 

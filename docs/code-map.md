@@ -45,8 +45,8 @@ The database is `pokelife.db`. Its schema is `data/src/commonMain/sqldelight/app
 | HEAL | `heal` | `HealData` | `heal_*` through `HealTables` | Yes, every row |
 | MINT | `mint` | `MintData` | `mint_*` through `MintTables` | Yes, every row |
 | BASE | `home` | `BaseData` | `home_*` through `BaseTables` | No |
-| LINK | `link` | `LinkData` | `link_*` through `LinkTables`; memories, chapters, connections and settings are in `link_state` | No |
-| LINK photo files | none | `MemoryPhoto` | Files in `filesDir/link-photos/` through `PhotoFiles` | No |
+| LINK | `link` | `LinkData` | `link_*` through `LinkTables`; memories, chapters, connections and settings are in `link_state` | Yes, every row |
+| LINK photo files | none | `MemoryPhoto` | Files in `filesDir/link-photos/` through `PhotoFiles` | Yes, each file |
 | Record links, calendar sync state, event extras | `integrations` | `IntegrationData` | One row in `live_document` | No |
 | Snoozed and repeated reminders | none | `HeldReminder` | `reminder_hold` through `ReminderRepository` | No |
 
@@ -382,7 +382,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
-| WORLD pages, expeditions, teams | `world/World.kt` |
+| WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
 | WORLD art, Game Corner | `world/WorldArt.kt`, `world/WorldGameCorner.kt`, `world/WorldGames2.kt` |

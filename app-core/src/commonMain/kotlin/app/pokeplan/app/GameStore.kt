@@ -1906,7 +1906,7 @@ class GameStore(
 
         const val SAFARI_SOURCE = LINK_LOG_PREFIX + "Friend Safari"
         private val LINK_SOURCES = mapOf(
-            LinkMoment.FOLLOW_UP to "Postcard Trail", LinkMoment.MEMORY to "Memories", LinkMoment.MEMORY_RICH to "Memories", LinkMoment.MEMORY_VIVID to "Memories",
+            LinkMoment.FOLLOW_UP to "Delibird mail", LinkMoment.MEMORY to "Memories", LinkMoment.MEMORY_RICH to "Memories", LinkMoment.MEMORY_VIVID to "Memories",
         ).mapValues { LINK_LOG_PREFIX + it.value }
 
         const val LINK_PAID_KEPT = 1000

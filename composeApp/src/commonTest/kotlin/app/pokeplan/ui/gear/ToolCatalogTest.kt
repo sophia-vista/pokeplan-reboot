@@ -45,9 +45,9 @@ class ToolCatalogTest {
         assertEquals(ToolCatalog.all.size, tools.size, "no tool is on two shelves and none is lost")
         assertEquals(GearTool.entries.toSet(), tools.map { it.tool }.toSet(), "every tool stays reachable")
         assertEquals(groups.map { it.category }, groups.flatMap { it.tools }.map { it.category }.distinct(), "each shelf appears once, in catalogue order")
-        val time = ToolCatalog.groups(ToolCategory.TIME)
-        assertEquals(listOf(ToolCategory.TIME), time.map { it.category })
-        assertEquals(setOf(GearTool.TIMER, GearTool.STOPWATCH, GearTool.WORLD_CLOCK), time.single().tools.map { it.tool }.toSet())
+        val around = ToolCatalog.groups(ToolCategory.AROUND)
+        assertEquals(listOf(ToolCategory.AROUND), around.map { it.category })
+        assertEquals(setOf(GearTool.FLASHLIGHT, GearTool.COMPASS, GearTool.LEVEL, GearTool.WAYPOINTS, GearTool.QR, GearTool.NETWORK), around.single().tools.map { it.tool }.toSet())
     }
 
     @Test
@@ -57,5 +57,11 @@ class ToolCatalogTest {
         val recents = ToolCatalog.recents(listOf("TIMER", "UNITS", "QR", "FLASHLIGHT", "SOUND"), favorites = listOf("QR"), limit = 3)
         assertEquals(listOf(GearTool.TIMER, GearTool.UNITS, GearTool.FLASHLIGHT), recents.map { it.tool }, "newest first, favourites left out, at most three")
         assertEquals(emptyList<ToolInfo>(), ToolCatalog.recents(listOf("GONE")))
+    }
+
+    @Test
+    fun unitsAndCurrencyAreAlwaysTheFirstTwoKeys() {
+        assertEquals(listOf(GearTool.UNITS, GearTool.CURRENCY), ToolCatalog.top(emptyList()).map { it.tool })
+        assertEquals(listOf(GearTool.UNITS, GearTool.CURRENCY, GearTool.TIMER), ToolCatalog.top(listOf("TIMER", "UNITS")).map { it.tool }, "a starred pinned tool is not shown twice")
     }
 }

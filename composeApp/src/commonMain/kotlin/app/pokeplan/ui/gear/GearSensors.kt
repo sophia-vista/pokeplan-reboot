@@ -32,14 +32,13 @@ import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.gear.changeGear
 
 @Composable
 internal fun Missing(why: String) {
-    TextBox { Text(why, style = MaterialTheme.typography.titleSmall) }
+    ToolBody { Text(why, style = MaterialTheme.typography.titleSmall) }
 }
 
 private fun needs(model: AppModel, vararg caps: Capability): Capability? = caps.firstOrNull { !model.capabilities.status(it).available }
@@ -62,7 +61,7 @@ internal fun CompassTool(model: AppModel, onUse: () -> Unit) {
         onDispose { stop?.invoke() }
     }
     val h = heading
-    TextBox {
+    ToolBody {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Canvas(Modifier.size(220.dp)) {
                 val r = size.minDimension / 2 - 8f
@@ -102,7 +101,7 @@ internal fun LevelTool(model: AppModel, onUse: () -> Unit) {
     }
     val t = tilt?.let { SensorMath.Tilt(it.pitch - zero.pitch, it.roll - zero.roll) }
     val level = t != null && SensorMath.isLevel(t)
-    TextBox {
+    ToolBody {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Canvas(Modifier.size(200.dp)) {
                 val r = size.minDimension / 2 - 8f

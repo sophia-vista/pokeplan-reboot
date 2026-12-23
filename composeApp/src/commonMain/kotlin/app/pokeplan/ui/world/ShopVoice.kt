@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +44,7 @@ internal object ShopLines {
 internal fun ShopVoice(speciesId: Int, name: String, line: String, emotion: Emotion = Emotion.NORMAL) {
     TextBox {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Portrait(speciesId, false, name, emotion = emotion, size = 64.dp)
+            Portrait(speciesId, false, name, emotion = emotion, size = pagePortraitSize())
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleSmall)
                 Text(line, style = MaterialTheme.typography.bodyLarge)

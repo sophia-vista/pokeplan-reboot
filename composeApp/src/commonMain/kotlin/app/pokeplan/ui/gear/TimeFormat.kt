@@ -22,4 +22,4 @@ fun formatStopwatch(ms: Long): String {
     return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$tail" else "$m:$tail"
 }
 
-val QUICK_TIMER_MINUTES = listOf(1, 3, 5, 10, 15, 25, 30, 45, 60)
+val QUICK_TIMER_MINUTES = listOf(1, 3, 5, 10, 15, 30, 60)
