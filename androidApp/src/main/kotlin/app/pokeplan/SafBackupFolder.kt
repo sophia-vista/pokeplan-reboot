@@ -3,6 +3,7 @@ package app.pokeplan
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import java.io.File
 import app.pokeplan.data.BackupFolder
 
 class SafBackupFolder(private val context: Context, private val tree: Uri) : BackupFolder {
@@ -22,16 +23,18 @@ class SafBackupFolder(private val context: Context, private val tree: Uri) : Bac
 
     override fun names(): List<String> = children().map { it.first }
 
-    override fun write(name: String, text: String): Boolean {
-        val created = DocumentsContract.createDocument(resolver, documentUri(rootId), "application/json", name) ?: return false
+    override fun write(name: String, from: File): Boolean {
+        val created = DocumentsContract.createDocument(resolver, documentUri(rootId), "application/zip", name) ?: return false
         val out = resolver.openOutputStream(created, "wt") ?: return false
-        out.use { it.write(text.encodeToByteArray()) }
+        out.use { from.inputStream().use { input -> input.copyTo(it) } }
         return true
     }
 
-    override fun read(name: String): String? {
-        val id = children().firstOrNull { it.first == name }?.second ?: return null
-        return resolver.openInputStream(documentUri(id))?.use { it.readBytes().decodeToString() }
+    override fun read(name: String, into: File): Boolean {
+        val id = children().firstOrNull { it.first == name }?.second ?: return false
+        val input = resolver.openInputStream(documentUri(id)) ?: return false
+        input.use { into.outputStream().use { out -> it.copyTo(out) } }
+        return true
     }
 
     override fun delete(name: String) {

@@ -15,6 +15,7 @@ import app.pokeplan.data.DataStore
 import app.pokeplan.data.KeystoreOffPhoneKey
 import app.pokeplan.data.LiveDocuments
 import app.pokeplan.data.OffPhoneBackup
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -78,12 +79,11 @@ object OffPhone {
     private fun passphrase(context: Context): String? =
         prefs(context).getString(PASS, null)?.let { sealed -> runCatching { KeystoreOffPhoneKey.cipher().open(sealed) }.getOrNull() }
 
-    fun newestCopy(context: Context, folder: BackupFolder? = null): Pair<String?, String?> {
-        val f = folder ?: treeOf(context)?.takeIf { hasPermission(context, it) }?.let { SafBackupFolder(context, it) } ?: return null to "The folder is not available. Choose it again."
+    fun newestCopy(context: Context, into: File, folder: BackupFolder? = null): String? {
+        val f = folder ?: treeOf(context)?.takeIf { hasPermission(context, it) }?.let { SafBackupFolder(context, it) } ?: return "The folder is not available. Choose it again."
         val b = OffPhoneBackup(f)
-        val copy = runCatching { b.copies().firstOrNull() }.getOrNull() ?: return null to "There is no copy in the folder yet."
-        val text = b.read(copy) ?: return null to "The newest copy could not be read."
-        return text to null
+        val copy = runCatching { b.copies().firstOrNull() }.getOrNull() ?: return "There is no copy in the folder yet."
+        return if (b.read(copy, into)) null else "The newest copy could not be read."
     }
 
     @Synchronized
@@ -96,12 +96,16 @@ object OffPhone {
         val store = LiveStore.get(context) ?: return problem(p, "The data could not be opened, so no copy was made.")
         val devices = listOfNotNull(store.mintCipher?.let { LiveDocuments.MINT to it }, store.healCipher?.let { LiveDocuments.HEAL to it }, store.careCipher?.let { LiveDocuments.CARE to it }, store.linkCipher?.let { LiveDocuments.LINK to it }, store.notesCipher?.let { LiveDocuments.NOTES to it }, store.notesCipher?.let { LiveDocuments.PLACES to it }).toMap()
         return try {
-            val backup = OffPhoneBackup(target)
+            val backup = OffPhoneBackup(target, scratch = context.cacheDir)
             if (!force && !backup.due(now)) return "A recent copy is already there."
             // A copy taken while earlier edits are still queued would miss them.
             if (!StoreWrites.flush()) return problem(p, "The copy could not be made. It will be tried again.")
             when (val r = backup.run(store.live, devices, pass, DataStore.SCHEMA_VERSION, now)) {
-                is OffPhoneBackup.Result.Done -> { p.edit().putLong(LAST_OK, r.millis).remove(PROBLEM).apply(); "Copied to the folder." }
+                is OffPhoneBackup.Result.Done -> {
+                    val without = BackupNotes.without(r.leftOut)
+                    p.edit().putLong(LAST_OK, r.millis).apply { if (without.isEmpty()) remove(PROBLEM) else putString(PROBLEM, "The last copy is$without.") }.apply()
+                    "Copied to the folder" + (if (without.isEmpty()) "." else ",$without.")
+                }
                 is OffPhoneBackup.Result.Failed -> problem(p, r.why)
             }
         } catch (e: Exception) {

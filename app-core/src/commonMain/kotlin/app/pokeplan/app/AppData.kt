@@ -30,6 +30,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class RockFind(val itemId: String, val day: LocalDate)
+
+@Serializable
 data class AppData(
     val schema: Int = SCHEMA,
     val trainerName: String = "",
@@ -58,6 +61,7 @@ data class AppData(
     /** Actions counted toward each Pokémon method, by its name, and the Pokémon the methods brought that nobody has met yet. */
     val methodProgress: Map<String, Int> = emptyMap(),
     val encounters: List<app.pokeplan.core.life.Encounter> = emptyList(),
+    val rockFind: RockFind? = null,
     /** One-off events seen while still ahead, and those whose day came and brought a Mystery Gift. */
     val countdowns: Set<String> = emptySet(),
     val dayCounts: List<app.pokeplan.plan.Countdown> = emptyList(),
@@ -373,6 +377,8 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         SECRET_BASE("Dropped into your Secret Base"),
         SNAP("Met through a photo"),
         UNOWN("Spelled out of your notes"),
+        ROTOM("Came out of an appliance"),
+        POKEBLOCK("Drawn to a Pokéblock"),
         BEFRIENDED("Befriended on a Care visit"),
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),

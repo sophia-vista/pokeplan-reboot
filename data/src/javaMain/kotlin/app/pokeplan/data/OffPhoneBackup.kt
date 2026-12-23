@@ -1,5 +1,7 @@
 package app.pokeplan.data
 
+import java.io.File
+import java.security.MessageDigest
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -7,16 +9,21 @@ import java.time.format.DateTimeFormatter
 interface BackupFolder {
     fun names(): List<String>
 
-    fun write(name: String, text: String): Boolean
+    fun write(name: String, from: File): Boolean
 
-    fun read(name: String): String?
+    fun read(name: String, into: File): Boolean
 
     fun delete(name: String)
 }
 
-class OffPhoneBackup(private val folder: BackupFolder, private val keep: Int = KEEP, private val sealer: PassphraseSealer = Pbkdf2Sealer()) {
+class OffPhoneBackup(
+    private val folder: BackupFolder,
+    private val keep: Int = KEEP,
+    private val sealer: Pbkdf2Sealer = Pbkdf2Sealer(),
+    private val scratch: File = File(System.getProperty("java.io.tmpdir")),
+) {
     sealed interface Result {
-        data class Done(val millis: Long) : Result
+        data class Done(val millis: Long, val leftOut: List<String> = emptyList()) : Result
         data class Failed(val why: String) : Result
     }
 
@@ -30,25 +37,44 @@ class OffPhoneBackup(private val folder: BackupFolder, private val keep: Int = K
 
     fun run(live: LiveDocuments, devices: Map<String, RowCipher>, passphrase: String, schema: Int, nowMillis: Long): Result {
         PassphraseSealer.refusal(passphrase)?.let { return Result.Failed(it) }
-        val docs = try { live.withFiles(live.snapshot()) } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
+        val (docs, leftOut) = try { live.withFiles(live.snapshot(photosApart = true)) to live.unopenable() } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
         if (docs.isEmpty()) return Result.Failed("There is nothing to copy yet.")
-        val portable = BackupBundle.portable(docs, devices, passphrase, sealer)
-            ?: return Result.Failed("Mint, Heal, Care, Link or Notes could not be opened on this phone, so no copy was made.")
-        val text = BackupBundle.encode(portable, schema, nowMillis)
         val name = nameOf(nowMillis)
         if (name in folder.names()) return Result.Done(nowMillis)
-        val written = try { folder.write(name, text) } catch (e: Exception) { false }
-        if (!written) { runCatching { folder.delete(name) }; return Result.Failed("The folder did not accept the copy. Check that it is still there and has room.") }
-        val back = try { folder.read(name) } catch (e: Exception) { null }
-        if (back != text || BackupBundle.stage(back, schema) !is BackupBundle.Staged.Ready) {
-            runCatching { folder.delete(name) }
-            return Result.Failed("The copy could not be checked after it was written, so it was removed. Earlier copies are untouched.")
+        val made = File.createTempFile("offphone", ".zip", scratch)
+        val back = File.createTempFile("offphone-read", ".zip", scratch)
+        try {
+            val ok = try { BackupArchive.write(made, docs, devices, passphrase, sealer, schema, nowMillis, leftOut, live::linkPhoto) } catch (e: Exception) { return Result.Failed("The copy could not be made.") }
+            if (!ok) return Result.Failed("Mint, Heal, Care, Link or Notes could not be opened on this phone, so no copy was made.")
+            val written = try { folder.write(name, made) } catch (e: Exception) { false }
+            if (!written) { runCatching { folder.delete(name) }; return Result.Failed("The folder did not accept the copy. Check that it is still there and has room.") }
+            val same = try { folder.read(name, back) && back.length() == made.length() && digest(back) == digest(made) } catch (e: Exception) { false }
+            if (!same || BackupArchive.check(back, schema) !is BackupArchive.Checked.Ready) {
+                runCatching { folder.delete(name) }
+                return Result.Failed("The copy could not be checked after it was written, so it was removed. Earlier copies are untouched.")
+            }
+        } finally {
+            made.delete()
+            back.delete()
         }
         copies().drop(keep).forEach { runCatching { folder.delete(it.name) } }
-        return Result.Done(nowMillis)
+        return Result.Done(nowMillis, leftOut)
     }
 
-    fun read(copy: Copy): String? = try { folder.read(copy.name) } catch (e: Exception) { null }
+    fun read(copy: Copy, into: File): Boolean = try { folder.read(copy.name, into) } catch (e: Exception) { false }
+
+    private fun digest(file: File): String {
+        val sha = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                sha.update(buffer, 0, n)
+            }
+        }
+        return sha.digest().joinToString("") { "%02x".format(it) }
+    }
 
     companion object {
         const val KEEP = 7
@@ -56,15 +82,17 @@ class OffPhoneBackup(private val folder: BackupFolder, private val keep: Int = K
         const val STALE = 3 * 24 * 60 * 60 * 1000L
 
         private const val PREFIX = "pokelife-backup-"
-        private const val SUFFIX = ".json"
+        private const val SUFFIX = ".zip"
+        private const val OLD_SUFFIX = ".json"
         private val day = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC)
 
         fun nameOf(millis: Long): String = PREFIX + day.format(Instant.ofEpochMilli(millis)) + "-" + millis + SUFFIX
 
         fun parse(name: String): Copy? {
-            if (!name.startsWith(PREFIX) || !name.endsWith(SUFFIX)) return null
-            val millis = name.removePrefix(PREFIX).removeSuffix(SUFFIX).substringAfterLast('-').toLongOrNull() ?: return null
-            return Copy(millis, name).takeIf { nameOf(millis) == name }
+            val suffix = listOf(SUFFIX, OLD_SUFFIX).firstOrNull(name::endsWith) ?: return null
+            if (!name.startsWith(PREFIX)) return null
+            val millis = name.removePrefix(PREFIX).removeSuffix(suffix).substringAfterLast('-').toLongOrNull() ?: return null
+            return Copy(millis, name).takeIf { nameOf(millis).removeSuffix(SUFFIX) + suffix == name }
         }
     }
 }

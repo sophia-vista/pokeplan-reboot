@@ -118,7 +118,7 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                     Column {
                         entries.sortedByDescending { it.millis }.forEachIndexed { i, e ->
                             if (i > 0) Rule()
-                            MeLine(dayWords(model, e.millis), timeWords(e.millis)) { go(BackupView.One(e.millis)) }
+                            MeLine(dayWords(model, e.millis), if (e.leftOut.isEmpty()) timeWords(e.millis) else "${timeWords(e.millis)}, without ${e.leftOut.joinToString(", ")}") { go(BackupView.One(e.millis)) }
                         }
                     }
                     Text(

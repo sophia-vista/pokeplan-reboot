@@ -1,5 +1,9 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material3.HorizontalDivider
+import app.pokeplan.core.pokemon.Items
+import app.pokeplan.app.GameStore
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.app.base.addBuyTask
 import app.pokeplan.ui.screens.SettingLine
@@ -332,7 +336,8 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
                 BaseOverview(model, overview)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE)
+                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true)
+                RockDigging(model)
                 BasePartyPanel(model, openPokemon)
             }
         }
@@ -1140,6 +1145,28 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
                 FormSave("Add", { if (home.addArea(name) != null) { name = ""; adding = false } }, accent, enabled = name.isNotBlank())
                 if (adding && data.areas.isNotEmpty()) PixelButton("Cancel", { adding = false; name = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
+        }
+    }
+}
+
+@Composable
+private fun RockDigging(model: AppModel) {
+    model.data
+    if (!model.baseData.settings.progression) return
+    val store = model.store
+    store.data.rockFind?.takeIf { it.day == store.streakDay }?.let { find ->
+        TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelTitle("Rock digging")
+                Text("You dug up: ${Items.name(find.itemId)}. Revive it in World.", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+    Column {
+        HorizontalDivider(color = Pixel.Border)
+        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+            Text("Rock digging", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text("${store.rockDays()} of ${GameStore.ROCK_DIG_DAYS} restock days", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
