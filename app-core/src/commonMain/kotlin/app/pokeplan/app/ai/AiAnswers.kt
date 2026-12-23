@@ -123,6 +123,12 @@ object AiAnswers {
         if (targets.any { it.id == "care.routine" && it.edits != null }) {
             appendLine("A routine in my export under routines changes the same way, with \"to\":\"care.routine\": name, days and time only.")
         }
+        if (targets.any { it.id == "base.shopping" && it.edits != null }) {
+            appendLine("A shopping line in my export under shopping changes the same way, with \"to\":\"base.shopping\": name only.")
+        }
+        if (targets.any { it.id == "base.chore" && it.edits != null }) {
+            appendLine("A chore in my export under chores changes the same way, with \"to\":\"base.chore\": name, day and repeat only.")
+        }
         if (targets.any { it.id == "link.followup" && it.edits != null }) {
             appendLine("A to do in my export under linkTodos changes the same way, with \"to\":\"link.followup\": title, day and done only.")
             appendLine("A code in braces, such as {a1}, stands for a person. Keep it as it is.")
@@ -174,7 +180,7 @@ object AiAnswers {
                 }
                 "update" -> {
                     if (to != PLAN_TASK) {
-                        val edit = (target.edits ?: throw AiRefused("Only a task, an event, a routine or a Link to do can be changed.")).propose(item)
+                        val edit = (target.edits ?: throw AiRefused("Only a task, event, routine, chore, shopping line or Link to do can be changed.")).propose(item)
                         return AiProposal(edit.title, to, edit.detail, sensitive = done, change = item, asksDone = done)
                     }
                     val (task, next) = proposed(store, item)

@@ -113,6 +113,18 @@ data class Overview(val chores: List<ChoreView>, val maintenance: List<ScheduleV
 }
 
 object BaseRules {
+    fun lastDoneIn(data: BaseData, areaId: String?): LocalDate? {
+        val chores = data.chores.filter { it.areaId == areaId }.map { it.id }.toSet()
+        return data.entries.filter { it.status == EntryStatus.DONE && it.choreId in chores }.maxOfOrNull { it.day }
+    }
+
+    fun doneByWeek(data: BaseData, today: LocalDate, weeks: Int = 6): List<Pair<LocalDate, Int>> {
+        val days = data.entries.filter { it.status == EntryStatus.DONE }.map { it.day } + data.maintenance.map { it.day }
+        val counts = days.groupingBy { Periods.weekStartOf(it) }.eachCount()
+        val last = Periods.weekStartOf(today)
+        return (weeks - 1 downTo 0).map { back -> last.minus(back * 7, DateTimeUnit.DAY).let { it to (counts[it] ?: 0) } }
+    }
+
     const val TITLE_MAX = 80
     const val NOTE_MAX = 2000
     const val TEXT_MAX = 8000
@@ -201,6 +213,7 @@ object BaseRules {
                 null -> open(chore, anchor, anchor, null, today)
             }
         }
+        if (chore.countsFromDone) return fromDoneView(chore, entries, anchor, today)
         val next = Schedules.nextAfter(r, anchor, today) ?: anchor
         val last = Schedules.lastOnOrBefore(r, anchor, today)
         val lastEntry = last?.let { entryFor(entries, it) }
@@ -211,6 +224,16 @@ object BaseRules {
         val following = if (doneEarly) Schedules.nextAfter(r, anchor, next) ?: next else next
         val settled = if (doneEarly) nextEntry else if (last == today) lastEntry else null
         return if (settled != null) ChoreView(chore, after(settled), settled.dueDay, following, settled) else ChoreView(chore, ChoreState.UPCOMING, following, following, null)
+    }
+
+    private fun fromDoneView(chore: Chore, entries: List<ChoreEntry>, anchor: LocalDate, today: LocalDate): ChoreView {
+        val last = entries.filter { it.status != EntryStatus.DEFERRED }.maxByOrNull { it.atMillis }
+        val due = last?.let { Schedules.nextAfter(chore.recurrence, it.day, it.day) } ?: anchor
+        if (last != null && last.day >= today) {
+            return ChoreView(chore, if (last.status == EntryStatus.SKIPPED) ChoreState.SKIPPED else ChoreState.DONE, last.dueDay, due, last)
+        }
+        val put = entryFor(entries, due)?.takeIf { it.status == EntryStatus.DEFERRED }
+        return open(chore, due, put?.deferTo ?: due, put, today)
     }
 
     fun views(data: BaseData, today: LocalDate): List<ChoreView> {
