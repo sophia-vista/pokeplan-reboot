@@ -57,7 +57,7 @@ internal object Counters {
 
     const val HOME_EGG_METER = "home-egg-meter"
 
-    const val HOME_DECOR_METER = "home-decor-meter"
+    const val HOUSE_POINTS = "base-house-points"
 
     const val LINK_EGG_METER = "link-egg-meter"
 

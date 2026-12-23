@@ -5,10 +5,15 @@ below 1.0, a new feature bumps the minor number and a fix bumps the patch number
 ships something; the first merge with a new number publishes that version's own GitHub release (the rolling "Latest build"
 release always has the newest merge).
 
-## 0.422.0
+## 0.423.0
 
 - **Gear's tools are on one page (REP-205).** Search, favourites (Units and Currency first), then three groups, each tool with a Pokémon's portrait. Tools have no box round them; the calculator has large keys, History in the header and More functions; a timer is one line with one key, and tapping a length starts it. Recent tools moved to Menu.
 - **The camera has a new layout (REP-225).** It fills the screen with no header: flash, shape, Level and settings above the view, guides below, All guides pulled up from the foot, and settings as one line each. Each tool shows its helper's portrait, and every portrait on these pages is one size; a tap changes the helper or adds the tool to favourites. Not run on a phone.
+
+## 0.422.0
+
+- **Chores build your house (REP-200).** A small hut, a building site at 10 points, the finished house at 40, then one more of the 16 designs for every 50 points. A chore counts 1 and upkeep 2, including those done before. Tap the house to go inside, where Base's party stands. No database migration. Not run on a phone.
+- **The Secret Base room and its decorations are gone.** They are removed from your save for good, only after a backup holding them is written.
 
 ## 0.421.0
 

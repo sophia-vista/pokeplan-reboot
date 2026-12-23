@@ -101,7 +101,8 @@ data class AppData(
     val keptPaid: List<String> = emptyList(),
     val ledgerNotes: List<LedgerNote> = emptyList(),
     val decorations: List<String> = emptyList(),
-    val decorationStarters: Boolean = false,
+    val houses: List<String> = emptyList(),
+    val house: String? = null,
 ) {
     companion object {
         const val SCHEMA = 1

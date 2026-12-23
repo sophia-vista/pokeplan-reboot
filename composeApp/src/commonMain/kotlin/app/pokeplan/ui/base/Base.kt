@@ -127,7 +127,7 @@ import app.pokeplan.ui.screens.short
 
 enum class BaseSection(val label: String, val icon: String) {
     CHORES("Chores", "cracked-pot"), STOCK("Stock", "seal-bag"), SHOPPING("Shopping", "amulet-coin"), BELONGINGS("Things", "explorer-kit"),
-    RECIPES("Recipes", "oaks-letter"), HISTORY("Done before", "journal"), ROOM("Room", "star-piece"), SETTINGS("Settings", "storage-key"),
+    RECIPES("Recipes", "oaks-letter"), HISTORY("Done before", "journal"), HOUSE("House", "star-piece"), SETTINGS("Settings", "storage-key"),
 }
 
 internal val accent: androidx.compose.ui.graphics.Color @Composable get() = ModuleAccent.BASE.accent
@@ -263,7 +263,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
                 BaseSection.BELONGINGS -> SectionGroup { ItemsPage(model) { open = it } }
                 BaseSection.RECIPES -> RecipesPage(model, recipes, open) { open = it }
                 BaseSection.HISTORY -> DoneBeforePage(model)
-                BaseSection.ROOM -> RoomView(model)
+                BaseSection.HOUSE -> { HouseView(model); BerryPlotsView(model); BasePartyPanel(model, openPokemon) }
                 BaseSection.SETTINGS -> BaseSettingsView(model)
             }
         }
@@ -294,7 +294,7 @@ private fun BaseMenuKey(model: AppModel) {
     val current = when (val s = model.baseSection) {
         BaseSection.SHOPPING -> BaseSection.STOCK
         BaseSection.HISTORY -> BaseSection.CHORES
-        BaseSection.ROOM -> null
+        BaseSection.HOUSE -> null
         else -> s
     }
     ModuleMenuKey(model, Module.BASE, sections, current?.name) { key -> model.baseSection = key?.let(BaseSection::valueOf) }
@@ -316,7 +316,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                RoomView(model, berries = false)
+                HouseOutside(model) { go(model, BaseSection.HOUSE) }
                 FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
                 BaseOverview(model, overview)

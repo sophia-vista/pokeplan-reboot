@@ -104,7 +104,7 @@ class BaseRecipesTest {
         assertEquals(listOf(HitKind.RECIPE), home.search("carrots").map { it.kind })
         assertEquals(listOf("Pancakes"), home.search("flour").map { it.title })
         assertTrue(home.export(setOf(BaseKinds.RECIPES)).contains("Lentil soup"))
-        assertFalse(home.export(setOf(BaseKinds.ROOM)).contains("Lentil soup"))
+        assertFalse(home.export(setOf(BaseKinds.PLOTS)).contains("Lentil soup"))
         home.addToShopping(listOf("eggs"))
         val again = BaseStore(storage, FakeClock(now), world, utc, rng = Random(5))
         assertEquals(2, again.data.recipes.size)

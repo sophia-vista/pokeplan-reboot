@@ -26,7 +26,6 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/types")) { include("*.png"); into("files/types") }
     from(rootProject.file("assets/items")) { include("*.png"); exclude("*-berry.png"); exclude { it.name.endsWith("-mail.png") && it.name != "tropic-mail.png" }; into("files/items") }
     from(rootProject.file("assets/badges")) { include(*(1..40).map { "$it.png" }.toTypedArray()); into("files/badges") }
-    from(rootProject.file("assets/hoenn/room")) { include("*.png", "decorations/*.png"); into("files/hoenn") }
     from(rootProject.file("assets/hoenn/plots")) { include("*.png"); into("files/hoenn/plots") }
     from(rootProject.file("assets/pixelarticons")) { include("*.png"); into("files/pixelarticons") }
     val pmdForms = rootProject.file("assets/pmd/pmd.tsv").readLines().filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
@@ -44,7 +43,6 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/rescue-maps")) { include("FRIEND_AREA_*.png"); into("files/rescue-maps") }
     from(rootProject.file("assets/rescue-maps")) {
         include("TEAM_BASE_*_BASIC.png", "TEAM_BASE_*_CONSTRUCTION.png", "TEAM_BASE_*_FINAL.png", "POKEMON_SQUARE.png", "SQUARE.png", "MAKUHITA_DOJO.png", "PELIPPER_POST_OFFICE.png")
-        exclude("TEAM_BASE_INSIDE_*")
         rename { it.lowercase().replace('_', '-') }
         into("files/world")
     }
