@@ -143,6 +143,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         super.onResume()
         if (safeMode) return reloadApps()
         reloadSave()
+        reloadPrefs()
         lifecycleScope.launch { isDefault = withContext(Dispatchers.Default) { isDefaultHome() } }
         if (!appsLoaded) reloadApps()
     }
@@ -150,6 +151,12 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     override fun onDestroy() {
         launcherApps.unregisterCallback(packageChanges)
         super.onDestroy()
+    }
+
+    private fun reloadPrefs() {
+        val changed = prefs.changedOnDisk(getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREFS_KEY, null)) ?: return
+        (prefs.hostedWidgetIds() - changed.hostedWidgetIds()).forEach { widgetHost.deleteAppWidgetId(it) }
+        prefs = changed
     }
 
     private fun reloadSave() {
@@ -328,6 +335,8 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     }
 
     override fun releaseWidget(id: Int) = widgetHost.deleteAppWidgetId(id)
+
+    override val systemReduceMotion: Boolean get() = app.pokeplan.platform.AndroidPhoneState(this).systemReduceMotion
 
     override fun widgetLabel(id: Int): String? { widgetEpoch; return widgetManager.getAppWidgetInfo(id)?.loadLabel(packageManager) }
 

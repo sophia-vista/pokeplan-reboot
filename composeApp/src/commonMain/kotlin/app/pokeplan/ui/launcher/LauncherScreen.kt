@@ -163,6 +163,7 @@ interface LauncherHost {
     val canPickDocument: Boolean get() = false
     fun expandNotifications() {}
     fun dockApps(): List<String?> = emptyList()
+    val systemReduceMotion: Boolean get() = false
 }
 
 private val rowShape = DialogueShape
@@ -222,6 +223,9 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     var removing by remember { mutableStateOf<WidgetSlot?>(null) }
     var pickingTown by remember { mutableStateOf(false) }
     var menuMon by remember { mutableStateOf<OwnedPokemon?>(null) }
+    var systemReduce by remember { mutableStateOf(host.systemReduceMotion) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { systemReduce = host.systemReduceMotion }
+    val stillMotion by androidx.compose.runtime.rememberUpdatedState(systemReduce || data.settings.reduceMotion)
     var settingsOpen by remember { mutableStateOf(false) }
     var widgetsOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
@@ -237,7 +241,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
             GestureAction.GEAR -> host.openApp(Place.GEAR)
             GestureAction.SETTINGS -> settingsOpen = true
             GestureAction.WIDGETS -> widgetsOpen = true
-            GestureAction.PANEL -> panelScope.launch { if (data.settings.reduceMotion) panel.snapTo(1f) else panel.animateTo(1f, androidx.compose.animation.core.tween(260, easing = app.pokeplan.ui.Ease.Smooth)) }
+            GestureAction.PANEL -> panelScope.launch { if (stillMotion) panel.snapTo(1f) else panel.animateTo(1f, androidx.compose.animation.core.tween(260, easing = app.pokeplan.ui.Ease.Smooth)) }
             GestureAction.EDIT -> editing = true
             GestureAction.PAGE -> pageNudge++
             GestureAction.NOTIFICATIONS -> host.expandNotifications()
@@ -276,13 +280,13 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     var settle by remember { mutableStateOf(0) }
     var release by remember { mutableStateOf<Float?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    fun closePanel() { scope.launch { if (data.settings.reduceMotion) panel.snapTo(0f) else panel.animateTo(0f, androidx.compose.animation.core.tween(220, easing = app.pokeplan.ui.Ease.Smooth)) } }
+    fun closePanel() { scope.launch { if (stillMotion) panel.snapTo(0f) else panel.animateTo(0f, androidx.compose.animation.core.tween(220, easing = app.pokeplan.ui.Ease.Smooth)) } }
     fun dragPanel(by: Float) { scope.launch { panel.snapTo((panel.value + by).coerceIn(0f, 1f)) } }
     fun releasePanel(perSecond: Float) {
         scope.launch {
             val open = if (abs(perSecond) > 1.2f) perSecond > 0f else panel.value > 0.5f
             val to = if (open) 1f else 0f
-            if (data.settings.reduceMotion) panel.snapTo(to) else panel.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 300f), initialVelocity = perSecond)
+            if (stillMotion) panel.snapTo(to) else panel.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 300f), initialVelocity = perSecond)
         }
     }
     LaunchedEffect(active, homePresses) { if (!active || homePresses > 0) panel.snapTo(0f) }
@@ -291,7 +295,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
         val velocity = release
         release = null
         when {
-            data.settings.reduceMotion -> reveal.snapTo(to)
+            stillMotion -> reveal.snapTo(to)
             velocity != null -> reveal.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 260f), initialVelocity = velocity)
             else -> reveal.animateTo(to, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth))
         }
@@ -303,7 +307,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     }
     val sheetApp = sheetKey?.let { key -> apps.firstOrNull { it.key == key } }
     PixelTheme(dark) {
-        CompositionLocalProvider(LocalReduceMotion provides (data.settings.reduceMotion || saver), LocalUiSound provides model::tap) {
+        CompositionLocalProvider(LocalReduceMotion provides (stillMotion || saver), LocalUiSound provides model::tap) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Pixel.Paper)) {
                 val pixel = townScale(maxWidth.value * LocalDensity.current.density)
                 val page = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -318,7 +322,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     model, apps, prefs, host, forecast, pixel, todayState, mood, saver, editing, onPrefs, onEdit = { editing = true }, onDone = { editing = false }, onAllApps = { listOpen = true }, onWidgets = { widgetsOpen = true; editing = false }, onGear = { host.openApp(Place.GEAR) },
                     onForecast = { forecastOpen = true }, onHold = { sheetKey = it.key },
                     pages = pageCount, battery = charge, askRemove = { removing = it },
-                    goToPage = { i -> scope.launch { if (data.settings.reduceMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
+                    goToPage = { i -> scope.launch { if (stillMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
                 )
                 val widthPx0 = maxWidth.value * LocalDensity.current.density
                 val topDensity = LocalDensity.current.density
@@ -337,8 +341,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     val h = boxHeight.value * topDensity
                     androidx.compose.ui.geometry.Rect(left + r.left / w, r.top / h, left + r.right / w, r.bottom / h)
                 }
-                val gridRects = remember(prefs.gridMode, prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand) { if (!prefs.gridMode) emptyList() else {
-                    val inset = Spacing.Page - CELL_GAP
+                val gridRects = remember(prefs.gridMode, prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand, prefs.framed) { if (!prefs.gridMode) emptyList() else {
+                    val inset = prefs.gridInset
                     val column = (maxWidth - inset * 2) / WidgetGrid.COLUMNS
                     order.flatMapIndexed { i, pg ->
                         val top = when {
@@ -358,7 +362,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 LaunchedEffect(pageNudge) {
                     if (pageNudge == 0) return@LaunchedEffect
                     val to = if (page.value.roundToInt() >= right) -left.toFloat() else page.value.roundToInt() + 1f
-                    if (data.settings.reduceMotion) page.snapTo(to) else page.animateTo(to, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth))
+                    if (stillMotion) page.snapTo(to) else page.animateTo(to, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth))
                 }
                 LaunchedEffect(homePresses) { if (homePresses > 0) page.animateTo(0f, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) }
                 Box(
@@ -410,7 +414,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                             val perSecond = -velocity / widthPx0
                             val to = (if (abs(perSecond) > 1.2f) (if (perSecond > 0f) kotlin.math.ceil(page.value) else kotlin.math.floor(page.value)) else page.value.roundToInt().toFloat()).coerceIn(-left.toFloat(), right.toFloat())
                             scope.launch {
-                                if (data.settings.reduceMotion) page.snapTo(to) else page.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f), initialVelocity = perSecond)
+                                if (stillMotion) page.snapTo(to) else page.animateTo(to, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 300f), initialVelocity = perSecond)
                             }
                         },
                     ),
@@ -523,12 +527,12 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 PanelLayer(env, panel, onDrag = ::dragPanel, onRelease = ::releasePanel, onClose = ::closePanel)
                 val shown = (1f - reveal.value).coerceIn(0f, 1f)
                 if (reveal.value < 1f) Box(
-                    Modifier.fillMaxSize().graphicsLayer { alpha = shown; translationX = (1f - shown) * 56.dp.toPx() }.then(if (shown < 0.97f && !data.settings.reduceMotion && !saver) Modifier.blur(((1f - shown) * 10f).dp) else Modifier),
+                    Modifier.fillMaxSize().graphicsLayer { alpha = shown; translationX = (1f - shown) * 56.dp.toPx() }.then(if (shown < 0.97f && !stillMotion && !saver) Modifier.blur(((1f - shown) * 10f).dp) else Modifier),
                 ) {
                     AppListPage(apps, prefs, host, onClose = { listOpen = false }, onHold = { sheetKey = it.key }, onTown = { settingsOpen = true }, startHidden = listHidden, pixel = pixel)
                 }
                 menuMon?.let { mon -> PokemonMenu(mon, mon.id == model.data.player.buddy?.id, pixel, onOpen = { host.openPokemon(mon.id); menuMon = null }, onBuddy = { model.store.setBuddy(mon.id); menuMon = null }, onClose = { menuMon = null }) }
-                val calm = data.settings.reduceMotion
+                val calm = stillMotion
                 LauncherPage(settingsOpen, calm) {
                     LauncherSettings(
                         model, prefs, onPrefs, isDefault, apps.count { it.key in prefs.hidden }, pixel, host,
@@ -540,7 +544,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     )
                 }
                 LauncherPage(widgetsOpen, calm) { WidgetsPage(prefs, onPrefs, host, pixel, onClose = { widgetsOpen = false }) }
-                LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, calm, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
+                LauncherPage(forecastOpen, calm) { ForecastPage(forecast, prefs, pixel, calm, model.store.nowMillis, onPlace = { placeOpen = true }, onClose = { forecastOpen = false }) }
                 LauncherPage(placeOpen, calm) { PlacePage(prefs, onPrefs, host, pixel, onClose = { placeOpen = false }) }
                 LauncherPage(pickingTown, calm) { TownPicker(prefs.scene, onPick = { onPrefs(prefs.withScene(it)); pickingTown = false }, onClose = { pickingTown = false }) }
                 removing?.let { slot ->
@@ -571,7 +575,7 @@ private fun HomePage(env: WidgetEnv, isDefault: Boolean, underClock: Boolean, ov
                     !isDefault -> "Make PokéLife your home app" to env.host::openBaseSettings
                     else -> null
                 }
-                if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = Spacing.Page), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
+                if (note != null) PmdBox(env.pixel, Modifier.fillMaxWidth().padding(horizontal = env.prefs.widgetMargin), inset = 1) { PmdMenuLine(note.first, env.pixel, onClick = note.second) }
                 env.prefs.widgetsIn(WidgetArea.HOME_BOTTOM).forEach { slot -> androidx.compose.runtime.key(slot.kind, slot.arg) { Placed(slot) } }
             }
         }
@@ -1003,7 +1007,10 @@ internal fun LauncherSettings(
                 PmdMenuLine("Reset launcher settings", pixel, icon = "pa-trash") {
                     confirm(
                         "Reset launcher settings?", "The town, widgets, pages, gestures, weather and battery saver go back to how they began. Pinned apps, hidden apps and the weather place are kept.", "Reset",
-                    ) { onPrefs(prefs.reset()) }
+                    ) {
+                        prefs.hostedWidgetIds().forEach(host::releaseWidget)
+                        onPrefs(prefs.reset())
+                    }
                 }
             }
         }
