@@ -203,7 +203,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
     val taps = remember(scene.id) { Channel<Unit>(Channel.CONFLATED) }
 
     LaunchedEffect(scene.id, skipped) {
-        if (skipped) { val end = SceneState.finalOf(scene, startFlags); state = end; positions.clear(); motion.clear(); blackout = 0f; onEnd(end.flags); return@LaunchedEffect }
+        if (skipped) { val end = SceneState.finalOf(scene, state.flags); state = end; positions.clear(); motion.clear(); blackout = 0f; onEnd(end.flags); return@LaunchedEffect }
         fun buddyOf() = model.data.player.buddy ?: model.data.player.pokemon.firstOrNull()
         fun speciesOf(who: String): Int? = faceSpecies(scene, who) ?: if (who == app.pokeplan.world.story.BUDDY) buddyOf()?.speciesId else null
         fun voiceSeed(who: String): String = if (who == app.pokeplan.world.story.BUDDY) buddyOf()?.id ?: who else who
@@ -288,7 +288,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
                     question = e
                     val picked = answers.receive()
                     question = null
-                    state = state.apply(SceneEvent.Flag(picked.flag))
+                    state = state.choose(e, picked)
                 }
                 is SceneEvent.Branch -> if (e.flag in state.flags) for (n in e.events) runEvent(n)
                 else -> state = state.apply(e)

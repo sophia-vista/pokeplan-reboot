@@ -301,7 +301,8 @@ Treasure and finds are points of chance on a floor. Galar's birds are shown ever
 - **The player is the Witness** and has no figure on screen. The buddy is the companion. Changing buddy resets nothing and gives no advantage. Lines suit whoever it is.
 - **Regions retell the games' stories** with Pokémon only: known characters, places, conflicts and big moments, not scene for scene. Rescue Team and Explorers stay two separate stories. There is no shared timeline.
 - A region follows five parts (arrival, investigation, awakening, confrontation, resolution), and its box legendary is felt from the start. Premises are in `docs/regional-storylines.md`.
-- **Scenes** can be skipped, resumed and watched again. Skipping ends in the same state as watching. Story choices are only remembered in later lines and never decide a reward or a dungeon.
+- **Scenes** can be skipped, resumed and watched again. Skipping ends in the same state as watching. Story choices are only remembered in later lines and never decide a reward or a dungeon. Each choice keeps one answer: the latest pick replaces the earlier one, and Skip keeps it.
+- The lines of the episode being watched can be read again in a log. Lines can also advance by themselves (off unless turned on), and always wait at a choice.
 - Dialogue is written by hand, in character, without filler.
 - How a scene is written and staged is in `docs/world-story-engine.md`. No music without a licensed source, and no drawn weather.
 
