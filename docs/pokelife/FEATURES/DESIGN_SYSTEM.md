@@ -280,8 +280,8 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - **Quiet rewards.** A routine reward is one short toast with a haptic and no key. A WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, brief and skippable. A hatch that was not shown is never marked as seen.
 - **An empty state** is a title and one action: add the thing, go to what fills the list, or clear the search. Never a dead end.
 - **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Not built (REP-220).
-- **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private. Not built (REP-220).
-- **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**. Not built (REP-220).
+- **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private.
+- **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**.
 - **Waiting** is three blinking pixels, never a spinner or a shimmer. A placeholder has the shape and measured size of the real content. The opening screen is the wordmark, the pixels and one status line, in the palette the app closed in; it admits a longer wait after 2.5 seconds. Work runs off the screen's thread, so the pixels keep moving.
 - **Permissions** use one box everywhere: the reason, Allow, then a link to the phone's settings once refused.
 - Stale, offline, refused and partial data are shown where they apply.
@@ -389,12 +389,12 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-161:** HEAL's three domains in its menu.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
-- **REP-179:** fewer frames, as under "Frames and page layout". Home is built. Elsewhere almost every section has a thick frame.
+- **REP-179:** fewer frames, as under "Frames and page layout". Home and the Settings pages in Me are built. Elsewhere most sections have a thick frame.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
 - **REP-221:** the settings pages, one home for each setting, and the settings that go.
 - **REP-223:** ready examples to tap (chores, supplies, upkeep, lists) show only while a page is empty. Today they come back each time something is added.
-- **REP-220:** empty and locked modules with a scene, Notifications as one list, dimmed scenes in dark mode.
+- **REP-220:** a module with nothing in it, with its scene and one key.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas

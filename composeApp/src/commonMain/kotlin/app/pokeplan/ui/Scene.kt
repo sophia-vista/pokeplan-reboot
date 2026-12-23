@@ -47,6 +47,8 @@ internal fun rememberScene(name: String): ImageBitmap? {
     return rememberCachedImage(scenes, name) { orNull { Res.readBytes(path).decodeToImageBitmap() } }
 }
 
+private const val DARK_MODE_SHADE = 0.25f
+
 @Composable
 fun SceneImage(
     name: String, modifier: Modifier = Modifier, darkness: Float = 0f, crisp: Boolean = false,
@@ -86,6 +88,7 @@ fun SceneImage(
                 dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = fade, filterQuality = FilterQuality.Medium,
             )
         }
-        if (darkness > 0f) drawRect(Pixel.Night.copy(alpha = darkness.coerceIn(0f, 1f)), Offset.Zero, Size(size.width, size.height))
+        val shade = if (Pixel.dark) maxOf(darkness, DARK_MODE_SHADE) else darkness
+        if (shade > 0f) drawRect(Pixel.Night.copy(alpha = shade.coerceIn(0f, 1f)), Offset.Zero, Size(size.width, size.height))
     }
 }

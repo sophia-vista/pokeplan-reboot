@@ -67,7 +67,6 @@ import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Notice
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.updates.UpdateRelease
 import app.pokeplan.ui.updates.updateSize
@@ -80,7 +79,7 @@ internal fun GeneralSettings(model: AppModel) {
     val saveName by rememberUpdatedState { if (name.isNotBlank() && name.trim() != model.data.trainerName) store.rename(name) }
     DisposableEffect(Unit) { onDispose { saveName() } }
 
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             GlyphTitle("Trainer name", "user")
             PixelField(
@@ -174,10 +173,8 @@ internal fun NotificationSettings(model: AppModel) {
         var notify by remember { mutableStateOf(phone.notificationsAllowed) }
         var exact by remember { mutableStateOf(phone.exactAlarms) }
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { notify = phone.notificationsAllowed; exact = phone.exactAlarms }
-        SettingsGroup("Permissions", "lock") {
-            PermissionRow("Notifications", notify, "Open settings") { phone.openNotificationSettings() }
-            PermissionRow("Exact alarms", exact, "Allow") { phone.allowExactAlarms() }
-        }
+        if (!notify) BlockedLine("Your phone blocks notifications.") { phone.openNotificationSettings() }
+        if (!exact) BlockedLine("Your phone blocks exact alarms.") { phone.allowExactAlarms() }
     }
     SettingsGroup("Quiet hours", "moon") {
         PixelTimeField(
@@ -189,48 +186,39 @@ internal fun NotificationSettings(model: AppModel) {
             Pixel.Tone, label = "Quiet until",
         )
     }
-    SettingsGroup("Reminders", "bell") {
-        val planOn = listOf(settings.reminders, settings.focusHalfway, settings.focusEnd, settings.worldJobAlerts, settings.streakReminder, settings.weeklyRecap).count { it }
-        Accordion("Plan and World", summary = "$planOn on") {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                ToggleRow("Plan tasks", settings.reminders) { store.changeSettings { s -> s.copy(reminders = it) } }
-                if (settings.reminders) ToggleRow("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
-                ToggleRow("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
-                ToggleRow("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
-                ToggleRow("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
-                ToggleRow("Evening reminder", settings.streakReminder) { store.changeSettings { s -> s.copy(streakReminder = it) } }
-                if (settings.streakReminder) {
-                    PixelDropdown(
-                        (0..23).toList(), settings.streakReminderHour, { h -> if (h == null) "" else hourText(h) },
-                        { h -> if (h != null) store.changeSettings { s -> s.copy(streakReminderHour = h) } },
-                        Modifier.fillMaxWidth(), label = "Evening reminder at",
-                    )
-                }
-                ToggleRow("Weekly recap", settings.weeklyRecap) { store.changeSettings { s -> s.copy(weeklyRecap = it) } }
-            }
+    SettingsGroup("Plan and World", "bell") {
+        ToggleRow("Plan tasks", settings.reminders) { store.changeSettings { s -> s.copy(reminders = it) } }
+        if (settings.reminders) ToggleRow("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
+        ToggleRow("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
+        ToggleRow("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
+        ToggleRow("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
+        ToggleRow("Evening reminder", settings.streakReminder) { store.changeSettings { s -> s.copy(streakReminder = it) } }
+        if (settings.streakReminder) {
+            PixelDropdown(
+                (0..23).toList(), settings.streakReminderHour, { h -> if (h == null) "" else hourText(h) },
+                { h -> if (h != null) store.changeSettings { s -> s.copy(streakReminderHour = h) } },
+                Modifier.fillMaxWidth(), label = "Evening reminder at",
+            )
         }
-        val lifeOn = listOf(model.careData.settings.reminders, model.baseData.settings.reminders, model.linkData.settings.reminders, model.mintData.settings.billReminders, model.healData.settings.reminders, model.careData.settings.checkInAt != null).count { it }
-        Accordion("Life modules", summary = "$lifeOn on") {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                ToggleRow("Care routines", model.careData.settings.reminders) { on -> model.care.changeSettings { it.copy(reminders = on) } }
-                ToggleRow("Base chores and upkeep", model.baseData.settings.reminders) { model.base.setReminders(it) }
-                ToggleRow("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
-                ToggleRow("Heal water, medicines and Huawei", model.healData.settings.reminders) { model.heal.setReminders(it) }
-                ToggleRow("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
-                val checkIn = model.careData.settings.checkInAt
-                ToggleRow("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
-                if (checkIn != null) PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
-            }
-        }
+        ToggleRow("Weekly recap", settings.weeklyRecap) { store.changeSettings { s -> s.copy(weeklyRecap = it) } }
+    }
+    SettingsGroup("Modules", "bell") {
+        ToggleRow("Care routines", model.careData.settings.reminders) { on -> model.care.changeSettings { it.copy(reminders = on) } }
+        ToggleRow("Base chores and upkeep", model.baseData.settings.reminders) { model.base.setReminders(it) }
+        ToggleRow("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
+        ToggleRow("Heal water, medicines and Huawei", model.healData.settings.reminders) { model.heal.setReminders(it) }
+        ToggleRow("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
+        val checkIn = model.careData.settings.checkInAt
+        ToggleRow("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
+        if (checkIn != null) PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
     }
 }
 
 @Composable
-private fun PermissionRow(label: String, allowed: Boolean, action: String, open: () -> Unit) {
+private fun BlockedLine(text: String, allow: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text(if (allowed) "Allowed" else "Blocked", style = MaterialTheme.typography.bodyMedium, color = if (allowed) Pixel.Green else Pixel.Danger)
-        if (!allowed) PixelButton(action, open, color = Pixel.Tone, compact = true)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Danger)
+        PixelButton("Allow", allow, color = Pixel.Tone, compact = true)
     }
 }
 
@@ -265,7 +253,7 @@ internal fun CalendarsCard(model: AppModel) {
     LaunchedEffect(permitted) { if (permitted) calendars = withContext(Dispatchers.Default) { source.calendars() } }
     val shown = model.data.shownCalendars
 
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             GlyphTitle("Calendars", "calendar")
             val list = calendars
@@ -302,7 +290,7 @@ internal fun BackupsCard(model: AppModel) {
     val hide = if (shown) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation()
     fun restored(text: String) { model.store.reload(); model.care.reload(); model.heal.reload(); model.mint.reload(); model.base.reload(); model.link.reload(); model.notes?.reload(); entries = backups.automatic(); note = text }
     Box {
-        TextBox {
+        OpenSection {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 GlyphTitle("Complete backup", "download")
                 if (backups.lowStorage()) Text("This phone is almost out of storage, so a backup was skipped and some changes may not be saved. Free some space and it carries on by itself.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
@@ -444,7 +432,7 @@ internal fun ModuleExportsCard(model: AppModel) {
     var note by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val today = model.store.today
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Accordion("Export one module", summary = "6") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -468,7 +456,7 @@ internal fun ResetCard(model: AppModel) {
     val store = model.store
     var note by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf<String?>(null) }
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Accordion("Erase data") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -522,7 +510,7 @@ private fun VolumeRow(label: String, value: Int, onChange: (Int) -> Unit) {
 
 @Composable
 internal fun AboutCard(model: AppModel) {
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             GlyphTitle("About", "info-box")
             Text("PokéLife ${AppVersion.display}", style = MaterialTheme.typography.bodyLarge)
@@ -587,7 +575,7 @@ private fun UpdatesCard(model: AppModel) {
         }
     }
 
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             GlyphTitle("Updates", "download")
             when (val state = ui) {
@@ -645,7 +633,7 @@ private fun UpdatesCard(model: AppModel) {
 
 @Composable
 internal fun SettingsGroup(title: String, glyph: String? = null, content: @Composable () -> Unit) {
-    TextBox {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (glyph != null) app.pokeplan.ui.Glyph(glyph, Pixel.Ink, description = null)
@@ -653,6 +641,14 @@ internal fun SettingsGroup(title: String, glyph: String? = null, content: @Compo
             }
             content()
         }
+    }
+}
+
+@Composable
+private fun OpenSection(content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Rule()
+        content()
     }
 }
 
@@ -681,7 +677,7 @@ private fun setRewards(model: AppModel, m: app.pokeplan.core.life.LifeModule, on
 internal fun PlanSettings(model: AppModel) {
     val store = model.store
     val settings = model.data.settings
-    TextBox { ListsSettings(model) }
+    OpenSection { ListsSettings(model) }
     SettingsGroup("Rewards", "zap") {
         PixelChoice(
             app.pokeplan.core.reward.RewardFocus.entries.toList(), settings.defaultReward, { it?.label ?: "" },
