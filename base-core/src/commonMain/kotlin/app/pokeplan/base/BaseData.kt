@@ -192,6 +192,7 @@ data class Recipe(
     val imageUrl: String = "",
     val createdMillis: Long = 0,
     val updatedMillis: Long = 0,
+    val photo: String = "",
 )
 
 @Serializable
