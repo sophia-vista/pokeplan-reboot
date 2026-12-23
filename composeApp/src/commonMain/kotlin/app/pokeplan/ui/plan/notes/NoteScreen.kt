@@ -67,6 +67,8 @@ import app.pokeplan.plan.notes.BlockKind
 import app.pokeplan.plan.notes.Inline
 import app.pokeplan.plan.notes.MarkdownBlocks
 import app.pokeplan.plan.notes.Note
+import app.pokeplan.ui.FeedbackKind
+import app.pokeplan.plan.notes.NoteDocs
 import app.pokeplan.plan.notes.NoteFields
 import app.pokeplan.plan.notes.NoteFormat
 import app.pokeplan.plan.notes.NoteType
@@ -177,7 +179,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         })
     }
 
-    val current = lines.firstOrNull { it.key == focused }?.takeIf { it.block.kind != BlockKind.QUIZ && it.block.kind != BlockKind.RAW }
+    val current = lines.firstOrNull { it.key == focused }?.takeIf { it.block.editable }
 
     fun turn(kind: BlockKind) {
         val line = current ?: return insertAfter(null, listOf(Block(BlockKind.TEXT).becomes(kind)))
@@ -204,7 +206,28 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     var exporting by remember { mutableStateOf(false) }
     var studying by remember { mutableStateOf(false) }
     var linking by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var tabled by remember { mutableStateOf<Int?>(null) }
     val focusManager = LocalFocusManager.current
+
+    fun append(markdown: String) {
+        insertAfter(lines.lastOrNull()?.key, MarkdownBlocks.parse(markdown))
+        wanted = null
+        save()
+    }
+
+    fun attach(picture: Boolean) {
+        val media = model.noteMedia ?: return
+        save()
+        media.add(picture, model.noteRoom()) { added, problem ->
+            if (problem != null) model.say(problem, FeedbackKind.ERROR)
+            if (added == null) return@add
+            val now = store.note(id) ?: start
+            val line = if (picture) NoteDocs.pictureLine(added.name, added.id) else NoteDocs.fileLine(added.name, added.id)
+            model.rewarded(store.write(now.copy(body = if (now.body.isBlank()) line else now.body + "\n" + line)))
+            lines = MarkdownBlocks.parse(store.note(id)?.body ?: line).map { Line(next++, it) }
+        }
+    }
     val quiz = remember(start.body) { Quizzes.of(start.body) }
     val type = stored?.shownType ?: start.shownType
     val reviewer = type == NoteType.REVIEWER
@@ -217,6 +240,12 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
             else PlanMenuKey(model) { close ->
                 if (reviewer) MenuLine("Quiz questions") { close(); questions() }
                 MenuLine("Folder and tags") { close(); filing = true }
+                if (model.noteMedia != null) {
+                    MenuLine("Add a picture") { close(); attach(true) }
+                    MenuLine("Add a PDF") { close(); attach(false) }
+                }
+                MenuLine("Add a table") { close(); append(NoteDocs.tableText(listOf(listOf("", ""), listOf("", "")))); tabled = lines.lastOrNull()?.key }
+                if (model.notesData.notes.any { it.id != id && !it.trashed }) MenuLine("Link a note") { close(); picking = true }
                 if (stored != null) {
                     MenuLine("Link a task or event") { close(); save(); linking = true }
                     MenuLine(if (stored.pinned) "Unpin" else "Pin") { save(); store.pin(id, !stored.pinned); close() }
@@ -262,7 +291,13 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
             }
             lines.forEach { line ->
                 key(line.key) {
-                    NoteLine(
+                    if (line.block.kind == BlockKind.PICTURE) PictureLine(model, line.block.prefix, line.block.text) { save(); model.notesAt = NotesAt.Viewing(id, line.block.prefix) }
+                    else if (line.block.kind == BlockKind.FILE) PdfLine(model, line.block.prefix, line.block.text) { save(); model.notesAt = NotesAt.Viewing(id, line.block.prefix) }
+                    else if (line.block.kind == BlockKind.TABLE) TableLines(line.block.text) { tabled = line.key }
+                    else if (line.block.kind == BlockKind.NOTE_LINK) {
+                        val target = model.notesData.notes.firstOrNull { it.id == line.block.prefix && !it.trashed }
+                        NoteLinkLine(target?.shownTitle ?: line.block.text, target == null, { save(); model.notesAt = NotesAt.Reading(line.block.prefix) }) { lines = lines.filterNot { it.key == line.key } }
+                    } else NoteLine(
                         line.block, wanted == line.key, onWanted = { wanted = null },
                         onFocus = { focused = line.key; writing = true }, onSelect = { selection = it },
                         only = lines.size == 1, onText = { typed(line, it) }, onAnswer = { replace(line.key, line.block.withAnswer(it)) }, onToggle = { replace(line.key, line.block.toggled()) },
@@ -285,6 +320,13 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         SheetRow("Flashcards") { studying = false; model.notesAt = NotesAt.Cards(id) }
     }
     if (linking) LinkPicker(model, id) { linking = false }
+    if (picking) NotePickSheet(model, id, { target, name -> picking = false; append(NoteDocs.linkLine(name, target)) }) { picking = false }
+    lines.firstOrNull { it.key == tabled && it.block.kind == BlockKind.TABLE }?.let { line ->
+        TableSheet(
+            line.block.text, { text -> replace(line.key, Block(BlockKind.TABLE, text, raw = text)) },
+            { lines = lines.filterNot { it.key == line.key }; tabled = null },
+        ) { tabled = null; save() }
+    }
     if (filing) NavSheet("Folder and tags", { filing = false; save() }) {
         PixelField(folder, { folder = it }, Modifier.fillMaxWidth(), placeholder = "Folder", singleLine = true)
         PixelField(tags, { tags = it }, Modifier.fillMaxWidth(), placeholder = "Tags, with commas", singleLine = true)
@@ -293,7 +335,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         NavSheet("Export", { exporting = false }) {
             app.pokeplan.ui.screens.Confirm(
                 "The exported file is not encrypted. Anyone who gets it can read it.", "Export", "Cancel",
-                { exporting = false; model.say(model.noteFiles?.export(listOf(NoteFile(NoteFormat.fileName(n).substringAfterLast('/'), NoteFormat.write(n)))).orEmpty()) }, { exporting = false },
+                { exporting = false; model.say(model.noteFiles?.export(noteExport(model, listOf(NoteFormat.fileName(n).substringAfterLast('/') to NoteFormat.write(n)))).orEmpty()) }, { exporting = false },
             )
         }
     }
@@ -325,6 +367,7 @@ private fun NoteLine(
     val body = MaterialTheme.typography.bodyLarge.longText()
     val indent = Modifier.padding(start = Spacing.M * (block.prefix.takeWhile { it == ' ' }.length / 2))
     when (block.kind) {
+        BlockKind.PICTURE, BlockKind.FILE, BlockKind.TABLE, BlockKind.NOTE_LINK -> {}
         BlockKind.QUIZ -> {
             val count = remember(block.text) { (Quizzes.parse(block.text) as? QuizRead.Ok)?.quiz?.questions?.size }
             val words = if (count == null) "Quiz" else "Quiz, ${plural(count, "question")}"

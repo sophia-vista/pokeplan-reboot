@@ -2,6 +2,8 @@ package app.pokeplan.data
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.io.encoding.Base64
 
 sealed interface Activation {
     data object AlreadyActive : Activation
@@ -218,6 +220,32 @@ class LiveDocuments(private val store: DataStore) {
         docs
     }
 
+    fun withNoteFiles(docs: Map<String, String>): Map<String, String> = docs[NOTES]?.let { docs + (NOTES to attached(it)) } ?: docs
+
+    private fun attached(stored: String): String {
+        val files = store.noteFiles ?: return stored
+        val rows = store.notesCipher ?: return stored
+        val blobs = rows as? BlobCipher ?: return stored
+        val text = (if (RowCipher.isSealed(stored)) rows.open(stored) else stored) ?: return stored
+        val found = NOTE_FILE.findAll(text).map { it.groupValues[1] }.distinct()
+            .mapNotNull { id -> files.get(id)?.let(blobs::openBytes)?.let { id to JsonPrimitive(Base64.encode(it)) } }.toList()
+        if (found.isEmpty()) return stored
+        val doc = JSON.parseToJsonElement(text) as? JsonObject ?: return stored
+        return rows.seal(JSON.encodeToString(JsonObject.serializer(), JsonObject(doc + (BLOBS to JsonObject(found.toMap())))))
+    }
+
+    private fun takeNoteFiles(json: String): String {
+        val doc = JSON.parseToJsonElement(json) as? JsonObject ?: return json
+        val kept = doc[BLOBS] as? JsonObject ?: return json
+        val files = store.noteFiles
+        val blobs = store.notesCipher as? BlobCipher
+        if (files != null && blobs != null) for ((id, data) in kept) {
+            if (id.isEmpty() || !id.all { it.isLetterOrDigit() }) continue
+            files.put(id, blobs.sealBytes(Base64.decode((data as JsonPrimitive).content)))
+        }
+        return JSON.encodeToString(JsonObject.serializer(), JsonObject(doc - BLOBS))
+    }
+
     fun replaceAll(docs: Map<String, String>, nowMillis: Long): List<String> {
         val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES).filter { it !in docs && (if (it == NOTES) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null) }.toMutableList()
         store.transaction {
@@ -228,7 +256,8 @@ class LiveDocuments(private val store: DataStore) {
                 val json = if ((name == MINT || name == HEAL || name == CARE || name == NOTES || name == LINK) && RowCipher.isSealed(json0)) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
-                write(name, if (pokemonSplit(name)) normalizer?.invoke(json, nowMillis) ?: json else json, nowMillis)
+                val ready = if (name == NOTES) takeNoteFiles(json) else json
+                write(name, if (pokemonSplit(name)) normalizer?.invoke(ready, nowMillis) ?: ready else ready, nowMillis)
             }
         }
         return left
@@ -261,6 +290,8 @@ class LiveDocuments(private val store: DataStore) {
         const val LINK = "link"
         const val INTEGRATIONS = "integrations"
         const val NOTES = "notes"
+        private const val BLOBS = "blobs"
+        private val NOTE_FILE = Regex("note-file:([A-Za-z0-9]+)")
         const val META_LIVE = "live_store"
         const val META_LIVE_AT = "live_store_since"
         const val LIVE_DATABASE = "database"

@@ -56,7 +56,12 @@ object NoteFields {
 
     fun months(every: String?): Int = REPEATS[every] ?: 0
 
-    fun starting(type: NoteType): String = if (type == NoteType.MEETING) "## Follow ups\n\n- [ ] " else ""
+    fun starting(type: NoteType): String = when (type) {
+        NoteType.MEETING -> "## Follow ups\n\n- [ ] "
+        NoteType.REVIEWER -> "## Topic\n\n<details><summary>Question</summary>\nAnswer\n</details>"
+        NoteType.CHECKLIST -> "- [ ] "
+        else -> ""
+    }
 }
 
 object NoteCountdowns {
@@ -109,7 +114,7 @@ data class Note(
     val trashed: Boolean get() = trashedAtMillis != null
 
     val shownTitle: String
-        get() = title.ifBlank { MarkdownBlocks.parse(body).firstOrNull { it.text.isNotBlank() && it.kind != BlockKind.QUIZ && it.kind != BlockKind.RAW }?.text?.let(Inline::plain)?.take(60) ?: "Untitled" }
+        get() = title.ifBlank { MarkdownBlocks.parse(body).firstOrNull { it.text.isNotBlank() && it.kind != BlockKind.QUIZ && it.kind != BlockKind.RAW && it.kind != BlockKind.TABLE }?.text?.let(Inline::plain)?.take(60) ?: "Untitled" }
 
     fun matches(query: String): Boolean {
         val q = query.trim()
