@@ -238,14 +238,27 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
-### More to do (not built, REP-204)
+### Extras (not built, REP-204)
 
-Chosen by the owner on 23 December 2026. All four are optional, pay only rewards the game already has, and can never expire or be missed. They are built in this order.
+Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All are optional, never expire and cannot be missed. A first-time prize is paid once. Numbers are *(tune)*.
 
-1. **Mega Evolution in Battle.** In a fight, the first member holding its own Mega Stone takes part as its Mega form, with no key to press. It counts both its own types and the Mega form's, so it never counts for less. Z-Moves and Terastal come later.
-2. **Fossils.** A silver or gold treasure box may hold a fossil. Town revives it for Poké *(tune)* as one Pokémon in the shared collection. No wait and no timer. Raids come later.
-3. **Cooking at the Camp.** Three berries make a meal for one team's next trip: 10% more Pokémon XP on its first 30 floors *(tune)*. It waits until that team goes, and adds to a Café brew.
-4. **Events in Town.** Short turn-based contests first, the Pokéathlon later. The turns, scoring and rewards are drawn and approved before any code.
+**In a Battle fight** one member of a team transforms, the first that can in this order. None can lower a team's power.
+
+| Transformation | Needs | Does |
+|---|---|---|
+| Mega Evolution | Holding its own Mega Stone | Fights as its Mega form and counts both forms' types. Today shows the Mega sprite and one line |
+| Z-Move | Holding a Z-Crystal and a damaging move of its type | 8% more power. The 18 type Z-Crystals turn up in silver (5%) and gold (10%) treasure boxes |
+| Terastal | A Tera type (from a Tera Shard) and holding a Tera Orb | Counts its Tera type too. Kecleon sells the Orb for 1,000 Poké |
+
+**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon at level 5, with no wait.
+
+**Cooking.** At the Camp, three berries make a curry for one team. It waits until that team next sets out, then gives 10% more Pokémon XP on its first 30 floors.
+
+**Raids.** Each of the twelve regions has one den with a strong Pokémon that is not legendary. All teams that are free fight together for 1 hour. The fight can start only when their power together reaches the den's. The first win: the Pokémon waits in Finds, 400 Poké and a gold box. A later win: 150 Poké and a silver box.
+
+**Contests.** Town's Contest Hall holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and watches five turns against three others. Its moves and level decide the hearts. Each category has Normal, Great, Ultra and Master ribbons, won in order, paying 100, 200, 300 and 500 Poké once.
+
+**Pokéathlon.** The player picks three Pokémon and watches three events: Hurdle Dash (Speed), Block Smash (Attack) and Snow Throw (Special Attack). Scores come from base stats and level. Bronze, silver and gold medals pay 200, 400 and 800 Poké once.
 
 ### Exploration Rank and skills
 
@@ -358,7 +371,7 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
-| Mega Evolution in Battle, fossils, cooking at the Camp and Events in Town, under "More to do" | REP-204 |
+| Transformations in Battle, fossils, cooking, raids, contests and the Pokéathlon, under "Extras" | REP-204 |
 | Only the strongest legendary boost of a region counts. Today they add up, and only speed has a limit (50%) | REP-048 |
 | At most 24 hours count while away, after a simulation, in place of 12 | REP-159 |
 | The scripts in `docs/world-story-rewrite.md` replace Kanto to Sinnoh and Explorers chapters 5 to 8 | REP-037 |
@@ -378,7 +391,7 @@ Checked in the code at 0.389.0.
 | Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
 | Power that also counts stats, conditional abilities and what a move does | REP-168 |
 
-The first choices from the wider list of optional Pokémon activities are under "More to do". Pokéathlon, raids, Z-Moves and Terastal in battle are wanted later and have no rules yet (REP-204).
+The wider list of optional Pokémon activities behind "Extras" is in `../FEATURES/POKEMON_ECOSYSTEM.md`.
 
 ## Ideas
 

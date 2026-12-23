@@ -33,6 +33,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `base-house` | built | `base/HouseView.kt` | The pictures of further houses are finished ones |
 | `link`, `link-more` | Built | `link/` | No count or bar on the slambook (C in `link-more`) |
 | `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |
+| `world-extras` | REP-204 | `world/` | - |
 | `gear-launcher` | REP-205 (A to C), REP-206 (D, E) | `gear/`, `launcher/` | - |
 | `camera` | REP-225 | `gear/GearCamera.kt` | - |
 | `backups` | REP-226 | `screens/Settings.kt` | - |
