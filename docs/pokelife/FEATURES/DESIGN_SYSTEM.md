@@ -381,7 +381,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **Swipe to delete** is on the CARE journal and on BASE recipes. Other lists follow one at a time.
 - **Typed dates** follow the phone's day and month order.
 - **Wording:** some keys still say Log, such as **Log health** in Home's More sheet.
-- **Titles and key labels** are drawn as bitmap letters and do not grow with the phone's text size.
+- **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap. Not looked at on a phone.
 - **Tests that hold these rules:** raw sizes and colours per file (the budget only goes down), contrast, letter centring, long wording, middle dots. No test checks that a gap uses the right size or that things line up. That needs a look at a real screenshot in both palettes, on every change to a screen.
 
 ## Decided, not built
@@ -390,7 +390,6 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
 - **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
 - **REP-179:** fewer frames, as under "Frames and page layout". Home is built. Elsewhere almost every section has a thick frame.
-- **REP-157:** titles and key labels that grow with the phone's text size. Every screen needs a check, because longer lines wrap.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-211:** one style for every form in the app.
 - **REP-221:** the settings pages, one home for each setting, and the settings that go.

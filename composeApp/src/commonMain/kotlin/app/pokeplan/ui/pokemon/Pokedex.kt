@@ -3,6 +3,7 @@ package app.pokeplan.ui.pokemon
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
@@ -134,6 +135,7 @@ private fun DexMark(on: Boolean) {
 }
 
 private const val DEX_ACROSS = 5
+internal const val LARGE_TEXT = 1.3f
 
 @Composable
 internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Unit, open: (Int) -> Unit) {
@@ -177,6 +179,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth().padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    if (LocalDensity.current.fontScale > LARGE_TEXT) DexRegionKey(model, view, change)
                     DexBar("Every Pokémon", counts.species, counts.speciesAll, Pixel.Blue)
                     DexBar("Every form", counts.forms, counts.formsAll, Pixel.Blue)
                     DexBar("Every shiny form", counts.shinyForms, counts.formsAll, Pixel.Gold)

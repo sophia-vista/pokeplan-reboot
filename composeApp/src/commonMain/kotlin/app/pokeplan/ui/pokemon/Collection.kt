@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.ui.overlayRoom
@@ -165,11 +166,12 @@ fun CollectionScreen(
             return@ScreenSwitch
         }
 
+        val largeText = LocalDensity.current.fontScale > LARGE_TEXT
         val pcScroll = rememberScrollState()
         val pcReveal = rememberPullReveal(pcScroll, keepOpen = { pcView.filtering }, onClose = { pcView = pcView.cleared() })
         SectionScaffold(
             current.title, null, onBack = { section = null }, icon = current.icon, scroll = current != Section.DEX,
-            trailing = if (current == Section.DEX) ({ DexRegionKey(model, dexView) { dexView = it } }) else null,
+            trailing = if (current == Section.DEX && !largeText) ({ DexRegionKey(model, dexView) { dexView = it } }) else null,
             scrollState = pcScroll, bodyModifier = if (current == Section.PC) Modifier.pullReveal(pcReveal) else Modifier,
         ) {
             when (current) {
