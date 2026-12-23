@@ -72,7 +72,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | BASE | Recipes | **Pokéblocks:** a recipe makes a block that attracts a Pokémon | Not built |
 | LINK | Memories | **Pokémon Snap:** photograph three, keep one | Built |
 | LINK | People | **Friend Safari** | Built |
-| LINK | Finished follow-ups | **Delibird mail** | Not built |
+| LINK | Finished follow-ups | **Delibird mail** | Built |
 
 Every way has one of three shapes: *fill* (enough actions and a Pokémon is there), *wait* (it comes a little later) or *pick* (choose one of three). A waiting Pokémon never expires. At most five wait in one module, and progress beyond that is kept. One import brings at most one Pokémon, however many rows it has.
 

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +30,7 @@ internal fun RescueCall(m: MissionDef) {
     val species = m.rescued ?: return
     val name = Dex.species(species).name
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Portrait(Dex.defaultForm(species).id, false, name, emotion = Emotion.TEARY, size = 64.dp)
+        Portrait(Dex.defaultForm(species).id, false, name, emotion = Emotion.TEARY, size = pagePortraitSize())
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall)
             Text(SkyJobs.helpCall(m), style = MaterialTheme.typography.bodyLarge)
