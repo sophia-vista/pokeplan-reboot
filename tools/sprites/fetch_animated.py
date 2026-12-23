@@ -9,9 +9,11 @@ import urllib.request
 
 from PIL import Image, ImageSequence
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pins import SPRITES_COMMIT  # noqa: E402
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'assets/animated')
-SPRITES_COMMIT = '7a7d66b1620e646f69afd48dc1273da9033ede9c'
 BASE = f'https://raw.githubusercontent.com/PokeAPI/sprites/{SPRITES_COMMIT}/sprites/pokemon/versions/generation-v/black-white/animated/'
 LAST_ID = 649
 

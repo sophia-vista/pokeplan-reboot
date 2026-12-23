@@ -329,8 +329,13 @@ object MintRules {
                 }
             }
 
-    fun earned(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String): Long =
-        data.transactions.filter { counts(it) && it.currency == currency && it.type == TxType.INCOME && !it.iou && it.day >= from && it.day < endExclusive }.sumOf { it.amountMinor }
+    fun earned(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String): Long {
+        val cards = data.accounts.filter { Installments.allowedFor(it.type) }.mapTo(mutableSetOf()) { it.id }
+        return data.transactions.filter {
+            counts(it) && it.currency == currency && it.type == TxType.INCOME && !it.iou && it.day >= from && it.day < endExclusive &&
+                !(it.source == TxSource.IMPORTED && it.accountId in cards)
+        }.sumOf { it.amountMinor }
+    }
 
     fun spendingByCategory(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String): List<Pair<String?, Long>> {
         val totals = mutableMapOf<String?, Long>()

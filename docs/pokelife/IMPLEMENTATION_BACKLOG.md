@@ -102,7 +102,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. | - | T3.27 |
 | REP-059 | **Shorter account form:** name, kind and amount, the rest under More (built with REP-216). The category line of an activity row looks clipped at large text | REP-216 | B4 |
-| REP-117 | **Import gaps.** A card payment is imported as income on the card instead of a transfer, and instalment charges are not linked to their plan | - | - |
 
 ### BASE
 
@@ -162,13 +161,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
 | REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |
 | REP-243 | The bold game font draws a broken degree sign, so bold temperatures need a wrapper | `ui/theme/DegreeSign.kt`: fix or replace the glyph | - |
-| REP-244 | In the Pokédex, a swipe up anywhere in the list can close open filters | `ui/pokemon/Pokedex.kt`: pass the lazy list's own scroll state to the pull reveal | - |
 | REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
-| REP-247 | `MintStore.record` returns the record from before it is marked paid | Return the stored record; `ai/MintTargets.kt` then reads it directly | - |
-| REP-248 | On Android 8 and 9 a sideways photo stays sideways | `AndroidImageWorkshop.kt`: read the EXIF orientation and rotate | - |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
-| REP-251 | The sprite source commit is copied into four fetch scripts | `tools/sprites/`: define it once | - |
 
 ## Waiting on the owner
 

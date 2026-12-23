@@ -325,4 +325,15 @@ class MintRulesTest {
         assertEquals(setOf("4"), MintRules.search(s, status = TxStatus.EXCLUDED).map { it.id }.toSet(), "a stored VOIDED reads as Excluded")
         assertEquals(setOf("3"), MintRules.search(s, accountId = "b", status = TxStatus.PENDING).map { it.id }.toSet(), "filters combine")
     }
+
+    @Test
+    fun anImportedRowIntoACardOrPayLaterIsNotIncome() {
+        val bank = account("bank"); val card = account("card", AccountType.CREDIT_CARD); val later = account("later", AccountType.PAY_LATER)
+        val imported = listOf(
+            tx("pay", TxType.INCOME, 30_000, "card"), tx("later", TxType.INCOME, 5_000, "later"), tx("salary", TxType.INCOME, 80_000, "bank"),
+        ).map { it.copy(source = TxSource.IMPORTED) }
+        val s = data(bank, card, later, txs = imported)
+        assertEquals(80_000, MintRules.earned(s, d, LocalDate(2026, 12, 1), "PHP"))
+        assertEquals(-30_000, MintRules.balance(s, card).postedMinor, "the row still pays the card down")
+    }
 }
