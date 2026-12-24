@@ -114,7 +114,7 @@ internal val helpTopics = listOf(
             HelpItem("The widget did not update.", "Open the app once; it brings the widgets up to date. If a widget still looks stale, remove it and add it again."),
             HelpItem("How do I turn sound, vibration or animations off?", "Me, then Look, sound and time. Turn the sound sliders down, switch Vibration off or switch Reduce motion on."),
             HelpItem("Is my progress saved?", "Yes, on this phone, with a backup once a day. In Me, then Backups, you can save a copy as a file or keep a copy off this phone, such as in a folder a cloud app syncs."),
-            HelpItem("Is anything sent away?", "There is no PokéLife account or server. If you set up an AI reader with your own key, what you give it to read is sent to Anthropic."),
+            HelpItem("Is anything sent away?", "There is no PokéLife account or server."),
             HelpItem("How do I export or delete my data?", "Me, then Backups. Under More, Export one module saves a module's records, and Erase data removes a module's records or everything on this phone."),
         ),
     ),

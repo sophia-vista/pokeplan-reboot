@@ -1,5 +1,6 @@
 package app.pokeplan
 
+import app.pokeplan.data.AndroidDatabase
 import android.content.Context
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,5 +37,18 @@ class DeviceResetTest : AndroidTestBase() {
         assertTrue(OffPhone.isSetUp(context))
         DeviceReset.clear(context)
         assertFalse(OffPhone.isSetUp(context))
+    }
+
+    @Test fun damagedCopiesAndTheBankListAreErased() {
+        val db = context.getDatabasePath(AndroidDatabase.FILE_NAME)
+        db.parentFile!!.mkdirs()
+        val name = AndroidDatabase.FILE_NAME
+        val copies = listOf("$name.corrupt-1", "$name-wal.corrupt-1", "$name.corrupt-2").map { File(db.parentFile, it).apply { writeText("x") } }
+        val banks = File(context.filesDir, "mint-capture-scope.sealed").apply { writeText("x") }
+
+        DeviceReset.clear(context)
+
+        copies.forEach { assertFalse(it.exists(), it.name) }
+        assertFalse(banks.exists(), banks.name)
     }
 }

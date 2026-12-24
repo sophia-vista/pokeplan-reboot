@@ -34,6 +34,8 @@ interface CalendarWriter {
      */
     fun importable(calendarId: Long): List<ProviderRow> = emptyList()
 
+    fun changedOccurrences(calendarId: Long, seriesIds: Set<Long>): Map<Long, Set<Long>>? = emptyMap()
+
     /**
      * One occurrence of a repeating event changed (an exception row: the series' id, the occurrence's original start, and the
      * occurrence's own fields, with no repeat). False where the platform cannot, or the provider refused. PLAN 8.1B.
@@ -110,6 +112,7 @@ object CalendarSync {
         val calendar = state.calendarId ?: return null
         if (writer.writableCalendars().none { it.id == calendar }) return null
         val remote = writer.read(calendar, state.links.map { it.providerId }.toSet()) ?: return null
+        val changed = writer.changedOccurrences(calendar, state.links.map { it.providerId }.toSet()) ?: return null
         val byId = events.associateBy { it.id }
         val links = mutableListOf<SyncLink>()
         val changes = mutableListOf<LocalChange>()
@@ -134,6 +137,7 @@ object CalendarSync {
                 continue
             }
             val seen = CalendarEventMapping.fromProvider(row.event, zone, local.id)
+                ?.withoutDays(changed[link.providerId].orEmpty().map { CalendarEventMapping.occurrenceDay(it, row.event.allDay, zone) })
             if (seen == null) {
                 // Held in a form PLAN cannot show: keep PLAN's version and write it back.
                 unreadable++
@@ -196,6 +200,8 @@ object CalendarSync {
         title = seen.title, day = seen.day, start = seen.start, minutes = seen.minutes, allDay = seen.allDay, lastDay = seen.lastDay,
         repeat = seen.repeat, until = seen.until, skipped = seen.skipped, description = seen.description, location = seen.location,
     )
+
+    private fun PlanEvent.withoutDays(days: List<LocalDate>): PlanEvent = if (repeat == null) this else copy(skipped = skipped + days)
 
     private fun recent(e: PlanEvent, today: LocalDate): Boolean {
         val cutoff = today.minus(DatePeriod(days = RECENT_DAYS))

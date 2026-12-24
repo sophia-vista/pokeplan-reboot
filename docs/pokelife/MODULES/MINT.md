@@ -287,13 +287,6 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 - On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts. Money in from an imported row on a card or pay-later account is left out of every income total: it pays the card down, it is not money earned. An imported cashback or credit on a card is left out the same way.
 - Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
 
-**Read screenshots with AI.** To be removed: the player uses an AI app and shares its answer (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI"; REP-195). Until then it is the only feature that sends MINT content off the phone.
-
-- Off by default. It needs the player's own Anthropic key, sealed separately, never shown again, never logged and never in a backup. Removing the key turns it off.
-- **It asks before every send** and names the destination and the data: up to 10 chosen screenshots, that account's name, currency and type, and the open category names. No balances, other records, notes or other modules.
-- One request per reading. PokéLife keeps neither the pictures nor the reply.
-- The answer can only fill the normal import preview. Nothing is saved until the player taps Add. A declined reading is thrown away whole.
-
 **Bank alerts** can become proposals. Two switches, bank notifications and bank text messages, both off. While one is off, Android does not even start that reader.
 
 - **Allowlist.** Only the eleven banks above, each only while an active account is named for it, plus an app the player tied to an account. Everything else is dropped before its content is read.
@@ -316,7 +309,7 @@ As decided, options per domain plus imports and connections:
 | Accounts | How long before a balance check is suggested |
 | Activity | Categories |
 | Plans | Days off and holidays |
-| Imports and connections | Bank alert switches, Erase captured alerts, the AI reader and its key |
+| Imports and connections | Bank alert switches, Erase captured alerts |
 
 Reminders, the rewards switch, the lock, Hide amounts, the default currency, and export and erase belong to **Me**.
 
@@ -377,7 +370,6 @@ Checked against the code, not on a phone.
 - **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
 - **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.
-- **AI reader:** model `claude-sonnet-5-6`, and Anthropic may hand a declined request to another of its models within the same request.
 
 ## Decided, not built
 

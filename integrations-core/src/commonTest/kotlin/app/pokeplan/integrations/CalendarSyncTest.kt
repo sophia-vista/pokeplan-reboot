@@ -4,6 +4,9 @@ import app.pokeplan.plan.EventRepeat
 import app.pokeplan.plan.PlanEvent
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -84,12 +87,68 @@ class CalendarSyncTest {
         val madeThere = mutableSetOf<Long>()
         fun made(id: Long, row: ProviderRow) { rows[id] = row; madeThere += id }
         override fun importable(calendarId: Long): List<ProviderRow> = madeThere.mapNotNull { rows[it] }
+        val changed = mutableMapOf<Long, Set<Long>>()
+        var occurrencesUnreadable = false
+        override fun changedOccurrences(calendarId: Long, seriesIds: Set<Long>): Map<Long, Set<Long>>? =
+            if (occurrencesUnreadable) null else changed.filterKeys { it in seriesIds }
     }
 
     private fun on() = CalendarSyncState(enabled = true, calendarId = 7, calendarName = "PokéLife")
     private var ids = 0
     private fun run(events: List<PlanEvent>, state: CalendarSyncState, w: FakeWriter) = assertNotNull(CalendarSync.run(events, state, w, zone, today) { "new-${ids++}" })
     private fun CalendarSyncState.after(o: SyncOutcome) = copy(links = o.links)
+
+    @Test
+    fun aWholeDaySeriesWritesSkippedAndEndDaysAsDatesAndReadsThemWithAZonePrefix() {
+        val e = PlanEvent(
+            "a", "Rent", LocalDate(2026, 12, 1), LocalTime(0, 0), allDay = true, repeat = EventRepeat.MONTHLY,
+            until = LocalDate(2027, 6, 1), skipped = setOf(LocalDate(2027, 2, 1), LocalDate(2027, 1, 1)),
+        )
+        val p = CalendarEventMapping.toProvider(e, zone)
+        assertEquals("20270101,20270201", p.exdate)
+        assertEquals("FREQ=MONTHLY;UNTIL=20270601", p.rrule)
+        listOf("UTC;20270101,20270201", "20270101T000000Z,20270201T000000Z", "20270101,20270201").forEach {
+            assertEquals(e.skipped, assertNotNull(CalendarEventMapping.fromProvider(p.copy(exdate = it), zone, "a")).skipped, it)
+        }
+    }
+
+    @Test
+    fun aChangedOccurrenceOfAnImportedSeriesLeavesThatDayToTheCalendar() {
+        val w = FakeWriter()
+        var state = on()
+        val theirs = timed("x", day = LocalDate(2026, 12, 3)).copy(repeat = EventRepeat.WEEKLY)
+        w.made(900, ProviderRow(900, false, CalendarEventMapping.toProvider(theirs, zone)))
+        val first = run(emptyList(), state, w)
+        val here = (first.changes.single() as LocalChange.Add).event
+        state = state.after(first)
+
+        val original = LocalDateTime(LocalDate(2026, 12, 10), theirs.start).toInstant(zone).toEpochMilliseconds()
+        w.changed[900] = setOf(original)
+        val got = run(listOf(here), state, w)
+        val replaced = got.changes.single() as LocalChange.Replace
+        assertEquals(setOf(LocalDate(2026, 12, 10)), replaced.new.skipped)
+        assertEquals(0, got.pushed + got.created)
+        state = state.after(got)
+        assertTrue(run(listOf(replaced.new), state, w).quiet)
+
+        w.changed.clear()
+        assertEquals(emptySet(), (run(listOf(replaced.new), state, w).changes.single() as LocalChange.Replace).new.skipped)
+    }
+
+    @Test
+    fun aWholeDayOccurrenceIsNamedByItsUtcDayAndAnUnreadableListStopsTheSync() {
+        val w = FakeWriter()
+        var state = on()
+        val e = PlanEvent("a", "Rent", LocalDate(2026, 12, 1), LocalTime(0, 0), allDay = true, repeat = EventRepeat.MONTHLY)
+        val west = TimeZone.of("America/New_York")
+        state = state.after(assertNotNull(CalendarSync.run(listOf(e), state, w, west, today)))
+        val id = state.links.single().providerId
+        w.changed[id] = setOf(LocalDate(2027, 1, 1).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds())
+        val got = assertNotNull(CalendarSync.run(listOf(e), state, w, west, today))
+        assertEquals(setOf(LocalDate(2027, 1, 1)), (got.changes.single() as LocalChange.Replace).new.skipped)
+        w.occurrencesUnreadable = true
+        assertNull(CalendarSync.run(listOf(e), state, w, west, today))
+    }
 
     @Test
     fun theFirstRunSendsRecentEventsAndAnOldOneStaysHome() {

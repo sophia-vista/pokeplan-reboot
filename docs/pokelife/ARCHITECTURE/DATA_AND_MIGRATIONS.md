@@ -146,7 +146,7 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 
 A copy of the database file therefore shows PLAN, BASE and WORLD in clear.
 
-Preferences that belong to this phone, such as the launcher layout, are outside the database and are not in a backup. The passphrase for off-phone copies and the AI reader's key are also outside it, each sealed with its own Keystore key.
+Preferences that belong to this phone, such as the launcher layout, are outside the database and are not in a backup. The passphrase for off-phone copies is also outside it, sealed with its own Keystore key.
 
 ### How a record is stored
 

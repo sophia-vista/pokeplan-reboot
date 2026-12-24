@@ -77,6 +77,9 @@ object CalendarEventMapping {
         }
     }
 
+    fun occurrenceDay(originalStartMillis: Long, allDay: Boolean, zone: TimeZone): LocalDate =
+        Instant.fromEpochMilliseconds(originalStartMillis).toLocalDateTime(if (allDay) UTC else zone).date
+
     private fun words(text: String?): String = Names.tidy(text.orEmpty(), PlanEvent.MAX_TEXT)
 
     fun fingerprint(e: PlanEvent): String = listOf(
@@ -130,12 +133,12 @@ object CalendarEventMapping {
     }
 
     private fun exdateOf(day: LocalDate, e: PlanEvent, zone: TimeZone): String =
-        if (e.allDay) dateText(day) + "T000000Z" else utcText(LocalDateTime(day, e.start).toInstant(zone))
+        if (e.allDay) dateText(day) else utcText(LocalDateTime(day, e.start).toInstant(zone))
 
     private fun parseExdate(text: String?, allDay: Boolean, zone: TimeZone): Set<LocalDate> {
         if (text.isNullOrBlank()) return emptySet()
         return text.split(',').mapNotNull { raw ->
-            val token = raw.trim().substringAfterLast(':')
+            val token = raw.trim().substringAfterLast(':').substringAfterLast(';')
             val date = dateOf(token) ?: return@mapNotNull null
             if (!allDay && token.endsWith("Z") && token.length >= 16) {
                 val h = token.substring(9, 11).toIntOrNull() ?: return@mapNotNull date
