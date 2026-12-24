@@ -41,7 +41,7 @@ class WorldPagesTest {
 
     private class Page(val scene: ImageComposeScene, private val queue: TestThreadQueue? = null) {
         private var nanos = 0L
-        fun settle(frames: Int = 30) = repeat(frames) { queue?.drain(); scene.render(nanos); nanos += 50_000_000; Thread.sleep(4) }
+        fun settle(frames: Int = 30) = repeat(frames) { queue?.drain(); scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(4) }
         private fun nodes(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { nodes(it) }
         private fun words(n: SemanticsNode): String =
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ") +

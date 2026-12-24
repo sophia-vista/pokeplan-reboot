@@ -29,7 +29,7 @@ class BaselineTest {
             PixelTheme { Row(Modifier.fillMaxSize().background(Color.White), verticalAlignment = Alignment.CenterVertically) { content() } }
         }
         var n = 0L
-        repeat(30) { scene.render(n); n += 50_000_000; Thread.sleep(10) }
+        repeat(30) { scene.render(n).close(); n += 50_000_000; Thread.sleep(10) }
         val bmp = Bitmap.makeFromImage(scene.render(n))
         fun bottom(x0: Int, x1: Int): Int {
             var last = -1

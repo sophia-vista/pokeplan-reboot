@@ -69,7 +69,7 @@ class EventsViewTest {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, PlanSection.CALENDAR, {}, {}, {}) } }
         }
         var nanos = 0L
-        fun settle(n: Int = 30) = repeat(n) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle(n: Int = 30) = repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         try {
             settle()
             val tab = Offset(312f, 135f)
