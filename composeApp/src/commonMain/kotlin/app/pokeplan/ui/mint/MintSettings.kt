@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import app.pokeplan.mint.CategoryKind
 import app.pokeplan.mint.MintKinds
 import app.pokeplan.mint.MintRules
-import app.pokeplan.mint.Money
 import app.pokeplan.mint.TxStatus
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
@@ -71,13 +70,6 @@ internal fun MintSettingsView(model: AppModel) {
     OpenSection { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
     }
     SectionGroup {
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Privacy")
-            ToggleRow("Hide amounts", settings.hideValues) { mint.setHideValues(it) }
-            PixelDropdown(Money.common, settings.currency, { it ?: "" }, { c -> if (c != null) mint.setCurrency(c) }, Modifier.fillMaxWidth(), key = accent, label = "Currency")
-        }
-    }
     CaptureSettings(model)
     }
     app.pokeplan.ui.screens.InMe(model, if (settings.billReminders) "On, ${app.pokeplan.ui.AppFormats.hour(settings.billReminderHour)}" else "Off", settings.progression, settings.gate)

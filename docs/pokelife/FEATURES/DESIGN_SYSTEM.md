@@ -106,7 +106,7 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Settings
 
-Not built (REP-221, with REP-162 and REP-208).
+Not built (REP-221): choosing the drinks to add in HEAL, and a single line for every setting inside the module Settings pages that still use fields (targets, meal names, areas, categories, lists).
 
 - **Every setting has one home.** Me holds what counts for the whole app, a module's Settings only what is its own. At the foot of a module's Settings, three lines lead to its notifications, rewards and lock in Me.
 - **A setting is one line:** its name and what is set, or a switch. A tap opens the choice.

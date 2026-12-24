@@ -1295,7 +1295,7 @@ class ScreenshotTest {
             scene.close()
             return out
         }
-        fun box(id: String) = @Composable { app.pokeplan.ui.world.TileBox(id, emptyList(), animate = false, scrolls = false) { Text("x") } }
+        fun box(id: String) = @Composable { app.pokeplan.ui.world.TileBox(id, emptyList(), animate = false) { Text("x") } }
         var dungeon by androidx.compose.runtime.mutableStateOf("mt-ember")
         val changed = frames({ box(dungeon)() }, { dungeon = "sky-pillar" })
         val fresh = frames(box("sky-pillar"), null)
@@ -3158,7 +3158,7 @@ class ScreenshotTest {
         listOf(2, 120, 260, 420, 560, 700).forEach { frames ->
             render("tilebox-$frames", frames = frames, height = 380) {
                 PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
-                    app.pokeplan.ui.world.TileBox("mt-ember", listOf(app.pokeplan.ui.world.TileWalker(25, false, "Pikachu")), animate = true, scrolls = true) { Text("Team 2") }
+                    app.pokeplan.ui.world.TileBox("mt-ember", listOf(app.pokeplan.ui.world.TileWalker(25, false, "Pikachu")), animate = true) { Text("Team 2") }
                 } }
             }
         }
@@ -3528,8 +3528,8 @@ class ScreenshotTest {
 
     @Test
     fun meSettingsDateTime() = listOf(false, true).forEach { dark ->
-        meStore("me-settings-date-time${if (dark) "-dark" else ""}", height = 3600, dark = dark) { model ->
-            app.pokeplan.ui.screens.MeScreen(model, 5)
+        meStore("me-settings-date-time${if (dark) "-dark" else ""}", height = 1600, dark = dark) { model ->
+            app.pokeplan.ui.screens.MeScreen(model, 12)
         }
     }
 
@@ -3538,6 +3538,12 @@ class ScreenshotTest {
 
     @Test
     fun meSettingsNotifications() = me("me-settings-notifications", 7)
+
+    @Test
+    fun meSettingsHomeAndRewards() {
+        me("me-settings-home", 13)
+        me("me-settings-rewards", 14)
+    }
 
     @Test
     fun meSettingsBackups() = me("me-settings-backups", 8)

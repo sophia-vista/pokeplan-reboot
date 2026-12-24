@@ -199,7 +199,7 @@ private fun LauncherPage(visible: Boolean, calm: Boolean, content: @Composable (
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, isDefault: Boolean, phone: LauncherHost, homePresses: Int = 0, active: Boolean = true) {
+fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, isDefault: Boolean, phone: LauncherHost, homePresses: Int = 0, active: Boolean = true, settingsRequests: Int = 0) {
     val data = model.data
     val prefsNow by androidx.compose.runtime.rememberUpdatedState(prefs)
     val onPrefsNow by androidx.compose.runtime.rememberUpdatedState(onPrefs)
@@ -233,6 +233,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { systemReduce = host.systemReduceMotion }
     val stillMotion by androidx.compose.runtime.rememberUpdatedState(systemReduce || data.settings.reduceMotion)
     var settingsOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(settingsRequests) { if (settingsRequests > 0) settingsOpen = true }
     var widgetsOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     val panel = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -983,9 +984,6 @@ internal fun LauncherSettings(
                 SettingsPage.WEATHER -> {
                     Group("Weather") {
                         PmdMenuLine("Weather place: ${prefs.place?.name ?: "not set"}", pixel, icon = "pa-map-pin", onClick = onPlace)
-                        PmdChoiceLine("Temperature", if (prefs.fahrenheit) "Fahrenheit" else "Celsius", pixel, icon = "pa-thermometer") {
-                            choose("Temperature", listOf(ChoiceOption(false, "Celsius"), ChoiceOption(true, "Fahrenheit")), prefs.fahrenheit) { onPrefs(prefs.withFahrenheit(it)) }
-                        }
                     }
                     Group("Battery") {
                         PmdChoiceLine("Battery saver", prefs.batterySaver.label, pixel, icon = "pa-battery") {

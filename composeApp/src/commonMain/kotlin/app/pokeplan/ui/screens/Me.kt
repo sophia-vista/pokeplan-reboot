@@ -51,7 +51,8 @@ private enum class MeSection(val label: String, val icon: String) {
     ABOUT_HELP("Help and about", "town-map"), HELP("Help", "town-map"), PROGRESS("Plan progress", "exp-share"), TRENDS("Care trends", "heart-scale"),
     STATS("Stats", "exp-share"),
 
-    GENERAL("Look, sound and time", "gb-sounds"), PRIVACY("Locks and privacy", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "zoom-lens"), ABOUT("About", "member-card"), AI("AI prompt", "journal"),
+    GENERAL("Look and sound", "gb-sounds"), PRIVACY("Locks and privacy", "storage-key"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "zoom-lens"), ABOUT("About", "member-card"), AI("AI prompt", "journal"),
+    UNITS("Date, time and units", "town-map"), HOME("Home and modules", "member-card"), REWARDS("Pokémon rewards", "exp-share"),
 }
 
 private val helpPages = listOf(MeSection.HELP, MeSection.ABOUT, MeSection.DIAGNOSTICS)
@@ -96,7 +97,10 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                     }
                 }
                 MeSection.AI -> Unit
-                MeSection.GENERAL -> GeneralSettings(model)
+                MeSection.GENERAL -> LookSettings(model)
+                MeSection.UNITS -> AllModulesOpen(model) { UnitSettings(model) }
+                MeSection.HOME -> HomeSettings(model)
+                MeSection.REWARDS -> AllModulesOpen(model) { RewardSettings(model) }
                 MeSection.PRIVACY -> AllModulesOpen(model) { PrivacySettings(model) }
                 MeSection.NOTIFICATIONS -> AllModulesOpen(model) { NotificationSettings(model) }
                 MeSection.BACKUPS -> AllModulesOpen(model) { BackupsPage(model) }
@@ -145,22 +149,42 @@ private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
     val phone = model.phone
     val locks = settings.lockedModules.size + if (model.mintData.settings.gate) 1 else 0
     val latest = model.backups?.let { b -> remember(b) { b.automatic().maxOfOrNull { it.millis } } }
-    val values = listOf(
-        MeSection.AI to "",
-        MeSection.GENERAL to "${settings.theme.label}, ${settings.appBackground.replaceFirstChar { it.uppercase() }}",
-        MeSection.NOTIFICATIONS to if (phone != null && !phone.notificationsAllowed) "Off on this phone" else "",
-        MeSection.PRIVACY to if (locks == 0) "None locked" else "$locks locked",
-        MeSection.BACKUPS to (latest?.let { AppFormats.date(model.store.dayOf(it)) } ?: ""),
-        MeSection.STATS to "",
-        MeSection.ABOUT_HELP to updateOrVersion(model),
+    LaunchedEffect(Unit) { model.openAllModules() }
+    val ready = model.careReady && model.healReady && model.mintReady && model.baseReady && model.linkReady
+    val scene = model.launcher?.let { launcher ->
+        var prefs by remember { mutableStateOf(launcher.prefs()) }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { prefs = launcher.prefs() }
+        sceneName(prefs.sceneAt(model.store.now.hour))
+    }
+    val units = listOfNotNull(
+        if (settings.clock12Hour) "12 h" else "24 h",
+        model.healData.settings.weightUnit.takeIf { model.healReady },
+        model.launcher?.let { if (it.prefs().fahrenheit) "°F" else "°C" },
+    ).joinToString(", ")
+    fun line(page: MeSection, value: String) = Triple(page.label, value) { open(page) }
+    val values = listOfNotNull(
+        line(MeSection.AI, ""),
+        line(MeSection.GENERAL, "${settings.theme.label}, ${settings.appBackground.replaceFirstChar { it.uppercase() }}"),
+        line(MeSection.UNITS, units),
+        line(MeSection.HOME, "${hideableModules.count { model.uses(it) }} in use"),
+        line(MeSection.REWARDS, if (ready) rewardsSummary(model) else ""),
+        line(MeSection.NOTIFICATIONS, if (phone != null && !phone.notificationsAllowed) "Off on this phone" else if (ready) "${notificationsOn(model)} on" else ""),
+        line(MeSection.PRIVACY, if (locks == 0) "None locked" else "$locks locked"),
+        line(MeSection.BACKUPS, latest?.let { AppFormats.date(model.store.dayOf(it)) } ?: ""),
+        scene?.let { Triple("Launcher", it) { model.launcher?.openSettings(); Unit } },
+        line(MeSection.STATS, ""),
+        line(MeSection.ABOUT_HELP, updateOrVersion(model)),
     )
     Column {
-        values.forEach { (page, value) ->
+        values.forEach { (label, value, onClick) ->
             Rule()
-            MeLine(page.label, value) { open(page) }
+            MeLine(label, value, onClick = onClick)
         }
     }
 }
+
+private fun sceneName(scene: String) =
+    ((app.pokeplan.ui.launcher.TownScenes.all + app.pokeplan.ui.launcher.TownMaps.all).firstOrNull { it.first == scene } ?: app.pokeplan.ui.launcher.TownScenes.all.first()).second
 
 private fun updateOrVersion(model: AppModel) = if (model.updateAvailable != null) "Update" else AppVersion.NAME
 
