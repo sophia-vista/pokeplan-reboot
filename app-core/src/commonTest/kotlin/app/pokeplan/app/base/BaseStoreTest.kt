@@ -655,18 +655,24 @@ class BaseStoreTest {
     }
 
     @Test
-    fun threeCooksDrawOnePokemonToThePokeblock() {
+    fun cooksDrawPokemonToThePokeblockWithAtMostFiveWaiting() {
         val s = setup()
         val block = app.pokeplan.core.life.PokemonMethod.POKEBLOCK
+        val base = app.pokeplan.core.life.LifeModule.BASE
         s.home.cooked("soup")
         s.home.cooked("soup")
-        assertEquals(1, s.game.methodProgress(block), "a recipe counts once a day")
+        assertEquals(3, s.game.encounters(base).size, "a recipe counts once a day")
+        assertEquals(0, s.game.methodProgress(block))
+        val found = s.game.encounters(base).first()
+        assertNull(s.game.meet(found.id, found.options.single().speciesId), "it takes a while to come")
         s.home.cooked("adobo")
+        assertEquals(5, s.game.encounters(base).size)
+        assertEquals(3, s.game.methodProgress(block))
         s.clock.advanceDays(1)
         s.home.cooked("soup")
-        val found = s.game.encounters(app.pokeplan.core.life.LifeModule.BASE).single()
-        assertEquals(block, found.method)
-        assertNull(s.game.meet(found.id, found.options.single().speciesId), "it takes a while to come")
+        assertEquals(5, s.game.encounters(base).size)
+        assertEquals(12, s.game.methodProgress(block), "progress beyond five waiting is kept")
+        assertTrue(s.game.encounters(base).all { it.method == block })
     }
 
     @Test
@@ -684,18 +690,20 @@ class BaseStoreTest {
     }
 
     @Test
-    fun threeUpkeepsBringARotomInAFormNotYetHeld() {
+    fun upkeepsBringRotomInFormsNotYetHeld() {
         val s = setup()
         val base = app.pokeplan.core.life.LifeModule.BASE
         fun upkeep(n: Int) = s.game.base(BaseEvent("u$n", app.pokeplan.core.reward.BaseKind.MAINTENANCE, s.clock.nowMillis(), "r$n"))
-        val forms = (0..1).map { round ->
-            repeat(3) { upkeep(round * 3 + it) }
-            val found = s.game.encounters(base).single()
-            assertEquals(479, found.options.single().speciesId)
-            assertNotNull(s.game.meet(found.id, 479))
-            found.options.single().formIdentifier
-        }
-        assertEquals(2, forms.toSet().size)
+        fun forms() = s.game.encounters(base).map { it.options.single() }.also { options -> assertTrue(options.all { it.speciesId == 479 }) }.map { it.formIdentifier }
+        upkeep(0)
+        assertEquals(3, forms().toSet().size)
+        val first = s.game.encounters(base).first()
+        assertNotNull(s.game.meet(first.id, 479))
+        upkeep(1)
+        val waiting = forms()
+        assertEquals(5, waiting.size)
+        assertEquals(5, waiting.toSet().size)
+        assertFalse(first.options.single().formIdentifier in waiting)
         assertEquals(6, app.pokeplan.core.dex.Dex.formsOf(479).size)
         assertEquals(0, s.game.homeEggMeter(), "upkeep no longer fills the Habitat Egg meter")
     }
@@ -706,15 +714,19 @@ class BaseStoreTest {
         val c = s.chore("Dishes", daily)
         val method = app.pokeplan.core.life.PokemonMethod.SECRET_BASE
         val base = app.pokeplan.core.life.LifeModule.BASE
-        for (day in 1..method.needed) {
+        val progress = listOf(4, 3, 2, 11, 20)
+        val waiting = listOf(1, 3, 5, 5, 5)
+        for (day in 1..5) {
             assertTrue(assertNotNull(s.home.complete(c.id).record).paid, "day $day pays")
-            assertEquals(if (day < method.needed) day else 0, s.game.methodProgress(method))
-            assertEquals(if (day < method.needed) 0 else 1, s.game.encounters(base).size, "day $day")
+            assertEquals(progress[day - 1], s.game.methodProgress(method), "day $day")
+            assertEquals(waiting[day - 1], s.game.encounters(base).size, "day $day")
             s.clock.advanceDays(1)
         }
         assertEquals(0, s.game.homeEggMeter(), "a chore no longer fills the Habitat Egg meter")
-        val found = s.game.encounters(base).single()
+        val found = s.game.encounters(base).first()
         assertNotNull(s.game.meet(found.id, found.options.single().speciesId))
+        assertEquals(5, s.game.encounters(base).size, "kept progress brings the next one")
+        assertEquals(15, s.game.methodProgress(method))
         val met = s.game.data.player.partyOf(PartyIds.BASE).single()
         assertEquals(Origin.How.SECRET_BASE, s.game.data.origins[met.id]?.how)
         assertEquals(Region.BASE, s.game.data.origins[met.id]?.region)

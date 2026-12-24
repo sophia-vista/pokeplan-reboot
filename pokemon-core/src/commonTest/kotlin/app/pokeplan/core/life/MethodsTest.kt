@@ -81,14 +81,14 @@ class MethodsTest {
         RewardEngine.achievement(PlayerState(eggMeter = meter), AchievementEvent(tier, Region.PLAN, newPokemonId = "n", nowMillis = 0, focus = focus), Random(3))
 
     @Test
-    fun oneTaskPaysEveryEggItsPointsReachUpToTwo() {
+    fun oneTaskPaysEveryEggItsPointsReachUpToThree() {
         val out = task(meter = 4, tier = 5, focus = RewardFocus.EGG)
-        assertEquals(2, out.rewards.filterIsInstance<Reward.Hatched>().size)
-        assertEquals(2, out.state.eggMeter, "4 + 8 - 10")
-        assertEquals(2, out.state.pokemon.map { it.id }.distinct().size)
+        assertEquals(3, out.rewards.filterIsInstance<Reward.Hatched>().size)
+        assertEquals(3, out.state.eggMeter, "4 + 14 - 15")
+        assertEquals(3, out.state.pokemon.map { it.id }.distinct().size)
         val owed = task(meter = 30, tier = 1, focus = RewardFocus.EXP)
-        assertEquals(2, owed.rewards.filterIsInstance<Reward.Hatched>().size)
-        assertEquals(21, owed.state.eggMeter, "points already stuck pay out over the next tasks")
+        assertEquals(3, owed.rewards.filterIsInstance<Reward.Hatched>().size)
+        assertEquals(17, owed.state.eggMeter, "points already stuck pay out over the next tasks")
     }
 
     @Test
@@ -96,6 +96,6 @@ class MethodsTest {
         val lead = Hatching.create("l", HatchOption(4, "charmander"), 0, 0, 25, Random(1)).copy(level = 100, friendship = 255)
         assertTrue(Perks.total(lead)[PerkBucket.EGG_WARMTH] > 0)
         val meters = (1..200).map { RewardEngine.achievement(PlayerState(pokemon = listOf(lead)), AchievementEvent(1, Region.PLAN, newPokemonId = "n", nowMillis = 0), Random(it)).state.eggMeter }
-        assertEquals(setOf(1, 2), meters.toSet())
+        assertEquals(setOf(2, 3), meters.toSet())
     }
 }

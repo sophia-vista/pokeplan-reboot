@@ -36,11 +36,15 @@ class GenerousEconomyTest {
         assertEquals(0, s.methodProgress(spring))
         assertEquals(1, s.methodProgress(app.pokeplan.core.life.PokemonMethod.HONEY_TREE))
         s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))
+        assertEquals(1, s.methodProgress(spring))
         s.care(CareEvent(CareKind.SKILL, clock.millis))
         assertEquals(2, s.methodProgress(spring))
         s.care(CareEvent(CareKind.CALM_BREAK, clock.millis))
         assertEquals(0, s.methodProgress(spring))
-        assertEquals(listOf(spring), s.encounters(app.pokeplan.core.life.LifeModule.CARE).map { it.method })
+        val waiting = s.encounters(app.pokeplan.core.life.LifeModule.CARE).map { it.method }
+        assertEquals(4, waiting.count { it == spring })
+        assertEquals(1, waiting.count { it == app.pokeplan.core.life.PokemonMethod.HONEY_TREE })
+        assertEquals(5, waiting.size)
         assertEquals(owned, s.data.player.pokemon.size, "nothing joins until it is met")
     }
 
@@ -50,9 +54,11 @@ class GenerousEconomyTest {
         fun write(id: String) = s.kept(app.pokeplan.core.reward.KeptEvent(id, app.pokeplan.core.reward.KeptModule.CARE, clock.millis))
         write("a"); write("b")
         assertEquals(1, s.methodProgress(dream), "two records on one day count once")
+        assertEquals(1, s.encounters(app.pokeplan.core.life.LifeModule.CARE).size)
         clock.advanceDays(1); write("c")
         clock.advanceDays(1); write("d")
-        assertEquals(listOf(dream), s.encounters(app.pokeplan.core.life.LifeModule.CARE).map { it.method })
+        assertEquals(List(4) { dream }, s.encounters(app.pokeplan.core.life.LifeModule.CARE).map { it.method })
+        assertEquals(0, s.methodProgress(dream))
     }
 
     @Test

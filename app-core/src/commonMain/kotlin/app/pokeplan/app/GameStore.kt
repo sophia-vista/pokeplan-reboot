@@ -1,5 +1,6 @@
 package app.pokeplan.app
 
+import app.pokeplan.core.life.FindPace
 import app.pokeplan.core.pokemon.TeamGrowth
 import app.pokeplan.core.pokemon.TeamRules
 import kotlinx.datetime.Instant
@@ -245,11 +246,19 @@ class GameStore(
         extra: List<Reward> = emptyList(), advanceMethod: Boolean = true, change: (AppData) -> AppData = { it },
     ): Pair<AppData, List<Reward>> {
         val loop = ModuleLoops.of(event.module)
-        val meter = (d.counters[loop.meterKey] ?: 0) + event.eggPoints
-        val egg = if (meter >= loop.meterSize) RewardEngine.moduleEgg(outcome.state, event.module, newId(), nowMillis, rng) else null
-        val rewards = outcome.rewards + egg?.rewards.orEmpty() + extra
-        var next = change(d.copy(player = (egg ?: outcome).state))
-        next = next.copy(counters = next.counters + (loop.meterKey to meter % loop.meterSize))
+        val carryKey = "pace-egg-${event.module.id}"
+        val paced = if (event.module == LifeModule.PLAN) FindPace.Paced(event.eggPoints, 0) else FindPace.scale(event.module, event.eggPoints, d.counters[carryKey] ?: 0)
+        val meter = (d.counters[loop.meterKey] ?: 0) + paced.points
+        var player = outcome.state
+        val hatched = mutableListOf<Reward>()
+        repeat(meter / loop.meterSize) {
+            val egg = RewardEngine.moduleEgg(player, event.module, newId(), nowMillis, rng)
+            player = egg.state
+            hatched += egg.rewards
+        }
+        val rewards = outcome.rewards + hatched + extra
+        var next = change(d.copy(player = player))
+        next = next.copy(counters = next.counters + (loop.meterKey to meter % loop.meterSize) + (carryKey to paced.carry))
         next = LifeLedger.lived(next, event, zone)
         if (advanceMethod) next = LifeLedger.advance(next, event.method ?: PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
         next = log(source, rewards, next, origin = Origin(loop.eggOrigin, event.module.region), help = outcome.helpFrom(d.player.lead(event.module.partyId)))

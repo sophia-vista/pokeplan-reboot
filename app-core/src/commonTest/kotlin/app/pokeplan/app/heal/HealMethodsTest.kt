@@ -30,10 +30,10 @@ class HealMethodsTest {
         val before = heal.data
         heal.logDrink(250)
         heal.logDrink(250)
-        assertEquals(1, progress(PokemonMethod.FISHING_ROD))
+        assertEquals(2, progress(PokemonMethod.FISHING_ROD))
         heal.restore(before)
         heal.logDrink(250)
-        assertEquals(1, progress(PokemonMethod.FISHING_ROD))
+        assertEquals(2, progress(PokemonMethod.FISHING_ROD))
     }
 
     @Test fun threeNightsBringOnePokemonAndTheSameNightCountsOnce() {
@@ -41,29 +41,33 @@ class HealMethodsTest {
         val woke = clock.millis - 14 * 3_600_000L
         heal.logSleep(woke - 8 * 3_600_000L, woke)
         heal.logSleep(woke - 3_600_000L, woke)
-        assertEquals(1, progress(PokemonMethod.POKEMON_SLEEP))
+        assertEquals(2, progress(PokemonMethod.POKEMON_SLEEP))
         for (ago in 1..2) heal.logSleep(woke - ago * day - 8 * 3_600_000L, woke - ago * day)
-        assertEquals(0, progress(PokemonMethod.POKEMON_SLEEP))
-        assertEquals(1, waiting(PokemonMethod.POKEMON_SLEEP))
+        assertEquals(1, progress(PokemonMethod.POKEMON_SLEEP))
+        assertEquals(2, waiting(PokemonMethod.POKEMON_SLEEP))
         heal.logSleep(woke - 20 * day - 8 * 3_600_000L, woke - 20 * day)
-        assertEquals(0, progress(PokemonMethod.POKEMON_SLEEP))
+        assertEquals(1, progress(PokemonMethod.POKEMON_SLEEP))
+        assertEquals(2, waiting(PokemonMethod.POKEMON_SLEEP))
     }
 
     @Test fun fiveRecordsADayBringTheNursesEggWhicheverWayADoseWent() {
         val m = heal.addMedication("Vitamin", times = listOf(LocalTime(8, 0), LocalTime(20, 0))).record!!
         heal.logDose(m.id, heal.today, LocalTime(8, 0), DoseStatus.TAKEN)
         heal.logDose(m.id, heal.today, LocalTime(20, 0), DoseStatus.SKIPPED)
-        assertEquals(3, progress(PokemonMethod.POKEMON_CENTER))
-        repeat(6) { heal.saveHealthNote(HealthNote("", heal.today, "note $it")) }
+        assertEquals(2, progress(PokemonMethod.POKEMON_CENTER))
         assertEquals(1, waiting(PokemonMethod.POKEMON_CENTER))
-        assertEquals(0, progress(PokemonMethod.POKEMON_CENTER))
+        repeat(6) { heal.saveHealthNote(HealthNote("", heal.today, "note $it")) }
+        assertEquals(2, waiting(PokemonMethod.POKEMON_CENTER))
+        assertEquals(2, progress(PokemonMethod.POKEMON_CENTER))
     }
 
     @Test fun everyTwoThousandStepsMovesTheSafariWalk() {
-        repeat(9) { game.heal(HealEvent("steps-$it", HealKind.STEPS, clock.millis, "s")) }
-        assertEquals(9, progress(PokemonMethod.SAFARI_ZONE))
+        repeat(3) { game.heal(HealEvent("steps-$it", HealKind.STEPS, clock.millis, "s")) }
+        assertEquals(7, progress(PokemonMethod.SAFARI_ZONE))
         assertEquals(0, progress(PokemonMethod.POKE_RADAR))
-        game.heal(HealEvent("steps-9", HealKind.STEPS, clock.millis, "s"))
+        assertEquals(0, waiting(PokemonMethod.SAFARI_ZONE))
+        game.heal(HealEvent("steps-3", HealKind.STEPS, clock.millis, "s"))
+        assertEquals(0, progress(PokemonMethod.SAFARI_ZONE))
         assertEquals(1, waiting(PokemonMethod.SAFARI_ZONE))
     }
 
