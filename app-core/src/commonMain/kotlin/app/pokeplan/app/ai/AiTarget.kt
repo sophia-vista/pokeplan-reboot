@@ -19,6 +19,8 @@ data class AiField(
 
 data class AiAdded(val title: String, val detail: String = "", val undo: (() -> Boolean)? = null)
 
+data class AiMark(val leaves: Boolean, val place: String, val day: LocalDate, val minor: Long)
+
 data class AiEdit(val title: String, val detail: String)
 
 interface AiEdits {
@@ -49,6 +51,12 @@ interface AiTarget {
     fun check(values: Map<String, String>)
 
     fun add(values: Map<String, String>): AiAdded
+
+    val addedLast: Boolean get() = false
+
+    fun marks(values: Map<String, String>): Set<AiMark> = emptySet()
+
+    fun recorded(marks: Set<AiMark>): String? = null
 
     val edits: AiEdits? get() = null
 }

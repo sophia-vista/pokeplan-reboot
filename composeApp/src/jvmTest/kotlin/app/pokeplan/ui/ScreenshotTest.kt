@@ -4266,6 +4266,24 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    fun addToPokeLifeMoney() = listOf("light" to 1f, "dark" to 1f, "large" to 1.3f).forEach { (name, scale) ->
+        val model = AppModel(started())
+        fun account(label: String, type: app.pokeplan.mint.AccountType) = model.mint.data.accounts.firstOrNull { it.name == label } ?: model.mint.addAccount(label, type, "PHP", 500_000).record!!
+        val bank = account("Bank", app.pokeplan.mint.AccountType.BANK)
+        account("Pay later", app.pokeplan.mint.AccountType.PAY_LATER)
+        val day = model.mint.today
+        model.mint.record(app.pokeplan.mint.TxType.EXPENSE, 23_900, bank.id, payee = "Shopee")
+        val file = """{"pokelife":1,"items":[
+            {"op":"add","to":"mint.expense","fields":{"amount":239,"account":"Bank","payee":"Sports backpack","date":"$day"}},
+            {"op":"add","to":"mint.expense","fields":{"amount":1470,"account":"Pay later","payee":"Coffee grinder","date":"$day","installments":3,"installmentFee":0.24}},
+            {"op":"add","to":"mint.transfer","fields":{"amount":9291.19,"from":"Bank","to":"Pay later","date":"$day"}}]}"""
+        model.pendingShare = app.pokeplan.ui.PendingShare(file)
+        render("share-money-$name", height = 1400, fontScale = scale) {
+            PixelTheme(name == "dark") { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+        }
+    }
+
     private var tapClock = 10_000_000_000L
 
     private fun tapAt(scene: ImageComposeScene, x: Float, y: Float) {

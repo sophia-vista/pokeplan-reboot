@@ -811,7 +811,7 @@ class MintStore(
 
     fun addPlanPurchase(
         accountId: String, name: String, totalMinor: Long, categoryId: String?, count: Int, every: PlanEvery, firstDue: LocalDate?, fee: FeeRule = FeeRule.None,
-        feeKind: FeeKind = FeeKind.FEE, day: LocalDate = today,
+        feeKind: FeeKind = FeeKind.FEE, day: LocalDate = today, note: String = "", time: LocalTime? = null,
     ): Logged<InstallmentPlan> {
         val account = creditAccount(accountId) ?: return Logged(null, "Choose a credit card or pay later account that is open.")
         if (day > today) return Logged(null, "A purchase cannot be dated in the future.")
@@ -819,7 +819,7 @@ class MintStore(
         (Installments.checkRequest(account.type, totalMinor, count, fee) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val label = Names.tidy(name, MintRules.NAME_MAX).ifBlank { Installments.DEFAULT_PURCHASE_NAME }
         val txId = newId()
-        val tx = Transaction(txId, TxType.EXPENSE, totalMinor, account.currency, atMillis(day), day, account.id, categoryId = categoryId, payee = label.take(MintRules.NAME_MAX * 2), createdMillis = nowMillis)
+        val tx = Transaction(txId, TxType.EXPENSE, totalMinor, account.currency, time?.let { momentOf(day, it) } ?: atMillis(day), day, account.id, categoryId = categoryId, payee = label.take(MintRules.NAME_MAX * 2), note = Names.tidy(note, MintRules.NOTE_MAX), createdMillis = nowMillis)
         (MintRules.checkTransaction(data, tx) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val planId = newId()
         val first = firstDue ?: MonthlyBills.firstDue(account, day, every)
@@ -875,7 +875,7 @@ class MintStore(
         return payPlans(accountId, amountMinor, fromAccountId, day, month, feeMinor)
     }
 
-    fun payPlans(accountId: String, amountMinor: Long, fromAccountId: String, day: LocalDate = today, firstBill: BillMonth? = null, feeMinor: Long = 0): Logged<Transaction> {
+    fun payPlans(accountId: String, amountMinor: Long, fromAccountId: String, day: LocalDate = today, firstBill: BillMonth? = null, feeMinor: Long = 0, note: String = "", time: LocalTime? = null): Logged<Transaction> {
         val to = creditAccount(accountId, allowInactive = true) ?: return Logged(null, "That account is not a credit line.")
         val from = data.accounts.firstOrNull { it.id == fromAccountId } ?: return Logged(null, "Choose where the money comes from.")
         if (from.type.liability) return Logged(null, "Pay from a bank, wallet or cash account.")
@@ -885,8 +885,8 @@ class MintStore(
         val allocations = Installments.allocatePayment(data, accountId, amountMinor, today, firstBill)
         if (allocations.isEmpty()) return Logged(null, "There are no unpaid plans on this account.")
         val tx = Transaction(
-            id = newId(), type = TxType.TRANSFER, amountMinor = amountMinor, currency = from.currency, atMillis = atMillis(day), day = day,
-            accountId = from.id, toAccountId = to.id, createdMillis = nowMillis, planAllocations = allocations, feeMinor = feeMinor,
+            id = newId(), type = TxType.TRANSFER, amountMinor = amountMinor, currency = from.currency, atMillis = time?.let { momentOf(day, it) } ?: atMillis(day), day = day,
+            accountId = from.id, toAccountId = to.id, note = Names.tidy(note, MintRules.NOTE_MAX), createdMillis = nowMillis, planAllocations = allocations, feeMinor = feeMinor,
         )
         (checkPlanTransfer(data, tx, to.id) as? Check.Refused)?.let { return Logged(null, it.reason) }
         val fees = planFees(tx, day)

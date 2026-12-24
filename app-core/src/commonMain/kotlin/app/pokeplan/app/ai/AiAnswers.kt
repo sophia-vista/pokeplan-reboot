@@ -36,6 +36,7 @@ data class AiProposal(
     internal val change: JsonObject? = null,
     val asksDone: Boolean = false,
     val unfinished: Map<String, String>? = null,
+    val warning: String? = null,
 ) {
     val isAdd: Boolean get() = values != null
 }
@@ -70,11 +71,24 @@ object AiAnswers {
         val items = root["items"] as? JsonArray ?: return refused("That file holds no items.")
         if (items.size > MAX_ITEMS) return refused("That file has more than $MAX_ITEMS items.")
         if (items.isEmpty()) return refused("That file holds no items.")
-        return items.map { item -> one(store, targets, item) }
+        return warned(targets, items.map { item -> one(store, targets, item) })
+    }
+
+    fun warned(targets: List<AiTarget>, proposals: List<AiProposal>): List<AiProposal> {
+        val earlier = mutableSetOf<AiMark>()
+        return proposals.map { p ->
+            val target = targets.firstOrNull { it.id == p.to }
+            val values = p.values
+            if (target == null || values == null || p.problem != null) return@map p
+            val marks = runCatching { target.marks(values) }.getOrDefault(emptySet())
+            val warning = target.recorded(marks) ?: "This may be a double of another item in this file.".takeIf { marks.any { it in earlier } }
+            earlier += marks
+            p.copy(warning = warning)
+        }
     }
 
     fun apply(store: GameStore, targets: List<AiTarget>, chosen: List<AiProposal>, complete: (String) -> Unit = { store.completeTask(it) }): List<AiChange> =
-        chosen.filter { it.problem == null }.map { p ->
+        chosen.filter { it.problem == null }.sortedBy { p -> targets.any { it.id == p.to && it.addedLast } }.map { p ->
             val module = targets.firstOrNull { it.id == p.to }?.module.orEmpty()
             try {
                 if (p.values != null) {
@@ -191,6 +205,7 @@ object AiAnswers {
                     unfinished = values.filterKeys { k -> target.fields.any { it.key == k } }
                     val clean = target.clean(values, store.today, DatePattern.monthFirst(DatePattern.resolve(store.data.settings.dateFormat)))
                     target.check(clean)
+                    target.textField?.let { clean[it] }?.let { name = it.take(MAX_TITLE) }
                     val detail = target.fields.mapNotNull { f ->
                         clean[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (f.choices().firstOrNull { it.first == v }?.second ?: v).take(60) }
                     }.joinToString(", ")

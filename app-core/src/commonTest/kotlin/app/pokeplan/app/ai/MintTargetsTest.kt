@@ -12,6 +12,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -83,5 +84,136 @@ class MintTargetsTest {
         assertTrue(s.mint.data.bills.isEmpty())
         assertFailsWith<AiRefused> { t.add(mapOf("payee" to "Internet", "date" to "soon")) }
         assertTrue(s.mint.data.bills.isEmpty())
+    }
+
+    private class Money(val game: GameStore, val mint: MintStore, val bank: String, val later: String, val card: String) {
+        val targets = mintTargets { mint }
+        fun target(id: String) = targets.first { it.id == id }
+        fun preview(vararg items: String) = AiAnswers.preview(game, targets, """{"pokelife":1,"items":[${items.joinToString(",")}]}""")
+    }
+
+    private fun money(): Money {
+        val clock = FakeClock(LocalDateTime(2026, 12, 24, 18, 0).toInstant(utc).toEpochMilliseconds())
+        val game = GameStore(MemoryStorage(), clock, utc, Random(7))
+        game.start("Red", 25)
+        val mint = MintStore(MemoryStorage(), clock, game, utc, rng = Random(3))
+        fun account(name: String, type: AccountType, minor: Long) = assertNotNull(mint.addAccount(name, type, "PHP", minor).record)
+        val bank = account("Bank", AccountType.BANK, 5_000_000)
+        val later = account("Pay later", AccountType.PAY_LATER, 0)
+        assertNotNull(mint.updateAccount(later.copy(statementDay = 5, dueDay = 15)).record)
+        return Money(game, mint, bank.id, later.id, account("Card", AccountType.CREDIT_CARD, 0).id)
+    }
+
+    private fun item(to: String, fields: String) = """{"op":"add","to":"$to","fields":{$fields}}"""
+
+    private fun Money.balance(id: String) = app.pokeplan.mint.MintRules.balance(mint.data, mint.data.accounts.first { it.id == id }).postedMinor
+
+    @Test
+    fun aPurchaseInInstallmentsBecomesAPlanAndIsUndone() {
+        val m = money()
+        val t = m.target("mint.expense")
+        val values = mapOf(
+            "amount" to "1000", "account" to m.later, "payee" to "Headphones", "note" to "Gift", "date" to "2026-12-07", "time" to "21:15",
+            "installments" to "3", "installmentFee" to "0.24",
+        )
+        val added = t.add(values)
+        val plan = m.mint.data.plans.single()
+        assertEquals(listOf("2027-01-15", "2027-02-15", "2027-03-15"), plan.installments.map { it.dueDay.toString() })
+        assertEquals(listOf(33_334L, 33_333L, 33_333L), plan.installments.map { it.principalMinor })
+        assertEquals(listOf(24L, 24L, 24L), plan.installments.map { it.feeMinor })
+        val tx = m.mint.data.transactions.single()
+        assertEquals("Gift", tx.note)
+        assertEquals(m.mint.momentOf(tx.day, kotlinx.datetime.LocalTime(21, 15)), tx.atMillis)
+        assertEquals(100_000L, m.balance(m.later))
+        assertFailsWith<AiRefused> { t.check(values) }
+        assertTrue(assertNotNull(added.undo).invoke())
+        assertTrue(m.mint.data.plans.isEmpty() && m.mint.data.transactions.isEmpty())
+    }
+
+    @Test
+    fun installmentsAreRefusedWhereTheyDoNotFit() {
+        val m = money()
+        val t = m.target("mint.expense")
+        val values = mapOf("amount" to "900", "account" to m.later, "payee" to "Lamp", "installments" to "3")
+        t.check(values)
+        t.check(values + ("installmentFee" to "0"))
+        for (bad in listOf(
+            "account" to m.bank, "installments" to "0", "installments" to "37", "installments" to "three", "date" to "2026-12-25",
+            "firstDue" to "2026-12-01", "installmentFee" to "-1",
+        )) assertFailsWith<AiRefused>("$bad") { t.check(values + bad) }
+        assertFailsWith<AiRefused> { t.check(values - "installments" + ("installmentFee" to "1")) }
+        assertEquals("2027-01-01", assertNotNull(t.add(values + ("firstDue" to "2027-01-01"))).let { m.mint.data.plans.single().installments.first().dueDay.toString() })
+    }
+
+    @Test
+    fun aTransferMovesMoneyBetweenOwnAccountsAndIsUndone() {
+        val m = money()
+        val wallet = assertNotNull(m.mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 0).record).id
+        val t = m.target("mint.transfer")
+        val values = mapOf("amount" to "500", "from" to m.bank, "to" to wallet, "fee" to "15", "date" to "2026-12-15")
+        val added = t.add(values)
+        assertEquals("Bank to Wallet", added.title)
+        assertEquals(50_000L, m.balance(wallet))
+        assertEquals(5_000_000L - 51_500L, m.balance(m.bank))
+        assertFailsWith<AiRefused> { t.check(values) }
+        assertFailsWith<AiRefused> { t.check(values + ("to" to m.bank)) }
+        assertTrue(assertNotNull(added.undo).invoke())
+        assertEquals(5_000_000L, m.balance(m.bank))
+        assertTrue(m.mint.data.transactions.isEmpty())
+    }
+
+    @Test
+    fun aRepaymentPaysThePlansBoughtInTheSameFile() {
+        val m = money()
+        val all = m.preview(
+            item("mint.transfer", """"amount":"200.24","from":"Bank","to":"Pay later","date":"2026-12-14""""),
+            item("mint.expense", """"amount":"600","account":"Pay later","payee":"Grinder","date":"2026-11-26","installments":3,"installmentFee":0.24"""),
+        )
+        assertEquals(listOf(null, null), all.map { it.problem })
+        val done = AiAnswers.apply(m.game, m.targets, all)
+        assertEquals(listOf("Grinder", "Bank to Pay later"), done.map { it.title })
+        assertTrue(done.all { it.outcome == AiOutcome.ADDED })
+        val rows = m.mint.planViews().single().installments
+        assertEquals("2026-12-15", rows.first().dueDay.toString())
+        assertEquals(listOf(0L, 20_024L, 20_024L), rows.map { it.remainingMinor })
+        assertFalse(assertNotNull(done.first().undo).invoke())
+        assertTrue(assertNotNull(done.last().undo).invoke())
+        assertEquals(listOf("Grinder"), m.mint.data.transactions.map { it.payee })
+        assertTrue(assertNotNull(done.first().undo).invoke())
+    }
+
+    @Test
+    fun aCardRepaymentIsATransferAndNeverComesFromCredit() {
+        val m = money()
+        val t = m.target("mint.transfer")
+        t.add(mapOf("amount" to "300", "from" to m.bank, "to" to m.card))
+        assertEquals(app.pokeplan.mint.TxType.TRANSFER, m.mint.data.transactions.single().type)
+        assertFailsWith<AiRefused> { t.check(mapOf("amount" to "300", "from" to m.later, "to" to m.card)) }
+        assertFailsWith<AiRefused> { t.check(mapOf("amount" to "300", "from" to m.bank, "to" to m.card, "date" to "2026-12-25")) }
+    }
+
+    @Test
+    fun likelyDoublesAreFlaggedButCanStillBeAdded() {
+        val m = money()
+        m.target("mint.expense").add(mapOf("amount" to "239", "account" to m.bank, "payee" to "Shopee", "date" to "2026-12-07"))
+        fun spent(amount: String, payee: String, day: String) = item("mint.expense", """"amount":"$amount","account":"Bank","payee":"$payee","date":"$day"""")
+        val all = m.preview(
+            spent("239", "Backpack", "2026-12-07"), spent("239", "Backpack", "2026-12-08"), spent("80", "Coffee", "2026-12-09"), spent("80", "Cafe", "2026-12-09"),
+            item("mint.transfer", """"amount":"80","from":"Bank","to":"Card","date":"2026-12-09""""),
+            item("mint.income", """"amount":"239","account":"Bank","payee":"Refund","date":"2026-12-07""""),
+            spent("239", "Shopee", "2026-12-07"),
+        )
+        assertEquals(listOf(true, false, false, true, true, false, false), all.map { it.warning != null })
+        assertTrue("Shopee" in all[0].warning.orEmpty())
+        assertEquals("Backpack", all[0].title)
+        assertNotNull(all.last().problem)
+        assertEquals(AiOutcome.ADDED, AiAnswers.apply(m.game, m.targets, listOf(all[0])).single().outcome)
+    }
+
+    @Test
+    fun thePromptTeachesInstallmentsAndTransfers() {
+        val prompt = AiAnswers.prompt(money().targets)
+        assertTrue("- mint.transfer: amount* (number only), from*" in prompt, prompt)
+        assertTrue("installments (number of months" in prompt, prompt)
     }
 }
