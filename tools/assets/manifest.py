@@ -52,6 +52,7 @@ UNKNOWN = ('unknown', 'unknown')
 
 SOURCES = {
     'spritecollab': ('https://github.com/PMDCollab/SpriteCollab @ cf6c95f, 709f2e3, 6ecdf17', 'CC BY-NC 4.0', 'non-commercial'),
+    'spritecollab-keeper': ('https://github.com/PMDCollab/SpriteCollab sprite/0352/0001 (master, 24 December 2026, not pinned)', 'CC BY-NC 4.0', 'non-commercial'),
     'spritecollab-derived-shiny': ('SpriteCollab sheets recoloured by tools/sprites/derive_shiny.py from PokeAPI stills', 'CC BY-NC 4.0', 'non-commercial'),
     'pokeapi-sprites': (f'https://github.com/PokeAPI/sprites @ {PINS["pokeapi-sprites"]}', *PRIVATE),
     'pokeapi-cries': (f'https://github.com/PokeAPI/cries @ {PINS["pokeapi-cries"]}', *PRIVATE),
@@ -276,6 +277,8 @@ class Classifier:
             if path.suffix == '.tsv':
                 return 'table', '-', 'pmd-red', MYSTERY
             return 'weather', '-', 'weather-sheets', MYSTERY
+        if folder == 'npc' and stem == 'kecleon-purple':
+            return 'sprite', '0352', 'spritecollab-keeper', 'Chunsoft, Top_Kec'
         if folder == 'status':
             if stem.startswith('sky-'):
                 return 'emote', '-', 'sky-rom', MYSTERY

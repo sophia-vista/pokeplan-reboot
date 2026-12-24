@@ -20,11 +20,12 @@ internal fun TodayStack(
 ) {
     val slots = listOf(scene to Spacing.M, today to Spacing.M, actions to Spacing.S, lines to 0.dp, party to Spacing.M, found to Spacing.M)
     Layout(content = { slots.forEach { (slot, gap) -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) { slot() } } }) { parts, constraints ->
-        val placed = parts.map { it.measure(constraints.copy(minHeight = 0)) }.filter { it.height > 0 }
+        val placeables = parts.map { it.measure(constraints.copy(minHeight = 0)) }
+        val shown = placeables.count { it.height > 0 }
         val gap = Spacing.L.roundToPx()
-        layout(constraints.maxWidth, placed.sumOf { it.height } + gap * (placed.size - 1).coerceAtLeast(0)) {
+        layout(constraints.maxWidth, placeables.sumOf { it.height } + gap * (shown - 1).coerceAtLeast(0)) {
             var y = 0
-            placed.forEach { it.placeRelative(0, y); y += it.height + gap }
+            placeables.forEach { it.placeRelative(0, y); if (it.height > 0) y += it.height + gap }
         }
     }
 }
