@@ -204,7 +204,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 - **A refund** can point to its expense: same account, and all refunds together never more than the expense.
 - **An IOU** is money received that someone owed. It uses a spending category, needs the person's name and is saved as posted. A plain income cannot become one later. It is not a who-owes-whom ledger.
 - **Changing the kind** (expense, income, transfer) works on a plain record only, never on one that a plan, refund, bill or statement counts on. It pays nothing again.
-- **Possible duplicates** share account, day, kind and amount. Nothing is merged or deleted by itself.
+- **Possible duplicates** share account, day, kind and amount. A bank time comes from a captured alert or a statement row with a time. When both sides have one and they are more than 5 minutes apart, neither this list nor the import's "may match" flags them. A typed time is not a bank time. Nothing is merged or deleted by itself.
 - **Several at once:** set one category (never on transfers or adjustments; it replaces a split) or delete, with one Undo. A purchase with a plan is kept.
 - **History** keeps what changed on a record in a few words.
 - **Search and filters** cover payee, note, category, account, amount, fee, kind, status and period. A transfer counts for both its accounts. No mixed-currency total is shown.

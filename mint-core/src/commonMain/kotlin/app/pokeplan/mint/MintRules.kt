@@ -99,6 +99,12 @@ object MintRules {
 
     fun hasClockTime(t: Transaction): Boolean = t.importBatch == null || t.atMillis % 1000L != 0L
 
+    const val SAME_TIME_SECONDS = 5 * 60L
+
+    fun bankSecond(t: Transaction): Long? = t.atMillis.floorDiv(1000L).takeIf { t.capturedFrom != null || (t.importBatch != null && hasClockTime(t)) }
+
+    fun farApart(first: Long?, second: Long?): Boolean = first != null && second != null && kotlin.math.abs(first - second) > SAME_TIME_SECONDS
+
     fun checkTransaction(data: MintData, tx: Transaction): Check {
         (checkAmount(tx.amountMinor) as? Check.Refused)?.let { return it }
         if (tx.note.length > NOTE_MAX || tx.payee.length > NAME_MAX * 2) return Check.Refused("That text is too long.")

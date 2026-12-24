@@ -1,6 +1,8 @@
 package app.pokeplan.mint
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -70,6 +72,21 @@ class StatementImportTest {
         assertEquals(3, p.rows.map { it.fingerprint }.filter { it.isNotEmpty() }.toSet().size)
         assertEquals(TxType.INCOME, p.rows[2].type); assertEquals(2_500_000, p.rows[2].amountMinor)
         assertEquals(LocalDate(2026, 11, 1), p.firstDay); assertEquals(LocalDate(2026, 11, 3), p.lastDay)
+    }
+
+    @Test fun aBankTimeMoreThanFiveMinutesAwayIsNotAPossibleMatch() {
+        val day = LocalDate(2026, 11, 1)
+        val nine = day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() + 9 * 3_600_000L
+        val captured = Transaction("t1", TxType.EXPENSE, 12_000, "PHP", nine, day, "a1", capturedFrom = "GCash")
+        fun state(time: String, mine: Transaction = captured): StatementImport.RowState {
+            val rows = table("Date,Time,Description,Amount\n2026-11-01,$time,Coffee,-120.00\n")
+            return StatementImport.preview(rows, account, StatementImport.guess(rows.first()), StatementImport.DateOrder.YEAR_FIRST, MintData(accounts = listOf(account), transactions = listOf(mine)), TimeZone.UTC).rows.single().state
+        }
+        assertEquals(StatementImport.RowState.POSSIBLE, state("09:05:00"))
+        assertEquals(StatementImport.RowState.POSSIBLE, state("08:55:00"))
+        assertEquals(StatementImport.RowState.NEW, state("09:05:01"))
+        assertEquals(StatementImport.RowState.POSSIBLE, state(""), "a row without a time is still flagged")
+        assertEquals(StatementImport.RowState.POSSIBLE, state("18:00", captured.copy(capturedFrom = null)), "a typed time is not a bank time")
     }
 
     @Test fun aRecordYouWroteThatLooksTheSameIsKeptApartNotSilentlyMerged() {

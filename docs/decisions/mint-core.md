@@ -140,6 +140,10 @@ With Hide amounts on, a search by digits must not reveal which record holds a fi
 
 A date cell reads a time of day after it as ignored and accepts a month written as a name (`05 Nov 2026`, `Nov 5, 2026`); anything that is not a real date is null.
 
+### MintRules.bankSecond
+
+Only a captured alert or a statement row knows when the purchase happened. A typed record holds the time it was entered, or noon for a past day, so comparing it would let a purchase typed hours later be imported a second time.
+
 ### StatementImport.parseSigned
 
 An amount cell is a signed number of minor units. A leading or trailing minus, brackets, or "DR" mean negative and "CR" means positive; a currency code or symbol is allowed. More decimals than the currency has is not rounded: the cell is refused.
