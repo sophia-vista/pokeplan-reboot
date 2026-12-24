@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.reward.PlayerState
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.PokemonType
@@ -24,6 +25,11 @@ data class LegendQuest(
 fun LegendQuest.grantedForm(): FormInfo = form?.let { Dex.form(it) } ?: Dex.defaultForm(speciesId)
 
 fun LegendQuest.displayName(): String = if (form != null) grantedForm().name else name
+
+fun PlayerState.ownsShiny(quest: LegendQuest): Boolean {
+    val form = quest.grantedForm().identifier
+    return pokemon.filter { it.speciesId == quest.speciesId && it.form.identifier == form }.minByOrNull { it.caughtAtMillis }?.isShiny == true
+}
 
 fun LegendQuest.levelIn(roster: List<OwnedPokemon>): Int {
     val form = grantedForm().identifier

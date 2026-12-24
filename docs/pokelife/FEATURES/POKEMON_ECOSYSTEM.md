@@ -126,7 +126,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
-- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
+- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
 - **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.

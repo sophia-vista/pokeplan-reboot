@@ -67,7 +67,7 @@ One known gap: Hitmontop evolves by level, not by equal Attack and Defense.
 - Legendary, mythical, Ultra Beast and Paradox Pokémon are in no egg.
 - A species can hatch in a region if what it evolves from is not in that region.
 - The tables by session length and the pull toward uncaught species are in `economy.md`.
-- **Shiny:** 1 in 128, times `1 + 0.5 × minutes ÷ 240` (at most 240), times the Shiny hunter help. A Task Egg counts as 15 minutes.
+- **Shiny:** 1 in 128, times `1 + 0.5 × minutes ÷ 240` (at most 240), times the Shiny hunter help. A Task Egg counts as 15 minutes. A wild find in WORLD is rolled as 60 minutes when it is met, is drawn in that colour and joins in it.
 - **Spotlight:** each day has one of the 18 types, in turn.
 
 ## Module regions

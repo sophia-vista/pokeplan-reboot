@@ -989,9 +989,9 @@ class GameStore(
         return granted!!
     }
 
-    internal fun grantIn(d: AppData, speciesId: Int, source: String, how: Origin.How = Origin.How.QUEST, form: String? = null): Pair<AppData, OwnedPokemon> {
+    internal fun grantIn(d: AppData, speciesId: Int, source: String, how: Origin.How = Origin.How.QUEST, form: String? = null, shiny: Boolean? = null): Pair<AppData, OwnedPokemon> {
         val option = HatchOption(speciesId, form ?: Dex.defaultForm(speciesId).identifier)
-        val p = Hatching.create(newId(), option, OwnedPokemon.PARTY_SIZE, nowMillis, 60, rng).copy(inParty = false)
+        val p = Hatching.create(newId(), option, OwnedPokemon.PARTY_SIZE, nowMillis, 60, rng).let { it.copy(inParty = false, isShiny = shiny ?: it.isShiny) }
         val after = log(source, listOf(Reward.Hatched(p, fromTask = false)),
             d.copy(player = d.player.copy(pokemon = d.player.pokemon + p, caught = d.player.caught + p.speciesId)), origin = Origin(how))
         return after to p
