@@ -378,7 +378,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
     var month by remember(p.id) { mutableStateOf(m0?.toString().orEmpty()) }
     var day by remember(p.id) { mutableStateOf(d0?.toString().orEmpty()) }
     var year by remember(p.id) { mutableStateOf(y0?.toString().orEmpty()) }
-    var time by remember(p.id) { mutableStateOf(b.minutes?.let { ProfileKit.timeText(it) }.orEmpty()) }
+    var time by remember(p.id) { mutableStateOf(b.minutes?.let { app.pokeplan.ui.AppFormats.minuteOfDay(it) }.orEmpty()) }
     var offset by remember(p.id) { mutableStateOf(ProfileKit.offsetText(b.utcOffsetMinutes)) }
     val named = Birthplaces.all.firstOrNull { it.name == b.placeName && it.latitude == b.latitude && it.longitude == b.longitude }
     var place by remember(p.id) { mutableStateOf(named?.name ?: if (b.latitude != null) OTHER else null) }
@@ -396,7 +396,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
         }
         FormGroup(title = "Time and place") {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(time, { time = it.take(5) }, Modifier.weight(1f), label = "Time, 24 hour", placeholder = "unknown", singleLine = true)
+                PixelField(time, { time = it.take(8) }, Modifier.weight(1f), label = "Time", placeholder = "unknown", singleLine = true)
                 PixelField(offset, { offset = it.take(7) }, Modifier.weight(1f), label = "UTC offset", singleLine = true)
             }
             PixelDropdown(listOf<String?>(null) + Birthplaces.all.map { it.name } + OTHER, place, { it ?: "Unknown" }, { place = it }, Modifier.fillMaxWidth(), key = tint, label = "Birthplace")
@@ -410,13 +410,13 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
         }
         FormSave("Save", {
             val mm = month.toIntOrNull(); val dd = day.toIntOrNull()
-            val minutes = time.takeIf { it.isNotBlank() }?.let { ProfileKit.parseTime(it) }
+            val minutes = time.takeIf { it.isNotBlank() }?.let { app.pokeplan.app.ExactInput.parseTime(it)?.let { t -> t.hour * 60 + t.minute } }
             val off = ProfileKit.parseOffset(offset)
             val coords = if (place == OTHER) Birthplaces.coordinates(lat, lon) else null
             val chosen = place?.let { Birthplaces.named(it) }
             when {
                 mm == null || dd == null -> message = "Write the day and the month as numbers." // copy-ok: result
-                time.isNotBlank() && minutes == null -> message = "Write the time like 08:05." // copy-ok: result
+                time.isNotBlank() && minutes == null -> message = "Write the time like ${app.pokeplan.ui.AppFormats.time(8, 5)}." // copy-ok: result
                 off == null -> message = "Write the UTC offset like 8 or -5:30." // copy-ok: result
                 place == OTHER && coords == null -> message = "Write the latitude and longitude as numbers." // copy-ok: result
                 else -> {
