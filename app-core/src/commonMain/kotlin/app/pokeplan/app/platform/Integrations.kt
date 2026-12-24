@@ -34,6 +34,12 @@ interface ImageViewer {
     fun bright(on: Boolean)
 
     fun share(png: ByteArray, name: String): String
+
+    fun save(bytes: ByteArray, name: String, done: (String) -> Unit)
+
+    fun open(bytes: ByteArray, name: String): String
+
+    fun awake(on: Boolean)
 }
 
 data class InstalledApp(val label: String, val packageName: String)

@@ -208,7 +208,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
-- **Mini-quests** come from the player's own records, such as one chore due today or one account to check, and tick themselves when it is done in its module. Not built that way yet (REP-176).
+- **Mini-quests:** three a day, one reroll, the same rewards for each and for all three. They come first from the player's own records, at most one from each module, the modules picked evenly by the day: a PLAN task due today or overdue, a CARE routine not yet done, HEAL's drink for the day, a MINT bill due or an account to check, a BASE chore due, a LINK follow-up due. A record quest ticks only when that action is done in its module, pays nothing extra to the module's own pay, and keeps its place for the day once picked. Fewer than three records are topped up with general tips, so there are always three. A hidden module gives none. A locked module, HEAL and MINT are named in general words only, never with a record's name.
 - **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Every module counts equally: a goal is bigger things or active days from any module, never focus, tasks or notes alone, and the ways under "Special Pokémon" favour no module either. Progress already made on a quest is never lost. New targets are set with the build. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
 
 ### Privacy

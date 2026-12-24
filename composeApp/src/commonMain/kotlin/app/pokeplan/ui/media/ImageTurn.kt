@@ -31,6 +31,8 @@ fun decodePicture(bytes: ByteArray?): ImageBitmap? {
     return runCatching { bytes.decodeToImageBitmap() }.getOrNull()
 }
 
+internal expect fun decodeSmall(bytes: ByteArray?, maxEdge: Int): ImageBitmap?
+
 fun ImageBitmap.fitted(maxEdge: Int): ImageBitmap {
     val longest = maxOf(width, height)
     if (maxEdge <= 0 || longest <= maxEdge) return this

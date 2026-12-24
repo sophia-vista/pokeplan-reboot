@@ -24,6 +24,9 @@ class PhotoViewerState(val items: List<MediaItem>, initialIndex: Int, val config
 
     var notice: String? by mutableStateOf(null)
 
+    var playing: Boolean by mutableStateOf(false)
+        private set
+
     val current: MediaItem? get() = items.getOrNull(index)
     val hasPrevious: Boolean get() = index > 0
     val hasNext: Boolean get() = index < items.lastIndex
@@ -41,15 +44,39 @@ class PhotoViewerState(val items: List<MediaItem>, initialIndex: Int, val config
 
     fun rotate(item: MediaItem): Int = ((rotationOf(item) + 1) % 4).also { rotations[item.id] = it }
 
-    fun markZoomed(on: Boolean) { zoomed = on }
+    fun markZoomed(on: Boolean) {
+        zoomed = on
+        if (on) stopSlideshow()
+    }
 
-    fun toggleControls() { controlsVisible = !controlsVisible }
+    fun startSlideshow() {
+        if (items.size < 2) return
+        playing = true
+        controlsVisible = false
+        infoOpen = false
+    }
+
+    fun stopSlideshow() {
+        if (!playing) return
+        playing = false
+        controlsVisible = true
+    }
+
+    val nextSlide: Int get() = if (hasNext) index + 1 else 0
+
+    fun toggleControls() { if (playing) stopSlideshow() else controlsVisible = !controlsVisible }
 
     fun toggleInfo() { infoOpen = !infoOpen }
 
     fun toggleFit() { fit = if (fit == ImageFitMode.FIT_CENTER) ImageFitMode.FILL_CENTER else ImageFitMode.FIT_CENTER }
 
-    fun backClosesInfo(): Boolean = infoOpen.also { if (it) infoOpen = false }
+    fun backClosesInfo(): Boolean {
+        if (playing) {
+            stopSlideshow()
+            return true
+        }
+        return infoOpen.also { if (it) infoOpen = false }
+    }
 }
 
 class PhotoViewerController {

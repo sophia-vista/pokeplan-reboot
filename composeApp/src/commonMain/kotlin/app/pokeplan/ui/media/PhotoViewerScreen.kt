@@ -64,6 +64,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.BackHandler
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.contentDescription
+import app.pokeplan.app.platform.ImageViewer
+import app.pokeplan.ui.rememberCachedImage
+import app.pokeplan.ui.theme.PixelTheme
+import kotlinx.coroutines.delay
 import app.pokeplan.ui.BitmapCache
 import app.pokeplan.ui.theme.LoadingState
 import app.pokeplan.ui.theme.Pixel
@@ -76,6 +86,9 @@ import kotlinx.coroutines.withContext
 
 private const val VIEWER_CACHE_BYTES = 64L * 1024 * 1024
 private const val ZOOM_STEP = 1.5f
+private const val SLIDE_MILLIS = 4_000L
+private const val THUMB_EDGE = 192
+private const val THUMB_CACHE_BYTES = 8L * 1024 * 1024
 
 @Composable
 fun PhotoViewerHost(model: AppModel) {
@@ -85,10 +98,32 @@ fun PhotoViewerHost(model: AppModel) {
         viewer?.bright(true)
         onDispose { viewer?.bright(false) }
     }
+    if (state.playing) DisposableEffect(state) {
+        viewer?.awake(true)
+        onDispose { viewer?.awake(false) }
+    }
     val close = model.photoViewer::close
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
         BackHandler(true) { if (!state.backClosesInfo()) close() }
-        PhotoViewerScreen(state, close, share = viewer?.let { v -> { bytes, name -> v.share(bytes, name) } })
+        PhotoViewerScreen(state, close, viewer)
+    }
+}
+
+@Composable
+fun ExternalMediaViewer(item: MediaItem, onClose: () -> Unit, video: @Composable (MediaItem) -> Unit) {
+    PixelTheme(dark = Pixel.dark) {
+        val state = remember(item) { PhotoViewerState(listOf(item), 0, PhotoViewerConfig(showMetadata = true, allowRotation = item.mimeType?.startsWith("video/") != true, allowZoom = item.mimeType?.startsWith("video/") != true)) }
+        BackHandler(state.infoOpen) { state.backClosesInfo() }
+        PhotoViewerScreen(state, onClose, null, video)
+    }
+}
+
+@Composable
+fun ExternalVideoFrame(failed: Boolean, player: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (failed) Text(
+            "That video can't be played", Modifier.padding(Spacing.L), style = MaterialTheme.typography.bodyLarge, color = Color.White, textAlign = TextAlign.Center,
+        ) else player()
     }
 }
 
@@ -108,7 +143,9 @@ private fun extensionOf(item: MediaItem, bytes: ByteArray): String = when {
 private fun fitOf(item: MediaItem, state: PhotoViewerState): ImageFitMode = item.fitMode ?: state.fit
 
 @Composable
-internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, share: ((ByteArray, String) -> String)?) {
+internal fun PhotoViewerScreen(
+    state: PhotoViewerState, onClose: () -> Unit, viewer: ImageViewer?, video: (@Composable (MediaItem) -> Unit)? = null,
+) {
     val config = state.config
     val light = config.backdrop == ViewerBackdrop.LIGHT
     val scope = rememberCoroutineScope()
@@ -120,8 +157,15 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
         snapshotFlow { pager.settledPage }.collect { page ->
             zooms.values.forEach { it.reset() }
             state.show(page)
+            cache.keep((page - 1..page + 1).mapNotNull { state.items.getOrNull(it)?.id }.toSet())
         }
     }
+    LaunchedEffect(state.playing, state.index) {
+        if (!state.playing) return@LaunchedEffect
+        delay(SLIDE_MILLIS)
+        pager.scrollToPage(state.nextSlide)
+    }
+    val thumbs = remember(state) { BitmapCache(THUMB_CACHE_BYTES) }
     val viewport = remember { mutableStateOf(Offset.Zero) }
     val item = state.current
     fun stepZoom(it: MediaItem, factor: Float) {
@@ -131,7 +175,15 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
         zoomOf(it).transform(0f, 0f, factor, 0f, 0f, cw, ch, vw, vh)
         state.markZoomed(zoomOf(it).zoomed)
     }
-    val hasMenu = config.showMetadata || config.allowFitToggle || config.allowZoom || (item != null && state.items.size > 1)
+    val takeOut = viewer?.takeIf { config.allowShare }
+    val hasMenu = config.showMetadata || config.allowFitToggle || config.allowZoom || takeOut != null || (item != null && state.items.size > 1)
+    fun withBytes(it: MediaItem, failed: String, use: (ByteArray, String) -> Unit) {
+        scope.launch {
+            val bytes = withContext(Dispatchers.Default) { runCatching { it.source.read() }.getOrNull() }
+            if (bytes == null) state.notice = failed
+            else use(bytes, it.fileName ?: "${config.shareLabel.replace(' ', '-')}.${extensionOf(it, bytes)}")
+        }
+    }
     val empty = state.items.isEmpty()
     val ink = if (light) Color.Black else Color.White
     Column(Modifier.fillMaxSize().background(if (light) Color.White else Color.Black).safeDrawingPadding()) {
@@ -162,7 +214,17 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
                     ViewerWord("Zoom out", ink, enabled = zoomOf(item).zoomed) { stepZoom(item, 1f / ZOOM_STEP) }
                 }
                 if (config.allowFitToggle) ViewerWord(if (state.fit == ImageFitMode.FIT_CENTER) "Fill the screen" else "Fit the screen", ink) { state.toggleFit() }
+                if (state.items.size > 1) ViewerWord("Slideshow", ink) { state.startSlideshow() }
+                if (takeOut != null) {
+                    ViewerWord("Save a copy", ink) {
+                        withBytes(item, "That ${config.shareLabel} could not be saved.") { bytes, name -> takeOut.save(bytes, name) { state.notice = it.ifBlank { null } } }
+                    }
+                    ViewerWord("Open in another app", ink) {
+                        withBytes(item, "That ${config.shareLabel} could not be opened.") { bytes, name -> state.notice = takeOut.open(bytes, name).ifBlank { null } }
+                    }
+                }
             }
+            if (state.items.size > 1) Thumbnails(state, thumbs, ink) { scope.launch { pager.scrollToPage(it) } }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (empty) Text(
@@ -172,7 +234,8 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
                 pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, userScrollEnabled = !state.zoomed, key = { state.items[it].id },
             ) { page ->
                 val it = state.items[page]
-                ViewerPage(it, state, zoomOf(it), cache, light, active = page == pager.currentPage) { v -> viewport.value = v }
+                if (video != null && it.mimeType?.startsWith("video/") == true) video(it)
+                else ViewerPage(it, state, zoomOf(it), cache, light, active = page == pager.currentPage) { v -> viewport.value = v }
             }
         }
         if (state.controlsVisible && item != null) Column(
@@ -191,11 +254,8 @@ internal fun PhotoViewerScreen(state: PhotoViewerState, onClose: () -> Unit, sha
                     zoomOf(item).reset()
                     state.markZoomed(false)
                 }
-                if (config.allowShare && share != null) ViewerWord("Share", ink) {
-                    scope.launch {
-                        val bytes = withContext(Dispatchers.Default) { runCatching { item.source.read() }.getOrNull() }
-                        state.notice = if (bytes == null) "That ${config.shareLabel} could not be shared." else share(bytes, item.fileName ?: "${config.shareLabel.replace(' ', '-')}.${extensionOf(item, bytes)}")
-                    }
+                if (takeOut != null) ViewerWord("Share", ink) {
+                    withBytes(item, "That ${config.shareLabel} could not be shared.") { bytes, name -> state.notice = takeOut.share(bytes, name) }
                 }
             }
         }
@@ -213,10 +273,34 @@ private fun ViewerWord(label: String, ink: Color, enabled: Boolean = true, onCli
 }
 
 @Composable
+private fun Thumbnails(state: PhotoViewerState, cache: BitmapCache, ink: Color, onPick: (Int) -> Unit) {
+    val list = rememberLazyListState(state.index)
+    LaunchedEffect(state.index) {
+        val shown = list.layoutInfo.visibleItemsInfo
+        if (shown.isNotEmpty() && (state.index <= shown.first().index || state.index >= shown.last().index)) list.scrollToItem(maxOf(0, state.index - 2))
+    }
+    LazyRow(Modifier.fillMaxWidth(), list, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        items(state.items.size, key = { state.items[it].id }) { n ->
+            val item = state.items[n]
+            val bitmap = rememberCachedImage(cache, item.id) { withContext(Dispatchers.Default) { item.source.decode(THUMB_EDGE) } }
+            Box(
+                Modifier.size(Spacing.Target).focusRing(PixelShape)
+                    .border(2.dp, if (n == state.index) ink else Color.Transparent)
+                    .selectable(n == state.index, role = Role.Button) { onPick(n) }
+                    .semantics { contentDescription = "Picture ${n + 1} of ${state.items.size}" },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (bitmap != null) Image(bitmap, null, Modifier.fillMaxSize().padding(Spacing.XS), contentScale = ContentScale.Crop)
+            }
+        }
+    }
+}
+
+@Composable
 private fun InfoRows(item: MediaItem, bitmap: ImageBitmap?, ink: Color) {
     val rows = buildList {
         item.fileName?.let { add("File" to it) }
-        if (bitmap != null) add("Size" to "${bitmap.width} x ${bitmap.height}")
+        if (bitmap != null && "Size" !in item.metadata) add("Size" to "${bitmap.width} x ${bitmap.height}")
         item.mimeType?.let { add("Type" to it) }
         item.metadata.forEach { (k, v) -> add(k to v) }
     }
@@ -232,7 +316,7 @@ private fun ViewerPage(
 ) {
     val load by produceState<Load>(cache[item.id]?.let { Load.Ready(it) } ?: Load.Loading, item.id) {
         if (value is Load.Ready) return@produceState
-        val bitmap = withContext(Dispatchers.Default) { runCatching { decodePicture(item.source.read()) }.getOrNull() }
+        val bitmap = withContext(Dispatchers.Default) { runCatching { item.source.decode(0) }.getOrNull() }
         value = if (bitmap == null) Load.Failed else { cache[item.id] = bitmap; Load.Ready(bitmap) }
     }
     val ink = if (light) Color.Black else Color.White
