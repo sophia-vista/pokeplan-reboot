@@ -135,7 +135,7 @@ private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onCli
 internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Unit) {
     val data = model.baseData
     var openId by remember { mutableStateOf(focus) }
-    val groups = BaseRules.choresPage(data, model.store.today)
+    val groups = BaseRules.choresPage(data, model.store.today, app.pokeplan.ui.AppFormats.weekStart)
     if (groups.isEmpty()) {
         PixelTitle(if (data.chores.isEmpty()) "No chores yet" else "Nothing on the list")
         if (data.chores.isEmpty()) ExampleChips(BaseRules.STARTER_CHORES) { t -> if (model.base.addChore(t).record != null) model.haptic() }
@@ -386,7 +386,7 @@ private fun DoneByWeek(weeks: List<Pair<kotlinx.datetime.LocalDate, Int>>) {
                 ) {
                     Text("$count", style = MaterialTheme.typography.labelMedium)
                     Box(Modifier.fillMaxWidth().height((96 * count / max + 4).dp).background(accent, PixelShape))
-                    Text(if (now) "now" else "${start.dayOfMonth}/${start.monthNumber}", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1)
+                    Text(if (now) "now" else app.pokeplan.ui.AppFormats.dayMonth(start), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1)
                 }
             }
         }
@@ -399,7 +399,7 @@ internal fun DoneBeforePage(model: AppModel) {
     val data = model.baseData
     val today = model.store.today
     var showArchived by remember { mutableStateOf(false) }
-    val pausedChores = BaseRules.views(data, today).filter { it.state == ChoreState.PAUSED }
+    val pausedChores = BaseRules.views(data, today, app.pokeplan.ui.AppFormats.weekStart).filter { it.state == ChoreState.PAUSED }
     val pausedUpkeep = BaseRules.schedules(data, today).filter { it.schedule.status == RecordStatus.PAUSED }
     var openId by remember { mutableStateOf<String?>(null) }
     if (pausedChores.isNotEmpty() || pausedUpkeep.isNotEmpty()) SectionGroup {
@@ -413,7 +413,7 @@ internal fun DoneBeforePage(model: AppModel) {
             if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
         }
     }
-    DoneByWeek(BaseRules.doneByWeek(data, today))
+    DoneByWeek(BaseRules.doneByWeek(data, today, app.pokeplan.ui.AppFormats.weekStart))
     val history = BaseRules.history(data).take(60)
     SectionGroup {
         SectionLabel("Chores")

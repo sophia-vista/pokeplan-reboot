@@ -131,10 +131,10 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
     Column {
         lines.forEachIndexed { i, c ->
             if (i > 0) HorizontalDivider(color = Pixel.Border)
-            val trend = remember(data, today, c.view) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW) } }
+            val trend = remember(data, today, c.view, app.pokeplan.ui.AppFormats.fahrenheit) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW, app.pokeplan.ui.AppFormats.fahrenheit) } }
             val index = trend?.lastIndex
             val value = index?.let { trend.values[it] }?.let(trend::valueLabel)
-            val fallback = c.group?.let { ReadingGroups.latest(data, it) }
+            val fallback = c.group?.let { ReadingGroups.latest(data, it, app.pokeplan.ui.AppFormats.fahrenheit) }
             val latest = latestOf(data, c.view)
             val shown = value ?: fallback?.line ?: latest?.first ?: "Not logged"
             val caption = if (index != null) dayName(trend.days[index], today) else (fallback?.day ?: latest?.second)?.let { dayName(it, today) }.orEmpty()

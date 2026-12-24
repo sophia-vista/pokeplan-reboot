@@ -428,7 +428,9 @@ class LinkStore(
 
     fun photosOf(memoryId: String): List<MemoryPhoto> = LinkRules.photosOf(data, memoryId)
 
-    fun memoryLabel(m: Memory): String = LinkRules.memoryLabel(m, LinkRules.photosOf(data, m.id).size)
+    val display: app.pokeplan.kit.DisplayFormat get() = world.display
+
+    fun memoryLabel(m: Memory): String = LinkRules.memoryLabel(m, world.display, LinkRules.photosOf(data, m.id).size)
 
     fun photosOfPerson(personId: String): List<MemoryPhoto> = LinkRules.photosOfPerson(data, personId)
 
@@ -637,7 +639,7 @@ class LinkStore(
 
     fun followUpHistory(personId: String? = null) = LinkRules.history(data, personId)
 
-    fun search(text: String, filter: app.pokeplan.link.SearchFilter = app.pokeplan.link.SearchFilter()) = LinkRules.search(data, text, filter)
+    fun search(text: String, filter: app.pokeplan.link.SearchFilter = app.pokeplan.link.SearchFilter()) = LinkRules.search(data, text, filter, world.display)
 
     fun settleTeams() {
         val people = data.people.filterNot { it.isMe }.map { it.id }.toSet()

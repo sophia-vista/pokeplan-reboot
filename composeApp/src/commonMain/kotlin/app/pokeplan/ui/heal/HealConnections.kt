@@ -213,6 +213,6 @@ private fun duplicateLine(model: AppModel, id: String, family: HealKindOf): Stri
         HealKindOf.HYDRATION -> d.hydration.firstOrNull { it.id == id }?.let { "Drink ${it.ml} ml, ${it.atMillis.shortDate()}" }
         HealKindOf.STEPS -> d.steps.firstOrNull { it.id == id }?.let { "Steps, ${it.updatedMillis.shortDate()}" }
         HealKindOf.VITALS -> d.vitals.firstOrNull { it.id == id }?.let { "${it.type.label}, ${it.atMillis.shortDate()}" }
-        HealKindOf.PERIODS -> d.periods.firstOrNull { it.id == id }?.let { "Period start, ${it.day}" }
+        HealKindOf.PERIODS -> d.periods.firstOrNull { it.id == id }?.let { "Period start, ${app.pokeplan.ui.AppFormats.date(it.day)}" }
     } ?: "A record"
 }

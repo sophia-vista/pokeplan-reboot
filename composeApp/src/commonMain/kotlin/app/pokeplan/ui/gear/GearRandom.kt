@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.animation.core.Animatable
@@ -77,7 +78,7 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
     var editText by remember { mutableStateOf("") }
     var count by remember { mutableStateOf(1) }
     var clearPicks by remember { mutableStateOf(false) }
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     val scope = rememberCoroutineScope()
     fun moveWeights(old: String, new: String) = store.changeGear { g -> g.copy(pickerWeights = (g.pickerWeights - old).let { w -> g.pickerWeights[old]?.let { w + (new to it) } ?: w }) }
 
@@ -161,7 +162,7 @@ internal fun CoinTool(model: AppModel, onUse: () -> Unit) {
     var count by remember { mutableStateOf(1) }
     var clearRolls by remember { mutableStateOf(false) }
     val historyOn = gear.diceHistoryOn
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     val scope = rememberCoroutineScope()
     fun roll(spec: String) {
         val r = Randomizer.roll(spec, Random)

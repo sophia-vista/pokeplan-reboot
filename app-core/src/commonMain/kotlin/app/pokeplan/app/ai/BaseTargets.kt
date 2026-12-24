@@ -217,7 +217,7 @@ private class ChoreTarget(private val store: () -> BaseStore) : AiTarget {
         must(BaseRules.checkChore(Chore("", name, recurrence = recurrence, firstDue = due)))
         val duplicate = home.data.chores.any {
             it.title.equals(name, ignoreCase = true) && it.firstDue == due &&
-                BaseRules.view(home.data, it, home.today).state.let { s -> s != ChoreState.DONE && s != ChoreState.SKIPPED && s != ChoreState.ARCHIVED }
+                BaseRules.view(home.data, it, home.today, home.weekStart).state.let { s -> s != ChoreState.DONE && s != ChoreState.SKIPPED && s != ChoreState.ARCHIVED }
         }
         if (duplicate) throw AiRefused("That chore is already there.")
         return Wanted(name, day, recurrence)

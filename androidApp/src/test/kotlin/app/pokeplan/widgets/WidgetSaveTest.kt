@@ -68,13 +68,13 @@ class WidgetSaveTest : AndroidTestBase() {
         val base = baseStore(context)
         base.addChore("Take out the bins")
         base.addChore("Wash the dishes", Recurrence(RepeatKind.DAILY))
-        val key = dueWork(base.data, base.today).single().key
+        val key = dueWork(base.data, base.today, base.weekStart).single().key
         runBlocking { FinishChoreAction().onAction(context, object : GlanceId {}, actionParametersOf(DueWorkKey to key)) }
 
         processDeath()
         val after = baseStore(context)
         assertEquals(1, after.data.entries.size)
-        assertTrue(dueWork(after.data, after.today).isEmpty())
+        assertTrue(dueWork(after.data, after.today, after.weekStart).isEmpty())
     }
 
     private fun moodOnTheWidget(level: Int) = runBlocking {

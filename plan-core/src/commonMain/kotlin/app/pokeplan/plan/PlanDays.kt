@@ -19,12 +19,12 @@ object PlanDays {
     fun week(first: DayOfWeek): List<DayOfWeek> = (0 until 7).map { DayOfWeek.entries[(first.ordinal + it) % 7] }
 }
 
-fun Repeat.words(start: LocalDate): String = when (this) {
+fun Repeat.words(start: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): String = when (this) {
     is Repeat.Daily -> if (every == 1) "daily" else "every $every days"
     is Repeat.Weekly -> {
         val on = days.ifEmpty { setOf(start.dayOfWeek) }
         val workdays = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
-        val names = DayOfWeek.entries.filter { it in on }.joinToString(", ") { it.name.take(1) + it.name.substring(1, 3).lowercase() }
+        val names = PlanDays.week(weekStart).filter { it in on }.joinToString(", ") { it.name.take(1) + it.name.substring(1, 3).lowercase() }
         when {
             every == 1 && on == workdays -> "on weekdays"
             every == 1 && on.size == 7 -> "daily"

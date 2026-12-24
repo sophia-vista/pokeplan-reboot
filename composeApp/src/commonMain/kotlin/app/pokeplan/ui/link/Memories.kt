@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -181,7 +182,7 @@ private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit
             LinkColumn {
                 group.forEach { m ->
                     val label = link.memoryLabel(m)
-                    RecordRow(label, LinkRules.memoryContext(data, m), lead = { MemoryLead(data, m, label, 48.dp) }, onClick = { onMemory(m.id) }, onClickLabel = "Open the memory")
+                    RecordRow(label, LinkRules.memoryContext(data, m, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(data, m, label, 48.dp) }, onClick = { onMemory(m.id) }, onClickLabel = "Open the memory")
                 }
             }
         }
@@ -191,7 +192,7 @@ private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit
 
 private fun eraLine(data: LinkData, era: Era): String {
     val count = LinkRules.memoriesInEra(data, era.id).size
-    val range = LinkRules.eraRangeLabel(era).replace(Regex("\\s*–\\s*"), " to ")
+    val range = LinkRules.eraRangeLabel(era, app.pokeplan.ui.AppFormats.display).replace(Regex("\\s*–\\s*"), " to ")
     return listOf(range, if (count == 1) "1 memory" else "$count memories").joinToString(", ")
 }
 
@@ -261,7 +262,7 @@ internal fun openPhotos(model: AppModel, photos: List<MemoryPhoto>, start: Memor
             p.id, MediaSource { withContext(Dispatchers.Default) { model.linkPhotoBytes(p) } }, p.mime,
             title = memory?.let { link.memoryLabel(it) },
             description = listOfNotNull(p.caption.ifBlank { null }, LinkRules.photoPeople(model.linkData, p).takeIf { it.isNotEmpty() }?.joinToString(", ")).joinToString(", ").ifBlank { null },
-            dateLabel = memory?.takeIf { it.date.year != null }?.let { LinkRules.dateLabel(it.date) },
+            dateLabel = memory?.takeIf { it.date.year != null }?.let { LinkRules.dateLabel(it.date, app.pokeplan.ui.AppFormats.display) },
             rotation = p.rotation,
         )
     }
@@ -575,7 +576,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
         if (tab == 0) {
             val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }
             val shown = remember(filtered, timelinePages) { filtered.take(timelinePages * TIMELINE_PAGE) }
-            if (memories.size > 1) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+            if (memories.size > 1) PullRevealSlot(reveal, model.stillMotion()) {
                 SearchFieldRow(filter.query, { filter = filter.copy(query = it) }, reveal::close, "Search memories", 40)
                 TimelineFilters(model, filter) { filter = it }
             }
@@ -605,7 +606,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             val photos = remember(allPhotos, galleryPages) { allPhotos.take(galleryPages * GALLERY_PAGE) }
             if (allPhotos.isEmpty()) EmptyState("No photos yet")
             else {
-                PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+                PullRevealSlot(reveal, model.stillMotion()) {
                     GalleryControls(
                         columns, gs.galleryTitles, sort, gs.galleryDescending,
                         onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
@@ -615,7 +616,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
                     GalleryGrid(
                         photos, columns, gs.galleryTitles, onColumns = { save(c = it) },
                         title = { p -> data.memories.firstOrNull { it.id == p.memoryId }?.let { link.memoryLabel(it) } ?: "Photo" },
-                        detail = { p -> p.caption.ifBlank { data.memories.firstOrNull { it.id == p.memoryId }?.let { LinkRules.dateLabel(it.date) }.orEmpty() } },
+                        detail = { p -> p.caption.ifBlank { data.memories.firstOrNull { it.id == p.memoryId }?.let { LinkRules.dateLabel(it.date, app.pokeplan.ui.AppFormats.display) }.orEmpty() } },
                     ) { p -> openPhotos(model, allPhotos, p) { id -> detailId = id } }
                 }
                 if (allPhotos.size > photos.size) PixelButton("Show more (${allPhotos.size - photos.size} left)", { galleryPages++ }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

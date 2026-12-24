@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.ui.graphics.Color
 import app.pokeplan.ui.screens.NavSheet
@@ -133,7 +134,7 @@ internal fun SendPage(s: Sending) {
     val place = s.place
     val world = s.world
     val explore = s.job == Pursuit.EXPLORE
-    TileBox(if (s.job == Pursuit.BATTLE) "mt-steel" else place.id, s.members.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.data.settings.reduceMotion, framed = false)
+    TileBox(if (s.job == Pursuit.BATTLE) "mt-steel" else place.id, s.members.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion(), framed = false)
     if (s.free.isEmpty()) {
         Text("Every team is out. Recall one in Teams to send it here.", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
         PixelButton("Open Teams", { model.worldSection = WorldSection.TEAMS }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)

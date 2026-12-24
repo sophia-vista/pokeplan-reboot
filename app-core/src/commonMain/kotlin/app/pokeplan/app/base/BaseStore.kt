@@ -176,11 +176,11 @@ class BaseStore(
 
     fun deleteChore(id: String) = update { d -> d.copy(chores = d.chores.filterNot { it.id == id }, entries = d.entries.filterNot { it.choreId == id }) }
 
-    fun choreView(id: String): ChoreView? = data.chores.firstOrNull { it.id == id }?.let { BaseRules.view(data, it, today) }
+    fun choreView(id: String): ChoreView? = data.chores.firstOrNull { it.id == id }?.let { BaseRules.view(data, it, today, weekStart) }
 
     private fun openOccurrence(id: String): Pair<Chore, LocalDate>? {
         val chore = data.chores.firstOrNull { it.id == id } ?: return null
-        val v = BaseRules.view(data, chore, today)
+        val v = BaseRules.view(data, chore, today, weekStart)
         if (v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED || v.state == ChoreState.PAUSED || v.state == ChoreState.ARCHIVED) return null
         return chore to (v.occurrence ?: today)
     }
@@ -247,7 +247,9 @@ class BaseStore(
     /** The day a saved timestamp falls on, for showing an adjustment's date. */
     fun dayOf(atMillis: Long): LocalDate = atMillis.toLocalDateTime(zone).date
 
-    fun timeOf(atMillis: Long): String = atMillis.toLocalDateTime(zone).let { "${it.hour.toString().padStart(2, '0')}:${it.minute.toString().padStart(2, '0')}" }
+    fun timeOf(atMillis: Long): String = world.display.time(atMillis.toLocalDateTime(zone).time)
+
+    val weekStart: kotlinx.datetime.DayOfWeek get() = world.display.weekStart
 
     fun setQuantity(id: String, milli: Long?, reason: String = ""): String? {
         if (data.supplies.none { it.id == id }) return "That supply is gone."
@@ -453,7 +455,7 @@ class BaseStore(
         if (day > today) return Logged(null, "That day has not come yet.")
         val before = data
         val r = MaintenanceRecord(newId(), s.title, s.assetId, s.id, day, Names.tidy(notes, BaseRules.NOTE_MAX), Names.tidy(cost, BaseRules.TITLE_MAX), nowMillis)
-        update { d -> d.copy(maintenance = d.maintenance + r, schedules = d.schedules.map { if (it.id == s.id) BaseRules.advance(s, day) else it }) }
+        update { d -> d.copy(maintenance = d.maintenance + r, schedules = d.schedules.map { if (it.id == s.id) BaseRules.advance(s, day, weekStart) else it }) }
         val rewards = if (BaseRules.maintenancePays(before, day)) pay(BaseKind.MAINTENANCE, "${s.id}:${s.nextDue}", r.id) else null
         if (rewards != null) update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) it.copy(paid = true) else it }) }
         return Logged(data.maintenance.first { it.id == r.id }, rewards = rewards.orEmpty())

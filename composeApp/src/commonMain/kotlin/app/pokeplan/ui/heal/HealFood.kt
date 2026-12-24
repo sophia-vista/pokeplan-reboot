@@ -252,7 +252,7 @@ private fun Totals(entries: List<MealEntry>) {
 
 @Composable
 private fun FoodWeek(model: AppModel) {
-    val said = app.pokeplan.heal.HealInsights.forView(InsightView.FOOD, model.healData, model.store.today) ?: return
+    val said = app.pokeplan.heal.HealInsights.forView(InsightView.FOOD, model.healData, model.store.today, model.data.settings.weekStart) ?: return
     val today = model.store.today
     val days = (6 downTo 0).map { LocalDate.fromEpochDays(today.toEpochDays() - it) }
     val values = days.map { d -> FoodRules.total(FoodRules.onDay(model.healData, d).map { it.total }).let { t -> t.known[Nutrient.KCAL]?.takeIf { Nutrient.KCAL !in t.incomplete }?.roundToInt() } }

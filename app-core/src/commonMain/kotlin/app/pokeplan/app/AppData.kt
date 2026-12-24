@@ -310,6 +310,9 @@ data class Settings(
     fun withWeekStart(day: DayOfWeek): Settings =
         copy(weekStartDay = day.name, weekStartsOnMonday = day == DayOfWeek.MONDAY)
 
+    val display: app.pokeplan.kit.DisplayFormat
+        get() = app.pokeplan.kit.DisplayFormat(app.pokeplan.kit.DatePattern.resolve(dateFormat), clock12Hour, weekStart)
+
     fun clamped(): Settings = copy(
         defaultFocusMinutes = defaultFocusMinutes.coerceIn(FocusRules.RETRY_MINUTES, FocusRules.MAX_MINUTES),
         effectsVolume = effectsVolume.coerceIn(0, 100),

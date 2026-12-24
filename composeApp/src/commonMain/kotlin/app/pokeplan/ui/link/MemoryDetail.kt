@@ -46,7 +46,7 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
     val link = model.link
     val data = model.linkData
     val photos = link.photosOf(memory.id)
-    val whenLine = listOf(if (memory.date.year != null) LinkRules.dateLabel(memory.date) else "", memory.time).filter { it.isNotBlank() }.joinToString(", ")
+    val whenLine = listOf(if (memory.date.year != null) LinkRules.dateLabel(memory.date, app.pokeplan.ui.AppFormats.display) else "", memory.time).filter { it.isNotBlank() }.joinToString(", ")
     val people = memory.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id } }
     val chapters = memory.eraIds.mapNotNull { id -> data.eras.firstOrNull { it.id == id } }
     val events = if (linkMemoriesAvailable(model)) model.integrations.eventsOfMemory(memory.id).mapNotNull { k -> model.data.events.firstOrNull { it.id == k } } else emptyList()

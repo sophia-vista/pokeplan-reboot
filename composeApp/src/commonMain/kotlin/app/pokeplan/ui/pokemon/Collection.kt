@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.height
@@ -206,7 +207,7 @@ fun CollectionScreen(
                         val pick = picking
                         if (pick != null) PcPickBar(model, pick, shownSpares) { picking = it }
                         else {
-                            PcControls(pcView, { pcView = it }, shown.size, total, pcReveal, model.data.settings.reduceMotion)
+                            PcControls(pcView, { pcView = it }, shown.size, total, pcReveal, model.stillMotion())
                             PcSparesRow(highlight, shownSpares.size, store::setPcHighlight, choose = { picking = emptySet() }, chooseSpares = { picking = shownSpares.toSet() })
                         }
                         if (!pcView.everyone && inBox == 0) EmptyState("The PC is empty", icon = "storage-key", action = "Show all Pokémon" to { pcView = pcView.copy(everyone = true, box = 0) })

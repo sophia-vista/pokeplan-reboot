@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.care.CareTrends
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -218,7 +219,7 @@ internal fun DayPage(model: AppModel, page: CarePage.Day) {
         data.journal.filter { it.day == day }.sortedByDescending { it.atMillis }.forEach { e ->
             androidx.compose.runtime.key(e.id) {
                 if (editingId == e.id) JournalEditor(model, e, onDelete = { editingId = null; deleteEntry(e.id) }) { editingId = null }
-                else SwipeRow({ deleteEntry(e.id) }, "Delete entry", model.data.settings.reduceMotion) { EntryRow(e) { editingId = e.id } }
+                else SwipeRow({ deleteEntry(e.id) }, "Delete entry", model.stillMotion()) { EntryRow(e) { editingId = e.id } }
             }
         }
     }

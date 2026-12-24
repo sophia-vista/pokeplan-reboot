@@ -65,7 +65,7 @@ internal fun MetricChart(
     val data = model.healData
     val today = model.store.today
     val range = sharedRange ?: model.healChartRange ?: view.defaultDays
-    val trend = remember(data, today, view, range) { HealTrends.of(view, data, today, range) } ?: return
+    val trend = remember(data, today, view, range, app.pokeplan.ui.AppFormats.fahrenheit) { HealTrends.of(view, data, today, range, app.pokeplan.ui.AppFormats.fahrenheit) } ?: return
     var picked by remember(trend) { mutableStateOf<Int?>(null) }
     val selected = picked ?: trend.lastIndex
     ChartFrame(bare) {
@@ -280,13 +280,13 @@ internal fun SleepChart(model: AppModel, range: Int) {
             PixelTitle("Sleep by day")
             Headline(
                 value = selected?.takeIf { it.spans.isNotEmpty() }?.let { HealRules.duration(it.spans.sumOf { s -> s.to - s.from }) } ?: "Not logged",
-                caption = selected?.let { dayName(it.day, today) + if (it.spans.isEmpty()) "" else ", " + it.summary.removePrefix("asleep ") } ?: "",
+                caption = selected?.let { dayName(it.day, today) + if (it.spans.isEmpty()) "" else ", " + it.summary(app.pokeplan.ui.AppFormats.display).removePrefix("asleep ") } ?: "",
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Spacer(Modifier.width(DAY_LABEL))
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("0", "6", "12", "18", "24").forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = soft) }
+                        (if (app.pokeplan.ui.AppFormats.hour12) listOf("12a", "6a", "12p", "6p", "12a") else listOf("0", "6", "12", "18", "24")).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = soft) }
                     }
                 }
                 rows.forEach { d ->
@@ -298,7 +298,7 @@ internal fun SleepChart(model: AppModel, range: Int) {
                             stripLabel(d.day), Modifier.width(DAY_LABEL).clearAndSetSemantics { }, style = MaterialTheme.typography.bodySmall,
                             color = if (d.day == selected?.day) Pixel.Ink else soft, maxLines = 1, softWrap = false,
                         )
-                        Canvas(Modifier.weight(1f).height(STRIP_HEIGHT).semantics { contentDescription = d.day.short() + ": " + d.summary }) {
+                        Canvas(Modifier.weight(1f).height(STRIP_HEIGHT).semantics { contentDescription = d.day.short() + ": " + d.summary(app.pokeplan.ui.AppFormats.display) }) {
                             val w = size.width; val h = size.height
                             drawRect(grid.copy(alpha = 0.4f), Offset.Zero, size)
                             for (q in 1..3) drawRect(grid, Offset((w * q / 4f).toInt().toFloat(), 0f), Size(1.dp.toPx().coerceAtLeast(1f), h))

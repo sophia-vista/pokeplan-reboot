@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
@@ -129,7 +130,7 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
             e.options.forEach { option ->
                 Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
                     val form = Dex.form(option.formIdentifier) ?: Dex.defaultForm(option.speciesId)
-                    AnimatedSprite(form.id, false, Dex.species(option.speciesId).name, size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, ground = 4.dp)
+                    AnimatedSprite(form.id, false, Dex.species(option.speciesId).name, size = Sizes.SpriteM, animate = !model.stillMotion(), ground = 4.dp)
                 }
             }
         }

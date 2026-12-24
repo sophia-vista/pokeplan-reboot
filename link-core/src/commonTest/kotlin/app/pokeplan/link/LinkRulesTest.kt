@@ -1,5 +1,6 @@
 package app.pokeplan.link
 
+import app.pokeplan.kit.DisplayFormat
 import app.pokeplan.kit.Check
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
@@ -290,11 +291,11 @@ class LinkRulesTest {
 
     @Test
     fun aTimelineRowNamesTheWeekdayOnlyForAFullExactDate() {
-        assertEquals("28 Nov 2026, Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28)))
-        assertEquals("Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11)))
-        assertEquals("Around 28 Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11, 28, approximate = true)))
-        assertEquals("2026", LinkRules.timelineDateLine(PartialDate(2026)))
-        assertEquals("Unknown date", LinkRules.timelineDateLine(PartialDate()))
+        assertEquals("28 Nov 2026, Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28), DisplayFormat()))
+        assertEquals("Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11), DisplayFormat()))
+        assertEquals("Around 28 Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11, 28, approximate = true), DisplayFormat()))
+        assertEquals("2026", LinkRules.timelineDateLine(PartialDate(2026), DisplayFormat()))
+        assertEquals("Unknown date", LinkRules.timelineDateLine(PartialDate(), DisplayFormat()))
         assertEquals(null, LinkRules.weekdayLabel(PartialDate(2026, 2, 30)), "an impossible date has no weekday")
     }
 
@@ -386,9 +387,9 @@ class LinkRulesTest {
                 Memory("m2", "Trip", date = PartialDate(2025), personIds = listOf("1")),
             ),
         )
-        assertEquals("Last met 14 Mar 2024", LinkRules.lastMetLine(data, "1"), "a memory with only a year is not a meetup")
-        assertNull(LinkRules.lastMetLine(data, "2"))
-        assertNull(LinkRules.lastMetLine(data, null))
+        assertEquals("Last met 14 Mar 2024", LinkRules.lastMetLine(data, "1", DisplayFormat()), "a memory with only a year is not a meetup")
+        assertNull(LinkRules.lastMetLine(data, "2", DisplayFormat()))
+        assertNull(LinkRules.lastMetLine(data, null, DisplayFormat()))
     }
 
     @Test
@@ -536,11 +537,11 @@ class LinkRulesTest {
         assertTrue(LinkRules.dateProblem(PartialDate(day = 14)) != null, "a day needs its month")
         assertTrue(LinkRules.dateProblem(PartialDate(2023, 2, 29)) != null, "not a real day")
         assertEquals(null, LinkRules.dateProblem(PartialDate(2024, 2, 29)))
-        assertEquals("14 Mar 2024", LinkRules.dateLabel(PartialDate(2024, 3, 14)))
-        assertEquals("Mar 2024", LinkRules.dateLabel(PartialDate(2024, 3)))
-        assertEquals("2024", LinkRules.dateLabel(PartialDate(2024)))
-        assertEquals("Around 2024", LinkRules.dateLabel(PartialDate(2024, approximate = true)))
-        assertEquals("Unknown date", LinkRules.dateLabel(PartialDate()))
+        assertEquals("14 Mar 2024", LinkRules.dateLabel(PartialDate(2024, 3, 14), DisplayFormat()))
+        assertEquals("Mar 2024", LinkRules.dateLabel(PartialDate(2024, 3), DisplayFormat()))
+        assertEquals("2024", LinkRules.dateLabel(PartialDate(2024), DisplayFormat()))
+        assertEquals("Around 2024", LinkRules.dateLabel(PartialDate(2024, approximate = true), DisplayFormat()))
+        assertEquals("Unknown date", LinkRules.dateLabel(PartialDate(), DisplayFormat()))
     }
 
     @Test
@@ -551,8 +552,8 @@ class LinkRulesTest {
         assertEquals(Check.Ok, LinkRules.checkMemory(Memory("m", " "), photoCount = 1), "a photo alone is enough")
         assertEquals(Check.Ok, LinkRules.checkMemory(Memory("m", "", date = PartialDate(2020))), "a date alone is enough")
         assertIs<Check.Refused>(LinkRules.checkMemory(Memory("m", "", place = "Rizal")), "a place alone is not")
-        assertEquals("Untitled memory", LinkRules.memoryLabel(Memory("m", " ")))
-        assertEquals("Photo memory", LinkRules.memoryLabel(Memory("m", ""), photoCount = 2))
+        assertEquals("Untitled memory", LinkRules.memoryLabel(Memory("m", " "), DisplayFormat()))
+        assertEquals("Photo memory", LinkRules.memoryLabel(Memory("m", ""), DisplayFormat(), photoCount = 2))
         assertIs<Check.Refused>(LinkRules.checkMemory(Memory("m", "x".repeat(LinkRules.MEMORY_TITLE_MAX + 1))))
         assertIs<Check.Refused>(LinkRules.checkMemory(Memory("m", "Trip", date = PartialDate(day = 5))))
         assertEquals(Check.Ok, LinkRules.checkMemory(Memory("m", "Trip", date = PartialDate(2024, 6))))
@@ -591,9 +592,9 @@ class LinkRulesTest {
         assertEquals(Check.Ok, LinkRules.checkEra(Era("e", "College", start = PartialDate(2020), end = PartialDate(2024))))
         assertIs<Check.Refused>(LinkRules.checkEra(Era("e", " ")))
         assertIs<Check.Refused>(LinkRules.checkEra(Era("e", "College", start = PartialDate(2024), end = PartialDate(2020))), "start after end")
-        assertEquals("2020 - 2024", LinkRules.eraRangeLabel(Era("e", "College", start = PartialDate(2020), end = PartialDate(2024))))
-        assertEquals("2020 - now", LinkRules.eraRangeLabel(Era("e", "College", start = PartialDate(2020))))
-        assertEquals("No dates", LinkRules.eraRangeLabel(Era("e", "College")))
+        assertEquals("2020 - 2024", LinkRules.eraRangeLabel(Era("e", "College", start = PartialDate(2020), end = PartialDate(2024)), DisplayFormat()))
+        assertEquals("2020 - now", LinkRules.eraRangeLabel(Era("e", "College", start = PartialDate(2020)), DisplayFormat()))
+        assertEquals("No dates", LinkRules.eraRangeLabel(Era("e", "College"), DisplayFormat()))
     }
     @Test
     fun chaptersAreNewestFirstByTheirLatestDateAndTheUndatedOnesComeLast() {

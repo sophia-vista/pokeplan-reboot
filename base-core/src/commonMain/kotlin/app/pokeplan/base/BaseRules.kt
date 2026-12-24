@@ -3,6 +3,7 @@ package app.pokeplan.base
 import app.pokeplan.kit.Check
 import app.pokeplan.kit.Calendars
 import app.pokeplan.kit.Periods
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
@@ -19,20 +20,20 @@ object Schedules {
 
     private fun weekdays(r: Recurrence, anchor: LocalDate): Set<Int> = r.weekdays.filter { it in 1..7 }.toSet().ifEmpty { setOf(anchor.dayOfWeek.isoDayNumber) }
 
-    fun occursOn(r: Recurrence, anchor: LocalDate, day: LocalDate): Boolean = when (r.kind) {
+    fun occursOn(r: Recurrence, anchor: LocalDate, day: LocalDate, first: DayOfWeek): Boolean = when (r.kind) {
         RepeatKind.ONCE -> day == anchor
         RepeatKind.DAILY -> day >= anchor && anchor.daysUntil(day) % maxOf(1, r.every) == 0
         RepeatKind.WEEKLY -> day >= anchor && day.dayOfWeek.isoDayNumber in weekdays(r, anchor) &&
-            (Periods.weekStartOf(anchor).daysUntil(Periods.weekStartOf(day)) / 7) % maxOf(1, r.every) == 0
+            (Periods.weekStartOf(anchor, first).daysUntil(Periods.weekStartOf(day, first)) / 7) % maxOf(1, r.every) == 0
         RepeatKind.MONTHLY, RepeatKind.YEARLY -> day >= anchor && (Calendars.monthIndex(day) - Calendars.monthIndex(anchor)) % monthStep(r) == 0 && day == inMonth(Calendars.monthIndex(day), anchor)
     }
 
-    fun lastOnOrBefore(r: Recurrence, anchor: LocalDate, day: LocalDate): LocalDate? {
+    fun lastOnOrBefore(r: Recurrence, anchor: LocalDate, day: LocalDate, first: DayOfWeek): LocalDate? {
         if (day < anchor) return null
         return when (r.kind) {
             RepeatKind.ONCE -> anchor
             RepeatKind.DAILY -> day.minus(anchor.daysUntil(day) % maxOf(1, r.every), DateTimeUnit.DAY)
-            RepeatKind.WEEKLY -> generateSequence(day) { it.minus(1, DateTimeUnit.DAY) }.take(MAX_WEEK_SCAN).takeWhile { it >= anchor }.firstOrNull { occursOn(r, anchor, it) }
+            RepeatKind.WEEKLY -> generateSequence(day) { it.minus(1, DateTimeUnit.DAY) }.take(MAX_WEEK_SCAN).takeWhile { it >= anchor }.firstOrNull { occursOn(r, anchor, it, first) }
             RepeatKind.MONTHLY, RepeatKind.YEARLY -> {
                 val step = monthStep(r)
                 var k = (Calendars.monthIndex(day) - Calendars.monthIndex(anchor)).floorDiv(step)
@@ -43,7 +44,7 @@ object Schedules {
         }
     }
 
-    fun firstOnOrAfter(r: Recurrence, anchor: LocalDate, day: LocalDate): LocalDate? {
+    fun firstOnOrAfter(r: Recurrence, anchor: LocalDate, day: LocalDate, first: DayOfWeek): LocalDate? {
         if (r.kind != RepeatKind.WEEKLY && day <= anchor) return anchor
         return when (r.kind) {
             RepeatKind.ONCE -> null
@@ -51,7 +52,7 @@ object Schedules {
                 val n = maxOf(1, r.every)
                 day.plus((n - anchor.daysUntil(day) % n) % n, DateTimeUnit.DAY)
             }
-            RepeatKind.WEEKLY -> generateSequence(maxOf(day, anchor)) { it.plus(1, DateTimeUnit.DAY) }.take(MAX_WEEK_SCAN).firstOrNull { occursOn(r, anchor, it) }
+            RepeatKind.WEEKLY -> generateSequence(maxOf(day, anchor)) { it.plus(1, DateTimeUnit.DAY) }.take(MAX_WEEK_SCAN).firstOrNull { occursOn(r, anchor, it, first) }
             RepeatKind.MONTHLY, RepeatKind.YEARLY -> {
                 val step = monthStep(r)
                 var k = -(-(Calendars.monthIndex(day) - Calendars.monthIndex(anchor))).floorDiv(step)
@@ -62,7 +63,7 @@ object Schedules {
         }
     }
 
-    fun nextAfter(r: Recurrence, anchor: LocalDate, day: LocalDate): LocalDate? = firstOnOrAfter(r, anchor, day.plus(1, DateTimeUnit.DAY))
+    fun nextAfter(r: Recurrence, anchor: LocalDate, day: LocalDate, first: DayOfWeek): LocalDate? = firstOnOrAfter(r, anchor, day.plus(1, DateTimeUnit.DAY), first)
 }
 
 object Quantity {
@@ -118,10 +119,10 @@ object BaseRules {
         return data.entries.filter { it.status == EntryStatus.DONE && it.choreId in chores }.maxOfOrNull { it.day }
     }
 
-    fun doneByWeek(data: BaseData, today: LocalDate, weeks: Int = 6): List<Pair<LocalDate, Int>> {
+    fun doneByWeek(data: BaseData, today: LocalDate, first: DayOfWeek, weeks: Int = 6): List<Pair<LocalDate, Int>> {
         val days = data.entries.filter { it.status == EntryStatus.DONE }.map { it.day } + data.maintenance.map { it.day }
-        val counts = days.groupingBy { Periods.weekStartOf(it) }.eachCount()
-        val last = Periods.weekStartOf(today)
+        val counts = days.groupingBy { Periods.weekStartOf(it, first) }.eachCount()
+        val last = Periods.weekStartOf(today, first)
         return (weeks - 1 downTo 0).map { back -> last.minus(back * 7, DateTimeUnit.DAY).let { it to (counts[it] ?: 0) } }
     }
 
@@ -193,9 +194,9 @@ object BaseRules {
         chore, if (dueDay < today) ChoreState.OVERDUE else if (dueDay == today) ChoreState.DUE else ChoreState.UPCOMING, occurrence, dueDay, entry,
     )
 
-    fun view(data: BaseData, chore: Chore, today: LocalDate): ChoreView = view(chore, data.entries.filter { it.choreId == chore.id }, today)
+    fun view(data: BaseData, chore: Chore, today: LocalDate, first: DayOfWeek): ChoreView = view(chore, data.entries.filter { it.choreId == chore.id }, today, first)
 
-    private fun view(chore: Chore, entries: List<ChoreEntry>, today: LocalDate): ChoreView {
+    private fun view(chore: Chore, entries: List<ChoreEntry>, today: LocalDate, first: DayOfWeek): ChoreView {
         if (chore.status == RecordStatus.ARCHIVED) return ChoreView(chore, ChoreState.ARCHIVED, null, null, null)
         if (chore.status == RecordStatus.PAUSED) return ChoreView(chore, ChoreState.PAUSED, null, null, null)
         val anchor = chore.firstDue
@@ -213,22 +214,22 @@ object BaseRules {
                 null -> open(chore, anchor, anchor, null, today)
             }
         }
-        if (chore.countsFromDone) return fromDoneView(chore, entries, anchor, today)
-        val next = Schedules.nextAfter(r, anchor, today) ?: anchor
-        val last = Schedules.lastOnOrBefore(r, anchor, today)
+        if (chore.countsFromDone) return fromDoneView(chore, entries, anchor, today, first)
+        val next = Schedules.nextAfter(r, anchor, today, first) ?: anchor
+        val last = Schedules.lastOnOrBefore(r, anchor, today, first)
         val lastEntry = last?.let { entryFor(entries, it) }
         val nextEntry = entryFor(entries, next)
         val doneEarly = nextEntry != null && nextEntry.status != EntryStatus.DEFERRED
         if (last != null && lastEntry?.status == EntryStatus.DEFERRED) return open(chore, last, lastEntry.deferTo ?: last, lastEntry, today)
         if (last != null && lastEntry == null && !doneEarly) return open(chore, last, last, null, today)
-        val following = if (doneEarly) Schedules.nextAfter(r, anchor, next) ?: next else next
+        val following = if (doneEarly) Schedules.nextAfter(r, anchor, next, first) ?: next else next
         val settled = if (doneEarly) nextEntry else if (last == today) lastEntry else null
         return if (settled != null) ChoreView(chore, after(settled), settled.dueDay, following, settled) else ChoreView(chore, ChoreState.UPCOMING, following, following, null)
     }
 
-    private fun fromDoneView(chore: Chore, entries: List<ChoreEntry>, anchor: LocalDate, today: LocalDate): ChoreView {
+    private fun fromDoneView(chore: Chore, entries: List<ChoreEntry>, anchor: LocalDate, today: LocalDate, first: DayOfWeek): ChoreView {
         val last = entries.filter { it.status != EntryStatus.DEFERRED }.maxByOrNull { it.atMillis }
-        val due = last?.let { Schedules.nextAfter(chore.recurrence, it.day, it.day) } ?: anchor
+        val due = last?.let { Schedules.nextAfter(chore.recurrence, it.day, it.day, first) } ?: anchor
         if (last != null && last.day >= today) {
             return ChoreView(chore, if (last.status == EntryStatus.SKIPPED) ChoreState.SKIPPED else ChoreState.DONE, last.dueDay, due, last)
         }
@@ -236,9 +237,9 @@ object BaseRules {
         return open(chore, due, put?.deferTo ?: due, put, today)
     }
 
-    fun views(data: BaseData, today: LocalDate): List<ChoreView> {
+    fun views(data: BaseData, today: LocalDate, first: DayOfWeek): List<ChoreView> {
         val entries = data.entries.groupBy { it.choreId }
-        return data.chores.filter { it.status != RecordStatus.ARCHIVED }.map { view(it, entries[it.id].orEmpty(), today) }
+        return data.chores.filter { it.status != RecordStatus.ARCHIVED }.map { view(it, entries[it.id].orEmpty(), today, first) }
             .sortedWith(compareBy<ChoreView> { order(it.state) }.thenBy { it.dueDay ?: LocalDate(9999, 1, 1) }.thenBy { it.chore.title.lowercase() })
     }
 
@@ -326,8 +327,8 @@ object BaseRules {
      * Chores and upkeep in one list under their area, in the player's area order, [EVERYWHERE] last. Upkeep sits in its item's area.
      * Paused and archived records are not listed, nor is a one-time chore finished before today.
      */
-    fun choresPage(data: BaseData, today: LocalDate): List<Pair<String, List<PageRow>>> {
-        val chores = views(data, today).filter { v ->
+    fun choresPage(data: BaseData, today: LocalDate, first: DayOfWeek): List<Pair<String, List<PageRow>>> {
+        val chores = views(data, today, first).filter { v ->
             val finished = v.state == ChoreState.DONE || v.state == ChoreState.SKIPPED
             v.state != ChoreState.PAUSED && v.state != ChoreState.ARCHIVED &&
                 !(finished && v.chore.recurrence.kind == RepeatKind.ONCE && v.entry?.day != today)
@@ -360,12 +361,12 @@ object BaseRules {
     fun schedules(data: BaseData, today: LocalDate): List<ScheduleView> =
         data.schedules.filter { it.status != RecordStatus.ARCHIVED }.map { scheduleView(it, today) }.sortedWith(compareBy<ScheduleView> { it.state == DueState.PAUSED }.thenBy { it.schedule.nextDue })
 
-    fun advance(s: MaintenanceSchedule, doneDay: LocalDate): MaintenanceSchedule {
+    fun advance(s: MaintenanceSchedule, doneDay: LocalDate, first: DayOfWeek): MaintenanceSchedule {
         if (s.recurrence.kind == RepeatKind.ONCE) return s.copy(status = RecordStatus.ARCHIVED)
         val from = maxOf(s.nextDue, doneDay)
         val next = when (s.policy) {
-            SchedulePolicy.FIXED -> Schedules.nextAfter(s.recurrence, s.firstDue, from)
-            SchedulePolicy.AFTER_DONE -> Schedules.nextAfter(s.recurrence, doneDay, doneDay)
+            SchedulePolicy.FIXED -> Schedules.nextAfter(s.recurrence, s.firstDue, from, first)
+            SchedulePolicy.AFTER_DONE -> Schedules.nextAfter(s.recurrence, doneDay, doneDay, first)
         }
         return s.copy(nextDue = next ?: s.nextDue)
     }
@@ -383,8 +384,8 @@ object BaseRules {
     fun maintenanceHistory(data: BaseData, assetId: String? = null): List<MaintenanceRecord> =
         data.maintenance.filter { assetId == null || it.assetId == assetId }.sortedWith(compareByDescending<MaintenanceRecord> { it.day }.thenByDescending { it.atMillis })
 
-    fun overview(data: BaseData, today: LocalDate): Overview = Overview(
-        chores = attention(views(data, today)),
+    fun overview(data: BaseData, today: LocalDate, first: DayOfWeek): Overview = Overview(
+        chores = attention(views(data, today, first)),
         maintenance = schedules(data, today).filter { it.state == DueState.OVERDUE || it.state == DueState.DUE || it.state == DueState.SOON },
         low = lowSupplies(data),
         warranties = data.warranties.filter { warrantyState(it, today) == WarrantyState.ENDING },

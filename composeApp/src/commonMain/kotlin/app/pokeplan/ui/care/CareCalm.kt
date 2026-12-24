@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.theme.drawPixelRing
@@ -87,7 +88,7 @@ internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
 @Composable
 internal fun BreathPage(model: AppModel) {
     val care = model.care
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     val seconds = model.calmBreakSeconds
     val start = model.calmBreakStartedAt ?: return
     val buddy = model.store.careBuddy ?: model.data.player.buddy

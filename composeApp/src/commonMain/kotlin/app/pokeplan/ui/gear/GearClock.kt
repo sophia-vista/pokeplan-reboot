@@ -76,20 +76,19 @@ internal fun WorldClockTool(model: AppModel, onUse: () -> Unit) {
 private fun ConvertCard(ids: List<String>, today: LocalDate, onUse: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val from = ids.firstOrNull() ?: return
-    val parts = text.trim().split(':', '.')
-    val h = parts.getOrNull(0)?.toIntOrNull(); val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val typed = app.pokeplan.app.ExactInput.parseTime(text.trim().replace('.', ':'))
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Convert a time")
-            PixelField(text, { text = it.take(5) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "Time at home", placeholder = "21:30")
-            if (h != null && h in 0..23 && m in 0..59) {
-                val base = LocalDateTime(today.year, today.monthNumber, today.dayOfMonth, h, m)
+            PixelField(text, { text = it.take(8) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "Time at home", placeholder = app.pokeplan.ui.AppFormats.time(21, 30))
+            if (typed != null) {
+                val base = LocalDateTime(today.year, today.monthNumber, today.dayOfMonth, typed.hour, typed.minute)
                 ids.drop(1).forEach { id ->
                     val there = WorldClock.convert(base, from, id)
                     val name = WorldClock.place(id)?.name ?: id
                     if (there != null) Text("$name: ${WorldClock.clockText(there, app.pokeplan.ui.AppFormats.hour12)}" + if (there.date != base.date) (if (there.date > base.date) " next day" else " the day before") else "", style = MaterialTheme.typography.bodyLarge)
                 }
-            } else if (text.isNotBlank()) Text("Like 21:30", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            } else if (text.isNotBlank()) Text("Like ${app.pokeplan.ui.AppFormats.time(21, 30)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }
@@ -98,11 +97,11 @@ private fun ConvertCard(ids: List<String>, today: LocalDate, onUse: () -> Unit) 
 private fun DateCard(today: LocalDate, onUse: () -> Unit) {
     var a by remember { mutableStateOf("") }
     var days by remember { mutableStateOf("") }
-    val date = runCatching { LocalDate.parse(a.trim()) }.getOrNull()
+    val date = app.pokeplan.app.ExactInput.parseDate(a.trim(), today, app.pokeplan.ui.AppFormats.monthFirst)
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FieldLabel("Date sums")
-            PixelField(a, { a = it.take(10) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "A date", placeholder = "2027-02-14")
+            PixelField(a, { a = it.take(24) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "A date", placeholder = app.pokeplan.ui.AppFormats.dateTyped(today))
             if (date != null) {
                 val d = WorldClock.daysBetween(today, date)
                 Text(

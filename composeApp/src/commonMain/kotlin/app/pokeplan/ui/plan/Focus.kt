@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Size
@@ -231,7 +232,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
     val everyOpen = planTasks(model).filter { it.isOpen }
     val chosen = taskId?.let { id -> everyOpen.firstOrNull { it.id == id } }
 
-    val tilt = if (model.data.settings.reduceMotion) null else rememberInfiniteTransition().animateFloat(
+    val tilt = if (model.stillMotion()) null else rememberInfiniteTransition().animateFloat(
         -2.5f, 2.5f, infiniteRepeatable(tween(1_800, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
     Column(
@@ -243,7 +244,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             val onPath = maxWidth * (160f / 753f)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = onPath), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
-                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !settings.reduceMotion, ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
+                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !model.stillMotion(), ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
                 }
                 ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.groundShadow(28.dp).graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
@@ -382,7 +383,7 @@ private fun RunningView(model: AppModel) {
     val paused = session.phase is Phase.Paused
     val away = session.phase is Phase.Away
 
-    val angle = if (model.data.settings.reduceMotion || paused) null else rememberInfiniteTransition().animateFloat(
+    val angle = if (model.stillMotion() || paused) null else rememberInfiniteTransition().animateFloat(
         initialValue = -5f, targetValue = 5f,
         animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse),
     )

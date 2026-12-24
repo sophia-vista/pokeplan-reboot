@@ -306,7 +306,7 @@ class CareStore(
     fun greetReunion(): String? {
         val r = reunion() ?: return null
         update { it.copy(reunion = null) }
-        return Reunions.greeting(r, app.pokeplan.core.dex.Dex.species(r.friend.speciesId).name)
+        return Reunions.greeting(r, app.pokeplan.core.dex.Dex.species(r.friend.speciesId).name, world.display)
     }
 
     fun discoveredLikes(key: String): Set<CareAction> = CarePlay.discovered(data.play[key])

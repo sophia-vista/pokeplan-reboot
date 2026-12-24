@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +37,7 @@ internal fun OutbreakPanel(model: AppModel) {
                         val species = Dex.species(option.speciesId)
                         val form = Dex.form(option.formIdentifier)
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            if (form != null) AnimatedSprite(form.id, false, species.name, size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, ground = 4.dp)
+                            if (form != null) AnimatedSprite(form.id, false, species.name, size = Sizes.SpriteM, animate = !model.stillMotion(), ground = 4.dp)
                             Text(species.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                             PixelButton("Catch", {
                                 if (model.store.claimOutbreak(outbreak.id, option.speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic() }

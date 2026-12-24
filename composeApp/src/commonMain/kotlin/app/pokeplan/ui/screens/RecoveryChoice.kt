@@ -43,4 +43,4 @@ fun RecoveryChoice(olderFromMillis: Long?, onOlder: () -> Unit, onFresh: () -> U
     }
 }
 
-private fun date(millis: Long): String = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+private fun date(millis: Long): String = Instant.fromEpochMilliseconds(millis).toLocalDateTime(TimeZone.currentSystemDefault()).date.let { app.pokeplan.ui.AppFormats.date(it) }

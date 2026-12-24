@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -190,7 +191,7 @@ internal fun openChore(model: AppModel, id: String) = go(model, BaseSection.CHOR
 private fun takeJump(section: BaseSection): Jump? = pendingJump?.takeIf { it.section == section }?.also { pendingJump = null }
 
 internal fun baseSubtitle(model: AppModel): String {
-    val n = BaseRules.overview(model.baseData, model.store.today).chores.size
+    val n = BaseRules.overview(model.baseData, model.store.today, app.pokeplan.ui.AppFormats.weekStart).chores.size
     return if (n > 0) "$n to do today" else "chores, belongings, upkeep"
 }
 
@@ -213,7 +214,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     val shopping = remember(section) { ShoppingState() }
     val recipes = remember(section) { RecipesState(if (section == BaseSection.RECIPES) model.recipeLink else null) }
     var open by rememberSaveable(section) { mutableStateOf(jump?.id) }
-    val chore = open?.takeIf { section == BaseSection.CHORES }?.let { id -> BaseRules.views(model.baseData, model.store.today).firstOrNull { it.chore.id == id } }
+    val chore = open?.takeIf { section == BaseSection.CHORES }?.let { id -> BaseRules.views(model.baseData, model.store.today, app.pokeplan.ui.AppFormats.weekStart).firstOrNull { it.chore.id == id } }
     val supply = open?.takeIf { section == BaseSection.STOCK }?.let { id -> model.baseData.supplies.firstOrNull { it.id == id && !it.archived } }
     val item = open?.takeIf { section == BaseSection.BELONGINGS }?.let { id -> model.baseData.assets.firstOrNull { it.id == id && !it.archived } }
     val recipe = open?.takeIf { section == BaseSection.RECIPES }?.let { id -> model.baseData.recipes.firstOrNull { it.id == id } }
@@ -334,7 +335,7 @@ private fun BaseMenuKey(model: AppModel) {
 private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.baseData
     val today = model.store.today
-    val overview = BaseRules.overview(data, today)
+    val overview = BaseRules.overview(data, today, app.pokeplan.ui.AppFormats.weekStart)
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
@@ -344,7 +345,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
-            if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
+            if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.stillMotion()) { BaseSearch(model, query, { query = it }, reveal::close) }
             app.pokeplan.ui.screens.TodayStack(
                 scene = {
                     HouseOutside(model, openPokemon) { go(model, BaseSection.HOUSE) }

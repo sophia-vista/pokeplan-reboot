@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.pokeplan.app.world.worldBuy
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.app.world.worldCook
 import app.pokeplan.app.world.worldRaid
 import app.pokeplan.app.world.worldRevive
@@ -97,7 +98,7 @@ internal fun WorldCampView(model: AppModel) {
     val data = model.data
     val residents = data.player.pokemon.filter { data.origins[it.id]?.how == app.pokeplan.app.Origin.How.WORLD }
     val around = residents.ifEmpty { data.world.teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } } }.ifEmpty { data.player.pokemon }.take(CAMP_GUESTS)
-    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !data.settings.reduceMotion)
+    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion())
     val berries = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
     Column {
         Heading("Cook a meal")
@@ -150,7 +151,7 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
     val world = data.world
     val den = Raids.of(layer)
     val boss = Dex.species(den.speciesId).name
-    TileBox("mt-steel", listOf(TileWalker(Dex.defaultForm(den.speciesId).id, false, boss)), animate = !data.settings.reduceMotion, framed = false)
+    TileBox("mt-steel", listOf(TileWalker(Dex.defaultForm(den.speciesId).id, false, boss)), animate = !model.stillMotion(), framed = false)
     val run = world.raid
     val teams = Raids.free(world)
     val members = teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }

@@ -208,7 +208,7 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, prog
             else -> card.cleanText(typed)?.let(onAnswer) ?: Unit
         }
     }
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     val reach = with(LocalDensity.current) { REACH.toPx() }
     var dragging by remember { mutableStateOf(false) }
     var dragged by remember { mutableFloatStateOf(0f) }

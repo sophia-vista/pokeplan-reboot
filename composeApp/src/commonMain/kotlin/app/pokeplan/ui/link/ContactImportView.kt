@@ -54,7 +54,7 @@ private enum class Stage { ASK, DENIED, PICK, CHANGED, DONE }
 
 private fun ImportRow.key() = card.sourceId.ifBlank { card.name }
 
-private fun birthdayText(b: ContactBirthday) = "${b.day} ${Calendars.monthName(b.month, short = true)}"
+private fun birthdayText(b: ContactBirthday) = app.pokeplan.ui.AppFormats.dayMonth(b.month, b.day)
 
 private fun ImportRow.detail(): String = listOfNotNull(
     if (kind == ImportKind.MAYBE) "May be ${matches.joinToString(" or ") { LinkRules.displayName(it) }}" else null,

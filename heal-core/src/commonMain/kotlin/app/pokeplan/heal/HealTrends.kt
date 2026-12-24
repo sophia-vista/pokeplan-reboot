@@ -1,5 +1,6 @@
 package app.pokeplan.heal
 
+import app.pokeplan.kit.DisplayFormat
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -115,7 +116,7 @@ data class Trend(
 
     fun label(v: Double): String {
         val n = numberLabel(v)
-        return if (unit.isEmpty()) n else if (unit == "%" || unit == "°C") n + unit else "$n $unit"
+        return if (unit.isEmpty()) n else if (unit == "%" || unit == "°C" || unit == "°F") n + unit else "$n $unit"
     }
 
     fun numberLabel(v: Double): String = when (view) {
@@ -130,12 +131,17 @@ object HealTrends {
     const val MIN_DAYS = 3
     const val MOVING = 7
 
-    fun of(view: TrendView, data: HealData, today: LocalDate, shown: Int = WINDOW): Trend? {
+    fun of(view: TrendView, data: HealData, today: LocalDate, shown: Int = WINDOW, fahrenheit: Boolean = false): Trend? {
         view.insight?.let { if (HealInsights.hidden(it, data.settings)) return null }
-        val unit = if (view == TrendView.WEIGHT) data.settings.weightUnit else view.unit
+        val inFahrenheit = fahrenheit && view == TrendView.SKIN_TEMPERATURE
+        val unit = when {
+            view == TrendView.WEIGHT -> data.settings.weightUnit
+            inFahrenheit -> "°F"
+            else -> view.unit
+        }
         val span = shown.coerceIn(1, LONG)
         val from = today.minus(DatePeriod(days = maxOf(WINDOW, span * 2, span + MOVING)))
-        val byDay: Map<LocalDate, TrendDay> = when (view) {
+        val stored: Map<LocalDate, TrendDay> = when (view) {
             TrendView.HYDRATION -> data.hydration.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.ml } / 1000.0, l.sumOf { it.ml } / 1000.0, l.map { it.ml / 1000.0 }) }
             TrendView.ACTIVITY -> data.activities.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.minutes }.toDouble(), l.sumOf { it.minutes }.toDouble(), l.map { it.minutes.toDouble() }) }
             TrendView.SLEEP -> data.sleep.filter { it.day >= from && it.minutes > 0 }.groupBy { it.day }.mapValues { (d, l) -> one(d, unionMinutes(l) / 60.0) }
@@ -147,6 +153,7 @@ object HealTrends {
             TrendView.SKIN_TEMPERATURE -> range(data, from, VitalType.SKIN_TEMPERATURE, VitalType.SKIN_TEMPERATURE_LOW, VitalType.SKIN_TEMPERATURE_HIGH)
             TrendView.STRESS -> data.vitals.filter { it.day >= from && it.type == VitalType.STRESS }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxByOrNull { it.atMillis }!!.value) }
         }
+        val byDay = if (!inFahrenheit) stored else stored.mapValues { (d, v) -> TrendDay(d, HealUnits.fahrenheit(v.low), HealUnits.fahrenheit(v.high), v.parts.map { HealUnits.fahrenheit(it) }) }
         fun back(n: Int) = today.minus(DatePeriod(days = n))
         if ((0 until WINDOW).count { back(it) in byDay } < MIN_DAYS) return null
         val days = (span - 1 downTo 0).map { back(it) }
@@ -247,8 +254,9 @@ object HealTrends {
 data class SleepSpan(val from: Int, val to: Int)
 
 data class SleepDay(val day: LocalDate, val spans: List<SleepSpan>) {
-    val summary: String
-        get() = if (spans.isEmpty()) "nothing logged" else "asleep " + spans.joinToString(", ") { clock(it.from) + " to " + clock(it.to) }
+    fun summary(format: DisplayFormat): String =
+        if (spans.isEmpty()) "nothing logged" else "asleep " + spans.joinToString(", ") { clock(it.from, format) + " to " + clock(it.to, format) }
 
-    private fun clock(minute: Int): String = (minute / 60).toString().padStart(2, '0') + ":" + (minute % 60).toString().padStart(2, '0')
+    private fun clock(minute: Int, format: DisplayFormat): String =
+        if (!format.hour12 && minute == HealTrends.MINUTES_IN_DAY) "24:00" else format.minuteOfDay(minute)
 }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -94,7 +95,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
     val live = planTasks(model)
     val view = model.tasksView
     val lists = store.activeLists
-    val reduce = model.data.settings.reduceMotion || LocalReduceMotion.current
+    val reduce = model.stillMotion()
     var filter by rememberSaveable(stateSaver = filterSaver) { mutableStateOf(TaskFilter()) }
     var filtering by rememberSaveable { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }

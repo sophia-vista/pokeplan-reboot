@@ -68,7 +68,7 @@ Chores is one list of chores and upkeep. What was done, what is paused and what 
 
 **Chores**
 - Only a title is needed. Optional: instructions, area, category, minutes, a first date, a repeat and a reminder.
-- Repeats are daily, on chosen weekdays, weekly, monthly or yearly, every 1 to 99. No expressions to write.
+- Repeats are daily, on chosen weekdays, weekly, monthly or yearly, every 1 to 99. No expressions to write. A week starts on the first weekday chosen in **Me**, so "every 2 weeks on chosen weekdays" counts those weeks, and changing the setting can move such a chore by a week.
 - One tap completes a chore, from its row. It can also be skipped, put off, paused, resumed or archived. Pausing and archiving keep the history. A daily chore has no Put off: that is Skip.
 - Deleting anything in BASE happens at once and offers Undo. Erasing in Me asks first.
 - Each occurrence stands alone: finishing one does not finish the next, putting one off does not move the rest, and an early finish counts.

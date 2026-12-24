@@ -225,7 +225,7 @@ private fun understoodLine(model: AppModel, parsed: QuickAdd.Result, day: LocalD
     fun words(d: LocalDate) = when (d) {
         today -> "Today"
         today.plus(DatePeriod(days = 1)) -> "Tomorrow"
-        else -> "${d.dayOfWeek.titleCased} ${d.dayOfMonth} ${d.month.titleCased}"
+        else -> app.pokeplan.ui.AppFormats.dateShort(d)
     }
     val parts = buildList {
         val on = if (evening) today else day ?: parsed.planned
@@ -244,7 +244,7 @@ private fun understoodLine(model: AppModel, parsed: QuickAdd.Result, day: LocalD
         }
         parsed.rank?.let { add("difficulty ${it.letter}") }
         parsed.estimateMinutes?.let { add(if (it % 60 == 0) "${it / 60} h" else if (it > 60) "${it / 60} h ${it % 60} min" else "$it min") }
-        repeat?.let { add("repeats ${it.words(day ?: parsed.planned ?: today)}") }
+        repeat?.let { add("repeats ${it.words(day ?: parsed.planned ?: today, app.pokeplan.ui.AppFormats.weekStart)}") }
     }
     return parts.joinToString(", ").replaceFirstChar { it.uppercase() }
 }

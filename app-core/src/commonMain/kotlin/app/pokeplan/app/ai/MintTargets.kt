@@ -232,7 +232,7 @@ private class MintRecordTarget(
         )
         val plan = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
         val saved = mint.data.transactions.first { it.id == plan.purchaseTxId }
-        val detail = "${mint.show(plan.totalMinor, plan.currency)}, installments: ${plan.installments.size}, first due ${plan.installments.first().dueDay}"
+        val detail = "${mint.show(plan.totalMinor, plan.currency)}, installments: ${plan.installments.size}, first due ${mint.display.date(plan.installments.first().dueDay)}"
         return AiAdded(entry.payee.ifEmpty { label }, detail) {
             val data = store().data
             data.plans.any { it == plan } && data.transactions.any { it == saved } && store().deletePlanPurchase(plan.id).record == true

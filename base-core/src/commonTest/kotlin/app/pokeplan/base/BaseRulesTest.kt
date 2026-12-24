@@ -33,31 +33,31 @@ class BaseRulesTest {
     private fun schedule(id: String, next: String, r: Recurrence = rec(RepeatKind.MONTHLY), first: String = next, policy: SchedulePolicy = SchedulePolicy.FIXED, status: RecordStatus = RecordStatus.ACTIVE) =
         MaintenanceSchedule(id, id, recurrence = r, policy = policy, firstDue = d(first), nextDue = d(next), status = status)
 
-    private fun view(c: Chore, vararg entries: ChoreEntry, on: LocalDate = today) = BaseRules.view(BaseData(chores = listOf(c), entries = entries.toList()), c, on)
+    private fun view(c: Chore, vararg entries: ChoreEntry, on: LocalDate = today) = BaseRules.view(BaseData(chores = listOf(c), entries = entries.toList()), c, on, kotlinx.datetime.DayOfWeek.MONDAY)
 
     @Test
     fun dailyEveryDayOccursFromTheAnchorOn() {
         val r = rec(RepeatKind.DAILY)
         val a = d("2026-11-01")
-        assertFalse(Schedules.occursOn(r, a, d("2026-10-31")))
-        assertTrue(Schedules.occursOn(r, a, a))
-        assertTrue(Schedules.occursOn(r, a, d("2027-03-09")))
-        assertEquals(d("2026-11-07"), Schedules.lastOnOrBefore(r, a, d("2026-11-07")))
-        assertEquals(d("2026-11-07"), Schedules.firstOnOrAfter(r, a, d("2026-11-07")))
-        assertEquals(d("2026-11-08"), Schedules.nextAfter(r, a, d("2026-11-07")))
+        assertFalse(Schedules.occursOn(r, a, d("2026-10-31"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, a, a, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, a, d("2027-03-09"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-07"), Schedules.lastOnOrBefore(r, a, d("2026-11-07"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-07"), Schedules.firstOnOrAfter(r, a, d("2026-11-07"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-08"), Schedules.nextAfter(r, a, d("2026-11-07"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun dailyEveryThreeDaysCountsFromTheAnchor() {
         val r = rec(RepeatKind.DAILY, 3)
         val a = d("2026-11-01")
-        assertTrue(Schedules.occursOn(r, a, d("2026-11-04")))
-        assertFalse(Schedules.occursOn(r, a, d("2026-11-05")))
-        assertTrue(Schedules.occursOn(r, a, d("2026-11-07")))
-        assertEquals(d("2026-11-07"), Schedules.lastOnOrBefore(r, a, d("2026-11-09")))
-        assertEquals(d("2026-11-10"), Schedules.firstOnOrAfter(r, a, d("2026-11-08")))
-        assertEquals(d("2026-11-10"), Schedules.nextAfter(r, a, d("2026-11-07")))
-        assertEquals(d("2026-11-10"), Schedules.nextAfter(r, a, d("2026-11-08")))
+        assertTrue(Schedules.occursOn(r, a, d("2026-11-04"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2026-11-05"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, a, d("2026-11-07"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-07"), Schedules.lastOnOrBefore(r, a, d("2026-11-09"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-10"), Schedules.firstOnOrAfter(r, a, d("2026-11-08"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-10"), Schedules.nextAfter(r, a, d("2026-11-07"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-10"), Schedules.nextAfter(r, a, d("2026-11-08"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
@@ -65,10 +65,10 @@ class BaseRulesTest {
         for (r in listOf(rec(RepeatKind.DAILY, 3), rec(RepeatKind.MONTHLY), rec(RepeatKind.YEARLY), rec(RepeatKind.ONCE), rec(RepeatKind.WEEKLY, 2))) {
             val a = d("2026-11-05")
             val before = d("2026-10-20")
-            assertFalse(Schedules.occursOn(r, a, before), "$r")
-            assertNull(Schedules.lastOnOrBefore(r, a, before), "$r")
-            assertEquals(a, Schedules.firstOnOrAfter(r, a, before), "$r")
-            assertEquals(a, Schedules.nextAfter(r, a, d("2026-11-04")), "$r")
+            assertFalse(Schedules.occursOn(r, a, before, kotlinx.datetime.DayOfWeek.MONDAY), "$r")
+            assertNull(Schedules.lastOnOrBefore(r, a, before, kotlinx.datetime.DayOfWeek.MONDAY), "$r")
+            assertEquals(a, Schedules.firstOnOrAfter(r, a, before, kotlinx.datetime.DayOfWeek.MONDAY), "$r")
+            assertEquals(a, Schedules.nextAfter(r, a, d("2026-11-04"), kotlinx.datetime.DayOfWeek.MONDAY), "$r")
         }
     }
 
@@ -76,129 +76,129 @@ class BaseRulesTest {
     fun weeklyWithoutWeekdaysUsesTheAnchorsWeekday() {
         val r = rec(RepeatKind.WEEKLY)
         val saturday = d("2026-11-07")
-        assertTrue(Schedules.occursOn(r, saturday, d("2026-11-14")))
-        assertFalse(Schedules.occursOn(r, saturday, d("2026-11-13")))
-        assertFalse(Schedules.occursOn(r, saturday, d("2026-11-08")))
-        assertEquals(d("2026-11-14"), Schedules.nextAfter(r, saturday, saturday))
-        assertEquals(d("2026-11-21"), Schedules.lastOnOrBefore(r, saturday, d("2026-11-27")))
-        assertEquals(d("2026-11-28"), Schedules.firstOnOrAfter(r, saturday, d("2026-11-22")))
+        assertTrue(Schedules.occursOn(r, saturday, d("2026-11-14"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, saturday, d("2026-11-13"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, saturday, d("2026-11-08"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-14"), Schedules.nextAfter(r, saturday, saturday, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-21"), Schedules.lastOnOrBefore(r, saturday, d("2026-11-27"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-28"), Schedules.firstOnOrAfter(r, saturday, d("2026-11-22"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun weeklyOnMondayAndThursday() {
         val r = rec(RepeatKind.WEEKLY, 1, 1, 4)
         val monday = d("2026-11-02")
-        assertTrue(Schedules.occursOn(r, monday, d("2026-11-02")))
-        assertTrue(Schedules.occursOn(r, monday, d("2026-11-05")))
-        assertTrue(Schedules.occursOn(r, monday, d("2026-11-09")))
-        assertFalse(Schedules.occursOn(r, monday, d("2026-11-03")))
-        assertFalse(Schedules.occursOn(r, monday, d("2026-11-07")))
-        assertEquals(d("2026-11-05"), Schedules.nextAfter(r, monday, monday))
-        assertEquals(d("2026-11-09"), Schedules.nextAfter(r, monday, d("2026-11-05")))
-        assertEquals(d("2026-11-05"), Schedules.lastOnOrBefore(r, monday, d("2026-11-08")))
-        assertEquals(d("2026-11-09"), Schedules.firstOnOrAfter(r, monday, d("2026-11-06")))
+        assertTrue(Schedules.occursOn(r, monday, d("2026-11-02"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, monday, d("2026-11-05"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, monday, d("2026-11-09"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, monday, d("2026-11-03"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, monday, d("2026-11-07"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-05"), Schedules.nextAfter(r, monday, monday, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-09"), Schedules.nextAfter(r, monday, d("2026-11-05"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-05"), Schedules.lastOnOrBefore(r, monday, d("2026-11-08"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-09"), Schedules.firstOnOrAfter(r, monday, d("2026-11-06"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun weeklyEveryTwoWeeksSkipsTheOddWeeks() {
         val r = rec(RepeatKind.WEEKLY, 2)
         val monday = d("2026-11-02")
-        assertFalse(Schedules.occursOn(r, monday, d("2026-11-09")))
-        assertTrue(Schedules.occursOn(r, monday, d("2026-11-16")))
-        assertEquals(d("2026-11-16"), Schedules.nextAfter(r, monday, monday))
-        assertEquals(d("2026-11-16"), Schedules.lastOnOrBefore(r, monday, d("2026-11-29")))
-        assertEquals(d("2026-11-30"), Schedules.firstOnOrAfter(r, monday, d("2026-11-17")))
+        assertFalse(Schedules.occursOn(r, monday, d("2026-11-09"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, monday, d("2026-11-16"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-16"), Schedules.nextAfter(r, monday, monday, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-16"), Schedules.lastOnOrBefore(r, monday, d("2026-11-29"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-30"), Schedules.firstOnOrAfter(r, monday, d("2026-11-17"), kotlinx.datetime.DayOfWeek.MONDAY))
 
         val both = rec(RepeatKind.WEEKLY, 2, 1, 4)
-        assertTrue(Schedules.occursOn(both, monday, d("2026-11-05")), "Thursday of the first week")
-        assertFalse(Schedules.occursOn(both, monday, d("2026-11-12")), "Thursday of the skipped week")
-        assertTrue(Schedules.occursOn(both, monday, d("2026-11-19")))
-        assertEquals(d("2026-11-05"), Schedules.lastOnOrBefore(both, monday, d("2026-11-15")))
-        assertEquals(d("2026-11-16"), Schedules.firstOnOrAfter(both, monday, d("2026-11-06")))
-        assertEquals(d("2026-11-19"), Schedules.nextAfter(both, monday, d("2026-11-16")))
+        assertTrue(Schedules.occursOn(both, monday, d("2026-11-05"), kotlinx.datetime.DayOfWeek.MONDAY), "Thursday of the first week")
+        assertFalse(Schedules.occursOn(both, monday, d("2026-11-12"), kotlinx.datetime.DayOfWeek.MONDAY), "Thursday of the skipped week")
+        assertTrue(Schedules.occursOn(both, monday, d("2026-11-19"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-05"), Schedules.lastOnOrBefore(both, monday, d("2026-11-15"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-16"), Schedules.firstOnOrAfter(both, monday, d("2026-11-06"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-19"), Schedules.nextAfter(both, monday, d("2026-11-16"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun weeklyOnWeekdaysCountsFromAnAnchorInTheMiddleOfTheWeek() {
         val r = rec(RepeatKind.WEEKLY, 1, 1, 4)
         val thursday = d("2026-11-05")
-        assertFalse(Schedules.occursOn(r, thursday, d("2026-11-02")))
-        assertEquals(d("2026-11-09"), Schedules.nextAfter(r, thursday, thursday))
+        assertFalse(Schedules.occursOn(r, thursday, d("2026-11-02"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-09"), Schedules.nextAfter(r, thursday, thursday, kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun monthlyOnThe31stClampsToTheLastDayAndNeverDrifts() {
         val r = rec(RepeatKind.MONTHLY)
         val a = d("2026-01-31")
-        assertTrue(Schedules.occursOn(r, a, d("2026-02-28")))
-        assertFalse(Schedules.occursOn(r, a, d("2026-02-27")))
-        assertTrue(Schedules.occursOn(r, a, d("2026-04-30")))
-        assertFalse(Schedules.occursOn(r, a, d("2026-04-29")))
-        val seq = generateSequence(a) { Schedules.nextAfter(r, a, it) }.take(7).toList()
+        assertTrue(Schedules.occursOn(r, a, d("2026-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2026-02-27"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, a, d("2026-04-30"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2026-04-29"), kotlinx.datetime.DayOfWeek.MONDAY))
+        val seq = generateSequence(a) { Schedules.nextAfter(r, a, it, kotlinx.datetime.DayOfWeek.MONDAY) }.take(7).toList()
         assertEquals(listOf("2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31", "2026-06-30", "2026-07-31").map(::d), seq)
         val leap = d("2028-01-31")
-        assertEquals(d("2028-02-29"), Schedules.nextAfter(r, leap, leap))
-        assertEquals(d("2028-03-31"), Schedules.nextAfter(r, leap, d("2028-02-29")))
-        assertEquals(d("2026-02-28"), Schedules.lastOnOrBefore(r, a, d("2026-03-30")))
-        assertEquals(d("2026-01-31"), Schedules.lastOnOrBefore(r, a, d("2026-02-27")))
-        assertEquals(d("2026-04-30"), Schedules.firstOnOrAfter(r, a, d("2026-04-01")))
-        assertEquals(d("2026-05-31"), Schedules.firstOnOrAfter(r, a, d("2026-05-01")))
+        assertEquals(d("2028-02-29"), Schedules.nextAfter(r, leap, leap, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2028-03-31"), Schedules.nextAfter(r, leap, d("2028-02-29"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-02-28"), Schedules.lastOnOrBefore(r, a, d("2026-03-30"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-01-31"), Schedules.lastOnOrBefore(r, a, d("2026-02-27"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-04-30"), Schedules.firstOnOrAfter(r, a, d("2026-04-01"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-05-31"), Schedules.firstOnOrAfter(r, a, d("2026-05-01"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun monthlyEveryTwoMonthsOnThe31st() {
         val r = rec(RepeatKind.MONTHLY, 2)
         val a = d("2026-01-31")
-        assertFalse(Schedules.occursOn(r, a, d("2026-02-28")))
-        val seq = generateSequence(a) { Schedules.nextAfter(r, a, it) }.take(6).toList()
+        assertFalse(Schedules.occursOn(r, a, d("2026-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        val seq = generateSequence(a) { Schedules.nextAfter(r, a, it, kotlinx.datetime.DayOfWeek.MONDAY) }.take(6).toList()
         assertEquals(listOf("2026-01-31", "2026-03-31", "2026-05-31", "2026-07-31", "2026-09-30", "2026-11-30").map(::d), seq)
-        assertEquals(d("2026-03-31"), Schedules.lastOnOrBefore(r, a, d("2026-04-15")))
-        assertEquals(d("2026-05-31"), Schedules.firstOnOrAfter(r, a, d("2026-04-01")))
-        assertEquals(d("2027-01-31"), Schedules.nextAfter(r, a, d("2026-11-30")))
+        assertEquals(d("2026-03-31"), Schedules.lastOnOrBefore(r, a, d("2026-04-15"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-05-31"), Schedules.firstOnOrAfter(r, a, d("2026-04-01"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2027-01-31"), Schedules.nextAfter(r, a, d("2026-11-30"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun monthlyAcrossTheYearEnd() {
         val r = rec(RepeatKind.MONTHLY)
         val a = d("2026-11-15")
-        assertEquals(d("2026-12-15"), Schedules.nextAfter(r, a, a))
-        assertEquals(d("2027-01-15"), Schedules.nextAfter(r, a, d("2026-12-15")))
-        assertEquals(d("2027-03-15"), Schedules.firstOnOrAfter(r, a, d("2027-02-16")))
-        assertEquals(d("2027-02-15"), Schedules.lastOnOrBefore(r, a, d("2027-03-14")))
+        assertEquals(d("2026-12-15"), Schedules.nextAfter(r, a, a, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2027-01-15"), Schedules.nextAfter(r, a, d("2026-12-15"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2027-03-15"), Schedules.firstOnOrAfter(r, a, d("2027-02-16"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2027-02-15"), Schedules.lastOnOrBefore(r, a, d("2027-03-14"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun yearlyOnTheLeapDayFallsBackToThe28thInOtherYears() {
         val r = rec(RepeatKind.YEARLY)
         val a = d("2024-02-29")
-        assertTrue(Schedules.occursOn(r, a, d("2025-02-28")))
-        assertFalse(Schedules.occursOn(r, a, d("2025-03-01")))
-        assertTrue(Schedules.occursOn(r, a, d("2028-02-29")))
-        assertFalse(Schedules.occursOn(r, a, d("2028-02-28")))
-        val seq = generateSequence(a) { Schedules.nextAfter(r, a, it) }.take(6).toList()
+        assertTrue(Schedules.occursOn(r, a, d("2025-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2025-03-01"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertTrue(Schedules.occursOn(r, a, d("2028-02-29"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2028-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        val seq = generateSequence(a) { Schedules.nextAfter(r, a, it, kotlinx.datetime.DayOfWeek.MONDAY) }.take(6).toList()
         assertEquals(listOf("2024-02-29", "2025-02-28", "2026-02-28", "2027-02-28", "2028-02-29", "2029-02-28").map(::d), seq)
-        assertEquals(d("2027-02-28"), Schedules.lastOnOrBefore(r, a, d("2028-02-28")))
-        assertEquals(d("2028-02-29"), Schedules.firstOnOrAfter(r, a, d("2027-03-01")))
+        assertEquals(d("2027-02-28"), Schedules.lastOnOrBefore(r, a, d("2028-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2028-02-29"), Schedules.firstOnOrAfter(r, a, d("2027-03-01"), kotlinx.datetime.DayOfWeek.MONDAY))
         val every2 = rec(RepeatKind.YEARLY, 2)
-        assertTrue(Schedules.occursOn(every2, a, d("2026-02-28")))
-        assertFalse(Schedules.occursOn(every2, a, d("2025-02-28")))
-        assertEquals(d("2028-02-29"), Schedules.nextAfter(every2, a, d("2026-02-28")))
+        assertTrue(Schedules.occursOn(every2, a, d("2026-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(every2, a, d("2025-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2028-02-29"), Schedules.nextAfter(every2, a, d("2026-02-28"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun onceOccursOnlyOnItsDate() {
         val r = rec(RepeatKind.ONCE)
         val a = d("2026-11-10")
-        assertTrue(Schedules.occursOn(r, a, a))
-        assertFalse(Schedules.occursOn(r, a, d("2026-11-11")))
-        assertFalse(Schedules.occursOn(r, a, d("2026-11-09")))
-        assertEquals(a, Schedules.lastOnOrBefore(r, a, d("2027-01-01")))
-        assertNull(Schedules.lastOnOrBefore(r, a, d("2026-11-09")))
-        assertEquals(a, Schedules.firstOnOrAfter(r, a, d("2026-11-01")))
-        assertEquals(a, Schedules.firstOnOrAfter(r, a, a))
-        assertNull(Schedules.firstOnOrAfter(r, a, d("2026-11-11")))
-        assertNull(Schedules.nextAfter(r, a, a))
-        assertEquals(a, Schedules.nextAfter(r, a, d("2026-11-09")))
+        assertTrue(Schedules.occursOn(r, a, a, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2026-11-11"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertFalse(Schedules.occursOn(r, a, d("2026-11-09"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(a, Schedules.lastOnOrBefore(r, a, d("2027-01-01"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertNull(Schedules.lastOnOrBefore(r, a, d("2026-11-09"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(a, Schedules.firstOnOrAfter(r, a, d("2026-11-01"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(a, Schedules.firstOnOrAfter(r, a, a, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertNull(Schedules.firstOnOrAfter(r, a, d("2026-11-11"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertNull(Schedules.nextAfter(r, a, a, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(a, Schedules.nextAfter(r, a, d("2026-11-09"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
@@ -211,18 +211,18 @@ class BaseRulesTest {
         )
         val anchors = listOf("2026-01-31", "2024-02-29", "2026-11-02", "2026-11-05", "2026-03-15", "2025-12-30").map(::d)
         for (r in recurrences) for (a in anchors) {
-            if (!Schedules.occursOn(r, a, a)) continue
-            val occ = (0..1900).map { a.plus(it, DateTimeUnit.DAY) }.filter { Schedules.occursOn(r, a, it) }
+            if (!Schedules.occursOn(r, a, a, kotlinx.datetime.DayOfWeek.MONDAY)) continue
+            val occ = (0..1900).map { a.plus(it, DateTimeUnit.DAY) }.filter { Schedules.occursOn(r, a, it, kotlinx.datetime.DayOfWeek.MONDAY) }
             fun firstIndexAtOrAfter(day: LocalDate): Int { val i = occ.binarySearch(day); return if (i >= 0) i else -i - 1 }
             for (offset in -3..900) {
                 val day = a.plus(offset, DateTimeUnit.DAY)
                 val i = firstIndexAtOrAfter(day)
                 val expectedFirst = occ[i]
                 val expectedLast = if (i < occ.size && occ[i] == day) day else occ.getOrNull(i - 1)
-                assertEquals(expectedLast, Schedules.lastOnOrBefore(r, a, day), "last: $r anchor $a day $day")
-                assertEquals(expectedFirst, Schedules.firstOnOrAfter(r, a, day), "first: $r anchor $a day $day")
+                assertEquals(expectedLast, Schedules.lastOnOrBefore(r, a, day, kotlinx.datetime.DayOfWeek.MONDAY), "last: $r anchor $a day $day")
+                assertEquals(expectedFirst, Schedules.firstOnOrAfter(r, a, day, kotlinx.datetime.DayOfWeek.MONDAY), "first: $r anchor $a day $day")
                 val j = firstIndexAtOrAfter(day.plus(1, DateTimeUnit.DAY))
-                assertEquals(occ[j], Schedules.nextAfter(r, a, day), "next: $r anchor $a day $day")
+                assertEquals(occ[j], Schedules.nextAfter(r, a, day, kotlinx.datetime.DayOfWeek.MONDAY), "next: $r anchor $a day $day")
             }
         }
     }
@@ -231,19 +231,19 @@ class BaseRulesTest {
     fun anchorOutsideTheChosenWeekdaysIsNotAnOccurrence() {
         val r = rec(RepeatKind.WEEKLY, 1, 1, 4)
         val wednesday = d("2026-11-04")
-        assertFalse(Schedules.occursOn(r, wednesday, wednesday))
-        assertEquals(d("2026-11-05"), Schedules.firstOnOrAfter(r, wednesday, d("2026-11-01")))
-        assertEquals(d("2026-11-05"), Schedules.nextAfter(r, wednesday, d("2026-11-03")))
+        assertFalse(Schedules.occursOn(r, wednesday, wednesday, kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-05"), Schedules.firstOnOrAfter(r, wednesday, d("2026-11-01"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-05"), Schedules.nextAfter(r, wednesday, d("2026-11-03"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun schedulesDependOnlyOnTheirInputs() {
         val r = rec(RepeatKind.MONTHLY)
         val a = d("2026-01-31")
-        val first = (0 until 200).map { Schedules.nextAfter(r, a, a.plus(it * 3, DateTimeUnit.DAY)) }
-        val second = (0 until 200).map { Schedules.nextAfter(r, a, a.plus(it * 3, DateTimeUnit.DAY)) }
+        val first = (0 until 200).map { Schedules.nextAfter(r, a, a.plus(it * 3, DateTimeUnit.DAY), kotlinx.datetime.DayOfWeek.MONDAY) }
+        val second = (0 until 200).map { Schedules.nextAfter(r, a, a.plus(it * 3, DateTimeUnit.DAY), kotlinx.datetime.DayOfWeek.MONDAY) }
         assertEquals(first, second)
-        assertEquals(Schedules.firstOnOrAfter(r, a, d("2027-03-01")), generateSequence(a) { Schedules.nextAfter(r, a, it) }.first { it >= d("2027-03-01") })
+        assertEquals(Schedules.firstOnOrAfter(r, a, d("2027-03-01"), kotlinx.datetime.DayOfWeek.MONDAY), generateSequence(a) { Schedules.nextAfter(r, a, it, kotlinx.datetime.DayOfWeek.MONDAY) }.first { it >= d("2027-03-01") })
     }
 
     @Test
@@ -291,7 +291,7 @@ class BaseRulesTest {
     fun aRecurringChoreAMonthBehindShowsOneOverdueOccurrenceNotABacklog() {
         val weekly = chore("w", "2026-10-01", rec(RepeatKind.WEEKLY))
         val data = BaseData(chores = listOf(weekly, chore("m", "2026-08-15", rec(RepeatKind.MONTHLY))), entries = listOf(entry("e", "m", "2026-08-15")))
-        val views = BaseRules.views(data, today)
+        val views = BaseRules.views(data, today, kotlinx.datetime.DayOfWeek.MONDAY)
         assertEquals(2, views.size)
         val w = views.single { it.chore.id == "w" }
         assertEquals(ChoreView(weekly, ChoreState.OVERDUE, d("2026-11-05"), d("2026-11-05"), null), w)
@@ -351,8 +351,8 @@ class BaseRulesTest {
         assertEquals(ChoreView(paused, ChoreState.PAUSED, null, null, null), view(paused))
         assertEquals(ChoreView(archived, ChoreState.ARCHIVED, null, null, null), view(archived))
         val data = BaseData(chores = listOf(paused, archived))
-        assertEquals(listOf("p"), BaseRules.views(data, today).map { it.chore.id })
-        assertTrue(BaseRules.attention(BaseRules.views(data, today)).isEmpty())
+        assertEquals(listOf("p"), BaseRules.views(data, today, kotlinx.datetime.DayOfWeek.MONDAY).map { it.chore.id })
+        assertTrue(BaseRules.attention(BaseRules.views(data, today, kotlinx.datetime.DayOfWeek.MONDAY)).isEmpty())
     }
 
     @Test
@@ -368,7 +368,7 @@ class BaseRulesTest {
             chore("older", "2026-09-01"),
         )
         val data = BaseData(chores = chores, entries = listOf(entry("e", "done", "2026-11-01")))
-        assertEquals(listOf("older", "old", "today", "soon", "later", "whenever", "done", "paused"), BaseRules.views(data, today).map { it.chore.id })
+        assertEquals(listOf("older", "old", "today", "soon", "later", "whenever", "done", "paused"), BaseRules.views(data, today, kotlinx.datetime.DayOfWeek.MONDAY).map { it.chore.id })
     }
 
     @Test
@@ -491,40 +491,40 @@ class BaseRulesTest {
     @Test
     fun aCalendarScheduleDoneOnTimeMovesToTheNextDate() {
         val s = schedule("boiler", next = "2026-11-15", first = "2026-01-15")
-        assertEquals(d("2026-12-15"), BaseRules.advance(s, d("2026-11-15")).nextDue)
-        assertEquals(s.copy(nextDue = d("2026-12-15")), BaseRules.advance(s, d("2026-11-15")))
+        assertEquals(d("2026-12-15"), BaseRules.advance(s, d("2026-11-15"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
+        assertEquals(s.copy(nextDue = d("2026-12-15")), BaseRules.advance(s, d("2026-11-15"), kotlinx.datetime.DayOfWeek.MONDAY))
     }
 
     @Test
     fun aCalendarScheduleDoneEarlyStillMovesToTheDateAfterTheDueOne() {
         val s = schedule("boiler", next = "2026-11-15", first = "2026-01-15")
-        assertEquals(d("2026-12-15"), BaseRules.advance(s, d("2026-11-01")).nextDue)
+        assertEquals(d("2026-12-15"), BaseRules.advance(s, d("2026-11-01"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
     }
 
     @Test
     fun aCalendarScheduleDoneLateLeavesNoBacklogAndKeepsItsDay() {
         val s = schedule("boiler", next = "2026-11-15", first = "2026-01-15")
-        assertEquals(d("2027-01-15"), BaseRules.advance(s, d("2026-12-20")).nextDue, "done after the 15 Dec date: the next is 15 Jan, nothing is owed for December")
-        assertEquals(d("2026-12-15"), BaseRules.advance(s, d("2026-11-20")).nextDue)
+        assertEquals(d("2027-01-15"), BaseRules.advance(s, d("2026-12-20"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue, "done after the 15 Dec date: the next is 15 Jan, nothing is owed for December")
+        assertEquals(d("2026-12-15"), BaseRules.advance(s, d("2026-11-20"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
         val end = schedule("gutters", next = "2026-02-28", first = "2026-01-31")
-        assertEquals(d("2026-03-31"), BaseRules.advance(end, d("2026-02-28")).nextDue)
-        val twice = BaseRules.advance(BaseRules.advance(end, d("2026-02-28")), d("2026-03-31"))
+        assertEquals(d("2026-03-31"), BaseRules.advance(end, d("2026-02-28"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
+        val twice = BaseRules.advance(BaseRules.advance(end, d("2026-02-28"), kotlinx.datetime.DayOfWeek.MONDAY), d("2026-03-31"), kotlinx.datetime.DayOfWeek.MONDAY)
         assertEquals(d("2026-04-30"), twice.nextDue)
     }
 
     @Test
     fun anAfterDoneScheduleStartsAgainFromTheDayItWasDone() {
         val s = schedule("filter", next = "2026-11-15", first = "2026-01-15", policy = SchedulePolicy.AFTER_DONE)
-        assertEquals(d("2026-12-20"), BaseRules.advance(s, d("2026-11-20")).nextDue)
-        assertEquals(d("2026-12-01"), BaseRules.advance(s, d("2026-11-01")).nextDue, "done early: counted from the day it was done")
-        assertEquals(d("2027-01-10"), BaseRules.advance(schedule("w", next = "2026-12-13", r = rec(RepeatKind.WEEKLY, 4), policy = SchedulePolicy.AFTER_DONE), d("2026-12-13")).nextDue)
+        assertEquals(d("2026-12-20"), BaseRules.advance(s, d("2026-11-20"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
+        assertEquals(d("2026-12-01"), BaseRules.advance(s, d("2026-11-01"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue, "done early: counted from the day it was done")
+        assertEquals(d("2027-01-10"), BaseRules.advance(schedule("w", next = "2026-12-13", r = rec(RepeatKind.WEEKLY, 4), policy = SchedulePolicy.AFTER_DONE), d("2026-12-13"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
     }
 
     @Test
     fun aOneTimeScheduleIsArchivedWhenDone() {
         val s = schedule("sweep", next = "2026-11-15", r = rec(RepeatKind.ONCE))
-        assertEquals(s.copy(status = RecordStatus.ARCHIVED), BaseRules.advance(s, d("2026-11-15")))
-        assertEquals(d("2026-11-15"), BaseRules.advance(s, d("2026-12-01")).nextDue)
+        assertEquals(s.copy(status = RecordStatus.ARCHIVED), BaseRules.advance(s, d("2026-11-15"), kotlinx.datetime.DayOfWeek.MONDAY))
+        assertEquals(d("2026-11-15"), BaseRules.advance(s, d("2026-12-01"), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
     }
 
     @Test
@@ -636,7 +636,7 @@ class BaseRulesTest {
                 Warranty("expired", "a", expiryDay = d("2026-01-01")), Warranty("undated", "a"),
             ),
         )
-        val o = BaseRules.overview(data, today)
+        val o = BaseRules.overview(data, today, kotlinx.datetime.DayOfWeek.MONDAY)
         assertEquals(listOf("overdue", "due"), o.chores.map { it.chore.id })
         assertEquals(listOf("m-overdue", "m-due", "m-soon"), o.maintenance.map { it.schedule.id })
         assertEquals(listOf("low"), o.low.map { it.id })
@@ -646,14 +646,14 @@ class BaseRulesTest {
 
     @Test
     fun anOverviewWithNothingToLookAtSaysSo() {
-        assertFalse(BaseRules.overview(BaseData(), today).needsAttention)
+        assertFalse(BaseRules.overview(BaseData(), today, kotlinx.datetime.DayOfWeek.MONDAY).needsAttention)
         val calm = BaseData(
             chores = listOf(chore("later", "2026-12-01"), chore("whenever")),
             schedules = listOf(schedule("later", "2027-01-01")),
             supplies = listOf(supply("ok", qty = 5000, low = 1000)),
             warranties = listOf(Warranty("w", "a", expiryDay = d("2030-01-01"))),
         )
-        assertFalse(BaseRules.overview(calm, today).needsAttention)
+        assertFalse(BaseRules.overview(calm, today, kotlinx.datetime.DayOfWeek.MONDAY).needsAttention)
     }
 
     private val searchData = BaseData(

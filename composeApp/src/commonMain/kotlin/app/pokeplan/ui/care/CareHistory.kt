@@ -62,9 +62,9 @@ internal fun RoutineHistoryPage(model: AppModel, page: CarePage.History) {
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                dayNames.forEach { Text(it.take(2), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
+                app.pokeplan.ui.AppFormats.display.week().map { dayNames[it.ordinal] }.forEach { Text(it.take(2), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
             }
-            val cells: List<LocalDate?> = List(start.dayOfWeek.ordinal) { null } + days
+            val cells: List<LocalDate?> = List(app.pokeplan.ui.AppFormats.display.leadingBlanks(start)) { null } + days
             cells.chunked(7).forEach { week ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     for (i in 0 until 7) {
