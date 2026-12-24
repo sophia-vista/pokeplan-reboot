@@ -1,6 +1,8 @@
 package app.pokeplan.ui.base
 
 import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.height
@@ -77,6 +79,10 @@ internal class RecipesState(shared: String?) {
 
     val browser = BrowserState()
 
+    var query by mutableStateOf("")
+    var category by mutableStateOf<String?>(null)
+    var message by mutableStateOf<String?>(null)
+
     fun openBrowser() { panel = Panel.BROWSE }
 
     fun saveFromBrowser(address: String) { link = address; auto = true; panel = Panel.IMPORT }
@@ -94,9 +100,9 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     val data = model.baseData
     var draft by remember { mutableStateOf<Recipe?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
-    var query by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var query by state::query
+    var category by state::category
+    var message by state::message
     // A link shared to Recipe (PokéLife) opens the import and fetches it once: sharing is the explicit action (4.4B).
     LaunchedEffect(model.recipeLink) {
         model.recipeLink?.let { shared ->
@@ -108,7 +114,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     fun delete(id: String) {
         val before = model.baseData
         home.deleteRecipe(id)
-        model.offerUndo("Deleted: recipe") { home.restore(before) }
+        model.offerUndo("Deleted: recipe", home.undoTo(before))
         if (openId == id) onOpen(null)
     }
     val pending = draft
@@ -132,6 +138,15 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
             }
             return
         }
+    }
+    val opened = openId?.let { id -> data.recipes.firstOrNull { it.id == id } }
+    if (opened != null) {
+        if (editId == opened.id) RecipeEditor(model, opened, isNew = false, onSaved = { editId = null }, onCancel = { editId = null })
+        else {
+            message?.let { Report(model, it, NoticeTone.INFO) }
+            RecipeView(model, state, opened, onEdit = { editId = opened.id }, onDelete = { delete(opened.id) })
+        }
+        return
     }
     val recipes = data.recipes.sortedBy { it.name.lowercase() }
     val categories = RecipeRules.categories(recipes)
@@ -159,13 +174,9 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
                     lead = { app.pokeplan.ui.ItemIcon("oaks-letter", size = 32.dp, description = null) },
                     title = r.name,
                     detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
-                    onClick = { onOpen(if (openId == r.id) null else r.id); editId = null },
-                    onClickLabel = if (openId == r.id) "Close the recipe" else "Open the recipe",
+                    onClick = { message = null; editId = null; onOpen(r.id) },
+                    onClickLabel = "Open the recipe",
                 )
-            }
-            if (openId == r.id) {
-                if (editId == r.id) RecipeEditor(model, r, isNew = false, onSaved = { editId = null }, onCancel = { editId = null })
-                else RecipeView(model, state, r, onEdit = { editId = r.id }, onDelete = { delete(r.id) })
             }
         }
     }
@@ -272,7 +283,7 @@ private fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String
             PixelButton("Add ${ticked.size}", {
                 val before = model.baseData
                 val added = home.addToShopping(lines.filterIndexed { i, _ -> i in ticked }, recipeId)
-                if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added") { home.restore(before) } }
+                if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added", home.undoTo(before)) }
                 else model.showFeedback("Those are already on the list.", app.pokeplan.ui.FeedbackKind.SAVED, sticky = false)
                 onDone()
             }, Modifier.weight(1f), accent, enabled = ticked.isNotEmpty(), compact = true, main = true)
@@ -283,10 +294,13 @@ private fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String
 /** Paste or confirm a link, fetch it on a tap (or once, when it was shared), and hand what was read to the form (4.4B). */
 @Composable
 private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: (Recipe) -> Unit, onExisting: (String) -> Unit, onCancel: () -> Unit) {
-    var text by remember { mutableStateOf(start) }
-    var busy by remember { mutableStateOf(false) }
+    val draft = model.formDraft("base:import:$start")
+    app.pokeplan.ui.screens.UpTo(onCancel)
+    @Suppress("NAME_SHADOWING") val onCancel = draft.then(onCancel)
+    var text by draft.kept("text") { mutableStateOf(start) }
+    var busy by draft.kept("busy") { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var linkOnly by remember { mutableStateOf<Recipe?>(null) }
+    var linkOnly by draft.kept("linkOnly") { mutableStateOf<Recipe?>(null) }
     val client = remember { RecipeClient() }
     val scope = rememberCoroutineScope()
     fun get(raw: String) {
@@ -327,17 +341,20 @@ private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: 
 /** The recipe form. A name is all it needs; everything else sits under More, which opens by itself when there is something to check (an import, an edit). */
 @Composable
 private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved: (Recipe) -> Unit, onCancel: () -> Unit) {
+    val draft = model.formDraft("base:recipe:" + if (isNew) "new:${start.source}" else start.id)
+    app.pokeplan.ui.screens.UpTo(onCancel)
+    @Suppress("NAME_SHADOWING") val onCancel = draft.then(onCancel)
     val home = model.base
-    var name by remember(start) { mutableStateOf(start.name) }
-    var category by remember(start) { mutableStateOf(start.category) }
-    var source by remember(start) { mutableStateOf(start.source) }
-    var servings by remember(start) { mutableStateOf(start.servings?.toString().orEmpty()) }
-    var prep by remember(start) { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
-    var cook by remember(start) { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
-    var ingredients by remember(start) { mutableStateOf(start.ingredients.joinToString("\n")) }
-    var steps by remember(start) { mutableStateOf(start.steps.joinToString("\n")) }
-    var note by remember(start) { mutableStateOf(start.note) }
-    var more by remember(start) { mutableStateOf(start.name.isNotBlank()) }
+    var name by draft.kept("name") { mutableStateOf(start.name) }
+    var category by draft.kept("category") { mutableStateOf(start.category) }
+    var source by draft.kept("source") { mutableStateOf(start.source) }
+    var servings by draft.kept("servings") { mutableStateOf(start.servings?.toString().orEmpty()) }
+    var prep by draft.kept("prep") { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
+    var cook by draft.kept("cook") { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
+    var ingredients by draft.kept("ingredients") { mutableStateOf(start.ingredients.joinToString("\n")) }
+    var steps by draft.kept("steps") { mutableStateOf(start.steps.joinToString("\n")) }
+    var note by draft.kept("note") { mutableStateOf(start.note) }
+    var more by draft.kept("more") { mutableStateOf(start.name.isNotBlank()) }
     var message by remember(start) { mutableStateOf<String?>(null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         FormGroup {

@@ -1,5 +1,6 @@
 package app.pokeplan.app.link
 
+import app.pokeplan.app.storage.unwound
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
 import app.pokeplan.kit.Names
@@ -85,6 +86,11 @@ class LinkStore(
     private fun update(change: (LinkData) -> LinkData) = document.update(change)
 
     fun restore(snapshot: LinkData) = update { snapshot }
+
+    fun undoTo(before: LinkData): () -> Unit {
+        val after = data
+        return { update { unwound(LinkData.serializer(), json, before, after, it) } }
+    }
 
     private fun newId(): String = newId(nowMillis, rng)
 

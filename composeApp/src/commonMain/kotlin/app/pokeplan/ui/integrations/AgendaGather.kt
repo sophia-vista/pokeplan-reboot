@@ -1,5 +1,8 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.ui.link.LinkSection
+import app.pokeplan.ui.link.REMINDERS_DATES
+import app.pokeplan.ui.link.go
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
 import app.pokeplan.link.PartialDate
@@ -22,7 +25,6 @@ import app.pokeplan.plan.PlanEvent
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.base.BaseSection
-import app.pokeplan.ui.link.openReminders
 import app.pokeplan.ui.mint.MintSection
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.PlanSection
@@ -91,7 +93,7 @@ internal fun linkAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): M
     val settings = model.integrationData
     if (!model.visible(Module.LINK) || !model.linkReady || (!settings.linkDatesInCalendar && !settings.linkFollowUpsInCalendar)) return emptyMap()
     return LinkInPlan.entries(model.linkData, from, to, model.store.today, settings.linkDatesInCalendar, settings.linkFollowUpsInCalendar)
-        .groupBy({ it.start.date }) { AgendaEntry("LINK", it.title, null, null, if (it.id.startsWith("link:follow:")) "follow" else "date") }
+        .groupBy({ it.start.date }) { AgendaEntry("LINK", it.title, null, null, if (it.id.startsWith("link:follow:")) "follow" else "date", it.id.split(':').getOrNull(2)) }
 }
 
 internal fun agendaRange(model: AppModel, from: LocalDate, to: LocalDate): Map<LocalDate, List<AgendaEntry>> {
@@ -158,8 +160,9 @@ internal fun openAgendaEntry(model: AppModel, e: AgendaEntry) {
 
 private fun openAgendaPlace(model: AppModel, e: AgendaEntry) {
     when (e.module) {
-        "PLAN" -> { model.open(Place.PLAN, false); model.planSection = PlanSection.TASKS }
-        "LINK" -> { model.open(Place.LINK, false); openReminders(model, dates = e.kind != "follow") }
+        "PLAN" -> { model.open(Place.PLAN, false); model.planSection = PlanSection.TASKS; e.id?.let { model.openTask(it) } }
+        "LINK" -> { model.open(Place.LINK, false); go(model, LinkSection.REMINDERS, e.id, if (e.kind == "follow") 0 else REMINDERS_DATES) }
+        "CARE" -> model.open(Place.CARE, false)
         "MINT" -> { model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
         "BASE" -> { model.open(Place.BASE, false); model.baseSection = BaseSection.CHORES }
     }

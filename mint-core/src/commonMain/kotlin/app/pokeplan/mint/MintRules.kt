@@ -135,9 +135,12 @@ object MintRules {
         } else if (tx.toAccountId != null) return Check.Refused("Only a transfer has a second account.")
         if (tx.planAllocations.isNotEmpty() && tx.type != TxType.TRANSFER)
             return Check.Refused("Only a repayment can be allocated to installment plans.")
-        if (tx.creditStatementId != null &&
-            (tx.type != TxType.FEE || tx.feeKind != FeeKind.INTEREST || data.creditStatements.none { it.id == tx.creditStatementId }))
-            return Check.Refused("That estimated-interest record is not linked to a statement.")
+        if (tx.creditStatementId != null) {
+            val statement = data.creditStatements.firstOrNull { it.id == tx.creditStatementId }
+            val interest = tx.type == TxType.FEE && tx.feeKind == FeeKind.INTEREST
+            val payment = tx.type == TxType.TRANSFER && statement?.accountId == tx.toAccountId
+            if (statement == null || !(interest || payment)) return Check.Refused("That record is not linked to a statement.")
+        }
         if (tx.feeMinor != 0L && (tx.type != TxType.TRANSFER || tx.feeMinor < 0 || tx.feeMinor > Money.MAX_MINOR)) return Check.Refused("Only a transfer has a fee, and it has to be positive.")
         if (tx.type == TxType.TRANSFER && tx.categoryId != null && data.categories.firstOrNull { it.id == tx.categoryId }?.kind != CategoryKind.EXPENSE)
             return Check.Refused("A transfer's category is for its fee, and it has to be a spending category.")

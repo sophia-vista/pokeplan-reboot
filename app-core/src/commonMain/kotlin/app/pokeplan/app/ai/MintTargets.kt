@@ -13,17 +13,21 @@ import app.pokeplan.mint.Frequency
 import app.pokeplan.mint.Installments
 import app.pokeplan.mint.MintRules
 import app.pokeplan.mint.Money
+import app.pokeplan.mint.MonthlyBills
 import app.pokeplan.mint.PlanEvery
 import app.pokeplan.mint.PlanStatus
 import app.pokeplan.mint.Transaction
 import app.pokeplan.mint.TxStatus
 import app.pokeplan.mint.TxType
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 fun mintTargets(store: () -> MintStore): List<AiTarget> = listOf(
     MintRecordTarget(store, "mint.expense", "Expense", TxType.EXPENSE, CategoryKind.EXPENSE, "Paid to"),
     MintRecordTarget(store, "mint.income", "Income", TxType.INCOME, CategoryKind.INCOME, "From"),
     MintTransferTarget(store),
+    MintStatementTarget(store),
     MintBillTarget(store),
 )
 
@@ -319,6 +323,55 @@ private class MintTransferTarget(private val store: () -> MintStore) : AiTarget 
         val inUse = later.any { t -> t.planAllocations.any { (it.planId to it.no) in billed } } || mint.data.billPayments.any { it.txId in ids }
         if (inUse || !mint.data.transactions.containsAll(made)) return false
         return mint.deleteTransactions(ids).first == ids.size
+    }
+}
+
+private class MintStatementTarget(private val store: () -> MintStore) : AiTarget {
+    override val id = "mint.statement"
+    override val module = "MINT"
+    override val label = "Statement"
+    override val sensitive = true
+    override val textField: String? = null
+    override val addedLast = true
+    override val fields = listOf(
+        accountField(store, required = true, hint = "a credit card or pay later account"),
+        AiField("amount", "Statement balance", AiKind.NUMBER, required = true, hint = "number only, the full amount of the bill, paid or not"),
+        AiField("date", "Statement date", AiKind.DATE, required = true, past = true, hint = "the day the bill was made, not in the future"),
+        AiField("due", "Payment due date", AiKind.DATE, hint = "left out to use the account's own due day"),
+        AiField("minimum", "Minimum payment", AiKind.NUMBER, hint = "number only"),
+    )
+
+    private class Entry(val account: FinancialAccount, val balanceMinor: Long, val minimumMinor: Long, val day: LocalDate, val due: LocalDate)
+
+    private fun read(values: Map<String, String>): Entry {
+        val mint = store()
+        val account = openAccount(mint, values.text("account"))
+        if (!Installments.allowedFor(account.type)) throw AiRefused("Choose a credit card or pay later account.", "account")
+        val balance = amount(values.text("amount"), account.currency)
+        val minimum = values.text("minimum").takeUnless { it.isEmpty() || it.toDoubleOrNull() == 0.0 }?.let { amount(it, account.currency) } ?: 0
+        if (minimum > balance) throw AiRefused("The minimum payment cannot be more than the statement balance.", "minimum")
+        val day = dayIn(values, "date") ?: throw AiRefused("Statement date is needed.", "date")
+        if (day > mint.today) throw AiRefused("A statement date cannot be in the future.", "date")
+        val due = dayIn(values, "due")
+            ?: account.dueDay.takeIf { it in 1..31 }?.let { MonthlyBills.dayOnOrAfter(it, day.plus(DatePeriod(days = 1))) }
+            ?: throw AiRefused("Payment due date is needed.", "due")
+        if (due <= day) throw AiRefused("The payment due date must be after the statement date.", "due")
+        if (mint.data.creditStatements.any { it.accountId == account.id && it.statementDay == day }) throw AiRefused("A statement is already recorded for that date.", "date")
+        return Entry(account, balance, minimum, day, due)
+    }
+
+    override fun check(values: Map<String, String>) {
+        read(values)
+    }
+
+    override fun add(values: Map<String, String>): AiAdded {
+        val entry = read(values)
+        val mint = store()
+        val out = mint.recordCreditStatement(entry.account.id, entry.day, entry.balanceMinor, entry.minimumMinor, entry.due)
+        val saved = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
+        return AiAdded("${entry.account.name} statement", "${mint.show(saved.statementBalanceMinor, entry.account.currency)}, due ${saved.dueDay}") {
+            store().data.creditStatements.any { it == saved } && store().removeCreditStatement(saved.id)
+        }
     }
 }
 

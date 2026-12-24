@@ -386,6 +386,11 @@ class GameStore(
         d.copy(trackers = d.trackers.filterNot { it.id == id }, settings = d.settings.copy(monthTracker = d.settings.monthTracker?.takeIf { it != id }))
     }
 
+    fun restoreTracker(tracker: Tracker, shownOnMonth: Boolean) = update { d ->
+        if (d.trackers.any { it.id == tracker.id }) d
+        else d.copy(trackers = d.trackers + tracker, settings = if (shownOnMonth) d.settings.copy(monthTracker = tracker.id) else d.settings)
+    }
+
     fun setTracked(trackerId: String, from: LocalDate, to: LocalDate, stateId: String?) = update { d ->
         d.copy(trackers = d.trackers.map { if (it.id == trackerId) it.setDays(from, maxOf(from, to), stateId) else it })
     }
@@ -415,6 +420,8 @@ class GameStore(
     }
 
     fun deleteCountdown(id: String) = update { d -> d.copy(dayCounts = d.dayCounts.filterNot { it.id == id }) }
+
+    fun restoreCountdown(countdown: Countdown) = update { d -> if (d.dayCounts.any { it.id == countdown.id }) d else d.copy(dayCounts = d.dayCounts + countdown) }
 
     /** A one-off event seen while it was still ahead brings one Mystery Gift when its day comes (`MODULES/PLAN.md` 8.7). */
     private fun settleGifts() {

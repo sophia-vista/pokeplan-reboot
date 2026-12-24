@@ -1,5 +1,6 @@
 package app.pokeplan.app.care
 
+import app.pokeplan.app.storage.unwound
 import app.pokeplan.kit.Periods
 import app.pokeplan.care.BefriendResult
 import app.pokeplan.care.CalmBreak
@@ -78,6 +79,11 @@ class CareStore(
     private fun update(change: (CareData) -> CareData) = document.update(change)
 
     fun restore(snapshot: CareData) = update { snapshot }
+
+    fun undoTo(before: CareData): () -> Unit {
+        val after = data
+        return { update { unwound(CareData.serializer(), json, before, after, it) } }
+    }
 
     private fun newId(): String = newId(nowMillis, rng)
 

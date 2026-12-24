@@ -189,7 +189,7 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
             PixelButton("Repeat yesterday", {
                 val before = model.healData
                 val out = model.heal.repeatDay(yesterday, day)
-                if (out.record == null) model.say(out.refused ?: "Nothing to repeat.") else model.offerUndo("Added yesterday's food") { model.heal.restore(before) }
+                if (out.record == null) model.say(out.refused ?: "Nothing to repeat.") else model.offerUndo("Added yesterday's food", model.heal.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, enabled = FoodRules.onDay(data, yesterday).isNotEmpty())
             PixelButton("Add food", { open(FoodScreen.Add, null) }, Modifier.weight(1f), Pixel.Tone, main = true)
         },
@@ -305,7 +305,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
     var asking by remember { mutableStateOf<String?>(null) }
     var choosing by remember { mutableStateOf(false) }
     fun added(name: String, before: app.pokeplan.heal.HealData, ok: Boolean, refused: String?) {
-        if (!ok) model.say(refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: $name") { model.heal.restore(before) } }
+        if (!ok) model.say(refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: $name", model.heal.undoTo(before)) }
     }
     fun matches(name: String) = name.contains(query.trim(), ignoreCase = true)
 
@@ -377,7 +377,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
                         PixelButton("Remove", {
                             val before = model.healData
                             model.heal.deleteSavedMeal(m.id)
-                            model.offerUndo("Removed: ${m.name}") { model.heal.restore(before) }
+                            model.offerUndo("Removed: ${m.name}", model.heal.undoTo(before))
                         }, color = Pixel.InkSoft, compact = true)
                         PixelButton("+", {
                             val before = model.healData
@@ -454,7 +454,7 @@ private fun PortionPage(model: AppModel, foodId: String, day: LocalDate, slot: M
         HeaderKey("Add", enabled = portions != null) {
             val before = model.healData
             val out = model.heal.logFood(foodId, portions ?: 0.0, slot, momentOn(model, day))
-            if (out.record == null) model.say(out.refused ?: "Not saved.") else { model.offerUndo("Added: ${food.name}") { model.heal.restore(before) }; onDone() }
+            if (out.record == null) model.say(out.refused ?: "Not saved.") else { model.offerUndo("Added: ${food.name}", model.heal.undoTo(before)); onDone() }
         }
     }) {
         PortionChoice(food.serving, typed) { typed = it }
@@ -468,7 +468,7 @@ private fun PortionPage(model: AppModel, foodId: String, day: LocalDate, slot: M
             Line("Delete this food", onClick = {
                 val before = model.healData
                 model.heal.deleteFood(food.id)
-                model.offerUndo("Deleted: ${food.name}") { model.heal.restore(before) }
+                model.offerUndo("Deleted: ${food.name}", model.heal.undoTo(before))
                 onDone()
             })
         }
@@ -497,7 +497,7 @@ private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: Strin
                         val before = model.healData
                         val food = model.heal.saveFood(found).record
                         val out = food?.let { model.heal.logFood(it.id, portions ?: 0.0, slot, momentOn(model, day)) }
-                        if (out?.record == null) model.say(out?.refused ?: "Not saved.") else { model.offerUndo("Added: ${found.name}") { model.heal.restore(before) }; onDone() }
+                        if (out?.record == null) model.say(out?.refused ?: "Not saved.") else { model.offerUndo("Added: ${found.name}", model.heal.undoTo(before)); onDone() }
                     }, Modifier.weight(1f), Pixel.Tone, enabled = portions != null, main = true)
                 }
             }
@@ -535,7 +535,7 @@ private fun EntryPage(model: AppModel, id: String, onDone: () -> Unit) {
         Line("Delete", onClick = {
             val before = model.healData
             model.heal.deleteMeal(id)
-            model.offerUndo("Deleted: ${entry.name}") { model.heal.restore(before) }
+            model.offerUndo("Deleted: ${entry.name}", model.heal.undoTo(before))
             onDone()
         })
     }

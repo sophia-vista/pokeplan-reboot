@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.runtime.mutableStateListOf
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.runtime.remember
 import app.pokeplan.ui.pressScale
@@ -185,7 +186,10 @@ private fun MenuCard(entry: MenuEntry, modifier: Modifier, wide: Boolean = false
     }
 }
 
-internal class UpSlot { var up: (() -> Unit)? by mutableStateOf(null) }
+internal class UpSlot {
+    val ups = mutableStateListOf<() -> Unit>()
+    val up: (() -> Unit)? get() = ups.lastOrNull()
+}
 private val LocalUpSlot = staticCompositionLocalOf<UpSlot?> { null }
 
 @Composable
@@ -196,11 +200,16 @@ internal fun UpProvider(slot: UpSlot, content: @Composable () -> Unit) = Composi
 
 @Composable
 fun UpTo(onUp: () -> Unit) {
-    val slot = LocalUpSlot.current ?: return
+    val slot = LocalUpSlot.current
     val current by rememberUpdatedState(onUp)
+    if (slot == null) {
+        BackHandler(enabled = true) { current() }
+        return
+    }
     DisposableEffect(slot) {
-        slot.up = { current() }
-        onDispose { slot.up = null }
+        val level = { current() }
+        slot.ups.add(level)
+        onDispose { slot.ups.remove(level) }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.pokeplan.app.heal
 
+import app.pokeplan.app.storage.unwound
 import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.integrations.huawei.HuaweiRecords
 import app.pokeplan.integrations.huawei.HuaweiSeen
@@ -101,6 +102,16 @@ class HealStore(
 
     fun restore(snapshot: HealData) = update { current ->
         snapshot.copy(settings = snapshot.settings.copy(paidMarks = snapshot.settings.paidMarks + current.settings.paidMarks))
+    }
+
+    fun undoTo(before: HealData): () -> Unit {
+        val after = data
+        return {
+            update { current ->
+                val back = unwound(HealData.serializer(), json, before, after, current)
+                back.copy(settings = back.settings.copy(paidMarks = back.settings.paidMarks + current.settings.paidMarks))
+            }
+        }
     }
 
     private fun found(method: PokemonMethod, key: String, day: LocalDate, perDay: Int = 1): (HealData) -> HealData {

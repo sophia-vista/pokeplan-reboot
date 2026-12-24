@@ -1,5 +1,6 @@
 package app.pokeplan.app.base
 
+import app.pokeplan.app.storage.unwound
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.io.encoding.Base64
 import app.pokeplan.app.platform.RecipePhotos
@@ -78,6 +79,11 @@ class BaseStore(
     private fun update(change: (BaseData) -> BaseData) = document.update { BaseRules.pruneBasket(change(it)) }
 
     fun restore(snapshot: BaseData) = update { snapshot }
+
+    fun undoTo(before: BaseData): () -> Unit {
+        val after = data
+        return { update { unwound(BaseData.serializer(), json, before, after, it) } }
+    }
 
     private fun newId(): String = newId(nowMillis, rng)
 

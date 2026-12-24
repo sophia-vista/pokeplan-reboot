@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -134,7 +136,7 @@ internal fun BudgetsView(model: AppModel) {
                         }, ModuleAccent.MINT.accent, enabled = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues) != null)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBudgetStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                         }
                     }
@@ -210,7 +212,7 @@ internal fun BudgetsView(model: AppModel) {
                                 val before = model.mintData
                                 mint.deleteSavingsTarget(target.id)
                                 openTargetId = null
-                                model.offerUndo("Deleted: savings target") { mint.restore(before) }
+                                model.offerUndo("Deleted: savings target", mint.undoTo(before))
                             }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         }
                     }
@@ -231,16 +233,19 @@ internal fun BudgetsView(model: AppModel) {
 
 @Composable
 internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
+    val draft = model.formDraft("mint:budget")
+    app.pokeplan.ui.screens.UpTo(onClose)
+    @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
     val mint = model.mint
     val data = model.mintData
     val currency = data.settings.currency
     val accent = ModuleAccent.MINT.accent
-    var categoryId by remember { mutableStateOf<String?>(null) }
-    var period by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
-    var amount by remember { mutableStateOf("") }
-    var usualPick by remember { mutableStateOf<Long?>(null) }
+    var categoryId by draft.kept("categoryId") { mutableStateOf<String?>(null) }
+    var period by draft.kept("period") { mutableStateOf(BudgetPeriod.MONTHLY) }
+    var amount by draft.kept("amount") { mutableStateOf("") }
+    var usualPick by draft.kept("usualPick") { mutableStateOf<Long?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    var editing by remember { mutableStateOf<String?>(null) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     MintTitle("Add budget")
     FormStack {
         DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount", large = true, prefix = currency, placeholder = if (usualPick != null) HIDDEN_AMOUNT else "0.00")
@@ -270,17 +275,20 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
 
 @Composable
 internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
+    val draft = model.formDraft("mint:target")
+    app.pokeplan.ui.screens.UpTo(onClose)
+    @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
     val mint = model.mint
     val today = model.store.today
     val currency = model.mintData.settings.currency
     val accent = ModuleAccent.MINT.accent
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var accounts by remember { mutableStateOf(emptyList<String>()) }
-    var hasDay by remember { mutableStateOf(false) }
-    var day by remember { mutableStateOf(today) }
+    var name by draft.kept("name") { mutableStateOf("") }
+    var amount by draft.kept("amount") { mutableStateOf("") }
+    var accounts by draft.kept("accounts") { mutableStateOf(emptyList<String>()) }
+    var hasDay by draft.kept("hasDay") { mutableStateOf(false) }
+    var day by draft.kept("day") { mutableStateOf(today) }
     var message by remember { mutableStateOf<String?>(null) }
-    var editing by remember { mutableStateOf<String?>(null) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     MintTitle("Add savings target")
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }

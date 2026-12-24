@@ -173,7 +173,7 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
                         result = out
                         if (out.added + out.linked + out.birthdays > 0) {
                             model.haptic()
-                            model.offerUndo("Imported contacts") { model.link.restore(before) }
+                            model.offerUndo("Imported contacts", model.link.undoTo(before))
                         }
                         val links = chosen.mapNotNull { row -> sameAs[row.key()]?.let { row.card.sourceId to it } }.toMap()
                         changes = model.link.contactChanges((known + chosen.filter { it.key() in sameAs }).map { it.card }, links)
@@ -238,7 +238,7 @@ internal fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) 
             val saved = model.link.applyContactChanges(found, choices)
             if (saved > 0) {
                 model.haptic()
-                model.offerUndo("Updated: ${LinkRules.displayName(person)}") { model.link.restore(before) }
+                model.offerUndo("Updated: ${LinkRules.displayName(person)}", model.link.undoTo(before))
             }
             onDone(saved)
         }, Modifier.weight(1f), accent, enabled = count > 0, compact = true)

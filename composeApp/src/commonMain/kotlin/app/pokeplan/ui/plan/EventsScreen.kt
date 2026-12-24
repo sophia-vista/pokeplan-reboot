@@ -181,7 +181,8 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
 
     fun newEvent(day: LocalDate, firstHour: Int = 0) {
         val start = if (day == today) ((store.now.hour + 1) * 60).coerceIn(firstHour * 60, DayTimeline.LAST_START) else 9 * 60
-        draft = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)
+        val fresh = Draft("", day, start, PlanEvent.DEFAULT_MINUTES)
+        draft = (model.formDrafts["plan:event"]?.get("draft") as? Draft)?.copy(day = day, start = start) ?: fresh
         picked = null
     }
     fun openEvent(id: String) {
@@ -266,13 +267,13 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                 PlacesPage(model, place) { place = it }
             }
             d != null -> {
-                UpTo { draft = null; draftFrom = null }
+                UpTo { model.formDrafts["plan:event"] = mutableMapOf("draft" to d); draft = null; draftFrom = null }
                 NewEventPanel(d, { draft = it }, {
                     d.addTo(store) { e ->
                         if (d.people.isNotEmpty() && model.linkReady) model.integrations.setPeople(e.id, d.people)
                         draftFrom?.let { f -> if (model.integrationsReady) model.integrations.linkRecords(f, RecordRef(RecordRef.EVENT, PlanEvent.seriesOf(e.id))) }
                     }
-                    monthDay = d.day; draftFrom = null; draft = null
+                    model.formDrafts.remove("plan:event"); monthDay = d.day; draftFrom = null; draft = null
                 }, today = today, party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN), model = model)
             }
             edited != null -> {

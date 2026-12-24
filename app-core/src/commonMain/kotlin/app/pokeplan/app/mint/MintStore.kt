@@ -1,5 +1,6 @@
 package app.pokeplan.app.mint
 
+import app.pokeplan.app.storage.unwound
 import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.MintEvent
 import app.pokeplan.core.reward.MintKind
@@ -94,6 +95,11 @@ class MintStore(
     private fun update(change: (MintData) -> MintData) = document.update(change)
 
     fun restore(snapshot: MintData) = update { snapshot }
+
+    fun undoTo(before: MintData): () -> Unit {
+        val after = data
+        return { update { unwound(MintData.serializer(), json, before, after, it) } }
+    }
 
     private fun newId(): String = newId(nowMillis, rng)
 
@@ -1108,6 +1114,18 @@ class MintStore(
     }
 
     fun creditActivity(accountId: String, from: LocalDate, endExclusive: LocalDate): CreditActivity = Installments.activity(data, accountId, from, endExclusive)
+
+    fun removeCreditStatement(id: String): Boolean {
+        val statement = data.creditStatements.firstOrNull { it.id == id } ?: return false
+        if (data.transactions.any { it.creditStatementId == id && it.id != statement.estimatedInterestTxId }) return false
+        update { d ->
+            d.copy(
+                creditStatements = d.creditStatements.filterNot { it.id == id },
+                transactions = d.transactions.filterNot { it.id == statement.estimatedInterestTxId },
+            )
+        }
+        return true
+    }
 
     fun recordCreditStatement(
         accountId: String, statementDay: LocalDate, statementBalanceMinor: Long, minimumPaymentMinor: Long, dueDay: LocalDate,

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Arrangement
@@ -146,9 +148,10 @@ internal fun StepBars(name: String, done: Int, total: Int, spoken: String) {
 @Composable
 internal fun RoutinePage(model: AppModel, page: CarePage.Edit) {
     val data = model.careData
-    val draft = remember(page.id) { RoutineDraft(data.routines.firstOrNull { it.id == page.id }) }
+    val held = model.formDraft("care:routine:${page.id}")
+    val draft = held.kept("routine") { RoutineDraft(data.routines.firstOrNull { it.id == page.id }) }
     CareStepPage(foot = {
-        PixelButton("Save", { draft.save(model, page.id); model.carePage = page.from }, Modifier.weight(1f), ModuleAccent.CARE.accent, enabled = draft.canSave, main = true)
+        PixelButton("Save", { draft.save(model, page.id); held.drop(); model.carePage = page.from }, Modifier.weight(1f), ModuleAccent.CARE.accent, enabled = draft.canSave, main = true)
     }) { draft.Fields() }
 }
 

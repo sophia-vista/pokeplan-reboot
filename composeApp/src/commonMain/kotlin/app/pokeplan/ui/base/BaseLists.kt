@@ -163,7 +163,7 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, onOpen: () ->
     val low = BaseRules.isLow(s)
     fun step(delta: Long) {
         val before = model.baseData
-        if (home.adjust(s.id, delta) == null) { model.haptic(); model.offerUndo("Stock: ${s.name}") { home.restore(before) } }
+        if (home.adjust(s.id, delta) == null) { model.haptic(); model.offerUndo("Stock: ${s.name}", home.undoTo(before)) }
     }
     val quantity = s.quantityMilli
     CountRow(
@@ -224,7 +224,7 @@ internal fun StockPage(model: AppModel, onOpen: (String) -> Unit) {
         }
     }
     ArchivedRecords(data.supplies.filter { it.archived }, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setSupplyArchived(it.id, false) }) { s ->
-        val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) }
+        val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}", home.undoTo(before))
     }
 }
 
@@ -244,7 +244,7 @@ private fun putAway(model: AppModel, state: ShoppingState) {
     state.asking = false
     state.amounts.clear()
     model.haptic()
-    model.offerUndo("Put away: $count") { model.base.restore(before) }
+    model.offerUndo("Put away: $count", model.base.undoTo(before))
 }
 
 @Composable
@@ -252,6 +252,7 @@ internal fun RowScope.ShoppingFoot(model: AppModel, state: ShoppingState) {
     val data = model.baseData
     val clipboard = LocalClipboardManager.current
     val share = LocalShareText.current
+    if (state.asking) app.pokeplan.ui.screens.UpTo { state.asking = false; state.amounts.clear() }
     if (state.asking) {
         PixelButton("Cancel", { state.asking = false; state.amounts.clear() }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Save", { putAway(model, state) }, Modifier.weight(1f), accent, main = true)
@@ -358,7 +359,7 @@ private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
         }
         if (entry != null && !line.low) app.pokeplan.ui.theme.PixelIconButton(
             "close", "Clear ${line.name} from the list",
-            { val before = model.baseData; home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}") { home.restore(before) } }, Pixel.InkSoft,
+            { val before = model.baseData; home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}", home.undoTo(before)) }, Pixel.InkSoft,
         )
     }
 }
@@ -421,7 +422,7 @@ internal fun DoneBeforePage(model: AppModel) {
             RecordRow(title, listOfNotNull("$word, ${e.day.short()}", e.note.takeIf { it.isNotBlank() }).joinToString(", "))
         }
         ArchivedRecords(data.chores.filter { it.status == RecordStatus.ARCHIVED }, showArchived, { showArchived = !showArchived }, { it.title }, accent, { home.setChoreStatus(it.id, RecordStatus.ACTIVE) }) { c ->
-            val before = model.baseData; home.deleteChore(c.id); model.offerUndo("Deleted: ${c.title}") { home.restore(before) }
+            val before = model.baseData; home.deleteChore(c.id); model.offerUndo("Deleted: ${c.title}", home.undoTo(before))
         }
     }
     UpkeepHistory(model)
