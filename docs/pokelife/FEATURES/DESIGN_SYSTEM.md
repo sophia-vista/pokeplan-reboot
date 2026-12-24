@@ -368,6 +368,8 @@ A card pays 1 candy, 10 Poké, 2 points and lead +1, once per record. A supply a
 - Rotating never changes the file. LINK remembers the turn; elsewhere it is for viewing only.
 - Share appears only where the module allows it. A details key holds the facts and the module's own keys. MINT's QR codes may use a light backdrop and a bright screen.
 - Only the picture in view and its neighbour are loaded.
+- Under More: **Slideshow** and a **thumbnail strip**. **Save a copy** and **Open in another app** appear only where Share does, so sealed pictures never leave the app unsealed by these keys.
+- A picture or video opened from the phone's files shows in the same viewer, is not copied or kept, and uses Android's own video player.
 
 ## As built
 

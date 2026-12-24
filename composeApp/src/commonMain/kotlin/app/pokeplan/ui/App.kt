@@ -89,6 +89,7 @@ import app.pokeplan.ui.plan.FocusWatch
 import app.pokeplan.ui.screens.HomeScreen
 import app.pokeplan.ui.screens.MeScreen
 import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.settleMiniQuests
 import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.screens.ModulesScreen
 import app.pokeplan.ui.screens.ScreenSwitch
@@ -910,6 +911,7 @@ fun App(
     // screen is entered; every screen that reads one shows a loading state until it is open.
     LaunchedEffect(model) { if (asyncModel) model.openForHome() }
     LaunchedEffect(model, model.module) { model.module?.let { model.openModule(it) } }
+    LaunchedEffect(model, model.store.streakDay, model.data, model.careData, model.healData, model.mintData, model.baseData, model.linkData) { model.settleMiniQuests() }
     LaunchedEffect(model) { androidx.compose.runtime.snapshotFlow { model.navCode() }.collect { navSaved = it } }
     // Android's "Remove animations" counts as Reduce motion; the in-app toggle can only add to it.
     var systemReduce by remember { mutableStateOf(phone?.systemReduceMotion == true) }

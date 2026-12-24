@@ -43,6 +43,7 @@ import app.pokeplan.app.BuddyScene
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.plan.FocusRules
+import app.pokeplan.app.plan.miniQuestText
 import app.pokeplan.plan.MiniQuest
 import app.pokeplan.plan.Task
 import app.pokeplan.ui.AppModel
@@ -344,7 +345,10 @@ private fun RankProgress(points: Int) {
 private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     model.data
+    model.careData; model.baseData; model.linkData
     val quests = store.miniQuests()
+    val records = model.miniQuestStores()
+    val locks = model.miniQuestLocks()
     HomeSection {
         app.pokeplan.ui.theme.Accordion("Mini-quests", count = quests.size, startOpen = false, memory = model.homeOpen) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             quests.forEach { q ->
@@ -352,7 +356,7 @@ private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
                 val avoided = q.kind == MiniQuest.Kind.AVOIDED_TASK
                 val oldest = if (avoided) store.oldestOpenTask() else null
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(q.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (done) Pixel.InkSoft else Color.Unspecified)
+                    Text(store.miniQuestText(q, records, locks), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (done) Pixel.InkSoft else Color.Unspecified)
                     when {
                         done -> Text("Done", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
                         avoided && oldest != null && model.data.focus == null && model.uses(Module.PLAN) -> PixelButton("Start 5 min", {
@@ -360,6 +364,7 @@ private fun MiniQuestsCard(model: AppModel, go: (Place) -> Unit) {
                             model.effect(Sfx.FOCUS_START); store.startFocus(FocusRules.justFiveMinutes().minutesRoundedUp, deepFocus = false, taskId = oldest.id)
                             go(Place.FOCUS)
                         }, color = Pixel.Tone, compact = true)
+                        q.from != null -> PixelButton("Open", { model.openMiniQuest(q, go) }, color = Pixel.Tone, compact = true)
                         else -> TickButton("Done", { if (store.completeMiniQuest(q.id)) model.effect(Sfx.HEAL) }, Pixel.Green)
                     }
                 }
