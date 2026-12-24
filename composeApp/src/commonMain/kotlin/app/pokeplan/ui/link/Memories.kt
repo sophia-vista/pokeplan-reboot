@@ -773,7 +773,7 @@ internal fun MemoryForm(
                 val label = link.memoryLabel(existing)
                 link.deleteMemory(existing.id)
                 onDone()
-                model.offerUndo("Deleted: $label") { link.restore(before) }
+                model.offerUndo("Deleted: $label", link.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -809,7 +809,7 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
                 val before = model.linkData
                 link.deleteEra(existing.id)
                 onDone()
-                model.offerUndo("Deleted: ${existing.title}") { link.restore(before) }
+                model.offerUndo("Deleted: ${existing.title}", link.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }

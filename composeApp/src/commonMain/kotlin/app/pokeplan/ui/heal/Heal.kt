@@ -418,7 +418,7 @@ private fun TemplateList(model: AppModel) {
                     Text(t.name, style = MaterialTheme.typography.bodyLarge)
                     Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
-                app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template") { model.heal.restore(before) } }, Pixel.InkSoft)
+                app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template", model.heal.undoTo(before)) }, Pixel.InkSoft)
             }
         }
     }
@@ -533,7 +533,7 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
             LinkedRecordsSection(model, RecordRef(RecordRef.ACTIVITY, a.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.Tone, compact = true)
-            PixelButton("Delete", { val before = model.healData; model.heal.deleteActivity(a.id); model.offerUndo("Deleted: activity") { model.heal.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { val before = model.healData; model.heal.deleteActivity(a.id); model.offerUndo("Deleted: activity", model.heal.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
@@ -663,7 +663,7 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
         Text("${d.drink.ifBlank { "Water" }}, ${ml(d.ml)}", style = MaterialTheme.typography.bodyLarge)
         Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink") { heal.restore(before) } }
+    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink", heal.undoTo(before)) }
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         DigitsField(ml, { ml = it }, 4, Modifier.fillMaxWidth(), label = "Amount (ml)")
         PixelField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = "What was it?", singleLine = true)
@@ -768,7 +768,7 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
         Text(if (s.day == today) "Last night" else s.day.short(), style = MaterialTheme.typography.bodyLarge)
         Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, ${HealRules.duration(s.minutes)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep") { heal.restore(before) } }
+    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep", heal.undoTo(before)) }
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         PixelMomentField(asleep, { asleep = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep")
         PixelMomentField(woke, { woke = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
@@ -929,7 +929,7 @@ private fun ReadingList(model: AppModel, group: ReadingGroup) {
                 HistoryRow(onClick = { openDay = if (openDay == d.day) null else d.day }, onClickLabel = "Show options", trail = { Text(d.line, style = MaterialTheme.typography.bodyLarge) }) {
                     Text(d.day.short(), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 }
-                if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}") { heal.restore(before) }; openDay = null }
+                if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}", heal.undoTo(before)); openDay = null }
                 HorizontalDivider(color = Pixel.Border)
             }
         }
@@ -950,7 +950,7 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
         Text((m.label.takeIf { it.isNotBlank() }?.let { "$it: " }.orEmpty()) + HealUnits.show(m, m.unit), style = MaterialTheme.typography.bodyLarge)
         Text(m.day.short() + " " + clockText(m.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteMeasurement(m.id); model.offerUndo("Deleted: measurement") { heal.restore(before) } }
+    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteMeasurement(m.id); model.offerUndo("Deleted: measurement", heal.undoTo(before)) }
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             DecimalField(value, { value = it }, 8, Modifier.weight(1f), label = "Value")
@@ -1084,7 +1084,7 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
                 if (dose != null) {
                     val before = model.healData
                     model.heal.deleteDose(dose.id)
-                    model.offerUndo("Deleted: dose") { model.heal.restore(before) }
+                    model.offerUndo("Deleted: dose", model.heal.undoTo(before))
                 } else {
                     val out = model.heal.logDose(m.id, today, time, DoseStatus.TAKEN)
                     if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING) else model.haptic()
@@ -1127,7 +1127,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
         if (asking) Confirm("Delete this medication?", "Delete", onConfirm = {
             val before = model.healData
             heal.deleteMedication(m.id)
-            model.offerUndo("Deleted: medication") { heal.restore(before) }
+            model.offerUndo("Deleted: medication", heal.undoTo(before))
         }, onKeep = { asking = false })
         else PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             PixelButton("Edit", onEdit, color = Pixel.Tone, compact = true)
@@ -1161,7 +1161,7 @@ private fun MedicationLog(model: AppModel) {
                     PixelButton("Delete", {
                         val before = model.healData
                         heal.deleteDose(d.id)
-                        model.offerUndo("Deleted: dose") { heal.restore(before) }
+                        model.offerUndo("Deleted: dose", heal.undoTo(before))
                     }, color = Pixel.InkSoft, compact = true)
                 }
             }

@@ -357,7 +357,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 PixelButton("Cancel", { editing = false; refused = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         } else if (asking) {
-            Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { val before = model.mintData; refused = mint.deleteAccount(a.id); asking = false; if (refused == null) { model.offerUndo("Deleted: ${a.name}") { mint.restore(before) }; onDone() } }, onKeep = { asking = false })
+            Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { val before = model.mintData; refused = mint.deleteAccount(a.id); asking = false; if (refused == null) { model.offerUndo("Deleted: ${a.name}", mint.undoTo(before)); onDone() } }, onKeep = { asking = false })
         } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (Installments.allowedFor(a.type)) {
                 CreditLine(model, a) { refused = it }

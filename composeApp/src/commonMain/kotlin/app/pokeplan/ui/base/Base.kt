@@ -163,7 +163,7 @@ internal fun tickMaintenance(model: AppModel, s: MaintenanceSchedule, notes: Str
     val before = model.baseData
     if (model.base.completeMaintenance(s.id, notes, cost).record == null) return
     model.haptic()
-    model.offerUndo("Done: ${s.title}") { model.base.restore(before) }
+    model.offerUndo("Done: ${s.title}", model.base.undoTo(before))
 }
 
 private class Jump(val section: BaseSection, val id: String? = null, val add: Boolean = false)
@@ -537,8 +537,8 @@ internal fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, page:
             PixelButton(if (v.chore.remind) "Reminder on" else "Remind me", { home.setChoreRemind(id, !v.chore.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         Actions {
-            PixelButton("Archive", { val before = model.baseData; home.setChoreStatus(id, RecordStatus.ARCHIVED); model.offerUndo("Archived") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { val before = model.baseData; home.deleteChore(id); model.offerUndo("Deleted: ${v.chore.title}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Archive", { val before = model.baseData; home.setChoreStatus(id, RecordStatus.ARCHIVED); model.offerUndo("Archived", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { val before = model.baseData; home.deleteChore(id); model.offerUndo("Deleted: ${v.chore.title}", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         } }
     }
@@ -625,7 +625,7 @@ internal fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, p
             Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         if (s.id in BaseRules.restockList(data).mapNotNull { it.supply?.id }) Unit
-        else PixelButton("Add to shopping list", { val before = model.baseData; if (home.addRestock(s.name, s.id) != null) model.offerUndo("On the shopping list: ${s.name}") { home.restore(before) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        else PixelButton("Add to shopping list", { val before = model.baseData; if (home.addRestock(s.name, s.id) != null) model.offerUndo("On the shopping list: ${s.name}", home.undoTo(before)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (history.isNotEmpty() && !page) Accordion("History", summary = "${history.size} changes") {
             history.forEachIndexed { i, a ->
                 if (i > 0) Rule()
@@ -638,8 +638,8 @@ internal fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, p
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Archive", { val before = model.baseData; home.setSupplyArchived(s.id, true); model.offerUndo("Archived: ${s.name}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Archive", { val before = model.baseData; home.setSupplyArchived(s.id, true); model.offerUndo("Archived: ${s.name}", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -665,7 +665,7 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
         }
         if (refusal != null) { message = refusal; return }
         model.haptic()
-        model.offerUndo("Stock: ${s.name}") { home.restore(before) }
+        model.offerUndo("Stock: ${s.name}", home.undoTo(before))
         onDone()
     }
     val unit = if (s.unit.isNotEmpty()) " (${s.unit})" else ""
@@ -689,7 +689,7 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
         if (change == StockChange.SET) PixelButton("Count as unknown", {
             val before = model.baseData
             if (home.setQuantity(s.id, null, reason) == null) {
-                model.haptic(); model.offerUndo("Stock: ${s.name}") { home.restore(before) }; onDone()
+                model.haptic(); model.offerUndo("Stock: ${s.name}", home.undoTo(before)); onDone()
             }
         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -718,7 +718,7 @@ private fun ItemsPage(model: AppModel, onOpen: (String) -> Unit) {
             onClick = { onOpen(a.id) }, onClickLabel = "Open",
         )
     }
-    ArchivedRecords(archivedAssets, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setAssetArchived(it.id, false) }) { a -> val before = model.baseData; home.deleteAsset(a.id); model.offerUndo("Deleted: ${a.name}") { home.restore(before) } }
+    ArchivedRecords(archivedAssets, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setAssetArchived(it.id, false) }) { a -> val before = model.baseData; home.deleteAsset(a.id); model.offerUndo("Deleted: ${a.name}", home.undoTo(before)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -793,7 +793,7 @@ internal fun UpkeepHistory(model: AppModel) {
                 r.title, listOfNotNull(r.day.short(), data.assets.firstOrNull { it.id == r.assetId }?.name, r.notes.takeIf { it.isNotBlank() }, r.cost.takeIf { it.isNotBlank() }).joinToString(", "),
                 onClick = { openRec = if (openRec == r.id) null else r.id; editingRec = null }, onClickLabel = if (openRec == r.id) "Hide options" else "Show options",
             )
-            if (openRec == r.id && editingRec != r.id) RowKeys({ editingRec = r.id }) { val before = model.baseData; home.deleteMaintenanceRecord(r.id); model.offerUndo("Deleted: record") { home.restore(before) }; openRec = null }
+            if (openRec == r.id && editingRec != r.id) RowKeys({ editingRec = r.id }) { val before = model.baseData; home.deleteMaintenanceRecord(r.id); model.offerUndo("Deleted: record", home.undoTo(before)); openRec = null }
             if (editingRec == r.id) MaintenanceRecordForm(model, r) { editingRec = null; openRec = null }
         }
     }
@@ -829,7 +829,7 @@ internal fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: ()
         Actions {
             if (s.status == RecordStatus.PAUSED) PixelButton("Resume", { home.setScheduleStatus(s.id, RecordStatus.ACTIVE); onDone() }, Modifier.weight(1f), accent, compact = true)
             else PixelButton("Pause", { home.setScheduleStatus(s.id, RecordStatus.PAUSED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { val before = model.baseData; home.deleteSchedule(s.id); model.offerUndo("Deleted: ${s.title}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { val before = model.baseData; home.deleteSchedule(s.id); model.offerUndo("Deleted: ${s.title}", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -974,7 +974,7 @@ internal fun AssetDetail(model: AppModel, a: Asset, page: Boolean = false, onDon
                 listOfNotNull(state.label, w.expiryDay?.let { "until ${it.short()}" }, w.reference.takeIf { it.isNotBlank() }).joinToString(", "), warn = state == WarrantyState.ENDING,
                 onClick = { openWarranty = if (openWarranty == w.id) null else w.id; warranty = null }, onClickLabel = if (openWarranty == w.id) "Hide options" else "Show options",
             )
-            if (openWarranty == w.id && warranty != w.id) RowKeys({ warranty = w.id }) { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty") { home.restore(before) }; openWarranty = null }
+            if (openWarranty == w.id && warranty != w.id) RowKeys({ warranty = w.id }) { val before = model.baseData; home.deleteWarranty(w.id); model.offerUndo("Deleted: warranty", home.undoTo(before)); openWarranty = null }
             if (warranty == w.id) WarrantyForm(model, a.id, w) { warranty = null; openWarranty = null }
             if (model.baseData.settings.reminders && w.expiryDay != null) PixelButton(if (w.remind) "Reminder on" else "Remind me before it ends", { home.setWarrantyRemind(w.id, !w.remind) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
@@ -995,8 +995,8 @@ internal fun AssetDetail(model: AppModel, a: Asset, page: Boolean = false, onDon
         }
         Actions {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Archive", { val before = model.baseData; home.setAssetArchived(a.id, true); model.offerUndo("Archived: ${a.name}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { val before = model.baseData; home.deleteAsset(a.id); model.offerUndo("Deleted: ${a.name}") { home.restore(before) }; onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Archive", { val before = model.baseData; home.setAssetArchived(a.id, true); model.offerUndo("Archived: ${a.name}", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { val before = model.baseData; home.deleteAsset(a.id); model.offerUndo("Deleted: ${a.name}", home.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -1123,7 +1123,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
                     if (renameOpen) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                         PixelField(renaming, { renaming = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true, keyboardOptions = wordKeys)
                         PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true, main = true)
-                    } else RowKeys({ renameOpen = true }) { val before = model.baseData; home.deleteArea(a.id); model.offerUndo("Deleted: ${a.name}") { home.restore(before) }; openId = null }
+                    } else RowKeys({ renameOpen = true }) { val before = model.baseData; home.deleteArea(a.id); model.offerUndo("Deleted: ${a.name}", home.undoTo(before)); openId = null }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelIconButton("arrow-up", "Move ${a.name} up", { home.moveArea(a.id, true) }, enabled = i > 0)
                         PixelIconButton("arrow-down", "Move ${a.name} down", { home.moveArea(a.id, false) }, enabled = i < data.areas.lastIndex)

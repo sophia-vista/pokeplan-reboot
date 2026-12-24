@@ -210,7 +210,7 @@ internal fun MintImportView(model: AppModel) {
                                 val before = model.mintData
                                 mint.removeImportBatch(b.id)
                                 asking = null
-                                model.offerUndo("Deleted: " + b.count + " imported records") { mint.restore(before) }
+                                model.offerUndo("Deleted: " + b.count + " imported records", mint.undoTo(before))
                             }, Modifier.weight(1f), Pixel.Danger, compact = true)
                             PixelButton("Keep them", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }

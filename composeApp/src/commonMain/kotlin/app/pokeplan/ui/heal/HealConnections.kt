@@ -164,7 +164,7 @@ internal fun HealConnectionsView(model: AppModel) {
                         PixelButton("Keep both", { heal.keepBoth(id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         PixelButton("Delete the import", {
                             val before = model.healData
-                            model.offerUndo("Deleted: import") { heal.restore(before) }
+                            model.offerUndo("Deleted: import", heal.undoTo(before))
                             when (family) {
                                 HealKindOf.ACTIVITY -> heal.deleteActivity(id)
                                 HealKindOf.SLEEP -> heal.deleteSleep(id)

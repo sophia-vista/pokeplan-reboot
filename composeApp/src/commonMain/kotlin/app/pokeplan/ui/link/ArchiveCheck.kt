@@ -43,7 +43,8 @@ internal fun ArchiveCheckBox(model: AppModel) {
                         val before = model.linkData
                         model.link.repair()
                         report = model.link.checkIntegrity()
-                        model.offerUndo("Fixed the archive") { model.link.restore(before); report = null }
+                        val undo = model.link.undoTo(before)
+                        model.offerUndo("Fixed the archive") { undo(); report = null }
                     }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }

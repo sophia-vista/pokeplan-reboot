@@ -134,7 +134,7 @@ internal fun BudgetsView(model: AppModel) {
                         }, ModuleAccent.MINT.accent, enabled = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues) != null)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBudgetStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                         }
                     }
@@ -210,7 +210,7 @@ internal fun BudgetsView(model: AppModel) {
                                 val before = model.mintData
                                 mint.deleteSavingsTarget(target.id)
                                 openTargetId = null
-                                model.offerUndo("Deleted: savings target") { mint.restore(before) }
+                                model.offerUndo("Deleted: savings target", mint.undoTo(before))
                             }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         }
                     }

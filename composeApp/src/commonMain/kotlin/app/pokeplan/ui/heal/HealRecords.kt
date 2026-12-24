@@ -115,7 +115,7 @@ internal fun RecordFormPage(model: AppModel, form: RecordForm, onDone: () -> Uni
                 is RecordForm.Visit -> model.heal.deleteAppointment(form.record!!.id)
                 is RecordForm.Note -> model.heal.deleteHealthNote(form.record!!.id)
             }
-            model.offerUndo("Deleted") { model.heal.restore(before) }
+            model.offerUndo("Deleted", model.heal.undoTo(before))
             onDone()
         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }

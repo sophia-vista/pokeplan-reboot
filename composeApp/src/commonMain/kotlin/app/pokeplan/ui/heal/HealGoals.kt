@@ -73,7 +73,7 @@ internal fun GoalsPage(model: AppModel) {
                 GoalRow(model, g) { open = if (open == g.id) null else g.id }
                 if (open == g.id) Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { model.heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { val before = model.healData; model.heal.deleteGoal(g.id); model.offerUndo("Deleted: goal") { model.heal.restore(before) }; open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", { val before = model.healData; model.heal.deleteGoal(g.id); model.offerUndo("Deleted: goal", model.heal.undoTo(before)); open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
         }

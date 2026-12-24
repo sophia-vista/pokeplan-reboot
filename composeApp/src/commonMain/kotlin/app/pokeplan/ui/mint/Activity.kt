@@ -493,14 +493,14 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     val before = model.mintData
                     val changed = mint.categorise(selected, bulkCategory)
                     model.say(if (changed == 0) "Nothing to change." else "Categorised $changed records.")
-                    if (changed > 0) model.offerUndo("Categorised: $changed records") { mint.restore(before) }
+                    if (changed > 0) model.offerUndo("Categorised: $changed records", mint.undoTo(before))
                     selected = emptySet()
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty())
                 Text("Transfers and adjustments are never categorised.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (confirmBulkDelete) Confirm("Delete ${selected.size} records? Your balances change with them.", "Delete", onConfirm = {
                     val before = model.mintData
                     val (gone, kept) = mint.deleteTransactions(selected)
-                    if (gone > 0) model.offerUndo("Deleted: $gone records") { mint.restore(before) }
+                    if (gone > 0) model.offerUndo("Deleted: $gone records", mint.undoTo(before))
                     model.say(if (kept > 0) "Deleted $gone. $kept kept: a purchase with a plan cannot be deleted." else "Deleted $gone records.")
                     selected = emptySet(); confirmBulkDelete = false
                 }, onKeep = { confirmBulkDelete = false })
@@ -738,7 +738,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 val before = model.mintData
                 if (mint.deleteTransaction(t.id)) {
                     onDone()
-                    model.offerUndo("Deleted: record") { mint.restore(before) }
+                    model.offerUndo("Deleted: record", mint.undoTo(before))
                 } else refused = "A purchase with a plan cannot be deleted."
                 asking = false
             }, onKeep = { asking = false })
@@ -763,7 +763,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 if (canRetype) PixelButton("Duplicate", {
                     val before = model.mintData
                     val copy = mint.duplicateTransaction(t.id)
-                    if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record") { mint.restore(before) } }
+                    if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record", mint.undoTo(before)) }
                     else refused = copy.refused ?: "Could not copy the record. Try again."
                 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

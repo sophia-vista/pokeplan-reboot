@@ -493,7 +493,7 @@ private fun MoodRow(model: AppModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FormLabel("How is today?")
         val mood = model.care.diaryToday()?.mood
-        MoodKeys(mood, Pixel.InkSoft) { val before = model.careData; model.care.setMood(it); model.confirmFeel(Sfx.SELECT); model.offerUndo("Mood set") { model.care.restore(before) } }
+        MoodKeys(mood, Pixel.InkSoft) { val before = model.careData; model.care.setMood(it); model.confirmFeel(Sfx.SELECT); model.offerUndo("Mood set", model.care.undoTo(before)) }
         if (mood != null) PixelButton("Add more", { model.carePage = CarePage.CheckIn() }, color = Pixel.InkSoft, compact = true)
     }
 }

@@ -107,7 +107,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     fun delete(id: String) {
         val before = model.baseData
         home.deleteRecipe(id)
-        model.offerUndo("Deleted: recipe") { home.restore(before) }
+        model.offerUndo("Deleted: recipe", home.undoTo(before))
         if (openId == id) onOpen(null)
     }
     val pending = draft
@@ -271,7 +271,7 @@ private fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String
             PixelButton("Add ${ticked.size}", {
                 val before = model.baseData
                 val added = home.addToShopping(lines.filterIndexed { i, _ -> i in ticked }, recipeId)
-                if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added") { home.restore(before) } }
+                if (added > 0) { model.haptic(); model.offerUndo("Shopping: $added added", home.undoTo(before)) }
                 else model.showFeedback("Those are already on the list.", app.pokeplan.ui.FeedbackKind.SAVED, sticky = false)
                 onDone()
             }, Modifier.weight(1f), accent, enabled = ticked.isNotEmpty(), compact = true, main = true)

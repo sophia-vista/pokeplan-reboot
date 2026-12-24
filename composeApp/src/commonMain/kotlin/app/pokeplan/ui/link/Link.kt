@@ -464,7 +464,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                 if (archivedPeople.isNotEmpty()) app.pokeplan.ui.screens.ArchivedRecords(archivedPeople, showArchivedPeople, { showArchivedPeople = !showArchivedPeople }, { LinkRules.displayName(it) }, accent, { link.setArchived(it.id, false) }) { p ->
                     val before = model.linkData
                     link.deletePerson(p.id, true, true)
-                    model.offerUndo("Deleted: ${LinkRules.displayName(p)}") { link.restore(before) }
+                    model.offerUndo("Deleted: ${LinkRules.displayName(p)}", link.undoTo(before))
                 }
                 val noMe = data.people.none { it.isMe }
                 Accordion("Groups") { GroupsManager(model) }
@@ -558,7 +558,7 @@ internal fun PersonNotes(model: AppModel, p: Person) {
             Actions {
                 PixelButton("Save", { if (link.updateNote(n.id, draft).record != null) editing = null }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true, main = true)
                 PixelButton("Cancel", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note") { link.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note", link.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }

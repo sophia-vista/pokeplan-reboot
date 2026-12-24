@@ -196,14 +196,14 @@ internal fun DayPage(model: AppModel, page: CarePage.Day) {
     fun deleteEntry(id: String) {
         val before = model.careData
         care.deleteEntry(id)
-        model.offerUndo("Deleted: journal entry") { care.restore(before) }
+        model.offerUndo("Deleted: journal entry", care.undoTo(before))
     }
     CareScroll(foot = { WritingFoot(model, day) }) {
         care.diaryOn(day)?.let { c ->
             ListRow(
                 onClick = { model.carePage = CarePage.CheckIn(day, page) }, onClickLabel = "Open this check-in to edit",
                 trail = {
-                    PixelIconButton("trash", "Delete", { val before = model.careData; care.deleteDiary(c.id); model.offerUndo("Deleted: check-in") { care.restore(before) } }, Pixel.InkSoft)
+                    PixelIconButton("trash", "Delete", { val before = model.careData; care.deleteDiary(c.id); model.offerUndo("Deleted: check-in", care.undoTo(before)) }, Pixel.InkSoft)
                 },
             ) {
                 Text("Check in", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
