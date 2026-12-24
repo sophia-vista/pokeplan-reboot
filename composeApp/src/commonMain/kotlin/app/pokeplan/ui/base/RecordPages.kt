@@ -115,7 +115,7 @@ internal fun SupplyPage(model: AppModel, s: Supply, onEdit: () -> Unit, onGone: 
     val data = model.baseData
     fun step(delta: Long) {
         val before = model.baseData
-        if (home.adjust(s.id, delta) == null) { model.haptic(); model.offerUndo("Stock: ${s.name}") { home.restore(before) } }
+        if (home.adjust(s.id, delta) == null) { model.haptic(); model.offerUndo("Stock: ${s.name}", home.undoTo(before)) }
     }
     val quantity = s.quantityMilli
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

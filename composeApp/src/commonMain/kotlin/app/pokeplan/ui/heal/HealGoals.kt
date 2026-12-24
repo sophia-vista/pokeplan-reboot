@@ -1,5 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,7 +75,7 @@ internal fun GoalsPage(model: AppModel) {
                 GoalRow(model, g) { open = if (open == g.id) null else g.id }
                 if (open == g.id) Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { model.heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { val before = model.healData; model.heal.deleteGoal(g.id); model.offerUndo("Deleted: goal") { model.heal.restore(before) }; open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", { val before = model.healData; model.heal.deleteGoal(g.id); model.offerUndo("Deleted: goal", model.heal.undoTo(before)); open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
         }
@@ -122,8 +124,11 @@ internal fun Meter(icon: String, label: String, figure: String, fraction: Float?
 
 @Composable
 private fun GoalForm(model: AppModel, onDone: () -> Unit) {
-    var kind by remember { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
-    var target by remember { mutableStateOf("") }
+    val draft = model.formDraft("heal:goal")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    var kind by draft.kept("kind") { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
+    var target by draft.kept("target") { mutableStateOf("") }
     FormStack {
         FormGroup {
             PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")

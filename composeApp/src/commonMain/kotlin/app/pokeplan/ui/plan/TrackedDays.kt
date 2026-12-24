@@ -246,7 +246,12 @@ private fun TrackerForm(model: AppModel, existing: Tracker?, done: () -> Unit) {
                 }
             }
             PixelButton("Add a word", { words.add("" to "") }, color = Pixel.InkSoft, compact = true)
-            if (existing != null) PixelButton("Delete tracker", { store.deleteTracker(existing.id); done() }, color = Pixel.InkSoft, compact = true)
+            if (existing != null) PixelButton("Delete tracker", {
+                val shown = store.data.settings.monthTracker == existing.id
+                val gone = store.data.trackers.firstOrNull { it.id == existing.id }
+                store.deleteTracker(existing.id); done()
+                gone?.let { model.offerUndo("Deleted: tracker") { store.restoreTracker(it, shown) } }
+            }, color = Pixel.InkSoft, compact = true)
         }
     }
 }

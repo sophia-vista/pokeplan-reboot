@@ -124,7 +124,7 @@ internal fun PendingReview(model: AppModel) {
             if (waiting.size > 1) PixelButton("Confirm all", {
                 val before = model.mintData
                 mint.confirmAllPending(); model.haptic()
-                model.offerUndo("Confirmed: ${waiting.size} records") { mint.restore(before) }
+                model.offerUndo("Confirmed: ${waiting.size} records", mint.undoTo(before))
             }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             message?.let { Report(model, it, NoticeTone.WARNING) }
             if (waiting.isEmpty()) captureProblem?.let { Report(model, it, NoticeTone.WARNING) }
@@ -174,6 +174,6 @@ private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amou
             }
         }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelButton(if (adjusting) "Cancel" else "Adjust", toggle, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        if (!adjusting) PixelButton("Skip", { val before = model.mintData; mint.skipPending(t.id); model.offerUndo("Skipped: record") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        if (!adjusting) PixelButton("Skip", { val before = model.mintData; mint.skipPending(t.id); model.offerUndo("Skipped: record", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }

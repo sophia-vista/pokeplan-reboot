@@ -1,5 +1,6 @@
 package app.pokeplan.app.mint
 
+import app.pokeplan.app.storage.unwound
 import app.pokeplan.kit.Names
 import app.pokeplan.core.reward.MintEvent
 import app.pokeplan.core.reward.MintKind
@@ -94,6 +95,11 @@ class MintStore(
     private fun update(change: (MintData) -> MintData) = document.update(change)
 
     fun restore(snapshot: MintData) = update { snapshot }
+
+    fun undoTo(before: MintData): () -> Unit {
+        val after = data
+        return { update { unwound(MintData.serializer(), json, before, after, it) } }
+    }
 
     private fun newId(): String = newId(nowMillis, rng)
 
