@@ -1,5 +1,7 @@
 package app.pokeplan.app.storage
 
+import kotlin.concurrent.Volatile
+
 interface Storage {
     fun load(): String?
     fun save(text: String)
@@ -11,6 +13,7 @@ interface Storage {
     fun loadBackup(): String? = null
 
     val shareKey: Any? get() = null
+    val decoded: DecodedCache? get() = null
 
     val deferred: Boolean get() = false
 
@@ -40,4 +43,14 @@ class MemoryStorage(var text: String? = null, override val shareKey: Any? = null
 
 fun interface Clock {
     fun nowMillis(): Long
+}
+
+class DecodedCache {
+    @Volatile private var held: Pair<Long, Any>? = null
+
+    internal fun get(at: Long): Any? = held?.takeIf { it.first == at }?.second
+
+    internal fun keep(at: Long, decoded: Any) { held = at to decoded }
+
+    fun clear() { held = null }
 }

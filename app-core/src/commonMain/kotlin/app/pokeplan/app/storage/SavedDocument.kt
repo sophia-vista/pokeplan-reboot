@@ -27,9 +27,10 @@ internal class SavedDocument<T>(
     private val listeners = mutableListOf<(T) -> Unit>()
 
     private fun open(empty: () -> T): T {
-        shareKey?.let { SharedDocuments.unsaved(it) }?.let(::decode)?.let { return it }
+        cached()?.let { return it }
+        shareKey?.let { SharedDocuments.unsaved(it) }?.let(::decode)?.let { return remember(it) }
         val text = storage.load() ?: return empty()
-        decode(text)?.let { return it }
+        decode(text)?.let { return remember(it) }
         storage.keepAside(text)
         val backup = storage.loadBackup() ?: return empty()
         val restored = decode(backup) ?: return empty()
@@ -70,7 +71,19 @@ internal class SavedDocument<T>(
         return true
     }
 
-    private fun current(): T? = (shareKey?.let { SharedDocuments.unsaved(it) } ?: storage.load())?.let(::decode)
+    private fun current(): T? = cached() ?: (shareKey?.let { SharedDocuments.unsaved(it) } ?: storage.load())?.let(::decode)?.let(::remember)
+
+    @Suppress("UNCHECKED_CAST")
+    private fun cached(): T? {
+        val key = shareKey ?: return null
+        return storage.decoded?.get(SharedDocuments.revision(key)) as T?
+    }
+
+    private fun remember(decoded: T): T {
+        val key = shareKey
+        if (key != null && decoded != null) storage.decoded?.keep(SharedDocuments.revision(key), decoded)
+        return decoded
+    }
 
     private fun markCurrent() { shareKey?.let { seen = SharedDocuments.revision(it) } }
 

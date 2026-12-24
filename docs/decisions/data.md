@@ -60,6 +60,10 @@ The Heal sealed marker (`META_HEAL_SEALED`) is set once by `HealTables.seal` and
 
 `HealTables.activate` starts HEAL in its tables: the document (null on a fresh install) is split into rows, every row is read back and the assembled document is compared with the given one; the active marker is set only when they are equal, all in one transaction, so a difference leaves the database exactly as it was. Already active does nothing.
 
+### MintTables opened rows
+
+Each row's first decryption is a Keystore call, and reading MINT made one per row at every open, about three seconds on the owner's phone while everything else waited on the store lock (diagnostics, 24 December 2026). The opened text is kept in memory against the sealed text it came from. A changed row has a new sealed text, so nothing here needs checking against the database. It is dropped when the key changes and when MINT records are erased, and it is never written anywhere.
+
 ### HealTables row cache
 
 Heal keeps opened rows in memory only so a save need not decrypt every row, which took seconds on a phone with hundreds of rows (owner, 21 November 2026). The cache is dropped when the sealed state, key or any table's row count or text length no longer matches. Reading already opens every row, so no separate locked check is run first.
