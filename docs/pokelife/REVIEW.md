@@ -1,6 +1,6 @@
 # Product review: general to specific
 
-**Owner's direction, 22 December 2026. Backlog: REP-160.** The app drifted from the owner's vision. The product is reviewed again in the order below, one step at a time. **During the review only documents and the backlog change; no app code.**
+**Owner's direction, 22 December 2026. Finished; what it decided is in the backlog and the owning files.** The app drifted from the owner's vision. The product is reviewed again in the order below, one step at a time. **During the review only documents and the backlog change; no app code.**
 
 ## How a step works
 

@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-261.**
+- One row per item. Ids are never reused. **Next free id: REP-277.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -16,31 +16,24 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | What | Needs |
 |---|---|---|
-| REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
-| REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. GEAR becomes a row at the top of the Modules list. PLAN's, BASE's, CARE's and LINK's are built The six life modules use the order since the dialog box PR (24 December 2026); GEAR row not checked. | REP-161 |
+| REP-163 | **Today screens, one order:** a Mystery Dungeon scene with the lead and what its actions attracted, today from each domain, Quick actions, party with the box for found Pokémon. All six life modules use the order; PLAN's and CARE's scenes are built. Left: GEAR as a row at the top of the Modules list (check), the other scenes, and a scene, item icons and one large chart on every domain page (HEAL is done). Places in `FEATURES/DESIGN_SYSTEM.md`, "Moving around"; walking areas can come from `tools/sprites/extract_map_collision.py` | A place for each page, module by module, and how BASE's place and its decorated room go together |
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it | - |
-| REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
 | REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders | Built; not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |
-| REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT, CARE and PLAN's notes are encrypted in it | The owner says whether the folder is enough or the app should send it to the cloud itself |
+| REP-170 | **Safety copy, everything encrypted.** The daily copy to a chosen folder stays (the owner points it at a cloud app's folder); the app uploads nothing itself. Today it seals only HEAL, MINT, CARE, LINK, PLAN's notes and places; seal the rest with the same passphrase | Ask first: sealed data |
 | REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures" | How many finds, where rare and special ones come from, and the odds: a simulation first |
 | REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. Started quests simply stop |
 | REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
-| REP-177 | **Even gaps, even keys, no text on a frame, no box in a box.** The faults the owner confirmed on real screens. Listed in `FEATURES/DESIGN_SYSTEM.md`, "Decided, not built". PLAN is done HEAL is done. No box in a box on memory detail, contact import, Home and World finds (24 December 2026). | REP-178, REP-179 |
-| REP-178 | **Before and after pictures for the owner's yes, plus an automatic layout check** on gaps and sizes | Best built before REP-177 |
-| REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home (Home and the Settings pages in Me are built), no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout". PLAN and MINT are done. Forms and Party are open everywhere. HEAL's settings, forms, lists and charts are open; its today page still frames Poké Radar, and its empty and locked states (REP-220) wait on the shared pieces Page summaries, Settings speaker and locked modules framed per the 24 December 2026 picks (1B, 2C). | Built with REP-177, one module at a time, with pictures for the owner |
-| REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns. PLAN's and CARE's are built | How BASE's place and its decorated room go together |
-| REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules HEAL is done. | REP-191. A place for each page, module by module |
+| REP-177 | **Visual polish left, module by module.** Even gaps and key sizes, Berry plots text off its frame. Fewer frames (HEAL's Today still frames Poké Radar; BASE, CARE, LINK and WORLD not done). One form style (only MINT's add forms are built). Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" and "Forms and typed values" | Before and after pictures for the owner |
+| REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
-| REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values". MINT's add forms (account, bill, budget, savings target) are built; its edit forms and every other module's are not | - |
-| REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
-| REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` HEAL is done. Dark frames are drawn dimmed, not as thin lines (owner pick 3B, 24 December 2026). | REP-179, REP-191 |
+| REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-177 |
 | REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | Units and currency move without changing a stored value |
-| REP-223 | **Two small ones:** the journal's questions behind one key, ready examples only while a page is empty | With each module's own pages |
-| REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | A real place for each type, shown to the owner first |
-| REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | After PLAN is built |
+| REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | Evolution: show one place per type with pictures, the owner confirms |
+| REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
+| REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | - |
 
 ## Open work
 
@@ -49,29 +42,37 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
-| REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: remembering cards put off between openings (stored data, ask first), and more card types (MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
+| REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: a card put off stays put off until tomorrow (a small stored field, approved), and more card types (MINT imports to confirm). CARE and HEAL have no cards | - | - |
 | REP-253 | **A hidden PLAN, what is left:** the Quests page ("Start a focus session") and the two task mini-quests do not check hidden modules, so `uses` moves to `app-core` and they ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
+| REP-260 | **Sound controls:** one mute, audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - | - |
+| REP-261 | **Smarter updates:** a background check, small updates from older versions, art kept apart from the app download (was REP-075, REP-077) | - | - |
+| REP-262 | **Watch app** or watch experiment | A spec first | - |
+| REP-070 | **A gameplay loop of its own for each module.** The one-method-per-feature decision (REP-156) covers most of it | A design note | - |
 
 ### Pokémon and economy
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships. HEAL's four are built, on their own pages | A design note per method, agreed with the owner | - |
-| REP-159 | **Left from the equal-modules work:** an offer to mute reminders when a module is hidden, a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | REP-160 confirms each one | - |
+| REP-159 | **Left from the equal-modules work, all four wanted:** an offer to mute a module's reminders when it is hidden, a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | - | - |
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md` | The owner picked 10 candy a day, at most 100 a week | B6 |
-| REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, and one shared pick screen | - | - |
+| REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, one shared pick screen, and the Shiny Charm and shiny-helper party Pokémon raising the odds there too | - | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. | The owner approves each place | T2.21 |
 | REP-136 | **Cosmetic forms.** The Pokédex page header and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 | REP-255 | **Quest goals count every module equally** until REP-172 replaces quests. `app/quest/Quests.kt`, then the table in `docs/economy.md` or `docs/design.md` that states them | New targets; progress already made is kept | - |
+| REP-263 | **More ways to grow:** feathers and power items, move mastery, optional research. Limits in `FEATURES/POKEMON_ECOSYSTEM.md` | Rules and numbers first | - |
+| REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice | Rules first; one battle transformation in a fight | - |
+| REP-265 | **Pokédex polish:** PC boxes and summary pages, a cry key, form entries, portraits with emotions | - | - |
 
 ### PLAN
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-153 | **Notes, documents:** pictures and PDF files, tables, links between notes, templates | Built; not tried on a phone. GEAR takes the words out of a PDF | - |
+| REP-153 | **Links from a note** to records other than tasks and events | - | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |
+| REP-266 | **CARE routines in PLAN's calendar** as CARE's own entries, if switched on | - | - |
 
 ### CARE
 
@@ -82,8 +83,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-060, REP-147 | **Nutrition leftovers.** Barcode lookup, a food table from a file and a food line are built, not tried on a phone | - | B3 |
 | REP-040 | **More Health Connect kinds.** Goals for workouts, steps and strength days and reading daily steps are built, not tried on a phone. Left: heart rate, sleep stages, nutrition. Live workouts are only an idea | - | T3.27 |
+| REP-064 | **Deeper HEAL charts:** by the hour, sleep stages and scores, stress spread, Huawei's own baseline | Ask first: new sealed data | - |
+| REP-046 | **More from Huawei Health's pages:** emotional wellbeing, high and low heart rate, HRV, period length. Check which metrics the watch really supplies | Ask first: new sealed data | - |
 
 ### MINT
 
@@ -91,6 +93,10 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. | - | T3.27 |
 | REP-059 | **Shorter account form:** name, kind and amount, the rest under More (built with REP-216). The category line of an activity row looks clipped at large text | REP-216 | B4 |
+| REP-267 | **Statement import and matching:** PDF and spreadsheet statements, saved column choices, rules from description to category, matching row by row in a balance check | - | - |
+| REP-268 | **Richer budgets:** yearly and custom periods, budgets for one account, budget alerts | - | - |
+| REP-269 | **Reports and categories:** report filters, sub-categories, entry templates | - | - |
+| REP-270 | **States and lock:** clear loading, offline and out-of-date states; the MINT lock also covers MINT's party on the Pokémon side | - | - |
 
 ### BASE
 
@@ -106,13 +112,22 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-037 | **Content.** More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Storage, the Duskull Bank and more skills. Notifications for finds and story. Town and dungeon music | REP-160 | T3.24 |
+| REP-037 | **Content.** More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Storage, the Duskull Bank and more skills. Notifications for finds and story. Town and dungeon music. Which module earns which side legendary and which Guardian helps which module: propose a table by theme | The owner approves the table | T3.24 |
 | REP-259 | **Maps and tilesets that fit.** The owner: the maps and tilesets used are of uneven quality and almost all do not fit their place. Audit every region map, dungeon tileset and scene against the place it stands for, show each with a proposed real-asset replacement by picture, then swap the approved ones | the owner picks from pictures | - |
+| REP-271 | **WORLD extras:** a relaxed setting for the games (longer hints, lighter silhouettes), jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui, power that counts stats, conditional abilities and what a move does | - | - |
+| REP-115 | **More gathering places** at a higher Gathering Rank | - | - |
+| REP-272 | **Exploration XP in the shared rank record.** Today it stays in WORLD's own data | Rules first | - |
+| REP-273 | **Visual leftovers:** canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers, focus length steps on the slider | - | - |
 
 ### GEAR
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
+| REP-111 | **Fuller Media Converter,** installed only when needed and removable, as GEAR tools should be. First check whether an app installed from an APK can add and remove ffmpeg at all | Feasibility first | - |
+| REP-042 | **GEAR depth:** unit price, ratios, recipe scaling, prices with VAT and custom shares, date sums in a better place, timers typed in hours, minutes and seconds with kept presets, World clock search, free ordering and 12-hour time, flashlight and timer quick tiles, a steadier stopwatch, fewer ways to reach the same tools | - | - |
+| REP-274 | **GEAR extras:** QR codes for Wi-Fi and contacts, true north and calibration for Compass, torque and density units, a helper's sprite as the tool's menu icon, notes and typed coordinates for Waypoints, clearing recents and ordering favourites | - | - |
+| REP-275 | **New GEAR tools:** an alarm clock, notes, a document scanner that reads text, currency rate history and alerts, direct links to a tool | - | - |
+| REP-139 | **Camera extras:** side-by-side check, giving a photo back to another app, the other camera extras | - | - |
 
 ### Launcher and widgets
 
@@ -134,7 +149,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |
 | REP-033 | A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
-| REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
 | REP-015 | **Asset list, what is left:** frame and crop data, fallbacks, review status, coverage by form, app size by family. 33 files have unknown rights (12 status icons, 11 battle backdrops, 10 launcher icons) | The owner keeps, replaces or sources the unknown ones | T4.35 |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first | - |
@@ -154,22 +168,11 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
-| REP-260 | Leaving a bright picture (a Mint QR) also clears the keep-screen-on flag that a focus session uses | `AndroidImageViewer.bright` | - |
+| REP-276 | Leaving a bright picture (a Mint QR) also clears the keep-screen-on flag that a focus session uses | `AndroidImageViewer.bright` | - |
 
 ## Waiting on the owner
 
-Each question stands alone. Nothing changes until it is answered.
-
-1. **REP-159.** The first round of equal-modules work left four pieces: an offer to mute a module's reminders when you hide it, a reward message that suggests a next step, a line saying where you met a Pokémon, and a line saying a team is ready. Which do you still want?
-2. **REP-119.** Should a Quick fill card you put off stay put off after the app closes?
-3. **REP-069.** Should the Shiny Charm, and party Pokémon that help find shinies, also raise the odds in an outbreak? Today the outbreak's own fixed rolls count alone.
-4. **REP-060.** How do the Philippine food tables get onto the phone, as they may not be in this public repository or its downloads?
-5. **REP-132.** Old diary, money, health and memory rows are kept forever. Keep everything, or roll up rows older than an age you choose? Rolling up deletes detail.
-6. **REP-037.** In WORLD, which side legendaries belong to which module, and which Guardian helps which module? Nothing is decided.
-7. **REP-111.** The Media Converter uses a small ready-made video engine (ffmpeg) from an outside company, chosen for you by default. Keep it, use its fuller version, or have the app build its own?
-8. **REP-168.** Older specifications list work you have not confirmed since. (WORLD's list is answered: REP-204.) Keep it as ideas, plan it, or drop it?
-9. **REP-227.** What should change in the drawing of the launcher's calendar page, which you did not pick?
-10. **REP-224.** Which place should each Pokémon type evolve in? You will get a list to confirm.
+No question is open.
 
 **Defaults you did not choose.** Say if any is wrong.
 
@@ -189,45 +192,13 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 
 **Accepted on 22 December, then reopened as a starting point for the review.** Do not treat these as settled:
 
-- A hidden module keeps its reminders, and the app says so and offers to turn them off.
 - Adding a medicine or health record may count toward its method. Taking a dose never does.
 - Nights and steps read from Huawei Health count once each, for the last 8 days.
 - When a method runs out (Unown, Rotom), it gives an ordinary Pokémon of the module's region.
 - A bill's trade never costs a Pokémon: the trader offers, and the player accepts or declines.
-- CARE's visitors stay as company and may still join.
-
-## Parked
-
-Not planned. The owner reopens one by naming it.
-
-| Id | Parked |
-|---|---|
-| REP-042 | **GEAR depth.** Unit price, ratios, recipe scaling, prices with VAT and custom shares. Date sums in a better place. Timers typed in hours, minutes and seconds, with kept presets. World clock search, free ordering and 12-hour time. Quick-settings tiles for the flashlight and timer. A steadier stopwatch clock. Fewer ways to reach the same tools |
-| REP-070 | A gameplay loop of its own for each module. The one-method-per-feature decision (REP-156) now covers most of it |
-| REP-048 | **Design review leftovers.** GEAR alarm clock, notes and a large-key calculator, PC boxes and summary pages, regional Pokédexes, a cry key and form entries in the Pokédex, portraits with emotions, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers, focus length steps on the slider |
-| REP-064 | HEAL charts by the hour, sleep stages and scores, stress spread and Huawei's own baseline. The owner deferred them, because they need new sealed data |
-| REP-046 | More from Huawei Health's pages (emotional wellbeing, high and low heart rate, HRV, period length). Closed by the owner as good enough |
-| REP-075, REP-077 | A background check for updates, small updates from older versions, and art kept apart from the app download |
-| - | A document scanner that reads text, currency rate history and alerts, direct links to a GEAR tool, a watch app or watch experiment |
-| REP-048 | Counting only the strongest legendary boost of a region. Boosts add up, as built |
-| REP-115 | More gathering places at a higher Gathering Rank |
-| REP-037 | Exploration XP as part of the shared rank record. It stays in WORLD's own data |
-| REP-139 | The camera's side-by-side check, giving a photo back to another app, and the other camera extras |
-| REP-113 | Removing the Locket tool. It stays, and can be removed from the GEAR list by the player |
-| REP-230 | A round of phone pictures of the screens only a phone shows |
 
 ## Dropped
 
-Decided against. Do not propose them again as new.
+Decided against, so not to be proposed again:
 
-- **PLAN goals and milestones,** with every reward that needed one. Saved goals are kept and can be copied to a note.
-- **PLAN tags, projects, task statistics, saved filters and "N times a week" targets.** Lists are the one way to group tasks. A longer focus break cycle and more focus app rules went with them.
-- **Caps on how often an action pays.** What stays: a record must be real, and it pays once.
-- **A public release, store listing or web version** (REP-047).
-- **LINK reminders to keep in touch every few weeks** (D8).
-- **CARE's safety plan.** Built, then removed at the owner's request.
-- **MINT card designs.** Built, then reverted at the owner's request. The colours stay.
-- **GEAR's Device check and Barometer.** Coin and dice is part of the Picker. Sound meter and Network check stay.
-- **A Game Corner for MINT:** gambling beside real money records.
-- **An empty town map:** Rescue Team's "Square" is a placeholder picture, and Treasure Town's east has no walking data.
-- **Merging things that only look alike** (checked in the code): the modules' separate pay steps, reminder settings, import plans, archive states, number readers and pickers. PLAN and BASE repeats are the one open case (REP-105).
+PLAN goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, longer focus break cycle and more focus app rules; caps on how often an action pays (a record must be real and pays once); public release, store listing or web version; LINK keep-in-touch reminders; CARE's safety plan; MINT card designs; GEAR's Device check and Barometer; a Game Corner for MINT; an empty town map; merging look-alike code (only the PLAN and BASE repeats are open, REP-105); a shared art-fallback lookup; a listen-to-every-sound pass (REP-250 stays); removing the Locket tool; counting only the strongest legendary boost; a round of phone pictures.

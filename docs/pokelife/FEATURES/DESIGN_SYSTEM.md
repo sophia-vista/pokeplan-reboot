@@ -27,10 +27,10 @@ A module may change its layout and density. It may not change type, spacing, bor
 - **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. A module page has no module switcher: tapping Modules again returns to the list.
 - **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, one framed box titled Today with what is due from each domain, the Quick action keys, the one-line rows (Quick fill, next visit, progress to a Pokémon), the party, then the box for a found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
-- **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
+- **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-163).
 - **Two scene heights** in the six life modules (owner, 23 December 2026): 208 dp on a today screen, 128 dp on every other page, the hot spring, Dream and Visitors with its play box included. Views the player is inside, the breathing break and a focus session, keep their own size.
 - **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area. On module pages the lead stands mid-scene, or in front of a tree, house or hay that fills the middle. A shop keeps its Mystery Dungeon keeper behind the counter: Kangaskhan on Stock, the green and purple Kecleon on Shopping, each greeting you in a dialogue box below the scene, and the lead stands in front of the counter.
-- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for PLAN, CARE and LINK; the rest not built (REP-191):
+- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for PLAN, CARE and LINK; the rest not built (REP-163):
 
 | Page | Place |
 |---|---|
@@ -219,7 +219,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - Type colours of Pokémon stay with Pokémon.
 - Body text has contrast of at least 4.5:1, and large text (24 sp, or 18.66 bold) 3:1. The one exception is the faint SpriteCollab credit line, the owner's choice.
 - Light and dark are two designed palettes, not an inversion.
-- **In dark mode** the game frame stays and is drawn dimmed (owner, 24 December 2026). A scene's background is dimmed and its Pokémon stay bright. The scene dimming is not built (REP-220).
+- **In dark mode** the game frame stays and is drawn dimmed (owner, 24 December 2026). A scene's background is dimmed and its Pokémon stay bright. The scene dimming is not built (REP-177).
 
 **One accent per module.** Inside a module its accent colours the header, tab bar, frames, cards and main key. Quiet items such as Settings stay neutral. An accent never means success, warning, error or money. GEAR stays first and WORLD last; the shades may be tuned.
 
@@ -266,7 +266,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 7. A form box has 16 dp inside instead of 24. Short pairs (a time and "Now") share a line.
 8. An error replaces the helper line under its field and is announced. What was typed is kept.
 
-**One style for every form** (not built, REP-211). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
+**One style for every form** (not built, REP-177). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
 
 **Exact entry.** Every date, time and length can be typed, not only picked. One input per value: a date is a row of keys whose last one opens the calendar and a typed box; a time or a length is its keys and one typed box. No nudge keys and no second line echoing the value. A valid value applies at once and is rewritten in the app's own spelling when the box loses focus. A text that is not a value says what the box takes. A number that could be read two ways is never guessed. A record's date can be corrected later; that never pays and never takes back.
 
@@ -285,7 +285,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - **Undo before confirm.** A finished item, a deletion, a used item and a removed widget offer Undo. Confirm only what is destructive or hard to reverse, and say what it will do.
 - **Quiet rewards.** A routine reward is one short toast with a haptic and no key. A WORLD story scene waits until WORLD is open. Hatching and evolution stay full screen, brief and skippable. A hatch that was not shown is never marked as seen.
 - **An empty state** is a title and one action: add the thing, go to what fills the list, or clear the search. Never a dead end.
-- **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Built for MINT and HEAL; CARE is not (REP-220).
+- **A module with nothing in it** shows its scene, one short sentence on what it is for, and the key that adds the first thing. A second key may bring things in. No row of empty boxes. Built for MINT and HEAL; CARE is not (REP-177).
 - **A locked module** keeps its header colour and its scene, says it is locked and has one key, **Unlock**. It shows nothing private.
 - **Notifications** is one open list: quiet hours, then each module with what it reminds of and a switch. When the phone blocks notifications, a line on top says so with **Allow**.
 - **Waiting** is three blinking pixels, never a spinner or a shimmer. A placeholder has the shape and measured size of the real content. The opening screen is the wordmark, the pixels and one status line, in the palette the app closed in; it admits a longer wait after 2.5 seconds. Work runs off the screen's thread, so the pixels keep moving.
@@ -341,7 +341,7 @@ The owner has parked further accessibility and text-size work. These rules stand
 A deck of cards that asks for what records are missing, one question about one record at a time.
 
 - **Swipe right** saves the suggestion or what is typed; **left** means Later. Visible **Save** and **Later** keys, screen reader actions and **Undo last** do the same. Picking an answer saves at once. With no suggestion, a swipe right saves nothing until there is an answer.
-- A card put off returns once at the back of the deck, then waits until the deck is opened again. Put-off cards are not remembered between openings.
+- A card put off returns once at the back of the deck, then waits until the deck is opened again. Put-off cards are not remembered between openings. **Decided, not built (REP-119):** a put-off card stays put off until tomorrow.
 - Home shows one card with a count and module names, never a record's name or an amount. PLAN, MINT, BASE and LINK each show a card for their own deck. With nothing missing there is no card.
 - Nothing is guessed from a name. A card shows the record's title and one detail line only. A locked, sealed or still-opening module gives none.
 - An answer saves exactly as a hand edit would.
@@ -394,15 +394,9 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 ## Decided, not built
 
-- **REP-161:** HEAL's three domains in its menu.
-- **REP-162:** one home for each setting, a CARE Settings, and HEAL's connections in its Settings.
-- **REP-177:** the faults the owner confirmed on real screens: uneven gaps between boxes and keys (HEAL, PLAN, MINT, and the five screens at 12), uneven key heights and widths, Berry plots text against its frame.
-- **REP-179:** fewer frames, as under "Frames and page layout". Home and the Settings pages in Me are built. Elsewhere most sections have a thick frame.
+- **REP-177:** the faults the owner confirmed on real screens (uneven gaps between boxes and keys, uneven key heights and widths, Berry plots text against its frame), fewer frames as under "Frames and page layout", one style for every form, empty modules with their scene and one key, and ready examples (chores, supplies, upkeep, lists) only while a page is empty.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
-- **REP-211:** one style for every form in the app.
 - **REP-221:** the settings pages, one home for each setting, and the settings that go.
-- **REP-223:** ready examples to tap (chores, supplies, upkeep, lists) show only while a page is empty. Today they come back each time something is added.
-- **REP-220:** a module with nothing in it, with its scene and one key.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas
