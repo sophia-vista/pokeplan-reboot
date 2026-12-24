@@ -186,7 +186,7 @@ fun BuddyStage(
                     react(onPet(lastReaction))
                 },
             size = spriteSize, animate = !calm, fixedScale = pixel,
-            action = if (resting) SpriteAction.SLEEP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
+            action = if (resting) SpriteAction.SLEEP else if (action == SpriteAction.IDLE && scene == "base-shopping") SpriteAction.IDLE_UP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )
 
         if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
@@ -234,8 +234,8 @@ private class KeptShop(val species: Int, val name: String, val x: Int, val feet:
 private class Partner(val art: String, val x: Int, val ticks: List<Int>)
 
 private val KEPT_SHOPS = mapOf(
-    "base-stock" to KeptShop(115, "Kangaskhan", -2, 43, 76.dp, 9),
-    "base-shopping" to KeptShop(352, "Kecleon", -13, 74, 0.dp, 18, Partner("kecleon-purple", 13, listOf(40, 2, 6, 2))),
+    "base-stock" to KeptShop(115, "Kangaskhan", -2, 45, 76.dp, 9),
+    "base-shopping" to KeptShop(352, "Kecleon", -12, 70, 0.dp, 35, Partner("kecleon-purple", 12, listOf(40, 2, 6, 2))),
 )
 
 private fun BuddyEvent.emotion() = when (this) {
