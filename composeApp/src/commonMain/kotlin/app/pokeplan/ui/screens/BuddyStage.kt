@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.NpcStrip
 import androidx.compose.ui.unit.Dp
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.theme.Sizes
@@ -104,7 +105,7 @@ fun BuddyStage(
     val spriteSize = if (compact) 72.dp else 144.dp
     val low = keep < 1f
     val shop = KEPT_SHOPS[scene]
-    val feet = if (shop != null) shop.leadFeet else if (height != null) (if (scene == "base-today") HOUSE_FEET else if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
+    val feet = if (shop != null) maxOf(0.dp, with(LocalDensity.current) { ((pixel ?: 1) * shop.leadFeet).toDp() } - SPRITE_GROUND) else if (height != null) (if (scene == "base-today") HOUSE_FEET else if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -170,6 +171,9 @@ fun BuddyStage(
             Dex.defaultForm(shop.species).id, false, shop.name, Modifier.align(Alignment.BottomCenter).offset(x = scenePixel * shop.x).padding(bottom = scenePixel * shop.feet),
             size = spriteSize, ground = 0.dp, animate = !calm, fixedScale = pixel,
         )
+        shop?.partner?.let {
+            NpcStrip(it.art, "Purple ${shop.name}", it.ticks, pixel ?: 1, !calm, Modifier.align(Alignment.BottomCenter).offset(x = scenePixel * it.x).padding(bottom = scenePixel * shop.feet))
+        }
         AnimatedSprite(
             buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}",
             Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet)
@@ -222,13 +226,16 @@ private const val PLATE_SHARE = 0.38f
 
 private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-chores", "fa-healing-forest")
 private val FRONT_FEET = 16.dp
+private val SPRITE_GROUND = 12.dp
 private val HOUSE_FEET = 28.dp
 
-private class KeptShop(val species: Int, val name: String, val x: Int, val feet: Int, val leadX: Dp, val leadFeet: Dp)
+private class KeptShop(val species: Int, val name: String, val x: Int, val feet: Int, val leadX: Dp, val leadFeet: Int, val partner: Partner? = null)
+
+private class Partner(val art: String, val x: Int, val ticks: List<Int>)
 
 private val KEPT_SHOPS = mapOf(
-    "base-stock" to KeptShop(115, "Kangaskhan", -2, 43, 76.dp, 4.dp),
-    "base-shopping" to KeptShop(352, "Kecleon", 0, 66, 0.dp, 0.dp),
+    "base-stock" to KeptShop(115, "Kangaskhan", -2, 43, 76.dp, 9),
+    "base-shopping" to KeptShop(352, "Kecleon", -13, 66, 0.dp, 18, Partner("kecleon-purple", 13, listOf(40, 2, 6, 2))),
 )
 
 private fun BuddyEvent.emotion() = when (this) {

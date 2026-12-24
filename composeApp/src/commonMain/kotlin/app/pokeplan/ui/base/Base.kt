@@ -302,6 +302,11 @@ private fun BasePageScene(model: AppModel, section: BaseSection, openPokemon: (S
         model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX),
         scene = scene, height = app.pokeplan.ui.theme.Sizes.PageScene, openPokemon = openPokemon,
     )
+    when (section) {
+        BaseSection.STOCK -> app.pokeplan.ui.world.ShopVoice(115, "Kangaskhan", "This is Kangaskhan Storage. What you keep here never goes missing.")
+        BaseSection.SHOPPING -> app.pokeplan.ui.world.ShopVoice(app.pokeplan.ui.world.Keepers.KECLEON, "Kecleon", "Hello~! Welcome to the Kecleon Shop~!")
+        else -> Unit
+    }
 }
 
 @Composable

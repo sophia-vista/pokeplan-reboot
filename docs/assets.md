@@ -163,7 +163,7 @@ Cut the sand at rows 608 to 639 of `misc.png`: higher rows include the sheet's c
 ### Reference only
 
 - `rip/sky/`: the decoded Explorers of Sky text, scripts, tables, portraits, backgrounds, textures and 1,020 effect animations. Its README says what is where. Made by `tools/rip/rip_sky.py` and `extract_sky_effects.py`. The app does not bundle it, but some of its lines are used for shopkeepers, rescue notices and recruits, and a test checks them against the rip.
-- `assets/npc/`: empty apart from a note. A real `oak.png` placed there would show in the intro.
+- `assets/npc/`: `kecleon-purple.png`, the Kecleon Shop's second keeper (SpriteCollab 0352 "Purple", Chunsoft and Top_Kec, CC BY-NC 4.0; `tools/sprites/cut_keepers.py`). A real `oak.png` placed there would show in the intro.
 
 ## Regenerating
 
