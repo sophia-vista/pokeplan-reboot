@@ -165,9 +165,10 @@ fun BuddyStage(
         guests.take(2).forEachIndexed { i, guest ->
             StageGuestSprite(guest, calm, Modifier.align(Alignment.BottomCenter).padding(bottom = if (compact) feet else 60.dp).offset(x = if (i == 0) (-108).dp else 108.dp))
         }
+        val scenePixel = with(LocalDensity.current) { (pixel ?: 1).toDp() }
         if (shop != null) AnimatedSprite(
-            Dex.defaultForm(shop.species).id, false, shop.name, Modifier.align(Alignment.BottomCenter).offset(x = shop.x).padding(bottom = shop.feet),
-            size = spriteSize, animate = !calm, fixedScale = pixel,
+            Dex.defaultForm(shop.species).id, false, shop.name, Modifier.align(Alignment.BottomCenter).offset(x = scenePixel * shop.x).padding(bottom = scenePixel * shop.feet),
+            size = spriteSize, ground = 0.dp, animate = !calm, fixedScale = pixel,
         )
         AnimatedSprite(
             buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}",
@@ -223,11 +224,11 @@ private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-chores
 private val FRONT_FEET = 16.dp
 private val HOUSE_FEET = 28.dp
 
-private class KeptShop(val species: Int, val name: String, val x: Dp, val feet: Dp, val leadX: Dp, val leadFeet: Dp)
+private class KeptShop(val species: Int, val name: String, val x: Int, val feet: Int, val leadX: Dp, val leadFeet: Dp)
 
 private val KEPT_SHOPS = mapOf(
-    "base-stock" to KeptShop(115, "Kangaskhan", (-3).dp, 46.dp, 76.dp, 4.dp),
-    "base-shopping" to KeptShop(352, "Kecleon", 0.dp, 68.dp, 0.dp, 0.dp),
+    "base-stock" to KeptShop(115, "Kangaskhan", -2, 43, 76.dp, 4.dp),
+    "base-shopping" to KeptShop(352, "Kecleon", 0, 66, 0.dp, 0.dp),
 )
 
 private fun BuddyEvent.emotion() = when (this) {
