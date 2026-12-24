@@ -278,6 +278,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         } else if (chore != null) ChorePage(model, chore, onEdit = { adding = "chore" }) { open = null }
         else if (supply != null) SupplyPage(model, supply, onEdit = { adding = "supply" }) { open = null }
         else if (item != null) ItemPage(model, item, onEdit = { adding = "item" }) { open = null }
+        else if (recipe != null && recipes.panel == Panel.LIST) RecipesPage(model, recipes, open) { open = it }
         else {
             BasePageScene(model, section, openPokemon)
             when (section) {

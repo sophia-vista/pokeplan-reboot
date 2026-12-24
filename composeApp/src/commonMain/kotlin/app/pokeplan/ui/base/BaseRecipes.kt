@@ -78,6 +78,10 @@ internal class RecipesState(shared: String?) {
 
     val browser = BrowserState()
 
+    var query by mutableStateOf("")
+    var category by mutableStateOf<String?>(null)
+    var message by mutableStateOf<String?>(null)
+
     fun openBrowser() { panel = Panel.BROWSE }
 
     fun saveFromBrowser(address: String) { link = address; auto = true; panel = Panel.IMPORT }
@@ -95,9 +99,9 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     val data = model.baseData
     var draft by remember { mutableStateOf<Recipe?>(null) }
     var editId by remember { mutableStateOf<String?>(null) }
-    var query by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var query by state::query
+    var category by state::category
+    var message by state::message
     // A link shared to Recipe (PokéLife) opens the import and fetches it once: sharing is the explicit action (4.4B).
     LaunchedEffect(model.recipeLink) {
         model.recipeLink?.let { shared ->
@@ -134,6 +138,15 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
             return
         }
     }
+    val opened = openId?.let { id -> data.recipes.firstOrNull { it.id == id } }
+    if (opened != null) {
+        if (editId == opened.id) RecipeEditor(model, opened, isNew = false, onSaved = { editId = null }, onCancel = { editId = null })
+        else {
+            message?.let { Report(model, it, NoticeTone.INFO) }
+            RecipeView(model, state, opened, onEdit = { editId = opened.id }, onDelete = { delete(opened.id) })
+        }
+        return
+    }
     val recipes = data.recipes.sortedBy { it.name.lowercase() }
     val categories = RecipeRules.categories(recipes)
     val picked = category?.takeIf { c -> categories.any { it.equals(c, ignoreCase = true) } }
@@ -160,13 +173,9 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
                     lead = { app.pokeplan.ui.ItemIcon("oaks-letter", size = 32.dp, description = null) },
                     title = r.name,
                     detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
-                    onClick = { onOpen(if (openId == r.id) null else r.id); editId = null },
-                    onClickLabel = if (openId == r.id) "Close the recipe" else "Open the recipe",
+                    onClick = { message = null; editId = null; onOpen(r.id) },
+                    onClickLabel = "Open the recipe",
                 )
-            }
-            if (openId == r.id) {
-                if (editId == r.id) RecipeEditor(model, r, isNew = false, onSaved = { editId = null }, onCancel = { editId = null })
-                else RecipeView(model, state, r, onEdit = { editId = r.id }, onDelete = { delete(r.id) })
             }
         }
     }

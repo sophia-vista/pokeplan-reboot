@@ -67,6 +67,38 @@ class FormsFlowTest {
         }
     }
 
+    @Test
+    fun anIncomeStartsOnAnIncomeCategoryAndSaves() {
+        val m = model(Module.MINT)
+        val wallet = m.mint.addAccount("Wallet", app.pokeplan.mint.AccountType.EWALLET, "PHP", 10_000_000).record!!.id
+        val food = m.mintData.categories.first { it.kind == app.pokeplan.mint.CategoryKind.EXPENSE }.id
+        m.mint.record(app.pokeplan.mint.TxType.EXPENSE, 100_00, wallet, categoryId = food)
+        page(m) { p ->
+            p.click("Income")
+            p.type("500")
+            p.click("Save")
+            assertEquals(1, m.mintData.transactions.count { it.type == app.pokeplan.mint.TxType.INCOME })
+        }
+    }
+
+    @Test
+    fun aHomeRowOpensItsOwnRecord() {
+        val m = model(Module.PLAN)
+        app.pokeplan.ui.integrations.openAgendaEntry(m, app.pokeplan.integrations.AgendaEntry("PLAN", "Call the bank", null, null, "task", "t1"))
+        assertEquals("t1", m.openTaskId)
+        app.pokeplan.ui.integrations.openAgendaEntry(m, app.pokeplan.integrations.AgendaEntry("CARE", "Stretch", null, null, "routine", "r1"))
+        assertEquals(Module.CARE, m.module)
+    }
+
+    @Test
+    fun anImportShowsEveryRowInPages() {
+        val m = model(Module.MINT).also { it.mintSection = app.pokeplan.ui.mint.MintSection.IMPORT }
+        m.mint.addAccount("Wallet", app.pokeplan.mint.AccountType.EWALLET, "PHP", 0)
+        m.mintImportDraft.text = "Date,Amount,Description\n" + (1..70).joinToString("\n") { "2025-09-${(it % 28 + 1).toString().padStart(2, '0')},-$it.00,Shop $it" }
+        m.mintImportDraft.fileName = "s.csv"
+        page(m) { p -> assertTrue(p.has("Page 1 of 3"), p.words().toString()) }
+    }
+
     private fun page(model: AppModel, block: (Page) -> Unit) {
         val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }

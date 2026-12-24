@@ -138,11 +138,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var amount by remember { mutableStateOf(if (data.settings.hideValues) "" else startAmount) }
     // Quick capture: an ordinary expense starts on the account and category last used, not on the first one (5.3).
     val newest = remember(data) { data.transactions.sortedByDescending { it.atMillis } }
-    val lastExpense = remember(newest) { newest.firstOrNull { it.type == TxType.EXPENSE && it.categoryId != null } }
     var accountId by remember { mutableStateOf< String? >(startAccount ?: newest.firstOrNull { t -> open.any { it.id == t.accountId } }?.accountId) }
     var toId by remember { mutableStateOf(model.mintStartTo) }
     LaunchedEffect(Unit) { model.mintStartType = null; model.mintStartTo = null; model.mintStartAmount = null; model.mintStartAccount = null; model.mintStartPayee = null; model.mintStartCategory = null }
-    var categoryId by remember { mutableStateOf< String? >(startCategory ?: lastExpense?.categoryId) }
+    var categoryId by remember { mutableStateOf< String? >(startCategory ?: newest.firstOrNull { it.type == type && it.categoryId != null }?.categoryId) }
     // A payee seen before fills the account and category it was last booked to, unless the player has already chosen one here.
     var categoryTouched by remember { mutableStateOf(startCategory != null) }
     var accountTouched by remember { mutableStateOf(startAccount != null) }
@@ -563,7 +562,7 @@ private fun MonthSummary(model: AppModel) {
 
 /** Previous, "Page 2 of 6" and Next above and below the Activity list (MINT.md 5.7); nothing when it fits one page. */
 @Composable
-private fun PageBar(page: Int, pages: Int, onPage: (Int) -> Unit) {
+internal fun PageBar(page: Int, pages: Int, onPage: (Int) -> Unit) {
     if (pages <= 1) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton("Previous", { onPage(page - 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = page > 0, compact = true)
