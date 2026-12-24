@@ -101,7 +101,7 @@ fun BuddyStage(
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
     val low = keep < 1f
-    val feet = if (low) 6.dp else if (compact) 24.dp else 34.dp
+    val feet = if (height != null) (if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -194,7 +194,8 @@ fun BuddyStage(
             } else Text("${buddy.nickname}  Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White)
         }
 
-        AnimatedVisibility(reaction != null && face == null, Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp), enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
+        val mark = if (height != null) Modifier.align(Alignment.BottomCenter).padding(bottom = minOf(feet + spriteSize, stageHeight - 40.dp)) else Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp)
+        AnimatedVisibility(reaction != null && face == null, mark, enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
             reaction?.let { ReactionMark(it, Modifier.semantics { contentDescription = "reaction" }, size = 40.dp, animate = !calm) }
         }
         // On the short stage the name plate fills the left side, so the face goes to the right and never covers it.
@@ -209,6 +210,9 @@ fun BuddyStage(
 
 /** How much of the short stage the name plate may take: the Pokémon stands in the middle. */
 private const val PLATE_SHARE = 0.38f
+
+private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-stock", "base-shopping", "base-chores", "fa-healing-forest")
+private val FRONT_FEET = 16.dp
 
 private fun BuddyEvent.emotion() = when (this) {
     BuddyEvent.DONE -> Emotion.HAPPY
