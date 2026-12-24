@@ -391,7 +391,7 @@ fun GameStore.worldRecruit(index: Int): OwnedPokemon? {
     var mon: OwnedPokemon? = null
     update { d ->
         if (d.world.finds.getOrNull(index) != find) d
-        else grantIn(d.copy(world = d.world.withoutFind(index)), find.speciesId, GameStore.WORLD_SOURCE, Origin.How.WORLD, form = find.formIdentifier).also { mon = it.second }.first
+        else grantIn(d.copy(world = d.world.withoutFind(index)), find.speciesId, GameStore.WORLD_SOURCE, Origin.How.WORLD, form = find.formIdentifier, shiny = find.shiny).also { mon = it.second }.first
     }
     return mon
 }

@@ -215,5 +215,46 @@ class MintTargetsTest {
         val prompt = AiAnswers.prompt(money().targets)
         assertTrue("- mint.transfer: amount* (number only), from*" in prompt, prompt)
         assertTrue("installments (number of months" in prompt, prompt)
+        assertTrue("- mint.statement: account*" in prompt, prompt)
+    }
+
+    @Test
+    fun aLendersStatementIsSavedOnceAndUndone() {
+        val m = money()
+        val bill = item("mint.statement", """"account":"Pay later","amount":9291.19,"date":"2026-12-05"""")
+        val done = AiAnswers.apply(m.game, m.targets, m.preview(bill)).single()
+        assertEquals(AiOutcome.ADDED, done.outcome, done.detail)
+        val saved = m.mint.data.creditStatements.single()
+        assertEquals(listOf(929_119L, 0L), listOf(saved.statementBalanceMinor, saved.minimumPaymentMinor))
+        assertEquals(listOf("2026-12-05", "2026-12-15"), listOf(saved.statementDay.toString(), saved.dueDay.toString()))
+        assertTrue(m.mint.data.transactions.isEmpty(), "a statement is never spending")
+        assertNotNull(m.preview(bill).single().problem)
+        assertTrue(assertNotNull(done.undo).invoke())
+        assertTrue(m.mint.data.creditStatements.isEmpty())
+    }
+
+    @Test
+    fun aStatementIsRefusedWhereItDoesNotFit() {
+        val m = money()
+        val t = m.target("mint.statement")
+        val good = mapOf("account" to m.later, "amount" to "500", "date" to "2026-12-05")
+        t.check(good)
+        val bad = listOf(
+            good + ("account" to m.bank), good + ("account" to m.card), good + ("date" to "2026-12-25"),
+            good + ("due" to "2026-12-05"), good + ("minimum" to "501"), good - "date",
+        )
+        for (values in bad) assertFailsWith<AiRefused>(values.toString()) { t.check(values) }
+        t.check(good + mapOf("account" to m.card, "due" to "2026-12-20", "minimum" to "50"))
+    }
+
+    @Test
+    fun aStatementWithAPaymentOnItIsNotUndone() {
+        val m = money()
+        m.target("mint.expense").add(mapOf("amount" to "500", "account" to m.later, "date" to "2026-12-02"))
+        val added = m.target("mint.statement").add(mapOf("account" to m.later, "amount" to "500", "date" to "2026-12-05"))
+        val statement = m.mint.data.creditStatements.single()
+        assertNotNull(m.mint.payStatement(m.later, 50_000, m.bank, statementId = statement.id).record)
+        assertFalse(assertNotNull(added.undo).invoke())
+        assertEquals(statement, m.mint.data.creditStatements.single())
     }
 }

@@ -1107,6 +1107,18 @@ class MintStore(
 
     fun creditActivity(accountId: String, from: LocalDate, endExclusive: LocalDate): CreditActivity = Installments.activity(data, accountId, from, endExclusive)
 
+    fun removeCreditStatement(id: String): Boolean {
+        val statement = data.creditStatements.firstOrNull { it.id == id } ?: return false
+        if (data.transactions.any { it.creditStatementId == id && it.id != statement.estimatedInterestTxId }) return false
+        update { d ->
+            d.copy(
+                creditStatements = d.creditStatements.filterNot { it.id == id },
+                transactions = d.transactions.filterNot { it.id == statement.estimatedInterestTxId },
+            )
+        }
+        return true
+    }
+
     fun recordCreditStatement(
         accountId: String, statementDay: LocalDate, statementBalanceMinor: Long, minimumPaymentMinor: Long, dueDay: LocalDate,
     ): Logged<CreditStatement> {
