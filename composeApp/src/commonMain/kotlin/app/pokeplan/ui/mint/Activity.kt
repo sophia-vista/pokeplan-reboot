@@ -286,7 +286,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         Accordion("Possible duplicates (${duplicates.size})") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(
-                    "Same account, day, kind and amount. Tap one to open its record and check before deleting anything.",
+                    "Same account, day, kind and amount. Records with bank times more than 5 minutes apart are left out. Tap one to open its record and check before deleting anything.",
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                 )
                 duplicates.take(6).forEach { g ->

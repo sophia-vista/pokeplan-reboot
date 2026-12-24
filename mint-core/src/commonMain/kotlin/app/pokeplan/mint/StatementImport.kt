@@ -1,6 +1,10 @@
 package app.pokeplan.mint
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 
 object StatementImport {
     const val MAX_CHARS = 2_000_000
@@ -205,7 +209,7 @@ object StatementImport {
 
     fun normalised(text: String): String = text.lowercase().split(' ', '\t', '\n').filter { it.isNotEmpty() }.joinToString(" ")
 
-    fun preview(table: List<List<String>>, account: FinancialAccount, columns: Columns, order: DateOrder, data: MintData): Preview {
+    fun preview(table: List<List<String>>, account: FinancialAccount, columns: Columns, order: DateOrder, data: MintData, zone: TimeZone = TimeZone.currentSystemDefault()): Preview {
         val body = table.drop(1)
         val known = data.transactions.mapNotNull { it.fingerprint }.toHashSet()
         val own = data.transactions.filter { (it.accountId == account.id || it.toAccountId == account.id) && it.status != TxStatus.VOIDED }.groupBy { it.day }
@@ -241,15 +245,16 @@ object StatementImport {
             val count = (seen[base] ?: 0) + 1
             seen[base] = count
             val fingerprint = "$base|#$count"
+            val clock = (if (columns.time != null) parseTime(cell(columns.time)) else null) ?: parseTime(cell(columns.date))
+            val second = clock?.let { LocalDateTime(day, LocalTime.fromSecondOfDay(it)).toInstant(zone).epochSeconds }
             val state = when {
                 fingerprint in known -> RowState.DUPLICATE
-                own[day].orEmpty().any { looksLike(it, signed) } -> RowState.POSSIBLE
+                own[day].orEmpty().any { looksLike(it, signed) && !MintRules.farApart(second, MintRules.bankSecond(it)) } -> RowState.POSSIBLE
                 else -> RowState.NEW
             }
             val named = cell(columns.category).take(MintRules.NAME_MAX)
             val wanted = if (signed < 0) CategoryKind.EXPENSE else CategoryKind.INCOME
             val category = named.takeIf { it.isNotEmpty() }?.let { n -> data.categories.firstOrNull { !it.archived && it.kind == wanted && it.name.trim().equals(n, ignoreCase = true) } }
-            val clock = (if (columns.time != null) parseTime(cell(columns.time)) else null) ?: parseTime(cell(columns.date))
             Row(line, state, day, signed, description, ref, fingerprint, categoryId = category?.id, categoryName = named, secondOfDay = clock)
         }
         return Preview(account, columns, order, rows)
