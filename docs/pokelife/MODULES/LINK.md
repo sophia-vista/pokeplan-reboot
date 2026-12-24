@@ -259,5 +259,5 @@ Long lists show a page at a time with Show more: people, the timeline, the galle
 
 ## Ideas
 
-- **Open question:** should very old notes and memories ever be rolled up to save space? It would delete data, so nothing is done (REP-132).
+- Old notes and memories are kept forever and never rolled up (owner, 24 December 2026).
 - An extension may bend the domain list or the sources of photos and people. It should not bend "never nags" or "never infers", which are the reason LINK exists.

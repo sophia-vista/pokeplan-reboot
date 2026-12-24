@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
@@ -33,6 +34,9 @@ fun frameToneOf(base: Color) = FrameTone(
 val LocalFrameTone = androidx.compose.runtime.compositionLocalOf<FrameTone?> { null }
 
 const val CARD_OPACITY = 0.8f
+
+private const val DARK_EDGE_DIM = 0.5f
+private const val DARK_BAND_DIM = 0.35f
 
 class StairShape(
     private val insets: IntArray, private val px: Dp = 2.dp, private val roundTop: Boolean = true, private val roundBottom: Boolean = true,
@@ -80,9 +84,10 @@ fun DrawScope.dialogueFrame(p: Float, fill: Color, sideBand: Int, topBand: Int, 
 
 @androidx.compose.runtime.Composable
 fun Modifier.dialogueBox(fill: Color = Pixel.Panel.copy(alpha = CARD_OPACITY), pixel: Dp = 2.dp, tone: FrameTone? = LocalFrameTone.current): Modifier {
-    val edge = tone?.edge ?: DialogueColors.Edge
-    val band = tone?.band ?: DialogueColors.Band
-    val deep = tone?.deep ?: if (Pixel.dark) DialogueColors.Deep else DialogueColors.CardDeep
+    val dim = Pixel.dark
+    val edge = (tone?.edge ?: DialogueColors.Edge).let { if (dim) lerp(it, Pixel.Paper, DARK_EDGE_DIM) else it }
+    val band = (tone?.band ?: DialogueColors.Band).let { if (dim) lerp(it, Pixel.Paper, DARK_BAND_DIM) else it }
+    val deep = (tone?.deep ?: if (dim) DialogueColors.Deep else DialogueColors.CardDeep).let { if (dim) lerp(it, Pixel.Paper, DARK_BAND_DIM) else it }
     return drawBehind { dialogueFrame(pixel.toPx(), fill, sideBand = 2, topBand = 1, edge = edge, band = band, deep = deep) }
 }
 

@@ -128,7 +128,7 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 **Small parts the rules above do not name**
 
-- **Journal prompts:** a question to write about, with Another question and Not this. Kept, but behind one small key, so the page stays empty for writing (REP-223).
+- **Journal prompts:** a question to write about, with Another question and Not this. Kept, but behind one small key, so the page stays empty for writing (REP-177).
 - **Tracked urges** on the diary card can be added and stopped.
 - **Care trends in Me:** the month of moods, and each feeling or urge week by week.
 
