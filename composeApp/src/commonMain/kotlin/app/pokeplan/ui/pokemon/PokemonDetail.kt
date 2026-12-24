@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,8 @@ import app.pokeplan.ui.BackHandler
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sprite
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.hasPortrait
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.TypePlate
@@ -172,29 +175,43 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
 
     Column(Modifier.fillMaxSize().background(Pixel.Paper)) {
         ScreenHeader(
-            p.nickname, subtitle = model.data.world.honours[p.id]?.title?.ifEmpty { null } ?: p.species.name.takeIf { it != p.nickname }, onBack = back,
+            p.nickname, subtitle = model.data.world.honours[p.id]?.title?.ifEmpty { null }, onBack = back,
             trailing = { GlyphKey("menu", "Menu", { show(Sheet.MENU) }) },
         )
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.L), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.background(Pixel.Shade, PixelShape).padding(Spacing.XS)) {
-                    AnimatedSprite(
-                        p.form.id, p.isShiny, p.nickname,
-                        Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
-                        size = 128.dp, animate = !model.data.settings.reduceMotion,
-                        action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
-                    )
+            TextBox {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    Row(
+                        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val portrait by produceState(false, p.form.id, p.isShiny) { value = hasPortrait(p.form.id, p.isShiny) }
+                        if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = 128.dp)
+                        AnimatedSprite(
+                            p.form.id, p.isShiny, p.nickname,
+                            Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
+                            size = 128.dp, animate = !model.data.settings.reduceMotion,
+                            action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
+                        )
+                    }
+                    Summary(model, p)
                 }
-                Summary(model, p, Modifier.weight(1f))
             }
-            if (store.sees(Feature.STATS_DETAIL)) StatTable(p)
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                p.activeMoves.forEach { MoveStrip(it) }
+            DetailBox("Growth") { Growth(model, p, options, evolves) }
+            DetailBox("About") { About(model, p) }
+            if (store.sees(Feature.STATS_DETAIL)) DetailBox("Stats") {
+                StatTable(p)
+                Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
             }
-            if (evolves) EvolutionLine(p, options)
+            DetailBox("Moves") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    p.activeMoves.forEach { MoveStrip(it) }
+                }
+            }
+            if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") { PokemonPerks(p) }
         }
         PageFoot {
             PixelButton("Level up", { show(Sheet.LEVEL) }, Modifier.weight(1f), enabled = p.canFeed, main = true, maxLines = 2)
@@ -214,20 +231,53 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
 }
 
 @Composable
-private fun Summary(model: AppModel, p: OwnedPokemon, modifier: Modifier) {
-    val day = model.store.dayOf(p.caughtAtMillis)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Lv. ${p.level}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
-            p.form.types.forEach { TypePlate(it, width = 84.dp) }
-        }
-        if (p.canFeed) {
-            val need = candiesNeeded(model, p)
-            PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Blue, label = "${p.candyProgress} of $need Exp. Candies to the next level") // copy-ok: confirmation
-        } else Text("Max level!", style = MaterialTheme.typography.bodyLarge)
-        Text("${p.nature.titleCased}, ${p.ability}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
-        Text("${app.pokeplan.app.Places.label(model.data, p.id)}, met ${day.dayMonth()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+private fun Summary(model: AppModel, p: OwnedPokemon) {
+    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("Lv. ${p.level}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
+        p.form.types.forEach { TypePlate(it, width = 84.dp) }
     }
+    if (p.canFeed) {
+        val need = candiesNeeded(model, p)
+        PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Blue, label = "${p.candyProgress} of $need Exp. Candies to the next level") // copy-ok: confirmation
+    }
+    Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+}
+
+@Composable
+private fun Growth(model: AppModel, p: OwnedPokemon, options: List<app.pokeplan.core.pokemon.EvolutionOption>, evolves: Boolean) {
+    CandyFacts(model, p)
+    if (!Guardians.canBe(p)) {
+        val pct = p.friendship * 100 / 255
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Friendship", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text("$pct%", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            }
+            PixelBar(p.friendship / 255f, color = Pixel.Pink, label = "Friendship $pct%")
+        }
+    }
+    if (!evolves) return
+    if (p.heldItem == Items.EVERSTONE && options.isNotEmpty()) EverstoneNote()
+    options.filter { !it.available }.forEach {
+        Text("${it.target.name} needs ${it.missing.joinToString()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+    EvolutionLine(p, options)
+}
+
+@Composable
+private fun EverstoneNote() = Text("Holds an Everstone: it will not evolve.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+
+@Composable
+private fun About(model: AppModel, p: OwnedPokemon) {
+    FactGrid(buildList {
+        add(FactData("Dex", "No. ${p.speciesId.toString().padStart(4, '0')}"))
+        add(FactData("Species", p.species.name))
+        add(FactData("Ability", p.ability))
+        p.gender?.let { add(FactData("Gender", it.titleCased)) }
+        if (p.isShiny) add(FactData("Colour", "Shiny"))
+        add(FactData("Nature", p.nature.titleCased, natureEffect(p), wide = true, noteBeside = true))
+    })
+    OriginLine(model, p)
 }
 
 @Composable
@@ -272,41 +322,32 @@ private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         TypePlate(m.type, width = 72.dp)
-        Text(m.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.PickInk)
-        Text(m.power?.let { "Power $it" } ?: m.category.titleCased, style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
+        Column(Modifier.weight(1f)) {
+            Text(m.name, style = MaterialTheme.typography.bodyLarge, color = Pixel.PickInk)
+            Text(m.category.titleCased + (m.power?.let { ", power $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
+        }
     }
 }
 
 @Composable
 private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     val isGuardian = Guardians.canBe(p)
-    AboutBox(model, p)
-    GrowthBox(model, p, isGuardian)
+    NameBox(model, p)
     MovesBox(model, p)
     RoleBox(model, p, isGuardian)
     if (model.data.world.honours[p.id] != null) {
         HorizontalDivider(color = Pixel.Border)
         HonoursBox(model, p)
     }
-    if (!isGuardian && model.store.sees(Feature.HELD_ITEMS)) PokemonPerksBox(model, p)
+    if (!isGuardian && model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
     TransferBox(model, p, back)
 }
 
 @Composable
-private fun AboutBox(model: AppModel, p: OwnedPokemon) = DetailBox("About") {
+private fun NameBox(model: AppModel, p: OwnedPokemon) = DetailBox("Name") {
     val store = model.store
     var renaming by remember(p.id) { mutableStateOf(false) }
     var nickname by remember(p.id) { mutableStateOf(p.nickname) }
-    FactGrid(buildList {
-        add(FactData("Dex", "No. ${p.speciesId.toString().padStart(4, '0')}"))
-        add(FactData("Species", p.species.name))
-        add(FactData("Ability", p.ability))
-        p.gender?.let { add(FactData("Gender", it.titleCased)) }
-        if (p.isShiny) add(FactData("Colour", "Shiny"))
-        if (store.sees(Feature.STATS_DETAIL)) add(FactData("Best stat", bestStats(p)))
-        add(FactData("Nature", p.nature.titleCased, natureEffect(p), wide = true, noteBeside = true))
-    })
-    OriginLine(model, p)
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Hear cry", { model.cry(p) }, color = Pixel.InkSoft, compact = true)
         PixelButton(if (renaming) "Cancel" else "Rename", { renaming = !renaming }, color = Pixel.InkSoft, compact = true)
@@ -335,14 +376,6 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
     val store = model.store
     var choosing by remember(p.id) { mutableStateOf(false) }
     val active = p.activeMoves
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        active.forEach { m ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                TypePlate(m.type, width = 56.dp)
-                Text(moveText(m), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-    }
     if (p.moves.isNotEmpty()) PixelButton("Natural moves", { store.setMoves(p.id, emptyList()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (!choosing) PixelButton("Change moves", { choosing = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
     else {
@@ -400,21 +433,6 @@ private fun LevelUp(model: AppModel, p: OwnedPokemon, close: () -> Unit) {
         val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
         PixelButton("Feed 1", { feed(1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
         PixelButton("Feed 10", { feed(10) }, Modifier.weight(1f), Pixel.InkSoft, enabled = have >= 10, compact = true)
-    }
-}
-
-@Composable
-private fun GrowthBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = DetailBox("Growth") {
-    CandyFacts(model, p)
-    if (!isGuardian) {
-        val pct = p.friendship * 100 / 255
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Friendship", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text("$pct%", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
-            }
-            PixelBar(p.friendship / 255f, color = Pixel.Pink, label = "Friendship $pct%")
-        }
     }
 }
 
@@ -504,7 +522,7 @@ private fun EvolutionLine(p: OwnedPokemon, options: List<app.pokeplan.core.pokem
 private fun EvolutionChoices(model: AppModel, p: OwnedPokemon, options: List<app.pokeplan.core.pokemon.EvolutionOption>, close: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         val soft = MaterialTheme.typography.bodyMedium
-        if (p.heldItem == app.pokeplan.core.pokemon.Items.EVERSTONE && options.isNotEmpty()) Text("Holds an Everstone: it will not evolve.", style = soft, color = Pixel.InkSoft)
+        if (p.heldItem == app.pokeplan.core.pokemon.Items.EVERSTONE && options.isNotEmpty()) EverstoneNote()
         var asking by remember(p.id) { mutableStateOf<app.pokeplan.core.pokemon.EvolutionOption?>(null) }
         val worldDone = model.data.world.evolutionTrials + model.data.completedTrials
         options.forEach { o ->
@@ -544,7 +562,6 @@ private fun RoleBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = Det
     val store = model.store
     val player = model.data.player
     val isBuddy = p.id == player.buddyId
-    Fact(FactData("Now in", app.pokeplan.app.Places.label(model.data, p.id)), Modifier.fillMaxWidth())
     if (isGuardian) GuardianChoice(model, p)
     var moving by remember(p.id) { mutableStateOf(false) }
     val movable = app.pokeplan.app.Places.movable(model.data, p.id)

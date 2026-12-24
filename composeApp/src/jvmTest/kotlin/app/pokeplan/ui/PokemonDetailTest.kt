@@ -79,12 +79,25 @@ class PokemonDetailTest {
         m.store.setMoves("extra", listOf(own.activeMoves.first().identifier))
         page(m, "extra") { p ->
             p.click("Menu")
-            listOf("Hear cry", "Rename", "Star", "Natural moves", "Change moves", "Make buddy", "Move to...", "Transfer").forEach { assertTrue(p.enabled(it), "$it in ${p.words()}") }
-            listOf("No. 0025", "Friendship", "Next level", "Perks", "Holds nothing", "Now in", "Met ").forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
+            listOf("Hear cry", "Rename", "Star", "Natural moves", "Change moves", "Make buddy", "Move to...", "Give item", "Transfer").forEach { assertTrue(p.enabled(it), "$it in ${p.words()}") }
             p.click("Move to...")
             assertTrue(p.has("Plan party"), p.words().toString())
             p.click("Star")
             assertTrue(m.store.isFavorite("extra"))
+        }
+    }
+
+    @Test
+    fun theFactsAreOnThePageWithoutTheMenu() {
+        val m = model()
+        val own = m.data.player.pokemon.first { it.id == "extra" }
+        page(m, "extra") { p ->
+            val facts = listOf(
+                "Lv. ${own.level}", "Resting in the PC", "Next level", "0 of ", "30 Exp. Candies", "Friendship", "Raichu needs ",
+                "No. 0025", "Species", "Gender", "Nature", "Ability", "Met ", "Born with: ", "Best stat", "Holds nothing",
+            ) + own.activeMoves.map { it.name }
+            facts.forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
+            assertEquals(1, p.words().count { it == "Resting in the PC" })
         }
     }
 

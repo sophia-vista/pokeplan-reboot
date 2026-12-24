@@ -64,6 +64,8 @@ private suspend fun faces(): Map<Int, Faces> = faces ?: (
 
 suspend fun portraitCredit(formId: Int): String? = faces()[formId]?.artists?.takeIf { it.isNotBlank() }
 
+internal suspend fun hasPortrait(formId: Int, shiny: Boolean): Boolean = faces()[formId]?.let { !shiny || it.hasShiny } == true
+
 private class Face(val sheet: ImageBitmap, val index: Int)
 
 private suspend fun face(formId: Int, shiny: Boolean, emotion: Emotion): Face? {
