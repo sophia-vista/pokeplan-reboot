@@ -1,15 +1,26 @@
 package app.pokeplan.ui.pokemon
 
 import app.pokeplan.ui.screens.focusAction
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.screens.NavSheet
+import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.quietClickable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,42 +54,49 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
     val player = model.data.player
     var open by remember { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableStateOf<String?>(null) }
     val items = player.inventory.counts.entries.filter { it.value > 0 }.sortedWith(compareBy({ Items.category(it.key)?.ordinal ?: 99 }, { it.key }))
-    if (items.isEmpty()) EmptyState("The bag is empty", icon = "seal-bag", sleeper = true, action = model.focusAction())
-    items.groupBy { Items.category(it.key) }.forEach { (category, group) ->
-        SectionLabel(category.bagLabel())
-        TextBox {
-            Column {
-                group.forEachIndexed { index, (id, n) ->
-                    val action = bagAction(store, id)
-                    val focus = ItemGuides.of(id).kind == ItemUseKind.FOCUS
-                    val press = { if (focus) model.open(Place.FOCUS, true) else open = if (open == id) null else id }
-                    if (index > 0) HorizontalDivider(color = Pixel.Border)
-                    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
-                        Row(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-                        ) {
-                            ItemIcon(id, size = Sizes.IconL)
-                            Text(Items.name(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                            Text("x$n", style = MaterialTheme.typography.titleMedium)
-                            if (action != null) PixelButton(if (open == id) "Close" else action, press, Modifier.semantics { contentDescription = (if (open == id) "Close " else "$action ") + Items.name(id) }, color = Pixel.InkSoft, compact = true)
-                        }
-                        if (action == null || open == id) Text(ItemGuides.of(id).how, Modifier.padding(start = Sizes.IconL + Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
-                    if (open == id) Column(Modifier.padding(bottom = Spacing.S)) {
-                        WhomBox(model, id, openPokemon) { open = null }
-                    }
-                }
+    if (items.isEmpty()) {
+        EmptyState("The bag is empty", icon = "seal-bag", sleeper = true, action = model.focusAction())
+        return
+    }
+    val groups = items.groupBy { Items.category(it.key).bagLabel() }
+    val current = tab?.takeIf { it in groups } ?: groups.keys.first()
+    if (groups.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        groups.keys.forEach { label -> TabButton(label, label == current, { tab = label }) }
+    } else SectionLabel(current)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        groups.getValue(current).forEach { (id, n) ->
+            Column(
+                Modifier.width(92.dp).heightIn(min = 112.dp).clip(PixelShape).background(Pixel.Panel)
+                    .quietClickable(onClickLabel = "Open ${Items.name(id)}") { open = id }
+                    .semantics(mergeDescendants = true) { contentDescription = "${Items.name(id)}, $n" }
+                    .padding(horizontal = Spacing.XS, vertical = Spacing.S),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                ItemIcon(id, size = Sizes.IconL, description = null)
+                Text("x$n", style = MaterialTheme.typography.titleMedium)
+                Text(Items.name(id), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+    val id = open?.takeIf { player.inventory.has(it) } ?: return
+    val action = bagAction(store, id)
+    NavSheet(Items.name(id), { open = null }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            ItemIcon(id, size = Sizes.IconL, description = null)
+            Text("x${player.inventory[id]}", style = MaterialTheme.typography.titleMedium)
+        }
+        Text(ItemGuides.of(id).how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (ItemGuides.of(id).kind == ItemUseKind.FOCUS) PixelButton("Focus", { open = null; model.open(Place.FOCUS, true) }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+        else if (action != null) WhomBox(model, id, openPokemon) { open = null }
     }
 }
 

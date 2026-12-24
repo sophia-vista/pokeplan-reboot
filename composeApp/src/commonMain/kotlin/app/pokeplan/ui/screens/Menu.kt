@@ -237,7 +237,7 @@ fun SectionScaffold(
     val back = { slot.up?.invoke() ?: if (record != null) record(onBack) else onBack() }
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(title, subtitle = subtitle, icon = icon, onBack = back, color = color, trailing = trailing ?: { if (icon != null) ItemIcon(icon, size = 36.dp, description = null) })
+        ScreenHeader(title, subtitle = subtitle, icon = icon, onBack = back, color = color, trailing = trailing ?: {})
         UpProvider(slot) {
             if (scroll) Column(
                 Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).pageFrame(),

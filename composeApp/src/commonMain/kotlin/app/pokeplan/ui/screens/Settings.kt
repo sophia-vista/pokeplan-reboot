@@ -55,6 +55,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.semantics.Role
+import app.pokeplan.ui.theme.DialogueShape
+import app.pokeplan.ui.theme.PixelToggle
+import app.pokeplan.ui.theme.focusRing
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -211,19 +219,34 @@ private fun DateFormatField(model: AppModel) {
 private val weekStartChoices = listOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.SATURDAY)
 
 @Composable
-internal fun HomeSettings(model: AppModel) {
+internal fun ModulesSettings(model: AppModel) {
     val store = model.store
     val settings = model.data.settings
-    SettingsSection("Modules I use", "Off hides it. Records stay.") {
-        var refused by remember { mutableStateOf(false) }
+    val gate = model.gate
+    val canLock = gate != null && (gate.available() || settings.lockedModules.isNotEmpty() || model.mintData.settings.gate)
+    var refused by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
         hideableModules.forEach { m ->
-            SettingSwitch(m.label, m.name !in hiddenInEffect(settings.hiddenModules)) { use ->
-                val next = hiddenAfter(settings.hiddenModules, m, use)
-                refused = !use && m.name !in next
-                store.changeSettings { s -> s.copy(hiddenModules = next) }
+            val used = m.name !in hiddenInEffect(settings.hiddenModules)
+            val locked = if (m == Module.MINT) model.mintData.settings.gate else m.name in settings.lockedModules
+            Rule()
+            Accordion(m.label, summary = listOfNotNull(if (used) null else "Off", if (locked) "Locked" else null).joinToString(", ").ifEmpty { null }) {
+                Column {
+                    SettingSwitch("Use ${m.label}", used) { use ->
+                        val next = hiddenAfter(settings.hiddenModules, m, use)
+                        refused = !use && m.name !in next
+                        store.changeSettings { s -> s.copy(hiddenModules = next) }
+                    }
+                    rewardModules(model).firstOrNull { it.name == m.name }?.let { life ->
+                        SettingSwitch("${m.label} rewards", app.pokeplan.ui.pokemon.rewardsOn(model, life)) { setRewards(model, life, it) }
+                    }
+                    if (canLock) ModuleLock(model, m)
+                }
             }
         }
+        Rule()
         if (refused) Text("Keep at least one module.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (!canLock) Text("No screen lock on this phone", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     SettingsSection("Home shows") {
         HomeBlock.entries.forEach { block ->
@@ -232,28 +255,27 @@ internal fun HomeSettings(model: AppModel) {
             }
         }
     }
+    PrivacySettings(model)
 }
 
 @Composable
-internal fun RewardSettings(model: AppModel) {
-    Column(Modifier.fillMaxWidth()) {
-        rewardModules(model).forEach { m ->
-            SettingSwitch(m.label, app.pokeplan.ui.pokemon.rewardsOn(model, m)) { setRewards(model, m, it) }
+private fun ModuleLock(model: AppModel, m: Module) {
+    val gate = model.gate ?: return
+    if (m == Module.MINT) {
+        SettingSwitch("Lock ${m.label}", model.mintData.settings.gate) { want ->
+            if (!want) model.mint.setGate(false)
+            else gate.authenticate { ok -> if (ok) { model.mint.setGate(true); model.moduleUnlockedAt[Module.MINT.name] = model.store.nowMillis } }
+        }
+    } else if (m in gateableModules) {
+        SettingSwitch("Lock ${m.label}", m.name in model.data.settings.lockedModules) { want ->
+            fun set(value: Boolean) = model.store.changeSettings { s -> s.copy(lockedModules = if (value) s.lockedModules + m.name else s.lockedModules - m.name) }
+            if (!want) set(false)
+            else gate.authenticate { ok -> if (ok) { set(true); model.moduleUnlockedAt[m.name] = model.store.nowMillis } }
         }
     }
 }
 
 private fun rewardModules(model: AppModel) = app.pokeplan.core.life.LifeModule.entries.filter { rewardsReady(model, it) }
-
-internal fun rewardsSummary(model: AppModel): String {
-    val shown = rewardModules(model)
-    val on = shown.count { app.pokeplan.ui.pokemon.rewardsOn(model, it) }
-    return when (on) {
-        shown.size -> "All on"
-        0 -> "All off"
-        else -> "$on on"
-    }
-}
 
 internal fun notificationsOn(model: AppModel): Int = listOf(
     model.data.settings.reminders,
@@ -309,59 +331,86 @@ internal fun NotificationSettings(model: AppModel) {
         if (settings.streakReminder) PickLine("Evening reminder at", (0..23).toList(), settings.streakReminderHour, { hourText(it) }) { h -> store.changeSettings { s -> s.copy(streakReminderHour = h) } }
         SettingSwitch("Weekly recap", settings.weeklyRecap) { store.changeSettings { s -> s.copy(weeklyRecap = it) } }
     }
-    SettingsSection("Plan") {
-        SettingSwitch("Plan tasks", settings.reminders) { store.changeSettings { s -> s.copy(reminders = it) } }
-        if (settings.reminders) SettingSwitch("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
-        SettingSwitch("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
-        SettingSwitch("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
-        if (phone?.canSilence == true) {
-            SettingSwitch("Do Not Disturb during Focus", settings.focusSilence) { on ->
-                if (on && !phone.silenceAllowed) phone.allowSilence()
-                store.changeSettings { s -> s.copy(focusSilence = on) }
-            }
-            var allowed by remember { mutableStateOf(phone.silenceAllowed) }
-            androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { allowed = phone.silenceAllowed }
-            if (settings.focusSilence && !allowed) BlockedLine("Your phone has not allowed it yet.") { phone.allowSilence() }
-        }
-    }
-    SettingsSection("Care") {
-        SettingSwitch("Care routines", model.careData.settings.reminders) { on -> model.care.changeSettings { it.copy(reminders = on) } }
-        val checkIn = model.careData.settings.checkInAt
-        SettingSwitch("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
-        if (checkIn != null) OpenLine("Check-in time", app.pokeplan.ui.AppFormats.time(checkIn)) {
-            PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
-        }
-    }
-    SettingsSection("Heal") {
-        SettingSwitch("Heal water, medicines and Huawei", model.healData.settings.reminders) { model.heal.setReminders(it) }
-        if (model.healData.settings.reminders) {
-            val times = model.healData.settings.hydrationReminders
-            val locked = healLocked(model)
-            OpenLine("Water reminder times", if (locked) "Locked" else if (times.isEmpty()) "None" else "${times.size}", unlockFirst(model, locked)) {
-                app.pokeplan.ui.heal.WaterReminderTimes(model)
+    SettingsSection("Modules") {
+        NotifyRow("Plan", settings.reminders, { on -> store.changeSettings { s -> s.copy(reminders = on) } }) {
+            if (settings.reminders) SettingSwitch("Repeat until answered", settings.repeatReminders) { store.changeSettings { s -> s.copy(repeatReminders = it) } }
+            SettingSwitch("Focus halfway alert", settings.focusHalfway) { store.changeSettings { s -> s.copy(focusHalfway = it) } }
+            SettingSwitch("Focus end alert", settings.focusEnd) { store.changeSettings { s -> s.copy(focusEnd = it) } }
+            if (phone?.canSilence == true) {
+                SettingSwitch("Do Not Disturb during Focus", settings.focusSilence) { on ->
+                    if (on && !phone.silenceAllowed) phone.allowSilence()
+                    store.changeSettings { s -> s.copy(focusSilence = on) }
+                }
+                var allowed by remember { mutableStateOf(phone.silenceAllowed) }
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { allowed = phone.silenceAllowed }
+                if (settings.focusSilence && !allowed) BlockedLine("Your phone has not allowed it yet.") { phone.allowSilence() }
             }
         }
-    }
-    SettingsSection("Mint") {
-        SettingSwitch("Mint bills", model.mintData.settings.billReminders) { model.mint.setBillReminders(it) }
-        if (model.mintData.settings.billReminders) {
-            val early = listOf(0 to "On the day", 1 to "1 day before", 2 to "2 days before", 3 to "3 days before", 7 to "A week before")
-            PickLine("How early for bills", early.map { it.first }, model.mintData.settings.billReminderDays, { d -> early.firstOrNull { it.first == d }?.second ?: "$d days before" }, ModuleAccent.MINT.accent) { model.mint.setBillReminderDays(it) }
-            PickLine("Mint reminder time", reminderHours, model.mintData.settings.billReminderHour, { hourText(it) }, ModuleAccent.MINT.accent) { model.mint.setBillReminderHour(it) }
+        NotifyRow("Care", model.careData.settings.reminders, { on -> model.care.changeSettings { it.copy(reminders = on) } }) {
+            val checkIn = model.careData.settings.checkInAt
+            SettingSwitch("Care daily check-in", checkIn != null) { on -> model.care.changeSettings { it.copy(checkInAt = if (on) LocalTime(20, 0) else null) } }
+            if (checkIn != null) OpenLine("Check-in time", app.pokeplan.ui.AppFormats.time(checkIn)) {
+                PixelTimeField(checkIn, { at -> at?.let { t -> model.care.changeSettings { s -> s.copy(checkInAt = t) } } }, ModuleAccent.CARE.accent, label = "Check-in time")
+            }
+        }
+        NotifyRow(
+            "Heal", model.healData.settings.reminders, { model.heal.setReminders(it) },
+            if (model.healData.settings.reminders) ({
+                val times = model.healData.settings.hydrationReminders
+                val locked = healLocked(model)
+                OpenLine("Water reminder times", if (locked) "Locked" else if (times.isEmpty()) "None" else "${times.size}", unlockFirst(model, locked)) {
+                    app.pokeplan.ui.heal.WaterReminderTimes(model)
+                }
+            }) else null,
+        )
+        NotifyRow(
+            "Mint", model.mintData.settings.billReminders, { model.mint.setBillReminders(it) },
+            if (model.mintData.settings.billReminders) ({
+                val early = listOf(0 to "On the day", 1 to "1 day before", 2 to "2 days before", 3 to "3 days before", 7 to "A week before")
+                PickLine("How early for bills", early.map { it.first }, model.mintData.settings.billReminderDays, { d -> early.firstOrNull { it.first == d }?.second ?: "$d days before" }, ModuleAccent.MINT.accent) { model.mint.setBillReminderDays(it) }
+                PickLine("Mint reminder time", reminderHours, model.mintData.settings.billReminderHour, { hourText(it) }, ModuleAccent.MINT.accent) { model.mint.setBillReminderHour(it) }
+            }) else null,
+        )
+        NotifyRow(
+            "Base", model.baseData.settings.reminders, { model.base.setReminders(it) },
+            if (model.baseData.settings.reminders) ({
+                PickLine("Base reminder time", reminderHours, model.baseData.settings.reminderHour, { hourText(it) }, ModuleAccent.BASE.accent) { model.base.setReminderHour(it) }
+            }) else null,
+        )
+        NotifyRow(
+            "Link", model.linkData.settings.reminders, { model.link.setReminders(it) },
+            if (model.linkData.settings.reminders) ({
+                PickLine("Link reminder time", reminderHours, model.linkData.settings.reminderHour, { hourText(it) }, ModuleAccent.LINK.accent) { model.link.setReminderHour(it) }
+            }) else null,
+        )
+        NotifyRow("World", settings.worldJobAlerts || settings.worldNewsAlerts, { on -> store.changeSettings { s -> s.copy(worldJobAlerts = on, worldNewsAlerts = on) } }) {
+            SettingSwitch("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
+            SettingSwitch("World news", settings.worldNewsAlerts) { store.changeSettings { s -> s.copy(worldNewsAlerts = it) } }
         }
     }
-    SettingsSection("Base") {
-        SettingSwitch("Base chores and upkeep", model.baseData.settings.reminders) { model.base.setReminders(it) }
-        if (model.baseData.settings.reminders) PickLine("Base reminder time", reminderHours, model.baseData.settings.reminderHour, { hourText(it) }, ModuleAccent.BASE.accent) { model.base.setReminderHour(it) }
+}
+
+@Composable
+private fun NotifyRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, times: (@Composable () -> Unit)?) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Row(
+            Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
+                .then(if (times == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Hide $label times" else "Show $label times") { open = !open }),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (times != null) app.pokeplan.ui.Glyph(if (open) "chevron-down" else "chevron-right", Pixel.InkSoft, size = Spacing.L)
+        }
+        Box(
+            Modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).focusRing(DialogueShape)
+                .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+                .semantics { contentDescription = "$label notifications" },
+            contentAlignment = Alignment.Center,
+        ) { PixelToggle(on) }
     }
-    SettingsSection("Link") {
-        SettingSwitch("Link dates and to dos", model.linkData.settings.reminders) { model.link.setReminders(it) }
-        if (model.linkData.settings.reminders) PickLine("Link reminder time", reminderHours, model.linkData.settings.reminderHour, { hourText(it) }, ModuleAccent.LINK.accent) { model.link.setReminderHour(it) }
-    }
-    SettingsSection("World") {
-        SettingSwitch("World job alert", settings.worldJobAlerts) { store.changeSettings { s -> s.copy(worldJobAlerts = it) } }
-        SettingSwitch("World news", settings.worldNewsAlerts) { store.changeSettings { s -> s.copy(worldNewsAlerts = it) } }
-    }
+    if (open && times != null) Column(Modifier.fillMaxWidth().padding(start = Spacing.L)) { times() }
+    Rule()
 }
 
 private val reminderHours = listOf(8, 9, 12, 18, 20)
@@ -391,25 +440,6 @@ private fun BlockedLine(text: String, allow: () -> Unit) {
 
 @Composable
 internal fun PrivacySettings(model: AppModel) {
-    val gate = model.gate
-    SettingsSection("Screen lock") {
-        if (gate == null || (!gate.available() && model.data.settings.lockedModules.isEmpty() && !model.mintData.settings.gate)) {
-            Text("No screen lock on this phone", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        } else {
-            gateableModules.forEach { m ->
-                val on = m.name in model.data.settings.lockedModules
-                SettingSwitch("Lock ${m.label}", on) { want ->
-                    fun set(value: Boolean) = model.store.changeSettings { s -> s.copy(lockedModules = if (value) s.lockedModules + m.name else s.lockedModules - m.name) }
-                    if (!want) set(false)
-                    else gate.authenticate { ok -> if (ok) { set(true); model.moduleUnlockedAt[m.name] = model.store.nowMillis } }
-                }
-            }
-            SettingSwitch("Lock ${Module.MINT.label}", model.mintData.settings.gate) { want ->
-                if (!want) model.mint.setGate(false)
-                else gate.authenticate { ok -> if (ok) { model.mint.setGate(true); model.moduleUnlockedAt[Module.MINT.name] = model.store.nowMillis } }
-            }
-        }
-    }
     SettingsSection("Privacy") {
         SettingSwitch("Hide amounts", model.mintData.settings.hideValues) { hide ->
             if (hide) model.mint.setHideValues(true)
@@ -853,23 +883,44 @@ private fun setRewards(model: AppModel, m: app.pokeplan.core.life.LifeModule, on
     }
 }
 
+private enum class PlanPrefs(val label: String) { TASKS("Tasks"), CALENDAR("Calendar"), NOTES("Notes and quizzes") }
+
 @Composable
 internal fun PlanSettings(model: AppModel) {
     val store = model.store
     val settings = model.data.settings
-    OpenSection { ListsSettings(model) }
-    SettingsGroup("Rewards", "zap") {
-        Column {
-            PickLine("Finished tasks pay most in", app.pokeplan.core.reward.RewardFocus.entries.toList(), settings.defaultReward, { it.label }) { r -> store.changeSettings { s -> s.copy(defaultReward = r) } }
+    var page by rememberSaveable { mutableStateOf<PlanPrefs?>(null) }
+    val open = page
+    if (open == null) {
+        Column(Modifier.fillMaxWidth()) {
+            PlanPrefs.entries.forEach { p ->
+                MeLine(p.label, "") { page = p }
+                Rule()
+            }
         }
+        InMe(model, if (settings.reminders) "On" else "Off", model.store.earns(app.pokeplan.core.life.LifeModule.PLAN), null)
+        return
     }
-    CalendarsCard(model)
-    app.pokeplan.ui.integrations.CalendarSyncCard(model)
-    app.pokeplan.ui.integrations.LinkInCalendarCard(model)
-    app.pokeplan.ui.integrations.AgendaInCalendarCard(model)
-    app.pokeplan.ui.plan.AiSettingsGroup(model)
-    app.pokeplan.ui.plan.notes.NotesSettingsGroups(model)
-    InMe(model, if (settings.reminders) "On" else "Off", model.store.earns(app.pokeplan.core.life.LifeModule.PLAN), null)
+    UpTo { page = null }
+    PixelTitle(open.label, Modifier.semantics { heading() })
+    when (open) {
+        PlanPrefs.TASKS -> {
+            OpenSection { ListsSettings(model) }
+            SettingsGroup("Rewards", "zap") {
+                Column {
+                    PickLine("Finished tasks pay most in", app.pokeplan.core.reward.RewardFocus.entries.toList(), settings.defaultReward, { it.label }) { r -> store.changeSettings { s -> s.copy(defaultReward = r) } }
+                }
+            }
+            app.pokeplan.ui.plan.AiSettingsGroup(model)
+        }
+        PlanPrefs.CALENDAR -> {
+            CalendarsCard(model)
+            app.pokeplan.ui.integrations.CalendarSyncCard(model)
+            app.pokeplan.ui.integrations.LinkInCalendarCard(model)
+            app.pokeplan.ui.integrations.AgendaInCalendarCard(model)
+        }
+        PlanPrefs.NOTES -> app.pokeplan.ui.plan.notes.NotesSettingsGroups(model)
+    }
 }
 
 @Composable

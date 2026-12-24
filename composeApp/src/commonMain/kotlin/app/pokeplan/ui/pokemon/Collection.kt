@@ -1,6 +1,5 @@
 package app.pokeplan.ui.pokemon
 
-import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.height
@@ -83,6 +82,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.ui.theme.ScreenHeader
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.RegionLook
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.screens.EmptyState
@@ -92,10 +92,6 @@ import app.pokeplan.ui.screens.QuestsView
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.TabButton
-import app.pokeplan.ui.screens.PullRevealSlot
-import app.pokeplan.ui.screens.PullRevealState
-import app.pokeplan.ui.screens.pullReveal
-import app.pokeplan.ui.screens.rememberPullReveal
 import app.pokeplan.ui.screens.FormLabel
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.UpTo
@@ -169,12 +165,17 @@ fun CollectionScreen(
         }
 
         val largeText = LocalDensity.current.fontScale > LARGE_TEXT
-        val pcScroll = rememberScrollState()
-        val pcReveal = rememberPullReveal(pcScroll, keepOpen = { pcView.filtering }, onClose = { pcView = pcView.cleared() })
+        var pcSearch by remember { mutableStateOf(pcView.search.isNotBlank()) }
+        var pcFilters by remember { mutableStateOf(false) }
         SectionScaffold(
-            current.title, null, onBack = { section = null }, icon = current.icon, scroll = current != Section.DEX,
-            trailing = if (current == Section.DEX && !largeText) ({ DexRegionKey(model, dexView, icon = "globe") { dexView = it } }) else null,
-            scrollState = pcScroll, bodyModifier = if (current == Section.PC) Modifier.pullReveal(pcReveal) else Modifier,
+            current.title, if (current == Section.MART) "${player.coins} Poké" else null, onBack = { section = null }, icon = current.icon, scroll = current != Section.DEX,
+            trailing = if (current == Section.DEX && !largeText) ({ DexRegionKey(model, dexView, icon = "globe") { dexView = it } })
+            else if (current == Section.PC && player.pokemon.isNotEmpty()) ({
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    GlyphKey("search", "Search", { if (pcSearch) pcView = pcView.copy(search = "", box = 0); pcSearch = !pcSearch })
+                    GlyphKey("sliders", "Sort and filters", { pcFilters = !pcFilters })
+                }
+            }) else null,
         ) {
             when (current) {
                 Section.PARTY -> {
@@ -207,8 +208,10 @@ fun CollectionScreen(
                         val pick = picking
                         if (pick != null) PcPickBar(model, pick, shownSpares) { picking = it }
                         else {
-                            PcControls(pcView, { pcView = it }, shown.size, total, pcReveal, model.stillMotion())
-                            PcSparesRow(highlight, shownSpares.size, store::setPcHighlight, choose = { picking = emptySet() }, chooseSpares = { picking = shownSpares.toSet() })
+                            PcControls(pcView, { pcView = it }, shown.size, total, pcSearch, pcFilters) {
+                                PcHighlightRow(highlight, store::setPcHighlight) { picking = emptySet() }
+                            }
+                            PcSparesRow(highlight, shownSpares.size) { picking = shownSpares.toSet() }
                         }
                         if (!pcView.everyone && inBox == 0) EmptyState("The PC is empty", icon = "storage-key", action = "Show all Pokémon" to { pcView = pcView.copy(everyone = true, box = 0) })
                         else if (shown.isEmpty()) EmptyState("Nothing matches", action = "Clear filters" to { pcView = pcView.cleared() })
@@ -277,42 +280,39 @@ private fun PartyGroup(
 }
 
 @Composable
-private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, total: Int, reveal: PullRevealState, reduceMotion: Boolean) {
+private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, total: Int, searching: Boolean, filtering: Boolean, highlight: @Composable () -> Unit) {
     val change = { v: PcView -> onChange(v.copy(box = 0)) }
-    PullRevealSlot(reveal, reduceMotion) {
-        PixelField(
-            view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
-            label = "Search by name",
-        )
+    if (searching) PixelField(
+        view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
+        label = "Search by name",
+    )
+    if (filtering) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ToggleRow("Show all Pokémon", view.everyone) { change(view.copy(everyone = it, where = null)) }
-        var open by remember { mutableStateOf(false) }
-        PixelButton(if (open) "Hide sort and filters" else "Sort and filters", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        if (open) {
-            PixelDropdown(PcSort.entries, view.sort, { it?.label ?: "" }, { s -> if (s != null) change(view.copy(sort = s)) }, Modifier.fillMaxWidth(), label = "Sort by")
-            if (view.everyone) {
-                PixelDropdown(listOf<PcPlace?>(null) + PcPlace.entries, view.where, { it?.label ?: "All" }, { change(view.copy(where = it)) }, Modifier.fillMaxWidth(), label = "Where")
-            }
-            FormLabel("Show")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                TabButton("Shiny", view.shinyOnly, { change(view.copy(shinyOnly = !view.shinyOnly)) })
-                TabButton("Starred", view.starredOnly, { change(view.copy(starredOnly = !view.starredOnly)) })
-                TabButton("Duplicates", view.duplicatesOnly, { change(view.copy(duplicatesOnly = !view.duplicatesOnly)) })
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                PokemonType.entries.forEach { t ->
-                    val on = view.type == t
-                    Box(
-                        Modifier.clip(PixelShape).alpha(if (on || view.type == null) 1f else 0.35f)
-                            .clickable(role = Role.Button, onClickLabel = "Show only ${t.label}") { change(view.copy(type = if (on) null else t)) }
-                            .semantics { this.selected = on }
-                            .then(if (on) Modifier.border(2.dp, Pixel.Ink, PixelShape) else Modifier)
-                            .defaultMinSize(minHeight = Spacing.Target)
-                            .padding(Spacing.Tight),
-                        contentAlignment = Alignment.Center,
-                    ) { TypePlate(t, width = 56.dp) }
-                }
+        PixelDropdown(PcSort.entries, view.sort, { it?.label ?: "" }, { s -> if (s != null) change(view.copy(sort = s)) }, Modifier.fillMaxWidth(), label = "Sort by")
+        if (view.everyone) {
+            PixelDropdown(listOf<PcPlace?>(null) + PcPlace.entries, view.where, { it?.label ?: "All" }, { change(view.copy(where = it)) }, Modifier.fillMaxWidth(), label = "Where")
+        }
+        FormLabel("Show")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            TabButton("Shiny", view.shinyOnly, { change(view.copy(shinyOnly = !view.shinyOnly)) })
+            TabButton("Starred", view.starredOnly, { change(view.copy(starredOnly = !view.starredOnly)) })
+            TabButton("Duplicates", view.duplicatesOnly, { change(view.copy(duplicatesOnly = !view.duplicatesOnly)) })
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            PokemonType.entries.forEach { t ->
+                val on = view.type == t
+                Box(
+                    Modifier.clip(PixelShape).alpha(if (on || view.type == null) 1f else 0.35f)
+                        .clickable(role = Role.Button, onClickLabel = "Show only ${t.label}") { change(view.copy(type = if (on) null else t)) }
+                        .semantics { this.selected = on }
+                        .then(if (on) Modifier.border(2.dp, Pixel.Ink, PixelShape) else Modifier)
+                        .defaultMinSize(minHeight = Spacing.Target)
+                        .padding(Spacing.Tight),
+                    contentAlignment = Alignment.Center,
+                ) { TypePlate(t, width = 56.dp) }
             }
         }
+        highlight()
     }
     if (view.filtering) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("$shown of $total", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
@@ -333,11 +333,15 @@ private fun transferRefusal(model: AppModel, id: String): String = model.store.t
     ?: if (model.store.isFavorite(id)) "Starred Pokémon cannot be transferred. Unstar it first." else "It is out on an expedition, so it cannot be transferred now."
 
 @Composable
-private fun PcSparesRow(highlight: PcHighlight, spares: Int, onHighlight: (PcHighlight) -> Unit, choose: () -> Unit, chooseSpares: () -> Unit) {
+private fun PcHighlightRow(highlight: PcHighlight, onHighlight: (PcHighlight) -> Unit, choose: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
         PixelDropdown(PcHighlight.entries, highlight, { it?.label ?: "" }, { h -> if (h != null) onHighlight(h) }, Modifier.weight(1f), label = "Highlight duplicates")
         PixelButton("Choose", choose, color = Pixel.InkSoft, compact = true)
     }
+}
+
+@Composable
+private fun PcSparesRow(highlight: PcHighlight, spares: Int, chooseSpares: () -> Unit) {
     if (highlight != PcHighlight.OFF) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         Text(if (spares == 0) "No spares here." else if (spares == 1) "1 spare: every copy but your best." else "$spares spares: every copy but your best.", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
         if (spares > 0) PixelButton("Choose them", chooseSpares, color = Pixel.InkSoft, compact = true)

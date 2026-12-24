@@ -67,6 +67,7 @@ import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -268,13 +269,20 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
         care.saveDiary(f, u, s, card?.note, day, t)
     }
     var open by remember { mutableStateOf<String?>(null) }
+    var added by remember(day) { mutableStateOf(emptySet<Emotion>()) }
+    var adding by remember(day) { mutableStateOf(false) }
     fun toggle(name: String) { open = if (open == name) null else name }
     val tracked = data.settings.urges
 
     CareScroll {
         DayLine(model, day) { model.carePage = page.copy(day = it) }
         SectionLabel("Feelings, 0 to 5")
-        Emotion.entries.forEach { e -> Scale(e.label, feelings[e]) { v -> save(f = if (v == null) feelings - e else feelings + (e to v)) } }
+        Emotion.entries.filter { it in feelings || it in added }.forEach { e -> Scale(e.label, feelings[e]) { v -> added = added + e; save(f = if (v == null) feelings - e else feelings + (e to v)) } }
+        val rest = Emotion.entries.filter { it !in feelings && it !in added }
+        if (rest.isNotEmpty()) PixelButton("Add a feeling", { adding = !adding }, color = Pixel.InkSoft, compact = true)
+        if (adding && rest.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            rest.forEach { e -> PixelButton(e.label, { added = added + e; adding = false }, color = Pixel.InkSoft, compact = true) }
+        }
         Column {
             HorizontalDivider(color = Pixel.Border)
             val rated = urges.count { it.key in tracked }
@@ -297,7 +305,7 @@ private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
             (0..5).forEach { n ->
                 TabButton(
                     "$n", value == n, { onChange(if (value == n) null else n) },
-                    Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }, key = ModuleAccent.CARE.accent, horizontal = Spacing.XS,
+                    Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }, key = if (value == n) ModuleAccent.CARE.accent else Pixel.InkSoft, horizontal = Spacing.XS,
                 )
             }
         }

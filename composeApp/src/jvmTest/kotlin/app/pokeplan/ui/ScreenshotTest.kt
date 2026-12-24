@@ -2555,8 +2555,12 @@ class ScreenshotTest {
         fun seed(m: AppModel) {
             m.link.setQuestions("Family", listOf("Nickname", "Favourite food", "One word for me", "What do you want everyone to remember about the summer we spent together by the lake"))
         }
-        link("link-question-sets", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, prepare = ::seed)
-        link("link-question-sets-dark", app.pokeplan.ui.link.LinkSection.SETTINGS, height = 2600, dark = true, prepare = ::seed)
+        for (dark in listOf(false, true)) {
+            val m = AppModel(storeWithTeam()).also(::seed)
+            render("link-question-sets${if (dark) "-dark" else ""}", height = 2000) {
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.QuestionSetsBox(m) } } }
+            }
+        }
     }
 
     @Test

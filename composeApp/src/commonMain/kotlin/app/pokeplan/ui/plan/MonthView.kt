@@ -10,19 +10,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,8 +35,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,17 +83,14 @@ internal fun monthGrid(today: LocalDate, offset: Int, weekStart: DayOfWeek = app
 private class MonthItem(val id: String, val title: String, val color: Color, val event: CalendarEvent? = null)
 
 internal val MonthBarHeight = 20.dp
-private const val MAX_LANES = 4
-private const val MIN_LANES = 2
-
-internal val MonthTextStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+private const val MAX_DOTS = 4
+private val MonthDot = 6.dp
 
 @Composable
 internal fun MonthView(
     model: AppModel, month: MonthGrid, tasks: List<Task>, events: List<CalendarEvent>,
     offset: Int, setOffset: (Int) -> Unit, chosenDay: LocalDate?, choose: (LocalDate) -> Unit,
-    open: (AgendaEntry) -> Unit, openEvent: (String) -> Unit, openDay: (LocalDate) -> Unit,
+    open: (AgendaEntry) -> Unit, openDay: (LocalDate) -> Unit,
 ) {
     val today = model.store.today
     val chosen = chosenDay ?: if (today.monthNumber == month.first.monthNumber && today.year == month.first.year) today else month.first
@@ -126,7 +117,7 @@ internal fun MonthView(
                 }
             }
             month.weeks.forEach { week ->
-                if (tracker == null) MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), choose, openEvent)
+                if (tracker == null) MonthWeek(week, month.first.monthNumber, today, chosen, SpanLayout.lay(spans, week), choose)
                 else TrackedWeek(tracker, week, month.first.monthNumber, today, chosen, titles, choose)
             }
         }
@@ -157,70 +148,37 @@ internal fun MonthView(
 @Composable
 private fun MonthWeek(
     week: List<LocalDate>, monthNumber: Int, today: LocalDate, chosen: LocalDate, bars: List<SpanLayout.Bar<MonthItem>>,
-    choose: (LocalDate) -> Unit, pick: (String) -> Unit,
+    choose: (LocalDate) -> Unit,
 ) {
-    val hidden = week.indices.map { i -> bars.count { it.lane >= MAX_LANES && i in it.from..it.to } }
-    val lanes = minOf(MAX_LANES, (bars.maxOfOrNull { it.lane } ?: -1) + 1)
-    val room = maxOf(lanes, MIN_LANES)
-    val more = hidden.any { it > 0 }
-    val lane = MonthBarHeight + 2.dp
-    Column {
-        Row(Modifier.fillMaxWidth()) {
-            week.forEach { d ->
-                val isToday = d == today
-                val on = d == chosen
+    Row(Modifier.fillMaxWidth()) {
+        week.forEachIndexed { i, d ->
+            val isToday = d == today
+            val on = d == chosen
+            val there = bars.filter { i in it.from..it.to }.sortedBy { it.lane }
+            Column(
+                Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(role = Role.Button, onClickLabel = "Show ${d.short()}") { choose(d) }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = d.short() + (if (isToday) ", today" else "") + there.joinToString("") { ", ${it.item.title}" }
+                    },
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
+            ) {
                 Box(
-                    Modifier.weight(1f).heightIn(min = 30.dp).clickable(role = Role.Button, onClickLabel = "Show ${d.short()}") { choose(d) }
-                        .semantics { contentDescription = d.short() + if (isToday) ", today" else "" },
+                    Modifier.defaultMinSize(26.dp, 26.dp).clip(DialogueShape)
+                        .background(if (isToday) Pixel.Tone else if (on) Pixel.Shade else Color.Transparent)
+                        .border(if (on && !isToday) 1.dp else 0.dp, if (on && !isToday) Pixel.Ink else Color.Transparent, DialogueShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        Modifier.defaultMinSize(26.dp, 26.dp).clip(DialogueShape)
-                            .background(if (isToday) Pixel.Tone else if (on) Pixel.Shade else Color.Transparent)
-                            .border(if (on && !isToday) 1.dp else 0.dp, if (on && !isToday) Pixel.Ink else Color.Transparent, DialogueShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "${d.day}", style = MaterialTheme.typography.labelMedium,
-                            color = when { isToday -> app.pokeplan.ui.theme.onFill(Pixel.Tone); d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
-                        )
-                    }
+                    Text(
+                        "${d.day}", style = MaterialTheme.typography.labelMedium,
+                        color = when { isToday -> app.pokeplan.ui.theme.onFill(Pixel.Tone); d.monthNumber != monthNumber -> Pixel.InkSoft; else -> Pixel.Ink },
+                    )
+                }
+                Row(Modifier.height(MonthDot), horizontalArrangement = Arrangement.spacedBy(Spacing.Tight)) {
+                    there.take(MAX_DOTS).forEach { Box(Modifier.size(MonthDot).background(it.item.color, PixelShape)) }
                 }
             }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth().height(lane * room + if (more) MonthBarHeight else 0.dp)) {
-            val column = maxWidth / 7
-            Row(Modifier.matchParentSize()) {
-                week.forEach { d -> Box(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button, onClickLabel = "Show ${d.short()}") { choose(d) }) }
-            }
-            bars.filter { it.lane < MAX_LANES }.forEach { b ->
-                val place = Modifier.offset(x = column * b.from + 1.dp, y = lane * b.lane).width(column * (b.to - b.from + 1) - 2.dp)
-                val e = b.item.event
-                if (e != null && e.allDay) AllDayBar(e, false, pick, place, small = true)
-                else MonthLabel(b.item, place, pick)
-            }
-            hidden.forEachIndexed { i, n ->
-                if (n > 0) Text(
-                    "+$n", Modifier.offset(x = column * i, y = lane * lanes).width(column).height(MonthBarHeight)
-                        .clickable(role = Role.Button, onClickLabel = "Show ${week[i].short()}") { choose(week[i]) }
-                        .semantics { contentDescription = "$n more on ${week[i].short()}" },
-                    style = MonthTextStyle, color = Pixel.InkSoft, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     }
-}
-
-@Composable
-private fun MonthLabel(item: MonthItem, modifier: Modifier, pick: (String) -> Unit) {
-    val shape = PixelShape
-    val own = item.event?.isOpenable == true
-    Box(
-        modifier.height(MonthBarHeight)
-            .then(if (own) Modifier.clickable(role = Role.Button, onClickLabel = "${if (item.event?.isOwn == true) "Edit" else "Open"} ${item.title}") { pick(item.id) } else Modifier)
-            .semantics { contentDescription = item.title },
-        contentAlignment = Alignment.Center,
-    ) { Box(Modifier.fillMaxWidth().height(MonthBarHeight / 2).clip(shape).background(item.color, shape)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

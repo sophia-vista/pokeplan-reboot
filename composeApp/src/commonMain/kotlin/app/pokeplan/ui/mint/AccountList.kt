@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.mint.AccountStatus
+import app.pokeplan.mint.CardStyle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.pokeplan.mint.AccountBalance
 import app.pokeplan.mint.MintRules
 import app.pokeplan.ui.AppModel
@@ -71,6 +74,9 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
         apply(side, sides[side].mapIndexed { k, g -> if (k != gi) g else AccountGroup(g.name, g.rows.toMutableList().also { it.add(ri + by, it.removeAt(ri)) }) })
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+        if (balances.size >= 2) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            PixelIconButton(if (mode) "check" else "drag-and-drop", if (mode) "Done arranging" else "Arrange", { arranging = !arranging }, Pixel.InkSoft)
+        }
         sides.forEachIndexed { side, groups ->
             if (groups.isEmpty()) return@forEachIndexed
             val owed = side == 1
@@ -90,7 +96,7 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
                             g.rows.forEachIndexed { ri, b ->
                                 if (!first) HorizontalDivider(color = Pixel.Border)
                                 first = false
-                                AccountRow(model, b, open, setOpen, mode, ri > 0, ri < g.rows.lastIndex, { moveRow(side, gi, ri, -1) }, { moveRow(side, gi, ri, 1) })
+                                AccountRow(model, b, setOpen, mode, ri > 0, ri < g.rows.lastIndex, { moveRow(side, gi, ri, -1) }, { moveRow(side, gi, ri, 1) })
                             }
                         }
                 }
@@ -99,10 +105,9 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
         if (rest.isNotEmpty()) Column {
                 rest.forEachIndexed { i, b ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    AccountRow(model, b, open, setOpen, false, false, false, {}, {})
+                    AccountRow(model, b, setOpen, false, false, false, {}, {})
                 }
         }
-        if (balances.size >= 2) TextLink(if (mode) "Done arranging" else "Arrange", { arranging = !arranging })
     }
 }
 
@@ -124,58 +129,88 @@ private fun GroupHeading(model: AppModel, g: AccountGroup, arranging: Boolean, c
             if (subtotal.isNotEmpty() && g.rows.size > 1) Text(subtotal, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
         if (arranging) {
-            PixelIconButton("arrow-up", "Move ${g.name.ifBlank { "Other" }} group up", up, Pixel.InkSoft, enabled = canUp)
-            PixelIconButton("arrow-down", "Move ${g.name.ifBlank { "Other" }} group down", down, Pixel.InkSoft, enabled = canDown)
+            Row {
+                MoveKey("arrow-up", "Move ${g.name.ifBlank { "Other" }} group up", canUp, up)
+                MoveKey("arrow-down", "Move ${g.name.ifBlank { "Other" }} group down", canDown, down)
+            }
         }
     }
 }
 
 @Composable
+private fun MoveKey(glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(Spacing.Target).clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { app.pokeplan.ui.Glyph(glyph, if (enabled) Pixel.InkSoft else Pixel.Border, size = 16.dp) }
+}
+
+private fun creditDue(model: AppModel, a: app.pokeplan.mint.FinancialAccount) =
+    if (a.type.liability && a.limitMinor > 0) model.mint.cardObligationsWithin(60).firstOrNull { it.first.id == a.id }?.second?.dueDay else null
+
+private fun shortLine(model: AppModel, b: AccountBalance): String {
+    val mint = model.mint
+    val a = b.account
+    val flags = listOfNotNull(
+        a.status.name.lowercase().takeIf { a.status != AccountStatus.ACTIVE },
+        "pending ${mint.show(b.pendingMinor, a.currency)}".takeIf { b.pendingMinor != 0L },
+        "not in total".takeIf { a.hideFromTotal },
+    )
+    if (flags.isNotEmpty()) return flags.joinToString(", ")
+    creditDue(model, a)?.let { return "Due " + it.short() }
+    MintRules.leftToSpend(a, b.postedMinor)?.let { return "${mint.show(it, a.currency)} left" }
+    return if (a.suffix.isNotEmpty()) "Ends ${a.suffix}" else a.type.label
+}
+
+@Composable
+internal fun AccountSummary(model: AppModel, a: app.pokeplan.mint.FinancialAccount) {
+    val mint = model.mint
+    val data = model.mintData
+    val b = MintRules.balances(data).firstOrNull { it.account.id == a.id } ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        HeadedFigure("Balance", balanceText(mint, a, b.postedMinor))
+        if (a.limitMinor > 0 && a.type.liability && !data.settings.hideValues) {
+            val used = (b.postedMinor.coerceAtLeast(0).toFloat() / a.limitMinor).coerceIn(0f, 1f)
+            app.pokeplan.ui.theme.PixelBar(used, color = ModuleAccent.MINT.accent, label = "${a.name}: ${(used * 100).toInt()} percent of the limit used")
+        }
+        val cardLine = if (a.type.liability && a.limitMinor > 0) listOfNotNull(creditDue(model, a)?.let { "Due " + it.short() }, "limit " + mint.show(a.limitMinor, a.currency)).joinToString(", ") else null
+        val meta = listOfNotNull(
+            (cardLine ?: if (a.suffix.isNotEmpty()) "Ends ${a.suffix}" else a.type.label) + (MintRules.leftToSpend(a, b.postedMinor)?.let { ", ${mint.show(it, a.currency)} left" } ?: ""),
+            a.status.name.lowercase().takeIf { a.status != AccountStatus.ACTIVE },
+            "pending ${mint.show(b.pendingMinor, a.currency)}".takeIf { b.pendingMinor != 0L },
+            "not in total".takeIf { a.hideFromTotal },
+        ).joinToString(", ")
+        Text(meta, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+}
+
+@Composable
 private fun AccountRow(
-    model: AppModel, b: AccountBalance, open: String?, setOpen: (String?) -> Unit,
+    model: AppModel, b: AccountBalance, setOpen: (String?) -> Unit,
     arranging: Boolean, canUp: Boolean, canDown: Boolean, up: () -> Unit, down: () -> Unit,
 ) {
     val mint = model.mint
     val a = b.account
     MintLine(
         trail = {
-            if (arranging) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelIconButton("arrow-up", "Move ${a.name} up", up, Pixel.InkSoft, enabled = canUp)
-                PixelIconButton("arrow-down", "Move ${a.name} down", down, Pixel.InkSoft, enabled = canDown)
+            if (arranging) Row {
+                MoveKey("arrow-up", "Move ${a.name} up", canUp, up)
+                MoveKey("arrow-down", "Move ${a.name} down", canDown, down)
             } else Text(balanceText(mint, a, b.postedMinor), style = MaterialTheme.typography.titleSmall)
         },
-        onClick = if (arranging) null else ({ setOpen(if (open == a.id) null else a.id) }), onClickLabel = "Show options",
+        onClick = if (arranging) null else ({ setOpen(a.id) }), onClickLabel = "Open account",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        app.pokeplan.ui.ItemIcon(accountIcon(a.type), size = 28.dp, description = null)
-        Column {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Box(Modifier.size(10.dp).background(accountColor(a.card)))
-            Text(a.name, style = MaterialTheme.typography.bodyLarge)
-        }
-        val due = if (a.type.liability && a.limitMinor > 0) mint.cardObligationsWithin(60).firstOrNull { it.first.id == a.id }?.second?.dueDay else null
-        val cardLine = if (a.type.liability && a.limitMinor > 0) listOfNotNull(due?.let { "Due " + it.short() }, "limit " + mint.show(a.limitMinor, a.currency)).joinToString(", ") else null
-        val meta = listOfNotNull(
-            (cardLine ?: if (a.suffix.isNotEmpty()) "···${a.suffix}" else a.type.label) + (MintRules.leftToSpend(a, b.postedMinor)?.let { ", ${mint.show(it, a.currency)} left" } ?: ""),
-            a.status.name.lowercase().takeIf { a.status != AccountStatus.ACTIVE },
-            "pending ${mint.show(b.pendingMinor, a.currency)}".takeIf { b.pendingMinor != 0L },
-            "not in total".takeIf { a.hideFromTotal },
-        ).joinToString(", ")
-        Text(meta, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        val fresh = mint.accountFreshness(a.id)
-        val seen = buildList {
-            fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
-            fresh?.lastChecked?.let { add("checked " + agoText(it, model.store.today)) }
-        }.joinToString(", ")
-        if (seen.isNotEmpty()) Text(seen, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
+            app.pokeplan.ui.ItemIcon(accountIcon(a.type), size = 28.dp, description = null)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (CardStyle.customRgb(a.card) != null || CardStyle.of(a.card) != CardStyle.PLAIN) Box(Modifier.size(10.dp).background(accountColor(a.card)))
+                    Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                }
+                Text(if (arranging) balanceText(mint, a, b.postedMinor) else shortLine(model, b), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
         }
     }
-    if (a.limitMinor > 0 && a.type.liability && !model.mintData.settings.hideValues && !arranging) {
-        val used = (b.postedMinor.coerceAtLeast(0).toFloat() / a.limitMinor).coerceIn(0f, 1f)
-        app.pokeplan.ui.theme.PixelBar(used, color = ModuleAccent.MINT.accent, label = "${a.name}: ${(used * 100).toInt()} percent of the limit used")
-    }
-    if (open == a.id && !arranging) AccountOptions(model, a) { setOpen(null) }
 }
 
 @Composable

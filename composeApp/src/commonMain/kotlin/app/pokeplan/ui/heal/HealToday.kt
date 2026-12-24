@@ -98,6 +98,9 @@ private fun TodayRow(model: AppModel, line: TodayLine) {
             Text(line.label, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             Text(line.text, style = MaterialTheme.typography.bodyMedium, color = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
             progressOf(model, line.metric)?.let { PixelBar(it, color = Pixel.Tone, label = null) }
+            if (line.metric == TodayMetric.ACTIVITY) weeklyActivity(model)?.let { (done, target) ->
+                Text("$done of $target min this week", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            }
         }
         TodayKey(model, line.metric, Modifier.width(KEY_WIDTH))
     }
@@ -119,10 +122,15 @@ private fun progressOf(model: AppModel, metric: TodayMetric): Float? {
     val today = model.store.today
     return when (metric) {
         TodayMetric.WATER -> data.settings.hydrationTargetMl?.let { (HealRules.hydrationOn(data, today) ?: 0).toFloat() / it }
-        TodayMetric.ACTIVITY -> data.goals.firstOrNull { it.kind == GoalKind.WEEKLY_ACTIVE_MINUTES && it.status == GoalStatus.ACTIVE }
-            ?.let { (HealRules.progress(it, data, today, model.data.settings.weekStart).done ?: 0).toFloat() / it.target }
+        TodayMetric.ACTIVITY -> weeklyActivity(model)?.let { (done, target) -> done.toFloat() / target }
         else -> null
     }?.coerceIn(0f, 1f)
+}
+
+private fun weeklyActivity(model: AppModel): Pair<Int, Int>? {
+    val data = model.healData
+    return data.goals.firstOrNull { it.kind == GoalKind.WEEKLY_ACTIVE_MINUTES && it.status == GoalStatus.ACTIVE }
+        ?.let { (HealRules.progress(it, data, model.store.today, model.data.settings.weekStart).done ?: 0) to it.target }
 }
 
 @Composable

@@ -151,7 +151,7 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
 }
 
 @Composable
-internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, content: @Composable () -> Unit = {}) {
+internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, cropped: Boolean = false, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
     val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
@@ -165,7 +165,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
         val pixel = (widthPx / (TILE_PX * 8)).toInt().coerceAtLeast(1)
         val tilePx = TILE_PX * pixel
         val tile = with(density) { tilePx.toDp() }
-        Box(if (framed) Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape) else Modifier.fillMaxWidth().height(tile * (STRIP_ROWS + 3))) {
+        Box(if (framed) Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape) else Modifier.fillMaxWidth().height(tile * (STRIP_ROWS + if (cropped) 2 else 3))) {
             Box(Modifier.matchParentSize().then(if (framed) Modifier.padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight) else Modifier).clipToBounds()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val image = atlas ?: return@Canvas drawRect(Color(0xFF2A2A2A))

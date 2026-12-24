@@ -1,9 +1,10 @@
 package app.pokeplan.ui.link
 
 import app.pokeplan.ui.Glyph
-import app.pokeplan.ui.screens.Rule
-import app.pokeplan.ui.screens.RecordRow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,7 +32,6 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 
@@ -53,7 +53,6 @@ internal fun QuestionSetsBox(model: AppModel) {
     val hidden = ProfileKit.defaultQuestions(shown).plus(ProfileKit.questions).distinct().filter { q -> questions.none { it.equals(q, ignoreCase = true) } }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Slambook questions")
             if (making) {
                 NewSet(model, sets) { made -> making = false; if (made != null) chosen = made }
                 return@Column
@@ -62,16 +61,21 @@ internal fun QuestionSetsBox(model: AppModel) {
                 sets.forEach { c -> ChoiceChip(c.ifBlank { "General" }, shown == c, { chosen = c; opened = null }, key = accent) }
                 PixelButton("New set", { making = true }, color = Pixel.InkSoft, compact = true)
             }
-            questions.forEachIndexed { i, q ->
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    RecordRow(q, onClick = { opened = if (opened == q) null else q }, onClickLabel = "Move or hide $q", trail = { Glyph(if (opened == q) "chevron-down" else "chevron-right", Pixel.InkSoft, size = 16.dp) })
+            Column {
+                questions.forEachIndexed { i, q ->
+                    Row(
+                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Move or hide $q", role = Role.Button) { opened = if (opened == q) null else q },
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(q, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Glyph(if (opened == q) "chevron-down" else "chevron-right", Pixel.InkSoft, size = 16.dp)
+                    }
                     if (opened == q) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Up", { link.setQuestions(shown, questions.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i > 0, compact = true)
                         PixelButton("Down", { link.setQuestions(shown, questions.toMutableList().also { it.add(i + 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i < questions.lastIndex, compact = true)
                         PixelButton("Hide", { link.setQuestions(shown, questions.filterIndexed { j, _ -> j != i }); opened = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
-                Rule()
             }
             Text("Tap a question to move or hide it. Answers are always kept.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
             if (hidden.isNotEmpty()) {

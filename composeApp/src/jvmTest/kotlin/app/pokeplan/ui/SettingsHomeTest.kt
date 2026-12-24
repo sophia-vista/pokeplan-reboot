@@ -75,7 +75,7 @@ class SettingsHomeTest {
 
     @Test
     fun meHasOneLineForEachGroup() = me(model(), -1) { shows, _ ->
-        for (line in listOf("Look and sound", "Date, time and units", "Home and modules", "Pokémon rewards", "Notifications", "Locks and privacy", "Backups", "Help and about"))
+        for (line in listOf("Look and sound", "Date, time and units", "Modules", "Notifications", "Backups", "Help and about"))
             assertTrue(shows(line), line)
     }
 

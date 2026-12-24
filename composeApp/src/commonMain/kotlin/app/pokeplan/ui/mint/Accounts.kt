@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -135,6 +136,11 @@ internal fun AccountsView(model: AppModel) {
         }
     }
     if (!adding) {
+        val opened = data.accounts.firstOrNull { it.id == open }
+        if (opened != null) {
+            AccountPage(model, opened) { open = null }
+            return
+        }
         SectionGroup {
             MintScene(model, MintPlaceScene.ACCOUNTS)
             AccountList(model, open) { open = it }
@@ -195,6 +201,18 @@ internal fun AccountsView(model: AppModel) {
         if (data.accounts.isNotEmpty()) PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
     MintFoot { FormSave("Save", ::save, ModuleAccent.MINT.accent, Modifier.weight(1f), enabled = name.isNotBlank()) }
+}
+
+@Composable
+private fun AccountPage(model: AppModel, a: FinancialAccount, close: () -> Unit) {
+    app.pokeplan.ui.screens.UpTo(close)
+    MintTitle(a.name)
+    val top = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    androidx.compose.runtime.LaunchedEffect(a.id) { runCatching { top.bringIntoView() } }
+    Column {
+        androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(top))
+        androidx.compose.runtime.key(a.id) { AccountOptions(model, a, onDone = close) }
+    }
 }
 
 @Composable
@@ -277,13 +295,13 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var refused by remember(a.id) { mutableStateOf<String?>(null) }
     var removingQr by remember(a.id) { mutableStateOf(false) }
     var moreEdit by remember(a.id) { mutableStateOf(a.institution.isNotEmpty() || a.group.isNotEmpty() || a.suffix.isNotEmpty()) }
+    val credit = Installments.allowedFor(a.type)
+    var tab by remember(a.id) { mutableStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-        if (!editing && !asking && a.receiveQr.isNotEmpty()) ReceiveMoney(model, a) { refused = it }
         if (editing) {
             val locked = mint.hasHistory(a.id)
             val hide = model.mintData.settings.hideValues
             val limitStored = a.limitMinor.takeIf { it > 0 }
-            val minor = if (untouched(opening, hide)) a.openingMinor else Money.parse(opening.orEmpty().ifBlank { "0" }, currency)
             FormStack {
                 PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                 FormGroup {
@@ -331,7 +349,13 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                         PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
                     }
                 }
+                PixelButton("Cancel", { editing = false; refused = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            }
+            MintFoot {
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                refused?.let { Report(model, it, NoticeTone.WARNING) }
                 FormSave("Save", {
+                    val minor = if (untouched(opening, hide)) a.openingMinor else Money.parse(opening.orEmpty().ifBlank { "0" }, currency)
                     val typedLimit = limit
                     val limitMinor = when {
                         !Installments.allowedFor(type) -> 0L
@@ -358,38 +382,44 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                     ))
                         .let { if (it.record != null) { editing = false; refused = null; onDone() } else refused = it.refused }
                 }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())
-                PixelButton("Cancel", { editing = false; refused = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+              }
             }
         } else if (asking) {
             Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { val before = model.mintData; refused = mint.deleteAccount(a.id); asking = false; if (refused == null) { model.offerUndo("Deleted: ${a.name}", mint.undoTo(before)); onDone() } }, onKeep = { asking = false })
-        } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (Installments.allowedFor(a.type)) {
-                CreditLine(model, a) { refused = it }
-                CreditStatements(model, a)
+        } else {
+            AccountSummary(model, a)
+            if (credit) {
+                CreditPay(model, a) { refused = it }
+                app.pokeplan.ui.screens.ModuleTabs(listOf("Bills", "Purchases", "Details"), tab, ModuleAccent.MINT.accent) { tab = it }
+                CreditLine(model, a, tab) { refused = it }
+                if (tab == 0) CreditStatements(model, a)
             }
-            val launcher = model.appLauncher
-            val appLabel = if (a.appPackage.isNotEmpty()) launcher?.label(a.appPackage) else null
-            if (launcher != null && appLabel != null) PixelButton(
-                "Open ${if (appLabel.length > 14) appLabel.take(13) + "…" else appLabel}",
-                { if (!launcher.open(a.appPackage)) refused = "Could not open that app. Is it installed?" }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true,
-            )
-            QuickBalance(model, a)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                when (a.status) {
-                    AccountStatus.ACTIVE -> PixelButton("Archive", { mint.setAccountStatus(a.id, AccountStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    AccountStatus.ARCHIVED -> PixelButton("Restore", { mint.setAccountStatus(a.id, AccountStatus.ACTIVE); onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    AccountStatus.CLOSED -> PixelButton("Restore", { refused = mint.reopenAccount(a.id); if (refused == null) onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+            if (!credit || tab == 2) {
+                if (a.receiveQr.isNotEmpty()) ReceiveMoney(model, a) { refused = it }
+                val launcher = model.appLauncher
+                val appLabel = if (a.appPackage.isNotEmpty()) launcher?.label(a.appPackage) else null
+                if (launcher != null && appLabel != null) PixelButton(
+                    "Open ${if (appLabel.length > 14) appLabel.take(13) + "…" else appLabel}",
+                    { if (!launcher.open(a.appPackage)) refused = "Could not open that app. Is it installed?" }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true,
+                )
+                QuickBalance(model, a)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Edit", { editing = true; refused = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    when (a.status) {
+                        AccountStatus.ACTIVE -> PixelButton("Archive", { mint.setAccountStatus(a.id, AccountStatus.ARCHIVED); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        AccountStatus.ARCHIVED -> PixelButton("Restore", { mint.setAccountStatus(a.id, AccountStatus.ACTIVE); onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                        AccountStatus.CLOSED -> PixelButton("Restore", { refused = mint.reopenAccount(a.id); if (refused == null) onDone() }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                    }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Records", { model.mintFilterAccount = a.id; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                    PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                }
+                if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                mint.accountDeletionReason(a.id)?.let { reason -> Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Records", { model.mintFilterAccount = a.id; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            }
-            if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            mint.accountDeletionReason(a.id)?.let { reason -> Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         }
-        refused?.let { Report(model, it, NoticeTone.WARNING) }
+        if (!editing) refused?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
 

@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,7 @@ import app.pokeplan.core.pokemon.GearTool
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ChoiceRow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
@@ -79,15 +81,12 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
     val gear = model.data.gear
     var history by remember(tool) { mutableStateOf(false) }
     var sheet by remember(tool) { mutableStateOf(false) }
+    val folds = remember { mutableStateMapOf<String, Boolean>() }
     if (tool == null) {
         var query by remember { mutableStateOf("") }
-        var menu by remember { mutableStateOf(false) }
         val gone = gear.removed.toSet()
         val recent = ToolCatalog.recents(gear.recents, gear.favorites).filter { it.tool.name !in gone }
-        SectionScaffold(
-            "Gear", null, onClose, color = ModuleAccent.GEAR.header,
-            trailing = { if (recent.isNotEmpty()) GlyphKey("menu", "Menu", { menu = true }) },
-        ) {
+        SectionScaffold("Gear", null, onClose, color = ModuleAccent.GEAR.header) {
             PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search tools")
             if (query.isNotBlank()) {
                 val found = ToolCatalog.search(query, gear.favorites, gear.recents).filter { it.tool.name !in gone }
@@ -99,19 +98,21 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             } else {
                 val top = ToolCatalog.top(gear.favorites).filter { it.tool.name !in gone }
                 ToolGrid("Favourites", top) { open = it }
-                val shown = top.map { it.tool }.toSet()
-                ToolCatalog.groups().forEach { group -> ToolGrid(group.category.label, group.tools.filter { it.tool !in shown && it.tool.name !in gone }) { open = it } }
+                val latest = recent.filter { r -> top.none { it.tool == r.tool } }
+                ToolGrid("Recent", latest) { open = it }
+                val shown = (top + latest).map { it.tool }.toSet()
+                ToolCatalog.groups().forEach { group ->
+                    val tools = group.tools.filter { it.tool !in shown && it.tool.name !in gone }
+                    if (tools.isNotEmpty()) Accordion(group.category.label, count = tools.size, memory = folds) { ToolGrid(null, tools) { open = it } }
+                }
                 RemovedTools(model, ToolCatalog.all.filter { it.tool.name in gone })
             }
-        }
-        if (menu) NavSheet("Recent", { menu = false }) {
-            recent.forEach { t -> PixelButton(t.tool.label, { menu = false; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft) }
         }
     } else {
         LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
         if (tool == GearTool.COMPOSITION) {
             app.pokeplan.ui.BackHandler { open = null }
-            CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used) { sheet = true } }
+            CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used, offer = true) { sheet = true } }
             if (sheet) HelperSheet(model, tool, { sheet = false }) { open = null }
             return
         }
@@ -119,7 +120,10 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
             trailing = {
                 if (tool == GearTool.CALCULATOR) {
-                    if (!history) GlyphKey("clock", "History", { history = true })
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        if (!history) GlyphKey("clock", "History", { history = true })
+                        if (model.store.gearHelper(tool) !is GearHelper.Owned) GlyphKey("menu", "Menu", { sheet = true })
+                    }
                 } else GlyphKey("menu", "Menu", { sheet = true })
             },
         ) {
@@ -156,10 +160,10 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
 }
 
 @Composable
-private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
+private fun ToolGrid(title: String?, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
     if (tools.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        if (title != null) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         tools.chunked(TOOLS_PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 row.forEach { t ->
@@ -198,12 +202,12 @@ private fun RemovedTools(model: AppModel, tools: List<ToolInfo>) {
 }
 
 @Composable
-private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> Unit) {
+private fun HelperBar(model: AppModel, tool: GearTool, used: Int, offer: Boolean = false, onOpen: () -> Unit) {
     val helper = (model.store.gearHelper(tool) as? GearHelper.Owned)?.pokemon
     var reaction by remember(tool) { mutableStateOf(false) }
     LaunchedEffect(used) { if (used > 0) { reaction = true; delay(1400); reaction = false } }
     if (helper == null) {
-        PixelButton("Helper", onOpen, color = Pixel.InkSoft, compact = true)
+        if (offer) PixelButton("Helper", onOpen, color = Pixel.InkSoft, compact = true)
         return
     }
     Row(

@@ -211,7 +211,15 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         LinkSection.PEOPLE -> PeopleScreen(model, openPokemon)
         LinkSection.MEMORIES -> MemoriesScreen(model, openPokemon)
         LinkSection.REMINDERS -> RemindersPage(model, openPokemon)
-        LinkSection.SETTINGS -> SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) { app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.LINK) { LinkSettingsView(model) } }
+        LinkSection.SETTINGS -> {
+            var questions by rememberSaveable { mutableStateOf(false) }
+            SectionScaffold(if (questions) "Slambook questions" else section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) {
+                if (questions) {
+                    app.pokeplan.ui.screens.UpTo { questions = false }
+                    QuestionSetsBox(model)
+                } else app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.LINK) { LinkSettingsView(model) { questions = true } }
+            }
+        }
     }
 }
 
@@ -769,14 +777,14 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PersonPicker(people: List<Person>, selected: String?, onPick: (String?) -> Unit) {
+internal fun PersonPicker(people: List<Person>, selected: String?, none: String = "No one", onPick: (String?) -> Unit) {
     if (people.isEmpty()) return
     var query by remember { mutableStateOf("") }
     val chosen = people.firstOrNull { it.id == selected }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), label = "Person", placeholder = chosen?.let { LinkRules.displayName(it) } ?: "Search to choose", singleLine = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            ChoiceChip("No one", selected == null, { onPick(null) }, key = accent)
+            ChoiceChip(none, selected == null, { onPick(null) }, key = accent)
             chosen?.let { ChoiceChip(LinkRules.displayName(it), true, { onPick(null) }, key = accent) }
             val matches = people.filter { it.id != selected && (query.isNotBlank() || people.size <= 6) && (query.isBlank() || LinkRules.displayName(it).contains(query.trim(), ignoreCase = true)) }
             matches.sortedBy { LinkRules.displayName(it).lowercase() }.take(6).forEach { p -> ChoiceChip(LinkRules.displayName(p), false, { onPick(p.id); query = "" }, key = accent) }
@@ -840,7 +848,7 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LinkSettingsView(model: AppModel) {
+private fun LinkSettingsView(model: AppModel, onQuestions: () -> Unit) {
     val link = model.link
     val data = model.linkData
     if (data.settings.postcardTrail) TextBox {
@@ -852,7 +860,9 @@ private fun LinkSettingsView(model: AppModel) {
             ToggleRow("Dates widget: show first names", data.settings.dateWidgetNames) { link.setDateWidgetNames(it) }
         }
     }
-    QuestionSetsBox(model)
+    TextBox {
+        LinkLine("Slambook questions", "${app.pokeplan.link.ProfileKit.questionsOfSet(data.settings, app.pokeplan.link.ProfileKit.GENERAL).size}", onClick = onQuestions)
+    }
     ArchiveCheckBox(model)
     app.pokeplan.ui.screens.InMe(model, if (data.settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(data.settings.reminderHour)}" else "Off", data.settings.postcardTrail, app.pokeplan.ui.screens.Module.LINK.name in model.data.settings.lockedModules)
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.LINK)

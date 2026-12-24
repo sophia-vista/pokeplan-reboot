@@ -49,6 +49,8 @@ class WorldPagesTest {
 
         fun shows(text: String) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }.any { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text in it.text } }
 
+        fun hasControl(label: String) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }.any { n -> n.config.contains(SemanticsActions.OnClick) && label in words(n) }
+
         fun press(label: String) {
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
             val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label")
@@ -86,6 +88,50 @@ class WorldPagesTest {
             press("Mega Stones")
             press("Buy for")
             assertEquals(WorldSection.SHOP, model.worldSection)
+        }
+    }
+
+    private fun withWorld(change: (app.pokeplan.world.WorldData, String) -> app.pokeplan.world.WorldData): AppModel {
+        val data = model().store.data
+        val next = data.copy(world = change(data.world, data.player.pokemon.first().id))
+        return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), next)), clock))
+    }
+
+    @Test
+    fun sendingAnEmptyTeamFromAllTeamsOpensTheSendPage() {
+        val model = model()
+        model.worldSection = WorldSection.ALL_TEAMS
+        page(model) {
+            press("Send")
+            assertEquals(WorldSection.SEND, model.worldSection)
+            assertNotNull(model.worldSendPlace)
+        }
+    }
+
+    @Test
+    fun aTeamThatCannotBeSentAgainSaysWhy() {
+        val model = withWorld { world, member ->
+            world.copy(
+                teams = listOf(app.pokeplan.world.WorldTeam(1, members = listOf(member), last = "tiny-woods")),
+                raid = app.pokeplan.world.RaidRun(app.pokeplan.world.WorldLayer.RESCUE.id, clock.nowMillis(), listOf(1)),
+            )
+        }
+        model.worldSection = WorldSection.ALL_TEAMS
+        page(model) {
+            press("Send again")
+            assertTrue(shows("is at the raid den"))
+            assertEquals(WorldSection.ALL_TEAMS, model.worldSection)
+        }
+    }
+
+    @Test
+    fun theMapKeepsItsMenuKeyBesideJobs() {
+        val model = withWorld { world, _ -> world.copy(xp = 400, clears = mapOf("tiny-woods" to 1)) }
+        model.worldSection = WorldSection.EXPLORE
+        page(model) {
+            assertTrue(hasControl("Menu"))
+            press("Jobs")
+            assertTrue(model.worldExploreGuild)
         }
     }
 

@@ -38,6 +38,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
@@ -144,13 +145,18 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
             } else {
                 items.forEach { item ->
                     HorizontalDivider(color = Pixel.Border)
-                    MintLine(trail = { PixelButton("Open", { if (item.kind == app.pokeplan.mint.ReviewInbox.Kind.BALANCE) checking = item.id.removePrefix("balance:") else openReviewItem(model, item) }, color = Pixel.InkSoft, compact = true) }) {
+                    MintLine(
+                        onClick = { if (item.kind == app.pokeplan.mint.ReviewInbox.Kind.BALANCE) checking = item.id.removePrefix("balance:") else openReviewItem(model, item) },
+                        onClickLabel = "Open",
+                        trail = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                PixelIconButton("clock", "Later", { mint.snoozeReview(item.id, 7) }, Pixel.InkSoft)
+                                PixelIconButton("close", "Dismiss", { mint.snoozeReview(item.id, 30) }, Pixel.InkSoft)
+                            }
+                        },
+                    ) {
                         Text(item.title, style = MaterialTheme.typography.bodyLarge)
                         Text(item.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Later", { mint.snoozeReview(item.id, 7) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Dismiss", { mint.snoozeReview(item.id, 30) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }

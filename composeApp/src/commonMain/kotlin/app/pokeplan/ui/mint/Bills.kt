@@ -98,6 +98,18 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var moreEditBill by remember { mutableStateOf(false) }
     var recordKey by remember { mutableStateOf<String?>(null) }
     var recordAccount by remember { mutableStateOf<String?>(null) }
+    val page = LocalMintPage.current
+    val alone = page != null && manage
+    fun startEdit(b: app.pokeplan.mint.Bill) {
+        editId = b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency
+        MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate
+    }
+    fun openAll() {
+        if (page == null) manage = !manage else { page.plansBack = model.mintPlansTab; model.mintPlansTab = 3 }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (alone) page?.editBill?.let { id -> data.bills.firstOrNull { it.id == id }?.let { startEdit(it) }; page.editBill = null }
+    }
     val wanted = remember { model.openRequest?.takeIf { it.module == RecordRef.BILL }?.id }
     androidx.compose.runtime.LaunchedEffect(wanted) {
         if (wanted == null) return@LaunchedEffect
@@ -108,8 +120,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             openKey = o.bill.id + o.dueDay
             partial = null
         } else if (b != null) {
-            manage = true; editId = b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency
-            MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate
+            if (page == null) { manage = true; startEdit(b) } else { page.editBill = b.id; openAll() }
         }
     }
     fun settle(o: Occurrence, status: SettleStatus, paid: Long, label: String) {
@@ -118,8 +129,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
-    val page = LocalMintPage.current
-    SectionGroup {
+    if (!alone) SectionGroup {
     if (upcoming.isNotEmpty()) Column {
             upcoming.forEachIndexed { i, o ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
@@ -211,12 +221,14 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     } else if (adding) MintBillForm(model, startIncome, startFrequency) { adding = false }
     if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            TextLink(if (manage) "Hide bills" else "All bills", { manage = !manage })
+            if (!alone) MintLine(onClick = { openAll() }, onClickLabel = if (manage) "Hide bills" else "Open all bills", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
+                Text(if (manage) "Hide bills" else "All bills", style = MaterialTheme.typography.bodyLarge)
+            }
             if (manage) data.bills.forEachIndexed { i, b ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 MintLine(
                     trail = { Text(b.expectedMinor?.let { (if (b.estimate) "≈ " else "") + mint.show(it, b.currency) } ?: "varies", style = MaterialTheme.typography.titleSmall) },
-                    onClick = { editId = if (editId == b.id) null else b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency; MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate }, onClickLabel = "Edit",
+                    onClick = { if (editId == b.id) editId = null else startEdit(b) }, onClickLabel = "Edit",
                 ) {
                     Text(b.name, style = MaterialTheme.typography.bodyLarge)
                     Text("${if (b.income) "income, " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) ", ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

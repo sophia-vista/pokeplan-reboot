@@ -102,6 +102,13 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
     var ticked by remember { mutableStateOf(emptySet<String>()) }
     var reviewing by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(startAdding) }
+    var folded by rememberSaveable { mutableStateOf("") }
+    val foldable = !selecting && !filter.isNarrowed
+    fun isFolded(key: String) = foldable && key in folded.split('\n')
+    fun fold(key: String): (() -> Unit)? = if (!foldable) null else ({
+        val keys = folded.split('\n').filter { it.isNotEmpty() }
+        folded = (if (key in keys) keys - key else keys + key).joinToString("\n")
+    })
     val list = filter.listId?.let { id -> lists.firstOrNull { it.id == id } }
     LaunchedEffect(list, filter.listId) { if (filter.listId != null && filter.listId != TaskFilter.INBOX && list == null) filter = filter.copy(listId = null) }
     LaunchedEffect(model.checklistToShow) { model.checklistToShow?.let { filter = TaskFilter(listId = it); model.checklistToShow = null } }
@@ -205,7 +212,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                             val items = live.filter { it.listId == list.id && filter.copy(status = TaskFilter.Status.ANY).matches(it) }
                                 .sortedWith(compareBy<Task>({ !it.isOpen }, { it.createdAtMillis }))
                             if (items.isEmpty()) EmptyState("Nothing in ${list.name}", icon = list.icon)
-                            else Group { TaskGroup(checklistTitle(model, list), items, card = if (selecting) pickable else inList) }
+                            else Group { TaskGroup(checklistTitle(model, list), items, card = if (selecting) pickable else inList, folded = isFolded(list.id), onFold = fold(list.id)) }
                             if (selecting) BulkBar(model, items, ticked) { selecting = false; ticked = emptySet() }
                         } else {
                             val groups = TaskViews.outstanding(live, lists.map { it.id }, filter)
@@ -224,6 +231,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                                         TaskGroup(
                                             title, g.tasks, card = if (selecting) pickable else inList, count = true,
                                             action = if (selecting) (if (all) "None" else "All") to { ticked = if (all) ticked - ids else ticked + ids } else null,
+                                            folded = title != null && isFolded(g.listId ?: TaskFilter.INBOX), onFold = fold(g.listId ?: TaskFilter.INBOX),
                                         )
                                     }
                                 }

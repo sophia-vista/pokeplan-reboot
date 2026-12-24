@@ -47,6 +47,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -115,6 +119,32 @@ private val hideMarks = VisualTransformation { source ->
         override fun originalToTransformed(offset: Int) = toShown[offset.coerceIn(0, text.length)]
         override fun transformedToOriginal(offset: Int) = toSource[offset.coerceIn(0, toSource.lastIndex)]
     })
+}
+
+private const val LONG_ADDRESS = 30
+
+private val webAddress = Regex("https?://[^\\s<>\"]+")
+
+private fun siteName(address: String): String =
+    address.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }.substringAfterLast('@').removePrefix("www.")
+
+private fun withSiteNames(text: String): AnnotatedString? {
+    val shown = styled(text)
+    val long = webAddress.findAll(shown.text)
+        .map { it.range.first to it.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']') }
+        .filter { (_, address) -> address.length > LONG_ADDRESS && siteName(address).isNotEmpty() }
+        .toList()
+    if (long.isEmpty()) return null
+    val look = TextLinkStyles(SpanStyle(color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, textDecoration = TextDecoration.Underline))
+    return buildAnnotatedString {
+        var from = 0
+        long.forEach { (start, address) ->
+            append(shown.subSequence(from, start))
+            withLink(LinkAnnotation.Url(address, look)) { append(siteName(address)) }
+            from = start + address.length
+        }
+        append(shown.subSequence(from, shown.length))
+    }
 }
 
 private fun tagsOf(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -420,7 +450,22 @@ private fun Field(
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     if (value.text != text) value = TextFieldValue(text, TextRange(value.selection.end.coerceAtMost(text.length)))
     val focus = remember { FocusRequester() }
-    LaunchedEffect(wantsFocus) { if (wantsFocus) { focus.requestFocus(); onWanted() } }
+    var editing by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val short = if (editing || wantsFocus) null else withSiteNames(text)
+    if (short != null) {
+        Text(
+            short,
+            Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Edit line") { editing = true }
+                .padding(vertical = Spacing.XS),
+            style = style.copy(color = Pixel.Ink),
+        )
+        return
+    }
+    LaunchedEffect(wantsFocus, editing) {
+        if (wantsFocus || (editing && !focused)) focus.requestFocus()
+        if (wantsFocus) onWanted()
+    }
     BasicTextField(
         value, { v ->
             val changed = v.text != value.text
@@ -428,7 +473,10 @@ private fun Field(
             onSelect(v.selection)
             if (changed) onText(v.text)
         },
-        Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) { onFocus(); onSelect(value.selection) } }
+        Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
+            if (it.isFocused) { focused = true; editing = true; onFocus(); onSelect(value.selection) }
+            else if (focused) { focused = false; editing = false }
+        }
             .padding(vertical = Spacing.XS),
         textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink), visualTransformation = hideMarks,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

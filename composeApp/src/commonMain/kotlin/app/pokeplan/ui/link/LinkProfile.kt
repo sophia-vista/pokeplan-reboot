@@ -11,6 +11,7 @@ import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -57,6 +58,7 @@ import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
@@ -113,22 +115,32 @@ internal fun AnswersPage(model: AppModel, p: Person, asked: String?, startEditin
         )
     }
     val extra = pr.answers.map { it.question }.filter { q -> questions.none { it.equals(q, ignoreCase = true) } }
+    val (answered, toAsk) = (questions + extra).partition { q -> answerOf(pr, q).isNotBlank() }
     Column {
-        (questions + extra).forEach { q ->
-            val answer = pr.answers.firstOrNull { it.question.equals(q, ignoreCase = true) }?.answer.orEmpty()
-            if (asked.equals(q, ignoreCase = true)) AnswerField(model, p, q, answer) { onAsk(null) }
-            else Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Answer $q", role = Role.Button) { onAsk(q) }.padding(vertical = Spacing.S)) {
-                Text(q, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Text(answer.ifBlank { "Not asked yet" }, style = MaterialTheme.typography.bodyLarge, color = if (answer.isBlank()) Pixel.InkSoft else Pixel.Ink)
-            }
-            Rule()
-        }
+        answered.forEach { q -> QuestionLine(model, p, q, answerOf(pr, q), asked, onAsk) }
+        toAsk.filter { asked.equals(it, ignoreCase = true) }.forEach { q -> QuestionLine(model, p, q, "", asked, onAsk) }
+    }
+    val waiting = toAsk.filterNot { asked.equals(it, ignoreCase = true) }
+    if (waiting.isNotEmpty()) Accordion("${waiting.size} to ask") {
+        Column { waiting.forEach { q -> QuestionLine(model, p, q, "", asked, onAsk) } }
     }
     if (asked != null && (questions + extra).none { it.equals(asked, ignoreCase = true) }) onAsk(null)
     pr.socials.forEach { RecordRow(it.handle, it.platform) }
     if (pr.likes.isNotEmpty()) RecordRow(pr.likes.joinToString(", "), "Likes")
     if (pr.dislikes.isNotEmpty()) RecordRow(pr.dislikes.joinToString(", "), "Dislikes")
     PixelButton("Likes, links and more", { editingAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+}
+
+private fun answerOf(pr: Profile, question: String): String = pr.answers.firstOrNull { it.question.equals(question, ignoreCase = true) }?.answer.orEmpty()
+
+@Composable
+private fun QuestionLine(model: AppModel, p: Person, q: String, answer: String, asked: String?, onAsk: (String?) -> Unit) {
+    if (asked.equals(q, ignoreCase = true)) AnswerField(model, p, q, answer) { onAsk(null) }
+    else Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Answer $q", role = Role.Button) { onAsk(q) }.padding(vertical = Spacing.S)) {
+        Text(q, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (answer.isNotBlank()) Text(answer, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+    }
+    Rule()
 }
 
 @Composable

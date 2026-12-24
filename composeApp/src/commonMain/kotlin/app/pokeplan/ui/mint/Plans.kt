@@ -98,7 +98,31 @@ internal fun money(raw: String) = raw.filter { c -> c.isDigit() || c == '.' || c
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?) -> Unit) {
+internal fun CreditPay(model: AppModel, a: FinancialAccount, problem: (String?) -> Unit) {
+    val mint = model.mint
+    val owed = MintRules.balances(model.mintData).firstOrNull { it.account.id == a.id }?.postedMinor ?: 0L
+    var paying by remember(a.id) { mutableStateOf(false) }
+    if (owed <= 0 || a.status != AccountStatus.ACTIVE) return
+    if (!paying) {
+        PixelButton("Pay", { paying = true; problem(null) }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PayForm(
+            model, "early-" + a.id, a.currency, owed, owed,
+            "Paying early is a transfer to the card, never spending. Pay as much as you like; a statement does not need to have closed.",
+            problem,
+        ) { minor, source, day ->
+            val out = mint.payStatement(a.id, minor, source, day)
+            if (out.record != null) { paying = false; model.say("Paid early."); model.haptic(); null } else out.note()
+        }
+        PixelButton("Not now", { paying = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem: (String?) -> Unit) {
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
@@ -116,7 +140,6 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
     var statementPay by remember(a.id) { mutableStateOf<Long?>(null) }
     var recordingStatement by remember(a.id) { mutableStateOf(false) }
     var statementMinimum by remember(a.id) { mutableStateOf("") }
-    var earlyPay by remember(a.id) { mutableStateOf(false) }
     val statementCycle = mint.currentCardCycle(a.id)
     if (howItWorks) CardFlowInfo { howItWorks = false }
     if (buying) Dialog({ buying = false }, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -126,110 +149,96 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, problem: (String?)
     }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { PixelTitle("Credit line") }
-                PixelButton("?", { howItWorks = true }, Modifier.semantics { contentDescription = "How a card works" }, Pixel.InkSoft, compact = true)
+            if (tab == 2) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { PixelTitle("Credit line") }
+                    PixelButton("?", { howItWorks = true }, Modifier.semantics { contentDescription = "How a card works" }, Pixel.InkSoft, compact = true)
+                }
+                if (a.limitMinor > 0) LabelValueRow("Limit", mint.show(a.limitMinor, a.currency))
+                MintRules.leftToSpend(a, owed)?.let { left ->
+                    LabelValueRow("Available credit", mint.show(left, a.currency))
+                    if (owed > a.limitMinor) Text("Over the limit by ${mint.show(owed - a.limitMinor, a.currency)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+                }
             }
-            if (a.limitMinor > 0) LabelValueRow("Limit", mint.show(a.limitMinor, a.currency))
-            LabelValueRow("Owed now", mint.show(owed, a.currency))
-            MintRules.leftToSpend(a, owed)?.let { left ->
-                LabelValueRow("Available credit", mint.show(left, a.currency))
-                if (owed > a.limitMinor) Text("Over the limit by ${mint.show(owed - a.limitMinor, a.currency)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
-            }
-            listOf("Purchases" to act.purchasesMinor, "Fees" to act.feesMinor, "Interest" to act.interestMinor, "Late fees" to act.lateFeesMinor, "Refunds" to act.refundsMinor, "Repaid" to act.repaymentsMinor)
-                .filter { it.second != 0L }.forEach { (label, minor) -> LabelValueRow(label, mint.show(minor, a.currency), soft = true) }
-            data.creditStatements.filter { it.accountId == a.id }.maxByOrNull { it.statementDay }?.let { st ->
-                LabelValueRow("Last statement", mint.show(st.statementBalanceMinor, a.currency), soft = true)
-                if (st.minimumPaymentMinor > 0) LabelValueRow("Minimum due", mint.show(st.minimumPaymentMinor, a.currency), soft = true)
-                Text("Pay by ${st.dueDay.compact()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-            statementCycle?.takeIf { it.billedMinor > 0 }?.let { c ->
-                val state = c.state(today)
-                SectionLabel("This statement")
-                LabelValueRow("Billed on " + c.statementDay.compact(), mint.show(c.billedMinor, a.currency))
-                if (c.minimumMinor > 0) LabelValueRow("Minimum due", mint.show(c.minimumMinor, a.currency), soft = true)
-                if (c.paidMinor > 0) LabelValueRow("Paid since", mint.show(c.paidMinor, a.currency), soft = true)
-                LabelValueRow("Due " + c.dueDay.compact(), state.label + ", " + mint.show(c.remainingMinor, a.currency), soft = state != app.pokeplan.mint.CardCycles.State.OVERDUE)
-                if (state != app.pokeplan.mint.CardCycles.State.PAID) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        if (c.minimumMinor > 0) PixelButton("Pay minimum", { statementPay = c.minimumMinor }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Pay in full", { statementPay = c.remainingMinor }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    }
-                    statementPay?.let { amount ->
-                        PayForm(model, "statement-" + a.id, a.currency, amount, amount, "Paying a statement is a transfer to the card, never spending.", problem) { minor, source, day ->
-                            val out = mint.payStatement(a.id, minor, source, day, statementId = c.statementId)
-                            if (out.record != null) { statementPay = null; model.say("Paid."); model.haptic(); null } else out.note()
-                        }
-                        PixelButton("Not now", { statementPay = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    }
-                    if (c.statementId == null && !recordingStatement) {
-                        PixelButton("Save the card's statement", { recordingStatement = true; statementMinimum = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    }
-                    if (recordingStatement) {
-                        Text("The card's own figures: " + mint.show(c.billedMinor, a.currency) + " billed on " + c.statementDay.compact() + ", due " + c.dueDay.compact() + ". The lender's minimum is yours to enter.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        DecimalField(
-                            statementMinimum, { statementMinimum = it }, 16, Modifier.fillMaxWidth(), label = "Minimum payment",
-                            prefix = a.currency,
-                        )
+            if (tab == 0) {
+                data.creditStatements.filter { it.accountId == a.id }.maxByOrNull { it.statementDay }?.let { st ->
+                    LabelValueRow("Last statement", mint.show(st.statementBalanceMinor, a.currency), soft = true)
+                    if (st.minimumPaymentMinor > 0) LabelValueRow("Minimum due", mint.show(st.minimumPaymentMinor, a.currency), soft = true)
+                    Text("Pay by ${st.dueDay.compact()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                statementCycle?.takeIf { it.billedMinor > 0 }?.let { c ->
+                    val state = c.state(today)
+                    SectionLabel("This statement")
+                    LabelValueRow("Billed on " + c.statementDay.compact(), mint.show(c.billedMinor, a.currency))
+                    if (c.minimumMinor > 0) LabelValueRow("Minimum due", mint.show(c.minimumMinor, a.currency), soft = true)
+                    if (c.paidMinor > 0) LabelValueRow("Paid since", mint.show(c.paidMinor, a.currency), soft = true)
+                    LabelValueRow("Due " + c.dueDay.compact(), state.label + ", " + mint.show(c.remainingMinor, a.currency), soft = state != app.pokeplan.mint.CardCycles.State.OVERDUE)
+                    if (state != app.pokeplan.mint.CardCycles.State.PAID) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            PixelButton("Save statement", {
-                                val min = Money.parse(statementMinimum, a.currency)
-                                if (min == null) problem("Check the minimum payment.")
-                                else {
-                                    val out = mint.recordStatementFromCycle(a.id, min)
-                                    if (out.record == null) problem(out.refused) else { problem(null); model.say("Statement saved."); recordingStatement = false; statementMinimum = "" }
-                                }
-                            }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                            PixelButton("Cancel", { recordingStatement = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            if (c.minimumMinor > 0) PixelButton("Pay minimum", { statementPay = c.minimumMinor }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Pay in full", { statementPay = c.remainingMinor }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                        }
+                        statementPay?.let { amount ->
+                            PayForm(model, "statement-" + a.id, a.currency, amount, amount, "Paying a statement is a transfer to the card, never spending.", problem) { minor, source, day ->
+                                val out = mint.payStatement(a.id, minor, source, day, statementId = c.statementId)
+                                if (out.record != null) { statementPay = null; model.say("Paid."); model.haptic(); null } else out.note()
+                            }
+                            PixelButton("Not now", { statementPay = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                        }
+                        if (c.statementId == null && !recordingStatement) {
+                            PixelButton("Save the card's statement", { recordingStatement = true; statementMinimum = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                        }
+                        if (recordingStatement) {
+                            Text("The card's own figures: " + mint.show(c.billedMinor, a.currency) + " billed on " + c.statementDay.compact() + ", due " + c.dueDay.compact() + ". The lender's minimum is yours to enter.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            DecimalField(
+                                statementMinimum, { statementMinimum = it }, 16, Modifier.fillMaxWidth(), label = "Minimum payment",
+                                prefix = a.currency,
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                                PixelButton("Save statement", {
+                                    val min = Money.parse(statementMinimum, a.currency)
+                                    if (min == null) problem("Check the minimum payment.")
+                                    else {
+                                        val out = mint.recordStatementFromCycle(a.id, min)
+                                        if (out.record == null) problem(out.refused) else { problem(null); model.say("Statement saved."); recordingStatement = false; statementMinimum = "" }
+                                    }
+                                }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                                PixelButton("Cancel", { recordingStatement = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            }
                         }
                     }
                 }
-            }
-            dayLine("Statement", a.statementDay, today)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            dayLine("Due", a.dueDay, today)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            // A card added since its last statement day has nothing billed yet: say when the first one closes (5.6B).
-            if (statementCycle == null) app.pokeplan.mint.CardCycles.next(a, today)?.let { (close, due) ->
-                Text("Nothing has closed since this account was added. The next statement closes on " + close.compact() + ", due " + due.compact() + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-            // Paying early: any amount, at any time, even before a statement closes (MINT.md 5.5: a repayment may be
-            // partial or early). It is the same transfer to the card as paying a statement, so nothing is spending.
-            if (owed > 0 && a.status == AccountStatus.ACTIVE) {
-                HorizontalDivider(color = Pixel.Border)
-                if (!earlyPay) {
-                    PixelButton("Pay early", { earlyPay = true; problem(null) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                    Text("Any amount, any time, even before a statement closes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                } else {
-                    PayForm(
-                        model, "early-" + a.id, a.currency, owed, owed,
-                        "Paying early is a transfer to the card, never spending. Pay as much as you like; a statement does not need to have closed.",
-                        problem,
-                    ) { minor, source, day ->
-                        val out = mint.payStatement(a.id, minor, source, day)
-                        if (out.record != null) { earlyPay = false; model.say("Paid early."); model.haptic(); null } else out.note()
+                dayLine("Statement", a.statementDay, today)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                dayLine("Due", a.dueDay, today)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                // A card added since its last statement day has nothing billed yet: say when the first one closes (5.6B).
+                if (statementCycle == null) app.pokeplan.mint.CardCycles.next(a, today)?.let { (close, due) ->
+                    Text("Nothing has closed since this account was added. The next statement closes on " + close.compact() + ", due " + due.compact() + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                val bills = mint.openBills(a.id)
+                if (plans.isNotEmpty() && !model.mintData.settings.billReminders) Text("Bill reminders are off.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                if (bills.isNotEmpty()) {
+                    SectionLabel("Monthly bills")
+                    val shown = if (allBills) bills else bills.take(BILLS_SHOWN)
+                    shown.forEach { BillRow(model, it, openBill == it.month, { openBill = if (openBill == it.month) null else it.month }, problem) }
+                    if (bills.size > BILLS_SHOWN) MintLine(onClick = { allBills = !allBills }, onClickLabel = if (allBills) "Show fewer months" else "Show later months") {
+                        Text(if (allBills) "Fewer months" else "Later months (${bills.size - BILLS_SHOWN})", style = MaterialTheme.typography.bodyLarge)
                     }
-                    PixelButton("Not now", { earlyPay = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    if (mint.misalignedInstallments(a.id) > 0) PixelButton("Use the ${ordinal(a.dueDay)} for every bill", { problem(null); mint.alignInstallmentsToDueDay(a.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
-            val bills = mint.openBills(a.id)
-            if (plans.isNotEmpty() && !model.mintData.settings.billReminders) Text("Bill reminders are off.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (bills.isNotEmpty()) {
-                SectionLabel("Monthly bills")
-                val shown = if (allBills) bills else bills.take(BILLS_SHOWN)
-                shown.forEach { BillRow(model, it, openBill == it.month, { openBill = if (openBill == it.month) null else it.month }, problem) }
-                if (bills.size > BILLS_SHOWN) MintLine(onClick = { allBills = !allBills }, onClickLabel = if (allBills) "Show fewer months" else "Show later months") {
-                    Text(if (allBills) "Fewer months" else "Later months (${bills.size - BILLS_SHOWN})", style = MaterialTheme.typography.bodyLarge)
+            if (tab == 1) {
+                listOf("Purchases" to act.purchasesMinor, "Fees" to act.feesMinor, "Interest" to act.interestMinor, "Late fees" to act.lateFeesMinor, "Refunds" to act.refundsMinor, "Repaid" to act.repaymentsMinor)
+                    .filter { it.second != 0L }.forEach { (label, minor) -> LabelValueRow(label, mint.show(minor, a.currency), soft = true) }
+                val live = plans.filter { !it.finished }
+                val done = plans.filter { it.finished }
+                if (plans.isNotEmpty()) SectionLabel("Purchases")
+                live.forEach { PlanRow(model, it, open == it.plan.id, { open = if (open == it.plan.id) null else it.plan.id }, problem) }
+                if (done.isNotEmpty()) {
+                    MintLine(onClick = { finished = !finished }, onClickLabel = if (finished) "Hide finished plans" else "Show finished plans") { Text("Finished (${done.size})", style = MaterialTheme.typography.bodyLarge) }
+                    if (finished) done.forEach { PlanRow(model, it, open == it.plan.id, { open = if (open == it.plan.id) null else it.plan.id }, problem) }
                 }
-                if (mint.misalignedInstallments(a.id) > 0) PixelButton("Use the ${ordinal(a.dueDay)} for every bill", { problem(null); mint.alignInstallmentsToDueDay(a.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                PixelButton("Add purchase", { existing = false; buying = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
-            val live = plans.filter { !it.finished }
-            val done = plans.filter { it.finished }
-            if (plans.isNotEmpty()) SectionLabel("Purchases")
-            live.forEach { PlanRow(model, it, open == it.plan.id, { open = if (open == it.plan.id) null else it.plan.id }, problem) }
-            if (done.isNotEmpty()) {
-                MintLine(onClick = { finished = !finished }, onClickLabel = if (finished) "Hide finished plans" else "Show finished plans") { Text("Finished (${done.size})", style = MaterialTheme.typography.bodyLarge) }
-                if (finished) done.forEach { PlanRow(model, it, open == it.plan.id, { open = if (open == it.plan.id) null else it.plan.id }, problem) }
-            }
-            PixelButton("Add purchase", { existing = false; buying = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -350,7 +359,13 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
     var asking by remember(planId) { mutableStateOf(false) }
     var deleting by remember(planId) { mutableStateOf(false) }
     var refused by remember(planId) { mutableStateOf<String?>(null) }
+    var row by remember(planId) { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
+        if (next != null && !editingPlan && !renaming) {
+            PayArea(model, v, next.remainingMinor, next.no) { refused = it; problem(it) }
+            Text("Not a lender's early-settlement quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            HorizontalDivider(color = Pixel.Border)
+        }
         when {
             editingPlan -> {
                 DecimalField(amountShown(editAmount, v.plan.totalMinor, cur, hide), { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Purchase amount", prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else null)
@@ -389,14 +404,19 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         }
         v.installments.forEach { i ->
             HorizontalDivider(color = Pixel.Border)
-            MintLine(trail = { Text(mint.show(i.remainingMinor, cur), style = MaterialTheme.typography.titleSmall) }) {
+            val actionable = i.state != InstallmentState.PAID && i.state != InstallmentState.CANCELLED
+            MintLine(
+                onClick = if (actionable) ({ row = if (row == i.no) null else i.no; action = null }) else null,
+                onClickLabel = if (row == i.no) "Hide installment options" else "Show installment options",
+                trail = { Text(mint.show(i.remainingMinor, cur), style = MaterialTheme.typography.titleSmall) },
+            ) {
                 Text("${i.no}, ${i.dueDay.compact()}", style = MaterialTheme.typography.bodyLarge)
                 Text(
                     listOfNotNull(i.state.label, "fee ${mint.show(i.feeMinor, cur)}".takeIf { i.feeMinor > 0 }, "late ${mint.show(i.lateMinor, cur)}".takeIf { i.lateMinor > 0 }).joinToString(", "),
                     style = MaterialTheme.typography.bodyMedium, color = if (i.state == InstallmentState.OVERDUE) Pixel.Warning else Pixel.InkSoft,
                 )
             }
-            if (i.state != InstallmentState.PAID && i.state != InstallmentState.CANCELLED) {
+            if (actionable && row == i.no) {
                 PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (i.feeMinor > 0 && !i.feeRecorded) PixelButton("Bill it", { refused = mint.billInstallmentFee(planId, i.no).note(); problem(refused) }, color = Pixel.InkSoft, compact = true)
                     PixelButton("Late fee", { action = if (action == i.no to "late") null else i.no to "late"; late = "" }, color = Pixel.InkSoft, compact = true)
@@ -432,11 +452,6 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                     }, ModuleAccent.MINT.accent)
                 }
             }
-        }
-        if (next != null) {
-            HorizontalDivider(color = Pixel.Border)
-            PayArea(model, v, next.remainingMinor, next.no) { refused = it; problem(it) }
-            Text("Not a lender's early-settlement quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         val history = data.transactions.filter {
             it.type == TxType.TRANSFER && (it.planId == planId || it.planAllocations.any { allocation -> allocation.planId == planId })

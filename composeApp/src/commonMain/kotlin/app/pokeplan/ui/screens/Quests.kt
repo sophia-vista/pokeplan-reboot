@@ -12,6 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,7 +46,8 @@ internal fun QuestsView(model: AppModel) {
     val locked = Quests.all.filter { it.id !in data.quests && Quests.lockedReason(it, data) != null }.sortedBy { it.unlockRank }.take(3)
     var showAll by remember { mutableStateOf(false) }
     val shownAvailable = if (showAll) available else available.take(12)
-    val questSpecies = (active + shownAvailable).map { it.speciesId }
+    var tab by rememberSaveable { mutableStateOf(if (active.isEmpty()) QuestTab.AVAILABLE else QuestTab.ACTIVE) }
+    val questSpecies = (if (tab == QuestTab.ACTIVE) active else shownAvailable).map { it.speciesId }
     LaunchedEffect(questSpecies) { store.markSeen(questSpecies) }
 
     val world = data.world
@@ -54,17 +60,20 @@ internal fun QuestsView(model: AppModel) {
     if (active.isEmpty() && available.isEmpty()) {
         EmptyState("No quests yet", icon = "oaks-letter", action = model.focusAction())
     }
-    if (active.isNotEmpty()) SectionLabel("In progress")
-    active.forEach { q -> QuestCard(model, q) }
-    if (available.isNotEmpty()) SectionLabel("Available")
-    shownAvailable.forEach { q -> QuestCard(model, q) }
-    if (!showAll && available.size > 12) PixelButton("Show ${available.size - 12} more", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    if (locked.isNotEmpty()) {
-        SectionLabel("Coming up")
-        locked.forEach { q ->
-            ListRow(lead = { Sprite(Dex.defaultForm(q.speciesId).id, false, "Locked", size = Sizes.SpriteS, silhouette = Pixel.Shade) }) {
-                Text(q.title, style = MaterialTheme.typography.bodyLarge)
-                Text(Quests.lockedReason(q, data) ?: "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    PageTabs(QuestTab.entries, tab, { it.label }) { tab = it }
+    if (tab == QuestTab.ACTIVE) {
+        if (active.isEmpty()) Text("No quest in progress.", style = MaterialTheme.typography.bodyMedium)
+        active.forEach { q -> key(q.id) { QuestCard(model, q) } }
+    } else {
+        shownAvailable.forEach { q -> key(q.id) { QuestCard(model, q) } }
+        if (!showAll && available.size > 12) PixelButton("Show ${available.size - 12} more", { showAll = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (locked.isNotEmpty()) {
+            SectionLabel("Coming up")
+            locked.forEach { q ->
+                ListRow(lead = { Sprite(Dex.defaultForm(q.speciesId).id, false, "Locked", size = Sizes.SpriteS, silhouette = Pixel.Shade) }) {
+                    Text(q.title, style = MaterialTheme.typography.bodyLarge)
+                    Text(Quests.lockedReason(q, data) ?: "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
             }
         }
     }
@@ -76,20 +85,31 @@ private fun QuestCard(model: AppModel, quest: Quest) {
     val store = model.store
     val state = model.data.quests[quest.id]
     val ready = store.questReady(quest)
+    val progress = store.questProgress(quest)
+    val overall = if (progress.isEmpty()) 0f else progress.map { (req, now) -> now.coerceAtMost(req.target).toFloat() / req.target }.average().toFloat()
+    var open by rememberSaveable(quest.id) { mutableStateOf(ready) }
+    val name = Dex.species(quest.speciesId).name
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Sprite(Dex.defaultForm(quest.speciesId).id, false, Dex.species(quest.speciesId).name, size = 64.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(Dex.species(quest.speciesId).name, style = MaterialTheme.typography.titleMedium)
-                    Text(quest.title, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (open) "Hide $name" else "Show $name") { open = !open }.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+            ) {
+                Sprite(Dex.defaultForm(quest.speciesId).id, false, name, size = 64.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    PixelBar(overall, Modifier.fillMaxWidth(), if (overall >= 1f) Pixel.Green else Pixel.Tone, label = "$name: ${(overall * 100).toInt()} percent")
                 }
+            }
+            if (!open) return@Column
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text(quest.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (quest.longTerm) Text("Long-term", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
             }
             var story by remember(quest.id) { mutableStateOf(false) }
             PixelButton(if (story) "Hide story" else "Story", { story = !story }, color = Pixel.InkSoft, compact = true)
             if (story) Text(quest.story, style = MaterialTheme.typography.bodyMedium)
-            store.questProgress(quest).forEach { (req, now) ->
+            progress.forEach { (req, now) ->
                 val shown = now.coerceAtMost(req.target)
                 Text("${req.text}: $shown of ${req.target}", style = MaterialTheme.typography.bodyMedium)
                 PixelBar(shown.toFloat() / req.target, color = if (shown >= req.target) Pixel.Green else Pixel.Tone, label = "${req.text}: $shown of ${req.target}")
@@ -101,3 +121,5 @@ private fun QuestCard(model: AppModel, quest: Quest) {
         }
     }
 }
+
+private enum class QuestTab(val label: String) { ACTIVE("In progress"), AVAILABLE("Available") }

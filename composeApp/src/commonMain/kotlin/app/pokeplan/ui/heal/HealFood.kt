@@ -194,7 +194,7 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
                 val out = model.heal.repeatDay(yesterday, day)
                 if (out.record == null) model.say(out.refused ?: "Nothing to repeat.") else model.offerUndo("Added yesterday's food", model.heal.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, enabled = FoodRules.onDay(data, yesterday).isNotEmpty())
-            PixelButton("Add food", { open(FoodScreen.Add, null) }, Modifier.weight(1f), Pixel.Tone, main = true)
+            PixelButton("Add food", { open(FoodScreen.Add, null) }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
         },
     ) {
         ModuleLeadStage(model, Module.HEAL, model.data.player.healLead, null, openPokemon = openPokemon)
@@ -292,7 +292,7 @@ private fun FoodTableImport(model: AppModel) {
                     val added = model.heal.importFoodTable(read.foods)
                     found = null
                     model.say("Added $added foods.")
-                }, Modifier.weight(1f), Pixel.Tone, main = true)
+                }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
             }
         }
     }
@@ -327,7 +327,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
         PixelField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Search your foods", singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             listOf("Recent", "Meals").forEachIndexed { i, label ->
-                PixelButton(label, { tab = i }, Modifier.weight(1f), if (tab == i) Pixel.Tone else Pixel.InkSoft, main = tab == i)
+                PixelButton(label, { tab = i }, Modifier.weight(1f), if (tab == i) ModuleAccent.HEAL.accent else Pixel.InkSoft, main = tab == i)
             }
             model.services.scanner?.let { scanner ->
                 PixelButton("Scan", {
@@ -400,13 +400,13 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
             Text("Only the number $code is sent to Open Food Facts.", style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Cancel", { asking = null }, Modifier.weight(1f), Pixel.InkSoft)
-                PixelButton("Look it up", { asking = null; open(FoodScreen.Lookup(code)) }, Modifier.weight(1f), Pixel.Tone, main = true)
+                PixelButton("Look it up", { asking = null; open(FoodScreen.Lookup(code)) }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
             }
         }
     }
     if (choosing) NavSheet("Which meal?", { choosing = false }) {
         MealSlot.entries.forEach { s ->
-            PixelButton(FoodRules.slotLabel(data.settings, s), { onSlot(s); choosing = false }, Modifier.fillMaxWidth(), if (s == slot) Pixel.Tone else Pixel.InkSoft, main = s == slot)
+            PixelButton(FoodRules.slotLabel(data.settings, s), { onSlot(s); choosing = false }, Modifier.fillMaxWidth(), if (s == slot) ModuleAccent.HEAL.accent else Pixel.InkSoft, main = s == slot)
         }
     }
 }
@@ -425,9 +425,9 @@ private fun PortionChoice(serving: String, typed: String, onTyped: (String) -> U
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             listOf(Triple(0.5, "Half", 1f), Triple(1.0, portionLabel(serving, 1), 1f), Triple(2.0, portionLabel(serving, 2), 1.25f)).forEach { (v, label, wide) ->
                 val on = picked == v
-                PixelButton(label, { other = false; onTyped(figure(v)) }, Modifier.weight(wide), if (on) Pixel.Tone else Pixel.InkSoft, main = on)
+                PixelButton(label, { other = false; onTyped(figure(v)) }, Modifier.weight(wide), if (on) ModuleAccent.HEAL.accent else Pixel.InkSoft, main = on)
             }
-            PixelButton("Other", { other = true }, Modifier.weight(1f), if (other) Pixel.Tone else Pixel.InkSoft, main = other)
+            PixelButton("Other", { other = true }, Modifier.weight(1f), if (other) ModuleAccent.HEAL.accent else Pixel.InkSoft, main = other)
         }
         if (other) DecimalField(typed, onTyped, 6, Modifier.fillMaxWidth(), label = "Servings")
     }
@@ -501,11 +501,11 @@ private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: Strin
                         val food = model.heal.saveFood(found).record
                         val out = food?.let { model.heal.logFood(it.id, portions ?: 0.0, slot, momentOn(model, day)) }
                         if (out?.record == null) model.say(out?.refused ?: "Not saved.") else { model.offerUndo("Added: ${found.name}", model.heal.undoTo(before)); onDone() }
-                    }, Modifier.weight(1f), Pixel.Tone, enabled = portions != null, main = true)
+                    }, Modifier.weight(1f), ModuleAccent.HEAL.accent, enabled = portions != null, main = true)
                 }
             }
             result != null -> {
-                { PixelButton("Add your own food", { open(FoodScreen.Edit(Food("", "", barcode = barcode))) }, Modifier.weight(1f), Pixel.Tone, main = true) }
+                { PixelButton("Add your own food", { open(FoodScreen.Edit(Food("", "", barcode = barcode))) }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true) }
             }
             else -> null
         },
@@ -550,7 +550,7 @@ private fun SlotChoice(model: AppModel, slot: MealSlot, onSlot: (MealSlot) -> Un
         MealSlot.entries.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 pair.forEach { m ->
-                    PixelButton(FoodRules.slotLabel(model.healData.settings, m), { onSlot(m) }, Modifier.weight(1f), if (m == slot) Pixel.Tone else Pixel.InkSoft, compact = true, main = m == slot)
+                    PixelButton(FoodRules.slotLabel(model.healData.settings, m), { onSlot(m) }, Modifier.weight(1f), if (m == slot) ModuleAccent.HEAL.accent else Pixel.InkSoft, compact = true, main = m == slot)
                 }
             }
         }
@@ -601,7 +601,7 @@ private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
                 HistoryRow(trail = {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Less", { parts = if (p.portions <= 0.5) parts - p else parts.map { if (it === p) p.copy(portions = p.portions - 0.5) else it } }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("More", { parts = parts.map { if (it === p) p.copy(portions = p.portions + 0.5) else it } }, color = Pixel.Tone, compact = true)
+                        PixelButton("More", { parts = parts.map { if (it === p) p.copy(portions = p.portions + 0.5) else it } }, color = ModuleAccent.HEAL.accent, compact = true)
                     }
                 }) { Text("${figure(p.portions)} x ${part.name}", style = MaterialTheme.typography.bodyLarge) }
             }

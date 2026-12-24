@@ -2,6 +2,9 @@ package app.pokeplan.ui
 
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
+import app.pokeplan.base.ChoreState
+import app.pokeplan.base.DueState
+import app.pokeplan.ui.screens.baseStep
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.screens.completeRoutineFromHome
@@ -35,5 +38,12 @@ class HomeTodayTest {
         val storage = MemoryStorage()
         GameStore(storage, clock).also { it.start("Sophia", 25); it.changeSettings { s -> s.copy(hiddenHomeBlocks = setOf("RECENT")) } }
         assertEquals(setOf("RECENT"), GameStore(storage, clock).data.settings.hiddenHomeBlocks)
+    }
+
+    @Test
+    fun upkeepDueSoonIsNotCountedAsDue() {
+        assertEquals(2 to "1 chore due", baseStep(listOf(ChoreState.DUE), listOf(DueState.SOON, DueState.SOON)))
+        assertEquals(2 to "2 upkeep due soon", baseStep(emptyList(), listOf(DueState.SOON, DueState.SOON)))
+        assertEquals(3 to "1 upkeep overdue", baseStep(emptyList(), listOf(DueState.OVERDUE, DueState.SOON)))
     }
 }

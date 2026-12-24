@@ -205,7 +205,7 @@ object HealTrends {
 
     private fun one(day: LocalDate, v: Double) = TrendDay(day, v, v)
 
-    private fun unionMinutes(nights: List<SleepRecord>): Int {
+    fun unionMinutes(nights: List<SleepRecord>): Int {
         var total = 0L
         var end = Long.MIN_VALUE
         for (n in nights.sortedBy { it.startMillis }) {

@@ -82,7 +82,7 @@ class TasksPageTest {
         page(m) { p ->
             p.click("Write the report")
             assertEquals(task.id, m.openTaskId)
-            listOf("Planned, Today", "Deadline, None", "Reminder, None", "Repeat, Never", "Time needed, Not set", "Difficulty, C, Medium")
+            listOf("Planned, Today", "Add, Deadline, Reminder, Repeat, List, Time needed, Difficulty")
                 .forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
             p.click("Back")
             assertNull(m.openTaskId)
@@ -188,8 +188,8 @@ class TasksPageTest {
         val list = m.store.addTask("Reply to mail", planned = today, estimateMinutes = 15)
         m.store.addSubtask(list.id, "Find the address")
         val task = m.data.tasks.first { it.id == list.id }
-        assertEquals("Work, 15 min, 0 of 1 steps", rowMeta(task, today, today, list = "Work"))
-        assertEquals("Planned today, 15 min, 0 of 1 steps", rowMeta(task, null, today))
+        assertEquals("Work, 0 of 1 steps", rowMeta(task, today, today, list = "Work"))
+        assertEquals("Planned today, 0 of 1 steps", rowMeta(task, null, today))
     }
 
     @Test
@@ -253,7 +253,8 @@ class TasksPageTest {
         m.tasksView = TasksView.ALL
         page(m) { p ->
             p.click("Water the plants")
-            p.click("Repeat, Never")
+            p.click("Add, Deadline, Reminder, Repeat, List, Time needed, Difficulty")
+            p.click("Repeat")
             assertTrue(p.has("Does not repeat"))
             p.click("Week")
             assertTrue(p.has("Next days"), p.words().toString())

@@ -36,7 +36,9 @@ import app.pokeplan.app.GearData
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.gear.Randomizer
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.FieldLabel
+import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
@@ -99,8 +101,10 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
 
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelField(text, { text = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = "Add something to pick from")
-            PixelIconButton("plus", "Add", { store.setPickerOptions(options + text); text = "" }, Pixel.InkSoft, enabled = text.isNotBlank() && options.size < GameStore.MAX_PICKER_OPTIONS)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                PixelField(text, { text = it.take(40) }, Modifier.weight(1f), singleLine = true, label = "Add something to pick from")
+                PixelIconButton("plus", "Add", { store.setPickerOptions(options + text); text = "" }, Pixel.InkSoft, enabled = text.isNotBlank() && options.size < GameStore.MAX_PICKER_OPTIONS)
+            }
             options.forEachIndexed { i, option ->
                 if (editing == i) {
                     PixelField(editText, { editText = it.take(40) }, Modifier.fillMaxWidth(), singleLine = true, label = "Change it")
@@ -136,13 +140,17 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
             FieldLabel("How many to pick")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 (1..3).forEach { n -> PixelButton(n.toString(), { count = n }, Modifier.weight(1f), if (count == n) Pixel.Tone else Pixel.InkSoft, enabled = n <= options.size.coerceAtLeast(1)) }
-                PixelButton(if (skipLast) "Skip last: on" else "Skip last: off", { skipLast = !skipLast }, Modifier.weight(2f), if (skipLast) Pixel.Green else Pixel.InkSoft, enabled = count == 1)
             }
             val answer = if (shown.isEmpty()) "" else shown.joinToString("\n")
             if (answer.isNotEmpty()) Text(answer, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = "Picked: " + shown.joinToString(", ") }, style = MaterialTheme.typography.headlineSmall)
-            PixelButton(if (picking) "Picking" else if (count == 1) "Pick one" else "Pick $count", { pick() }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = options.size >= 2 && !picking)
+            PixelButton(if (picking) "Picking" else if (count == 1) "Pick one" else "Pick $count", { pick() }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = options.size >= 2 && !picking, main = true)
             PixelButton("Shuffle the order", { store.setPickerOptions(Randomizer.shuffle(options, Random)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = options.size >= 2)
-            PixelButton(if (gear.pickerHistoryOn) "Keeping the last picks" else "Not keeping the last picks", { if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) clearPicks = true else store.changeGear { it.copy(pickerHistoryOn = !it.pickerHistoryOn) } }, Modifier.fillMaxWidth(), if (gear.pickerHistoryOn) Pixel.Green else Pixel.InkSoft)
+            Accordion("Options") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    ToggleRow("Skip the last pick", skipLast, detail = if (count == 1) null else "Only when picking one") { skipLast = it }
+                    ToggleRow("Keep the last picks", gear.pickerHistoryOn) { on -> if (!on && gear.pickerHistory.isNotEmpty()) clearPicks = true else store.changeGear { it.copy(pickerHistoryOn = on) } }
+                }
+            }
             if (clearPicks) Confirm("Stop keeping picks and forget them?", "Forget", "Keep them", { clearPicks = false; store.changeGear { it.copy(pickerHistoryOn = false, pickerHistory = emptyList()) } }, { clearPicks = false })
             if (gear.pickerHistoryOn && gear.pickerHistory.isNotEmpty()) Text("Lately: " + gear.pickerHistory.take(8).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }

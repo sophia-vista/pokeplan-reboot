@@ -42,6 +42,15 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
     fun go(section: WorldSection) { model.worldSection = section }
     fun teams(job: Pursuit) { model.worldPursuit = job; go(WorldSection.TEAMS) }
 
+    var report by remember(model.data.world) { mutableStateOf(model.store.worldReport()) }
+    if (digest.needsYou || report != null) Column {
+        Heading("Waiting for you")
+        report?.let { WorldReportRow(model, it) { report = null } }
+        if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
+        if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
+        if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
+    }
+
     val away = digest.out.firstOrNull()
     val awayTeam = away?.let { world.team(it.id) }
     val trip = awayTeam?.expedition
@@ -55,7 +64,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val left = floorMillis?.let { each -> app.pokeplan.world.Pursuits.position(world, trip)?.let { (_, of) -> (each * (of - trip.floorsClimbed) - (model.store.nowMillis - trip.settledTo) - trip.creditMillis).coerceAtLeast(0L) } }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val change = if (away.job == Pursuit.BATTLE) Pursuits.place(world, away.dungeonId)?.let { app.pokeplan.world.BattleIdentity.transformation(members, it.favored) } else null
-            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it).takeIf { _ -> change?.takeIf { c -> c.member.id == it.id }?.formId == null }) }, animate = !model.stillMotion(), framed = false)
+            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it).takeIf { _ -> change?.takeIf { c -> c.member.id == it.id }?.formId == null }) }, animate = !model.stillMotion(), framed = false, cropped = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge)
                 Text(away.progress.replaceFirstChar { it.uppercase() } + (left?.let { ", ${duration(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -67,15 +76,6 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
         ModuleLeadStage(model, Module.WORLD, lead, null, openPokemon = openPokemon)
     }
-    var report by remember(model.data.world) { mutableStateOf(model.store.worldReport()) }
-    if (digest.needsYou || report != null) Column {
-        Heading("Waiting for you")
-        report?.let { WorldReportRow(model, it) { report = null } }
-        if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
-        if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
-        if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
-    }
-
     app.pokeplan.ui.theme.LeadBox {
         Heading("Teams")
         world.raid?.let { run ->
@@ -85,16 +85,19 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 go(WorldSection.RAID)
             }
         }
-        digest.out.drop(1).forEach { t -> FactRow("${t.job.label}, ${t.title}", "${t.placeName}, ${t.progress}", chevron = true) { teams(t.job) } }
         digest.pursuits.forEach { line ->
             val free = world.slots(line.job).count { it.expedition == null && !world.raiding(it.id) }
+            val send = {
+                model.worldPursuit = line.job
+                go(if (line.job == Pursuit.EXPLORE) WorldSection.EXPLORE else WorldSection.TEAMS)
+                model.worldExploreGuild = false
+            }
+            val summary = "${line.job.label}, ${line.out} out"
             when {
                 line.lock != null -> FactRow(line.job.label, line.lock.orEmpty().substringBefore(". ").removeSuffix("."))
-                free > 0 -> FactRow(line.job.label, "Free, ${line.rank}", action = "Send") {
-                    model.worldPursuit = line.job
-                    go(if (line.job == Pursuit.EXPLORE) WorldSection.EXPLORE else WorldSection.TEAMS)
-                    model.worldExploreGuild = false
-                }
+                line.out > 0 && free > 0 -> FactRow(summary, "$free free, ${line.rank}", action = "Send", open = { teams(line.job) }, onClick = send)
+                line.out > 0 -> FactRow(summary, chevron = true) { teams(line.job) }
+                free > 0 -> FactRow(line.job.label, "Free, ${line.rank}", action = "Send", onClick = send)
             }
         }
         digest.nextStep?.let { step ->

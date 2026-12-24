@@ -33,8 +33,6 @@ import app.pokeplan.ui.theme.TextBox
 
 @Composable
 internal fun MartView(model: AppModel) {
-    val player = model.data.player
-    TextBox { Text("${player.coins} Poké", style = MaterialTheme.typography.titleMedium) }
     listOf("Candies" to Shop.stock.filter { Items.category(it.first) == ItemCategory.CANDY }, "Berries" to Shop.stock.filter { Items.category(it.first) != ItemCategory.CANDY })
         .forEach { (title, offers) ->
             SectionLabel(title)

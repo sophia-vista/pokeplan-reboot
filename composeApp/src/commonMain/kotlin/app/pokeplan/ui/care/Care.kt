@@ -173,7 +173,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             when (page) {
-                null -> if (section == CareSection.DREAM || section == CareSection.HISTORY || section == CareSection.SETTINGS) section.label else Module.CARE.label
+                null -> section?.label ?: Module.CARE.label
                 is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
                 is CarePage.Steps -> "Steps"
                 is CarePage.Skill -> "Skill"
@@ -371,6 +371,7 @@ private fun RoutinesView(model: AppModel) {
         else PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
 
         val sorted = active.sortedWith(compareBy(nullsLast()) { it.time })
+        val listed = if (yesterday) sorted.filter { it.isDueOn(shownDay) } else sorted
         if (sorted.isNotEmpty()) TextBox {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -379,7 +380,8 @@ private fun RoutinesView(model: AppModel) {
                 }
                 val (done, planned) = care.routineCount(shownDay)
                 if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
-                sorted.forEachIndexed { i, r ->
+                if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                listed.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
                     if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
@@ -429,17 +431,20 @@ internal fun RoutineOptions(model: AppModel, routine: Routine, framed: Boolean =
 private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
     model.careData
     val practised = model.care.practisedToday()
-    app.pokeplan.care.SkillGroup.entries.forEach { group ->
-        SectionLabel(group.label)
-        TextBox {
-            Column {
-                Skills.inGroup(group).forEachIndexed { i, k ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    Column(
-                        Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
-                    ) {
-                        Text(k.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
+    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    Column {
+        app.pokeplan.care.SkillGroup.entries.forEach { group ->
+            val shown = openGroup == group.label
+            FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }) {
+                Column {
+                    Skills.inGroup(group).forEach { k ->
+                        Column(
+                            Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
+                        ) {
+                            Text(k.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
+                        }
+                        HorizontalDivider(color = Pixel.Border)
                     }
                 }
             }

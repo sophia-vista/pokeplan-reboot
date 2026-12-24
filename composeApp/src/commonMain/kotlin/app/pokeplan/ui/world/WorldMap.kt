@@ -88,27 +88,35 @@ internal fun WorldMapView(model: AppModel) {
     StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
     }
     ChosenPlace(model, chosen)
-    Column {
-        dungeons.filter { it.id != chosen.id }.forEach { d ->
-            val lock = WorldGuide.lockReasons(world, d)
-            val state = when {
-                world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
-                lock.isNotEmpty() -> lock.first()
-                (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
-                else -> "${d.floors} floors, ${d.needs.label} rank"
+    var picked by remember { mutableStateOf(MapTab.PLACES) }
+    val tabs = MapTab.entries.filter { it != MapTab.LEGENDS || app.pokeplan.world.Legends.of(layer).isNotEmpty() }
+    val tab = picked.takeIf { it in tabs } ?: MapTab.PLACES
+    app.pokeplan.ui.screens.PageTabs(tabs, tab, { it.label }) { picked = it }
+    when (tab) {
+        MapTab.PLACES -> Column {
+            dungeons.filter { it.id != chosen.id }.forEach { d ->
+                val lock = WorldGuide.lockReasons(world, d)
+                val state = when {
+                    world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
+                    lock.isNotEmpty() -> lock.first()
+                    (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
+                    else -> "${d.floors} floors, ${d.needs.label} rank"
+                }
+                FactRow(d.name, state, chevron = true) { selected = d.id }
             }
-            FactRow(d.name, state, chevron = true) { selected = d.id }
         }
-    }
-    Column {
-        val den = app.pokeplan.world.Raids.of(layer)
-        FactRow("Raid den", app.pokeplan.core.dex.Dex.species(den.speciesId).name + if (layer.id in world.raidsWon) ", beaten" else "", chevron = true) {
-            model.worldRaidLayer = layer.id
-            model.worldSection = WorldSection.RAID
+        MapTab.RAID -> Column {
+            val den = app.pokeplan.world.Raids.of(layer)
+            FactRow("Raid den", app.pokeplan.core.dex.Dex.species(den.speciesId).name + if (layer.id in world.raidsWon) ", beaten" else "", chevron = true) {
+                model.worldRaidLayer = layer.id
+                model.worldSection = WorldSection.RAID
+            }
         }
+        MapTab.LEGENDS -> LegendsCard(model, layer)
     }
-    LegendsCard(model, layer)
 }
+
+private enum class MapTab(val label: String) { PLACES("Places"), RAID("Raid"), LEGENDS("Legends") }
 
 @Composable
 private fun StoryLine(model: AppModel, layer: WorldLayer, cleared: String) {
