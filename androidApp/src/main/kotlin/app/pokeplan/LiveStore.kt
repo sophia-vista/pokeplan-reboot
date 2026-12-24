@@ -33,6 +33,7 @@ class DatabaseStorage(private val live: LiveDocuments, private val name: String)
     override fun saved(text: String): Boolean =
         try {
             live.write(name, text, System.currentTimeMillis())
+            decoded?.clear()
             LiveStore.writeFailed = false
             true
         } catch (e: android.database.sqlite.SQLiteFullException) {

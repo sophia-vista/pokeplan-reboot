@@ -862,7 +862,7 @@ Every change to a store is made one at a time across all stores in the process: 
 
 ### The decoded save is reused
 
-Every widget, reminder and receiver opens its own store, and each open read and decoded the whole save while holding the store lock: 444 times in five hours on the owner's phone, often five in a second (diagnostics, 24 December 2026). The decoded value is kept against the revision it was read at, so any write or restore makes the next open read again. Only the main save has a cache; it holds no sealed Heal or Mint row.
+Every widget, reminder and receiver opens its own store, and each open read and decoded the whole save while holding the store lock: 444 times in five hours on the owner's phone, often five in a second (diagnostics, 24 December 2026). The decoded value is kept against the revision it was read at, so a change or restore makes the next open read again, and any write to the storage clears it. Only the main save has a cache; it holds no sealed Heal or Mint row.
 
 ### Listeners have their own lock
 
