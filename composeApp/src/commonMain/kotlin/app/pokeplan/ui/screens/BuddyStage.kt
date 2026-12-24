@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.unit.Dp
+import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
 
@@ -101,7 +103,8 @@ fun BuddyStage(
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
     val low = keep < 1f
-    val feet = if (height != null) (if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
+    val shop = KEPT_SHOPS[scene]
+    val feet = if (shop != null) shop.leadFeet else if (height != null) (if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -150,8 +153,9 @@ fun BuddyStage(
     val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
         SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
+        val leadX = shop?.leadX ?: 0.dp
         val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
-        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
+        Canvas(Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
             val rowHeight = size.height / rows.size
             rows.forEachIndexed { i, share ->
@@ -161,9 +165,13 @@ fun BuddyStage(
         guests.take(2).forEachIndexed { i, guest ->
             StageGuestSprite(guest, calm, Modifier.align(Alignment.BottomCenter).padding(bottom = if (compact) feet else 60.dp).offset(x = if (i == 0) (-108).dp else 108.dp))
         }
+        if (shop != null) AnimatedSprite(
+            Dex.defaultForm(shop.species).id, false, shop.name, Modifier.align(Alignment.BottomCenter).offset(x = shop.x).padding(bottom = shop.feet),
+            size = spriteSize, animate = !calm, fixedScale = pixel,
+        )
         AnimatedSprite(
             buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}",
-            Modifier.align(Alignment.BottomCenter).padding(bottom = feet)
+            Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet)
                 .offset {
                     val bob = if (calm || resting) 0f else -3f * (drift?.value ?: 0f)
                     IntOffset(0, (hop.value + bob).dp.roundToPx())
@@ -211,8 +219,15 @@ fun BuddyStage(
 /** How much of the short stage the name plate may take: the Pokémon stands in the middle. */
 private const val PLATE_SHARE = 0.38f
 
-private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-stock", "base-shopping", "base-chores", "fa-healing-forest")
+private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-chores", "fa-healing-forest")
 private val FRONT_FEET = 16.dp
+
+private class KeptShop(val species: Int, val name: String, val x: Dp, val feet: Dp, val leadX: Dp, val leadFeet: Dp)
+
+private val KEPT_SHOPS = mapOf(
+    "base-stock" to KeptShop(115, "Kangaskhan", (-3).dp, 30.dp, 76.dp, 4.dp),
+    "base-shopping" to KeptShop(352, "Kecleon", 0.dp, 54.dp, 0.dp, 0.dp),
+)
 
 private fun BuddyEvent.emotion() = when (this) {
     BuddyEvent.DONE -> Emotion.HAPPY

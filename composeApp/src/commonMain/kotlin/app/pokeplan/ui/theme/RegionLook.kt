@@ -28,7 +28,7 @@ enum class RegionLook(val scene: String, private val module: ModuleAccent) {
 
     MINT("fa-boulder-cave", ModuleAccent.MINT),
 
-    BASE(BuddyScene.BASE, ModuleAccent.BASE),
+    BASE("base-today", ModuleAccent.BASE),
 
     LINK(BuddyScene.LINK, ModuleAccent.LINK),
     ;

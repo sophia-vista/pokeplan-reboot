@@ -11,6 +11,7 @@ def crop(path, left, top):
 
 
 SCENES = {
+    'base-today': Image.open(ASSETS / 'rescue-maps' / 'TEAM_BASE_EEVEE_CONSTRUCTION.png').convert('RGBA').crop((96, 92, 456, 300)),
     'base-chores': crop('rescue-maps/TEAM_BASE_INSIDE_PIKACHU_FINAL.png', 60, 170),
     'base-stock': crop('rescue-maps/POKEMON_SQUARE.png', 155, 412),
     'base-shopping': crop('rescue-maps/POKEMON_SQUARE.png', 120, 196),
