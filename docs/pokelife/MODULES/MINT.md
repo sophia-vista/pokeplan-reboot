@@ -152,12 +152,13 @@ Both types work the same. **Owed now, statement balance, amount due and limit ar
 
 **The card month** is worked out from the two days and saved nowhere.
 
-- Billed is what was owed at the last close. Paid is the repayments since.
+- Billed is what was owed at the last close, **less every installment due after this statement's due day**. Paid is the repayments since.
+- A lender statement recorded for the same due day wins: its balance is what was billed, and Paid counts from its date.
 - **No close before the day the account was added counts**, so a new card is never born overdue.
 - If an open bill on that card has the same due day, the cycle is left out, so one payment is never shown twice.
 - **Pay minimum** and **Pay in full** are transfers. Paying more than is owed is refused.
 
-**Lender statements** are facts the player copies in: balance, minimum and due date. The minimum cannot be more than the balance. A statement changes no balance and makes no reminder; the only record it can bring is the estimated interest below.
+**Lender statements** are facts the player copies in: balance, minimum and due date. The minimum cannot be more than the balance. A statement changes no account balance and makes no reminder, but it sets what the card month says was billed; the only record it can bring is the estimated interest below.
 
 **Estimated interest on what is owed** is optional: a yearly rate (0 to 1,000 percent) and a grace period (0 to 365 days). When a statement is recorded, MINT counts the days from the previous statement's due date plus the grace period, up to this statement's date. It is simple daily interest on the posted balance at rate over 365, rounded half up, posted as one interest record. One statement per account and date, so it cannot accrue twice. A zero rate adds nothing. It is an estimate, not the lender's figure.
 
