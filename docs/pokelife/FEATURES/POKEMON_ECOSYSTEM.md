@@ -118,7 +118,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **WORLD trips** give experience to each Pokémon on the team, in full and not shared out. One that joins later gets none for floors already climbed. This is separate from WORLD's own rank.
 - **Friendship** never falls.
 - **Evolution** keeps the same Pokémon, with its level, name and history. When a form is ready, Evolve is the page's gold main key; with only one form it asks straight away. It asks first and can be stopped with nothing used. An Everstone prevents it. Every evolution can be reached alone and offline: trades use a Link Cord, and special conditions are met with the phone, the party, an item or a trial in WORLD.
-- **The evolution scene** (not built, REP-224) plays full screen in a place that fits the Pokémon's type, such as a cave for fire or a beach for water. Before and after stand side by side on open ground, the words in a plain band below. A hatching looks the same. Which place each type gets is open: the owner sees the list first.
+- **The evolution scene** plays full screen in a Mystery Dungeon Friend Area that fits the first type of the Pokémon before evolving, zoomed in on open ground, the words in a plain band below. Only one Pokémon is on screen: the old and new shapes flicker, then the new one stands there (owner: not side by side). An egg sits in the hatchling's place from the start (owner).
 - **Moves:** four at a time, chosen freely from what the Pokémon could know. WORLD's team power is the only thing that reads them.
 - No breeding, no player-versus-player battles, and no EV training plans.
 
