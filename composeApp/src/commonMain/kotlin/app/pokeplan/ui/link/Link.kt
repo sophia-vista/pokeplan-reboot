@@ -365,7 +365,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         foot = if (adding || importing) null else { { PixelButton("Add person", { adding = true }, Modifier.weight(1f), accent, main = true) } },
     ) {
         if (importing && contacts != null) {
-            TextBox { ContactImportView(model, contacts) { importing = false } }
+            ContactImportView(model, contacts) { importing = false }
             return@SectionScaffold
         }
         var showArchivedPeople by remember { mutableStateOf(false) }
