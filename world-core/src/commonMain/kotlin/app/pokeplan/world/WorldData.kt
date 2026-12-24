@@ -1,5 +1,7 @@
 package app.pokeplan.world
 
+import kotlin.random.Random
+import app.pokeplan.core.pokemon.Shiny
 import app.pokeplan.core.pokemon.LegendPower
 import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlinx.serialization.EncodeDefault
@@ -51,6 +53,11 @@ data class WorldTeam(
 @Serializable
 data class Find(val speciesId: Int, val dungeonId: String, val floor: Int, val at: Long, val formIdentifier: String? = null) {
     val name: String get() = RegionalForms.displayName(speciesId, formIdentifier)
+    val shiny: Boolean get() = Shiny.roll(Random(listOf(speciesId, dungeonId, floor, at, formIdentifier).hashCode()), SHINY_MINUTES)
+
+    companion object {
+        const val SHINY_MINUTES = 60
+    }
 }
 
 @OptIn(ExperimentalSerializationApi::class)

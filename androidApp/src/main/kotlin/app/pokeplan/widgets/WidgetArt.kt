@@ -136,7 +136,7 @@ object WidgetArt {
 
     private fun pmdFrames(context: Context, formId: Int, shiny: Boolean, cosmetic: String?): List<Bitmap>? {
         val id = artId(context, formId, shiny, cosmetic) ?: return null
-        return animation(context, id)?.takeIf { it.dir == "pmd" }?.let { frames(context, shiny, it) }
+        return animation(context, id)?.takeIf { it.dir == "pmd" && (!shiny || it.hasShiny) }?.let { frames(context, shiny, it) }
     }
 
     private fun artId(context: Context, formId: Int, shiny: Boolean, cosmetic: String?): Int? {

@@ -555,7 +555,7 @@ private fun EvolutionLine(p: OwnedPokemon, options: List<app.pokeplan.core.pokem
                         Row {
                             row.forEach { id ->
                                 val here = id == p.speciesId
-                                Sprite(if (here) p.form.id else id, here && p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
+                                Sprite(if (here) p.form.id else id, p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
                             }
                         }
                     }
