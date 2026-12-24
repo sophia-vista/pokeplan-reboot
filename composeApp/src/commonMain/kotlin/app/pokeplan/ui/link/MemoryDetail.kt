@@ -62,39 +62,41 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
             }
         }
     }
-    if (photos.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            FieldLabel("Photos")
-            PhotoGrid(photos) { openPhotos(model, photos, it) }
-        }
-    }
-    if (people.isNotEmpty() || chapters.isNotEmpty() || events.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                FieldLabel("People")
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    people.forEach { p -> PixelButton(LinkRules.displayName(p), { onPerson(p.id) }, color = Pixel.InkSoft, compact = true) }
-                }
-            }
-            if (chapters.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                FieldLabel("Chapters")
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true) }
-                }
-            }
-            if (events.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                FieldLabel("Calendar events")
-                events.forEach { e -> RecordRow(e.title, e.day.short()) }
+    androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) {
+        if (photos.isNotEmpty()) TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                FieldLabel("Photos")
+                PhotoGrid(photos) { openPhotos(model, photos, it) }
             }
         }
+        if (people.isNotEmpty() || chapters.isNotEmpty() || events.isNotEmpty()) TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    FieldLabel("People")
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        people.forEach { p -> PixelButton(LinkRules.displayName(p), { onPerson(p.id) }, color = Pixel.InkSoft, compact = true) }
+                    }
+                }
+                if (chapters.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    FieldLabel("Chapters")
+                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        chapters.forEach { e -> PixelButton(e.title, { onChapter(e.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true) }
+                    }
+                }
+                if (events.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    FieldLabel("Calendar events")
+                    events.forEach { e -> RecordRow(e.title, e.day.short()) }
+                }
+            }
+        }
+        val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)
+        val self = RecordRef(RecordRef.MEMORY, memory.id)
+        if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }
+        }
+        if (canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(
+            "Write about this", { startJournal(model, self, aboutPrompt(link.memoryLabel(memory))) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+        )
+        PixelButton("Edit", onEdit, Modifier.fillMaxWidth(), accent, compact = true)
     }
-    val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)
-    val self = RecordRef(RecordRef.MEMORY, memory.id)
-    if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }
-    }
-    if (canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(
-        "Write about this", { startJournal(model, self, aboutPrompt(link.memoryLabel(memory))) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-    )
-    PixelButton("Edit", onEdit, Modifier.fillMaxWidth(), accent, compact = true)
 }

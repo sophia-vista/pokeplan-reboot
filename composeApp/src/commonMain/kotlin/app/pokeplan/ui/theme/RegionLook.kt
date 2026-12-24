@@ -18,7 +18,7 @@ enum class ModuleAccent(val header: Color, private val bright: Color) {
 }
 
 enum class RegionLook(val scene: String, private val module: ModuleAccent) {
-    PLAN(BuddyScene.PLAN, ModuleAccent.PLAN),
+    PLAN("fa-sky-blue-plains", ModuleAccent.PLAN),
 
     CARE(BuddyScene.CARE, ModuleAccent.CARE),
 
@@ -26,9 +26,9 @@ enum class RegionLook(val scene: String, private val module: ModuleAccent) {
 
     HEAL(BuddyScene.HEAL, ModuleAccent.HEAL),
 
-    MINT(BuddyScene.MINT, ModuleAccent.MINT),
+    MINT("fa-boulder-cave", ModuleAccent.MINT),
 
-    BASE(BuddyScene.BASE, ModuleAccent.BASE),
+    BASE("base-today", ModuleAccent.BASE),
 
     LINK(BuddyScene.LINK, ModuleAccent.LINK),
     ;

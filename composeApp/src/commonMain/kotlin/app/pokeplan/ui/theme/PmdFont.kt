@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.geometry.Offset
@@ -60,7 +61,7 @@ fun PixelTitle(text: String, modifier: Modifier = Modifier, large: Boolean = fal
     val f = font
     val lines = if (LocalDensity.current.fontScale > 1.05f) maxOf(maxLines, 3) else maxLines
     if (f != null && f.exact(text)) PmdText(text, appPixel(small) + if (large) 1 else 0, modifier, alpha, onLight, tint, lines)
-    else Text(text, modifier, style = if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = tint ?: if (onLight) Pixel.Ink else Color.White, maxLines = maxOf(2, maxLines), overflow = TextOverflow.Ellipsis)
+    else Text(text, modifier, style = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium).let { if (onLight) it else it.copy(shadow = Shadow(Pixel.Outline, Offset(2f, 2f))) }, color = tint ?: if (onLight) Pixel.Ink else Color.White, maxLines = maxOf(2, maxLines), overflow = TextOverflow.Ellipsis)
 }
 
 class PmdGlyph(val x: Int, val y: Int, val w: Int, val h: Int, val dy: Int)

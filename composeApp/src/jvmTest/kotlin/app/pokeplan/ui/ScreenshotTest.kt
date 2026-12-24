@@ -2322,7 +2322,7 @@ class ScreenshotTest {
                 PixelTheme(dark = dark) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                         androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                            app.pokeplan.ui.base.HouseOutside(model) {}
+                            app.pokeplan.ui.base.HouseOutside(model, {}) {}
                             app.pokeplan.ui.base.HouseView(model)
                         }
                     }

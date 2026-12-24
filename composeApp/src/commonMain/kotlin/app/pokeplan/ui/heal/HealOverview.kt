@@ -116,7 +116,7 @@ private fun WaterWeek(model: AppModel) {
     val drunk = days.map { HealRules.hydrationOn(data, it) }
     val logged = drunk.filterNotNull()
     if (logged.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    app.pokeplan.ui.theme.LeadBox {
         app.pokeplan.ui.theme.PixelTitle("Water this week")
         val average = HealRules.format(logged.average().toInt() / 1000.0)
         Text("Averaged $average L over ${logged.size} ${if (logged.size == 1) "day" else "days"} logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

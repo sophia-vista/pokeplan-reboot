@@ -71,7 +71,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
     }
 
-    Column {
+    app.pokeplan.ui.theme.LeadBox {
         Heading("Teams")
         world.raid?.let { run ->
             val layer = app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == run.layer }

@@ -142,7 +142,7 @@ private fun Line(
     detail: String? = null,
     icon: String? = null,
     onClick: (() -> Unit)? = null,
-    trail: @Composable () -> Unit = { if (onClick != null) Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft) },
+    trail: @Composable () -> Unit = { if (onClick != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) },
 ) {
     Column {
         Row(
@@ -254,11 +254,10 @@ private fun FoodWeek(model: AppModel) {
     val today = model.store.today
     val days = (6 downTo 0).map { LocalDate.fromEpochDays(today.toEpochDays() - it) }
     val values = days.map { d -> FoodRules.total(FoodRules.onDay(model.healData, d).map { it.total }).let { t -> t.known[Nutrient.KCAL]?.takeIf { Nutrient.KCAL !in t.incomplete }?.roundToInt() } }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    app.pokeplan.ui.theme.LeadBox {
         PixelTitle("Food this week")
         Text(said, style = MaterialTheme.typography.bodyLarge)
         WeekBars(days, values, today, "kcal")
-        HorizontalDivider(color = Pixel.Border)
     }
 }
 

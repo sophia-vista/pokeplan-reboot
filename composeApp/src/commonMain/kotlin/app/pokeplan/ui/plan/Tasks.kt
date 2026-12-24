@@ -152,7 +152,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
         PlanSection.TASKS.label, null, onBack = onBack, color = ModuleAccent.PLAN.header,
         trailing = { PlanMenuKey(model, menu) }, scroll = false,
         foot = {
-            PixelButton("Add a task", { model.addTaskRequested = true; adding = true }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
+            PixelButton("Add task", { model.addTaskRequested = true; adding = true }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
         },
     ) {
         if (selecting || reveal.open) UpTo {
@@ -248,7 +248,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
 
     if (adding) {
         val close = { adding = false; model.addTaskRequested = false }
-        NavSheet("Add a task", close) {
+        NavSheet("Add task", close) {
             QuickAddBox(
                 model, if (view == TasksView.TODAY) AddTo.TODAY else AddTo.NO_DATE, listId = if (view == TasksView.ALL) list?.id else null,
                 boxed = false, onAdded = close,

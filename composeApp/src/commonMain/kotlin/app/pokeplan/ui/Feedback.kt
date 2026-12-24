@@ -1,5 +1,8 @@
 package app.pokeplan.ui
 
+import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.ModuleTone
+import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -59,7 +62,17 @@ fun FeedbackHost(model: AppModel, modifier: Modifier = Modifier) {
         delay(feedback.kind.shownMillis)
         model.dropFeedback(feedback.serial)
     }
-    val color = when (feedback.kind) { FeedbackKind.SAVED -> Pixel.Green; FeedbackKind.REWARD -> Pixel.Blue; FeedbackKind.ERROR -> Pixel.Warning }
+    val color = if (feedback.kind == FeedbackKind.ERROR) Pixel.Warning else Pixel.Green
+    if (feedback.kind == FeedbackKind.REWARD) {
+        val line: @Composable () -> Unit = {
+            TextBox(modifier.padding(horizontal = Spacing.M, vertical = Spacing.S).clickable(onClickLabel = "Dismiss") { model.dropFeedback(feedback.serial) }.semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(feedback.text, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        val module = model.module
+        if (module != null) ModuleTone(ModuleAccent.valueOf(module.name), line) else line()
+        return
+    }
     Row(
         modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S)
             .background(Pixel.Ink, PixelShape)

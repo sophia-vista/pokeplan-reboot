@@ -22,10 +22,6 @@ import kotlin.math.floor
 fun DayBackground(hour: Int, minute: Int, modifier: Modifier = Modifier, dark: Boolean = false) {
     val (top, bottom) = DayPalette.at(hour + minute / 60f, dark)
     val cell = with(LocalDensity.current) { 4.dp.toPx() }
-    if (dark) {
-        Canvas(modifier.fillMaxSize()) { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top, bottom))) }
-        return
-    }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val cols = (constraints.maxWidth / cell).toInt() + 1
         val rows = (constraints.maxHeight / cell).toInt() + 1

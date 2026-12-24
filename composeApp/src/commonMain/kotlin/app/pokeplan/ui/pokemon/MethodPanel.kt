@@ -72,14 +72,14 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 }
 
 @Composable
-internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false) {
-    PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line) }
+internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false, found: Boolean? = null) {
+    PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line, found) }
 }
 
 private val ON_THEIR_OWN_PAGE = setOf(PokemonMethod.HOT_SPRING, PokemonMethod.DREAM_WORLD)
 
 @Composable
-private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
+private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean, found: Boolean? = null) {
     model.data
     val store = model.store
     val module = method.module
@@ -88,6 +88,7 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean) {
     val started = method != PokemonMethod.UNOWN || store.methodProgress(method) > 0
     val counting = method.needed > 1 && started && rewardsOn(model, module)
     if (waiting.isEmpty() && !counting) return
+    if (found != null && waiting.isNotEmpty() != found) return
     if (line && waiting.isEmpty()) {
         Column {
             HorizontalDivider(color = Pixel.Border)
