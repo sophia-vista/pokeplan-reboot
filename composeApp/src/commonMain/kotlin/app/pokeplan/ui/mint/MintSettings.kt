@@ -182,7 +182,7 @@ private fun CategoriesContent(model: AppModel) {
                         } else if (deleting == c.id) {
                             Text("Delete ${c.name}?", style = MaterialTheme.typography.bodyLarge)
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                PixelButton("Delete", { val before = model.mintData; note = mint.deleteCategory(c.id); if (note == null) model.offerUndo("Deleted: ${c.name}") { mint.restore(before) }; deleting = null; openId = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
+                                PixelButton("Delete", { val before = model.mintData; note = mint.deleteCategory(c.id); if (note == null) model.offerUndo("Deleted: ${c.name}", mint.undoTo(before)); deleting = null; openId = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
                                 PixelButton("Keep it", { deleting = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

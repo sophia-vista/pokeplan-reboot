@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.saved
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import app.pokeplan.ui.theme.longText
 import app.pokeplan.ui.integrations.StartMemory
 import app.pokeplan.ui.integrations.LinkedRecordsSection
@@ -518,7 +521,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
     var openEraId by remember { mutableStateOf(jump?.id?.takeIf { jump.tab == MEMORIES_CHAPTERS }) }
     val start = remember { model.startRequest as? StartMemory }
     var adding by rememberSaveable { mutableStateOf(model.addMemoryRequested || start != null) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { model.addMemoryRequested = false; if (start != null) model.startRequest = null }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (model.addMemoryRequested || start != null) adding = true; model.addMemoryRequested = false; if (start != null) model.startRequest = null }
 
     val detail = detailId?.let { id -> data.memories.firstOrNull { it.id == id } }
     if (detailId != null && detail == null) androidx.compose.runtime.LaunchedEffect(detailId) { detailId = null; editingDetail = false }
@@ -666,25 +669,28 @@ internal fun MemoryForm(
     model: AppModel, existing: Memory?, presetPersonId: String? = null, preset: MemoryPreset? = null,
     onSaved: ((Memory) -> Unit)? = null, presetEraId: String? = null, onDone: () -> Unit,
 ) {
+    val draft = model.formDraft("link:memory:${existing?.id}:$presetPersonId:$presetEraId")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val link = model.link
     val data = model.linkData
     val key = existing?.id ?: "new"
-    var title by rememberSaveable(key) { mutableStateOf(existing?.title ?: preset?.title.orEmpty()) }
-    var note by rememberSaveable(key) { mutableStateOf(existing?.note.orEmpty()) }
-    val date = remember(key) { DateInput(existing?.date ?: preset?.date ?: PartialDate()) }
-    var place by rememberSaveable(key) { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
-    var time by rememberSaveable(key) { mutableStateOf(existing?.time.orEmpty()) }
-    var personIds by remember(key) { mutableStateOf(existing?.personIds ?: preset?.personIds ?: listOfNotNull(presetPersonId)) }
-    var eraIds by remember(key) { mutableStateOf(existing?.eraIds ?: listOfNotNull(presetEraId)) }
+    var title by draft.saved("title") { mutableStateOf(existing?.title ?: preset?.title.orEmpty()) }
+    var note by draft.saved("note") { mutableStateOf(existing?.note.orEmpty()) }
+    val date = draft.kept("date") { DateInput(existing?.date ?: preset?.date ?: PartialDate()) }
+    var place by draft.saved("place") { mutableStateOf(existing?.place ?: preset?.place.orEmpty()) }
+    var time by draft.saved("time") { mutableStateOf(existing?.time.orEmpty()) }
+    var personIds by draft.kept("personIds") { mutableStateOf(existing?.personIds ?: preset?.personIds ?: listOfNotNull(presetPersonId)) }
+    var eraIds by draft.kept("eraIds") { mutableStateOf(existing?.eraIds ?: listOfNotNull(presetEraId)) }
     var message by remember(key) { mutableStateOf<String?>(null) }
 
 
     val stored = existing?.let { link.photosOf(it.id) }.orEmpty()
-    val staged = remember(key) { mutableStateListOf<StagedPhoto>() }
-    var removed by remember(key) { mutableStateOf(setOf<String>()) }
-    val captions = remember(key) { mutableStateMapOf<String, String>() }
-    val photoPeople = remember(key) { mutableStateMapOf<String, List<String>>() }
-    var coverId by remember(key) { mutableStateOf(existing?.coverId) }
+    val staged = draft.kept("staged") { mutableStateListOf<StagedPhoto>() }
+    var removed by draft.kept("removed") { mutableStateOf(setOf<String>()) }
+    val captions = draft.kept("captions") { mutableStateMapOf<String, String>() }
+    val photoPeople = draft.kept("photoPeople") { mutableStateMapOf<String, List<String>>() }
+    var coverId by draft.kept("coverId") { mutableStateOf(existing?.coverId) }
     val inThisMemory = data.people.filter { it.id in personIds }
     val shown = stored.filter { it.id !in removed }
     var photoProblem by remember(key) { mutableStateOf<String?>(null) }
@@ -706,7 +712,7 @@ internal fun MemoryForm(
     }
     val photoCount = shown.size + staged.size
     val workshop = model.services.images
-    var fromVideo by remember(key) { mutableStateOf(false) }
+    var fromVideo by draft.kept("fromVideo") { mutableStateOf(false) }
     FormStack {
         if (existing == null) PixelTitle("Add a memory")
         FormGroup {
@@ -773,7 +779,7 @@ internal fun MemoryForm(
                 val label = link.memoryLabel(existing)
                 link.deleteMemory(existing.id)
                 onDone()
-                model.offerUndo("Deleted: $label") { link.restore(before) }
+                model.offerUndo("Deleted: $label", link.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -782,12 +788,15 @@ internal fun MemoryForm(
 
 @Composable
 internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
+    val draft = model.formDraft("link:era:${existing?.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val link = model.link
     val key = existing?.id ?: "new"
-    var title by rememberSaveable(key) { mutableStateOf(existing?.title.orEmpty()) }
-    var note by rememberSaveable(key) { mutableStateOf(existing?.note.orEmpty()) }
-    val start = remember(key) { DateInput(existing?.start ?: PartialDate()) }
-    val end = remember(key) { DateInput(existing?.end ?: PartialDate()) }
+    var title by draft.saved("title") { mutableStateOf(existing?.title.orEmpty()) }
+    var note by draft.saved("note") { mutableStateOf(existing?.note.orEmpty()) }
+    val start = draft.kept("start") { DateInput(existing?.start ?: PartialDate()) }
+    val end = draft.kept("end") { DateInput(existing?.end ?: PartialDate()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
     FormStack {
         if (existing == null) PixelTitle("Add a chapter")
@@ -809,7 +818,7 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
                 val before = model.linkData
                 link.deleteEra(existing.id)
                 onDone()
-                model.offerUndo("Deleted: ${existing.title}") { link.restore(before) }
+                model.offerUndo("Deleted: ${existing.title}", link.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }

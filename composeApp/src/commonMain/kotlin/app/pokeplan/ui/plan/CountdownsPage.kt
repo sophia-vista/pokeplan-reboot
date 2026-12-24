@@ -142,8 +142,16 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
             }
             ToggleRow("On the home screen widget", onWidget) { onWidget = it }
             if (existing != null) PixelButton("Delete", {
-                app.pokeplan.plan.notes.NoteCountdowns.target(existing.id)?.let { (note, key) -> model.openNotes()?.stopCounting(note, key) }
+                val target = app.pokeplan.plan.notes.NoteCountdowns.target(existing.id)
+                val gone = store.data.dayCounts.firstOrNull { it.id == existing.id }
+                target?.let { (note, key) -> model.openNotes()?.stopCounting(note, key) }
                 store.deleteCountdown(existing.id); done()
+                gone?.let {
+                    model.offerUndo("Deleted: ${it.title}") {
+                        target?.let { (note, key) -> model.openNotes()?.startCounting(note, key) }
+                        store.restoreCountdown(it)
+                    }
+                }
             }, color = Pixel.InkSoft, compact = true)
         }
     }

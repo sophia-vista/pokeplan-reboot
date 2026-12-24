@@ -157,7 +157,12 @@ internal fun MintImportView(model: AppModel) {
                                 (if (preview.unmatchedCategories > 0) " ${preview.unmatchedCategories} named a category you don't have; they come in uncategorised." else ""),
                             style = MaterialTheme.typography.bodyLarge,
                         )
-                        preview.rows.take(60).forEachIndexed { i, r ->
+                        val ordered = remember(preview) { preview.rows.sortedBy { reviewRank(it.state) } }
+                        var page by remember(draft.text) { mutableStateOf(0) }
+                        val pages = maxOf(1, (ordered.size + IMPORT_PAGE - 1) / IMPORT_PAGE)
+                        val current = page.coerceIn(0, pages - 1)
+                        PageBar(current, pages) { page = it }
+                        ordered.drop(current * IMPORT_PAGE).take(IMPORT_PAGE).forEachIndexed { i, r ->
                             if (i > 0) HorizontalDivider(color = Pixel.Border)
                             val included = r.line in keep
                             val tag = when (r.state) {
@@ -175,7 +180,7 @@ internal fun MintImportView(model: AppModel) {
                                 }
                             }
                         }
-                        if (preview.rows.size > 60) Text("+${preview.rows.size - 60} more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        PageBar(current, pages) { page = it }
                         FormSave(if (keep.isEmpty()) "Nothing to add" else "Add ${keep.size}", {
                             val result = mint.importStatement(preview, keep, draft.fileName.ifBlank { "statement.csv" })
                             if (result.added == 0) tell(result.note, error = true)
@@ -210,7 +215,7 @@ internal fun MintImportView(model: AppModel) {
                                 val before = model.mintData
                                 mint.removeImportBatch(b.id)
                                 asking = null
-                                model.offerUndo("Deleted: " + b.count + " imported records") { mint.restore(before) }
+                                model.offerUndo("Deleted: " + b.count + " imported records", mint.undoTo(before))
                             }, Modifier.weight(1f), Pixel.Danger, compact = true)
                             PixelButton("Keep them", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
@@ -232,4 +237,13 @@ private fun Picker(label: String, header: List<String>, value: Int?, onChange: (
         listOf<Int?>(null) + header.indices.toList(), value, { i -> if (i == null) "none" else header.getOrNull(i)?.ifBlank { "Column ${i + 1}" } ?: "Column ${i + 1}" }, onChange,
         Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = label,
     )
+}
+
+private const val IMPORT_PAGE = 25
+
+private fun reviewRank(state: StatementImport.RowState) = when (state) {
+    StatementImport.RowState.PROBLEM -> 0
+    StatementImport.RowState.POSSIBLE -> 1
+    StatementImport.RowState.DUPLICATE -> 2
+    StatementImport.RowState.NEW -> 3
 }
