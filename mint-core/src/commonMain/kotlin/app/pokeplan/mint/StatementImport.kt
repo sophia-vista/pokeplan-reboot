@@ -211,7 +211,7 @@ object StatementImport {
 
     fun preview(table: List<List<String>>, account: FinancialAccount, columns: Columns, order: DateOrder, data: MintData, zone: TimeZone = TimeZone.currentSystemDefault()): Preview {
         val body = table.drop(1)
-        val known = data.transactions.mapNotNull { it.fingerprint }.toHashSet()
+        val known = data.transactions.filter { it.fingerprint != null }.groupBy { it.fingerprint }
         val own = data.transactions.filter { (it.accountId == account.id || it.toAccountId == account.id) && it.status != TxStatus.VOIDED }.groupBy { it.day }
         fun looksLike(t: Transaction, signed: Long): Boolean {
             val amount = kotlin.math.abs(signed)
@@ -248,7 +248,7 @@ object StatementImport {
             val clock = (if (columns.time != null) parseTime(cell(columns.time)) else null) ?: parseTime(cell(columns.date))
             val second = clock?.let { LocalDateTime(day, LocalTime.fromSecondOfDay(it)).toInstant(zone).epochSeconds }
             val state = when {
-                fingerprint in known -> RowState.DUPLICATE
+                known[fingerprint].orEmpty().any { !MintRules.farApart(second, MintRules.bankSecond(it)) } -> RowState.DUPLICATE
                 own[day].orEmpty().any { looksLike(it, signed) && !MintRules.farApart(second, MintRules.bankSecond(it)) } -> RowState.POSSIBLE
                 else -> RowState.NEW
             }

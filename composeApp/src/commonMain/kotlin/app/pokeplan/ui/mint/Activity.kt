@@ -760,6 +760,12 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
+                if (canRetype) PixelButton("Duplicate", {
+                    val before = model.mintData
+                    val copy = mint.duplicateTransaction(t.id)
+                    if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record") { mint.restore(before) } }
+                    else refused = copy.refused ?: "Could not copy the record. Try again."
+                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     when (t.status) {
                         TxStatus.PENDING -> PixelButton(if (t.iou) "Mark received" else "Mark posted", {
