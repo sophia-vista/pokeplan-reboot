@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.focusAction
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -190,7 +191,7 @@ fun CollectionScreen(
                     val places = remember(model.data) { PcPlace.all(store.data) }
                     val placeOf = { id: String -> places[id] ?: PcPlace.PC }
                     val inBox = remember(player.pokemon, places) { player.pokemon.count { placeOf(it.id) == PcPlace.PC } }
-                    if (player.pokemon.isEmpty()) EmptyState("The PC is empty", icon = "storage-key", action = "Start a focus session" to { model.open(Place.FOCUS, true) })
+                    if (player.pokemon.isEmpty()) EmptyState("The PC is empty", icon = "storage-key", action = model.focusAction())
                     else {
                         val total = if (pcView.everyone) player.pokemon.size else inBox
                         val favorites = store.data.favorites
@@ -266,7 +267,7 @@ private fun PartyGroup(
 ) {
     var showPerks by remember(region) { mutableStateOf(false) }
     if (party.isEmpty()) {
-        EmptyState("No one here yet", icon = "poke-ball", sleeper = true, action = "Start a focus session" to { model.open(Place.FOCUS, true) })
+        EmptyState("No one here yet", icon = "poke-ball", sleeper = true, action = model.focusAction())
         return
     }
     PartyGrid(model, party, leadId, leadLabel, open, tapOpens = true)

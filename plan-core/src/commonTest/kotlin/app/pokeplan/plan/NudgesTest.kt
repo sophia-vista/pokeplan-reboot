@@ -1,6 +1,8 @@
 package app.pokeplan.plan
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,5 +40,20 @@ class NudgesTest {
         assertTrue(MiniQuests.pool.size >= 30)
         assertEquals(MiniQuests.pool.size, MiniQuests.pool.map { it.id }.toSet().size)
         assertEquals(1, MiniQuests.pool.count { it.kind == MiniQuest.Kind.AVOIDED_TASK })
+    }
+
+    @Test
+    fun aHiddenPlanLeavesOutTheTwoTaskMiniQuests() {
+        val days = (0..365).map { LocalDate(2026, 1, 1).plus(it, DateTimeUnit.DAY) }
+        val taskQuests = setOf("avoided", "plan")
+        listOf(false, true).forEach { rerolled ->
+            val shown = days.flatMap { MiniQuests.forDay(it, rerolled) }.map { it.id }.toSet()
+            assertTrue(shown.containsAll(taskQuests))
+            days.forEach { d ->
+                val hidden = MiniQuests.forDay(d, rerolled, setOf("PLAN"))
+                assertEquals(MiniQuests.PER_DAY, hidden.size)
+                assertTrue(hidden.none { it.id in taskQuests })
+            }
+        }
     }
 }

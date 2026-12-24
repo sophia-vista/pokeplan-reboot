@@ -1,7 +1,6 @@
 package app.pokeplan.ui.screens
 
 import app.pokeplan.ui.theme.Sizes
-import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +52,7 @@ internal fun QuestsView(model: AppModel) {
         )
     }
     if (active.isEmpty() && available.isEmpty()) {
-        EmptyState("No quests yet", icon = "oaks-letter", action = "Start a focus session" to { model.open(Place.FOCUS, true) })
+        EmptyState("No quests yet", icon = "oaks-letter", action = model.focusAction())
     }
     if (active.isNotEmpty()) SectionLabel("In progress")
     active.forEach { q -> QuestCard(model, q) }

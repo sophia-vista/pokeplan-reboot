@@ -31,9 +31,11 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/hoenn/plots")) { include("*.png"); into("files/hoenn/plots") }
     from(rootProject.file("assets/pixelarticons")) { include("*.png"); into("files/pixelarticons") }
     val pmdForms = rootProject.file("assets/pmd/pmd.tsv").readLines().filter { it.isNotBlank() }.map { it.substringBefore('\t') }.toSet()
+    val standIns = rootProject.file("assets/pmd/standins.tsv").readLines().filter { it.isNotBlank() }.map { it.split('\t') }.filter { it[1] in pmdForms }.map { it[0] }
+    val pmdDrawn = pmdForms + standIns
     from(rootProject.file("assets/animated")) {
         include("*.png", "*.tsv")
-        exclude { it.name.endsWith(".png") && it.name.removeSuffix(".png").removeSuffix("-shiny") in pmdForms }
+        exclude { it.name.endsWith(".png") && it.name.removeSuffix(".png").removeSuffix("-shiny") in pmdDrawn }
         into("files/animated")
     }
     from(rootProject.file("assets/pmd")) { include("**/*.png", "**/*.tsv"); into("files/pmd") }

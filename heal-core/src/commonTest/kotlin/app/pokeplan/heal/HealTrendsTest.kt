@@ -73,10 +73,9 @@ class HealTrendsTest {
         assertEquals("Lowest 52 bpm, highest 122 bpm", t.caption)
     }
 
-    @Test fun theInsightsSwitchAndAHiddenMetricTakeTheChartAway() {
+    @Test fun aHiddenMetricTakesTheChartAway() {
         val drinks = listOf(drink(0, 500), drink(1, 500), drink(2, 500))
         assertNotNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = drinks), today))
-        assertNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = drinks, settings = HealSettings(showInsights = false)), today))
         assertNull(HealTrends.of(TrendView.HYDRATION, HealData(hydration = drinks, settings = HealSettings(todayHidden = setOf(TodayMetric.WATER))), today))
     }
 
@@ -122,11 +121,10 @@ class HealTrendsTest {
         assertEquals(7, TrendView.STEPS.defaultDays)
     }
 
-    @Test fun sleepStripsStaySilentBelowThreeDaysAndWhenHidden() {
+    @Test fun sleepStripsStaySilentBelowThreeDays() {
         assertNull(HealTrends.sleepDays(HealData(sleep = listOf(night(0, 23 to 0, 6 to 0))), today, utc))
         val three = HealData(sleep = listOf(night(0, 23 to 0, 6 to 0), night(1, 23 to 0, 6 to 0), night(2, 23 to 0, 6 to 0)))
         assertNotNull(HealTrends.sleepDays(three, today, utc))
-        assertNull(HealTrends.sleepDays(three.copy(settings = HealSettings(showInsights = false)), today, utc))
     }
 
     private fun weigh(d: Int, kg: Double, source: SourceKind = SourceKind.MANUAL, provenance: Provenance? = null) =
@@ -199,6 +197,5 @@ class HealTrendsTest {
         val c = assertNotNull(HealTrends.cycles(HealData(periods = listOf(p(90, 30), p(60, 28), p(32, 29), p(3, null)))))
         assertEquals(listOf(30, 28, 29), c.map { it.days }, "oldest first, the running cycle left out")
         assertEquals("3 finished cycles: 28 to 30 days, averaging 29", HealTrends.cycleCaption(c))
-        assertNull(HealTrends.cycles(HealData(periods = listOf(p(90, 30), p(60, 28)), settings = HealSettings(showInsights = false))))
     }
 }

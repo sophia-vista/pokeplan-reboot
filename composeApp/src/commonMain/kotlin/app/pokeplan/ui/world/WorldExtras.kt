@@ -20,6 +20,7 @@ import app.pokeplan.app.world.worldRevive
 import app.pokeplan.app.world.worldUpgrade
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
@@ -50,7 +51,7 @@ private val accent get() = Module.WORLD.look.accent
 private fun Note(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 
 @Composable
-private fun Face(p: OwnedPokemon) = Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize())
+private fun Face(p: OwnedPokemon) = Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
 
 @Composable
 private fun SpeciesFace(species: Int) = Portrait(Dex.defaultForm(species).id, false, Dex.species(species).name, size = pagePortraitSize())
@@ -96,7 +97,7 @@ internal fun WorldCampView(model: AppModel) {
     val data = model.data
     val residents = data.player.pokemon.filter { data.origins[it.id]?.how == app.pokeplan.app.Origin.How.WORLD }
     val around = residents.ifEmpty { data.world.teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } } }.ifEmpty { data.player.pokemon }.take(CAMP_GUESTS)
-    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !data.settings.reduceMotion)
+    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !data.settings.reduceMotion)
     val berries = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
     Column {
         Heading("Cook a meal")

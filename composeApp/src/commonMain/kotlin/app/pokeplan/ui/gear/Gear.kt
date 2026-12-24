@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.layout.Spacer
@@ -212,7 +213,7 @@ private fun HelperBar(model: AppModel, tool: GearTool, used: Int, onOpen: () -> 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
         Box {
-            Portrait(helper.form.id, helper.isShiny, helper.nickname, size = pagePortraitSize())
+            Portrait(helper.form.id, helper.isShiny, helper.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(helper))
             if (reaction) reactionFor(tool).let { (art, name) -> if (art) ItemIcon(name, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon, description = null) else Glyph(name, Pixel.Tone, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-4).dp), size = Sizes.Icon) }
         }
         Text(helper.nickname, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
@@ -237,7 +238,7 @@ private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit, on
         val candidates = store.gearCandidates(tool)
         if (candidates.isNotEmpty()) Text("Helper", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         candidates.forEach { p ->
-            ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); onClose() }, lead = { Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize()) }) {
+            ChoiceRow(selected = helper?.id == p.id, onClick = { store.assignGearHelper(tool, p.id); onClose() }, lead = { Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) }) {
                 Column {
                     Text("${p.nickname}, level ${p.level}", style = MaterialTheme.typography.bodyLarge)
                     if (helper?.id != p.id && store.placeOf(p.id) != app.pokeplan.app.Place.Pc) {

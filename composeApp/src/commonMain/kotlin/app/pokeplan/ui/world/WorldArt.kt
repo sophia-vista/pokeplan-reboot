@@ -151,13 +151,13 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
 }
 
 @Composable
-internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, scrolls: Boolean = true, framed: Boolean = true, content: @Composable () -> Unit = {}) {
+internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
     val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
     var onScreen by remember { mutableStateOf(true) }
     val foreground = rememberInForeground()
-    val seconds by rememberRunningSeconds(animate && scrolls && onScreen && foreground)
+    val seconds by rememberRunningSeconds(animate && onScreen && foreground)
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth().onScreen { onScreen = it }) {
         val stripWidth = if (framed) maxWidth - FRAME * 2 else maxWidth
@@ -196,8 +196,8 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                     val order = shown.size - 1 - i
                     val feet = tile * (if (i % 2 == 0) 2.2f else 2.9f)
                     Box(Modifier.offset(x = left + step * order, y = feet - size)) {
-                        if (p.sample) app.pokeplan.ui.Sprite(p.formId, p.shiny, p.name, size = size, silhouette = Color.Black.copy(alpha = 0.85f))
-                        else app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = size, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE)
+                        if (p.sample) app.pokeplan.ui.Sprite(p.formId, p.shiny, p.name, size = size, silhouette = Color.Black.copy(alpha = 0.85f), cosmetic = p.cosmetic)
+                        else app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = size, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE, cosmetic = p.cosmetic)
                     }
                 }
             }
@@ -206,7 +206,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
     }
 }
 
-internal data class TileWalker(val formId: Int, val shiny: Boolean, val name: String, val sample: Boolean = false)
+internal data class TileWalker(val formId: Int, val shiny: Boolean, val name: String, val sample: Boolean = false, val cosmetic: String? = null)
 
 @Composable
 private fun onWall(content: @Composable () -> Unit) {
@@ -263,7 +263,7 @@ internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean)
                     val feet = tile * (1.5f + (i % 3) * 0.95f)
                     val facingLeft by remember(animate, speed, phase) { derivedStateOf { animate && kotlin.math.cos(seconds.value * speed + phase) < 0f } }
                     Box(Modifier.offset { IntOffset((span / 2f * (1f + kotlin.math.sin(seconds.value * speed + phase))).dp.roundToPx(), (feet - spriteSize).roundToPx()) }) {
-                        app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = spriteSize, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE, mirror = facingLeft)
+                        app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = spriteSize, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE, mirror = facingLeft, cosmetic = p.cosmetic)
                     }
                 }
             }

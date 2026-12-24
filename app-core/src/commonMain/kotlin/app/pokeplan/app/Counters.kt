@@ -35,6 +35,8 @@ internal object Counters {
 
     val MINI_QUEST = PeriodCounter("mq-")
 
+    val MINI_QUEST_PICK = PeriodCounter("mq-pick-")
+
     val TOWN_FINDS = PeriodCounter("town-finds-")
 
     val MINI_QUEST_REROLL = PeriodCounter("mq-reroll-")

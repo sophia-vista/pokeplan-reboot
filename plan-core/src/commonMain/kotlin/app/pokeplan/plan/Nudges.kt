@@ -13,7 +13,7 @@ object PickForMe {
     }
 }
 
-data class MiniQuest(val id: String, val text: String, val kind: Kind = Kind.PLAIN, val record: Record? = null) {
+data class MiniQuest(val id: String, val text: String, val kind: Kind = Kind.PLAIN, val record: Record? = null, val from: String? = null) {
     data class Record(val module: String, val kinds: Set<String>)
 
     enum class Kind { PLAIN, AVOIDED_TASK }
@@ -29,6 +29,8 @@ object MiniQuests {
     const val ALL_THREE_BONUS_CANDIES = 5
 
     const val PET_QUEST = "pet"
+
+    private val planOnly = setOf("avoided", "plan")
 
     val pool: List<MiniQuest> = listOf(
         MiniQuest("water", "Drink a glass of water", record = MiniQuest.Record("HEAL", setOf("participation"))),
@@ -64,11 +66,45 @@ object MiniQuests {
     )
 
     fun forDay(date: LocalDate, rerolled: Boolean = false, hidden: Set<String> = emptySet()): List<MiniQuest> {
-        val first = pick(date, 0, emptySet())
-        val day = if (rerolled) pick(date, 17, first.map { it.id }.toSet()) else first
+        val off = if ("PLAN" in hidden) planOnly else emptySet()
+        val first = pick(date, 0, emptySet(), off)
+        val day = if (rerolled) pick(date, 17, first.map { it.id }.toSet(), off) else first
         return day.map { if (it.record != null && it.record.module in hidden) it.copy(record = null) else it }
     }
 
-    private fun pick(date: LocalDate, salt: Int, not: Set<String>): List<MiniQuest> =
-        pool.filter { it.id !in not }.shuffled(Random(date.toString().hashCode() * 31 + salt)).take(PER_DAY)
+    private fun pick(date: LocalDate, salt: Int, not: Set<String>, off: Set<String>): List<MiniQuest> =
+        pool.filter { it.id !in not }.shuffled(Random(date.toString().hashCode() * 31 + salt)).filter { it.id !in off }.take(PER_DAY)
+
+    private val recordTexts = mapOf(
+        "PLAN" to "Finish a task that is due",
+        "CARE" to "Do a routine in Care",
+        "HEAL" to "Log a drink in Heal",
+        "MINT" to "Pay a bill that is due",
+        "BASE" to "Do a chore that is due",
+        "LINK" to "Do a to do that is due in Link",
+    )
+
+    const val MINT_CHECK = "check"
+    const val MINT_BILL = "bill"
+    private const val CHECK_TEXT = "Check an account balance in Mint"
+
+    fun recordQuest(module: String, ref: String): MiniQuest =
+        MiniQuest("record-" + module.lowercase(), if (module == "MINT" && ref == MINT_CHECK) CHECK_TEXT else recordTexts.getValue(module), from = module)
+
+    fun chooseRecords(date: LocalDate, available: Map<String, String>, slots: Int): List<Pair<String, String>> =
+        recordTexts.keys.shuffled(Random(date.toString().hashCode() * 31 + 5)).mapNotNull { m -> available[m]?.let { m to it } }.take(slots)
+
+    fun withRecords(date: LocalDate, rerolled: Boolean, hidden: Set<String>, records: List<MiniQuest>): List<MiniQuest> {
+        val tips = forDay(date, rerolled, hidden)
+        if (records.isEmpty()) return tips
+        val taken = records.mapNotNull { it.from }
+        val sameAction = pool.filter { tip -> tip.record?.let { r -> r.module in taken && recordKinds[r.module].orEmpty().any { it in r.kinds } } == true }.map { it.id }.toSet()
+        val firstThree = if (rerolled) forDay(date, false, hidden).map { it.id }.toSet() else emptySet()
+        val off = if ("PLAN" in hidden) planOnly else emptySet()
+        val spare = pool.filter { it.id !in firstThree && it.id !in off }.shuffled(Random(date.toString().hashCode() * 31 + 29))
+        val filler = (tips + spare).distinctBy { it.id }.filter { it.id !in sameAction }
+        return records.take(PER_DAY) + filler.take((PER_DAY - records.size).coerceAtLeast(0))
+    }
+
+    private val recordKinds = mapOf("HEAL" to setOf("participation"), "BASE" to setOf("chore"), "LINK" to setOf("follow_up"))
 }

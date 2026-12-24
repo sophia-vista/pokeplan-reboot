@@ -63,6 +63,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
     private var safeView: SafeModeView? = null
 
     private var homePresses by mutableIntStateOf(0)
+    private var settingsRequests by mutableStateOf(0)
 
     private var active by mutableStateOf(true)
     private var widgetEpoch by mutableIntStateOf(0)
@@ -102,6 +103,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
             return
         }
         prefs = LauncherPrefs.decode(getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREFS_KEY, null))
+        if (intent.getBooleanExtra(AndroidLauncherAccess.SETTINGS, false)) settingsRequests = 1
         val cries = AndroidCryPlayer(this)
         val haptics = AndroidHaptics(this)
         val calendars = app.pokeplan.platform.AndroidCalendars(this)
@@ -110,7 +112,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         reloadApps()
         setContent {
             val ready = model
-            if (ready != null) LauncherScreen(ready, apps, prefs, ::savePrefs, isDefault, this, homePresses, active)
+            if (ready != null) LauncherScreen(ready, apps, prefs, ::savePrefs, isDefault, this, homePresses, active, settingsRequests)
         }
         excludeLeftEdge()
         lifecycleScope.launch {
@@ -138,7 +140,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        homePresses++
+        if (intent.getBooleanExtra(AndroidLauncherAccess.SETTINGS, false)) settingsRequests++ else homePresses++
         if (!safeMode) keepFocusScreen()
     }
 

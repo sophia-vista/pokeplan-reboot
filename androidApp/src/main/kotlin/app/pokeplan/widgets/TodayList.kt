@@ -2,6 +2,7 @@ package app.pokeplan.widgets
 
 import android.content.Context
 import app.pokeplan.app.GameStore
+import app.pokeplan.app.ModulesInUse
 import app.pokeplan.app.base.BaseStore
 import app.pokeplan.app.base.dueWork
 import app.pokeplan.app.care.CareStore
@@ -23,7 +24,7 @@ internal data class TodayRow(val kind: String, val id: String, val title: String
 
 internal data class TodayList(val rows: List<TodayRow>, val done: Int, val total: Int, val plan: Boolean)
 
-private fun GameStore.modulesOff(): Set<String> = data.settings.lockedModules + data.settings.hiddenModules
+private fun GameStore.modulesOff(): Set<String> = data.settings.lockedModules + ModulesInUse.hidden(data.settings.hiddenModules)
 
 internal fun todayList(context: Context, game: GameStore): TodayList {
     val off = game.modulesOff()

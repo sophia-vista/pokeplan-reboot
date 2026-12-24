@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.base.House
 import app.pokeplan.base.HouseStage
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.ui.AnimatedSprite
@@ -83,7 +84,7 @@ private fun HousePicture(name: String, crop: Crop, party: List<OwnedPokemon>, st
                 AnimatedSprite(
                     mon.form.id, mon.isShiny, mon.nickname,
                     Modifier.offset { IntOffset((at.x - left - SPRITE_BOX_PX / 2) * s, (at.y - crop.top - SPRITE_BOX_PX) * s) },
-                    size = px(SPRITE_BOX_PX), animate = !calm, ground = 0.dp, fixedScale = s,
+                    size = px(SPRITE_BOX_PX), animate = !calm, ground = 0.dp, fixedScale = s, cosmetic = CosmeticForms.artKey(mon),
                 )
             }
         }

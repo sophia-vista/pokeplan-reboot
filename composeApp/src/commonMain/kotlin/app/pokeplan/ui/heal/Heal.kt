@@ -1244,6 +1244,25 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
     }
 }
 
+@Composable
+internal fun WaterReminderTimes(model: AppModel) {
+    val heal = model.heal
+    val settings = model.healData.settings
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        settings.hydrationReminders.forEach { t ->
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelTimeField(t, { nt -> nt?.let { heal.setHydrationReminders(settings.hydrationReminders - t + it) } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), label = "Reminder")
+                PixelButton("Remove", { heal.setHydrationReminders(settings.hydrationReminders - t) }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+        if (settings.hydrationReminders.size < HealSettings.MAX_REMINDERS) {
+            var next by remember(settings.hydrationReminders) { mutableStateOf(if (settings.hydrationReminders.isEmpty()) LocalTime(10, 0) else shift(settings.hydrationReminders.last(), 120)) }
+            PixelTimeField(next, { it?.let { t -> next = t } }, ModuleAccent.HEAL.accent, label = "New reminder")
+            PixelButton("Add a reminder at ${clockText(next)}", { heal.setHydrationReminders(settings.hydrationReminders + next) }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HealSettingsView(model: AppModel) {
@@ -1253,14 +1272,10 @@ private fun HealSettingsView(model: AppModel) {
     SettingLine("Import", "Connections", { model.healSection = HealSection.CONNECTIONS })
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Show on Today")
-            TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Insights")
-            ToggleRow("Show insights: a plain fact on each page", settings.showInsights) { heal.setShowInsights(it) }
+            PixelTitle("Today")
+            Accordion("Lines on Today", summary = "${TodayMetric.entries.count { HealRules.onToday(settings, it) }} of ${TodayMetric.entries.size}") {
+                Column { TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } } }
+            }
             ToggleRow("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
         }
     }
@@ -1274,28 +1289,6 @@ private fun HealSettingsView(model: AppModel) {
                 PixelButton("Save target", { heal.setHydrationTarget(target.toIntOrNull()) }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
                 PixelButton("No target", { target = ""; heal.setHydrationTarget(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Water reminders")
-            settings.hydrationReminders.forEach { t ->
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelTimeField(t, { nt -> nt?.let { heal.setHydrationReminders(settings.hydrationReminders - t + it) } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), label = "Reminder")
-                    PixelButton("Remove", { heal.setHydrationReminders(settings.hydrationReminders - t) }, color = Pixel.InkSoft, compact = true)
-                }
-            }
-            if (settings.hydrationReminders.size < HealSettings.MAX_REMINDERS) {
-                var next by remember(settings.hydrationReminders) { mutableStateOf(if (settings.hydrationReminders.isEmpty()) LocalTime(10, 0) else shift(settings.hydrationReminders.last(), 120)) }
-                PixelTimeField(next, { it?.let { t -> next = t } }, ModuleAccent.HEAL.accent, label = "New reminder")
-                PixelButton("Add a reminder at ${clockText(next)}", { heal.setHydrationReminders(settings.hydrationReminders + next) }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
-            }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Body")
-            PixelChoice(listOf("kg", "lb"), settings.weightUnit, { it ?: "" }, { u -> if (u != null) heal.setWeightUnit(u) }, label = "Weight unit", key = ModuleAccent.HEAL.accent)
         }
     }
     OpenSection {

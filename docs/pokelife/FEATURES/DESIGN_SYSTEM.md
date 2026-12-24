@@ -100,13 +100,13 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Me and first run
 
-- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, trainer points, which every module earns), then one line per group of settings: look, sound and time; modules; reminders; locks and privacy; backups; help and about. No page holds only a single box.
+- **Me** is one page: the buddy's portrait, the trainer's name and rank, three numbers (active days, Pokémon, trainer points, which every module earns), then one line per group of settings: look and sound; date, time and units; home and modules; Pokémon rewards; notifications; locks and privacy; backups; launcher; help and about. No page holds only a single box.
 - **No module above another.** First run, Help and Me name no module as the main way to play.
 - **First run** shows all 29 starters on one screen, with the chosen one large below them and one key to take it.
 
 ### Settings
 
-Not built (REP-221, with REP-162 and REP-208).
+Not built (REP-221): choosing the drinks to add in HEAL, and a single line for every setting inside the module Settings pages that still use fields (targets, meal names, areas, categories, lists).
 
 - **Every setting has one home.** Me holds what counts for the whole app, a module's Settings only what is its own. At the foot of a module's Settings, three lines lead to its notifications, rewards and lock in Me.
 - **A setting is one line:** its name and what is set, or a switch. A tap opens the choice.
@@ -368,6 +368,8 @@ A card pays 1 candy, 10 Poké, 2 points and lead +1, once per record. A supply a
 - Rotating never changes the file. LINK remembers the turn; elsewhere it is for viewing only.
 - Share appears only where the module allows it. A details key holds the facts and the module's own keys. MINT's QR codes may use a light backdrop and a bright screen.
 - Only the picture in view and its neighbour are loaded.
+- Under More: **Slideshow** and a **thumbnail strip**. **Save a copy** and **Open in another app** appear only where Share does, so sealed pictures never leave the app unsealed by these keys.
+- A picture or video opened from the phone's files shows in the same viewer, is not copied or kept, and uses Android's own video player.
 
 ## As built
 
@@ -375,10 +377,10 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
 - **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence. Not looked at on a phone.
-- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. The groups for units, modules, rewards and the launcher come with REP-221. Not looked at on a phone.
+- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. It has a line for each group under "Settings" above, with AI prompt and Stats; Launcher is there on Android. Not looked at on a phone.
 - **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
-- **Settings:** CARE has none. HEAL, MINT, BASE and LINK hold their own reward switch, reminders, export and erase.
+- **Settings:** a module's Settings hold only their own, with lines at the foot to Me's notifications, rewards and lock (PLAN has no lock line, WORLD only notifications). The reminder switches, reward switches, locks, export and erase are in Me.
 - **GEAR** opens from a key in the Modules header.
 - **Today screens** have not been compared with the agreed order, except BASE, which opens on the room.
 - **WORLD's page** has its own order (region, expeditions) and no party.
@@ -394,7 +396,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 
 - **REP-177:** the faults the owner confirmed on real screens (uneven gaps between boxes and keys, uneven key heights and widths, Berry plots text against its frame), fewer frames as under "Frames and page layout", one style for every form, empty modules with their scene and one key, and ready examples (chores, supplies, upkeep, lists) only while a page is empty.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
-- **REP-221:** the settings pages, one home for each setting, and the settings that go.
+- **REP-221:** choosing the drinks to add in HEAL, and one line for each setting on the module Settings pages that still use fields.
 - **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
 
 ## Ideas

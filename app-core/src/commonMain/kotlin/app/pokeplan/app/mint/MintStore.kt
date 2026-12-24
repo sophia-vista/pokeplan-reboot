@@ -502,8 +502,19 @@ class MintStore(
         .groupBy { listOf(it.accountId, it.day, it.type, it.amountMinor, it.currency) }
         .filterValues { it.size > 1 }
         .values
+        .flatMap(::closeInTime)
         .map { list -> DuplicateGroup(list.first().accountId, list.first().day, list.first().type, list.first().amountMinor, list.first().currency, list.map { it.id }) }
         .sortedByDescending { it.day }
+
+    private fun closeInTime(group: List<Transaction>): List<List<Transaction>> {
+        if (group.any { MintRules.bankSecond(it) == null }) return listOf(group)
+        val runs = mutableListOf<MutableList<Transaction>>()
+        group.sortedBy { MintRules.bankSecond(it) }.forEach { t ->
+            val run = runs.lastOrNull()
+            if (run == null || MintRules.farApart(MintRules.bankSecond(run.last()), MintRules.bankSecond(t))) runs.add(mutableListOf(t)) else run.add(t)
+        }
+        return runs.filter { it.size > 1 }
+    }
 
     fun categorise(ids: Set<String>, categoryId: String?): Int {
         if (categoryId != null && data.categories.none { it.id == categoryId }) return 0
@@ -572,7 +583,7 @@ class MintStore(
         val dates = table.drop(1).mapNotNull { cols.date?.let { i -> it.getOrNull(i) } }
         val detected = StatementImport.detectOrder(dates)
         val used = order ?: detected ?: StatementImport.DateOrder.DAY_FIRST
-        val preview = if (cols.usable) StatementImport.preview(table, account, cols, used, data) else null
+        val preview = if (cols.usable) StatementImport.preview(table, account, cols, used, data, zone) else null
         return StatementPreview(table = table, columns = cols, order = used, orderCertain = order != null || detected != null || dates.any { it.trim().length >= 4 && Names.tidy(it, 4).all(Char::isDigit) }, preview = preview)
     }
 

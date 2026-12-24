@@ -1295,7 +1295,7 @@ class ScreenshotTest {
             scene.close()
             return out
         }
-        fun box(id: String) = @Composable { app.pokeplan.ui.world.TileBox(id, emptyList(), animate = false, scrolls = false) { Text("x") } }
+        fun box(id: String) = @Composable { app.pokeplan.ui.world.TileBox(id, emptyList(), animate = false) { Text("x") } }
         var dungeon by androidx.compose.runtime.mutableStateOf("mt-ember")
         val changed = frames({ box(dungeon)() }, { dungeon = "sky-pillar" })
         val fresh = frames(box("sky-pillar"), null)
@@ -1542,10 +1542,10 @@ class ScreenshotTest {
     }
 
     @Test
-    fun pokemonDetailWhole() = pokemonDetailFull("pokemon-detail-whole", 1f, 3700)
+    fun pokemonDetailWhole() = pokemonDetailFull("pokemon-detail-whole", 1f, 2700)
 
     @Test
-    fun pokemonDetailLargeText() = pokemonDetailFull("pokemon-detail-large-text", 1.8f, 4600)
+    fun pokemonDetailLargeText() = pokemonDetailFull("pokemon-detail-large-text", 1.8f, 4300)
 
     private fun me(name: String, section: Int) = meStore(name) { model ->
         app.pokeplan.ui.screens.MeScreen(model, section)
@@ -3067,6 +3067,13 @@ class ScreenshotTest {
 
     @Test
     fun mintQrFullScreen() {
+        val quietViewer = object : app.pokeplan.app.platform.ImageViewer {
+            override fun bright(on: Boolean) = Unit
+            override fun share(png: ByteArray, name: String): String = ""
+            override fun save(bytes: ByteArray, name: String, done: (String) -> Unit) = Unit
+            override fun open(bytes: ByteArray, name: String): String = ""
+            override fun awake(on: Boolean) = Unit
+        }
         val qr = app.pokeplan.ui.gear.QrCode.encode("https://example.com/pay/daily-account-4821")!!
         val quiet = 4
         val scale = 400 / (qr.size + 2 * quiet)
@@ -3103,7 +3110,7 @@ class ScreenshotTest {
                             ),
                         )
                     }
-                    app.pokeplan.ui.media.PhotoViewerScreen(state, {}, { _, _ -> "" })
+                    app.pokeplan.ui.media.PhotoViewerScreen(state, {}, quietViewer)
                 }
             }
         }
@@ -3127,7 +3134,7 @@ class ScreenshotTest {
                         1, app.pokeplan.ui.media.PhotoViewerConfig(showMetadata = true, module = app.pokeplan.ui.theme.ModuleAccent.LINK, allowShare = true, actions = listOf(app.pokeplan.ui.media.ViewerAction("Open memory") {})),
                     ).also { it.toggleInfo() }
                 }
-                app.pokeplan.ui.media.PhotoViewerScreen(state, {}, { _, _ -> "" })
+                app.pokeplan.ui.media.PhotoViewerScreen(state, {}, quietViewer)
             }
         }
         val acc = AppModel(storeWithTeam(), images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }).let { m -> m to m.mint.addAccount("Daily account", app.pokeplan.mint.AccountType.BANK, "PHP", 4_250_000).record!! }
@@ -3151,7 +3158,7 @@ class ScreenshotTest {
         listOf(2, 120, 260, 420, 560, 700).forEach { frames ->
             render("tilebox-$frames", frames = frames, height = 380) {
                 PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
-                    app.pokeplan.ui.world.TileBox("mt-ember", listOf(app.pokeplan.ui.world.TileWalker(25, false, "Pikachu")), animate = true, scrolls = true) { Text("Team 2") }
+                    app.pokeplan.ui.world.TileBox("mt-ember", listOf(app.pokeplan.ui.world.TileWalker(25, false, "Pikachu")), animate = true) { Text("Team 2") }
                 } }
             }
         }
@@ -3521,8 +3528,8 @@ class ScreenshotTest {
 
     @Test
     fun meSettingsDateTime() = listOf(false, true).forEach { dark ->
-        meStore("me-settings-date-time${if (dark) "-dark" else ""}", height = 3600, dark = dark) { model ->
-            app.pokeplan.ui.screens.MeScreen(model, 5)
+        meStore("me-settings-date-time${if (dark) "-dark" else ""}", height = 1600, dark = dark) { model ->
+            app.pokeplan.ui.screens.MeScreen(model, 12)
         }
     }
 
@@ -3531,6 +3538,12 @@ class ScreenshotTest {
 
     @Test
     fun meSettingsNotifications() = me("me-settings-notifications", 7)
+
+    @Test
+    fun meSettingsHomeAndRewards() {
+        me("me-settings-home", 13)
+        me("me-settings-rewards", 14)
+    }
 
     @Test
     fun meSettingsBackups() = me("me-settings-backups", 8)

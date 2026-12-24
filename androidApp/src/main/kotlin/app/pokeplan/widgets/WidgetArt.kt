@@ -125,15 +125,26 @@ object WidgetArt {
         return out
     }
 
-    fun still(context: Context, formId: Int, shiny: Boolean): Bitmap? =
-        remember("still:$formId:$shiny") {
-            pmdFrames(context, formId, shiny)?.first()?.let { return@remember it }
-            val sprite = asset(context, "sprites/${if (shiny) "$formId-shiny" else "$formId"}.png") ?: return@remember null
+    fun still(context: Context, formId: Int, shiny: Boolean, cosmetic: String? = null): Bitmap? =
+        remember("still:$formId:$shiny:$cosmetic") {
+            pmdFrames(context, formId, shiny, cosmetic)?.first()?.let { return@remember it }
+            val sprite = cosmetic?.let { key -> (if (shiny) asset(context, "cosmetic/$key-shiny.png") else null) ?: asset(context, "cosmetic/$key.png") }
+                ?: asset(context, "sprites/${if (shiny) "$formId-shiny" else "$formId"}.png")
+                ?: return@remember null
             standing(withoutEmptyRowsBelow(sprite), 2)
         }
 
-    private fun pmdFrames(context: Context, formId: Int, shiny: Boolean): List<Bitmap>? =
-        animation(context, formId)?.takeIf { it.dir == "pmd" }?.let { idleFrames(context, formId, shiny) }
+    private fun pmdFrames(context: Context, formId: Int, shiny: Boolean, cosmetic: String?): List<Bitmap>? {
+        val id = artId(context, formId, shiny, cosmetic) ?: return null
+        return animation(context, id)?.takeIf { it.dir == "pmd" }?.let { frames(context, shiny, it) }
+    }
+
+    private fun artId(context: Context, formId: Int, shiny: Boolean, cosmetic: String?): Int? {
+        if (cosmetic == null) return formId
+        val variant = variants(context)[cosmetic]?.takeIf { id -> animation(context, id)?.let { it.dir == "pmd" && (!shiny || it.hasShiny) } == true }
+        if (variant != null) return variant
+        return if (asset(context, "cosmetic/$cosmetic.png") != null) null else formId
+    }
 
     private fun withoutEmptyRowsBelow(sprite: Bitmap): Bitmap {
         val row = IntArray(sprite.width)
@@ -146,17 +157,30 @@ object WidgetArt {
         return if (bottom == sprite.height) sprite else Bitmap.createBitmap(sprite, 0, 0, sprite.width, bottom)
     }
 
-    private class Sheet(val dir: String, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean)
+    private class Sheet(val dir: String, val art: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean)
 
     private var animations: Map<Int, Sheet>? = null
 
-    private fun table(context: Context, dir: String, file: String): Map<Int, Sheet> = try {
-        context.assets.open("$RESOURCES/$dir/$file").bufferedReader().readLines().filter { it.isNotBlank() }.associate { line ->
-            val c = line.split('\t')
-            c[0].toInt() to Sheet(dir, c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
-        }
+    private fun rows(context: Context, path: String): List<List<String>> = try {
+        context.assets.open("$RESOURCES/$path").bufferedReader().readLines().filter { it.isNotBlank() }.map { it.split('\t') }
     } catch (e: Exception) {
-        emptyMap()
+        emptyList()
+    }
+
+    private var variantIds: Map<String, Int>? = null
+
+    private fun variants(context: Context): Map<String, Int> =
+        variantIds ?: rows(context, "pmd/variants.tsv").associate { it[0] to it[1].toInt() }.also { variantIds = it }
+
+    private fun table(context: Context, dir: String, file: String): Map<Int, Sheet> {
+        val sheets = rows(context, "$dir/$file").associate { c ->
+            val id = c[0].toInt()
+            id to Sheet(dir, id, c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
+        }
+        if (!dir.startsWith("pmd")) return sheets
+        return sheets + rows(context, "pmd/standins.tsv").mapNotNull { (form, art) ->
+            sheets[art.toInt()]?.takeIf { form.toInt() !in sheets }?.let { form.toInt() to it }
+        }
     }
 
     private fun animation(context: Context, id: Int): Sheet? {
@@ -164,20 +188,24 @@ object WidgetArt {
         return animations?.get(id)
     }
 
-    fun idleFrames(context: Context, formId: Int, shiny: Boolean): List<Bitmap>? = frames(context, formId, shiny, animation(context, formId))
+    fun idleFrames(context: Context, formId: Int, shiny: Boolean, cosmetic: String? = null): List<Bitmap>? {
+        val sheet = artId(context, formId, shiny, cosmetic)?.let { animation(context, it) } ?: return null
+        if (sheet.dir == "pmd" && shiny && !sheet.hasShiny) return null
+        return frames(context, shiny, sheet)
+    }
 
     private var sleeping: Map<Int, Sheet>? = null
 
-    fun sleepFrames(context: Context, formId: Int, shiny: Boolean): List<Bitmap>? {
+    fun sleepFrames(context: Context, formId: Int, shiny: Boolean, cosmetic: String? = null): List<Bitmap>? {
         if (sleeping == null) sleeping = table(context, "pmd/sleep", "sleep.tsv")
-        val a = sleeping?.get(formId)?.takeIf { !shiny || it.hasShiny } ?: return null
-        return frames(context, formId, shiny, a)
+        val id = artId(context, formId, shiny, cosmetic) ?: return null
+        val a = sleeping?.get(id)?.takeIf { !shiny || it.hasShiny } ?: return null
+        return frames(context, shiny, a)
     }
 
-    private fun frames(context: Context, formId: Int, shiny: Boolean, sheetInfo: Sheet?): List<Bitmap>? {
-        val a = sheetInfo ?: return null
+    private fun frames(context: Context, shiny: Boolean, a: Sheet): List<Bitmap>? {
         val (w, h, times) = Triple(a.width, a.height, a.times)
-        val sheet = asset(context, "${a.dir}/${if (shiny) "$formId-shiny" else "$formId"}.png") ?: asset(context, "${a.dir}/$formId.png") ?: return null
+        val sheet = asset(context, "${a.dir}/${if (shiny) "${a.art}-shiny" else "${a.art}"}.png") ?: asset(context, "${a.dir}/${a.art}.png") ?: return null
         val total = times.sum()
         val count = minOf(MAX_FRAMES, (total + FLIP_MILLIS - 1) / FLIP_MILLIS).coerceAtLeast(1)
         val fit = (CANVAS - 12) / maxOf(w, h)

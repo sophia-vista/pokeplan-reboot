@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.app.world.worldReport
@@ -50,7 +51,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val left = floorMillis?.let { each -> app.pokeplan.world.Pursuits.position(world, trip)?.let { (_, of) -> (each * (of - trip.floorsClimbed) - (model.store.nowMillis - trip.settledTo) - trip.creditMillis).coerceAtLeast(0L) } }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val change = if (away.job == Pursuit.BATTLE) Pursuits.place(world, away.dungeonId)?.let { app.pokeplan.world.BattleIdentity.transformation(members, it.favored) } else null
-            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, scrolls = model.data.settings.worldScroll, framed = false)
+            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it).takeIf { _ -> change?.takeIf { c -> c.member.id == it.id }?.formId == null }) }, animate = !model.data.settings.reduceMotion, framed = false)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge)
                 Text(away.progress.replaceFirstChar { it.uppercase() } + (left?.let { ", ${duration(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

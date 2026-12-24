@@ -41,8 +41,8 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `backups` | REP-226 | `screens/Settings.kt` | - |
 | `side-panel` | REP-222 | `launcher/SidePanel.kt`, `PanelEditors.kt` | - |
 | `pokedex-first-run` | REP-207, REP-208 | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
-| `one-pokemon` | REP-210 | `pokemon/PokemonDetail.kt` | - |
-| `settings` | REP-221, REP-162, REP-208, REP-206 (D) | `screens/Me.kt`, `Settings.kt`, each module's settings | - |
+| `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
+| `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | REP-224 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
 | `module-scenes` | REP-163 | `screens/ModuleStage.kt` | - |

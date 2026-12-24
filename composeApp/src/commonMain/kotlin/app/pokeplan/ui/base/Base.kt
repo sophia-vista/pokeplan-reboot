@@ -7,7 +7,6 @@ import app.pokeplan.app.GameStore
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.app.base.addBuyTask
 import app.pokeplan.ui.screens.SettingLine
-import app.pokeplan.ui.care.openInMe
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
@@ -1098,12 +1097,7 @@ private fun BaseSettingsView(model: AppModel) {
         lead("Warranties", listOf(7 to "A week before", 14 to "2 weeks before", 30 to "A month before", 60 to "2 months before"), settings.warrantyLeadDays, home::setWarrantyLeadDays)
     }
     AreasBox(model)
-    SectionLabel("In Me")
-    Column(Modifier.fillMaxWidth()) {
-        SettingLine("Notifications", if (settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(settings.reminderHour)}" else "Off", { openInMe(model, "NOTIFICATIONS") })
-        SettingLine("Pokémon rewards", if (settings.progression) "On" else "Off", { openInMe(model, "GENERAL") })
-        if (model.gate != null) SettingLine("Lock", if (Module.BASE.name in model.data.settings.lockedModules) "On" else "Off", { openInMe(model, "PRIVACY") })
-    }
+    app.pokeplan.ui.screens.InMe(model, if (settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(settings.reminderHour)}" else "Off", settings.progression, Module.BASE.name in model.data.settings.lockedModules)
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.BASE)
 }
 

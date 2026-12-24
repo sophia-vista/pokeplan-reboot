@@ -204,7 +204,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 - **A refund** can point to its expense: same account, and all refunds together never more than the expense.
 - **An IOU** is money received that someone owed. It uses a spending category, needs the person's name and is saved as posted. A plain income cannot become one later. It is not a who-owes-whom ledger.
 - **Changing the kind** (expense, income, transfer) works on a plain record only, never on one that a plan, refund, bill or statement counts on. It pays nothing again.
-- **Possible duplicates** share account, day, kind and amount. Nothing is merged or deleted by itself.
+- **Possible duplicates** share account, day, kind and amount. A bank time comes from a captured alert or a statement row with a time. When both sides have one and they are more than 5 minutes apart, neither this list nor the import's "may match" flags them. A typed time is not a bank time. Nothing is merged or deleted by itself.
 - **Several at once:** set one category (never on transfers or adjustments; it replaces a split) or delete, with one Undo. A purchase with a plan is kept.
 - **History** keeps what changed on a record in a few words.
 - **Search and filters** cover payee, note, category, account, amount, fee, kind, status and period. A transfer counts for both its accounts. No mixed-currency total is shown.
@@ -361,7 +361,7 @@ Checked against the code, not on a phone.
 - **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list), **Import** at the foot of Activity opens Import. Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
 - **Today order now:** scene, Quick fill, available money with net position under it in the one framed box, Expense, Income, Transfer and Again, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
 - **Page places:** Activity is at Pokémon Square with Kecleon, Accounts at Treasure Sea with Shellder, Plans at Stratos Lookout with Xatu, each with the lead standing in it. The add form and the other pages have none.
-- **Settings** still holds Hide amounts and the currency, which move to Me with REP-221. Rewards, bill reminders, export, erase and the lock are in Me.
+- **Settings** holds no Hide amounts or currency: Hide amounts is in Me under Locks and privacy, the currency under Date, time and units. Turning Hide amounts off or opening the currency asks for the screen lock while MINT is locked. Rewards, bill reminders, export, erase and the lock are in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.
 - **Adding** is titled by its kind, starts with the amount and shows the eight latest categories as item keys, with More for the rest, and account keys up to three accounts (a list beyond that). Paid to, Day and More are rows that open. Save stays at the foot of the form.
 - **Category items** are fixed for the built-in categories. A category the player made gets a stone.
@@ -376,7 +376,6 @@ Checked against the code, not on a phone.
 | Work | Number |
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
-| Reminders, rewards switch, export and erase only in Me | REP-221 |
 | The shared order of the today screen | REP-163 |
 | Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |
 | Charts: trend, cash flow, net position over time, by category | REP-039 |

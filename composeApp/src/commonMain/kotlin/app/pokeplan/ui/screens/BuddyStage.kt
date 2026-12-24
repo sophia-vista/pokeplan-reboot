@@ -125,7 +125,7 @@ fun BuddyStage(
     }
     LaunchedEffect(reactionId) {
         if (reactionId == 0) return@LaunchedEffect
-        if (!calm && !resting && !hasAction(buddy.form.id, buddy.isShiny, action)) {
+        if (!calm && !resting && !hasAction(buddy.form.id, buddy.isShiny, action, cosmetic = CosmeticForms.artKey(buddy))) {
             hop.animateTo(-16f, tween(110))
             hop.animateTo(0f, tween(150))
         }
@@ -214,7 +214,7 @@ fun BuddyStage(
         // On the short stage the name plate fills the left side, so the face goes to the right and never covers it.
         AnimatedVisibility(face != null, Modifier.align(if (compact) Alignment.TopEnd else Alignment.TopStart).padding(Spacing.S), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
             Box {
-                Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp)
+                Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp, cosmetic = CosmeticForms.artKey(buddy))
                 reaction?.let { ReactionMark(it, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp), size = 28.dp, animate = !calm) }
             }
         }

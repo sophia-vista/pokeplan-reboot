@@ -479,7 +479,6 @@ class HealStore(
 
     fun setFieldResearch(on: Boolean) = settings { it.copy(fieldResearch = on) }
 
-    fun setShowInsights(on: Boolean) = settings { it.copy(showInsights = on) }
 
     fun setReminders(on: Boolean) = settings { it.copy(reminders = on) }
 
