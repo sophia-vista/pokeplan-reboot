@@ -45,6 +45,22 @@ class WorldStoreTest {
     }
 
     @Test
+    fun aRecruitKeepsTheColourItWasMetIn() {
+        val finds = (1L..100_000L).asSequence().map { app.pokeplan.world.Find(25, "tiny-woods", 1, it) }
+        for (find in listOf(finds.first { it.shiny }, finds.first { !it.shiny })) {
+            val store = store()
+            store.update { it.copy(world = it.world.copy(finds = listOf(find))) }
+            assertEquals(find.shiny, assertNotNull(store.worldRecruit(0)).isShiny)
+        }
+    }
+
+    @Test
+    fun aWildFindIsShinyAboutOnceInAHundredAndTwentyEight() {
+        val shiny = (1L..100_000L).count { app.pokeplan.world.Find(25, "tiny-woods", 1, it).shiny }
+        assertTrue(shiny in 700..1100, "$shiny")
+    }
+
+    @Test
     fun moveChoicesAreCheckedSavedAndCanGoBackToNatural() {
         val store = store()
         val id = store.data.player.pokemon.first().id

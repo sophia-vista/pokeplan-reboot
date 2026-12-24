@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.world.ownsShiny
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
@@ -277,7 +278,7 @@ internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
             quests.forEach { q ->
                 val done = world.hasLegend(q.id)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedSprite(q.grantedForm().id, false, q.displayName(), size = Spacing.Target, animate = false)
+                    AnimatedSprite(q.grantedForm().id, model.data.player.ownsShiny(q), q.displayName(), size = Spacing.Target, animate = false)
                     Column(Modifier.weight(1f)) {
                         Text(q.displayName(), style = MaterialTheme.typography.bodyLarge)
                         Text(
@@ -745,7 +746,7 @@ internal fun RecruitCard(find: app.pokeplan.world.Find?, newcomer: app.pokeplan.
         val form = find.formIdentifier?.let { Dex.form(it) } ?: Dex.defaultForm(find.speciesId)
         TextBox {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Portrait(form.id, false, name, emotion = Emotion.NORMAL, size = pagePortraitSize())
+                Portrait(form.id, find.shiny, name, emotion = Emotion.NORMAL, size = pagePortraitSize())
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(name, style = MaterialTheme.typography.titleSmall)
                     Text("A wild $name, met on floor ${find.floor} of ${Dungeons.byId(find.dungeonId)?.name}, wants to join your team. Recruit it?", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
@@ -786,7 +787,7 @@ private fun WorldBagView(model: AppModel) {
             world.finds.forEachIndexed { i, f ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     val form = f.formIdentifier?.let { Dex.form(it) } ?: Dex.defaultForm(f.speciesId)
-                    Sprite(form.id, false, f.name, size = Spacing.Target)
+                    Sprite(form.id, f.shiny, f.name, size = Spacing.Target)
                     Column(Modifier.weight(1f)) {
                         Text(f.name, style = MaterialTheme.typography.bodyLarge)
                         Text("Floor ${f.floor}, ${Dungeons.byId(f.dungeonId)?.name}", style = MaterialTheme.typography.bodyMedium)
@@ -1104,7 +1105,7 @@ private fun WorldArchiveView(model: AppModel) {
                 here.forEach { m ->
                     when (m) {
                         is app.pokeplan.world.WorldMoment.ChapterOpened -> ArchiveRow("Chapter ${m.chapter.number}: ${m.chapter.title}", m.chapter.summary, m, model, icon = "town-map")
-                        is app.pokeplan.world.WorldMoment.LegendJoined -> ArchiveRow(m.quest.displayName(), "Joined as a Guardian: ${m.quest.bonusText(m.quest.levelIn(model.data.player.pokemon))}.", m, model, icon = null, spriteId = m.quest.grantedForm().id)
+                        is app.pokeplan.world.WorldMoment.LegendJoined -> ArchiveRow(m.quest.displayName(), "Joined as a Guardian: ${m.quest.bonusText(m.quest.levelIn(model.data.player.pokemon))}.", m, model, icon = null, spriteId = m.quest.grantedForm().id, shiny = model.data.player.ownsShiny(m.quest))
                         else -> {}
                     }
                 }
@@ -1144,9 +1145,9 @@ private fun WorldArchiveView(model: AppModel) {
 }
 
 @Composable
-private fun ArchiveRow(title: String, detail: String, moment: app.pokeplan.world.WorldMoment, model: AppModel, icon: String?, spriteId: Int? = null) {
+private fun ArchiveRow(title: String, detail: String, moment: app.pokeplan.world.WorldMoment, model: AppModel, icon: String?, spriteId: Int? = null, shiny: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (spriteId != null) AnimatedSprite(spriteId, false, title, size = Sizes.IconL, animate = false)
+        if (spriteId != null) AnimatedSprite(spriteId, shiny, title, size = Sizes.IconL, animate = false)
         else if (icon != null) ItemIcon(icon, size = Sizes.IconL, description = null)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)

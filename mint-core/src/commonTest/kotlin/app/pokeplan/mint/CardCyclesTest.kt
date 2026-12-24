@@ -143,4 +143,90 @@ class CardCyclesTest {
         assertEquals(listOf("later", "card"), due.map { it.first.id }, "the 25th is due today, the 5th next month")
         assertEquals(listOf("later"), CardCycles.dueWithin(data, LocalDate(2026, 11, 25), 1).map { it.first.id })
     }
+
+    private fun payLater(opening: Long = 0) = account("spl", AccountType.PAY_LATER, opening, statementDay = 5, dueDay = 15)
+
+    private fun plan(id: String, purchase: String?, rows: List<Installment>) =
+        InstallmentPlan(id, "spl", id, "PHP", purchase, rows.sumOf { it.principalMinor }, rows.first().dueDay, PlanEvery.MONTH, installments = rows)
+
+    private fun rows(vararg minor: Long, fee: Long = 0) =
+        minor.mapIndexed { i, m -> Installment(i + 1, Installments.dueOn(LocalDate(2026, 12, 15), PlanEvery.MONTH, i), m, fee) }
+
+    @Test
+    fun onlyTheInstallmentsDueByTheDueDayAreBilled() {
+        val card = payLater()
+        val data = MintData(
+            accounts = listOf(card),
+            transactions = listOf(
+                tx("p1", TxType.EXPENSE, 90_000, "spl", LocalDate(2026, 12, 2)),
+                tx("plain", TxType.EXPENSE, 5_000, "spl", LocalDate(2026, 12, 3)),
+            ),
+            plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000, fee = 50))),
+        )
+        val today = LocalDate(2026, 12, 10)
+        assertEquals(35_000L, assertNotNull(CardCycles.current(data, card, today)).billedMinor)
+        val paid = data.copy(transactions = data.transactions + tx("pay", TxType.TRANSFER, 35_000, "bank", LocalDate(2026, 12, 14), to = "spl"))
+        val after = LocalDate(2026, 12, 25)
+        assertEquals(CardCycles.State.PAID, assertNotNull(CardCycles.current(paid, card, after)).state(after))
+        assertTrue(CardCycles.dueWithin(paid, after, 7).isEmpty())
+    }
+
+    @Test
+    fun aPlanBoughtAfterTheCloseTakesNothingOffTheBill() {
+        val card = payLater()
+        val data = MintData(
+            accounts = listOf(card),
+            transactions = listOf(
+                tx("old", TxType.EXPENSE, 40_000, "spl", LocalDate(2026, 11, 20)),
+                tx("new", TxType.EXPENSE, 90_000, "spl", LocalDate(2026, 12, 9)),
+            ),
+            plans = listOf(plan("a", "new", rows(30_000, 30_000, 30_000).map { it.copy(dueDay = Installments.dueOn(it.dueDay, PlanEvery.MONTH, 1)) })),
+        )
+        assertEquals(40_000L, assertNotNull(CardCycles.current(data, card, LocalDate(2026, 12, 10))).billedMinor)
+    }
+
+    @Test
+    fun anAlreadyOwedScheduleSpreadsTheOpeningBalance() {
+        val card = payLater(opening = 90_000)
+        val data = MintData(accounts = listOf(card), plans = listOf(plan("owed", null, rows(30_000, 40_000, 20_000))))
+        assertEquals(30_000L, assertNotNull(CardCycles.current(data, card, LocalDate(2026, 12, 10))).billedMinor)
+        assertEquals(70_000L, assertNotNull(CardCycles.current(data, card, LocalDate(2027, 1, 10))).billedMinor, "December was never paid")
+    }
+
+    @Test
+    fun anInstallmentPaidEarlyIsNotTakenOffTwice() {
+        val card = payLater()
+        val data = MintData(
+            accounts = listOf(card),
+            transactions = listOf(
+                tx("p1", TxType.EXPENSE, 90_000, "spl", LocalDate(2026, 11, 20)),
+                tx("early", TxType.TRANSFER, 40_000, "bank", LocalDate(2026, 12, 1), to = "spl").copy(planId = "a"),
+            ),
+            plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000))),
+        )
+        assertEquals(0L, assertNotNull(CardCycles.current(data, card, LocalDate(2026, 12, 10))).billedMinor)
+        assertEquals(20_000L, assertNotNull(CardCycles.current(data, card, LocalDate(2027, 1, 10))).billedMinor)
+    }
+
+    @Test
+    fun theLendersStatementBalanceWinsOverTheWorkedOutOne() {
+        val card = payLater(opening = 1_941_408)
+        val due = LocalDate(2026, 12, 15)
+        val data = MintData(
+            accounts = listOf(card),
+            transactions = listOf(
+                tx("p1", TxType.EXPENSE, 80_200, "spl", LocalDate(2026, 12, 2)),
+                tx("pay", TxType.TRANSFER, 929_119, "bank", LocalDate(2026, 12, 14), to = "spl"),
+            ),
+        )
+        val today = LocalDate(2026, 12, 25)
+        val before = assertNotNull(CardCycles.current(data, card, today))
+        assertEquals(1_092_489L, before.remainingMinor)
+        assertEquals(CardCycles.State.OVERDUE, before.state(today))
+        val told = data.copy(creditStatements = listOf(statement("s1", "spl", LocalDate(2026, 12, 5), 929_119, 0, due)))
+        val after = assertNotNull(CardCycles.current(told, card, today))
+        assertEquals(929_119L, after.billedMinor)
+        assertEquals(CardCycles.State.PAID, after.state(today))
+        assertTrue(CardCycles.dueWithin(told, today, 7).isEmpty())
+    }
 }
