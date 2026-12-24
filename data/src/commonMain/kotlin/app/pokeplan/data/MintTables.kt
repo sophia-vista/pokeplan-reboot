@@ -13,7 +13,22 @@ class MintTables(private val store: DataStore) {
 
     private fun cipher(): RowCipher = store.mintCipher ?: error("Mint's tables need their key (DataStore.mintCipher) before they are used")
 
-    private fun codec() = RecordRows.Codec({ cipher().seal(it) }, { cipher().open(it) ?: throw MintLockedException() })
+    private class Memo(val cipher: RowCipher, val plain: Map<String, String>)
+
+    @Volatile private var memo: Memo? = null
+
+    private fun <T> withCodec(everyRow: Boolean = false, body: (RecordRows.Codec) -> T): T {
+        val c = cipher()
+        val known = memo?.takeIf { it.cipher === c }?.plain.orEmpty()
+        val seen = HashMap<String, String>()
+        val codec = RecordRows.Codec(
+            { plain -> c.seal(plain).also { seen[it] = plain } },
+            { sealed -> (known[sealed] ?: seen[sealed] ?: c.open(sealed) ?: throw MintLockedException()).also { seen[sealed] = it } },
+        )
+        val out = body(codec)
+        memo = Memo(c, if (everyRow) seen else known + seen)
+        return out
+    }
 
     @Volatile private var openChecked = false
 
@@ -30,8 +45,16 @@ class MintTables(private val store: DataStore) {
     }
 
     fun locked(): Boolean {
-        val c = store.mintCipher ?: return true
-        return SLICES.any { slice -> rows.records(slice.table).any { c.open(it.json) == null } } || rows.state("mint_state").values.any { c.open(it) == null }
+        if (store.mintCipher == null) return true
+        return try {
+            withCodec(everyRow = true) { codec ->
+                SLICES.forEach { rows.records(it.table, codec) }
+                rows.state("mint_state", codec)
+            }
+            false
+        } catch (e: MintLockedException) {
+            true
+        }
     }
 
     fun readOrNull(): String? = if (locked()) null else read()
@@ -44,6 +67,7 @@ class MintTables(private val store: DataStore) {
         store.db.dataQueries.liveWrite("aside:mint:locked:" + Sha256.hex(text).take(16), text, 0L)
         for (slice in SLICES) store.driver.execute(null, "DELETE FROM ${slice.table}", 0)
         store.driver.execute(null, "DELETE FROM mint_state", 0)
+        memo = null
     }
 
     fun activate(document: String?, nowMillis: Long): Boolean {
@@ -64,12 +88,13 @@ class MintTables(private val store: DataStore) {
 
     fun readKind(field: String): String {
         val slice = SLICES.firstOrNull { it.field == field } ?: error("unknown kind of MINT record: $field")
-        return store.transaction { JSON.encodeToString(JsonElement.serializer(), JsonArray(rows.records(slice.table, codec()).map { JSON.parseToJsonElement(it.json) })) }
+        return store.transaction { withCodec { codec -> JSON.encodeToString(JsonElement.serializer(), JsonArray(rows.records(slice.table, codec).map { JSON.parseToJsonElement(it.json) })) } }
     }
 
     fun erase(field: String) {
         val slice = SLICES.firstOrNull { it.field == field } ?: error("unknown kind of MINT record: $field")
         store.transaction { store.driver.execute(null, "DELETE FROM ${slice.table}", 0) }
+        memo = null
     }
 
     fun clear() {
@@ -77,12 +102,13 @@ class MintTables(private val store: DataStore) {
             for (slice in SLICES) store.driver.execute(null, "DELETE FROM ${slice.table}", 0)
             store.driver.execute(null, "DELETE FROM mint_state", 0)
         }
+        memo = null
     }
 
-    private fun replaceRows(document: JsonObject) {
-        for (slice in SLICES) rows.diffRecords(slice.table, rowsOf(slice, document[slice.field] as? JsonArray), codec())
+    private fun replaceRows(document: JsonObject) = withCodec { codec ->
+        for (slice in SLICES) rows.diffRecords(slice.table, rowsOf(slice, document[slice.field] as? JsonArray), codec)
         val state = document.filterKeys { key -> SLICES.none { it.field == key && document[key] is JsonArray } }
-        rows.diffState("mint_state", state.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) }, codec())
+        rows.diffState("mint_state", state.mapValues { JSON.encodeToString(JsonElement.serializer(), it.value) }, codec)
     }
 
     private fun rowsOf(slice: Slice, array: JsonArray?): List<RecordRows.Row> {
@@ -95,15 +121,15 @@ class MintTables(private val store: DataStore) {
         }
     }
 
-    private fun assemble(): JsonObject? {
+    private fun assemble(): JsonObject? = withCodec(everyRow = true) { codec ->
         val fields = mutableMapOf<String, JsonElement>()
-        for ((key, json) in rows.state("mint_state", codec())) fields[key] = JSON.parseToJsonElement(json)
+        for ((key, json) in rows.state("mint_state", codec)) fields[key] = JSON.parseToJsonElement(json)
         var any = fields.isNotEmpty()
         for (slice in SLICES) {
-            val records = rows.records(slice.table, codec()).map { JSON.parseToJsonElement(it.json) }
+            val records = rows.records(slice.table, codec).map { JSON.parseToJsonElement(it.json) }
             if (records.isNotEmpty()) { fields[slice.field] = JsonArray(records); any = true }
         }
-        return if (any) JsonObject(fields) else null
+        if (any) JsonObject(fields) else null
     }
 
     private class Slice(val field: String, val table: String, val dayField: String)

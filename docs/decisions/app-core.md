@@ -860,6 +860,10 @@ A queued write is visible to other stores in the process until it is on disk. A 
 
 Every change to a store is made one at a time across all stores in the process: the app, a widget and a notification each open their own store on the same save, so a lock per store would not keep them apart. A store is changed from the UI thread, widgets, notification receivers and background work, and a change reads the document, builds the next and writes it, so two at once would start from the same document and the later write would silently drop the earlier. The lock is re-entrant so a change may call another store function, and changes are short.
 
+### The decoded save is reused
+
+Every widget, reminder and receiver opens its own store, and each open read and decoded the whole save while holding the store lock: 444 times in five hours on the owner's phone, often five in a second (diagnostics, 24 December 2026). The decoded value is kept against the revision it was read at, so a change or restore makes the next open read again, and any write to the storage clears it. Only the main save has a cache; it holds no sealed Heal or Mint row.
+
 ### Listeners have their own lock
 
 Subscribing from the screen waited behind whatever held the store lock, which froze a frame for over a second on the owner's phone. The listener list has its own lock. A change is assigned before the listeners are copied, so a listener added during a change either gets the call or already sees the new value.

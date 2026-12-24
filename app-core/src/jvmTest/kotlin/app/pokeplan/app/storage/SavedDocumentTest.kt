@@ -128,6 +128,35 @@ class SavedDocumentTest {
         assertEquals("two", storage.load())
     }
 
+    @Test
+    fun aSecondHandleReusesTheDecodedSaveUntilSomethingWritesIt() {
+        val cache = DecodedCache()
+        var loads = 0
+        var text: String? = """{"n":1}"""
+        val storage = object : Storage {
+            override val shareKey: Any get() = "a_second_handle_reuses_the_decoded_save"
+            override val decoded: DecodedCache get() = cache
+            override fun load(): String? { loads++; return text }
+            override fun save(next: String) { text = next }
+            override fun keepAside(text: String) {}
+        }
+        fun open() = document(storage)
+
+        val first = open()
+        assertEquals(1, open().value.n)
+        assertEquals(1, loads)
+
+        first.write(Doc(2))
+        assertEquals(2, open().value.n)
+        assertEquals(2, loads)
+        assertEquals(2, open().value.n)
+        assertEquals(2, loads)
+
+        text = """{"n":3}"""
+        SharedDocuments.replaced(storage.shareKey)
+        assertEquals(3, open().value.n)
+    }
+
     private class SlowDisk(override val shareKey: Any? = null) : Storage {
         override val deferred = true
         val gate = CountDownLatch(1)

@@ -2,6 +2,7 @@ package app.pokeplan
 
 import android.content.Context
 import android.util.Log
+import app.pokeplan.app.storage.DecodedCache
 import app.pokeplan.app.storage.FileStorage
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Storage
@@ -23,6 +24,7 @@ import java.io.File
 class DatabaseStorage(private val live: LiveDocuments, private val name: String) : Storage {
     override val shareKey: Any get() = name
     override val deferred: Boolean get() = true
+    override val decoded: DecodedCache? get() = if (name == "save") LiveStore.decodedSave(live) else null
 
     override fun load(): String? = live.read(name)
 
@@ -31,6 +33,7 @@ class DatabaseStorage(private val live: LiveDocuments, private val name: String)
     override fun saved(text: String): Boolean =
         try {
             live.write(name, text, System.currentTimeMillis())
+            decoded?.clear()
             LiveStore.writeFailed = false
             true
         } catch (e: android.database.sqlite.SQLiteFullException) {
@@ -58,6 +61,12 @@ object LiveStore {
     private var backupStore: LiveBackup? = null
 
     @Volatile var writeFailed: Boolean = false
+
+    private var saveCache: Pair<LiveDocuments, DecodedCache>? = null
+
+    @Synchronized
+    internal fun decodedSave(live: LiveDocuments): DecodedCache =
+        saveCache?.takeIf { it.first === live }?.second ?: DecodedCache().also { saveCache = live to it }
 
     fun backups(context: Context): LiveBackup? = backupStore ?: get(context)?.let { backupStore }
 
@@ -145,6 +154,7 @@ object LiveStore {
         store = null
         gaveUp = false
         backupStore = null
+        saveCache = null
         writeFailed = false
     }
 
