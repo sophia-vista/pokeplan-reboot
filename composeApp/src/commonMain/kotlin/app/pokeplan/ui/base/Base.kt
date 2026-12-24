@@ -333,15 +333,27 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                HouseOutside(model) { go(model, BaseSection.HOUSE) }
-                FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
-                app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
-                BaseOverview(model, overview)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true)
-                RockDigging(model)
-                BasePartyPanel(model, openPokemon)
-            }
+            app.pokeplan.ui.screens.TodayStack(
+                scene = {
+                    HouseOutside(model, openPokemon) { go(model, BaseSection.HOUSE) }
+                    FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
+                },
+                today = { BaseOverview(model, overview) },
+                actions = {
+                    Actions {
+                        PixelButton("Chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
+                        PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
+                    }
+                },
+                lines = {
+                    HouseLine(model) { go(model, BaseSection.HOUSE) }
+                    app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE, line = true)
+                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
+                    RockDigging(model)
+                },
+                party = { BasePartyPanel(model, openPokemon) },
+                found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, found = true) },
+            )
         }
     }
 }
@@ -354,8 +366,9 @@ private fun BaseOverview(model: AppModel, o: Overview) {
     val today = model.store.today
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     val empty = data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()
-    SectionGroup {
-        SectionLabel(if (attention) "Today" else if (empty) "No chores yet" else "Nothing needs attention")
+    app.pokeplan.ui.theme.LeadBox {
+        SectionLabel("Today")
+        if (!attention) Text(if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
         if (empty) PixelButton("Add your first chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
         o.chores.take(5).forEach { v ->
             RecordRow(
@@ -391,10 +404,6 @@ private fun BaseOverview(model: AppModel, o: Overview) {
             )
         }
         BerryLine(model)
-        Actions {
-            PixelButton("Chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
-            PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
-        }
     }
 }
 

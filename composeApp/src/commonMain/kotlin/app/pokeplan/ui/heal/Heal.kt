@@ -214,12 +214,19 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            HealScene(model, HealPlace.TODAY, app.pokeplan.ui.theme.Sizes.TodayScene, says = HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).firstOrNull())
-            FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
-            TodayList(model)
-            NextVisit(model)
-            WaitingLine(model)
-            HealPartyPanel(model, openPokemon)
+            app.pokeplan.ui.screens.TodayStack(
+                scene = {
+                    HealScene(model, HealPlace.TODAY, app.pokeplan.ui.theme.Sizes.TodayScene)
+                    FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
+                },
+                today = { TodayList(model, HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).firstOrNull()) },
+                actions = { HealRead(model) },
+                lines = {
+                    NextVisit(model)
+                    WaitingLine(model)
+                },
+                party = { HealPartyPanel(model, openPokemon) },
+            )
         }
     }
 }
@@ -229,6 +236,7 @@ private fun NextVisit(model: AppModel) {
     val today = model.store.today
     val visit = model.healData.appointments.filter { it.day >= today }.minWithOrNull(compareBy({ it.day }, { it.time }))  ?: return
     Column {
+        HorizontalDivider(color = Pixel.Border)
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open records", role = androidx.compose.ui.semantics.Role.Button) { model.healSection = HealSection.RECORDS },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -236,7 +244,6 @@ private fun NextVisit(model: AppModel) {
             Text("Next visit", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text("${visit.name}, ${visit.day.short()} >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        HorizontalDivider(color = Pixel.Border)
     }
 }
 

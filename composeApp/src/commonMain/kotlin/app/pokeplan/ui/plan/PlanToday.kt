@@ -54,11 +54,11 @@ internal fun PlanToday(model: AppModel, focusTab: Boolean) {
             }
         }
     }
-    PinnedNotes(model)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Add task", { model.addTaskRequested = true; adding = true }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
         if (focusTab) PixelButton("Focus", { model.planSection = app.pokeplan.ui.screens.PlanSection.FOCUS }, Modifier.weight(1f), Pixel.InkSoft)
     }
+    PinnedNotes(model)
     if (adding) {
         val close = { adding = false; model.addTaskRequested = false }
         NavSheet("Add a task", close) { QuickAddBox(model, AddTo.TODAY, boxed = false, onAdded = close) }

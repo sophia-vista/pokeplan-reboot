@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.DisposableEffect
 import app.pokeplan.ui.screens.LabelValueRow
 import androidx.compose.foundation.layout.Arrangement
@@ -237,20 +238,36 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             val empty = data.accounts.isEmpty() && data.transactions.isEmpty()
-            if (!empty) ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
-            FirstRecordEgg(model, Tutorials.MINT_TALLY, data.accounts.size + data.transactions.size)
-            app.pokeplan.ui.screens.QuickFillEntry(model, Module.MINT)
-            if (empty) {
-                app.pokeplan.ui.SceneStage(Module.MINT.look.scene, app.pokeplan.ui.theme.Sizes.LockScene) {}
-                Text("See what you have and owe.", style = MaterialTheme.typography.bodyLarge)
-                PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
-            } else {
-                OverviewCard(model)
-                PendingReview(model)
-                OutbreakPanel(model)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, line = true)
-                MintPartyPanel(model, openPokemon)
-            }
+            val active = data.accounts.any { it.status == AccountStatus.ACTIVE }
+            app.pokeplan.ui.screens.TodayStack(
+                scene = {
+                    if (empty) app.pokeplan.ui.SceneStage(Module.MINT.look.scene, app.pokeplan.ui.theme.Sizes.TodayScene) {}
+                    else ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
+                    FirstRecordEgg(model, Tutorials.MINT_TALLY, data.accounts.size + data.transactions.size)
+                },
+                today = {
+                    if (empty) app.pokeplan.ui.theme.LeadBox {
+                        Text("See what you have and owe.", style = MaterialTheme.typography.bodyLarge)
+                        PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
+                    } else {
+                        OverviewCard(model)
+                        PendingReview(model)
+                    }
+                },
+                actions = { if (!empty && active) MintKeys(model) },
+                lines = {
+                    app.pokeplan.ui.screens.QuickFillEntry(model, Module.MINT, line = true)
+                    if (!empty && active) MintMore(model)
+                    if (!empty) app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, line = true, found = false)
+                },
+                party = { if (!empty) MintPartyPanel(model, openPokemon) },
+                found = {
+                    if (!empty) {
+                        OutbreakPanel(model)
+                        app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, found = true)
+                    }
+                },
+            )
         }
     }
 }
@@ -281,10 +298,10 @@ internal fun OverviewCard(model: AppModel) {
         Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) { OverviewBreakdownBox(model, currency) { breakdown = false } }
     }
     val hidden = data.settings.hideValues
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    app.pokeplan.ui.theme.LeadBox {
+            SectionLabel("Today")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionLabel(if (leadsWithAvailable) "Available" else "Net position") }
+                Box(Modifier.weight(1f)) { Text(if (leadsWithAvailable) "Available" else "Net position", style = MaterialTheme.typography.bodyLarge) }
                 PixelButton(if (hidden) "Show" else "Hide", { mint.setHideValues(!hidden) }, color = Pixel.InkSoft, compact = true)
             }
             Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -296,8 +313,32 @@ internal fun OverviewCard(model: AppModel) {
                     position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
                 }
             }
+        val statements = if (data.settings.overviewUpcoming) mint.cardObligationsWithin(days).take(3) else emptyList()
+        val due = if (data.settings.overviewUpcoming) upcoming else emptyList()
+        if (due.isNotEmpty() || statements.isNotEmpty()) Column {
+            HorizontalDivider(color = Pixel.Border)
+            Text(data.settings.overviewWindow.label, style = MaterialTheme.typography.titleSmall)
+            val open = { model.mintSection = MintSection.PLANS }
+            due.forEach { o ->
+                val day = if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short()
+                MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(o.remainingMinor?.let { mint.show(it, o.bill.currency) } ?: "Pay", style = MaterialTheme.typography.titleSmall) }) {
+                    IconRow("journal", o.bill.name, day)
+                }
+            }
+            statements.forEach { (account, cycle) ->
+                val day = if (cycle.dueDay == today) "Today" else if (cycle.state(today) == app.pokeplan.mint.CardCycles.State.OVERDUE) "Overdue" else cycle.dueDay.short()
+                MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(mint.show(cycle.remainingMinor, account.currency), style = MaterialTheme.typography.titleSmall) }) {
+                    IconRow(accountIcon(account.type), account.name + " statement", day)
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun MintKeys(model: AppModel) {
+    val data = model.mintData
+    val mint = model.mint
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
@@ -316,24 +357,13 @@ internal fun OverviewCard(model: AppModel) {
             }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
-    val statements = if (data.settings.overviewUpcoming) mint.cardObligationsWithin(days).take(3) else emptyList()
-    val due = if (data.settings.overviewUpcoming) upcoming else emptyList()
-    if (due.isNotEmpty() || statements.isNotEmpty()) Column {
-        Text(data.settings.overviewWindow.label, style = MaterialTheme.typography.titleMedium)
-        val open = { model.mintSection = MintSection.PLANS }
-        due.forEach { o ->
-            val day = if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short()
-            MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(o.remainingMinor?.let { mint.show(it, o.bill.currency) } ?: "Pay", style = MaterialTheme.typography.titleSmall) }) {
-                IconRow("journal", o.bill.name, day)
-            }
-        }
-        statements.forEach { (account, cycle) ->
-            val day = if (cycle.dueDay == today) "Today" else if (cycle.state(today) == app.pokeplan.mint.CardCycles.State.OVERDUE) "Overdue" else cycle.dueDay.short()
-            MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(mint.show(cycle.remainingMinor, account.currency), style = MaterialTheme.typography.titleSmall) }) {
-                IconRow(accountIcon(account.type), account.name + " statement", day)
-            }
-        }
-    }
+}
+
+@Composable
+private fun MintMore(model: AppModel) {
+    val data = model.mintData
+    val mint = model.mint
+    val today = model.store.today
     val accounts = remember(data.accounts, data.transactions) {
         MintRules.balances(data).filter { it.account.status == AccountStatus.ACTIVE && !it.account.hideFromTotal }.take(4)
     }

@@ -83,6 +83,7 @@ internal fun WaitingLine(model: AppModel) {
     val first = ready.firstOrNull() ?: return
     val names = ready.map { it.method.label }.distinct().mapIndexed { i, n -> if (i == 0 || n.startsWith("Pok")) n else n.lowercase() }.joinToString(", ")
     Column {
+        HorizontalDivider(color = Pixel.Border)
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -94,7 +95,6 @@ internal fun WaitingLine(model: AppModel) {
             }
             Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
         }
-        HorizontalDivider(color = Pixel.Border)
     }
 }
 

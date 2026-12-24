@@ -232,13 +232,20 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { LinkSearch(model, query, { query = it }, reveal::close) }
-            if (query.isBlank()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true)
-                FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
-                LinkToday(model)
-                LinkPartyPanel(model, openPokemon)
-            }
+            if (query.isBlank()) app.pokeplan.ui.screens.TodayStack(
+                scene = {
+                    LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
+                    FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
+                },
+                today = { LinkToday(model) },
+                actions = { LinkKeys(model) },
+                lines = {
+                    app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
+                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true, found = false)
+                },
+                party = { LinkPartyPanel(model, openPokemon) },
+                found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, found = true) },
+            )
         }
     }
 }
