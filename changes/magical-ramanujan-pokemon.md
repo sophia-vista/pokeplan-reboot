@@ -4,3 +4,4 @@ feature
 - **The Pokédex entry shows your Pokémon's special look.**
 - **With Plan hidden,** there are no Plan mini-quests and no focus keys on empty pages.
 - **The candies shown for the next level now match what it costs**, also when your strongest Pokémon is in another party.
+- **Unown letters and other variants now use Mystery Dungeon sprites** where they exist.

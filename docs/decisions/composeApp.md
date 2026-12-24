@@ -92,9 +92,11 @@ A form without diagonal rows walks the straight row. The hurt rows are the games
 
 A stopped Activity keeps its composition, so sprites animate only while the app is in front. Without that gate every visible sprite would keep waking the CPU with the screen off. Coming back restarts from the first frame.
 
-### Cosmetic variants are stills
+### Cosmetic variants use their own PMD art when it exists
+`assets/pmd/variants.tsv` gives each cosmetic look SpriteCollab has drawn an id of its own (30000 up, so it never meets a form id), and the sheets, portraits, heads and credits are filed under it like a form's. A look without PMD art, or a shiny look without a shiny sheet, keeps the PokeAPI still of that look, which is not animated: the species animation would show the plain form, and the regular PMD sheet would show a shiny as not shiny.
 
-A cosmetic variant is a still picture, so it is not animated: the species animation would show the plain form.
+### Stand-in art
+`assets/pmd/standins.tsv` lists the forms that look the same as another and have no PMD art of their own (Own Tempo Rockruff, totems, Power Construct Zygarde, Minior's other meteors). It is an explicit list: a form that looks different never borrows art.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt`
 

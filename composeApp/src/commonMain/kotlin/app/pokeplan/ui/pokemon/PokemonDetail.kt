@@ -188,8 +188,8 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                         Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val portrait by produceState(false, p.form.id, p.isShiny) { value = hasPortrait(p.form.id, p.isShiny) }
-                        if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = 128.dp)
+                        val portrait by produceState(false, p.form.id, p.isShiny, p.cosmeticForm) { value = hasPortrait(p.form.id, p.isShiny, CosmeticForms.artKey(p)) }
+                        if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = 128.dp, cosmetic = CosmeticForms.artKey(p))
                         AnimatedSprite(
                             p.form.id, p.isShiny, p.nickname,
                             Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.rememberScrollState
@@ -120,7 +121,7 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Com
                 }
             } else {
                 if (team != null && place != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Portrait(it.form.id, it.isShiny, it.nickname, size = pagePortraitSize()) }
+                    model.data.player.pokemon.firstOrNull { it.id == team.members.first() }?.let { Portrait(it.form.id, it.isShiny, it.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(it)) }
                     val trip = team.expedition
                     val left = trip?.let { t ->
                         val members = team.members.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }

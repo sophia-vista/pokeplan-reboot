@@ -33,8 +33,10 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 import pokeplan.composeapp.generated.resources.Res
 import kotlin.math.min
 
-internal class Animation(val dir: String, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean) {
-    fun sheetName(formId: Int, shiny: Boolean) = if (shiny && hasShiny) "$dir/$formId-shiny" else "$dir/$formId"
+internal class Animation(val dir: String, val art: Int, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean) {
+    fun sheetName(shiny: Boolean) = if (shiny && hasShiny) "$dir/$art-shiny" else "$dir/$art"
+
+    fun shows(shiny: Boolean) = dir.startsWith("pmd") && (!shiny || hasShiny)
 }
 
 private const val PMD_REFERENCE_PIXELS = 32
@@ -47,13 +49,17 @@ internal fun pixelScale(boxPx: Float, a: Animation): Int {
 private var animations: Map<Int, Animation>? = null
 private val sheets = BitmapCache(CacheBudget.SPRITE_SHEETS)
 
-private suspend fun table(dir: String, file: String): Map<Int, Animation> = withContext(Dispatchers.Default) {
-    orNull {
-        Res.readBytes("files/$dir/$file").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
-            val c = line.split('\t')
-            c[0].toInt() to Animation(dir, c[1].toInt(), c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
-        }
-    } ?: emptyMap()
+private suspend fun table(dir: String, file: String): Map<Int, Animation> {
+    val rows = withContext(Dispatchers.Default) {
+        orNull {
+            Res.readBytes("files/$dir/$file").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
+                val c = line.split('\t')
+                val id = c[0].toInt()
+                id to Animation(dir, id, c[1].toInt(), c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
+            }
+        } ?: emptyMap()
+    }
+    return if (dir.startsWith("pmd")) rows.withStandins(standins()) else rows
 }
 
 private val tablesLock = Mutex()
@@ -61,7 +67,11 @@ private val tablesLock = Mutex()
 internal suspend fun animations(): Map<Int, Animation> {
     animations?.let { return it }
     return tablesLock.withLock {
-        animations ?: (table("animated", "animated.tsv") + table("pmd", "pmd.tsv")).also { animations = it }
+        animations ?: run {
+            variantIds()
+            cosmeticArt()
+            (table("animated", "animated.tsv") + table("pmd", "pmd.tsv")).also { animations = it }
+        }
     }
 }
 
@@ -81,7 +91,7 @@ internal suspend fun headPoints(): Map<Int, HeadPoints> {
                 c[0].toInt() to HeadPoints(at(1), at(3), at(5))
             }
         } ?: emptyMap()
-    }
+    }.withStandins(standins())
     headPoints = read
     return read
 }
@@ -90,15 +100,16 @@ internal fun loadedHeadPoints(): Map<Int, HeadPoints>? = headPoints
 
 private var credits: Map<Int, String>? = null
 
-suspend fun spriteCredit(formId: Int): String? {
+suspend fun spriteCredit(formId: Int, cosmetic: String? = null): String? {
+    val id = creditedId(formId, cosmetic) ?: return null
     val all = credits ?: withContext(Dispatchers.Default) {
         orNull {
             Res.readBytes("files/pmd/credits.tsv").decodeToString().lines().filter { '\t' in it }.associate { line ->
                 line.substringBefore('\t').toInt() to line.substringAfter('\t')
             }
         } ?: emptyMap()
-    }.also { credits = it }
-    return all[formId]
+    }.withStandins(standins()).also { credits = it }
+    return all[id]
 }
 
 enum class SpriteAction(internal val folder: String?, internal val plays: Int, internal val stand: SpriteAction? = null) {
@@ -119,8 +130,11 @@ internal suspend fun actionAnimation(formId: Int, shiny: Boolean, action: Sprite
     return all[formId]?.takeIf { !shiny || it.hasShiny } ?: action.stand?.let { actionAnimation(formId, shiny, it) }
 }
 
-suspend fun hasAction(formId: Int, shiny: Boolean, action: SpriteAction): Boolean =
-    action == SpriteAction.IDLE || actionAnimation(formId, shiny, action) != null
+suspend fun hasAction(formId: Int, shiny: Boolean, action: SpriteAction, cosmetic: String? = null): Boolean {
+    if (action == SpriteAction.IDLE) return true
+    val look = look(formId, shiny, cosmetic)
+    return look.still == null && actionAnimation(look.formId, shiny, action) != null
+}
 
 internal fun loadedAnimations(): Map<Int, Animation>? = animations
 
@@ -159,29 +173,34 @@ fun AnimatedSprite(
     soak: Boolean = false,
 ) {
     val ripple = if (soak) rememberRipple(animate) else null
-    val variants by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
-    val variantArt = variants
-    if (cosmetic != null && (variantArt == null || cosmetic in variantArt)) {
+    val look = rememberLook(formId, shiny, cosmetic)
+    if (look == null) {
+        Box(modifier.size(size).semantics { contentDescription = description })
+        return
+    }
+    if (look.still != null) {
         Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
-    val animation by produceState(loadedAnimations()?.get(formId), formId) { value = animations()[formId] }
-    val idle = animation
-    val name = idle?.sheetName(formId, shiny)
+    val id = look.formId
+    val animation by produceState(loadedAnimations()?.get(id), id) { value = animations()[id] }
+    val idle = animation?.takeIf { !it.dir.startsWith("pmd") || it.shows(shiny) }
+    val refused = animation != null && idle == null
+    val name = idle?.sheetName(shiny)
     val sheet by produceState<Pair<String, ImageBitmap?>?>(name?.let { n -> sheets[n]?.let { n to it } }, name) {
         if (name != null && value?.first != name) value = name to sheet(name)
     }
     val loaded = sheet?.takeIf { it.first == name }
     val idleImage = loaded?.second
-    val picked by produceState<Picked?>(null, formId, shiny, action) {
-        val a = actionAnimation(formId, shiny, action)
-        value = Picked(formId, shiny, action, a, a?.let { sheet(it.sheetName(formId, shiny)) })
+    val picked by produceState<Picked?>(null, id, shiny, action) {
+        val a = actionAnimation(id, shiny, action)
+        value = Picked(id, shiny, action, a, a?.let { sheet(it.sheetName(shiny)) })
     }
-    val current = picked?.takeIf { it.formId == formId && it.shiny == shiny && it.action == action }
+    val current = picked?.takeIf { it.formId == id && it.shiny == shiny && it.action == action }
     val special = current?.takeIf { it.animation != null && it.sheet != null }
     val done by rememberUpdatedState(onActionDone)
-    LaunchedEffect(current, actionKey) {
-        if (current != null && special == null && action.plays > 0) done()
+    LaunchedEffect(current, actionKey, refused) {
+        if (current != null && (special == null || refused) && action.plays > 0) done()
     }
 
     if (idle != null && loaded == null) {
@@ -189,12 +208,12 @@ fun AnimatedSprite(
         return
     }
     if (idle == null || idleImage == null) {
-        Sprite(formId, shiny, description, modifier, size)
+        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
     val a = special?.animation ?: idle
     val image = special?.sheet ?: idleImage
-    var frame by remember(formId) { mutableIntStateOf(0) }
+    var frame by remember(id) { mutableIntStateOf(0) }
     val foreground = rememberInForeground()
     LaunchedEffect(a, animate, actionKey, foreground) {
         val oneOff = special != null && action.plays > 0

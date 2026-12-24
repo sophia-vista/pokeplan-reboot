@@ -274,7 +274,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
             if (state.caught) {
                 FormsBox(model, id, form.id, shinyView, { shinyView = it }) { picked = it }
                 VariantsBox(model, id, shinyView)
-                CaughtEntry(model, s, form, open)
+                CaughtEntry(model, s, form, dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shinyView), open)
             } else if (state != DexState.UNKNOWN) LocationBox(id)
         }
     }
@@ -373,7 +373,7 @@ private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
 }
 
 @Composable
-private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, open: (Int) -> Unit) {
+private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, cosmetic: String?, open: (Int) -> Unit) {
     val id = s.id
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -418,9 +418,9 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, open: (
             }
         }
     }
-    val credit by produceState<String?>(null, form.id) {
-        val sprite = spriteCredit(form.id)
-        val portrait = portraitCredit(form.id)
+    val credit by produceState<String?>(null, form.id, cosmetic) {
+        val sprite = spriteCredit(form.id, cosmetic)
+        val portrait = portraitCredit(form.id, cosmetic)
         value = when {
             sprite != null && sprite == portrait -> "Sprite and portrait by $sprite"
             else -> listOfNotNull(sprite?.let { "Sprite by $it" }, portrait?.let { "portrait by $it" }).joinToString(", ").ifEmpty { null }?.replaceFirstChar { it.uppercase() }

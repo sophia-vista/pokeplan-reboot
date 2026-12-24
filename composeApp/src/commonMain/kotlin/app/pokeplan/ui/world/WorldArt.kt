@@ -196,8 +196,8 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                     val order = shown.size - 1 - i
                     val feet = tile * (if (i % 2 == 0) 2.2f else 2.9f)
                     Box(Modifier.offset(x = left + step * order, y = feet - size)) {
-                        if (p.sample) app.pokeplan.ui.Sprite(p.formId, p.shiny, p.name, size = size, silhouette = Color.Black.copy(alpha = 0.85f))
-                        else app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = size, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE)
+                        if (p.sample) app.pokeplan.ui.Sprite(p.formId, p.shiny, p.name, size = size, silhouette = Color.Black.copy(alpha = 0.85f), cosmetic = p.cosmetic)
+                        else app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = size, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE, cosmetic = p.cosmetic)
                     }
                 }
             }
@@ -206,7 +206,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
     }
 }
 
-internal data class TileWalker(val formId: Int, val shiny: Boolean, val name: String, val sample: Boolean = false)
+internal data class TileWalker(val formId: Int, val shiny: Boolean, val name: String, val sample: Boolean = false, val cosmetic: String? = null)
 
 @Composable
 private fun onWall(content: @Composable () -> Unit) {
@@ -263,7 +263,7 @@ internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean)
                     val feet = tile * (1.5f + (i % 3) * 0.95f)
                     val facingLeft by remember(animate, speed, phase) { derivedStateOf { animate && kotlin.math.cos(seconds.value * speed + phase) < 0f } }
                     Box(Modifier.offset { IntOffset((span / 2f * (1f + kotlin.math.sin(seconds.value * speed + phase))).dp.roundToPx(), (feet - spriteSize).roundToPx()) }) {
-                        app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = spriteSize, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE, mirror = facingLeft)
+                        app.pokeplan.ui.AnimatedSprite(p.formId, p.shiny, p.name, size = spriteSize, animate = animate, ground = 0.dp, action = app.pokeplan.ui.SpriteAction.WALK_SIDE, mirror = facingLeft, cosmetic = p.cosmetic)
                     }
                 }
             }

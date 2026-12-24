@@ -15,6 +15,7 @@ import app.pokeplan.app.world.worldRecallAll
 import app.pokeplan.app.world.worldSendAgain
 import app.pokeplan.app.world.worldSendIdle
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
@@ -57,7 +58,7 @@ private fun TeamRow(model: AppModel, team: WorldTeam, members: List<app.pokeplan
     val roster = model.data.player.pokemon
     val trip = team.expedition
     val place = Pursuits.place(world, trip?.dungeonId ?: team.last)
-    val lead: (@Composable () -> Unit)? = members.firstOrNull()?.let { p -> @Composable { Portrait(p.form.id, p.isShiny, Dex.species(p.speciesId).name, size = pagePortraitSize()) } }
+    val lead: (@Composable () -> Unit)? = members.firstOrNull()?.let { p -> @Composable { Portrait(p.form.id, p.isShiny, Dex.species(p.speciesId).name, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) } }
     val name = team.name.ifBlank { "${if (team.pursuit == Pursuit.EXPLORE) "Team" else team.pursuit.pill} ${team.id - team.pursuit.base}" }
     val open = { model.worldPursuit = team.pursuit; model.worldSection = WorldSection.TEAMS }
     if (trip == null) {

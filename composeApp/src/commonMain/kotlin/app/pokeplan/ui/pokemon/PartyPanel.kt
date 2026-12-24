@@ -196,7 +196,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
     var action by remember(p.id) { mutableStateOf(SpriteAction.IDLE) }
     val lift = remember(p.id) { Animatable(0f) }
     LaunchedEffect(hops) {
-        if (hops == 0 || calm || hasAction(p.form.id, p.isShiny, SpriteAction.HOP)) return@LaunchedEffect
+        if (hops == 0 || calm || hasAction(p.form.id, p.isShiny, SpriteAction.HOP, cosmetic = CosmeticForms.artKey(p))) return@LaunchedEffect
         lift.animateTo(-10f, tween(110))
         lift.animateTo(0f, tween(150))
     }
