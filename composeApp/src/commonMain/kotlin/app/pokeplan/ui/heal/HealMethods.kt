@@ -83,6 +83,7 @@ internal fun WaitingLine(model: AppModel) {
     val first = ready.firstOrNull() ?: return
     val names = ready.map { it.method.label }.distinct().mapIndexed { i, n -> if (i == 0 || n.startsWith("Pok")) n else n.lowercase() }.joinToString(", ")
     Column {
+        HorizontalDivider(color = Pixel.Border)
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -92,9 +93,8 @@ internal fun WaitingLine(model: AppModel) {
                 Text(if (ready.size == 1) "1 Pok\u00e9mon is waiting" else "${ready.size} Pok\u00e9mon are waiting", style = MaterialTheme.typography.bodyLarge)
                 Text(names, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+            app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
-        HorizontalDivider(color = Pixel.Border)
     }
 }
 

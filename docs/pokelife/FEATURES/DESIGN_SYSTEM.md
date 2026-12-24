@@ -25,11 +25,11 @@ A module may change its layout and density. It may not change type, spacing, bor
 ### Moving around
 
 - **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. A module page has no module switcher: tapping Modules again returns to the list.
-- **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, today from each domain, Quick actions, then the party with the box for found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
+- **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, one framed box titled Today with what is due from each domain, the Quick action keys, the one-line rows (Quick fill, next visit, progress to a Pokémon), the party, then the box for a found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
 - **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-194).
 - **Two scene heights** in the six life modules (owner, 23 December 2026): 208 dp on a today screen, 128 dp on every other page, the hot spring, Dream and Visitors with its play box included. Views the player is inside, the breathing break and a focus session, keep their own size.
-- **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area.
+- **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area. On module pages the lead stands mid-scene, or in front of a tree, house or hay that fills the middle. A shop keeps its Mystery Dungeon keeper behind the counter: Kangaskhan on Stock, the green and purple Kecleon on Shopping, each greeting you in a dialogue box below the scene, and the lead stands in front of the counter.
 - **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for PLAN, CARE and LINK; the rest not built (REP-191):
 
 | Page | Place |
@@ -129,9 +129,10 @@ Not built (REP-221, with REP-162 and REP-208).
 
 ### Frames and page layout
 
-- **A module page has one framed box, its main one.** The other sections sit open on the page: a title, their content, and a thin line between sections.
-- **No dialogue boxes at all** on pages for writing and reading (notes, journal, memories, recipes), long lists, forms, Settings, charts and calendars.
-- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, pop-ups, questions and the menu, and Home's Today box.
+- **A module page has one framed box, its main one** (owner, 24 December 2026). On a today screen it is Today. On a section page it is the page's summary, where the page has one. The other sections sit open on the page: a title, their content, and a thin line between sections.
+- **Settings pages** open with one box where a Pokémon speaks, then open sections.
+- **No dialogue boxes** on pages for writing and reading (notes, journal, memories, recipes), forms and calendars, apart from the page's one summary box.
+- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, pop-ups, questions and the menu, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
 - **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
 - **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
@@ -218,7 +219,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - Type colours of Pokémon stay with Pokémon.
 - Body text has contrast of at least 4.5:1, and large text (24 sp, or 18.66 bold) 3:1. The one exception is the faint SpriteCollab credit line, the owner's choice.
 - Light and dark are two designed palettes, not an inversion.
-- **In dark mode** pages use thin lines, not bright frames. A scene's background is dimmed and its Pokémon stay bright. Not built (REP-220).
+- **In dark mode** the game frame stays and is drawn dimmed (owner, 24 December 2026). A scene's background is dimmed and its Pokémon stay bright. The scene dimming is not built (REP-220).
 
 **One accent per module.** Inside a module its accent colours the header, tab bar, frames, cards and main key. Quiet items such as Settings stay neutral. An accent never means success, warning, error or money. GEAR stays first and WORLD last; the shades may be tuned.
 

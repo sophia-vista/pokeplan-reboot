@@ -81,7 +81,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
                 val task = planTask(model, f)
                 RecordRow(
                     f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today)).joinToString(", "),
-                    lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
+                    lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }) },
                     onClick = { openTodo = if (openTodo == f.id) null else f.id }, onClickLabel = if (openTodo == f.id) "Hide options" else "Show options",
                 )
                 if (openTodo == f.id) FollowUpOptions(model, f) { openTodo = null }

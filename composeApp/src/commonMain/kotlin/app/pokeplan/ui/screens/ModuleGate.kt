@@ -95,9 +95,11 @@ internal fun ScreenLockGate(model: AppModel, module: Module, on: Boolean, conten
         ScreenHeader(module.label, onBack = toModules, color = ModuleAccent.valueOf(module.name).header)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Page), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             SceneStage(module.look.scene, Sizes.LockScene) {}
-            PixelTitle("${module.label} is locked")
-            if (failed) Report(model, "That did not open it.", tone = NoticeTone.WARNING)
-            PixelButton("Unlock", ::ask, Modifier.fillMaxWidth(), module.look.accent, main = true)
+            app.pokeplan.ui.theme.LeadBox {
+                PixelTitle("${module.label} is locked")
+                if (failed) Report(model, "That did not open it.", tone = NoticeTone.WARNING)
+                PixelButton("Unlock", ::ask, Modifier.fillMaxWidth(), module.look.accent, main = true)
+            }
         }
     }
 }

@@ -207,7 +207,7 @@ private fun LinkPage(model: AppModel, place: LinkPlace, openPokemon: (String) ->
         LinkSection.PEOPLE -> PeopleScreen(model, openPokemon)
         LinkSection.MEMORIES -> MemoriesScreen(model, openPokemon)
         LinkSection.REMINDERS -> RemindersPage(model, openPokemon)
-        LinkSection.SETTINGS -> SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) { LinkSettingsView(model) }
+        LinkSection.SETTINGS -> SectionScaffold(section.label, null, onBack = { model.linkSection = null }, icon = section.icon, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) }) { app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.LINK) { LinkSettingsView(model) } }
     }
 }
 
@@ -232,13 +232,20 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { LinkSearch(model, query, { query = it }, reveal::close) }
-            if (query.isBlank()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true)
-                FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
-                LinkToday(model)
-                LinkPartyPanel(model, openPokemon)
-            }
+            if (query.isBlank()) app.pokeplan.ui.screens.TodayStack(
+                scene = {
+                    LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
+                    FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
+                },
+                today = { LinkToday(model) },
+                actions = { LinkKeys(model) },
+                lines = {
+                    app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
+                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true, found = false)
+                },
+                party = { LinkPartyPanel(model, openPokemon) },
+                found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, found = true) },
+            )
         }
     }
 }
@@ -358,7 +365,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         foot = if (adding || importing) null else { { PixelButton("Add person", { adding = true }, Modifier.weight(1f), accent, main = true) } },
     ) {
         if (importing && contacts != null) {
-            TextBox { ContactImportView(model, contacts) { importing = false } }
+            ContactImportView(model, contacts) { importing = false }
             return@SectionScaffold
         }
         var showArchivedPeople by remember { mutableStateOf(false) }
@@ -406,6 +413,12 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                 if (similar.isNotEmpty()) Text("Already in your list: ${similar.joinToString { LinkRules.displayName(it) }}. You can still add another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
             }
         } else if (!reveal.open) LinkScene(model, LinkPlaceArt.PEOPLE, openPokemon)
+        LinkRules.upcoming(data, model.store.today, 365).firstOrNull()?.let { next ->
+            app.pokeplan.ui.theme.LeadBox {
+                PixelTitle("Next date")
+                Text(LinkRules.dateTitle(data, next.date) + ", " + weekdayShort(next.day) + " " + dayMonth(next.day), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
         if (data.people.isEmpty() && !adding) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 val search: (() -> Unit)? = if (reveal.open) null else { -> reveal.show() }
@@ -574,7 +587,7 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
         val task = planTask(model, f)
         RecordRow(
             f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(", "),
-            lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
+            lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }) },
             onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
         )
         if (openId == f.id) FollowUpOptions(model, f) { openId = null }
