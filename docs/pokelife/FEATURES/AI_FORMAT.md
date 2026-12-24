@@ -60,6 +60,7 @@ The one format for adding and changing records through an AI app. The rules are 
 | `mint.expense`, `mint.income` | `amount`*, `account`*, `category`, `payee`, `note`, `date`, `time`, `split` (two or more, `Food 150, Transport 100`, adding up to `amount`, instead of `category`) |
 | `mint.expense` only | `installments` (1 to 36 months, on a credit card or pay later account), `installmentFee` (each one), `firstDue` (left out, the account's own due day) |
 | `mint.transfer` | `amount`*, `from`*, `to`*, `fee`, `note`, `date`, `time` |
+| `mint.statement` | `account`* (credit card or pay later), `amount`* (the full bill), `date`* (statement date), `due` (left out, the account's own due day), `minimum` (left out, 0) |
 | `mint.bill` | `payee`*, `amount`, `account`, `category`, `date` (due), `repeats` (`ONCE`, `WEEKLY`, `MONTHLY`, `SEMI_MONTHLY`, `SEMI_ANNUAL`, `YEARLY`) |
 | `base.shopping` | `name`* |
 | `base.chore` | `name`*, `day`, `repeat` (`once`, `daily`, `weekly`, `monthly`, `yearly`) |
@@ -72,7 +73,8 @@ The one format for adding and changing records through an AI app. The rules are 
 
 - **Installments:** `amount` is the full price. The purchase and its monthly plan are saved as MINT's own form saves them (`MODULES/MINT.md`, "Installment plans"). It cannot be split.
 - **A transfer** is between two of the player's own open accounts in one currency. One to a card or pay later account is a repayment: it goes to the unpaid installments by due date, and cannot come from a credit account or be dated ahead.
-- Transfers are saved after everything else in the file, so a repayment finds the purchases it came with.
+- Transfers and statements are saved after everything else in the file, so a repayment finds the purchases it came with.
+- **A statement** is the lender's bill, saved as MINT's own form saves it (`MODULES/MINT.md`, "Lender statements"). It is not spending and not a payment. A second one for the same account and date is not added. Undo waits until a payment made from it is undone.
 - **The same record** (same kind, accounts, day, amount and payee) is not added. **A likely double** (money leaving or reaching the same account on the same day for the same amount, whatever the kind or payee, in MINT or earlier in the file) shows a warning, starts unticked and can still be added.
 - Undo of a purchase waits until its repayments are undone.
 
