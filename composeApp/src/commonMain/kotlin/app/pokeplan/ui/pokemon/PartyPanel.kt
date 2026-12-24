@@ -86,7 +86,7 @@ fun PlanPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, player.party, player.planLead?.id, lead = "Lead", perksTitle = "Party perks",
         perks = if (opened) PerkBucket.entries.filter { totals[it] > 0 }.map { PerkLine(it.label(), totals[it]) } else emptyList(),
-        onOpen = onOpen, dense = true,
+        onOpen = onOpen,
     )
 }
 
@@ -134,17 +134,14 @@ private val COMPACT_SPRITE = 40.dp
 @Composable
 private fun PartyPanel(
     model: AppModel, members: List<OwnedPokemon>, leadId: String?, lead: String,
-    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false,
+    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
-    val frame: @Composable (@Composable () -> Unit) -> Unit = if (dense) { body -> TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.S)) { body() } } else { body -> OpenSection { body() } }
-    frame {
+    OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!dense) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
-                    Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
+                Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
             }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 (0 until PARTY_SIZE).forEach { i ->

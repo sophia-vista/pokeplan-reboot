@@ -65,13 +65,14 @@ internal fun AppModel.openHealForm(section: HealSection, tab: Int = 0) {
 }
 
 @Composable
-internal fun TodayList(model: AppModel) {
+internal fun TodayList(model: AppModel, tip: String? = null) {
     val data = model.healData
     val today = model.store.today
     val lines = HealRules.todayLines(data, today)
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Today")
+            if (tip != null) Text(tip, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             lines.forEachIndexed { i, line ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 TodayRow(model, line)
@@ -79,6 +80,10 @@ internal fun TodayList(model: AppModel) {
             if (lines.isEmpty()) PixelButton("Choose what shows", { model.healSection = HealSection.SETTINGS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
+}
+
+@Composable
+internal fun HealRead(model: AppModel) {
     if (model.health != null || model.huawei != null) PixelButton(
         if (model.huawei != null) "Read Huawei Health" else "Import from Health Connect",
         { model.healSection = HealSection.CONNECTIONS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,

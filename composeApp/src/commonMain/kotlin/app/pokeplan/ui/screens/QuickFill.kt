@@ -243,9 +243,13 @@ private fun FillCardView(model: AppModel, card: FillCard, message: String?, prog
                 app.pokeplan.ui.ItemIcon(module.icon, size = Sizes.IconS, description = null)
                 Text(listOf(module.label, detailText(model, card.detail)).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = accent)
             }
-            PixelTitle(card.title)
-            Text(card.question, style = MaterialTheme.typography.bodyLarge)
-            if (card.suggestion != null) Text("Suggested: ${card.suggestion!!.label}", style = MaterialTheme.typography.bodyLarge, color = accent)
+            app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.valueOf(module.name)) {
+                app.pokeplan.ui.theme.LeadBox {
+                    PixelTitle(card.title)
+                    Text(card.question, style = MaterialTheme.typography.bodyLarge)
+                    if (card.suggestion != null) Text("Suggested: ${card.suggestion!!.label}", style = MaterialTheme.typography.bodyLarge, color = accent)
+                }
+            }
             if (abs(shown) > reach / 3) Text(if (shown > 0) (if (canSwipeSave) "Save" else "Pick or type an answer first") else "Later", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }

@@ -238,7 +238,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
                 WorldSection.ARCHIVE -> WorldJournalView(model)
                 WorldSection.TEAMS -> WorldTeamsView(model)
                 WorldSection.BAG -> WorldBagView(model)
-                WorldSection.SETTINGS -> WorldSettings(model)
+                WorldSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.WORLD) { WorldSettings(model) }
                 else -> Unit
             }
         }
@@ -796,7 +796,7 @@ private fun WorldBagView(model: AppModel) {
             }
         }
     }
-    if (world.treasure.isNotEmpty() || worldLog.isNotEmpty()) TextBox {
+    if (world.treasure.isNotEmpty() || worldLog.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides world.finds.isNotEmpty()) { TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             worldLog.forEach { entry ->
                 val tag = entry.source.removePrefix("World").removePrefix(":").trim().replaceFirstChar { it.uppercase() }
@@ -810,7 +810,7 @@ private fun WorldBagView(model: AppModel) {
                 }
             }
         }
-    }
+    } }
     if (message.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
         FxBurst("sparkle", sparkle, 40.dp, play = !(model.data.settings.reduceMotion || model.powerSaving))

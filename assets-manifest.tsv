@@ -25,6 +25,7 @@ source	showdown-sprites	https://play.pokemonshowdown.com/sprites/gen5 (live site
 source	sky-rom	Explorers of Sky (USA), owner's ROM	private use only	private-use
 source	spritecollab	https://github.com/PMDCollab/SpriteCollab @ cf6c95f, 709f2e3, 6ecdf17	CC BY-NC 4.0	non-commercial
 source	spritecollab-derived-shiny	SpriteCollab sheets recoloured by tools/sprites/derive_shiny.py from PokeAPI stills	CC BY-NC 4.0	non-commercial
+source	spritecollab-keeper	https://github.com/PMDCollab/SpriteCollab sprite/0352/0001 (master, 24 December 2026, not pinned)	CC BY-NC 4.0	non-commercial
 source	spriters-effects	The Spriters Resource, Explorers of Sky attack effects	private use only	private-use
 source	spriters-tiles	The Spriters Resource, Explorers of Sky tileset sheets (tools/tiles/cut_tiles.py)	private use only	private-use
 source	status-sheets	Owner's sheet.png and sheet2.png (tools/sprites/cut_status.py); origin not recorded	unknown	unknown
@@ -1780,6 +1781,7 @@ asset	files/maps/square.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	
 asset	files/maps/summit-sunset.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SUMMIT_SUNSET.png	811ad347d02450a3697a34ec2647ac5bb862a5fb2ecafc69130e246293e15269	26490
 asset	files/maps/thunderwave-cave-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/THUNDERWAVE_CAVE_ENTRY.png	119612c5940dd6174bf8fc6516baa53c3f7f9bc1537c596dc3d682b3237679b0	29811
 asset	files/maps/tiny-woods-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/TINY_WOODS_ENTRY.png	db4bb58b504d7573a400d7af8d38c3d0b97e61caa90df93e09b64df80be05915	50703
+asset	files/npc/kecleon-purple.png	npc	sprite	0352	spritecollab-keeper	Chunsoft, Top_Kec	assets/npc/kecleon-purple.png	7ea4844375b5810236c9340c6aa2fd895b25d3f247e13d5d239c7ae857eba85c	1051
 asset	files/pixelarticons/arrow-down.png	pixelarticons	control-glyph	-	pixelarticons	halfmage	assets/pixelarticons/arrow-down.png	a504d9723318ea861b709d6d42a46593ff8a6d4e3422036de42f3d406e4905eb	150
 asset	files/pixelarticons/arrow-left.png	pixelarticons	control-glyph	-	pixelarticons	halfmage	assets/pixelarticons/arrow-left.png	b4476b77155670441294c12e94d44d57cd5906644ac3e427b00fbb3a4c3d89d9	155
 asset	files/pixelarticons/arrow-right.png	pixelarticons	control-glyph	-	pixelarticons	halfmage	assets/pixelarticons/arrow-right.png	4d6cb8df3eb79bf3fb7b35a0df13dfc7af16368c9a18614cc1d626be53f44f3d	155
@@ -33970,8 +33972,9 @@ asset	files/ribbons/tower-25.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Frea
 asset	files/ribbons/tower-50.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/tower-50.png	26baa58466e2e09ddb40c3f0e9fe682cdfa3a346ef7a80741b508e82fc5b5dca	439
 asset	files/scenes/base-chores.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-chores.png	9c5573c1bc2039d38ac4151f3727535339616ab249cfa8a91c322583fa893c87	38504
 asset	files/scenes/base-recipes.png	scenes	scene	-	sky-rom	Chunsoft, Nintendo	assets/scenes/base-recipes.png	7aaa5aa2938a4db6891ea9e5bc733bf0fbe518d7736580d7c21d6e31c8fbf7fd	38146
-asset	files/scenes/base-shopping.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-shopping.png	3a7164aa5e66b2bfdeeea922ffc82b91ddeb029ed2b04d9b3c4fa8d32b24aee6	25005
+asset	files/scenes/base-shopping.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-shopping.png	0fd1a0e4dce469bddd5f716a6aeab1e307afe5e2639a87b9bf25e4fc2ad8c9df	26486
 asset	files/scenes/base-stock.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-stock.png	80ce65a7d73d9517c2ef8d222143a0875edabb6a7ba47411cc24542e37c30f96	27330
+asset	files/scenes/base-today.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-today.png	77fd3fde38cdf179d2f8e5cc99bb9eb3232ff94a4a64917238bbe2dc0a78eaca	41744
 asset	files/scenes/beach.png	scenes	battle-backdrop	-	showdown-backdrops	Pokemon Showdown artists (names not recorded)	assets/scenes/beach.png	2c8186d7919e05c1558f1a195b9e7ba9ff830bb327d52ab61f6dc948e8229a5b	6707
 asset	files/scenes/city.png	scenes	battle-backdrop	-	showdown-backdrops	Pokemon Showdown artists (names not recorded)	assets/scenes/city.png	82a73d455057b452176bea3685cfb8a837e15a2c059b8da71c2395461c88c01d	5922
 asset	files/scenes/dampcave.png	scenes	battle-backdrop	-	showdown-backdrops	Pokemon Showdown artists (names not recorded)	assets/scenes/dampcave.png	46eece6ac10d111a7d33d8609aa056fb072b6e8cd4b00f30184967c33a2ce3bf	7073

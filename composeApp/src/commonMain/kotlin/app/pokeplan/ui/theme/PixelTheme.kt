@@ -1,5 +1,7 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.size
 import app.pokeplan.ui.pressScale
@@ -180,6 +182,8 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
         typography = Typography(
             headlineLarge = style(display, 36, 36, FontWeight.Bold),
             headlineMedium = style(display, 24, 24, FontWeight.Bold),
+            headlineSmall = style(display, 24, 24, FontWeight.Bold),
+            displaySmall = style(display, 36, 36, FontWeight.Bold),
             titleLarge = style(display, 24, 24, FontWeight.Bold),
             titleMedium = style(display, 18, 18, FontWeight.Bold),
             titleSmall = style(display, 18, 18, FontWeight.Bold),
@@ -191,6 +195,11 @@ fun PixelTheme(dark: Boolean = false, content: @Composable () -> Unit) {
             labelSmall = style(body, 16, 16, FontWeight.Medium),
         ),
     ) { content() }
+}
+
+@Composable
+fun LeadBox(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    TextBox(modifier) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S), content = content) }
 }
 
 val LocalPlainText = staticCompositionLocalOf { false }
@@ -254,7 +263,7 @@ fun PixelButton(
 
 /** The tick of an undone item: an empty box, filled with a tick once done. A drawn tick on an undone row read as already finished. */
 @Composable
-fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.InkSoft, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, glyph: String = "check") {
+fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.Tone, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, glyph: String = "check") {
     val source = remember { MutableInteractionSource() }
     val ui = app.pokeplan.ui.LocalUiSound.current
     Box(
