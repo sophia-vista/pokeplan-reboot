@@ -19,7 +19,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-160 | **Product review, general to specific** (`REVIEW.md`). The structure step is decided, design is next. Documents and backlog only | The owner's answers, one step at a time |
 | REP-163 | **One order for every today screen:** lead Pokémon scene, today from each domain, Quick actions, party with the box for found Pokémon. GEAR becomes a row at the top of the Modules list. PLAN's, BASE's, CARE's and LINK's are built The six life modules use the order since the dialog box PR (24 December 2026); GEAR row not checked. | REP-161 |
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it | - |
-| REP-166 | **Erase this device leaves files behind:** damaged database copies, and perhaps the sealed list of banks MINT reads | - |
 | REP-168 | **Work described in older specifications and never confirmed since.** Each file lists its own under "Decided, not built", marked REP-168 | The owner keeps or drops each |
 | REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders | Built; not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |
 | REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT, CARE and PLAN's notes are encrypted in it | The owner says whether the folder is enough or the app should send it to the cloud itself |
@@ -34,7 +33,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home (Home and the Settings pages in Me are built), no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout". PLAN and MINT are done. Forms and Party are open everywhere. HEAL's settings, forms, lists and charts are open; its today page still frames Poké Radar, and its empty and locked states (REP-220) wait on the shared pieces Page summaries, Settings speaker and locked modules framed per the 24 December 2026 picks (1B, 2C). | Built with REP-177, one module at a time, with pictures for the owner |
 | REP-191 | **Every module's today screen opens on a Mystery Dungeon scene** with its lead and what its actions attracted. Places and the standing rule in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". The walking areas can come from the games' own collision data (`tools/sprites/extract_map_collision.py`), today kept only for two towns. PLAN's and CARE's are built | How BASE's place and its decorated room go together |
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules HEAL is done. | REP-191. A place for each page, module by module |
-| REP-195 | **AI answers, what is left:** removing MINT's screenshot reader. The rest is built, including the AI prompt page. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, \"AI\" | Format and capability list in `FEATURES/AI_FORMAT.md` |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values". MINT's add forms (account, bill, budget, savings target) are built; its edit forms and every other module's are not | - |
@@ -63,7 +61,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships. HEAL's four are built, on their own pages | A design note per method, agreed with the owner | - |
 | REP-159 | **Left from the equal-modules work:** an offer to mute reminders when a module is hidden, a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | REP-160 confirms each one | - |
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md` | The owner picked 10 candy a day, at most 100 a week | B6 |
-| REP-068 | **Is every module level?** Measure how many Pokémon an ordinary active day finds in each life module and raise the everyday action of any that lags, with no daily limit. Re-measure first: 0.389.0 gave all six the same rules | Simulation | - |
+| REP-068 | **Is every module level?** Measured (`docs/module-parity-report.md`), finds on an ordinary day: PLAN 3.8, HEAL 2.0, CARE 1.3, MINT 1.0, LINK 0.6, BASE 0.6. Left: raise BASE, LINK and MINT | The owner picks how far, with no daily limit |
 | REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, and one shared pick screen | REP-068 | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
@@ -77,7 +75,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-153 | **Notes, documents:** pictures and PDF files, tables, links between notes, templates | Built; not tried on a phone. GEAR takes the words out of a PDF | - |
 | REP-058 | **Resetting checklists.** Unticked items at a reset are not written to a history, though the rule says they are. The phone calendar can only be shown, not copied in or read from a file | - | B1 |
-| REP-080 | **Calendar sync edges:** one changed occurrence of an imported series, and all-day forms of skipped and end dates. Invitations stay read-only | - | - |
 
 ### CARE
 
@@ -142,7 +139,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
 | REP-132 | **Old rows grow forever** in CARE, MINT, HEAL and LINK | Owner decision, it would delete data | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
-| REP-015 | **Asset list:** one checked list of every asset with its source, licence and credit. Today Credits names the sources only | - | T4.35 |
+| REP-015 | **Asset list, what is left:** frame and crop data, fallbacks, review status, coverage by form, app size by family. 33 files have unknown rights (12 status icons, 11 battle backdrops, 10 launcher icons) | The owner keeps, replaces or sources the unknown ones | T4.35 |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first | - |
 | REP-105 | **Two repeat formats.** BASE and PLAN store repeats differently. Merging them needs a converter that runs before BASE's data is read, with backup and restore tests. Read directly, every repeating chore would silently become a one-time one | Ask first, with the owner there to check a restore | - |
 

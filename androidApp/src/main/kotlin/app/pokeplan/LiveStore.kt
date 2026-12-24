@@ -213,6 +213,9 @@ object LiveStore {
         return copies.count { (f, at) -> at != newest && now - at > CORRUPT_KEEP_MILLIS && f.delete() }
     }
 
+    internal fun deleteCorruptCopies(dir: File): Int =
+        dir.listFiles().orEmpty().count { it.name.startsWith(AndroidDatabase.FILE_NAME) && ".corrupt-" in it.name && it.delete() }
+
     private fun openOrRecover(context: Context, backups: LiveBackup, now: Long, choice: Recovery?): DataStore {
         context.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile?.let { dir ->
             runCatching { pruneCorruptCopies(dir, now) }.onFailure { Log.w(TAG, "old damaged copies not pruned: ${it.javaClass.simpleName}") }

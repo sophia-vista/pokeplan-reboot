@@ -26,10 +26,6 @@ object KeystoreBackupKey {
     fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.backup.v1", "pokelife-backup")
 }
 
-object KeystoreAiKey {
-    fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.ai.v1", "pokelife-ai")
-}
-
 object KeystoreOffPhoneKey {
     fun cipher(): AesGcmCipher = KeystoreKeys.cipher("pokelife.offphone.v1", "pokelife-offphone")
 }

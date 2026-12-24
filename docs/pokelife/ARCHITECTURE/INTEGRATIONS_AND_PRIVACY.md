@@ -10,7 +10,7 @@ How PokéLife reminds, asks for permissions, reads from other apps and services,
 
 1. **Local first.** The only copy that leaves by itself is the encrypted safety copy to the player's own cloud, once set up. No PokéLife account, server, sync, telemetry, analytics, ads or tracking SDK.
 2. **Every connection is optional and opt-in**, off until the player turns it on, and revocable. Manual use stays complete when a connection is missing, denied, offline or gone. No preselected opt-ins for sensitive data.
-3. **HEAL and MINT are sealed** (AES-256-GCM, Android Keystore), and so is every copy of them. They are never written unsealed, never logged, and their content never reaches another module, a notification, a reward, WORLD or the launcher. The narrow exceptions are written down here: labels (Links between modules), the Mint widgets (Privacy by module) and the opt-in screenshot reader (AI).
+3. **HEAL and MINT are sealed** (AES-256-GCM, Android Keystore), and so is every copy of them. They are never written unsealed, never logged, and their content never reaches another module, a notification, a reward, WORLD or the launcher. The narrow exceptions are written down here: labels (Links between modules) and the Mint widgets (Privacy by module).
 4. **Private content never decides anything in the game**: not which Pokémon, rarity, reward, evolution or story.
 5. **Nothing private leaves its module or the phone** without a documented purpose the player agreed to.
 6. **Never collect** bank passwords, app PINs, CVVs, OTPs, recovery codes, session cookies, health credentials or unrelated notifications.
@@ -88,18 +88,6 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 - What cannot be read and what is already there is not added. It is listed on the same screen with the reason and can be filled in by hand. The rest is added. A MINT record that only looks like a double gets a warning, starts unticked and can still be added (`FEATURES/AI_FORMAT.md`).
 - **The player's own names** (accounts, categories, folders, people) are hidden behind codes in the prompt. Only the phone knows what a code means. What hint goes with a code is an open question.
 - An answer is untrusted text: it only fills records of the kinds above and runs nothing.
-
-**As built, to be removed with REP-195:** MINT's own screenshot reader.
-
-- **MINT's screenshot reader is the only feature that calls an AI service.** PLAN's notes and quizzes make no AI call: a text format is copied, and files are imported by hand.
-- Off by default, with the player's own Anthropic key. The destination is `api.anthropic.com` and no PokéLife server is involved.
-- **It asks before every send**, naming the destination and the data. No background or automatic send.
-- Sent: up to 10 screenshots chosen then (20 MB together), the account's name, currency and type, the names of the open categories, and the instructions. Never sent: balances, other transactions, notes, other modules' data, or an id for the player or phone.
-- One request per reading. If the model declines, Anthropic may pass the same request to another of its models.
-- The key is sealed with its own Keystore key, sent only as the request header, and never in a log, error, backup or export. Removing it, or turning the switch off, stops all use.
-- PokéLife keeps neither the screenshots nor the reply. The confirmation says that Anthropic's own terms decide what it keeps.
-- The reply is untrusted text. It only fills the usual import preview, and nothing is saved until the player taps Add.
-- When it fails, only this button stops working.
 
 ### Reminders
 
@@ -243,7 +231,6 @@ Not declared today: usage access, Bluetooth, writing health data.
 | Huawei Health | Its own screens and step notification | HEAL | Unofficial reader. Built, fragile, English only |
 | Bank alerts | Notifications and texts, as ruled above | MINT | Android platform. Built, off by default |
 | Statement file | CSV by file or paste | MINT | User-assisted. Built |
-| AI screenshot reader | Sends chosen screenshots | MINT | Official API. Built, off by default |
 | Bank and wallet accounts | Nothing | MINT | Unsupported. No verified personal-account access |
 | Contacts | Reads names, phones, emails, organisation and birthday; preview first | LINK | Android platform. Built |
 | Photos and files | Only what is picked | All | Android picker. Built |
@@ -281,9 +268,9 @@ Neither a direct link to the Huawei watch nor Huawei's own Health Kit is availab
 - BASE and LINK reminders are off by default and chosen per record. **Done** works for a chore or follow-up and pays once, as in the module. Maintenance, restocking and warranties have no such action.
 - **Me, Settings, Notifications** shows what Android allows, the quiet hours and one switch per module. HEAL has no switch: its reminders are the times the player adds. Lead times and wording choices sit in each module's settings.
 
-### Known gap in Erase this device
+### Erase this device
 
-It does not delete damaged database copies, which go after 30 days (REP-166).
+It also deletes damaged database copies and the sealed list of banks MINT reads.
 
 ### Sealing
 
@@ -303,4 +290,4 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes
 
 - If Browse cannot read Huawei's Heart page either, reading a screenshot is the next option. It needs its own specification.
 - A bank connection could come through an official API or BSP Open Finance if it is ever open to an individual's app.
-- A new connection may bend "nothing leaves the phone" only as the screenshot reader does: off by default, asked before every send, and declared here. Local first, sealing and "private content never decides the game" do not bend without the owner.
+- A new connection may bend "nothing leaves the phone" only when it is off by default, asked before every send, and declared here. Local first, sealing and "private content never decides the game" do not bend without the owner.

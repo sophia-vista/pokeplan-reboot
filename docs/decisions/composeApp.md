@@ -2670,26 +2670,6 @@ Only alerts matching the player's accounts may be read: a listed bank with an ac
 
 A captured alert waits in its own sealed box and becomes a proposal while Mint is open, checked every few seconds. One that no account claims stays there until the player places or skips it; any other refusal is shown, not dropped.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintAi.kt`
-
-### AI screenshot reader privacy and single request
-
-The AI reader is opt in: one request per reading to Anthropic with the player's own key, sending only the chosen screenshots, account name, currency, type and open category names. There is no server of ours, no retry loop and nothing is kept. The key is only ever sent as the x-api-key header and never appears in a message, error or log.
-
-### Effort and fallback settings
-
-Effort is set explicitly because this model defaults to medium, one level under the previous model. The fallback beta header lets the API retry a declined request on another model inside the same request.
-
-### Declined readings are discarded
-
-A declined reading can still carry part of a CSV, and none of it is kept.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintAiViews.kt`
-
-### Confirm before every send
-
-The wording of what is sent and where is shown before every send and in Settings. Nothing is read until the player confirms that send, and no row is saved without the usual preview.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintImport.kt`
 
 ### Import state is kept in memory only

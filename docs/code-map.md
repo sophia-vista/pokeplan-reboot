@@ -60,7 +60,6 @@ Outside the database, on the phone:
 | Weather for the launcher | Preferences file `weather`, kept by `WeatherClient` |
 | Camera choices from outside the app | Preferences file `camera_prefs`, `CameraPrefsFile` |
 | Waiting bank alerts, and which banks to read | `mint-capture.sealed` (`MintCaptureBox`), `mint-capture-scope.sealed` (`MintCaptureScopeBox`) |
-| AI reader key | Preferences file `pokelife_ai_reader`, sealed, `AndroidAiKeyVault` |
 | Daily backups on the phone | `filesDir/backups/`, `LiveBackup` |
 | Backup folder and its passphrase | Preferences file `offphone`, `OffPhone` |
 | Crash record, performance run | `CrashGuard` (`crash_guard`), `AndroidPerfRecorder` (`diagnostics`) |
@@ -175,7 +174,7 @@ Package `app.pokeplan.mint`. Rules for MINT. Amounts are whole minor units (`Mon
 | Card statement cycles | `CardCycles.kt` |
 | Paydays, Philippine holidays, days off | `Payday.kt` |
 | The review list, money insights and forecast | `ReviewInbox.kt`, `MintInsights.kt` |
-| Statement CSV import; the prompt for the AI reader | `StatementImport.kt` |
+| Statement CSV import; the prompt for a chat assistant | `StatementImport.kt` |
 | Reading bank notifications and SMS | `MintCapture.kt` (`CaptureSource`, `CaptureScope`) |
 
 An IOU is an income transaction with `iou = true`, not a table of its own. **Store:** `MintStore`.
@@ -286,7 +285,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | Typed times and durations | `ExactInput.kt` |
 | Performance report, crash loop check | `diag/Diagnostics.kt`, `diag/PerfTally.kt`, `CrashLedger.kt` |
 
-**Platform ports** (`platform/`) are interfaces that `androidApp` fills in: `BackupAccess`, `CalendarSource`, `ContactSource`, `DeviceGate`, `HealthSource`, `MessageCapture`, `NoteFiles`, `ImageWorkshop`, `MediaWorkshop`, `ExifWorkshop`, `LocketProbe`, `SensorFeed`, `GearServices`, `Torch`. File, picture and app choosers and the AI key vault are in `platform/Integrations.kt`.
+**Platform ports** (`platform/`) are interfaces that `androidApp` fills in: `BackupAccess`, `CalendarSource`, `ContactSource`, `DeviceGate`, `HealthSource`, `MessageCapture`, `NoteFiles`, `ImageWorkshop`, `MediaWorkshop`, `ExifWorkshop`, `LocketProbe`, `SensorFeed`, `GearServices`, `Torch`. File, picture and app choosers are in `platform/Integrations.kt`.
 
 ## data
 
@@ -377,7 +376,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT transactions, budgets, bills | `mint/Activity.kt`, `mint/Budgets.kt`, `mint/Bills.kt` |
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
-| MINT import, AI reader, outbreak, settings | `mint/MintImport.kt`, `mint/MintAi.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
+| MINT import, outbreak, settings | `mint/MintImport.kt`, `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
 | BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/RecordPages.kt` (a chore, a supply, an item), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/HouseView.kt`, `base/BerryPlots.kt` |
 | LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
