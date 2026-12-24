@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import app.pokeplan.reminders.AppAlerts
 import app.pokeplan.reminders.SharedReminders
+import app.pokeplan.data.AndroidDatabase
 import java.io.File
 
 internal object DeviceReset {
@@ -15,7 +16,8 @@ internal object DeviceReset {
         runCatching { SharedReminders.reschedule(app) }.onFailure { Log.w(TAG, "reminders reschedule failed: ${it.javaClass.simpleName}") }
         runCatching { AppAlerts.rescheduleFromSave(app) }.onFailure { Log.w(TAG, "alerts reschedule failed: ${it.javaClass.simpleName}") }
         preferenceNames(app).forEach { name -> app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit() }
-        listOf("save.json", "care.json", "mint-capture.sealed").forEach { File(app.filesDir, it).delete() }
+        listOf("save.json", "care.json", "mint-capture.sealed", "mint-capture-scope.sealed").forEach { File(app.filesDir, it).delete() }
+        app.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile?.let(LiveStore::deleteCorruptCopies)
     }
 
     fun preferenceNames(context: Context): List<String> =

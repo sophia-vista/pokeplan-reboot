@@ -96,9 +96,6 @@ internal fun MintImportView(model: AppModel) {
                     tell("Prompt copied. Paste it into a chat with your screenshots, then paste the CSV it gives back here.")
                 }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = true)
             }
-            chosen?.let { acct ->
-                AiReadBox(model, acct, { csv, label -> loaded(label, csv) }, { if (it != null) tell(it, error = true) })
-            }
             PixelButton("Paste the CSV", {
                 val pasted = clipboard.getText()?.text.orEmpty()
                 if (pasted.isBlank()) tell("Nothing to paste. Copy the CSV first.", error = true)

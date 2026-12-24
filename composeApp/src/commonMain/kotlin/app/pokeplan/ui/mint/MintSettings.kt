@@ -55,7 +55,6 @@ internal fun MintSettingsView(model: AppModel) {
     val settings = model.mintData.settings
     SectionGroup {
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.MINT)
-    AiReaderSettings(model)
     }
     SectionGroup {
     Accordion("Overview") {

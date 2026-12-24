@@ -173,3 +173,7 @@ An All data list gets a day row the day after, so a newest saved row of yesterda
 ### CalendarSync.run
 
 A removed calendar reads as empty. Sync does nothing then, so it is never taken as the player deleting every event.
+
+### Changed occurrences of a linked series
+
+The provider keeps one changed or removed occurrence as its own row and leaves the series as it was. The sync counts that occurrence's original day as skipped in PLAN, so the calendar's row is the only one shown. An unreadable list stops the sync, so skipped days are not dropped by mistake. Whole-day skipped days are written as plain dates, the RFC 5545 form for a whole-day series.

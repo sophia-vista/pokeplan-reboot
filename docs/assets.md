@@ -201,3 +201,5 @@ Update the row here, keep the receipt table beside the files, and run the asset 
 
 - The pokemon-assets package also has GBC, GBA and DS fonts, menu sprites, ribbons, marks, type badges, more effects and music.
 - Region maps for Unova, Kalos, Alola, Galar, Paldea and Hisui: sources in `docs/world-map-sources.md`.
+
+`assets-manifest.tsv` lists every packaged asset with its source, creators, licence and checksum. `jvmTest` fails when it is out of date: run `python3 -I tools/assets/manifest.py` after adding or changing an asset.

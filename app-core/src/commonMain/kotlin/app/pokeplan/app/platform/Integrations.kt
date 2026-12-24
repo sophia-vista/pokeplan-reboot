@@ -30,20 +30,6 @@ interface PhotoBatchChooser {
     fun choose(max: Int, done: (pngs: List<ByteArray>?, problem: String?) -> Unit)
 }
 
-interface AiKeyVault {
-    fun enabled(): Boolean
-
-    fun setEnabled(on: Boolean)
-
-    fun hasKey(): Boolean
-
-    fun saveKey(key: String): Boolean
-
-    fun key(): String?
-
-    fun forget()
-}
-
 interface ImageViewer {
     fun bright(on: Boolean)
 

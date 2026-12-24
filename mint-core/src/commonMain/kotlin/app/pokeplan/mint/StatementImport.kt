@@ -276,18 +276,4 @@ object StatementImport {
             append("After the CSV, on its own line outside it, give the row count and the sum of all amounts so I can check them.")
         }
     }
-
-    fun agentPrompt(account: FinancialAccount, expenseCategories: List<String>, incomeCategories: List<String>, today: LocalDate): String =
-        prompt(account, expenseCategories, incomeCategories)
-            .replace("If the year is not shown, ask me instead of guessing.", "If the year is not shown, use the year of today's date ($today), or the year before when that would put the date after today.")
-            .substringBefore("\nAfter the CSV, on its own line")
-            .trimEnd() + "\n\nReply with the CSV only: the header line, then the rows. No code fence, no row count, no other text."
-
-    fun csvFromReply(reply: String): String? {
-        val lines = reply.lines().map { it.trimEnd('\r') }.filter { !it.trimStart().startsWith("```") }
-        val start = lines.indexOfFirst { it.trim().lowercase().startsWith("date,description,amount") }
-        if (start < 0) return null
-        val rows = lines.drop(start).takeWhile { it.isNotBlank() }
-        return rows.takeIf { it.size > 1 }?.joinToString("\n")
-    }
 }
