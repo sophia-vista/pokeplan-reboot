@@ -1,5 +1,10 @@
 package app.pokeplan.ui.link
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -88,7 +93,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
                 val task = planTask(model, f)
                 RecordRow(
                     f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today)).joinToString(", "),
-                    lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }) },
+                    lead = { if (task == null) TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
                     onClick = { openTodo = if (openTodo == f.id) null else f.id }, onClickLabel = if (openTodo == f.id) "Hide options" else "Show options",
                 )
                 if (openTodo == f.id) FollowUpOptions(model, f) { openTodo = null }
@@ -144,13 +149,19 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
     var title by draft.saved("title") { mutableStateOf("") }
     var due by draft.kept("due") { mutableStateOf<LocalDate?>(null) }
     val accent = ModuleAccent.LINK.accent
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    fun add() { if (title.isNotBlank() && model.link.addFollowUp(title, null, due).record != null) { model.haptic(); onDone() } }
     FormBox {
         FormStack {
             FormGroup {
-                PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                PixelField(
+                    title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth().focusRequester(focus), label = "To do", placeholder = "Add something to do", singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+                )
                 DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
             }
-            FormSave("Add", { if (model.link.addFollowUp(title, null, due).record != null) { model.haptic(); onDone() } }, accent, enabled = title.isNotBlank())
+            FormSave("Add", ::add, accent, enabled = title.isNotBlank())
             PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }

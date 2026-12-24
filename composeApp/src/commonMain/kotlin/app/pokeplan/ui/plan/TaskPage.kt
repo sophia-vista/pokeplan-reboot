@@ -210,9 +210,8 @@ internal fun settingValue(model: AppModel, task: Task, setting: TaskSetting): St
 
 @Composable
 private fun SettingLines(model: AppModel, task: Task, edit: (TaskSetting) -> Unit) {
-    val lists = model.store.activeLists
     Column {
-        TaskSetting.entries.filter { it != TaskSetting.LIST || lists.isNotEmpty() || task.listId != null }.forEach { s ->
+        TaskSetting.entries.forEach { s ->
             SettingLine(s.label, settingValue(model, task, s), { edit(s) }, end = true)
             if (s == TaskSetting.PLANNED) task.instanceDay()?.takeIf { task.movedOccurrence }?.let { from ->
                 Text("Moved from ${from.short()}: this one only.", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -239,11 +238,14 @@ private fun SettingEditor(model: AppModel, task: Task, setting: TaskSetting) {
         TaskSetting.DEADLINE -> DeadlineField(model, task)
         TaskSetting.REMINDER -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { RemindMe(model, task); PlaceReminderLines(model, task) }
         TaskSetting.REPEAT -> {}
-        TaskSetting.LIST -> PixelDropdown(
-            listOf<String?>(null) + store.activeLists.map { it.id }, task.listId,
-            { id -> if (id == null) "No list" else store.activeLists.firstOrNull { it.id == id }?.name ?: "" },
-            { store.moveToList(task.id, it) }, Modifier.fillMaxWidth(),
-        )
+        TaskSetting.LIST -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            PixelDropdown(
+                listOf<String?>(null) + store.activeLists.map { it.id }, task.listId,
+                { id -> if (id == null) "No list" else store.activeLists.firstOrNull { it.id == id }?.name ?: "" },
+                { store.moveToList(task.id, it) }, Modifier.fillMaxWidth(),
+            )
+            NewListRow(model) { store.moveToList(task.id, it) }
+        }
         TaskSetting.TIME -> PixelDurationField(
             task.estimateMinutes, { store.updateTask(task.copy(estimateMinutes = it?.takeIf { m -> m > 0 })) }, Pixel.Tone,
             noneLabel = "No estimate", presets = listOf(15, 30, 45, 60, 90),

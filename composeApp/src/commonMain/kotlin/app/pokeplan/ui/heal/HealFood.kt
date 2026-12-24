@@ -1,5 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -388,7 +390,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
                 }
             }
             if (rows == 0) Text(if (query.isBlank()) "Nothing here yet" else "No match", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-            Line("Add your own food", onClick = { open(FoodScreen.Edit(null)) })
+            Line("Add your own food", onClick = { open(FoodScreen.Edit(query.trim().takeIf { it.isNotEmpty() }?.let { Food("", it, "") })) })
             Line("Meal: ${FoodRules.slotLabel(data.settings, slot)}", onClick = { choosing = true })
         }
     }
@@ -556,12 +558,15 @@ private fun SlotChoice(model: AppModel, slot: MealSlot, onSlot: (MealSlot) -> Un
 
 @Composable
 private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
-    var name by remember { mutableStateOf(food?.name.orEmpty()) }
-    var serving by remember { mutableStateOf(food?.serving.orEmpty()) }
-    var typed by remember { mutableStateOf(Nutrient.entries.associateWith { n -> food?.nutrients?.get(n)?.toString()?.removeSuffix(".0").orEmpty() }) }
-    var recipe by remember { mutableStateOf(!food?.parts.isNullOrEmpty()) }
-    var parts by remember { mutableStateOf(food?.parts.orEmpty()) }
-    var makes by remember { mutableStateOf(figure(food?.makes ?: 1.0)) }
+    val draft = model.formDraft("heal:food:${food?.id}:${food?.barcode}:${food?.name}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    var name by draft.kept("name") { mutableStateOf(food?.name.orEmpty()) }
+    var serving by draft.kept("serving") { mutableStateOf(food?.serving.orEmpty()) }
+    var typed by draft.kept("typed") { mutableStateOf(Nutrient.entries.associateWith { n -> food?.nutrients?.get(n)?.toString()?.removeSuffix(".0").orEmpty() }) }
+    var recipe by draft.kept("recipe") { mutableStateOf(!food?.parts.isNullOrEmpty()) }
+    var parts by draft.kept("parts") { mutableStateOf(food?.parts.orEmpty()) }
+    var makes by draft.kept("makes") { mutableStateOf(figure(food?.makes ?: 1.0)) }
     var refused by remember { mutableStateOf<String?>(null) }
     val others = model.healData.foods.filter { it.id != food?.id }.sortedBy { it.name.lowercase() }
     FoodPage(

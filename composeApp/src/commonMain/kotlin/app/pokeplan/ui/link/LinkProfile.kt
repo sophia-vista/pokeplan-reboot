@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.pokeplan.ui.Glyph
@@ -169,14 +171,16 @@ private fun save(model: AppModel, p: Person, profile: Profile): Boolean = model.
 
 @Composable
 private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
-    var socials by remember(p.id) { mutableStateOf(p.profile.socials) }
-    var likes by remember(p.id) { mutableStateOf(p.profile.likes.joinToString(", ")) }
-    var dislikes by remember(p.id) { mutableStateOf(p.profile.dislikes.joinToString(", ")) }
-    var answers by remember(p.id) { mutableStateOf(p.profile.answers) }
-    var platform by remember(p.id) { mutableStateOf(ProfileKit.socialPlatforms.first()) }
-    var handle by remember(p.id) { mutableStateOf("") }
-    var question by remember(p.id) { mutableStateOf<String?>(null) }
-    var own by remember(p.id) { mutableStateOf("") }
+    val draft = model.formDraft("link:about:${p.id}")
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    var socials by draft.kept("socials") { mutableStateOf(p.profile.socials) }
+    var likes by draft.kept("likes") { mutableStateOf(p.profile.likes.joinToString(", ")) }
+    var dislikes by draft.kept("dislikes") { mutableStateOf(p.profile.dislikes.joinToString(", ")) }
+    var answers by draft.kept("answers") { mutableStateOf(p.profile.answers) }
+    var platform by draft.kept("platform") { mutableStateOf(ProfileKit.socialPlatforms.first()) }
+    var handle by draft.kept("handle") { mutableStateOf("") }
+    var question by draft.kept("question") { mutableStateOf<String?>(null) }
+    var own by draft.kept("own") { mutableStateOf("") }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
     FormStack {
         FormGroup(title = "Socials") {
@@ -204,7 +208,7 @@ private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
             }
         }
         FormSave("Save", {
-            val next = p.profile.copy(socials = socials, likes = likes.split(',', '\n').toList(), dislikes = dislikes.split(',', '\n').toList(), answers = answers)
+            val next = p.profile.copy(socials = if (handle.isBlank()) socials else socials + Social(platform, handle.trim()), likes = likes.split(',', '\n').toList(), dislikes = dislikes.split(',', '\n').toList(), answers = answers)
             if (save(model, p, next)) onDone() else message = "Not saved. Check the fields and try again."
         }, tint)
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

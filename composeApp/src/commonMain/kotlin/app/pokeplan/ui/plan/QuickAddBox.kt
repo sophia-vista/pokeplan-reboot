@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.plan.TaskList
+import app.pokeplan.app.plan.addList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -177,11 +179,13 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
                     else if (r is Repeat.Monthly && before is Repeat.Monthly && r.rule != before.rule) repeatAnchor = null
                     repeat = r
                 }
-                QuickPanel.LIST -> if (lists.isEmpty()) Text("No lists yet. Make one under Lists.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                else FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    (listOf<Pair<String?, String>>(null to "No list") + lists.map { it.id to it.name }).forEach { (id, name) ->
-                        TabButton(name, (chosenList ?: listId) == id, { chosenList = id }, role = Role.RadioButton)
+                QuickPanel.LIST -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (lists.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        (listOf<Pair<String?, String>>(null to "No list") + lists.map { it.id to it.name }).forEach { (id, name) ->
+                            TabButton(name, (chosenList ?: listId) == id, { chosenList = id }, role = Role.RadioButton)
+                        }
                     }
+                    NewListRow(model) { chosenList = it }
                 }
                 QuickPanel.MORE -> {
                     DifficultyPicker(rank) { rank = it }
@@ -244,3 +248,21 @@ private fun understoodLine(model: AppModel, parsed: QuickAdd.Result, day: LocalD
     }
     return parts.joinToString(", ").replaceFirstChar { it.uppercase() }
 }
+
+@Composable
+internal fun NewListRow(model: AppModel, onMade: (String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    fun add() {
+        val made = model.store.addList(name) ?: return
+        name = ""
+        onMade(made.id)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+        PixelField(
+            name, { name = it.take(TaskList.MAX_NAME) }, Modifier.weight(1f), label = "New list", singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+        )
+        PixelButton("Add", ::add, color = Pixel.InkSoft, enabled = name.isNotBlank(), compact = true)
+    }
+}
+

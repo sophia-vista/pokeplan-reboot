@@ -79,6 +79,24 @@ class MintStoreTest {
     }
 
     @Test
+    fun bulkCategoriseLeavesRecordsTheCategoryDoesNotFit() {
+        val s = setup()
+        val a = s.withHistory()
+        val income = assertNotNull(s.mint.record(TxType.INCOME, 5_000, a, payee = "Work").record)
+        val ids = s.mint.data.transactions.map { it.id }.toSet()
+        assertEquals(1, s.mint.categorise(ids, "cat-food"))
+        assertEquals(null, s.mint.data.transactions.single { it.id == income.id }.categoryId)
+    }
+
+    @Test
+    fun aPayeeCanBeCleared() {
+        val s = setup()
+        s.withHistory()
+        val tx = s.mint.data.transactions.single()
+        assertEquals("", assertNotNull(s.mint.updateTransaction(tx.copy(payee = "")).record).payee)
+    }
+
+    @Test
     fun editingAnAccountChangesItsDetailsAndOpeningBalanceButNotItsCurrencyOnceItHasHistory() {
         val s = setup()
         val fresh = assertNotNull(s.mint.addAccount("Wallet", AccountType.CASH, "PHP", 1_000).record)

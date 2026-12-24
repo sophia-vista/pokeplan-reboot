@@ -1008,8 +1008,8 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
         }),
     ) {
         message?.let { (text, tone) -> Report(model, text, tone) }
-        if (edited != null) { MedicationForm(model, edited, { editing = null }, { message = it }); return@FootedPage }
-        if (adding) { MedicationForm(model, null, { adding = false }, { message = it }); return@FootedPage }
+        if (edited != null) { MedicationForm(model, edited) { editing = null }; return@FootedPage }
+        if (adding) { MedicationForm(model, null) { adding = false }; return@FootedPage }
         HealScene(model, HealPlace.RECORDS)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER)
         if (data.medications.size + data.symptoms.size + data.appointments.size + data.healthNotes.size > SEARCH_OVER) PixelField(query, onQuery, Modifier.fillMaxWidth(), label = "Search records", singleLine = true)
@@ -1183,7 +1183,7 @@ private fun MedicationLog(model: AppModel) {
 }
 
 @Composable
-private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> Unit, onMessage: (Pair<String, NoticeTone>) -> Unit) {
+private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> Unit) {
     val draft = model.formDraft("heal:medication:${editing?.id}")
     app.pokeplan.ui.screens.UpTo(onDone)
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
@@ -1200,6 +1200,8 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
     var refillAt by draft.kept("refillAt") { mutableStateOf(editing?.refillAt?.toString().orEmpty()) }
     var remind by draft.kept("remind") { mutableStateOf(editing?.remind ?: true) }
     var more by draft.kept("more") { mutableStateOf(editing != null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(name, strength, instructions, note, times, startDay, endDay, supply, refillAt) { problem = null }
     fun save() {
         val supplyCount = supply.toIntOrNull()
         val refillCount = refillAt.toIntOrNull()
@@ -1213,7 +1215,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                 ),
             )
         }
-        if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING)
+        if (out.record == null) problem = out.refused ?: "Not saved. Check the entry and try again."
         else { model.say("Saved."); onDone() }
     }
     OpenSection {
@@ -1256,6 +1258,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
                 FormSave(if (editing == null) "Add" else "Save", { save() }, ModuleAccent.HEAL.accent, Modifier.weight(1f), enabled = name.isNotBlank())
             }
+            problem?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }
 }

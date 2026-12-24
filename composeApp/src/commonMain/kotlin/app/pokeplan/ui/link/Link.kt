@@ -590,7 +590,7 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
         val task = planTask(model, f)
         RecordRow(
             f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(", "),
-            lead = { if (task == null) TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }) },
+            lead = { if (task == null) TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
             onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
         )
         if (openId == f.id) FollowUpOptions(model, f) { openId = null }
@@ -664,7 +664,8 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
         }
         if (similar.isNotEmpty()) Text("This may be ${similar.joinToString(" or ") { LinkRules.displayName(it) }}, already in your list. Nothing is merged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
         FormSave("Save", {
-            val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, morePhones = morePhones, moreEmails = moreEmails, organization = organization, role = role, address = address, category = category, groupIds = groupIds, tags = LinkRules.tags(tags)))
+            val typed = newGroup.trim().takeIf { it.isNotEmpty() }?.let { name -> link.addGroup(name).record?.id ?: model.linkData.settings.groups.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id }
+            val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, morePhones = morePhones, moreEmails = moreEmails, organization = organization, role = role, address = address, category = category, groupIds = (groupIds + listOfNotNull(typed)).distinct(), tags = LinkRules.tags(tags)))
             if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
         }, accent, enabled = name.isNotBlank())
         PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -752,10 +753,11 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
                 if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again."
                 else {
                     message = null; model.haptic()
-                    if (initial == null && presetPerson == null) { title = ""; month = ""; day = ""; year = ""; note = ""; personId = null; partnerId = null; remind = null } else onDone()
+                    onDone()
                 }
             }
         }, accent, enabled = title.isNotBlank() && month.isNotBlank() && day.isNotBlank())
+        if (title.isBlank() || month.isBlank() || day.isBlank()) Text("A title, a month and a day are needed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (initial != null) Actions {
             PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -853,4 +855,11 @@ private fun LinkSettingsView(model: AppModel) {
     ArchiveCheckBox(model)
     app.pokeplan.ui.screens.InMe(model, if (data.settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(data.settings.reminderHour)}" else "Off", data.settings.postcardTrail, app.pokeplan.ui.screens.Module.LINK.name in model.data.settings.lockedModules)
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.LINK)
+}
+
+internal fun completeFollowUp(model: AppModel, id: String, title: String) {
+    val undo = model.link.undoTo(model.linkData)
+    model.link.complete(id)
+    model.haptic()
+    model.offerUndo("Done: $title", undo)
 }
