@@ -10,7 +10,7 @@ The one format for adding and changing records through an AI app. The rules are 
 - Add notes, reviewers and quizzes (PLAN, through `NOTES_FORMAT.md`)
 - Add routines (CARE)
 - Add water, weight, sleep and activity (HEAL)
-- Add expenses, income and bills (MINT)
+- Add expenses, income, transfers and bills, and buy in installments (MINT, REP-235)
 - Add shopping items, chores and supplies (BASE)
 - Import recipes from a link (BASE)
 - Add memories, dates and follow-ups, and edit open follow-ups (LINK, REP-236)
@@ -19,7 +19,6 @@ The one format for adding and changing records through an AI app. The rules are 
 
 **Planned**
 - Add meals (HEAL, after meal storage exists, REP-234)
-- Add transfers (MINT, REP-235)
 
 **Never through an AI file:** deleting anything, journal entries, Diary Cards and medicines.
 
@@ -59,6 +58,8 @@ The one format for adding and changing records through an AI app. The rules are 
 | `heal.sleep` | `asleep`*, `woke`* (times), `date` (day woken), `note` |
 | `heal.activity` | `type`* (`WALK`, `RUN`, `CYCLE`, `SWIM`, `STRENGTH`, `STRETCH`, `OTHER`), `minutes`*, `km`, `date`, `time` (ended), `note` |
 | `mint.expense`, `mint.income` | `amount`*, `account`*, `category`, `payee`, `note`, `date`, `time`, `split` (two or more, `Food 150, Transport 100`, adding up to `amount`, instead of `category`) |
+| `mint.expense` only | `installments` (1 to 36 months, on a credit card or pay later account), `installmentFee` (each one), `firstDue` (left out, the account's own due day) |
+| `mint.transfer` | `amount`*, `from`*, `to`*, `fee`, `note`, `date`, `time` |
 | `mint.bill` | `payee`*, `amount`, `account`, `category`, `date` (due), `repeats` (`ONCE`, `WEEKLY`, `MONTHLY`, `SEMI_MONTHLY`, `SEMI_ANNUAL`, `YEARLY`) |
 | `base.shopping` | `name`* |
 | `base.chore` | `name`*, `day`, `repeat` (`once`, `daily`, `weekly`, `monthly`, `yearly`) |
@@ -66,6 +67,14 @@ The one format for adding and changing records through an AI app. The rules are 
 | `link.memory` | `title`*, `text`, `date`, `person` |
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
+
+## MINT: installments, transfers and doubles (REP-235)
+
+- **Installments:** `amount` is the full price. The purchase and its monthly plan are saved as MINT's own form saves them (`MODULES/MINT.md`, "Installment plans"). It cannot be split.
+- **A transfer** is between two of the player's own open accounts in one currency. One to a card or pay later account is a repayment: it goes to the unpaid installments by due date, and cannot come from a credit account or be dated ahead.
+- Transfers are saved after everything else in the file, so a repayment finds the purchases it came with.
+- **The same record** (same kind, accounts, day, amount and payee) is not added. **A likely double** (money leaving or reaching the same account on the same day for the same amount, whatever the kind or payee, in MINT or earlier in the file) shows a warning, starts unticked and can still be added.
+- Undo of a purchase waits until its repayments are undone.
 
 ## `plan.event`
 
