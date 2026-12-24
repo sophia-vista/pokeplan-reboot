@@ -264,7 +264,8 @@ internal fun dayWords(millis: Long, now: Long = kotlin.time.Clock.System.now().t
     return when {
         date == today -> "Today"
         date == today.minus(1, DateTimeUnit.DAY) -> "Yesterday"
-        else -> "${date.day} ${date.month.name.take(3).lowercase().replaceFirstChar(Char::uppercase)}" + if (date.year == today.year) "" else " ${date.year}"
+        date.year == today.year -> app.pokeplan.ui.AppFormats.dayMonth(date)
+        else -> app.pokeplan.ui.AppFormats.dayMonthYear(date)
     }
 }
 

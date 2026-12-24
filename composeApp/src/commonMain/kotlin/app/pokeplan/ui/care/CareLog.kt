@@ -40,7 +40,7 @@ private fun monthName(day: LocalDate) = day.month.name.lowercase().replaceFirstC
 private fun many(n: Int, one: String, more: String) = if (n == 0) null else "$n ${if (n == 1) one else more}"
 
 internal fun journalText(data: CareData): String = data.journal.sortedBy { it.atMillis }.joinToString("\n\n") { e ->
-    val date = "${dayNames[e.day.dayOfWeek.ordinal]} ${e.day.dayOfMonth} ${monthName(e.day)} ${e.day.year}"
+    val date = app.pokeplan.ui.AppFormats.date(e.day)
     val tags = if (e.tags.isEmpty()) "" else "\n" + e.tags.sorted().joinToString(", ")
     "$date$tags\n${e.text}"
 } + "\n"

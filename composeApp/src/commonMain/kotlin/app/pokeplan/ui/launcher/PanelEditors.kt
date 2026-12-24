@@ -47,7 +47,7 @@ internal fun LayoutsPage(pe: PanelEnv, onShown: (String) -> Unit) {
     val full = pe.state.layouts.size >= PanelState.MAX_LAYOUTS
     fun time(minute: Int) = AppFormats.time(minute / 60, minute % 60)
     pe.state.layouts.forEach { l ->
-        val opens = l.schedule?.summary(::time) ?: "By hand"
+        val opens = l.schedule?.summary(::time, app.pokeplan.ui.AppFormats.weekStart.ordinal + 1) ?: "By hand"
         PanelLine(pe, l.name, if (l.id == layout.id) "Now" else opens, chevron = false) {
             val (day, iso, minute) = pe.clock()
             pe.edit { it.pick(l.id, day, iso, minute) }
@@ -66,12 +66,12 @@ internal fun LayoutsPage(pe: PanelEnv, onShown: (String) -> Unit) {
         PmdField(name, { name = it.take(PanelState.MAX_NAME); pe.edit { s -> s.rename(layout.id, it) } }, "Name")
     }
     val sched = layout.schedule
-    PanelLine(pe, "Opens by itself", if (sched == null) "Never" else sched.summary(::time)) { scheduling = !scheduling }
+    PanelLine(pe, "Opens by itself", if (sched == null) "Never" else sched.summary(::time, app.pokeplan.ui.AppFormats.weekStart.ordinal + 1)) { scheduling = !scheduling }
     if (scheduling) Column(Modifier.padding(horizontal = Spacing.BoxX, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Chips { PanelChip(pe, if (sched == null) "Set a time" else "Stop opening by itself") { pe.edit { it.setSchedule(layout.id, if (sched == null) PanelSchedule(PanelSchedule.WORKDAYS, 9 * 60, 17 * 60) else null) } } }
         if (sched != null) {
             Chips {
-                DAYS.forEachIndexed { i, d ->
+                app.pokeplan.ui.AppFormats.display.week().map { it.ordinal to DAYS[it.ordinal] }.forEach { (i, d) ->
                     val day = i + 1
                     PanelChip(pe, d, selected = day in sched.days) {
                         val next = if (day in sched.days) sched.days - day else sched.days + day

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -168,7 +169,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     shown.forEachIndexed { i, r ->
         if (i > 0) Rule()
         androidx.compose.runtime.key(r.id) {
-            app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.data.settings.reduceMotion) {
+            app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.stillMotion()) {
                 RecordRow(
                     lead = { app.pokeplan.ui.ItemIcon("oaks-letter", size = 32.dp, description = null) },
                     title = r.name,

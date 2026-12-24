@@ -29,7 +29,7 @@ class BaseDueTest {
         home.addChore("Wash the dishes", Recurrence(RepeatKind.DAILY), home.today)
         home.addChore("Scrub the shower", monthly, home.today.plus(3, DateTimeUnit.DAY))
         home.addSchedule("Clean the filter", home.today, monthly)
-        val due = dueWork(home.data, home.today)
+        val due = dueWork(home.data, home.today, home.weekStart)
         assertEquals(listOf("Wash the dishes", "Clean the filter"), due.map { it.title })
         due.forEach {
             assertTrue(home.finishDue(it.key))

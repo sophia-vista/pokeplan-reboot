@@ -172,7 +172,8 @@ fun AnimatedSprite(
     cosmetic: String? = null,
     soak: Boolean = false,
 ) {
-    val ripple = if (soak) rememberRipple(animate) else null
+    val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
+    val ripple = if (soak) rememberRipple(moving) else null
     val look = rememberLook(formId, shiny, cosmetic)
     if (look == null) {
         Box(modifier.size(size).semantics { contentDescription = description })
@@ -215,10 +216,10 @@ fun AnimatedSprite(
     val image = special?.sheet ?: idleImage
     var frame by remember(id) { mutableIntStateOf(0) }
     val foreground = rememberInForeground()
-    LaunchedEffect(a, animate, actionKey, foreground) {
+    LaunchedEffect(a, moving, actionKey, foreground) {
         val oneOff = special != null && action.plays > 0
         frame = 0
-        if (!animate) {
+        if (!moving) {
             if (oneOff) done()
             return@LaunchedEffect
         }

@@ -52,7 +52,7 @@ class CameraActivity : ComponentActivity() {
                 store = opened
                 prefs = opened.data.gear.camera
                 haptics = opened.data.settings.haptics
-                reduce = opened.data.settings.reduceMotion
+                reduce = opened.data.settings.reduceMotion || app.pokeplan.platform.AndroidPhoneState(applicationContext).systemReduceMotion
             }
             CameraScreen(
                 host, prefs,

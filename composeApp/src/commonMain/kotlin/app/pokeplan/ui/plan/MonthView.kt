@@ -76,7 +76,7 @@ internal class MonthGrid(val first: LocalDate, val days: List<LocalDate>) {
     val label: String get() = "${Calendars.monthName(first.monthNumber)} ${first.year}"
 }
 
-internal fun monthGrid(today: LocalDate, offset: Int, weekStart: DayOfWeek = DayOfWeek.MONDAY): MonthGrid {
+internal fun monthGrid(today: LocalDate, offset: Int, weekStart: DayOfWeek = app.pokeplan.ui.AppFormats.weekStart): MonthGrid {
     val shifted = LocalDate(today.year, today.monthNumber, 1).plus(DatePeriod(months = offset))
     val first = LocalDate(shifted.year, shifted.monthNumber, 1)
     val lead = (first.dayOfWeek.isoDayNumber - weekStart.isoDayNumber + 7) % 7

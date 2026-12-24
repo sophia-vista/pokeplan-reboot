@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clipToBounds
@@ -110,11 +111,12 @@ internal fun CompositionCameraTool(model: AppModel, onUse: () -> Unit, extras: @
     if (host == null || !host.hasCamera()) return Missing("No camera on this device")
     val prefs = model.data.gear.camera
     val settings = model.data.settings
-    LaunchedEffect(host, prefs, settings.haptics, settings.reduceMotion) { host.keepPrefs(prefs, settings.haptics, settings.reduceMotion) }
+    val still = model.stillMotion()
+    LaunchedEffect(host, prefs, settings.haptics, still) { host.keepPrefs(prefs, settings.haptics, still) }
     PixelTheme(dark = true) {
         Box(Modifier.fillMaxSize().background(Pixel.CameraInk).systemBarsPadding()) {
             CameraPermission(host) {
-                CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, settings.reduceMotion, onUse, extras = extras)
+                CompositionCamera(host, prefs, { change -> model.store.changeCamera(change) }, model.sensors, settings.haptics, still, onUse, extras = extras)
             }
         }
     }

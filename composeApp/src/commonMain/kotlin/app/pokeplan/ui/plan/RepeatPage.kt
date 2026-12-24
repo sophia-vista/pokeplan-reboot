@@ -112,7 +112,7 @@ internal fun repeatSentence(repeat: Repeat?, start: LocalDate): String {
         val every = if (repeat.every == 1) "Every week" else "Every ${repeat.every} weeks"
         return "$every, on $listed"
     }
-    return (repeat.words(start) + on).replaceFirstChar { it.uppercase() }
+    return (repeat.words(start, app.pokeplan.ui.AppFormats.weekStart) + on).replaceFirstChar { it.uppercase() }
 }
 
 @Composable

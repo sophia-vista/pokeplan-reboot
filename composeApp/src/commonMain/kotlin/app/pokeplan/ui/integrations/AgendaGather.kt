@@ -78,7 +78,7 @@ internal fun baseAgendaRange(model: AppModel, from: LocalDate, to: LocalDate): M
     }
     if (to < today) return past.groupBy({ it.first }, { it.second })
     fun ahead(due: LocalDate): LocalDate? = (if (due <= today) today else due).takeIf { it >= from && it <= to }
-    val chores = BaseRules.views(data, today).mapNotNull { v ->
+    val chores = BaseRules.views(data, today, app.pokeplan.ui.AppFormats.weekStart).mapNotNull { v ->
         val due = v.dueDay ?: return@mapNotNull null
         if (v.state != ChoreState.DUE && v.state != ChoreState.OVERDUE && v.state != ChoreState.UPCOMING) return@mapNotNull null
         ahead(due)?.let { it to AgendaEntry("BASE", v.chore.title, RecordRef(RecordRef.CHORE, v.chore.id), null, "chore") }

@@ -92,8 +92,8 @@ internal fun FromBeforePage(model: AppModel, close: () -> Unit) {
             val day = current.planned
             val list = current.listId?.let { id -> model.data.lists.firstOrNull { it.id == id }?.name }
             val facts = listOfNotNull(
-                day?.let { "planned ${it.dayOfWeek.titleCased} ${it.dayOfMonth} ${it.month.titleCased}" },
-                current.due?.let { "due ${it.date.dayOfWeek.titleCased} ${it.date.dayOfMonth} ${it.date.month.titleCased}" },
+                day?.let { "planned ${app.pokeplan.ui.AppFormats.dateShort(it)}" },
+                current.due?.let { "due ${app.pokeplan.ui.AppFormats.dateShort(it.date)}" },
                 list?.let { "list $it" },
             ).joinToString(", ").replaceFirstChar { it.uppercase() }
             if (facts.isNotEmpty()) Text(facts, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

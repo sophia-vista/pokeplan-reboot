@@ -126,6 +126,8 @@ class MintStore(
         if (!data.settings.progression) emptyList()
         else world.kept(app.pokeplan.core.reward.KeptEvent("mint:$kind:$recordId", app.pokeplan.core.reward.KeptModule.MINT, nowMillis)).orEmpty()
 
+    val display: app.pokeplan.kit.DisplayFormat get() = world.display
+
     fun show(minor: Long, currency: String): String = app.pokeplan.mint.Money.format(minor, currency, data.settings.hideValues)
 
     fun addAccount(

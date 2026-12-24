@@ -95,7 +95,6 @@ import app.pokeplan.widgetStore
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.plan.completeTask
 
@@ -327,7 +326,7 @@ private object BuddyTalk {
 suspend fun announceBuddyEvent(context: Context, updateWhenQuiet: Boolean = false) {
     val store = widgetStore(context)
     val event = store.buddyEvent()
-    if (event != null && event.atMillis > BuddyTalk.celebrated(context) && !store.data.settings.reduceMotion) {
+    if (event != null && event.atMillis > BuddyTalk.celebrated(context) && !stillWidgets(context, store)) {
         BuddyTalk.celebrate(context, event.atMillis)
         BuddyTalk.show(context, event.event.icon)
         updateWidgets(context)
@@ -384,7 +383,7 @@ class BuddyWidget : GlanceAppWidget() {
         val focusing = store.data.focus != null
         val sleep = if (buddy != null && focusing) WidgetArt.sleepFrames(context, buddy.form.id, buddy.isShiny, CosmeticForms.artKey(buddy)) else null
         val animated = when {
-            buddy == null || store.data.settings.reduceMotion -> null
+            buddy == null || stillWidgets(context, store) -> null
             focusing -> sleep
             else -> WidgetArt.idleFrames(context, buddy.form.id, buddy.isShiny, CosmeticForms.artKey(buddy))
         }
@@ -497,7 +496,7 @@ class FocusWidget : GlanceAppWidget() {
     }
 
     private fun clock(millis: Long): String =
-        DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))
+        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).let { app.pokeplan.ui.AppFormats.time(it.hour, it.minute) }
 }
 
 class FocusWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -536,13 +535,18 @@ private val RoutineIdKey = ActionParameters.Key<String>("routineId")
 class CompleteRoutineAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[RoutineIdKey] ?: return
-        val care = careStore(context)
-        if (care.todayRoutines().any { it.id == id && !it.doneOn(care.today) }) care.completeRoutine(id)
+        val game = widgetStore(context)
+        if (!careIsLocked(game)) {
+            val care = careStore(context, game)
+            if (care.todayRoutines().any { it.id == id && !it.doneOn(care.today) }) care.completeRoutine(id)
+        }
         updateWidgets(context)
     }
 }
 
-private data class CareState(val started: Boolean, val routines: List<Routine>, val done: Int, val diarySaved: Boolean, val today: kotlinx.datetime.LocalDate)
+private fun careIsLocked(game: app.pokeplan.app.GameStore): Boolean = Place.CARE.name in game.data.settings.lockedModules
+
+private data class CareState(val started: Boolean, val locked: Boolean, val routines: List<Routine>, val done: Int, val diarySaved: Boolean, val today: kotlinx.datetime.LocalDate)
 
 class CareWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) =
@@ -550,15 +554,16 @@ class CareWidget : GlanceAppWidget() {
 
     private suspend fun load(context: Context): Pair<CareState, Bitmap?> {
         val game = widgetStore(context)
+        val locked = careIsLocked(game)
         val care = careStore(context, game)
-        val today = care.todayRoutines()
+        val today = if (locked) emptyList() else care.todayRoutines()
         val d = density(context)
         val dark = BuddyScene.darkness(game.now.hour, game.now.minute)
         val header = WidgetArt.scene(context, BuddyScene.CARE, dark, (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
         val state = CareState(
-            started = game.data.onboarded,
+            started = game.data.onboarded, locked = locked,
             routines = today.sortedBy { it.doneOn(care.today) }.take(8),
-            done = today.count { it.doneOn(care.today) }, diarySaved = care.diaryToday() != null, today = care.today,
+            done = today.count { it.doneOn(care.today) }, diarySaved = !locked && care.diaryToday() != null, today = care.today,
         )
         return state to header
     }
@@ -590,6 +595,10 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
                     GlanceModifier.clickable(openApp(context, null)),
                     style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
                 )
+                return@Column
+            }
+            if (state.locked) {
+                Text("Locked. Open Care to see your routines.", GlanceModifier.clickable(open), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
                 return@Column
             }
             Text(
@@ -644,7 +653,7 @@ class ChoresWidget : GlanceAppWidget() {
     private fun load(context: Context): Pair<ChoresState, Bitmap?> {
         val game = widgetStore(context)
         val locked = Place.BASE.name in game.data.settings.lockedModules
-        val due = if (locked) emptyList() else dueWork(baseStore(context, game).data, game.today).take(8)
+        val due = if (locked) emptyList() else dueWork(baseStore(context, game).data, game.today, game.data.settings.weekStart).take(8)
         val d = density(context)
         val dark = BuddyScene.darkness(game.now.hour, game.now.minute)
         val header = WidgetArt.scene(context, BuddyScene.BASE, dark, (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
@@ -692,8 +701,9 @@ internal val MoodLevelKey = ActionParameters.Key<Int>("moodLevel")
 class SetMoodAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val level = parameters[MoodLevelKey] ?: return
-        if (careReadable(context)) {
-            val care = careStore(context)
+        val game = widgetStore(context)
+        if (careReadable(context) && !careIsLocked(game)) {
+            val care = careStore(context, game)
             if (care.diaryToday()?.mood == null) care.setMood(level)
         }
         updateWidgets(context)
@@ -708,7 +718,7 @@ class CareMoodWidget : GlanceAppWidget() {
 
     private fun load(context: Context): MoodState {
         val game = widgetStore(context)
-        val readable = careReadable(context)
+        val readable = careReadable(context) && !careIsLocked(game)
         return MoodState(game.data.onboarded, readable, readable && careStore(context, game).diaryToday()?.mood != null)
     }
 }
@@ -888,7 +898,7 @@ internal fun money(state: MintState, minor: Long): String = app.pokeplan.mint.Mo
 private fun dueDay(state: MintState, item: app.pokeplan.mint.DueItem): String = when {
     item.overdue -> "Overdue"
     item.day == state.today -> "Today"
-    else -> "${item.day.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} ${item.day.day}"
+    else -> app.pokeplan.ui.AppFormats.dayMonth(item.day)
 }
 
 class MintWidget : GlanceAppWidget() {
@@ -1011,7 +1021,7 @@ class DatesWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 private fun datesDay(state: DatesState, line: DateLine): String =
-    if (line.daysAway == 0) "Today" else "${line.day.day} ${line.day.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }}"
+    if (line.daysAway == 0) "Today" else app.pokeplan.ui.AppFormats.dayMonth(line.day)
 
 @Composable
 private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
@@ -1041,3 +1051,6 @@ private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
         }
     }
 }
+
+private fun stillWidgets(context: Context, store: app.pokeplan.app.GameStore): Boolean =
+    store.data.settings.reduceMotion || app.pokeplan.platform.AndroidPhoneState(context).systemReduceMotion

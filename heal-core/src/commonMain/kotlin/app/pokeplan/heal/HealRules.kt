@@ -322,6 +322,8 @@ object HealUnits {
     private const val LB_PER_KG = 2.2046226218
     private const val CM_PER_IN = 2.54
 
+    fun fahrenheit(celsius: Double): Double = celsius * 9 / 5 + 32
+
     fun convert(value: Double, from: String, to: String): Double? = when {
         from == to -> value
         from == "kg" && to == "lb" -> value * LB_PER_KG

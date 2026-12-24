@@ -85,13 +85,13 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             steps?.let { StatRow("Steps", it.toString()) }
                             home.sleepMinutes?.let { StatRow("Sleep", "${it / 60} h ${it % 60} min") }
-                            home.getUpMinute?.let { StatRow("Got up", "${it / 60}:${(it % 60).toString().padStart(2, '0')}") }
+                            home.getUpMinute?.let { StatRow("Got up", app.pokeplan.ui.AppFormats.minuteOfDay(it)) }
                             home.weight?.let { StatRow("Weight", "${app.pokeplan.heal.HealRules.format(it)} ${home.weightUnit}") }
                             home.heartRate?.let { StatRow("Heart rate", "$it bpm") }
                             home.exerciseKm?.let { StatRow("Exercise", "${app.pokeplan.heal.HealRules.format(it)} km") }
                             home.restingHeartRate?.let { StatRow("Resting heart rate", "$it bpm") }
                             home.spo2?.let { StatRow("SpO2", "$it%") }
-                            home.skinTemperature?.let { StatRow("Skin temperature", "${app.pokeplan.heal.HealRules.format(it)} °C") }
+                            home.skinTemperature?.let { StatRow("Skin temperature", if (app.pokeplan.ui.AppFormats.fahrenheit) "${app.pokeplan.heal.HealRules.format(app.pokeplan.heal.HealUnits.fahrenheit(it))} °F" else "${app.pokeplan.heal.HealRules.format(it)} °C") }
                             home.stress?.let { StatRow("Stress", it.toString()) }
                             home.sleepScore?.let { StatRow("Sleep score", it.toString()) }
                         }

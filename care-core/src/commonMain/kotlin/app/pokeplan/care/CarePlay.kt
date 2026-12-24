@@ -88,9 +88,9 @@ object Reunions {
         return Reunion(ready[rng.nextInt(ready.size)], today)
     }
 
-    fun greeting(reunion: Reunion, speciesName: String): String {
+    fun greeting(reunion: Reunion, speciesName: String, format: app.pokeplan.kit.DisplayFormat): String {
         val f = reunion.friend
-        val then = "${f.befriendedDay.dayOfMonth} ${f.befriendedDay.month.name.lowercase().replaceFirstChar(Char::uppercase)}"
+        val then = format.dayMonth(f.befriendedDay)
         return if (f.joined) "$speciesName remembers the day it came to stay ($then) and wanted to say hello."
         else "$speciesName remembers the visit on $then, when you became friends, and came by to say hello."
     }

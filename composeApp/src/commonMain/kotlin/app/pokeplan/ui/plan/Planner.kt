@@ -238,7 +238,7 @@ internal enum class RepeatKind(val label: String) {
 }
 
 internal fun repeatsMarker(store: GameStore, task: Task): String? =
-    store.seriesOf(task)?.recurrence?.let { "repeats " + it.repeat.words(it.start) }
+    store.seriesOf(task)?.recurrence?.let { "repeats " + it.repeat.words(it.start, app.pokeplan.ui.AppFormats.weekStart) }
 
 @Composable
 internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList: Boolean = true, reorder: Boolean = false) {
@@ -345,7 +345,7 @@ internal fun RemindMe(model: AppModel, task: Task) {
         PixelDateTimeField(
             task.nudge?.date, task.nudge?.time, store.today, Pixel.Tone,
             { d, t -> store.updateTask(task.copy(nudge = d?.let { LocalDateTime(it, t ?: Reminders.DEFAULT_TIME) })) },
-            noDayLabel = "No reminder", timeNoneLabel = "9:00", timePresets = TIME_PRESETS,
+            noDayLabel = "No reminder", timeNoneLabel = app.pokeplan.ui.AppFormats.time(Reminders.DEFAULT_TIME), timePresets = TIME_PRESETS,
             dayPresets = PlanDays.presets(store.today), pickLabel = "Pick a day",
         )
         if (!store.data.settings.reminders) Text("Task reminders are off in Me, Notifications.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

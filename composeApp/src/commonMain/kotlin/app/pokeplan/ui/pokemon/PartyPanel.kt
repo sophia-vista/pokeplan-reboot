@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Accordion
@@ -188,7 +189,7 @@ private val slotShape = PixelShape
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier: Modifier, onOpen: (String) -> Unit, tapOpens: Boolean = false, compact: Boolean = false) {
-    val calm = model.data.settings.reduceMotion
+    val calm = model.stillMotion()
     var hops by remember(p.id) { mutableIntStateOf(0) }
     var action by remember(p.id) { mutableStateOf(SpriteAction.IDLE) }
     val lift = remember(p.id) { Animatable(0f) }

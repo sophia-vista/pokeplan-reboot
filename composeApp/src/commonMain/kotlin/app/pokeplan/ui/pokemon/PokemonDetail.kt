@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.theme.Sizes
@@ -168,8 +169,9 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
     var spin by remember(p.id) { mutableStateOf(false) }
     var spinKey by remember(p.id) { mutableIntStateOf(0) }
     var shownLevel by remember(p.id) { mutableIntStateOf(p.level) }
+    val still = model.stillMotion()
     LaunchedEffect(p.level) {
-        if (p.level > shownLevel && !model.data.settings.reduceMotion) { spin = true; spinKey++ }
+        if (p.level > shownLevel && !still) { spin = true; spinKey++ }
         shownLevel = p.level
     }
     val evolves = store.sees(Feature.EVOLUTION)
@@ -197,7 +199,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                         AnimatedSprite(
                             p.form.id, p.isShiny, p.nickname,
                             Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
-                            size = 128.dp, animate = !model.data.settings.reduceMotion,
+                            size = 128.dp, animate = !model.stillMotion(),
                             action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
                         )
                     }
@@ -463,7 +465,7 @@ private fun evolveLabel(ready: List<app.pokeplan.core.pokemon.EvolutionOption>) 
 @Composable
 private fun FedResult(model: AppModel, p: OwnedPokemon, fed: Fed) {
     val gain = app.pokeplan.core.pokemon.LevelGain.between(fed.before, p)
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var spin by remember(fed.presses) { mutableStateOf(!still && gain.levels > 0) }
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

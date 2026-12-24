@@ -32,7 +32,7 @@ class BasePagesTest {
         )
         assertEquals(
             listOf("Kitchen" to listOf("Clean the filter", "Wash the dishes"), "Everywhere" to listOf("Take out the bins")),
-            BaseRules.choresPage(data, today).map { (area, rows) -> area to rows.map { it.title } },
+            BaseRules.choresPage(data, today, kotlinx.datetime.DayOfWeek.MONDAY).map { (area, rows) -> area to rows.map { it.title } },
         )
     }
 

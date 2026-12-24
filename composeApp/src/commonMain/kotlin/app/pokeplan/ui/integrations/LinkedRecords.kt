@@ -77,7 +77,7 @@ internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf
         model.healData.activities.map { LinkEntry(it.id, "Activity", it.day) }
     }),
     RecordRef.CHORE to LinkSource({ !model.locked(Module.BASE) && model.baseReady }, {
-        val due = BaseRules.views(model.baseData, model.store.today).associate { it.chore.id to (it.dueDay ?: it.occurrence) }
+        val due = BaseRules.views(model.baseData, model.store.today, app.pokeplan.ui.AppFormats.weekStart).associate { it.chore.id to (it.dueDay ?: it.occurrence) }
         model.baseData.chores.map { LinkEntry(it.id, it.title, due[it.id], archived = it.status == RecordStatus.ARCHIVED) }
     }),
 ))

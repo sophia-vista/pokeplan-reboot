@@ -232,7 +232,7 @@ private fun TrackerForm(model: AppModel, existing: Tracker?, done: () -> Unit) {
             }
             PixelButton("Add a state", { states.add(TrackedState(nextId(states.map { it.id }), "", Tracker.COLORS[states.size % Tracker.COLORS.size])) }, color = Pixel.InkSoft, compact = true)
             SectionLabel("Weekly pattern")
-            (1..7).forEach { iso ->
+            app.pokeplan.ui.AppFormats.display.week().map { it.ordinal + 1 }.forEach { iso ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     Text(dayNames[iso - 1], Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     PixelDropdown(choices, pattern.value[iso], ::word, { id -> pattern.value = if (id == null) pattern.value - iso else pattern.value + (iso to id) }, Modifier.width(160.dp))

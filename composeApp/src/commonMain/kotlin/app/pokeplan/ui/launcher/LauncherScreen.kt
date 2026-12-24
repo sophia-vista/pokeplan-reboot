@@ -204,6 +204,10 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     val prefsNow by androidx.compose.runtime.rememberUpdatedState(prefs)
     val onPrefsNow by androidx.compose.runtime.rememberUpdatedState(onPrefs)
     val host: LauncherHost = remember(phone) { object : LauncherHost by phone { override fun open(key: String) { onPrefsNow(prefsNow.recordLaunch(key)); phone.open(key) } } }
+    remember(data.settings.dateFormat, data.settings.clock12Hour, data.settings.weekStart, prefs.fahrenheit) {
+        app.pokeplan.ui.AppFormats.apply(data.settings)
+        app.pokeplan.ui.AppFormats.fahrenheit = prefs.fahrenheit
+    }
     val dark = when (data.settings.theme) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false

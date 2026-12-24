@@ -65,7 +65,7 @@ internal fun Heading(text: String, modifier: Modifier = Modifier) {
     app.pokeplan.ui.theme.SectionLabel(text, modifier.fillMaxWidth())
 }
 
-internal fun dayMonth(day: LocalDate): String = "${day.dayOfMonth} ${Calendars.monthName(day.monthNumber, short = true)}"
+internal fun dayMonth(day: LocalDate): String = app.pokeplan.ui.AppFormats.dayMonth(day)
 
 internal fun weekdayShort(day: LocalDate): String = day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
 

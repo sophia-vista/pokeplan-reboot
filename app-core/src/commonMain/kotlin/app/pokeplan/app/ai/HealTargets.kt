@@ -72,7 +72,7 @@ fun healTargets(
         return@HealTarget {
             val s = store()
             val record = saved(s.logDrink(ml, drink, at))
-            AiAdded("Water", "$ml ml, $day") {
+            AiAdded("Water", "$ml ml, ${s.display.dayMonth(day)}") {
                 (s.data.hydration.firstOrNull { it.id == record.id } == record).also { if (it) s.deleteDrink(record.id) }
             }
         }
@@ -99,7 +99,7 @@ fun healTargets(
         return@HealTarget {
             val s = store()
             val record = saved(s.logMeasurement(MeasureType.WEIGHT, value, unit, atMillis = at))
-            AiAdded("Weight", "${HealRules.format(value)} $unit, $day") {
+            AiAdded("Weight", "${HealRules.format(value)} $unit, ${s.display.dayMonth(day)}") {
                 (s.data.measurements.firstOrNull { it.id == record.id } == record).also { if (it) s.deleteMeasurement(record.id) }
             }
         }
@@ -130,7 +130,7 @@ fun healTargets(
         return@HealTarget {
             val s = store()
             val record = saved(s.logSleep(start, end, note))
-            AiAdded("Sleep", "${HealRules.duration(record.minutes)}, $day") {
+            AiAdded("Sleep", "${HealRules.duration(record.minutes)}, ${s.display.dayMonth(day)}") {
                 (s.data.sleep.firstOrNull { it.id == record.id } == record).also { if (it) s.deleteSleep(record.id) }
             }
         }
@@ -165,7 +165,7 @@ fun healTargets(
         return@HealTarget {
             val s = store()
             val record = saved(s.logActivity(type, minutes, end, meters, note))
-            AiAdded(type.label, "$minutes min, ${record.day}") {
+            AiAdded(type.label, "$minutes min, ${s.display.dayMonth(record.day)}") {
                 (s.data.activities.firstOrNull { it.id == record.id } == record).also { if (it) s.deleteActivity(record.id) }
             }
         }
@@ -202,7 +202,7 @@ fun healTargets(
             }
             val food = kept ?: saved(s.saveFood(Food("", name, serving, Nutrients(figures))))
             val record = saved(s.logFood(food.id, portions, slot, at))
-            AiAdded(name, "${slot.label}, $day") {
+            AiAdded(name, "${slot.label}, ${s.display.dayMonth(day)}") {
                 (s.data.meals.firstOrNull { it.id == record.id } == record).also {
                     if (it) {
                         s.deleteMeal(record.id)

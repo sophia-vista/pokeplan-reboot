@@ -467,10 +467,10 @@ object PanelUnits {
     }
 }
 
-fun PanelSchedule.summary(time: (Int) -> String): String {
+fun PanelSchedule.summary(time: (Int) -> String, weekStart: Int = 1): String {
     val names = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-    val sorted = days.sorted()
-    val run = sorted.size > 2 && sorted.last() - sorted.first() == sorted.size - 1
+    val sorted = days.sortedBy { (it - weekStart + 7) % 7 }
+    val run = sorted.size > 2 && (sorted.last() - sorted.first() + 7) % 7 == sorted.size - 1
     val when_ = if (sorted.size == 7) "Every day" else if (run) "${names[sorted.first() - 1]} to ${names[sorted.last() - 1]}" else sorted.joinToString(", ") { names[it - 1] }
     return "$when_, ${time(fromMinute)} to ${time(toMinute)}"
 }

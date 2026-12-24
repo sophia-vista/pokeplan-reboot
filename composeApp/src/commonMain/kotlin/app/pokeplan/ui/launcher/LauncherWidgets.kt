@@ -311,8 +311,8 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
                         Box(
                             Modifier.weight(1f).height(rowHeight)
                                 .background(if (d == today) Color.White else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
-                                .clickable(role = Role.Button, onClickLabel = "Show ${d.day} ${d.month.titleCased}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
-                                .semantics { contentDescription = "${d.day} ${d.month.titleCased}" + if (busy(d)) ", has plans" else "" },
+                                .clickable(role = Role.Button, onClickLabel = "Show ${app.pokeplan.ui.AppFormats.dayMonth(d)}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
+                                .semantics { contentDescription = app.pokeplan.ui.AppFormats.dayMonth(d) + if (busy(d)) ", has plans" else "" },
                             contentAlignment = Alignment.Center,
                         ) {
                             PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f, onLight = d == today)
@@ -361,7 +361,7 @@ private fun AgendaWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val aheadTasks = ahead?.third?.take(spare - aheadEvents.size).orEmpty()
     val font by produceState(PmdFont.cachedOrNull()) { value = PmdFont.load() }
     val timeWidth = font?.let { f -> ((shownEvents + aheadEvents).maxOfOrNull { f.width(f.clean(it.time)) } ?: 0) * pixel / density }?.dp
-    fun label(d: LocalDate) = when (d) { today -> "Today"; today.plus(DatePeriod(days = 1)) -> "Tomorrow"; else -> "${d.dayOfWeek.titleCased} ${d.day} ${d.month.titleCased}" }
+    fun label(d: LocalDate) = when (d) { today -> "Today"; today.plus(DatePeriod(days = 1)) -> "Tomorrow"; else -> app.pokeplan.ui.AppFormats.dateShort(d) }
 
     @Composable
     fun EventRow(e: AgendaLine, alpha: Float) {

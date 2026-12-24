@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -234,7 +235,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
-            if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { LinkSearch(model, query, { query = it }, reveal::close) }
+            if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.stillMotion()) { LinkSearch(model, query, { query = it }, reveal::close) }
             if (query.isBlank()) app.pokeplan.ui.screens.TodayStack(
                 scene = {
                     LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
@@ -373,7 +374,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         }
         var showArchivedPeople by remember { mutableStateOf(false) }
         val people = remember(data, query, category, favorites, sort, group) { link.directory(query, category, null, favorites, sort, group) }
-        if (data.people.isNotEmpty()) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+        if (data.people.isNotEmpty()) PullRevealSlot(reveal, model.stillMotion()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelField(query, { query = it.take(40) }, Modifier.weight(1f), placeholder = "Search people", singleLine = true)
                 PixelIconButton("close", "Close search", reveal::close)
@@ -443,7 +444,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                             }
                             val sub = listOfNotNull(p.category.takeIf { it.isNotBlank() }, p.organization.takeIf { it.isNotBlank() }).joinToString(", ")
                                 .ifEmpty { p.role }
-                                .ifEmpty { LinkRules.datesOf(data, p.id).firstOrNull { it.kind == DateKind.BIRTHDAY }?.let { "Birthday ${it.day} ${Calendars.monthName(it.month, short = true)}" }.orEmpty() }
+                                .ifEmpty { LinkRules.datesOf(data, p.id).firstOrNull { it.kind == DateKind.BIRTHDAY }?.let { "Birthday ${app.pokeplan.ui.AppFormats.dayMonth(it.month, it.day)}" }.orEmpty() }
                             val moveKeys: (@Composable () -> Unit)? = if (sort == Sort.MANUAL && !p.isMe) {
                                 {
                                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

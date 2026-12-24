@@ -31,7 +31,7 @@ class BaseFromDoneTest {
         clock.millis += count * 86_400_000L
     }
 
-    private fun view() = BaseRules.view(home.data, home.data.chores.single(), home.today)
+    private fun view() = BaseRules.view(home.data, home.data.chores.single(), home.today, kotlinx.datetime.DayOfWeek.MONDAY)
 
     @Test
     fun theNextDayCountsFromTheDayItWasDone() {
@@ -72,7 +72,7 @@ class BaseFromDoneTest {
         assertNull(BaseRules.lastDoneIn(home.data, kitchen))
         home.complete(chore.id)
         assertEquals(LocalDate(2026, 11, 7), BaseRules.lastDoneIn(home.data, kitchen))
-        val weeks = BaseRules.doneByWeek(home.data, home.today)
+        val weeks = BaseRules.doneByWeek(home.data, home.today, kotlinx.datetime.DayOfWeek.MONDAY)
         assertEquals(6, weeks.size)
         assertEquals(1, weeks.last().second)
     }

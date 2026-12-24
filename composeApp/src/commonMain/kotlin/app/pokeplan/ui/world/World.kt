@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.world.ownsShiny
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.PillFlow
@@ -511,7 +512,7 @@ private fun WorldTownView(model: AppModel) {
     }
     UpTo { page = null }
     val store = model.store
-    val play = !(model.data.settings.reduceMotion || model.powerSaving)
+    val play = !(model.stillMotion() || model.powerSaving)
     if (open.title == null) PixelButton("Back to the town", { page = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     when (open) {
         TownPage.CAMP -> WorldCampView(model)
@@ -646,7 +647,7 @@ private fun WorldTeamsView(model: AppModel) {
                 PixelButton("Recall", { store.worldRecall(team.id); model.effect(Sfx.TEAM_RECALLED) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
-        TileBox(if (job == app.pokeplan.world.Pursuit.BATTLE) "mt-steel" else dungeon.id, members.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.data.settings.reduceMotion, content = body)
+        TileBox(if (job == app.pokeplan.world.Pursuit.BATTLE) "mt-steel" else dungeon.id, members.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion(), content = body)
     } }
 
     SendList(model)
@@ -814,7 +815,7 @@ private fun WorldBagView(model: AppModel) {
     } }
     if (message.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
-        FxBurst("sparkle", sparkle, 40.dp, play = !(model.data.settings.reduceMotion || model.powerSaving))
+        FxBurst("sparkle", sparkle, 40.dp, play = !(model.stillMotion() || model.powerSaving))
     }
 }
 
