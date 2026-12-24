@@ -1,11 +1,14 @@
 package app.pokeplan.ui.media
 
+import androidx.compose.ui.graphics.ImageBitmap
 import app.pokeplan.ui.theme.ModuleAccent
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 fun interface MediaSource {
     suspend fun read(): ByteArray?
+
+    suspend fun decode(maxEdge: Int): ImageBitmap? = if (maxEdge <= 0) decodePicture(read()) else decodeSmall(read(), maxEdge)
 }
 
 object MediaSources {

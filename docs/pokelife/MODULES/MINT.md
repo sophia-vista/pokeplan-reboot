@@ -376,7 +376,7 @@ Checked against the code, not on a phone.
 | Work | Number |
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
-| Reminders, rewards switch, export and erase only in Me | REP-162 |
+| Reminders, rewards switch, export and erase only in Me | REP-221 |
 | The shared order of the today screen | REP-163 |
 | Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |
 | Charts: trend, cash flow, net position over time, by category | REP-039 |
@@ -386,14 +386,12 @@ Checked against the code, not on a phone.
 
 **Planned earlier, not chosen by the owner when asked:** a quick-add widget, foreign currency, splitting a bill and who owes whom. **If foreign currency ever comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
 
-**In the older specification, not built, for the owner to keep or drop (REP-168):**
+**Wanted (owner, 24 December 2026):**
 
-- a statement matched row by row in a balance check
-- PDF and spreadsheet statements, saved column choices, rules from description to category
-- yearly and custom budget periods, budgets for one account, budget alerts
-- filters in reports, sub-categories and category icons, entry templates
-- clear loading, offline and out-of-date states
-- the lock covering MINT's party on the Pokémon side
+- a statement matched row by row in a balance check; PDF and spreadsheet statements, saved column choices, rules from description to category (REP-267)
+- yearly and custom budget periods, budgets for one account, budget alerts (REP-268)
+- filters in reports, sub-categories, entry templates (REP-269). Category icons are built.
+- clear loading, offline and out-of-date states; the lock covering MINT's party on the Pokémon side (REP-270)
 
 ## Ideas
 

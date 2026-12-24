@@ -280,7 +280,7 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes
 
 | Item | Backlog |
 |---|---|
-| Connections and imports move into each module's Settings; reminders, reward switches, locks, export and erase live only in Me | REP-162 |
+| Connections and imports move into each module's Settings; reminders, reward switches, locks, export and erase live only in Me | REP-221 |
 | Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | CARE's once-a-day diary reminder | REP-036 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |

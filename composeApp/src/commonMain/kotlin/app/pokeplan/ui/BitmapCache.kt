@@ -25,6 +25,10 @@ internal class BitmapCache(private val maxBytes: Long) {
         }
     }
 
+    fun keep(names: Set<String>) {
+        entries.keys.filter { it !in names }.forEach { bytes -= size(entries.remove(it)) }
+    }
+
     fun clear() {
         entries.clear()
         bytes = 0

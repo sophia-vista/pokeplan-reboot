@@ -412,7 +412,7 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
-| A line after a level-up when a team became ready for a dungeon. **To confirm in the review** | REP-159 |
+| A line after a level-up when a team became ready for a dungeon. Wanted (owner, 24 December 2026) | REP-159 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |
 | Settlements and routes on the maps | REP-037 |
 | Alerts for Finds and story moments | REP-037 |
@@ -421,9 +421,9 @@ Checked in the code at 0.389.0.
 | Later regions, one each: other Mystery Dungeon continents, Orre, the Ranger regions (Fiore, Almia, Oblivia) | REP-037 |
 | Town and dungeon music, from a licensed source | REP-037 |
 | Storage and the Duskull Bank, and more skills (Mining, Archaeology, Survival, Navigation) | REP-037 |
-| A relaxed setting for the games: hints shown longer, lighter silhouettes | REP-168 |
-| Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-168 |
-| Power that also counts stats, conditional abilities and what a move does | REP-168 |
+| A relaxed setting for the games: hints shown longer, lighter silhouettes | REP-271 |
+| Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-271 |
+| Power that also counts stats, conditional abilities and what a move does | REP-271 |
 
 The wider list of optional Pokémon activities behind "Extras" is in `../FEATURES/POKEMON_ECOSYSTEM.md`.
 

@@ -208,7 +208,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
-- **Mini-quests** come from the player's own records, such as one chore due today or one account to check, and tick themselves when it is done in its module. Not built that way yet (REP-176).
+- **Mini-quests:** three a day, one reroll, the same rewards for each and for all three. They come first from the player's own records, at most one from each module, the modules picked evenly by the day: a PLAN task due today or overdue, a CARE routine not yet done, HEAL's drink for the day, a MINT bill due or an account to check, a BASE chore due, a LINK follow-up due. A record quest ticks only when that action is done in its module, pays nothing extra to the module's own pay, and keeps its place for the day once picked. Fewer than three records are topped up with general tips, so there are always three. A hidden module gives none. A locked module, HEAL and MINT are named in general words only, never with a record's name.
 - **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Every module counts equally: a goal is bigger things or active days from any module, never focus, tasks or notes alone, and the ways under "Special Pokémon" favour no module either. Progress already made on a quest is never lost. New targets are set with the build. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
 
 ### Privacy
@@ -257,16 +257,16 @@ Checked in the code at 0.389.0.
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
-| Outbreaks for the rare actions of the other modules, and one shared choice screen | REP-069 |
+| Outbreaks for the rare actions of the other modules, one shared choice screen, and shiny charms and party help counting in an outbreak (owner, 24 December 2026) | REP-069 |
 | **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
 | Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), letters carried by Pokémon (LINK). Also a berry garden that never dries out (CARE or BASE), a dojo (HEAL), a museum (LINK or BASE), a prize desk without gambling and apart from MINT, a ferry or train station where places and key items begin, a quiet tower or shrine for looking back (CARE), a ranch where any Pokémon walk about, and a trophy hall. One at a time, after a check for real art, each shown to the owner before it is built | REP-053 |
 
-**From an earlier specification, called approved there. The owner has not confirmed them since, and says which to keep (REP-168):**
+**More activities, wanted (owner, 24 December 2026):**
 
-- Growing: feathers and power items, move mastery, ribbons and marks, optional research.
-- WORLD activities: contests, Pokéathlon, crafting (Apricorn Balls, berry meals), cooking, camps and picnics, fossils to restore, raids, Z-Moves, Dynamax and Terastal as battle choices, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), photo missions.
+- Growing: feathers and power items, move mastery, optional research (REP-263). Ribbons and marks are built.
+- Activities: crafting (Apricorn Balls, berry meals), picnics, photo missions, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), Dynamax as a battle choice (REP-264). Contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves and Terastal are built.
 - Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine.
 
 ## Ideas
@@ -288,6 +288,6 @@ A module's place may use real art from any Pokémon game. Amity Square, the Sinn
 
 **Open questions**
 
-- Should shiny charms and party help count in an outbreak (REP-069)?
+- None.
 
 **Where a new idea usually meets a rule:** one place for each Pokémon, one Bag, nothing expires, rewards never read contents, and real art. Bending one is allowed in a proposal that says which one and why.
