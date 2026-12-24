@@ -221,7 +221,7 @@ class EventCompanionTest {
     fun oneChoiceInSettingsDecidesWhatEveryTaskPaysWhenItIsTicked() {
         fun meterAfter(old: RewardFocus, setting: RewardFocus, later: RewardFocus = setting): Pair<Int, RewardFocus> {
             val (s, clock) = started()
-            val task = s.addTask("Report", Rank.D, reward = old)
+            val task = s.addTask("Report", Rank.E, reward = old)
             s.changeSettings { it.copy(defaultReward = setting) }
             val before = s.data.player.eggMeter
             s.completeTask(task.id)
@@ -231,7 +231,7 @@ class EventCompanionTest {
         }
         val exp = meterAfter(RewardFocus.EGG, RewardFocus.EXP)
         assertEquals(2 to RewardFocus.EXP, exp, "a task's own old choice no longer counts")
-        assertEquals(3 to RewardFocus.EGG, meterAfter(RewardFocus.EXP, RewardFocus.EGG))
+        assertEquals(4 to RewardFocus.EGG, meterAfter(RewardFocus.EXP, RewardFocus.EGG))
         assertEquals(exp, meterAfter(RewardFocus.EXP, RewardFocus.EXP, later = RewardFocus.EGG), "read at the tick, not when the pay arrives")
     }
 

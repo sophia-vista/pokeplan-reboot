@@ -38,6 +38,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import app.pokeplan.app.AppData
 import app.pokeplan.app.GameStore
+import app.pokeplan.app.Origin
 import app.pokeplan.app.Place
 import app.pokeplan.app.Tutorials
 import app.pokeplan.app.World
@@ -189,12 +190,16 @@ class MintStoreTest {
         val a = s.withHistory()
         assertTrue(assertNotNull(s.mint.finishReview().record).paid)
         assertFalse(assertNotNull(s.mint.finishReview().record).paid, "same week")
-        assertEquals(RewardEngineMeter.REVIEW, s.game.mintEggMeter())
+        fun eggs() = s.game.data.origins.filterValues { it.how == Origin.How.LEDGER_EGG }
+        assertEquals(3, RewardEngineMeter.REVIEW)
+        assertEquals(4, eggs().size)
+        assertEquals(2, s.game.mintEggMeter(), "18 points: four eggs, 2 carried")
         s.mint.reconcile(a, 97_500)
-        val egg = s.game.data.player.partyOf(PartyIds.MINT).single()
-        assertEquals(egg.id, s.game.data.player.mintLead?.id)
-        assertEquals(app.pokeplan.core.dex.Region.MINT, s.game.data.origins[egg.id]?.region)
-        assertEquals(1, s.game.mintEggMeter(), "the meter carries over")
+        assertEquals(7, eggs().size)
+        val lead = s.game.data.player.partyOf(PartyIds.MINT).first()
+        assertEquals(lead.id, s.game.data.player.mintLead?.id)
+        assertTrue(eggs().values.all { it.region == app.pokeplan.core.dex.Region.MINT })
+        assertEquals(2, s.game.mintEggMeter(), "the meter carries over")
         s.clock.advanceDays(7)
         assertTrue(assertNotNull(s.mint.finishReview().record).paid, "the next week pays")
     }

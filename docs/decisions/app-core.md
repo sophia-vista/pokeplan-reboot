@@ -692,10 +692,6 @@ HealthSource.revoke takes back every permission the app holds in Health Connect,
 
 HuaweiReaderState.canSwitchItself is true only when screen reading can be turned on for a single read without opening Android's settings, which needs WRITE_SECURE_SETTINGS granted over adb; otherwise the player turns it on by hand in Accessibility settings.
 
-### AiKeyStore secrecy
-
-The AI reader key is deliberately kept outside the Mint data. It is sealed on the phone, is never in a backup, record or log, and leaves the phone only as the request header to the provider the player chose.
-
 ### HuaweiReader browsing
 
 Reading Huawei Health turns screen reading on only for the read and off afterwards. Browse yourself mode only captures what the player opens, never taps, scrolls or goes back, and switches itself off after 20 minutes (owner, 1 December 2026).

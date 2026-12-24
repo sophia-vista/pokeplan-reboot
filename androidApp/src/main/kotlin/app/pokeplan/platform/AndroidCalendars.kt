@@ -191,6 +191,25 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
         return out
     }
 
+    override fun changedOccurrences(calendarId: Long, seriesIds: Set<Long>): Map<Long, Set<Long>>? {
+        if (!permitted()) return null
+        if (seriesIds.isEmpty()) return emptyMap()
+        val out = mutableMapOf<Long, MutableSet<Long>>()
+        return try {
+            activity.contentResolver.query(
+                CalendarContract.Events.CONTENT_URI, arrayOf(CalendarContract.Events.ORIGINAL_ID, CalendarContract.Events.ORIGINAL_INSTANCE_TIME),
+                "${CalendarContract.Events.CALENDAR_ID} = $calendarId AND ${CalendarContract.Events.ORIGINAL_ID} IN (${seriesIds.joinToString(",")})" +
+                    " AND ${CalendarContract.Events.ORIGINAL_INSTANCE_TIME} IS NOT NULL AND ${CalendarContract.Events.DELETED} = 0",
+                null, null,
+            )?.use { c ->
+                while (c.moveToNext()) out.getOrPut(c.getLong(0)) { mutableSetOf() } += c.getLong(1)
+                out
+            }
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
     override fun importable(calendarId: Long): List<ProviderRow> {
         if (!permitted()) return emptyList()
         val columns = arrayOf(

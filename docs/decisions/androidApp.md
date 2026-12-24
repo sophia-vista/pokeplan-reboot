@@ -785,12 +785,6 @@ It reads only the named app and only when the tool asks, refuses another app's s
 
 The share button has no label, so it is taken to be the unlabelled tappable furthest right in the top fifth of the screen.
 
-## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidAiKeyVault.kt`
-
-### Where the AI key lives
-
-The API key is sealed with its own Keystore key and kept in preferences excluded from Android backup. It is in no Mint, Heal or save record and is never logged.
-
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/AndroidCameraHost.kt`
 
 ### Preview matches the saved picture
@@ -885,3 +879,7 @@ The mood widget never shows which mood was chosen, because the home screen is fo
 
 - While LINK is locked the widget does not open LINK's store at all.
 - Names are off until turned on, because a home screen is seen by others.
+
+## `androidApp/src/main/kotlin/app/pokeplan/platform/RemovedAiReader.kt`
+
+Mint's screenshot reader is gone (REP-195), but a phone may still hold its sealed API key. The key and its Keystore alias are deleted when the app starts. Delete this file once every phone has run a build that has it.

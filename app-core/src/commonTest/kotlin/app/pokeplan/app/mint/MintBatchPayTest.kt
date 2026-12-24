@@ -22,8 +22,8 @@ class MintBatchPayTest {
         val before = g.data.player.coins
         val rewards = assertNotNull(g.mintAll(logged(9)))
         assertEquals(9, g.data.mintPaid.size)
-        assertEquals(1, g.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS), "9 records at 4 each: two found, 1 left over")
-        assertEquals(2, g.encounters(app.pokeplan.core.life.LifeModule.MINT).size)
+        assertEquals(34, g.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS), "9 records count 54: five wait, 34 kept")
+        assertEquals(5, g.encounters(app.pokeplan.core.life.LifeModule.MINT).size)
         assertTrue(g.data.player.coins >= before + 9 * 10, "10 Poké a row")
         assertTrue(rewards.isNotEmpty())
         assertNull(g.mintAll(logged(9)), "the same ids pay nothing a second time")
@@ -40,6 +40,7 @@ class MintBatchPayTest {
         val g = game()
         assertNotNull(g.mint(logged(1).single()))
         assertNull(g.mint(logged(1).single()))
-        assertEquals(1, g.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS))
+        assertEquals(1, g.encounters(app.pokeplan.core.life.LifeModule.MINT).size)
+        assertEquals(2, g.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS))
     }
 }

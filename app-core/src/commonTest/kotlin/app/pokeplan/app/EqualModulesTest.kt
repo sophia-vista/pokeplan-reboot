@@ -99,10 +99,18 @@ class EqualModulesTest {
             fun step() {
                 if (method == PokemonMethod.of(method.module)) assertNotNull(s.act(method.module)) else s.healFound(method)
             }
-            repeat(method.needed - 1) { step() }
+            val (actions, found) = when (method) {
+                PokemonMethod.HONEY_TREE, PokemonMethod.POKE_RADAR, PokemonMethod.GIMMIGHOUL_COINS, PokemonMethod.SECRET_BASE -> 1 to 1
+                PokemonMethod.SNAP -> 1 to 4
+                PokemonMethod.SAFARI_ZONE -> 4 to 1
+                PokemonMethod.POKEMON_SLEEP, PokemonMethod.FISHING_ROD, PokemonMethod.POKEMON_CENTER -> 2 to 1
+                else -> error("no pace for ${method.label}")
+            }
+            repeat(actions - 1) { step() }
             assertTrue(s.encounters(method.module).isEmpty(), method.label)
             step()
-            val e = s.encounters(method.module).single()
+            assertEquals(found, s.encounters(method.module).size, method.label)
+            val e = s.encounters(method.module).first()
             millis = e.readyAtMillis
             val rewards = assertNotNull(s.meet(e.id, e.options.first().speciesId), method.label)
             val got = rewards.filterIsInstance<Reward.Hatched>().single().pokemon

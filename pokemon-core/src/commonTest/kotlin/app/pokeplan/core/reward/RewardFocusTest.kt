@@ -41,14 +41,14 @@ class RewardFocusTest {
 
     @Test
     fun eggFillsTheMeterOneAndAHalfTimesFasterRoundedUp() {
-        assertEquals(2, RewardEngine.achievement(PlayerState(), event(2), Random(1)).state.eggMeter)
-        val egg = RewardEngine.achievement(PlayerState(), event(2, RewardFocus.EGG), Random(1))
-        assertEquals(3, egg.state.eggMeter)
+        assertEquals(2, RewardEngine.achievement(PlayerState(), event(1), Random(1)).state.eggMeter)
+        val egg = RewardEngine.achievement(PlayerState(), event(1, RewardFocus.EGG), Random(1))
+        assertEquals(4, egg.state.eggMeter)
         assertTrue(egg.rewards.none { it is Reward.Hatched })
-        val hatched = RewardEngine.achievement(PlayerState(), event(3, RewardFocus.EGG), Random(1))
+        val hatched = RewardEngine.achievement(PlayerState(), event(2, RewardFocus.EGG), Random(1))
         assertTrue(hatched.rewards.any { it is Reward.Hatched }, "5 points fill the meter")
         assertEquals(0, hatched.state.eggMeter)
-        assertTrue(RewardEngine.achievement(PlayerState(), event(3), Random(1)).rewards.none { it is Reward.Hatched })
+        assertTrue(RewardEngine.achievement(PlayerState(), event(2), Random(1)).rewards.none { it is Reward.Hatched })
     }
 
     @Test
