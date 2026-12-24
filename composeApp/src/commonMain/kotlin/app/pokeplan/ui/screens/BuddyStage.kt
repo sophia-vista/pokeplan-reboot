@@ -104,7 +104,7 @@ fun BuddyStage(
     val spriteSize = if (compact) 72.dp else 144.dp
     val low = keep < 1f
     val shop = KEPT_SHOPS[scene]
-    val feet = if (shop != null) shop.leadFeet else if (height != null) (if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
+    val feet = if (shop != null) shop.leadFeet else if (height != null) (if (scene == "base-today") HOUSE_FEET else if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -221,12 +221,13 @@ private const val PLATE_SHARE = 0.38f
 
 private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-chores", "fa-healing-forest")
 private val FRONT_FEET = 16.dp
+private val HOUSE_FEET = 28.dp
 
 private class KeptShop(val species: Int, val name: String, val x: Dp, val feet: Dp, val leadX: Dp, val leadFeet: Dp)
 
 private val KEPT_SHOPS = mapOf(
-    "base-stock" to KeptShop(115, "Kangaskhan", (-3).dp, 30.dp, 76.dp, 4.dp),
-    "base-shopping" to KeptShop(352, "Kecleon", 0.dp, 54.dp, 0.dp, 0.dp),
+    "base-stock" to KeptShop(115, "Kangaskhan", (-3).dp, 46.dp, 76.dp, 4.dp),
+    "base-shopping" to KeptShop(352, "Kecleon", 0.dp, 68.dp, 0.dp, 0.dp),
 )
 
 private fun BuddyEvent.emotion() = when (this) {
