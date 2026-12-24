@@ -271,6 +271,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | One shape for paid life actions, egg meters, Pokémon methods | `life/LifeLedger.kt` |
 | Daily and weekly limits | `Counters.kt` |
 | Reward log, tutorial eggs, Mini-quest and quest rules | `RewardLog.kt`, `TutorialEggs.kt`, `plan/Nudges.kt`, `quest/Quests.kt` |
+| Mini-quests from module records: picking, ticking, wording | `plan/MiniQuestRecords.kt` (composeApp opens the stores in `screens/MiniQuestLinks.kt`) |
 | Where a Pokémon is: party, team, helper, PC | `Places.kt` |
 | PC sorting, spare copies | `PcView.kt`, `PcSpares.kt` |
 | Pokédex "Where to find", form Dex | `DexLocations.kt`, `FormDex.kt` |
@@ -340,7 +341,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Background and scenes behind pages | `DayBackground.kt`, `AppBackdrop.kt`, `Background.kt`, `Scene.kt` |
 | Motion and Reduce motion | `Ease.kt`, `PixelMotion.kt`, `theme/Reveal.kt` |
 | Undo and message bar | `Feedback.kt` |
-| Photo viewer for every module | `media/PhotoViewerScreen.kt`, `media/MediaItem.kt` |
+| Photo viewer for every module (More: slideshow, thumbnails, save a copy, open elsewhere) | `media/PhotoViewerScreen.kt`, `media/MediaItem.kt` |
 | App updates and small patches | `updates/Updates.kt`, `updates/Patch.kt` |
 | Copying assets into the app | `prepareComposeAssets` in `composeApp/build.gradle.kts` |
 
@@ -429,6 +430,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Looking for | Where |
 |---|---|
 | Start-up, shares, shortcuts, permissions | `MainActivity.kt` |
+| A picture or video opened from the phone's files | `ViewMediaActivity.kt` |
 | Opening the database, one-time moves, recovery | `LiveStore.kt` |
 | Which storage each store uses; stores for widgets | `SaveFile.kt` (`widgetStore`) |
 | Backups: restore, daily job, folder off the phone | `AndroidBackups.kt`, `BackupWorker.kt`, `OffPhone.kt`, `SafBackupFolder.kt` |

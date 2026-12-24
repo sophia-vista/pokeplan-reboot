@@ -778,11 +778,19 @@ class GameStore(
     val weekStart: LocalDate
         get() = Periods.weekStartOf(today, firstDayOfWeek)
 
-    fun miniQuests(): List<MiniQuest> = MiniQuests.forDay(streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = data.settings.hiddenModules)
+    fun miniQuests(): List<MiniQuest> = MiniQuests.withRecords(
+        streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = data.settings.hiddenModules,
+        records = miniQuestPicks().filter { it.first !in data.settings.hiddenModules }.map { MiniQuests.recordQuest(it.first, it.second) },
+    )
+
+    fun miniQuestPicks(): List<Pair<String, String>> {
+        val prefix = "mq-pick-$streakDay-"
+        return data.counters.entries.filter { it.key.startsWith(prefix) }.sortedBy { it.value }.map { it.key.removePrefix(prefix).substringBefore('=') to it.key.substringAfter('=') }
+    }
 
     fun miniQuestDone(id: String): Boolean = Counters.MINI_QUEST.isSet(data.counters, streakDay, id)
 
-    fun canRerollMiniQuests(): Boolean = !Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay) && miniQuests().none { miniQuestDone(it.id) }
+    fun canRerollMiniQuests(): Boolean = !Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay) && miniQuests().let { quests -> quests.any { it.from == null } && quests.none { miniQuestDone(it.id) } }
 
     fun rerollMiniQuests() {
         if (!canRerollMiniQuests()) return

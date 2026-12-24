@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-260.**
+- One row per item. Ids are never reused. **Next free id: REP-261.**
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -27,7 +27,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
-| REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT. They are to come from the player's own records and tick themselves | Private names stay out of Home when a module is locked |
 | REP-177 | **Even gaps, even keys, no text on a frame, no box in a box.** The faults the owner confirmed on real screens. Listed in `FEATURES/DESIGN_SYSTEM.md`, "Decided, not built". PLAN is done HEAL is done. | REP-178, REP-179 |
 | REP-178 | **Before and after pictures for the owner's yes, plus an automatic layout check** on gaps and sizes | Best built before REP-177 |
 | REP-179 | **Fewer frames:** one main box on a module page, open sections below, open module rows on Home (Home and the Settings pages in Me are built), no boxes on writing, lists, forms, Settings, charts and calendars. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout". PLAN and MINT are done. Forms and Party are open everywhere. HEAL's settings, forms, lists and charts are open; its today page still frames Poké Radar, and its empty and locked states (REP-220) wait on the shared pieces | Built with REP-177, one module at a time, with pictures for the owner |
@@ -51,7 +50,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 |---|---|---|---|
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: remembering cards put off between openings (stored data, ask first), and more card types (MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
-| REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
 | REP-253 | **A hidden PLAN, what is left:** the Quests page ("Start a focus session") and the two task mini-quests do not check hidden modules, so `uses` moves to `app-core` and they ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
 
 ### Pokémon and economy
@@ -156,6 +154,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
+| REP-260 | Leaving a bright picture (a Mint QR) also clears the keep-screen-on flag that a focus session uses | `AndroidImageViewer.bright` | - |
 
 ## Waiting on the owner
 

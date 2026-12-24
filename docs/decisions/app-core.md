@@ -1217,3 +1217,7 @@ An event the edit made (a dragged occurrence, the future half of a split) starts
 ### FocusActions.startFocusBreak
 
 Accepts the break offered after a hatch (PLAN 6.3A): a countdown that pays nothing and cannot fail.
+
+## Mini-quests from records (REP-176)
+
+The day's picks live in `AppData.counters` (`mq-pick-`), so no schema change was needed. A pick holds the module and a hash of the record id (`keptKey`), never the id or a name; Heal and Mint picks hold only the kind of action. Picks are made once a day so the list does not shift under the player, and the reroll swaps only the general tips.

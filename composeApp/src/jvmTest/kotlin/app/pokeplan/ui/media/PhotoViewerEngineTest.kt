@@ -2,6 +2,7 @@ package app.pokeplan.ui.media
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import app.pokeplan.ui.BitmapCache
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -150,5 +151,52 @@ class PhotoViewerEngineTest {
         assertEquals(listOf(b, r), at(-1))
         assertEquals(1, src.turned(1).width)
         assertEquals(2, src.turned(1).height)
+    }
+
+    @Test
+    fun aSlideshowHidesTheBarsWrapsAroundAndStopsOnATapBackOrZoom() {
+        val s = PhotoViewerState(listOf(item("a"), item("b")), 1, PhotoViewerConfig())
+        s.toggleInfo()
+        s.startSlideshow()
+        assertTrue(s.playing)
+        assertFalse(s.controlsVisible)
+        assertFalse(s.infoOpen)
+        assertEquals(0, s.nextSlide)
+        s.toggleControls()
+        assertFalse(s.playing)
+        assertTrue(s.controlsVisible)
+        s.startSlideshow()
+        assertTrue(s.backClosesInfo())
+        assertFalse(s.playing)
+        s.startSlideshow()
+        s.markZoomed(true)
+        assertFalse(s.playing)
+    }
+
+    @Test
+    fun oneItemHasNoSlideshow() {
+        val s = PhotoViewerState(listOf(item("a")), 0, PhotoViewerConfig())
+        s.startSlideshow()
+        assertFalse(s.playing)
+    }
+
+    @Test
+    fun onlyTheNamedPicturesStayLoaded() {
+        val cache = BitmapCache(1_000_000)
+        listOf("a", "b", "c", "d").forEach { cache[it] = ImageBitmap(10, 10) }
+        cache.keep(setOf("b", "c"))
+        assertEquals(2, cache.count)
+        assertNull(cache["a"])
+        assertEquals(800L, cache.usedBytes)
+    }
+
+    @Test
+    fun aThumbnailDecodeIsSmallAndABrokenFileGivesNothing() = runBlocking {
+        val png = org.jetbrains.skia.Surface.makeRasterN32Premul(800, 400).makeImageSnapshot()
+            .encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes
+        val small = MediaSources.bytes(png).decode(192)!!
+        assertEquals(192 to 96, small.width to small.height)
+        assertEquals(800, MediaSources.bytes(png).decode(0)!!.width)
+        assertNull(MediaSources.bytes(byteArrayOf(1, 2, 3)).decode(192))
     }
 }

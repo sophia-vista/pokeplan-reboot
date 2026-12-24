@@ -3067,6 +3067,13 @@ class ScreenshotTest {
 
     @Test
     fun mintQrFullScreen() {
+        val quietViewer = object : app.pokeplan.app.platform.ImageViewer {
+            override fun bright(on: Boolean) = Unit
+            override fun share(png: ByteArray, name: String): String = ""
+            override fun save(bytes: ByteArray, name: String, done: (String) -> Unit) = Unit
+            override fun open(bytes: ByteArray, name: String): String = ""
+            override fun awake(on: Boolean) = Unit
+        }
         val qr = app.pokeplan.ui.gear.QrCode.encode("https://example.com/pay/daily-account-4821")!!
         val quiet = 4
         val scale = 400 / (qr.size + 2 * quiet)
@@ -3103,7 +3110,7 @@ class ScreenshotTest {
                             ),
                         )
                     }
-                    app.pokeplan.ui.media.PhotoViewerScreen(state, {}, { _, _ -> "" })
+                    app.pokeplan.ui.media.PhotoViewerScreen(state, {}, quietViewer)
                 }
             }
         }
@@ -3127,7 +3134,7 @@ class ScreenshotTest {
                         1, app.pokeplan.ui.media.PhotoViewerConfig(showMetadata = true, module = app.pokeplan.ui.theme.ModuleAccent.LINK, allowShare = true, actions = listOf(app.pokeplan.ui.media.ViewerAction("Open memory") {})),
                     ).also { it.toggleInfo() }
                 }
-                app.pokeplan.ui.media.PhotoViewerScreen(state, {}, { _, _ -> "" })
+                app.pokeplan.ui.media.PhotoViewerScreen(state, {}, quietViewer)
             }
         }
         val acc = AppModel(storeWithTeam(), images = object : app.pokeplan.app.platform.ImageChooser { override fun choose(done: (ByteArray?, String?) -> Unit) {} }).let { m -> m to m.mint.addAccount("Daily account", app.pokeplan.mint.AccountType.BANK, "PHP", 4_250_000).record!! }
