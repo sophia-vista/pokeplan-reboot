@@ -286,7 +286,7 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
                     }
                 },
                 {
-                    if (open) Column(Modifier.graphicsLayer { alpha = 1f - shut() }) {
+                    if (open) Column(Modifier.graphicsLayer { alpha = (1f - shut() * 2f).coerceAtLeast(0f) }) {
                         ScreenHeader(
                             title = data.trainerName,
                             subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
@@ -300,7 +300,7 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
                 },
                 {
                     if (slim) Row(
-                        Modifier.fillMaxWidth().graphicsLayer { alpha = shut() }.padding(horizontal = Spacing.Page, vertical = Spacing.S),
+                        Modifier.fillMaxWidth().graphicsLayer { alpha = (shut() * 2f - 1f).coerceAtLeast(0f) }.padding(horizontal = Spacing.Page, vertical = Spacing.S),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
