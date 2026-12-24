@@ -235,7 +235,7 @@ private class Partner(val art: String, val x: Int, val ticks: List<Int>)
 
 private val KEPT_SHOPS = mapOf(
     "base-stock" to KeptShop(115, "Kangaskhan", -2, 43, 76.dp, 9),
-    "base-shopping" to KeptShop(352, "Kecleon", -13, 66, 0.dp, 18, Partner("kecleon-purple", 13, listOf(40, 2, 6, 2))),
+    "base-shopping" to KeptShop(352, "Kecleon", -13, 74, 0.dp, 18, Partner("kecleon-purple", 13, listOf(40, 2, 6, 2))),
 )
 
 private fun BuddyEvent.emotion() = when (this) {
