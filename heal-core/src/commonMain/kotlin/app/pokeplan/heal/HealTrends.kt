@@ -132,7 +132,6 @@ object HealTrends {
 
     fun of(view: TrendView, data: HealData, today: LocalDate, shown: Int = WINDOW): Trend? {
         view.insight?.let { if (HealInsights.hidden(it, data.settings)) return null }
-        if (!data.settings.showInsights) return null
         val unit = if (view == TrendView.WEIGHT) data.settings.weightUnit else view.unit
         val span = shown.coerceIn(1, LONG)
         val from = today.minus(DatePeriod(days = maxOf(WINDOW, span * 2, span + MOVING)))
@@ -190,7 +189,6 @@ object HealTrends {
     data class Cycle(val start: LocalDate, val days: Int)
 
     fun cycles(data: HealData, limit: Int = 12): List<Cycle>? {
-        if (!data.settings.showInsights) return null
         val done = HealRules.cycleStarts(data.periods).filter { it.cycleDays != null }.map { Cycle(it.day, it.cycleDays!!) }
         return done.takeLast(limit).takeIf { it.size >= 2 }
     }

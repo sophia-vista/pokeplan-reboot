@@ -398,7 +398,7 @@ Checked in the code at 0.389.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
 - The **Menu** key lists Today, Map, Teams, Town, Journal, Game Corner and Settings. Finds and Skills are in Town's Menu, Research notebook and All events in the Journal's.
-- **Settings** has one switch, **Scrolling floors**. It goes, as Reduce motion does the same (REP-221). The World job alert is with the reminders in Me.
+- **Settings** has no switch of its own, only the line to Me's notifications, where the World job alert and World news are. Reduce motion stops the scrolling floors.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
 - **Alerts:** only the finished job. It is on by default and is not in the shared reminder engine. Berry, Investigate and Story jobs cannot be forecast.
 - **The widget** shows rank, Exploring teams, Finds and jobs ready, and opens WORLD.

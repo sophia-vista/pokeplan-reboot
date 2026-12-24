@@ -28,7 +28,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-177 |
-| REP-221 | **Settings:** every setting has one home, Me on one page with a line for each group, module Settings with only their own, merged and removed switches. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Settings" | Units and currency move without changing a stored value |
+| REP-221 | **Settings, what is left:** choosing HEAL's drinks to add, and one line for each setting on the module pages that still use fields | The drinks are a new stored field: ask first |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | Evolution: show one place per type with pictures, the owner confirms |
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | - |

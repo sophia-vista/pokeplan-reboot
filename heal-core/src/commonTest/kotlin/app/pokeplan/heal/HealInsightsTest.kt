@@ -93,10 +93,10 @@ class HealInsightsTest {
     }
 
     @Test
-    fun theSwitchAndHiddenMetricsAndAnUnchosenWeightKeepInsightsOff() {
+    fun hiddenMetricsAndAnUnchosenWeightKeepInsightsOffAndTheRemovedSwitchDoesNot() {
         val four = listOf(drink(0, 500), drink(1, 500), drink(2, 500), drink(3, 500))
         assertNotNull(HealInsights.forView(InsightView.HYDRATION, HealData(hydration = four), today))
-        assertNull(HealInsights.forView(InsightView.HYDRATION, HealData(hydration = four, settings = HealSettings(showInsights = false)), today))
+        assertNotNull(HealInsights.forView(InsightView.HYDRATION, HealData(hydration = four, settings = HealSettings(showInsights = false)), today))
         assertNull(HealInsights.forView(InsightView.HYDRATION, HealData(hydration = four, settings = HealSettings(todayHidden = setOf(TodayMetric.WATER))), today))
         val weights = HealData(measurements = listOf(weigh(25, 70.0), weigh(20, 70.0), weigh(3, 70.0)))
         assertNull(HealInsights.forView(InsightView.WEIGHT, weights, today), "weight waits for the player to show it on Today")

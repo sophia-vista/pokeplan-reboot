@@ -35,7 +35,6 @@ object HealInsights {
     }
 
     fun hidden(view: InsightView, s: HealSettings): Boolean {
-        if (!s.showInsights) return true
         return when (view) {
             InsightView.HYDRATION -> TodayMetric.WATER in s.todayHidden
             InsightView.ACTIVITY -> TodayMetric.ACTIVITY in s.todayHidden

@@ -266,7 +266,7 @@ Neither a direct link to the Huawei watch nor Huawei's own Health Kit is availab
 
 - The evening reminder and recap are dropped, not delayed, if they fall in quiet hours.
 - BASE and LINK reminders are off by default and chosen per record. **Done** works for a chore or follow-up and pays once, as in the module. Maintenance, restocking and warranties have no such action.
-- **Me, Settings, Notifications** shows what Android allows, the quiet hours and one switch per module. HEAL has no switch: its reminders are the times the player adds. Lead times and wording choices sit in each module's settings.
+- **Me, Settings, Notifications** shows what Android allows, one **Names in notifications** switch, the quiet hours and each module's switches, with the reminder hour where a module has one and how early for MINT's bills. HEAL has one switch, with the water reminder times the player adds under it. BASE's early warnings for upkeep and warranties sit in BASE's settings.
 
 ### Erase this device
 
@@ -280,7 +280,6 @@ Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes
 
 | Item | Backlog |
 |---|---|
-| Connections and imports move into each module's Settings; reminders, reward switches, locks, export and erase live only in Me | REP-221 |
 | Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | CARE's once-a-day diary reminder | REP-036 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |

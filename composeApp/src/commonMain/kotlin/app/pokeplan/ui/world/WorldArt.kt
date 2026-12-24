@@ -151,13 +151,13 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
 }
 
 @Composable
-internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, scrolls: Boolean = true, framed: Boolean = true, content: @Composable () -> Unit = {}) {
+internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
     val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
     var onScreen by remember { mutableStateOf(true) }
     val foreground = rememberInForeground()
-    val seconds by rememberRunningSeconds(animate && scrolls && onScreen && foreground)
+    val seconds by rememberRunningSeconds(animate && onScreen && foreground)
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth().onScreen { onScreen = it }) {
         val stripWidth = if (framed) maxWidth - FRAME * 2 else maxWidth

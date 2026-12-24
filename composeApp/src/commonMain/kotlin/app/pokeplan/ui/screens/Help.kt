@@ -35,7 +35,7 @@ internal val helpTopics = listOf(
         listOf(
             HelpItem("What is PokéLife?", "A Pokémon world for real life. What you really do helps your Pokémon grow, and new ones join you."),
             HelpItem("What are the modules?", "Plan, Care, Heal, Mint, Base and Link each look after a part of your life, with their own region and Pokémon team. World is for expeditions. Gear holds phone tools, behind the Gear key on Modules."),
-            HelpItem("Can I hide a module?", "Yes, any of them, as long as one stays on: Me, then Look, sound and time, then Modules I use. Records stay."),
+            HelpItem("Can I hide a module?", "Yes, any of them, as long as one stays on: Me, then Home and modules. Records stay."),
             HelpItem("What is the buddy?", "One Pokémon that stays with you on Home and in its widget. Pet it or feed it a berry and it gets friendlier. It also helps a little with your rewards."),
             HelpItem("How do I rank up?", "Rewards for real things add trainer points. New ranks open more, such as evolution, held items, quests and Guardians."),
         ),
@@ -44,7 +44,7 @@ internal val helpTopics = listOf(
         "Pokémon and rewards",
         listOf(
             HelpItem("Where do new Pokémon come from?", "Each module brings Pokémon from its region through what you do there. Examples: Plan hatches eggs, Care has the Honey Tree, Heal the Poké Radar, Mint Gimmighoul coins, Base the Secret Base and Link Pokémon Snap. World and quests bring others."),
-            HelpItem("Does logging real life pay?", "Many things you do or log in a module earn rewards, such as candies, Poké and trainer points. You can turn them off per module in Me, then Look, sound and time, then Pokémon rewards."),
+            HelpItem("Does logging real life pay?", "Many things you do or log in a module earn rewards, such as candies, Poké and trainer points. You can turn them off per module in Me, then Pokémon rewards."),
             HelpItem("What are Exp. Candies and Super Candies?", "Exp. Candies level a Pokémon up; higher levels need more. A Super Candy evolves it once it is ready, such as Charmander at level 16. Some need a stone, a happy buddy or a time of day instead."),
             HelpItem("Where do new Pokémon go?", "Into the module's party until it has six, then to the PC boxes. Use Sort and filters in the PC to find one."),
             HelpItem("How do I keep a Pokémon safe?", "Star it in its details. A starred Pokémon cannot be transferred by mistake."),
@@ -112,7 +112,7 @@ internal val helpTopics = listOf(
         listOf(
             HelpItem("Which widgets are there?", "Today lists tasks, routines and chores with ticks. There are also widgets for your buddy, focus, Care, mood, chores, a countdown, dates, Mint and World."),
             HelpItem("The widget did not update.", "Open the app once; it brings the widgets up to date. If a widget still looks stale, remove it and add it again."),
-            HelpItem("How do I turn sound, vibration or animations off?", "Me, then Look, sound and time. Turn the sound sliders down, switch Vibration off or switch Reduce motion on."),
+            HelpItem("How do I turn sound, vibration or animations off?", "Me, then Look and sound. Turn the sound sliders down, switch Vibration off or switch Reduce motion on."),
             HelpItem("Is my progress saved?", "Yes, on this phone, with a backup once a day. In Me, then Backups, you can save a copy as a file or keep a copy off this phone, such as in a folder a cloud app syncs."),
             HelpItem("Is anything sent away?", "There is no PokéLife account or server."),
             HelpItem("How do I export or delete my data?", "Me, then Backups. Under More, Export one module saves a module's records, and Erase data removes a module's records or everything on this phone."),

@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Tab
 import app.pokeplan.ui.screens.Module
-import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -61,12 +60,7 @@ internal fun CareSettingsView(model: AppModel) {
             }
         }
     }
-    SectionLabel("In Me")
-    Column(Modifier.fillMaxWidth()) {
-        Text("These are set for all modules together.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        SettingLine("Notifications", if (settings.reminders) "On" else "Off", { openInMe(model, "NOTIFICATIONS") })
-        if (model.gate != null) SettingLine("Lock", if (Module.CARE.name in model.data.settings.lockedModules) "On" else "Off", { openInMe(model, "PRIVACY") })
-    }
+    app.pokeplan.ui.screens.InMe(model, if (settings.reminders) "On" else "Off", model.store.earns(app.pokeplan.core.life.LifeModule.CARE), Module.CARE.name in model.data.settings.lockedModules)
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.CARE)
 }
 
