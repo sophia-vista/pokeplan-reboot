@@ -326,6 +326,16 @@ class MintStore(
         return if (amountMinor + already > original.amountMinor) "That is more than the expense is worth." else null
     }
 
+    fun duplicateTransaction(id: String): Logged<Transaction> {
+        val t = data.transactions.firstOrNull { it.id == id } ?: return Logged(null, "That record is gone.")
+        if (!kindCanChange(id)) return Logged(null, "That record is tied to a plan, bill, refund or statement, so it cannot be copied.")
+        val status = if (t.status == TxStatus.PENDING) TxStatus.PENDING else TxStatus.POSTED
+        return record(
+            t.type, t.amountMinor, t.accountId, t.toAccountId, t.categoryId, t.payee, t.note, t.atMillis, status, t.up,
+            splits = t.splits, feeMinor = t.feeMinor,
+        )
+    }
+
     fun kindCanChange(id: String): Boolean {
         val tx = data.transactions.firstOrNull { it.id == id } ?: return false
         return tx.type in RETYPABLE && tx.planId == null && tx.planAllocations.isEmpty() && !tx.iou && tx.creditStatementId == null && tx.feeKind == null &&
@@ -590,10 +600,15 @@ class MintStore(
     fun importStatement(preview: StatementImport.Preview, keep: Set<Int>, label: String): ImportResult {
         val account = data.accounts.firstOrNull { it.id == preview.account.id } ?: return ImportResult(null, 0, 0, "That account is gone.")
         if (account.status != AccountStatus.ACTIVE) return ImportResult(null, 0, 0, "That account is not open.")
-        val have = data.transactions.mapNotNull { it.fingerprint }.toHashSet()
+        val have = data.transactions.filter { it.fingerprint != null }.groupBy { it.fingerprint }
+        fun savedSince(r: StatementImport.Row): Boolean {
+            val day = r.day ?: return false
+            val second = r.secondOfDay?.let { day.atStartOfDayIn(zone).epochSeconds + it }
+            return have[r.fingerprint].orEmpty().any { !MintRules.farApart(second, MintRules.bankSecond(it)) }
+        }
         val batch = "csv:$nowMillis"
         val name = Names.tidy(label, MintRules.NAME_MAX * 2)
-        val chosen = preview.rows.filter { it.line in keep && it.state != StatementImport.RowState.PROBLEM && it.state != StatementImport.RowState.DUPLICATE && it.day != null && it.fingerprint !in have }
+        val chosen = preview.rows.filter { it.line in keep && it.state != StatementImport.RowState.PROBLEM && it.day != null && (it.state == StatementImport.RowState.DUPLICATE || !savedSince(it)) }
         val added = chosen.mapIndexedNotNull { i, r ->
             val day = r.day ?: return@mapIndexedNotNull null
             val start = day.atStartOfDayIn(zone).toEpochMilliseconds()

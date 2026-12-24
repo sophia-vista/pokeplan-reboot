@@ -206,6 +206,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 - **Changing the kind** (expense, income, transfer) works on a plain record only, never on one that a plan, refund, bill or statement counts on. It pays nothing again.
 - **Possible duplicates** share account, day, kind and amount. A bank time comes from a captured alert or a statement row with a time. When both sides have one and they are more than 5 minutes apart, neither this list nor the import's "may match" flags them. A typed time is not a bank time. Nothing is merged or deleted by itself.
 - **Several at once:** set one category (never on transfers or adjustments; it replaces a split) or delete, with one Undo. A purchase with a plan is kept.
+- **Duplicate** copies a plain expense, income or transfer with the same date, time and details, with one Undo. The receipt and any import or alert links are not copied.
 - **History** keeps what changed on a record in a few words.
 - **Search and filters** cover payee, note, category, account, amount, fee, kind, status and period. A transfer counts for both its accounts. No mixed-currency total is shown.
 - **Categories** can be added, renamed and archived. One in use cannot be deleted, only archived.
@@ -282,7 +283,7 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 - If the day and month order is unclear, the player is told. A time in the file is kept; a row without one shows none.
 - An unreadable amount, a zero, another currency or too many decimals makes a problem row. Nothing is rounded or converted.
 - A category is matched by name to an open one of the right kind. An import never creates one.
-- **Preview first:** new, already imported, may match a record the player wrote (left out unless tapped) and unreadable. Then one write, all or nothing.
+- **Preview first:** new, already imported, may match a record the player wrote and unreadable. Already imported and may match rows are a warning, not a block: they are left out unless tapped. A row is not "already imported" when both bank times are more than 5 minutes apart. Then one write, all or nothing.
 - **Importing the same file again adds nothing.** Rows are recognised by account, day, signed amount, description, reference and how many are identical.
 - On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts. Money in from an imported row on a card or pay-later account is left out of every income total: it pays the card down, it is not money earned. An imported cashback or credit on a card is left out the same way.
 - Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
