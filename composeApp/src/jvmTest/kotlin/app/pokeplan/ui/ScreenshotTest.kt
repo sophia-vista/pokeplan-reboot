@@ -4163,8 +4163,8 @@ class ScreenshotTest {
             render("settings-notifications-blocked$suffix", height = 1300, width = 540, fontScale = 1.3f) {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { app.pokeplan.ui.screens.NotificationSettings(model) } } }
             }
-            render("settings-privacy$suffix", height = 700, width = 540, fontScale = 1.3f) {
-                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { app.pokeplan.ui.screens.PrivacySettings(model) } } }
+            render("settings-privacy$suffix", height = 1300, width = 540, fontScale = 1.3f) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { app.pokeplan.ui.screens.ModulesSettings(model) } } }
             }
         }
     }

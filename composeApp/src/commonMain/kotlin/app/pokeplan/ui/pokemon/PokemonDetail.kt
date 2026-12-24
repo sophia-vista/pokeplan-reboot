@@ -189,7 +189,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
             p.nickname, subtitle = model.data.world.honours[p.id]?.title?.ifEmpty { null }, onBack = back,
             trailing = { GlyphKey("menu", "Menu", { show(Sheet.MENU) }) },
         )
-        TextBox {
+        TextBox(Modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L)) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(
                     Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),

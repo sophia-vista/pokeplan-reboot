@@ -719,15 +719,26 @@ private fun Modifier.blockLook(color: Color, fill: Float, accent: Float, selecte
 
 @Composable
 private fun BlockTitle(title: String, color: Color, lines: Int, decoration: TextDecoration, small: Boolean = false) {
-    Text(
-        title,
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.SemiBold, textDecoration = decoration, lineHeight = BlockLine,
-        ),
-        color = color,
-        maxLines = lines.coerceAtLeast(1),
-        overflow = if (small) TextOverflow.Clip else TextOverflow.Ellipsis,
+    val style = MaterialTheme.typography.labelMedium.copy(
+        fontWeight = FontWeight.SemiBold, textDecoration = decoration, lineHeight = BlockLine,
     )
+    val whole: @Composable () -> Unit = {
+        Text(
+            title, style = style, color = color, maxLines = lines.coerceAtLeast(1),
+            overflow = if (small) TextOverflow.Clip else TextOverflow.Ellipsis,
+        )
+    }
+    if (!small) return whole()
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val words = title.split(' ').filter { it.isNotEmpty() }
+        if (words.all { measurer.measure(it, style, softWrap = false).size.width <= constraints.maxWidth }) whole()
+        else Column {
+            words.take(lines.coerceAtLeast(1)).forEach {
+                Text(it, style = style, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
 
 @Composable

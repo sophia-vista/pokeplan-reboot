@@ -92,15 +92,22 @@ internal fun HealRead(model: AppModel) {
 
 @Composable
 private fun TodayRow(model: AppModel, line: TodayLine) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        TodayMain(model, line)
+        if (line.metric == TodayMetric.ACTIVITY) weeklyActivity(model)?.let { (done, target) ->
+            Text("$done of $target min this week", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+        }
+    }
+}
+
+@Composable
+private fun TodayMain(model: AppModel, line: TodayLine) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
         app.pokeplan.ui.ItemIcon(line.metric.icon, description = null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(line.label, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             Text(line.text, style = MaterialTheme.typography.bodyMedium, color = if (line.state == TodayState.VALUE) Pixel.Ink else Pixel.InkSoft)
             progressOf(model, line.metric)?.let { PixelBar(it, color = Pixel.Tone, label = null) }
-            if (line.metric == TodayMetric.ACTIVITY) weeklyActivity(model)?.let { (done, target) ->
-                Text("$done of $target min this week", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            }
         }
         TodayKey(model, line.metric, Modifier.width(KEY_WIDTH))
     }

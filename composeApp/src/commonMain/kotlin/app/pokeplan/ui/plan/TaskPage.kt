@@ -182,7 +182,9 @@ private fun TitleAndNote(model: AppModel, task: Task) {
     val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M)) { commit() }
-        if (open) PixelField(title, { title = it.replace("\n", " ") }, Modifier.weight(1f).offset(x = -Spacing.M), placeholder = "Title", keyboardOptions = sentences, large = true)
+        if (open) MaterialTheme(typography = MaterialTheme.typography.copy(titleLarge = MaterialTheme.typography.titleMedium)) {
+            PixelField(title, { title = it.replace("\n", " ") }, Modifier.weight(1f).offset(x = -Spacing.M), placeholder = "Title", keyboardOptions = sentences, large = true)
+        }
         else PlainField(title, {}, "Title", MaterialTheme.typography.titleMedium, Modifier.weight(1f).offset(x = -Spacing.M), enabled = false)
     }
     if (open) PixelField(notes, { notes = it }, Modifier.fillMaxWidth().padding(top = Spacing.S), placeholder = "Add a note", keyboardOptions = sentences)
