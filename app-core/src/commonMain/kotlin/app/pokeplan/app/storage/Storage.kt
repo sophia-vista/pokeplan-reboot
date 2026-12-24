@@ -11,6 +11,7 @@ interface Storage {
     fun loadBackup(): String? = null
 
     val shareKey: Any? get() = null
+    val decoded: DecodedCache? get() = null
 
     val deferred: Boolean get() = false
 
@@ -40,4 +41,13 @@ class MemoryStorage(var text: String? = null, override val shareKey: Any? = null
 
 fun interface Clock {
     fun nowMillis(): Long
+}
+
+class DecodedCache {
+    private var revision = -1L
+    private var value: Any? = null
+
+    internal fun get(at: Long): Any? = value.takeIf { at == revision }
+
+    internal fun keep(at: Long, decoded: Any) { revision = at; value = decoded }
 }
