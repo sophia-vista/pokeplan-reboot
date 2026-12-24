@@ -47,7 +47,7 @@ Today answers: what is recorded, and what can I record now. The order of the scr
 - **Body** is one list without tabs. Each line has the last value, its day and a small chart, and opens that metric's own page. What comes from the watch is a group of its own, and Period is a line.
 - **Activity** opens on this week by day, with the goal beside it, then the activities, each with **Again**.
 - **Records** opens on today's medicines by time of day (Morning before 12:00, Afternoon to 17:00, then Evening), each with a tick, then those taken as needed, then all medicines.
-- Not built (REP-194): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
+- Not built (REP-163): each page has its own scene, item icons on its rows, one large chart and keys that repeat an activity (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around").
 - **Records** also holds visits, symptoms and notes below the medicines, with one search over all of them.
 - **A metric's own page** has its latest value in large figures, the chart, its ranges, the fact as one line under the chart, then the entries, and one key to add at the foot. A reading from the watch is never typed, so its foot reads the watch instead.
 
@@ -249,7 +249,7 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-162 |
+| Import history inside Settings; reminders, reward switch, lock, export and erase only in Me | REP-221 |
 | The common order for the today screen | REP-163 |
 | Checking which metrics the watch really supplies | REP-046 |
 
