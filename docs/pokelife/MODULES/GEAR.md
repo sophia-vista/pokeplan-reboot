@@ -163,9 +163,10 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 | What | Backlog |
 |---|---|
 | GEAR opens from a row at the top of the Modules list, set apart from the life modules | REP-163 |
-| Parked until the owner names them: unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |
-| Parked: currency rate history, `pokelife://gear/<tool>` links | Parked list |
-| Specified earlier, to keep or drop: QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites | REP-168 |
+| Unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |
+| Currency rate history, `pokelife://gear/<tool>` links | REP-275 |
+| QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites | REP-274 |
+| A fuller video engine, installed only when needed and removable (owner, 24 December 2026) | REP-111 |
 
 ## Ideas
 

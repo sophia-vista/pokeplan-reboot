@@ -22,7 +22,7 @@ Everything here is built and covered by automated tests to some degree. **The on
 | Area | State | Biggest gaps |
 |---|---|---|
 | PLAN | Tasks, events, notes, focus, widgets | - |
-| CARE | Routines, calm tools, journal and diary card, dreamers | Its own Settings (REP-162) |
+| CARE | Routines, calm tools, journal and diary card, dreamers | Its own Settings |
 | HEAL | Activity, body, medication log, Health Connect and Huawei Health reading | Symptoms, illnesses, nutrition, period |
 | MINT | Accounts, transactions, budgets, bills, pay-later plans, statement and alert import | No live bank connection exists or is claimed |
 | BASE | Chores, things, upkeep, notes, projects, the room | The room as the scene of its today screen (REP-163) |
@@ -31,7 +31,7 @@ Everything here is built and covered by automated tests to some degree. **The on
 | GEAR | 21 tools | Which tools to drop or merge |
 | Launcher | Home screen, widget grid, search, living town | Launcher settings in the backup (REP-045) |
 | Pokémon | One place each, parties, one Bag, one method per life module | The other 12 methods (REP-156) |
-| Shared app shell | Four tabs, Settings, reminders, backups | Side menu, one home per setting, today screens (REP-161 to REP-163) |
+| Shared app shell | Four tabs, Settings, reminders, backups | Side menu, one home per setting, today screens (REP-221, REP-163) |
 
 **Not proven anywhere:** screens on a real phone, TalkBack, battery use, reminders under real power saving, imports against a live Huawei Health or bank app beyond what the owner has reported.
 
