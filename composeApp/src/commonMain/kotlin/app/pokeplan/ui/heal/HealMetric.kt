@@ -64,8 +64,8 @@ internal fun PeriodPage(model: AppModel) {
     var back by remember { mutableStateOf(0) }
     fun toggle(day: LocalDate) {
         val before = model.healData
-        if (day in starts) { model.heal.unmarkPeriodStart(day); model.offerUndo("Removed: ${day.short()}") { model.heal.restore(before) } }
-        else { model.heal.markPeriodStart(day); model.haptic(); model.offerUndo("Marked: ${day.short()}") { model.heal.restore(before) } }
+        if (day in starts) { model.heal.unmarkPeriodStart(day); model.offerUndo("Removed: ${day.short()}", model.heal.undoTo(before)) }
+        else { model.heal.markPeriodStart(day); model.haptic(); model.offerUndo("Marked: ${day.short()}", model.heal.undoTo(before)) }
     }
     FootedPage(
         foot = {
@@ -176,7 +176,7 @@ private fun PeriodStartsList(model: AppModel) {
             if (open == p.day) RowKeys(null) {
                 val before = model.healData
                 model.heal.unmarkPeriodStart(p.day)
-                model.offerUndo("Deleted: period start") { model.heal.restore(before) }
+                model.offerUndo("Deleted: period start", model.heal.undoTo(before))
                 open = null
             }
             HorizontalDivider(color = Pixel.Border)

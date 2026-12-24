@@ -476,6 +476,7 @@ class AppModel(
     var deletedTask: Task? by mutableStateOf(null)
 
     val quickAddDrafts = mutableMapOf<String, String>()
+    internal val formDrafts = mutableMapOf<String, MutableMap<String, Any>>()
     /** Quiz questions typed and not yet saved, by note and question; in memory only, as note text is never written unsealed. */
     val questionDrafts = mutableMapOf<String, Any>()
 

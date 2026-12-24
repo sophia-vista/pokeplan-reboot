@@ -138,11 +138,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var amount by remember { mutableStateOf(if (data.settings.hideValues) "" else startAmount) }
     // Quick capture: an ordinary expense starts on the account and category last used, not on the first one (5.3).
     val newest = remember(data) { data.transactions.sortedByDescending { it.atMillis } }
-    val lastExpense = remember(newest) { newest.firstOrNull { it.type == TxType.EXPENSE && it.categoryId != null } }
     var accountId by remember { mutableStateOf< String? >(startAccount ?: newest.firstOrNull { t -> open.any { it.id == t.accountId } }?.accountId) }
     var toId by remember { mutableStateOf(model.mintStartTo) }
     LaunchedEffect(Unit) { model.mintStartType = null; model.mintStartTo = null; model.mintStartAmount = null; model.mintStartAccount = null; model.mintStartPayee = null; model.mintStartCategory = null }
-    var categoryId by remember { mutableStateOf< String? >(startCategory ?: lastExpense?.categoryId) }
+    var categoryId by remember { mutableStateOf< String? >(startCategory ?: newest.firstOrNull { it.type == type && it.categoryId != null }?.categoryId) }
     // A payee seen before fills the account and category it was last booked to, unless the player has already chosen one here.
     var categoryTouched by remember { mutableStateOf(startCategory != null) }
     var accountTouched by remember { mutableStateOf(startAccount != null) }
@@ -493,14 +492,14 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     val before = model.mintData
                     val changed = mint.categorise(selected, bulkCategory)
                     model.say(if (changed == 0) "Nothing to change." else "Categorised $changed records.")
-                    if (changed > 0) model.offerUndo("Categorised: $changed records") { mint.restore(before) }
+                    if (changed > 0) model.offerUndo("Categorised: $changed records", mint.undoTo(before))
                     selected = emptySet()
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty())
                 Text("Transfers and adjustments are never categorised.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (confirmBulkDelete) Confirm("Delete ${selected.size} records? Your balances change with them.", "Delete", onConfirm = {
                     val before = model.mintData
                     val (gone, kept) = mint.deleteTransactions(selected)
-                    if (gone > 0) model.offerUndo("Deleted: $gone records") { mint.restore(before) }
+                    if (gone > 0) model.offerUndo("Deleted: $gone records", mint.undoTo(before))
                     model.say(if (kept > 0) "Deleted $gone. $kept kept: a purchase with a plan cannot be deleted." else "Deleted $gone records.")
                     selected = emptySet(); confirmBulkDelete = false
                 }, onKeep = { confirmBulkDelete = false })
@@ -563,7 +562,7 @@ private fun MonthSummary(model: AppModel) {
 
 /** Previous, "Page 2 of 6" and Next above and below the Activity list (MINT.md 5.7); nothing when it fits one page. */
 @Composable
-private fun PageBar(page: Int, pages: Int, onPage: (Int) -> Unit) {
+internal fun PageBar(page: Int, pages: Int, onPage: (Int) -> Unit) {
     if (pages <= 1) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton("Previous", { onPage(page - 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = page > 0, compact = true)
@@ -738,7 +737,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 val before = model.mintData
                 if (mint.deleteTransaction(t.id)) {
                     onDone()
-                    model.offerUndo("Deleted: record") { mint.restore(before) }
+                    model.offerUndo("Deleted: record", mint.undoTo(before))
                 } else refused = "A purchase with a plan cannot be deleted."
                 asking = false
             }, onKeep = { asking = false })
@@ -763,7 +762,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 if (canRetype) PixelButton("Duplicate", {
                     val before = model.mintData
                     val copy = mint.duplicateTransaction(t.id)
-                    if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record") { mint.restore(before) } }
+                    if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record", mint.undoTo(before)) }
                     else refused = copy.refused ?: "Could not copy the record. Try again."
                 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

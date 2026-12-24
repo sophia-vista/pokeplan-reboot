@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.plan.EventTitleField
 import app.pokeplan.ui.integrations.BILL_EVENT_TITLE
@@ -112,7 +114,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     fun settle(o: Occurrence, status: SettleStatus, paid: Long, label: String) {
         val before = model.mintData
-        if (mint.settle(o.bill.id, o.dueDay, status, paid, paidDay = paidOn ?: defaultReceivedDay(o, today))) { paidOn = null; openKey = null; model.offerUndo("$label: ${o.bill.name}") { mint.restore(before) } }
+        if (mint.settle(o.bill.id, o.dueDay, status, paid, paidDay = paidOn ?: defaultReceivedDay(o, today))) { paidOn = null; openKey = null; model.offerUndo("$label: ${o.bill.name}", mint.undoTo(before)) }
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
@@ -163,7 +165,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                                 PixelButton("Save", {
                                     val before = model.mintData
                                     val out = amountToRecord?.let { mint.settleAndRecord(o.bill.id, o.dueDay, it, recordAccount, paidOn ?: defaultReceivedDay(o, today)) }
-                                    if (out?.record != null) { paidOn = null; openKey = null; recordKey = null; model.effect(Sfx.CANDY); model.offerUndo((if (inc) "Received and recorded: " else "Paid and recorded: ") + o.bill.name) { mint.restore(before) } }
+                                    if (out?.record != null) { paidOn = null; openKey = null; recordKey = null; model.effect(Sfx.CANDY); model.offerUndo((if (inc) "Received and recorded: " else "Paid and recorded: ") + o.bill.name, mint.undoTo(before)) }
                                     else model.say(out?.refused ?: "Check the amount.")
                                 }, Modifier.weight(1f), ModuleAccent.MINT.accent, enabled = amountToRecord != null && recordAccount != null, compact = true, main = true)
                                 PixelButton("Cancel", { recordKey = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -198,7 +200,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton(if (inc) "Received" else "Paid", { minor?.let { settle(o, SettleStatus.PAID, it, if (inc) "Received" else "Paid") } }, Modifier.weight(1f), ModuleAccent.MINT.accent, enabled = minor != null, compact = true)
                         if (o.bill.expectedMinor != null) PixelButton(if (inc) "Part received" else "Part", { minor?.let { settle(o, SettleStatus.PARTIAL, it, if (inc) "Part received" else "Part paid") } }, Modifier.weight(1f), Pixel.InkSoft, enabled = minor != null, compact = true)
                         if (o.state != OccurrenceState.SKIPPED) PixelButton("Skip", { settle(o, SettleStatus.SKIPPED, 0, "Skipped") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Undo", { val before = model.mintData; mint.unsettle(o.bill.id, o.dueDay); openKey = null; model.offerUndo("Unsettled: ${o.bill.name}") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Undo", { val before = model.mintData; mint.unsettle(o.bill.id, o.dueDay); openKey = null; model.offerUndo("Unsettled: ${o.bill.name}", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }
@@ -259,7 +261,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         if (data.settings.billReminders) PixelButton(if (b.remind) "Reminders on" else "Reminders off", { mint.setBillRemind(b.id, !b.remind) }, Modifier.weight(1f), if (b.remind) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
                         PixelButton("Payments", { model.mintFilterQuery = b.name; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}") { mint.restore(before) } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }
@@ -288,24 +290,27 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
 
 @Composable
 internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFrequency: Frequency = Frequency.MONTHLY, onClose: () -> Unit) {
+    val draft = model.formDraft("mint:bill:$startIncome:$startFrequency")
+    app.pokeplan.ui.screens.UpTo(onClose)
+    @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
     val currency = data.settings.currency
     val accent = ModuleAccent.MINT.accent
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var frequency by remember { mutableStateOf(startFrequency) }
-    var day1 by remember { mutableStateOf("15") }
-    var day2 by remember { mutableStateOf("30") }
-    var workday by remember { mutableStateOf(false) }
-    var estimate by remember { mutableStateOf(false) }
-    var firstDue by remember { mutableStateOf<LocalDate?>(null) }
-    var incomeNew by remember { mutableStateOf(startIncome) }
-    var more by remember { mutableStateOf(false) }
-    var incomeCategory by remember { mutableStateOf<String?>(null) }
+    var name by draft.kept("name") { mutableStateOf("") }
+    var amount by draft.kept("amount") { mutableStateOf("") }
+    var frequency by draft.kept("frequency") { mutableStateOf(startFrequency) }
+    var day1 by draft.kept("day1") { mutableStateOf("15") }
+    var day2 by draft.kept("day2") { mutableStateOf("30") }
+    var workday by draft.kept("workday") { mutableStateOf(false) }
+    var estimate by draft.kept("estimate") { mutableStateOf(false) }
+    var firstDue by draft.kept("firstDue") { mutableStateOf<LocalDate?>(null) }
+    var incomeNew by draft.kept("incomeNew") { mutableStateOf(startIncome) }
+    var more by draft.kept("more") { mutableStateOf(false) }
+    var incomeCategory by draft.kept("incomeCategory") { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    var editing by remember { mutableStateOf<String?>(null) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     MintTitle(if (incomeNew) "Add income" else "Add bill")
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }

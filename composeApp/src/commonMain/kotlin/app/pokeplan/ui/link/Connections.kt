@@ -97,7 +97,7 @@ private fun ConnectionEditor(model: AppModel, c: PersonConnection, otherName: St
                 PixelButton("Remove", {
                     val before = model.linkData
                     model.link.removeConnection(c.id); onDone()
-                    model.offerUndo("Removed a connection") { model.link.restore(before) }
+                    model.offerUndo("Removed a connection", model.link.undoTo(before))
                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }

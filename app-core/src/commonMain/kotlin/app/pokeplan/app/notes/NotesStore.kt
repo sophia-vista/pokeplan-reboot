@@ -82,6 +82,8 @@ class NotesStore(
 
     fun stopCounting(id: String, key: String) = change(id) { it.copy(counting = it.counting - key) }
 
+    fun startCounting(id: String, key: String) = change(id) { it.copy(counting = it.counting + key) }
+
     fun archive(id: String, on: Boolean) = change(id) { it.copy(archived = on) }
 
     fun trash(id: String) = change(id) { it.copy(trashedAtMillis = now(), pinned = false) }

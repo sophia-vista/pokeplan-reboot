@@ -146,7 +146,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
             PixelButton("Delete", {
                 val before = model.linkData
                 link.deletePerson(p.id, keepDates, keepFollowUps); onClose()
-                model.offerUndo("Deleted: ${LinkRules.displayName(p)}") { link.restore(before) }
+                model.offerUndo("Deleted: ${LinkRules.displayName(p)}", link.undoTo(before))
             }, Modifier.weight(1f), Pixel.Danger, compact = true)
             PixelButton("Keep them", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
@@ -253,7 +253,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
                 else if (archiving) Confirm("Keep ${LinkRules.displayName(p)} in your archive, out of the People list? Their memories, dates and photos stay; their reminders stop.", "Archive", keep = "Not now", onConfirm = {
                     val before = model.linkData
                     link.setArchived(p.id, true)
-                    model.offerUndo("Archived: ${LinkRules.displayName(p)}") { link.restore(before) }
+                    model.offerUndo("Archived: ${LinkRules.displayName(p)}", link.undoTo(before))
                     archiving = false; onClose()
                 }, onKeep = { archiving = false })
                 else PixelButton("Archive", { archiving = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

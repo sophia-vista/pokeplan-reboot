@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.saved
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
@@ -59,6 +62,10 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
     var donePages by remember { mutableStateOf(1) }
     var addingTodo by rememberSaveable { mutableStateOf(jump?.tab == REMINDERS_ADD_TODO) }
     var addingDate by rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (jump?.id != null) { addingTodo = false; addingDate = false }
+        if (jump?.tab == REMINDERS_ADD_TODO) addingTodo = true
+    }
     val adding = addingTodo || addingDate
     val foot: (@Composable RowScope.() -> Unit)? = if (adding) null else { {
         PixelButton("To do", { addingTodo = true }, Modifier.weight(1f), Pixel.InkSoft)
@@ -131,8 +138,11 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
 
 @Composable
 private fun TodoForm(model: AppModel, onDone: () -> Unit) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var due by remember { mutableStateOf<LocalDate?>(null) }
+    val draft = model.formDraft("link:todo")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    var title by draft.saved("title") { mutableStateOf("") }
+    var due by draft.kept("due") { mutableStateOf<LocalDate?>(null) }
     val accent = ModuleAccent.LINK.accent
     FormBox {
         FormStack {
