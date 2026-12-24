@@ -4,6 +4,8 @@ import app.pokeplan.app.testing.FakeClock
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.mint.CaptureChannel
+import app.pokeplan.mint.CaptureCandidate
 import app.pokeplan.mint.AccountType
 import app.pokeplan.mint.MintRules
 import app.pokeplan.mint.TxStatus
@@ -156,6 +158,27 @@ class MintStatementsAndHistoryTest {
         val group = m.duplicates().single()
         assertEquals(25_000L, group.amountMinor)
         assertEquals(2, group.ids.size, "the pending one is not history yet")
+    }
+
+    @Test
+    fun capturedRecordsFarApartInTimeAreNotPossibleDuplicates() {
+        val (m, _) = store()
+        val b = bank(m)
+        fun alert(ref: String, minutes: Int): String {
+            val at = start + minutes * 60_000L
+            val candidate = CaptureCandidate(
+                ref = ref, source = "BPI", channel = CaptureChannel.NOTIFICATION, type = TxType.EXPENSE, amountMinor = 25_000, currency = "PHP",
+                payee = "Coffee", note = "", day = LocalDate(2026, 11, 25), atMillis = at, lastDigits = null,
+            )
+            val id = assertNotNull(m.capture(candidate, b).record).id
+            return assertNotNull(m.confirmPending(id).record).id
+        }
+        val first = alert("one", -180)
+        val second = alert("two", -176)
+        alert("three", -60)
+        assertEquals(listOf(first, second), m.duplicates().single().ids)
+        assertNotNull(m.record(TxType.EXPENSE, 25_000, b, payee = "Coffee").record)
+        assertEquals(4, m.duplicates().single().ids.size, "a typed record keeps the whole group flagged")
     }
 
     @Test
