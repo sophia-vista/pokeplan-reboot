@@ -362,7 +362,7 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks,
     val changed = remember(text) { mutableStateMapOf<Int, AiProposal>() }
     var finishing by remember(text) { mutableStateOf<Pair<Int, Draft>?>(null) }
     val items = read.mapIndexed { i, p -> changed[i] ?: p }
-    fun ticked(i: Int) = items[i].problem == null && (choice[i] ?: !items[i].sensitive)
+    fun ticked(i: Int) = items[i].problem == null && (choice[i] ?: (!items[i].sensitive && items[i].warning == null))
     val chosen = items.filterIndexed { i, _ -> ticked(i) }
     val refusedFile = items.size == 1 && items[0].to.isEmpty() && items[0].problem != null
     val count = if (refusedFile) null else "From your AI: ${items.size} ${if (items.size == 1) "item" else "items"}"
@@ -398,8 +398,10 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks,
                                 Fields(open, given.keys)
                                 PixelButton("Done", {
                                     open.checked()?.let { values ->
-                                        changed[i] = p.copy(values = values, problem = null, detail = summary(target, values))
-                                        choice[i] = true
+                                        val filled = p.copy(title = target.textField?.let { values[it] } ?: p.title, values = values, problem = null, detail = summary(target, values))
+                                        val next = AiAnswers.warned(targets, items.mapIndexed { j, other -> if (j == i) filled else other })[i]
+                                        changed[i] = next
+                                        choice[i] = next.warning == null
                                         finishing = null
                                     }
                                 }, Modifier.fillMaxWidth())
@@ -408,6 +410,7 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks,
                     } else {
                         val words = listOfNotNull("Change".takeIf { !p.isAdd }, target?.label, masked(model, p.to, readable(p.detail)).ifEmpty { null }).joinToString(". ")
                         CheckRow(p.title, ticked(i), detail = words, color = LocalFrameTone.current?.band ?: Pixel.Green) { choice[i] = it }
+                        p.warning?.let { Column(indent) { Problem(it) } }
                         moved(targets, p)?.let { (other, place) -> PixelButton("Move to $place", { changed[i] = other }, indent, color = Pixel.InkSoft, compact = true) }
                     }
                 }
@@ -462,7 +465,7 @@ internal fun readable(detail: String): String = DATES.replace(detail) { m ->
 private fun hidesAmounts(model: AppModel) = runCatching { model.mint.data.settings.hideValues }.getOrDefault(true)
 
 private fun masked(model: AppModel, to: String, detail: String) =
-    if (to.startsWith("mint.") && hidesAmounts(model)) detail.replace(Regex("Amount: \\d+([.,]\\d+)*"), "Amount: •••").replace(Regex("Split by category: .*"), "Split by category: •••") else detail
+    if (to.startsWith("mint.") && hidesAmounts(model)) detail.replace(Regex("(Amount|Fee|Fee each installment): \\d+([.,]\\d+)*"), "$1: •••").replace(Regex("Split by category: .*"), "Split by category: •••") else detail
 
 private fun moved(targets: List<AiTarget>, p: AiProposal): Pair<AiProposal, String>? {
     val values = p.values?.takeUnless { p.asksDone } ?: return null

@@ -85,7 +85,7 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 - **HEAL and MINT are never exported,** so an answer can only add to them. LINK's names and contacts are coded or left out.
 - An answer never deletes. A change has Undo. **Marking something done waits for the player's yes,** so a file never earns a reward by itself.
 - A change to an item that was edited after the export waits, with the reason.
-- What cannot be read and what looks like a double is not added. It is listed on the same screen with the reason and can be filled in by hand. The rest is added.
+- What cannot be read and what is already there is not added. It is listed on the same screen with the reason and can be filled in by hand. The rest is added. A MINT record that only looks like a double gets a warning, starts unticked and can still be added (`FEATURES/AI_FORMAT.md`).
 - **The player's own names** (accounts, categories, folders, people) are hidden behind codes in the prompt. Only the phone knows what a code means. What hint goes with a code is an open question.
 - An answer is untrusted text: it only fills records of the kinds above and runs nothing.
 
