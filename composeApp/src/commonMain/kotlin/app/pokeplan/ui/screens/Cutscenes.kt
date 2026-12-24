@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.world.ownsShiny
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.app.GameStore
 import app.pokeplan.ui.theme.Spacing
@@ -511,7 +512,7 @@ private fun WorldMomentScene(model: AppModel, moment: app.pokeplan.world.WorldMo
                 val form = q.grantedForm()
                 LaunchedEffect(q.id) { model.cry(q.speciesId) }
                 Stage("bw08", 260.dp) {
-                    AnimatedSprite(form.id, false, q.displayName(), Modifier.align(Alignment.Center), size = 176.dp, animate = !still)
+                    AnimatedSprite(form.id, model.data.player.ownsShiny(q), q.displayName(), Modifier.align(Alignment.Center), size = 176.dp, animate = !still)
                 }
                 SceneText(
                     text = if (q.afterGuardian) "${q.displayName()} joined you! ${q.layer.label}'s Guardian has answered." else "${q.displayName()} joined you as a Guardian of ${q.layer.label}!",

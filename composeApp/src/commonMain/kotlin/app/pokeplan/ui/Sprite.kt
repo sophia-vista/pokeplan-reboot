@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -121,8 +122,7 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
     val id = look.formId
     val pmd by produceState(loadedAnimations()?.get(id), id) { value = animations()[id] }
     val a = pmd?.takeIf { it.shows(shiny) }
-    val pmdSheet by produceState(a?.let { loadedSheet(it.sheetName(shiny)) }, a, shiny) { value = a?.let { sheet(it.sheetName(shiny)) } }
-    val frame = pmdSheet
+    val frame = key(a, shiny) { produceState(a?.let { loadedSheet(it.sheetName(shiny)) }) { value = a?.let { sheet(it.sheetName(shiny)) } }.value }
     if (a != null && frame != null) {
         Canvas(modifier.size(size).semantics { contentDescription = description }) {
             val scale = pixelScale(min(this.size.width, this.size.height), a)
