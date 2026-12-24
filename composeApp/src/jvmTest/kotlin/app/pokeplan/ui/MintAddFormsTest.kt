@@ -46,7 +46,7 @@ class MintAddFormsTest {
         }
         try {
             var nanos = 0L
-            fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+            fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
             fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
             fun shows(text: String) = nodes().any { text in it.words() }
             fun tap(text: String) {

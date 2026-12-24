@@ -30,7 +30,7 @@ class DayPlanTapTest {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, app.pokeplan.ui.screens.PlanSection.CALENDAR, {}, {}, {}) } }
         }
         var nanos = 0L
-        fun settle(n: Int = 30) = repeat(n) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle(n: Int = 30) = repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         fun shot(name: String) = File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         fun tap(x: Float, y: Float) { scene.sendPointerEvent(PointerEventType.Press, Offset(x, y)); settle(2); scene.sendPointerEvent(PointerEventType.Release, Offset(x, y)); settle() }
         settle()

@@ -26,7 +26,7 @@ class TextCentreTest {
             PixelTheme { Box(Modifier.background(Color.Magenta).size(200.dp, 80.dp), contentAlignment = Alignment.Center) { content() } }
         }
         var n = 0L
-        repeat(40) { scene.render(n); n += 50_000_000; Thread.sleep(15) }
+        repeat(40) { scene.render(n).close(); n += 50_000_000; Thread.sleep(15) }
         val img = scene.render(n)
         val bmp = Bitmap.makeFromImage(img)
         val w = bmp.width; val h = bmp.height
@@ -78,7 +78,7 @@ class TextCentreTest {
             }
         }
         var n = 0L
-        repeat(40) { scene.render(n); n += 50_000_000; Thread.sleep(15) }
+        repeat(40) { scene.render(n).close(); n += 50_000_000; Thread.sleep(15) }
         scene.close()
         kotlin.test.assertEquals(4, pitches.size)
         pitches.forEach { (name, ratio) -> kotlin.test.assertTrue(ratio in 0.95f..1.08f, "$name: lines are $ratio font sizes apart") }

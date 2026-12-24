@@ -37,7 +37,7 @@ class CountdownsPageTest {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { CountdownsPage(model, editing) { editing = it } } }
         }
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         fun tree(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
         fun nodes() = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }
         fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

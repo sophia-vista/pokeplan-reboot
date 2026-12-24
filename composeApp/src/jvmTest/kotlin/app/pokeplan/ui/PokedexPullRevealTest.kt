@@ -33,13 +33,13 @@ class PokedexPullRevealTest {
 
     private class Dex(private val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         private fun tree(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
         fun shows(word: String) = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.any { n ->
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).any { it == word }
         }
         fun drag(dy: Float) {
-            fun frame() { scene.render(nanos); nanos += 16_000_000 }
+            fun frame() { scene.render(nanos).close(); nanos += 16_000_000 }
             var y = if (dy > 0) 300f else 800f
             scene.sendPointerEvent(PointerEventType.Press, Offset(270f, y), type = PointerType.Touch); frame()
             repeat(25) {
