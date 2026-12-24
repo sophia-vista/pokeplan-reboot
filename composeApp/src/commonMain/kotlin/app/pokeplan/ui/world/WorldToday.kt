@@ -64,7 +64,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
         ModuleLeadStage(model, Module.WORLD, lead, null, openPokemon = openPokemon)
     }
-    val report = remember(model.data.world) { model.store.worldReport() }
+    val report = remember(model.data.world, model.worldNow) { model.store.worldReport() }
     if (digest.needsYou || report != null) Column {
         Heading("Waiting for you")
         report?.let { WorldReportRow(model, it) }

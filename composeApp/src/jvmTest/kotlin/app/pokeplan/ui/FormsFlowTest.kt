@@ -1,5 +1,8 @@
 package app.pokeplan.ui
 
+import app.pokeplan.app.world.worldSettle
+import app.pokeplan.app.world.worldStart
+import app.pokeplan.app.world.worldAssign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,6 +100,22 @@ class FormsFlowTest {
         m.mintImportDraft.text = "Date,Amount,Description\n" + (1..70).joinToString("\n") { "2025-09-${(it % 28 + 1).toString().padStart(2, '0')},-$it.00,Shop $it" }
         m.mintImportDraft.fileName = "s.csv"
         page(m) { p -> assertTrue(p.has("Page 1 of 3"), p.words().toString()) }
+    }
+
+    @Test
+    fun okPutsTheWorldReportAway() {
+        var now = 1_760_000_000_000L
+        val moving = object : Clock { override fun nowMillis() = now }
+        val m = AppModel(GameStore(MemoryStorage(), moving).also { it.start("Trainer", 25); it.markRewardsSeen() }).also { it.module = Module.WORLD }
+        m.store.worldAssign(1, listOf(m.store.data.player.pokemon.first().id))
+        m.store.worldStart(1, "tiny-woods")
+        now += 3L * 60 * 60 * 1000
+        m.store.worldSettle()
+        page(m) { p ->
+            assertTrue(p.has("Waiting for you"))
+            p.click("OK")
+            assertFalse(p.has("OK"), p.words().toString())
+        }
     }
 
     private fun page(model: AppModel, block: (Page) -> Unit) {
