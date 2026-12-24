@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,13 +56,11 @@ import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.FieldLabel
-import app.pokeplan.ui.theme.KeyLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.title
@@ -115,7 +114,7 @@ private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?
     }
     SectionScaffold(
         "Task", null, onBack = model::closeTask, color = ModuleAccent.PLAN.header,
-        trailing = { PixelKey({ more = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { look -> KeyLabel("More", look) } },
+        trailing = { GlyphKey("more-horizontal", "More", { more = true }) },
         foot = when {
             task.state == TaskState.ARCHIVED -> ({ PixelButton("Restore", { store.unarchiveTasks(setOf(task.id)) }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true) })
             !open -> ({ PixelButton("Reopen", { store.reopen(task.id) }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true) })
@@ -177,13 +176,16 @@ private fun TitleAndNote(model: AppModel, task: Task) {
         }
     }
     DisposableEffect(task.id) { onDispose { commit() } }
+    val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M)) { commit() }
-        PlainField(title, { title = it.replace("\n", " ") }, "Title", MaterialTheme.typography.titleMedium, Modifier.weight(1f).offset(x = -Spacing.M), enabled = open)
+        if (open) PixelField(title, { title = it.replace("\n", " ") }, Modifier.weight(1f).offset(x = -Spacing.M), placeholder = "Title", keyboardOptions = sentences, large = true)
+        else PlainField(title, {}, "Title", MaterialTheme.typography.titleMedium, Modifier.weight(1f).offset(x = -Spacing.M), enabled = false)
     }
-    HorizontalDivider(color = Pixel.Border)
-    if (open || task.notes.isNotBlank()) {
-        PlainField(notes, { notes = it }, "Add a note", MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth(), enabled = open)
+    if (open) PixelField(notes, { notes = it }, Modifier.fillMaxWidth().padding(top = Spacing.S), placeholder = "Add a note", keyboardOptions = sentences)
+    else if (task.notes.isNotBlank()) {
+        HorizontalDivider(color = Pixel.Border)
+        PlainField(notes, {}, "Add a note", MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth(), enabled = false)
         HorizontalDivider(color = Pixel.Border)
     }
     if (saved) Text("Saved", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
@@ -294,8 +296,12 @@ private fun Steps(model: AppModel, task: Task) {
     if (open && task.subtasks.size < GameStore.MAX_SUBTASKS) {
         var step by rememberSaveable(task.id) { mutableStateOf("") }
         fun add() { if (step.isNotBlank()) { store.addSubtask(task.id, step); step = "" } }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PlainField(step, { step = it }, "Add a step", MaterialTheme.typography.bodyLarge, Modifier.weight(1f), singleLine = true, onDone = ::add)
+        Row(Modifier.padding(top = Spacing.S, bottom = Spacing.L), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelField(
+                step, { step = it }, Modifier.weight(1f), placeholder = "Add a step", singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { add() }),
+            )
             if (step.isNotBlank()) PixelIconButton("plus", "Add step", ::add, Pixel.InkSoft)
         }
     }

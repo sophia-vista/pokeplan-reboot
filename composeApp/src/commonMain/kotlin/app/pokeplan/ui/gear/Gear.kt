@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.theme.Sizes
@@ -9,8 +10,6 @@ import androidx.compose.foundation.clickable
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.theme.DialogueShape
-import app.pokeplan.ui.theme.KeyLabel
-import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.theme.focusRing
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,7 +86,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         val recent = ToolCatalog.recents(gear.recents, gear.favorites).filter { it.tool.name !in gone }
         SectionScaffold(
             "Gear", null, onClose, color = ModuleAccent.GEAR.header,
-            trailing = { if (recent.isNotEmpty()) PixelKey({ menu = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("Menu", it) } },
+            trailing = { if (recent.isNotEmpty()) GlyphKey("menu", "Menu", { menu = true }) },
         ) {
             PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search tools")
             if (query.isNotBlank()) {
@@ -120,8 +119,8 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
             trailing = {
                 if (tool == GearTool.CALCULATOR) {
-                    if (!history) PixelKey({ history = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("History", it) }
-                } else PixelKey({ sheet = true }, key = Pixel.InkSoft, compact = true, horizontal = Spacing.S) { KeyLabel("Menu", it) }
+                    if (!history) GlyphKey("clock", "History", { history = true })
+                } else GlyphKey("menu", "Menu", { sheet = true })
             },
         ) {
             val onUse: () -> Unit = { used++ }

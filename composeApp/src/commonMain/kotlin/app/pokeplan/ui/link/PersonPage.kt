@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -73,7 +74,7 @@ internal fun PersonScreen(model: AppModel, personId: String) {
         title, null, onBack = close, icon = LinkSection.PEOPLE.icon, color = Module.LINK.look.header,
         trailing = {
             if (sub != null) LinkMenuKey(model)
-            else if (!editing && !choosing) PixelButton("Edit", { editing = true }, color = Pixel.InkSoft, compact = true)
+            else if (!editing && !choosing) GlyphKey("pencil", "Edit", { editing = true })
         },
         foot = when {
             sub == PersonSub.LIKES && asked == null -> nextQuestion(model, p)?.let { q ->

@@ -67,6 +67,17 @@ class NotesPageTest {
     private fun AppModel.note() = notesData.notes.single()
 
     @Test
+    fun insideANoteTheMenuHoldsOnlyWhatTheNoteOffers() {
+        val m = model()
+        page(m) { s ->
+            s.tap("Cloud")
+            s.tap("Menu")
+            assertTrue(s.shows("Folder and tags") && s.shows("Delete"))
+            assertTrue(listOf("Today", "Tasks", "Events", "Settings").none { s.shows(it) })
+        }
+    }
+
+    @Test
     fun aCertificationStartsFromTheMenuAndItsExamCountsDown() {
         val m = model()
         page(m) { s ->

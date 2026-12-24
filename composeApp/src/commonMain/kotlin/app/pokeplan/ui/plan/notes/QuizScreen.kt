@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -123,7 +124,7 @@ internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview
     val last = at == session.questions.lastIndex
     NotePage(
         "Quiz", { if (session.finished) list() else model.notesBack() },
-        actions = { PixelButton(if (session.finished) "Score" else "Overview", ::list, color = Pixel.InkSoft, compact = true) },
+        actions = { if (session.finished) GlyphKey("flag", "Score", ::list) else GlyphKey("grid-2x2-2", "Overview", ::list) },
         bottom = {
             PageFoot {
                 PixelButton("Previous", { go(at - 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0)
@@ -221,7 +222,7 @@ internal fun CardsScreen(model: AppModel, store: NotesStore, id: String, overvie
     val card = deck[at]
     NotePage(
         "Flashcards", { model.notesBack() },
-        actions = { PixelButton("Overview", { model.notesAt = NotesAt.Cards(id, overview = true) }, color = Pixel.InkSoft, compact = true) },
+        actions = { GlyphKey("grid-2x2-2", "Overview", { model.notesAt = NotesAt.Cards(id, overview = true) }) },
         bottom = {
             PageFoot {
                 PixelButton("Previous", { go(at - 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0)

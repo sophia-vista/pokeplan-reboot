@@ -173,7 +173,7 @@ fun CollectionScreen(
         val pcReveal = rememberPullReveal(pcScroll, keepOpen = { pcView.filtering }, onClose = { pcView = pcView.cleared() })
         SectionScaffold(
             current.title, null, onBack = { section = null }, icon = current.icon, scroll = current != Section.DEX,
-            trailing = if (current == Section.DEX && !largeText) ({ DexRegionKey(model, dexView) { dexView = it } }) else null,
+            trailing = if (current == Section.DEX && !largeText) ({ DexRegionKey(model, dexView, icon = "globe") { dexView = it } }) else null,
             scrollState = pcScroll, bodyModifier = if (current == Section.PC) Modifier.pullReveal(pcReveal) else Modifier,
         ) {
             when (current) {

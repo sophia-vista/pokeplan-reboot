@@ -99,12 +99,13 @@ internal data class DexView(val region: Region? = null, val filter: DexFilter = 
 private fun dexNumber(n: Int) = "#" + n.toString().padStart(3, '0')
 
 @Composable
-internal fun DexRegionKey(model: AppModel, view: DexView, change: (DexView) -> Unit) {
+internal fun DexRegionKey(model: AppModel, view: DexView, icon: String? = null, change: (DexView) -> Unit) {
     PixelDropdown(
         listOf<Region?>(null) + TrainerRank.unlockedRegions(model.data.player.trainerPoints), view.region,
         { it?.label ?: "Region" },
         { change(view.copy(region = it)) },
-        Modifier.width(Sizes.DexRegionKey),
+        if (icon == null) Modifier.width(Sizes.DexRegionKey) else Modifier,
+        placeholder = "Region", icon = icon,
     )
 }
 
@@ -183,7 +184,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth().padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    if (LocalDensity.current.fontScale > LARGE_TEXT) DexRegionKey(model, view, change)
+                    if (LocalDensity.current.fontScale > LARGE_TEXT) DexRegionKey(model, view, change = change)
                     DexBar("Every Pokémon", counts.species, counts.speciesAll, Pixel.Blue)
                     DexBar("Every form", counts.forms, counts.formsAll, Pixel.Blue)
                     DexBar("Every shiny form", counts.shinyForms, counts.formsAll, Pixel.Gold)

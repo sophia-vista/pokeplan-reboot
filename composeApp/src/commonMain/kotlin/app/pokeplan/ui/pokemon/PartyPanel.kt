@@ -87,12 +87,12 @@ fun PlanPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, player.party, player.planLead?.id, lead = "Lead", perksTitle = "Party perks",
         perks = if (opened) PerkBucket.entries.filter { totals[it] > 0 }.map { PerkLine(it.label(), totals[it]) } else emptyList(),
-        onOpen = onOpen,
+        onOpen = onOpen, dense = true,
     )
 }
 
 @Composable
-fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
+fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = false) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.CARE)
     val opened = model.store.sees(Feature.PERKS)
@@ -100,7 +100,7 @@ fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, party, player.careLead?.id, lead = "Lead", perksTitle = "Care perks",
         perks = if (opened) CareBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen,
+        onOpen = onOpen, dense = dense,
     )
 }
 
@@ -113,7 +113,7 @@ fun HealPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, party, player.healLead?.id, lead = "Lead", perksTitle = "Heal perks",
         perks = if (opened) HealBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen,
+        onOpen = onOpen, dense = true,
     )
 }
 
@@ -126,7 +126,7 @@ fun MintPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, party, player.mintLead?.id, lead = "Lead", perksTitle = "Mint perks",
         perks = if (opened) MintBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen,
+        onOpen = onOpen, dense = true,
     )
 }
 
@@ -135,14 +135,17 @@ private val COMPACT_SPRITE = 40.dp
 @Composable
 private fun PartyPanel(
     model: AppModel, members: List<OwnedPokemon>, leadId: String?, lead: String,
-    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit,
+    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
-    OpenSection {
+    val frame: @Composable (@Composable () -> Unit) -> Unit = if (dense) { body -> TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.S)) { body() } } else { body -> OpenSection { body() } }
+    frame {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
-                Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+            if (!dense) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
+                    Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+                }
             }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 (0 until PARTY_SIZE).forEach { i ->
@@ -259,7 +262,7 @@ private fun EmptySlot(modifier: Modifier, compact: Boolean = false) {
 }
 
 @Composable
-fun BasePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
+fun BasePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = false) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.BASE)
     val opened = model.store.sees(Feature.PERKS)
@@ -267,7 +270,7 @@ fun BasePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, party, player.baseLead?.id, lead = "Lead", perksTitle = "Base perks",
         perks = if (opened) BaseBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen,
+        onOpen = onOpen, dense = dense,
     )
 }
 
@@ -280,6 +283,6 @@ fun LinkPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     PartyPanel(
         model, party, player.linkLead?.id, lead = "Lead", perksTitle = "Link perks",
         perks = if (opened) LinkBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen,
+        onOpen = onOpen, dense = true,
     )
 }

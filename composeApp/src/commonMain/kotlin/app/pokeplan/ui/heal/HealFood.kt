@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.clickable
@@ -136,7 +137,7 @@ private fun FoodPage(
 
 @Composable
 private fun HeaderKey(text: String, enabled: Boolean = true, onClick: () -> Unit) =
-    PixelButton(text, onClick, color = Pixel.InkSoft, enabled = enabled, compact = true)
+    PixelIconButton(if (text == "Add") "plus" else "check", text, onClick, enabled = enabled)
 
 @Composable
 private fun Line(

@@ -140,8 +140,8 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp) { look ->
+fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier, sound: app.pokeplan.ui.Sfx? = null) {
+    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp, sound = sound) { look ->
         app.pokeplan.ui.Glyph(glyph, look.ink, size = 20.dp)
     }
 }

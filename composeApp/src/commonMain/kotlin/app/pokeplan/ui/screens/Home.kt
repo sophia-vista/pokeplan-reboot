@@ -1,5 +1,16 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.Portrait
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
 import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.Sizes
@@ -90,29 +101,11 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
     val points = data.player.trainerPoints
     LaunchedEffect(Unit) { if (model.updates != null) model.checkForUpdate() }
 
-    Column(Modifier.fillMaxSize()) {
-        val hasBuddy = data.player.buddy != null
-        Box(Modifier.fillMaxWidth().clip(StairShape(intArrayOf(4, 2, 1, 0), roundTop = false))) {
-            if (hasBuddy) HomeBuddyStage(model, compact = true, flush = true, modifier = Modifier.matchParentSize()) { data.player.buddyId?.let(openPokemon) }
-            Column {
-                ScreenHeader(
-                    title = data.trainerName,
-                    subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
-                    color = if (hasBuddy) Pixel.Scrim.copy(alpha = 0.38f) else Pixel.Chrome,
-                    chromeColor = Pixel.Chrome,
-                    footer = { RankProgress(points) },
-                    trailing = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            if (store.sees(Feature.COINS)) StatChip("${data.player.coins}", { ItemIcon("amulet-coin", size = 28.dp, description = "Poké") })
-                        }
-                    },
-                )
-                if (hasBuddy) Spacer(Modifier.fillMaxWidth().height(HEADER_BUDDY_ROOM))
-            }
-        }
-
+    CollapsingHomeHeader(model, openPokemon) { room ->
+        Column(Modifier.fillMaxSize().verticalScroll(model.homeScroll)) {
+        Spacer(room)
         Column(
-            Modifier.weight(1f).verticalScroll(model.homeScroll).pageFrame().overlayRoom(),
+            Modifier.pageFrame().overlayRoom(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             when (dueNotice(model)) {
@@ -132,6 +125,7 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 if (HomeBlock.RECENT.name !in hidden) RecentCard(model, go)
             }
             RestDayRow(model)
+        }
         }
     }
 }
@@ -266,6 +260,85 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
             Text(listOf(what, daysAgo(store.today, store.dayOf(entry.atMillis))).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
         }
     } } } }
+}
+
+@Composable
+private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit, body: @Composable (room: Modifier) -> Unit) {
+    val store = model.store
+    val data = model.data
+    val points = data.player.trainerPoints
+    val buddy = data.player.buddy
+    val scroll = model.homeScroll
+    var tall by remember { mutableIntStateOf(0) }
+    var short by remember { mutableIntStateOf(0) }
+    fun shut(): Float = if (tall <= short) 0f else (scroll.value.toFloat() / (tall - short)).coerceIn(0f, 1f)
+    val open by remember { derivedStateOf { shut() < 1f } }
+    val slim by remember { derivedStateOf { shut() > 0f } }
+    val coins: @Composable () -> Unit = {
+        if (store.sees(Feature.COINS)) StatChip("${data.player.coins}", { ItemIcon("amulet-coin", size = 28.dp, description = "Poké") })
+    }
+    val header: @Composable () -> Unit = {
+        Layout(
+            contents = listOf<@Composable () -> Unit>(
+                {
+                    if (buddy != null && open) Box(Modifier.graphicsLayer { alpha = 1f - shut() }) {
+                        HomeBuddyStage(model, compact = true, flush = true, modifier = Modifier.fillMaxSize()) { openPokemon(buddy.id) }
+                    }
+                },
+                {
+                    if (open) Column(Modifier.graphicsLayer { alpha = 1f - shut() }) {
+                        ScreenHeader(
+                            title = data.trainerName,
+                            subtitle = TrainerRank.nameFor(points) + data.activeDays.size.let { if (it > 0) ", $it active day${if (it == 1) "" else "s"}" else "" },
+                            color = if (buddy != null) Pixel.Scrim.copy(alpha = 0.38f) else Pixel.Chrome,
+                            chromeColor = Pixel.Chrome,
+                            footer = { RankProgress(points) },
+                            trailing = { coins() },
+                        )
+                        if (buddy != null) Spacer(Modifier.fillMaxWidth().height(HEADER_BUDDY_ROOM))
+                    }
+                },
+                {
+                    if (slim) Row(
+                        Modifier.fillMaxWidth().graphicsLayer { alpha = shut() }.padding(horizontal = Spacing.Page, vertical = Spacing.S),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (buddy != null) Box(Modifier.clickable(onClickLabel = "Open ${buddy.nickname}", role = Role.Button) { openPokemon(buddy.id) }) {
+                            Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, size = Spacing.Target)
+                        }
+                        Box(Modifier.weight(1f)) { PixelTitle(data.trainerName, large = true, onLight = false, maxLines = 1) }
+                        coins()
+                    }
+                },
+            ),
+            modifier = Modifier.fillMaxWidth().clip(StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)).background(Pixel.Chrome),
+        ) { (stage, full, bar), constraints ->
+            val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            val expanded = full.firstOrNull()?.measure(loose)
+            val row = bar.firstOrNull()?.measure(loose)
+            expanded?.let { tall = it.height }
+            short = row?.height ?: maxOf(short, (Spacing.Target + Spacing.S * 2).roundToPx())
+            val height = maxOf(short, tall - scroll.value)
+            val behind = stage.firstOrNull()?.measure(Constraints.fixed(constraints.maxWidth, height))
+            layout(constraints.maxWidth, height) {
+                behind?.place(0, 0)
+                expanded?.place(0, 0)
+                row?.place(0, height - row.height)
+            }
+        }
+    }
+    Layout(
+        contents = listOf<@Composable () -> Unit>(header, { body(Modifier.layout { measurable, c -> val p = measurable.measure(c); layout(c.maxWidth, tall) { p.place(0, 0) } }) }),
+        modifier = Modifier.fillMaxSize(),
+    ) { (head, page), constraints ->
+        val top = head.first().measure(constraints.copy(minHeight = 0))
+        val below = page.first().measure(constraints)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            below.place(0, 0)
+            top.place(0, 0)
+        }
+    }
 }
 
 private fun daysAgo(today: LocalDate, day: LocalDate): String = when (val n = day.daysUntil(today)) {

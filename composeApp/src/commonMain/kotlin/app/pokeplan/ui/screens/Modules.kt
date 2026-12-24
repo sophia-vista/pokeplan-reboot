@@ -130,7 +130,7 @@ private fun ModulesMenu(model: AppModel) {
     val closeSearch = reveal::close
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Modules", icon = "explorer-kit", trailing = {
-            app.pokeplan.ui.theme.PixelKey({ model.gearOpen = true }, key = Pixel.InkSoft, compact = true, sound = Sfx.DOOR_ENTER) { look -> app.pokeplan.ui.theme.KeyLabel("Gear", look) }
+            app.pokeplan.ui.theme.GlyphKey("settings-cog", "Gear", { model.gearOpen = true }, sound = Sfx.DOOR_ENTER)
         })
         Column(
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame().overlayRoom(),

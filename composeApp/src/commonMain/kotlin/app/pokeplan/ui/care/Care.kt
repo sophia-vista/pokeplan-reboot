@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -184,7 +185,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Notebook -> "Notebook"
             },
             mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header,
-            trailing = { if (page is CarePage.CheckIn) PixelButton("Done", { model.carePage = page.from }, color = Pixel.InkSoft, compact = true) else CareMenuKey(model) },
+            trailing = { if (page is CarePage.CheckIn) GlyphKey("check", "Done", { model.carePage = page.from }) else CareMenuKey(model) },
         )
         UpProvider(up) {
             when (page) {
@@ -290,7 +291,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
-        party = { CarePartyPanel(model, openPokemon) },
+        party = { CarePartyPanel(model, openPokemon, dense = true) },
         found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
     )
 }

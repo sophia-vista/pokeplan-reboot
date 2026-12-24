@@ -1,5 +1,9 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.stateDescription
+import app.pokeplan.ui.theme.pixelFrame
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -10,7 +14,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -63,6 +66,7 @@ fun <T> PixelDropdown(
     options: List<T?>, selected: T?, text: (T?) -> String, onSelect: (T?) -> Unit, modifier: Modifier = Modifier,
     key: Color = LocalFrameTone.current?.band ?: Pixel.Blue, placeholder: String = "Choose", enabled: Boolean = true, label: String? = null,
     lines: Int = 1,
+    icon: String? = null,
 ) {
     if (label != null) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -75,19 +79,27 @@ fun <T> PixelDropdown(
     var anchor by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val current = if (selected == null && null !in options) placeholder else text(selected)
+    val ui = app.pokeplan.ui.LocalUiSound.current
+    val ink = if (enabled) Pixel.Ink else Pixel.InkSoft.copy(alpha = 0.55f)
     Box(modifier.onSizeChanged { anchor = it }) {
-        PixelKey({ open = !open }, Modifier.fillMaxWidth(), key = key, selected = open, enabled = enabled, fill = true, role = Role.Button, horizontal = Spacing.M) { look ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).clipToBounds()) { KeyLabel(current, look, lines) }
-                app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", look.ink, size = 16.dp)
-            }
+        if (icon != null) GlyphKey(icon, placeholder, { open = !open }, Modifier.semantics { stateDescription = current })
+        else Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
+                .pixelFrame(if (enabled) Pixel.Panel else Pixel.Shade, if (open) key else if (enabled) Pixel.InkSoft else Pixel.Border.copy(alpha = 0.5f))
+                .focusRing(PixelShape)
+                .clickable(enabled = enabled, role = Role.Button) { open = !open; ui(app.pokeplan.ui.Sfx.CONFIRM) }
+                .padding(horizontal = Spacing.M, vertical = Spacing.S),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(current, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = ink, maxLines = lines, overflow = TextOverflow.Ellipsis)
+            app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", ink, size = 16.dp)
         }
         if (open) androidx.compose.ui.window.Popup(
-            alignment = Alignment.TopStart, offset = androidx.compose.ui.unit.IntOffset(0, anchor.height),
+            alignment = if (icon != null) Alignment.TopEnd else Alignment.TopStart, offset = androidx.compose.ui.unit.IntOffset(0, anchor.height),
             onDismissRequest = { open = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
             Column(
-                Modifier.width(with(density) { anchor.width.toDp() }).heightIn(max = 320.dp).dialogueBox(fill = Pixel.Panel)
+                Modifier.width(if (icon != null) Sizes.DexRegionKey else with(density) { anchor.width.toDp() }).heightIn(max = 320.dp).dialogueBox(fill = Pixel.Panel)
                     .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Spacing.M, vertical = Spacing.S),
             ) {
                 options.forEach { option ->

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.world.ownsShiny
 import app.pokeplan.ui.pagePortraitSize
@@ -204,7 +206,13 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             SectionScaffold("Map", null, onBack = toToday, color = color, trailing = {
                 if (Missions.boardOpen(world)) {
                     val n = world.missions.count { it.done }
-                    PixelButton(if (n > 0) "Jobs $n" else "Jobs", { model.worldExploreGuild = true }, color = Pixel.InkSoft, compact = true)
+                    Box {
+                        GlyphKey("clipboard", if (n > 0) "Jobs $n" else "Jobs", { model.worldExploreGuild = true })
+                        if (n > 0) Text(
+                            "$n", Modifier.align(Alignment.TopEnd).background(Pixel.Panel).padding(horizontal = Spacing.XS).clearAndSetSemantics {},
+                            style = MaterialTheme.typography.labelSmall, color = Pixel.Ink,
+                        )
+                    }
                 } else WorldMenuKey(model)
             }) { WorldMapView(model) }
         }
