@@ -221,7 +221,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 when (page) {
                     null -> TodayView(model, openPokemon)
-                    CareSection.SETTINGS -> CareSettingsView(model)
+                    CareSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.CARE) { CareSettingsView(model) }
                     CareSection.HISTORY -> CareHistoryView(model)
                     CareSection.ROUTINES -> RoutinesView(model)
                     CareSection.CALM -> CalmView(model, openPokemon)
@@ -329,7 +329,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
     ) {
         when {
             routine.archived || !due -> Unit
-            done -> TickButton("Undo", { care.undoRoutine(routine.id, day) }, Pixel.Green, done = true)
+            done -> TickButton("Undo", { care.undoRoutine(routine.id, day) }, done = true)
             skipped -> PixelIconButton("undo", "Bring back", { care.unskipRoutine(routine.id, day) }, Pixel.InkSoft)
             else -> TickButton("Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
         }

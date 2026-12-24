@@ -282,7 +282,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
                 BaseSection.RECIPES -> RecipesPage(model, recipes, open) { open = it }
                 BaseSection.HISTORY -> DoneBeforePage(model)
                 BaseSection.HOUSE -> { HouseView(model); BerryPlotsView(model); BasePartyPanel(model, openPokemon) }
-                BaseSection.SETTINGS -> BaseSettingsView(model)
+                BaseSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.BASE) { BaseSettingsView(model) }
             }
         }
     }
@@ -369,11 +369,11 @@ private fun BaseOverview(model: AppModel, o: Overview) {
     app.pokeplan.ui.theme.LeadBox {
         SectionLabel("Today")
         if (!attention) Text(if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
-        if (empty) PixelButton("Add your first chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
+        if (empty) PixelButton("Add chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
         o.chores.take(5).forEach { v ->
             RecordRow(
                 v.chore.title, listOfNotNull(if (v.state == ChoreState.OVERDUE) "Due since ${v.dueDay?.short()}" else null, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }).joinToString(", "),
-                lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
+                lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }) },
                 onClick = { go(model, BaseSection.CHORES, v.chore.id) }, onClickLabel = "Open chores",
             )
         }
@@ -381,7 +381,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
         o.maintenance.take(5).forEach { v ->
             RecordRow(
                 v.schedule.title, listOfNotNull(if (v.state == DueState.OVERDUE) "Due since ${v.schedule.nextDue.short()}" else scheduleLine(data, v), data.assets.firstOrNull { it.id == v.schedule.assetId }?.name?.takeIf { v.state == DueState.OVERDUE }).joinToString(", "),
-                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
+                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }) },
                 onClick = { go(model, BaseSection.CHORES, v.schedule.id) }, onClickLabel = "Open upkeep",
             )
         }

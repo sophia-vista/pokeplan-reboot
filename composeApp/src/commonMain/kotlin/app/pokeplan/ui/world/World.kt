@@ -238,7 +238,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
                 WorldSection.ARCHIVE -> WorldJournalView(model)
                 WorldSection.TEAMS -> WorldTeamsView(model)
                 WorldSection.BAG -> WorldBagView(model)
-                WorldSection.SETTINGS -> WorldSettings(model)
+                WorldSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.WORLD) { WorldSettings(model) }
                 else -> Unit
             }
         }

@@ -93,7 +93,7 @@ internal fun WaitingLine(model: AppModel) {
                 Text(if (ready.size == 1) "1 Pok\u00e9mon is waiting" else "${ready.size} Pok\u00e9mon are waiting", style = MaterialTheme.typography.bodyLarge)
                 Text(names, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            Text(">", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+            app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
     }
 }

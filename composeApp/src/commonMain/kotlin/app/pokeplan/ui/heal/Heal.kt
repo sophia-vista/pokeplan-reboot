@@ -185,7 +185,7 @@ private fun HealPage(model: AppModel, section: HealSection?, openPokemon: (Strin
             HealSection.WELLNESS -> WellnessPlace(model)
             HealSection.RECORDS -> RecordsPlace(model)
             HealSection.CONNECTIONS -> HealConnectionsView(model)
-            HealSection.SETTINGS -> HealSettingsView(model)
+            HealSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.HEAL) { HealSettingsView(model) }
         }
     }
 }
@@ -440,7 +440,7 @@ private fun ActivityWeek(model: AppModel) {
         goals.isNotEmpty() -> "Goal paused"
         else -> "Set a goal"
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    app.pokeplan.ui.theme.LeadBox {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Goals", role = androidx.compose.ui.semantics.Role.Button) { model.healGoalsOpen = true },
             verticalAlignment = Alignment.CenterVertically,
@@ -723,7 +723,7 @@ private fun SleepView(model: AppModel) {
         HealScene(model, HealPlace.SLEEP, night = NIGHT_SHADE, says = "z z z", saysWidth = androidx.compose.ui.unit.Dp.Unspecified, saysAt = Alignment.TopEnd)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         val week = (6 downTo 0).map { LocalDate.fromEpochDays(model.store.today.toEpochDays() - it) }
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        app.pokeplan.ui.theme.LeadBox {
             PixelTitle("This week")
             WeekBars(week, week.map { d -> data.sleep.filter { it.day == d }.sumOf { it.minutes }.takeIf { it > 0 } }, model.store.today, "minutes")
         }
@@ -784,7 +784,7 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
 
 @Composable
 private fun RowWithChevron(onClick: () -> Unit, icon: String?, content: @Composable () -> Unit) {
-    HistoryRow(onClick = onClick, onClickLabel = "Show options", trail = { Text(">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+    HistoryRow(onClick = onClick, onClickLabel = "Show options", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (icon != null) app.pokeplan.ui.ItemIcon(icon, description = null)
             Column { content() }

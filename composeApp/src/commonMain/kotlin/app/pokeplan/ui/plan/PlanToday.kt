@@ -61,7 +61,7 @@ internal fun PlanToday(model: AppModel, focusTab: Boolean) {
     PinnedNotes(model)
     if (adding) {
         val close = { adding = false; model.addTaskRequested = false }
-        NavSheet("Add a task", close) { QuickAddBox(model, AddTo.TODAY, boxed = false, onAdded = close) }
+        NavSheet("Add task", close) { QuickAddBox(model, AddTo.TODAY, boxed = false, onAdded = close) }
     }
 }
 

@@ -61,7 +61,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
     val spent = MintRules.spent(data, from, end, currency)
     val earned = MintRules.earned(data, from, end, currency)
     if (reports) SectionGroup {
-    OpenSection {
+    app.pokeplan.ui.theme.LeadBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("This month")
             if (data.transactions.none { it.day >= from && it.day < end && it.currency == currency }) Text("Nothing recorded in ${Money.label(currency)} yet.", style = MaterialTheme.typography.bodyLarge)

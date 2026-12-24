@@ -263,7 +263,7 @@ fun PixelButton(
 
 /** The tick of an undone item: an empty box, filled with a tick once done. A drawn tick on an undone row read as already finished. */
 @Composable
-fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.InkSoft, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, glyph: String = "check") {
+fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.Tone, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, glyph: String = "check") {
     val source = remember { MutableInteractionSource() }
     val ui = app.pokeplan.ui.LocalUiSound.current
     Box(

@@ -173,7 +173,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
             MintSection.PLANS -> PlansPlace(model)
             MintSection.REVIEW -> MintReviewView(model, reports = false)
             MintSection.IMPORT -> MintImportView(model)
-            MintSection.SETTINGS -> MintSettingsView(model)
+            MintSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.MINT) { MintSettingsView(model) }
         }
     } }
 }
@@ -215,7 +215,7 @@ private fun PlansPlace(model: AppModel) {
     val budgets = @Composable { Text("Budgets, $month", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BudgetsView(model) }
     val bills = @Composable { Text("Bills", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BillsView(model) }
     if (model.mintPlansTab == 1) { bills(); budgets() } else { budgets(); bills() }
-    MintLine(onClick = { model.mintPlansTab = 2 }, onClickLabel = "Open Reports", trail = { Text(">", color = Pixel.InkSoft) }) {
+    MintLine(onClick = { model.mintPlansTab = 2 }, onClickLabel = "Open Reports", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
         Text("Reports", style = MaterialTheme.typography.bodyLarge)
     }
 }

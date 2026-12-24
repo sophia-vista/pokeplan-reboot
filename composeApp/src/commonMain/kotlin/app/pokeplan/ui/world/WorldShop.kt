@@ -74,10 +74,7 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
     }
     val day = model.store.shopDay
     Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxSize()) }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-        Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "Kecleon", size = pagePortraitSize())
-        Text(state.says, style = MaterialTheme.typography.bodyMedium)
-    }
+    ShopVoice(Dex.defaultForm(Keepers.KECLEON).id, "Kecleon", state.says)
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         ShopTab.entries.forEach { t -> TabButton(t.label, state.tab == t, { state.tab = t; state.picked = null }) }
     }
