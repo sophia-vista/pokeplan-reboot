@@ -622,6 +622,24 @@ class GameStoreTest {
     }
 
     @Test
+    fun theCandiesShownAreHalvedByTheBestOfAnyParty() {
+        val (s0, _) = started()
+        val low = s0.data.player.buddy!!
+        val s1 = s0.withPoints(3_300)
+        val high = s1.grantPokemon(mewSpecies, "Quest")
+        assertTrue(s1.setInParty(high.id, true, PartyIds.CARE))
+        val raised = s1.data.copy(player = s1.data.player.copy(
+            inventory = s1.data.player.inventory.add(Items.RARE_CANDY, 5),
+            pokemon = s1.data.player.pokemon.map { if (it.id == high.id) it.copy(level = 40) else if (it.id == low.id) it.copy(level = 30) else it },
+        ))
+        val s = GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), raised)), FakeClock(start), utc, Random(8))
+        val mon = s.data.player.pokemon.first { it.id == low.id }
+        assertEquals(3, s.candiesNeeded(mon), "2 + 30 x 30 / 300 is 5, half of it rounded up is 3")
+        assertEquals(3, s.feedRareCandy(mon.id, 3))
+        assertEquals(31, s.data.player.pokemon.first { it.id == low.id }.level)
+    }
+
+    @Test
     fun everyModuleHasOneGuardianSlotAtAnyRank() {
         val (s, _) = started()
         val mew = s.grantPokemon(mewSpecies, "Quest")

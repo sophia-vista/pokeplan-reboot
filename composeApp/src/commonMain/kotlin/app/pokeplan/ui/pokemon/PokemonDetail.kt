@@ -237,8 +237,8 @@ private fun Summary(model: AppModel, p: OwnedPokemon) {
         p.form.types.forEach { TypePlate(it, width = 84.dp) }
     }
     if (p.canFeed) {
-        val need = candiesNeeded(model, p)
-        PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Blue, label = "${p.candyProgress} of $need Exp. Candies to the next level") // copy-ok: confirmation
+        val need = model.store.candiesNeeded(p)
+        PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Blue, label = "${p.candyProgress.coerceAtMost(need - 1)} of $need Exp. Candies to the next level") // copy-ok: confirmation
     }
     Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
 }
@@ -401,19 +401,16 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
     }
 }
 
-private fun candiesNeeded(model: AppModel, p: OwnedPokemon): Int =
-    CandyRules.candiesNeeded(p.level, model.data.player.party.maxOfOrNull { it.level } ?: p.level)
-
 @Composable
 private fun CandyFacts(model: AppModel, p: OwnedPokemon) {
     if (!p.canFeed) {
         Text("Max level!", style = MaterialTheme.typography.bodyLarge)
         return
     }
-    val need = candiesNeeded(model, p)
+    val need = model.store.candiesNeeded(p)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text("Next level", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Text("${p.candyProgress} of $need", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+        Text("${p.candyProgress.coerceAtMost(need - 1)} of $need", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         ItemIcon("rare-candy", size = Sizes.Icon, description = null)
@@ -426,7 +423,7 @@ private fun LevelUp(model: AppModel, p: OwnedPokemon, close: () -> Unit) {
     CandyFacts(model, p)
     if (!p.canFeed) return
     val have = model.data.player.inventory[Items.RARE_CANDY]
-    val remaining = (candiesNeeded(model, p) - p.candyProgress).coerceAtLeast(1)
+    val remaining = (model.store.candiesNeeded(p) - p.candyProgress).coerceAtLeast(1)
     val feed = { count: Int -> feedCandy(model, p, count); close() }
     if (remaining > 1) PixelButton("Level up ($remaining)", { feed(remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = true)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

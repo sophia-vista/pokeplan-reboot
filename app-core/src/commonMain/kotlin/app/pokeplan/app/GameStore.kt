@@ -588,7 +588,7 @@ class GameStore(
     private fun giveTeams(growth: Map<String, TeamGrowth>, gains: Map<String, Int>) = update { d ->
         d.copy(
             teamGrowth = growth,
-            player = d.player.copy(pokemon = d.player.pokemon.map { p -> p.partyId?.takeIf { p.inParty }?.let(gains::get)?.let { p.gainXp(it) } ?: p }),
+            player = d.player.copy(pokemon = d.player.pokemon.map { p -> p.partyId?.takeIf { p.inParty }?.let(gains::get)?.let { p.gainXp(it, partnerLevel(p, d)) } ?: p }),
         )
     }
 
@@ -1002,7 +1002,7 @@ class GameStore(
     fun feedRareCandy(id: String, count: Int = 1): Int {
         val first = pokemon(id)
         var p = first
-        val partnerLevel = data.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
+        val partnerLevel = partnerLevel(p)
         var used = 0
         while (used < count && p.canFeed && data.player.inventory.has(Items.RARE_CANDY, used + 1)) {
             p = p.feedRareCandy(partnerLevel)
@@ -1132,9 +1132,13 @@ class GameStore(
 
     fun levelProgress(p: OwnedPokemon): Float {
         if (!p.canFeed) return 1f
-        val partner = data.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
-        return ((p.candyProgress + p.xp.toFloat() / CandyRules.XP_PER_CANDY) / CandyRules.candiesNeeded(p.level, partner)).coerceIn(0f, 1f)
+        return ((p.candyProgress + p.xp.toFloat() / CandyRules.XP_PER_CANDY) / candiesNeeded(p)).coerceIn(0f, 1f)
     }
+
+    fun candiesNeeded(p: OwnedPokemon): Int = CandyRules.candiesNeeded(p.level, partnerLevel(p))
+
+    private fun partnerLevel(p: OwnedPokemon, d: AppData = data): Int =
+        d.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
 
     fun pet(pokemonId: String? = null): Int {
         val buddy = (if (pokemonId == null) data.player.buddy else data.player.pokemon.firstOrNull { it.id == pokemonId }) ?: return 0
