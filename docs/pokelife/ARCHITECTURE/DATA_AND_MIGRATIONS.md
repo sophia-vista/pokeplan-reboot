@@ -221,7 +221,6 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 - REP-034: a notice when the off-phone copy is old, and REP-008's archive format for those copies.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.
-- REP-221: export and erase live only in Me. The copies in module settings go.
 
 ## Ideas
 
