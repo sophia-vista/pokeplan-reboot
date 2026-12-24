@@ -352,7 +352,7 @@ class MintStore(
     fun updateTransaction(t: Transaction): Logged<Transaction> {
         val old = data.transactions.firstOrNull { it.id == t.id } ?: return Logged(null, "That record is gone.")
         val planName = data.plans.firstOrNull { it.purchaseTxId == old.id }?.name
-        val keptPayee = if (t.payee.isBlank()) (planName ?: old.payee) else t.payee
+        val keptPayee = if (t.payee.isBlank()) planName.orEmpty() else t.payee
         val base = t.copy(
             planId = old.planId, planNo = old.planNo, feeKind = old.feeKind, planAllocations = old.planAllocations,
             creditStatementId = old.creditStatementId, interestThrough = old.interestThrough, paid = old.paid, source = old.source, createdMillis = old.createdMillis, iou = old.iou,
@@ -533,12 +533,14 @@ class MintStore(
     }
 
     fun categorise(ids: Set<String>, categoryId: String?): Int {
-        if (categoryId != null && data.categories.none { it.id == categoryId }) return 0
-        val eligible = data.transactions.filter { it.id in ids && it.type != TxType.TRANSFER && it.type != TxType.ADJUSTMENT }
+        val category = categoryId?.let { wanted -> data.categories.firstOrNull { it.id == wanted } ?: return 0 }
+        fun takes(t: Transaction) = t.id in ids && t.type != TxType.TRANSFER && t.type != TxType.ADJUSTMENT &&
+            (category == null || category.kind == if (t.type == TxType.INCOME && !t.iou) CategoryKind.INCOME else CategoryKind.EXPENSE)
+        val eligible = data.transactions.filter(::takes)
         if (eligible.isEmpty()) return 0
         update { d ->
             d.copy(transactions = d.transactions.map { t ->
-                if (t.id in ids && t.type != TxType.TRANSFER && t.type != TxType.ADJUSTMENT) t.copy(categoryId = categoryId, splits = emptyList()) else t
+                if (takes(t)) t.copy(categoryId = categoryId, splits = emptyList()) else t
             })
         }
         return eligible.size

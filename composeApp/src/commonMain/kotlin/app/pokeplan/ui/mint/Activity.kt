@@ -494,7 +494,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     model.say(if (changed == 0) "Nothing to change." else "Categorised $changed records.")
                     if (changed > 0) model.offerUndo("Categorised: $changed records", mint.undoTo(before))
                     selected = emptySet()
-                }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty())
+                }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty() && bulkCategory != null)
                 Text("Transfers and adjustments are never categorised.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (confirmBulkDelete) Confirm("Delete ${selected.size} records? Your balances change with them.", "Delete", onConfirm = {
                     val before = model.mintData
@@ -663,7 +663,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }, label = "Kind", key = accent)
                     if (kind == TxType.TRANSFER) {
                         val targets = accounts.filter { it.id != accountId && it.status == AccountStatus.ACTIVE }
-                        if (canRetype && t.type != TxType.TRANSFER) {
+                        if (canRetype) {
                             if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                             else PixelDropdown(targets.map { it.id }, toId?.takeIf { id -> targets.any { it.id == id } } ?: targets.first().id, { id -> targets.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) toId = id }, Modifier.fillMaxWidth(), key = accent, label = "To")
                         }
@@ -673,8 +673,8 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         )
                         feeError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                     }
-                    if (!planPurchase && accounts.size > 1 && kind != TxType.TRANSFER) {
-                        PixelDropdown(accounts.map { it.id }, accountId, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id }, Modifier.fillMaxWidth(), key = accent, label = "Account")
+                    if (!planPurchase && accounts.size > 1 && (kind != TxType.TRANSFER || canRetype)) {
+                        PixelDropdown(accounts.map { it.id }, accountId, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id }, Modifier.fillMaxWidth(), key = accent, label = if (kind == TxType.TRANSFER) "From" else "Account")
                     }
                     if (kind != TxType.TRANSFER && kind != TxType.ADJUSTMENT) {
                         val categoryKind = if (kind == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
@@ -723,7 +723,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         } else emptyList()
                         mint.updateTransaction(t.copy(
                             type = kind, amountMinor = checked, feeMinor = checkedFee, payee = payee, note = note, atMillis = at, accountId = accountId,
-                            toAccountId = if (kind != TxType.TRANSFER) null else if (t.type == TxType.TRANSFER) t.toAccountId else {
+                            toAccountId = if (kind != TxType.TRANSFER) null else if (!canRetype) t.toAccountId else {
                                 accounts.firstOrNull { it.id == toId && it.id != accountId && it.status == AccountStatus.ACTIVE }?.id ?: accounts.firstOrNull { it.id != accountId && it.status == AccountStatus.ACTIVE }?.id
                             },
                             categoryId = categoryId.takeIf { splits.isEmpty() }, splits = splits,

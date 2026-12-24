@@ -671,7 +671,7 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
     fun save() {
         if (amount.isBlank()) { message = "Enter a quantity."; return }
         val milli = Quantity.parse(amount)
-        if (milli == null || milli == 0L) { message = "Check the quantity."; return }
+        if (milli == null || (milli == 0L && change != StockChange.SET)) { message = "Check the quantity."; return }
         val before = model.baseData
         val refusal = when (change) {
             StockChange.SET -> home.setQuantity(s.id, milli, reason)

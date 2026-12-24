@@ -1,5 +1,9 @@
 package app.pokeplan.ui.mint
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.kit.Periods
@@ -125,7 +129,12 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
     }
     }
     if (!reports) SectionGroup {
-    if (data.accounts.any { it.status == AccountStatus.ACTIVE }) FormBox { Accordion("Balance check and reconciliation") { ReconcileCard(model) } }
+    var checking by remember { mutableStateOf<String?>(null) }
+    val card = remember { BringIntoViewRequester() }
+    LaunchedEffect(checking) { if (checking != null) card.bringIntoView() }
+    if (data.accounts.any { it.status == AccountStatus.ACTIVE }) Box(Modifier.bringIntoViewRequester(card)) {
+        androidx.compose.runtime.key(checking) { FormBox { Accordion("Balance check and reconciliation", startOpen = checking != null) { ReconcileCard(model, checking) } } }
+    }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Review")
@@ -135,7 +144,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
             } else {
                 items.forEach { item ->
                     HorizontalDivider(color = Pixel.Border)
-                    MintLine(trail = { PixelButton("Open", { openReviewItem(model, item) }, color = Pixel.InkSoft, compact = true) }) {
+                    MintLine(trail = { PixelButton("Open", { if (item.kind == app.pokeplan.mint.ReviewInbox.Kind.BALANCE) checking = item.id.removePrefix("balance:") else openReviewItem(model, item) }, color = Pixel.InkSoft, compact = true) }) {
                         Text(item.title, style = MaterialTheme.typography.bodyLarge)
                         Text(item.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
@@ -182,12 +191,12 @@ private fun openReviewItem(model: AppModel, item: app.pokeplan.mint.ReviewInbox.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReconcileCard(model: AppModel) {
+private fun ReconcileCard(model: AppModel, start: String? = null) {
     val mint = model.mint
     val data = model.mintData
     val open = data.accounts.filter { it.status == AccountStatus.ACTIVE }
     if (open.isEmpty()) return
-    var accountId by remember { mutableStateOf<String?>(null) }
+    var accountId by remember { mutableStateOf(start) }
     var statement by remember { mutableStateOf("") }
     var check by remember { mutableStateOf<app.pokeplan.app.mint.MintStore.BalanceCheck?>(null) }
     var reason by remember { mutableStateOf("") }
