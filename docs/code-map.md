@@ -285,6 +285,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | The storage port, background writing, locks | `storage/Storage.kt`, `storage/StoreWrites.kt`, `storage/StoreLock.kt` |
 | Typed times and durations | `ExactInput.kt` |
 | Performance report, crash loop check | `diag/Diagnostics.kt`, `diag/PerfTally.kt`, `CrashLedger.kt` |
+| Which modules are shown or hidden | `ModulesInUse.kt` (`ModulesInUse`, `uses`) |
 
 **Platform ports** (`platform/`) are interfaces that `androidApp` fills in: `BackupAccess`, `CalendarSource`, `ContactSource`, `DeviceGate`, `HealthSource`, `MessageCapture`, `NoteFiles`, `ImageWorkshop`, `MediaWorkshop`, `ExifWorkshop`, `LocketProbe`, `SensorFeed`, `GearServices`, `Torch`. File, picture and app choosers are in `platform/Integrations.kt`.
 
@@ -344,6 +345,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Photo viewer for every module (More: slideshow, thumbnails, save a copy, open elsewhere) | `media/PhotoViewerScreen.kt`, `media/MediaItem.kt` |
 | App updates and small patches | `updates/Updates.kt`, `updates/Patch.kt` |
 | Copying assets into the app | `prepareComposeAssets` in `composeApp/build.gradle.kts` |
+| Pokémon type colours | `theme/TypeColors.kt` |
 
 ### Pages between modules (`integrations/`)
 

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.launcher.drawInnerCorners
 import androidx.compose.animation.core.Animatable
@@ -140,13 +141,13 @@ private fun tintColor(t: Tint): Color = when (t) {
     Tint.DREAM -> Color(0xFF9A7AE0).copy(alpha = 0.28f)
 }
 
-private class Face(val formId: Int, val shiny: Boolean, val name: String)
+private class Face(val formId: Int, val shiny: Boolean, val name: String, val cosmetic: String? = null)
 
 private fun faceOf(model: AppModel, scene: StoryScene, who: String): Face? {
     val c = scene.cast.firstOrNull { it.id == who } ?: return null
     if (c.isBuddy) {
         val b: OwnedPokemon = model.data.player.buddy ?: model.data.player.pokemon.firstOrNull() ?: return null
-        return Face(b.form.id, b.isShiny, b.nickname)
+        return Face(b.form.id, b.isShiny, b.nickname, CosmeticForms.artKey(b))
     }
     val species = c.speciesId ?: return null
     return Face(Dex.defaultForm(species).id, false, c.displayName)
@@ -357,7 +358,7 @@ private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<Stri
         val face = speaker?.let { faceOf(model, scene, it.id) }
         app.pokeplan.ui.launcher.PmdBox(boxPixel, Modifier.fillMaxWidth().heightIn(min = 112.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (face != null) Portrait(face.formId, face.shiny, face.name, emotion = emotionOf(line.expression ?: speaker.expression), size = pagePortraitSize(), framed = true)
+            if (face != null) Portrait(face.formId, face.shiny, face.name, emotion = emotionOf(line.expression ?: speaker.expression), size = pagePortraitSize(), framed = true, cosmetic = face.cosmetic)
             Column(Modifier.weight(1f)) {
             val name = line?.who?.let { speakerName(model, scene, it) }?.let { fill(model, it) }
             val voice = line?.voice ?: Voice.SAY
@@ -395,7 +396,7 @@ private fun DialogueView(model: AppModel, scene: StoryScene, state: SceneState, 
                 onStage.forEachIndexed { i, a ->
                     val face = faceOf(model, scene, a.id) ?: return@forEachIndexed
                     Box(Modifier.offset { map.feet(spots[i].x, spots[i].y) - IntOffset(map.box / 2, map.box) }.size(map.dp(map.box))) {
-                        AnimatedSprite(face.formId, face.shiny, face.name, size = map.dp(map.box), animate = !still, ground = 0.dp, mirror = i == 1, fixedScale = map.pixel)
+                        AnimatedSprite(face.formId, face.shiny, face.name, size = map.dp(map.box), animate = !still, ground = 0.dp, mirror = i == 1, fixedScale = map.pixel, cosmetic = face.cosmetic)
                     }
                 }
             }
@@ -405,7 +406,7 @@ private fun DialogueView(model: AppModel, scene: StoryScene, state: SceneState, 
                 val face = faceOf(model, scene, a.id) ?: return@forEachIndexed
                 val size = cell * 2.4f
                 Box(Modifier.offset(x = cell * (if (i == 0) 3.0f else 7.0f) - size / 2, y = maxHeight * 0.66f - size)) {
-                    AnimatedSprite(face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp, mirror = i == 1)
+                    AnimatedSprite(face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp, mirror = i == 1, cosmetic = face.cosmetic)
                 }
             }
         }

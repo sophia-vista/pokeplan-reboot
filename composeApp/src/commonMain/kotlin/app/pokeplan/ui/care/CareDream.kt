@@ -1,9 +1,9 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.focusAction
 import androidx.compose.foundation.layout.offset
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
-import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -400,7 +400,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
     var inviting by remember { mutableStateOf(false) }
     var invited by remember { mutableStateOf(24) }
     val pokemon = all.firstOrNull { it.id == chosen }
-    if (pokemon == null) { EmptyState("No one to spend time with yet", action = "Start a focus session" to { model.open(Place.FOCUS, true) }); return }
+    if (pokemon == null) { EmptyState("No one to spend time with yet", action = model.focusAction()); return }
     val name = pokemon.nickname
     val known = care.discoveredLikes(pokemon.id)
     fun finish(done: PlayActivity) {

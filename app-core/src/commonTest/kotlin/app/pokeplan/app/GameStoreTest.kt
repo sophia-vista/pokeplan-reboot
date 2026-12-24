@@ -606,16 +606,37 @@ class GameStoreTest {
     private val uxieSpecies = app.pokeplan.core.dex.Dex.species.first { it.identifier == "uxie" }.id
 
     @Test
-    fun aGuardianCannotBeTheBuddyButCanJoinAParty() {
+    fun aLegendaryCanBeTheBuddyOrJoinAParty() {
         val (s0, _) = started()
         val s = s0.withPoints(3_300)
         val mew = s.grantPokemon(mewSpecies, "Quest: Mew")
         assertFalse(mew.inParty)
-        assertFalse(s.setBuddy(mew.id))
+        assertTrue(s.slotGuardian(mew.id, PartyIds.PLAN))
+        assertTrue(s.setBuddy(mew.id), "any Pokémon can be the buddy")
+        assertEquals(mew.id, s.data.player.buddyId)
+        assertFalse(mew.id in s.data.player.moduleGuardians.values, "a Pokémon is in one place")
         assertTrue(s.setInParty(mew.id, true), "a legendary is a normal Pokémon for a party")
         assertEquals(0, s.feedRareCandy(mew.id, 5))
         assertFalse(s.transfer(mew.id), "legendaries cannot be transferred")
         assertTrue(mewSpecies in s.data.player.caught)
+    }
+
+    @Test
+    fun theCandiesShownAreHalvedByTheBestOfAnyParty() {
+        val (s0, _) = started()
+        val low = s0.data.player.buddy!!
+        val s1 = s0.withPoints(3_300)
+        val high = s1.grantPokemon(mewSpecies, "Quest")
+        assertTrue(s1.setInParty(high.id, true, PartyIds.CARE))
+        val raised = s1.data.copy(player = s1.data.player.copy(
+            inventory = s1.data.player.inventory.add(Items.RARE_CANDY, 5),
+            pokemon = s1.data.player.pokemon.map { if (it.id == high.id) it.copy(level = 40) else if (it.id == low.id) it.copy(level = 30) else it },
+        ))
+        val s = GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), raised)), FakeClock(start), utc, Random(8))
+        val mon = s.data.player.pokemon.first { it.id == low.id }
+        assertEquals(3, s.candiesNeeded(mon), "2 + 30 x 30 / 300 is 5, half of it rounded up is 3")
+        assertEquals(3, s.feedRareCandy(mon.id, 3))
+        assertEquals(31, s.data.player.pokemon.first { it.id == low.id }.level)
     }
 
     @Test

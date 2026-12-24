@@ -133,7 +133,7 @@ internal fun SendPage(s: Sending) {
     val place = s.place
     val world = s.world
     val explore = s.job == Pursuit.EXPLORE
-    TileBox(if (s.job == Pursuit.BATTLE) "mt-steel" else place.id, s.members.map { TileWalker(it.form.id, it.isShiny, it.nickname) }, animate = !model.data.settings.reduceMotion, framed = false)
+    TileBox(if (s.job == Pursuit.BATTLE) "mt-steel" else place.id, s.members.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.data.settings.reduceMotion, framed = false)
     if (s.free.isEmpty()) {
         Text("Every team is out. Recall one in Teams to send it here.", style = MaterialTheme.typography.bodyLarge) // copy-ok: game
         PixelButton("Open Teams", { model.worldSection = WorldSection.TEAMS }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)
@@ -212,7 +212,7 @@ private fun TeamSlots(s: Sending, portraits: Boolean, onTap: (OwnedPokemon?) -> 
                     val side = minOf(maxWidth, 72.dp)
                     Box(Modifier.size(side).then(if (p == null) Modifier.border(Sizes.Line, Pixel.Border) else Modifier), contentAlignment = Alignment.Center) {
                         if (p == null) Glyph("plus", Pixel.InkSoft, size = 24.dp)
-                        else if (portraits) Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize())
+                        else if (portraits) Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
                         else AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = side, animate = false, cosmetic = CosmeticForms.artKey(p))
                     }
                 }

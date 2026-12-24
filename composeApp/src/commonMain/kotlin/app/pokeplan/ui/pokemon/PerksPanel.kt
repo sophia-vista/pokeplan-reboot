@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
@@ -259,54 +260,56 @@ fun LinkPerksCard(model: AppModel) {
 }
 
 @Composable
-fun PokemonPerksBox(model: AppModel, p: OwnedPokemon) {
+internal fun PokemonPerks(p: OwnedPokemon) {
+    val type = Perks.typePerks(p)
+    val ability = AbilityPerks.table[p.ability]
+    val own = buildList {
+        type.forEach { (b, v) -> if (v > 0) add(b.label() to pct(v)) }
+        ability?.bucket?.let { if (ability.percent > 0) add("${it.label()}, ${p.ability}${ability.condition.label()?.let { c -> ", on $c" } ?: ""}" to pct(ability.percent)) }
+        if (ability?.keepsFailedEgg == true) add("Magic Guard" to "Keeps a failed egg once a week")
+        p.heldItem?.let { HeldItems.perks[it] }?.let { if (it.percent > 0) add("${it.bucket.label()}, ${Items.name(p.heldItem!!)}" to pct(it.percent)) }
+    }
+    val assist = buildList { type.forEach { (b, v) -> if (v * Perks.ASSIST_SHARE > 0) add(b.label() to pct(v * Perks.ASSIST_SHARE)) } }
+    @Composable
+    fun PerkRows(rows: List<Pair<String, String>>) = rows.forEach { (name, value) ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(value, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    val held = p.heldItem
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (held != null) ItemIcon(held, size = Sizes.Icon) else ItemIcon("seal-bag", size = Sizes.Icon, description = null)
+        Text(if (held != null) "Holding ${Items.name(held)}" else "Holds nothing", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    }
+    if (own.isNotEmpty()) {
+        GroupLabel("On its own")
+        PerkRows(own)
+    }
+    if (assist.isNotEmpty()) {
+        GroupLabel("In a party")
+        PerkRows(assist)
+    }
+}
+
+@Composable
+internal fun HeldItemKeys(model: AppModel, p: OwnedPokemon) {
     val store = model.store
     val bag = model.data.player.inventory
     var choosing by remember(p.id) { mutableStateOf(false) }
-    val type = Perks.typePerks(p)
-    val ability = AbilityPerks.table[p.ability]
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Perks")
-            val own = buildList {
-                type.forEach { (b, v) -> if (v > 0) add(b.label() to pct(v)) }
-                ability?.bucket?.let { if (ability.percent > 0) add("${it.label()}, ${p.ability}${ability.condition.label()?.let { c -> ", on $c" } ?: ""}" to pct(ability.percent)) }
-                if (ability?.keepsFailedEgg == true) add("Magic Guard" to "Keeps a failed egg once a week")
-                p.heldItem?.let { HeldItems.perks[it] }?.let { if (it.percent > 0) add("${it.bucket.label()}, ${Items.name(p.heldItem!!)}" to pct(it.percent)) }
-            }
-            val assist = buildList { type.forEach { (b, v) -> if (v * Perks.ASSIST_SHARE > 0) add(b.label() to pct(v * Perks.ASSIST_SHARE)) } }
-            @Composable
-            fun PerkRows(rows: List<Pair<String, String>>) = rows.forEach { (name, value) ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Text(value, style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            if (own.isNotEmpty()) {
-                GroupLabel("On its own")
-                PerkRows(own)
-            }
-            if (assist.isNotEmpty()) {
-                GroupLabel("In a party")
-                PerkRows(assist)
-            }
-
-            val held = p.heldItem
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (held != null) ItemIcon(held, size = Sizes.Icon) else ItemIcon("seal-bag", size = Sizes.Icon, description = null)
-                Text(if (held != null) "Holding ${Items.name(held)}" else "Holds nothing", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                if (held != null) PixelButton("Take", { if (!store.takeItem(p.id)) model.say("The Bag has no room for another ${Items.name(held)}.") }, color = Pixel.InkSoft, compact = true)
-                else PixelButton(if (choosing) "Close" else "Give", { choosing = !choosing }, color = Pixel.Tone, compact = true)
-            }
-            if (held != null) PixelButton(if (choosing) "Close" else "Swap", { choosing = !choosing }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            if (choosing) {
-                val holdable = bag.counts.filter { it.value > 0 && Items.holdable(it.key) }.keys.sorted()
-                holdable.forEach { id ->
-                    val perk = HeldItems.perks[id]?.let { " (${pct(it.percent)} ${it.bucket.label()})" } ?: ""
-                    ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) choosing = false }, onClickLabel = "Give ${Items.name(id)}") {
-                        Text("${Items.name(id)}$perk", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
+    val held = p.heldItem
+    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (held != null) {
+            PixelButton("Take item", { if (!store.takeItem(p.id)) model.say("The Bag has no room for another ${Items.name(held)}.") }, color = Pixel.InkSoft, compact = true)
+            PixelButton(if (choosing) "Close" else "Swap item", { choosing = !choosing }, color = Pixel.InkSoft, compact = true)
+        } else PixelButton(if (choosing) "Close" else "Give item", { choosing = !choosing }, color = Pixel.Tone, compact = true)
+    }
+    if (choosing) {
+        val holdable = bag.counts.filter { it.value > 0 && Items.holdable(it.key) }.keys.sorted()
+        holdable.forEach { id ->
+            val perk = HeldItems.perks[id]?.let { " (${pct(it.percent)} ${it.bucket.label()})" } ?: ""
+            ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) choosing = false }, onClickLabel = "Give ${Items.name(id)}") {
+                Text("${Items.name(id)}$perk", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

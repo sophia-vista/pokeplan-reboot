@@ -597,7 +597,7 @@ class GameStore(
     private fun giveTeams(growth: Map<String, TeamGrowth>, gains: Map<String, Int>) = update { d ->
         d.copy(
             teamGrowth = growth,
-            player = d.player.copy(pokemon = d.player.pokemon.map { p -> p.partyId?.takeIf { p.inParty }?.let(gains::get)?.let { p.gainXp(it) } ?: p }),
+            player = d.player.copy(pokemon = d.player.pokemon.map { p -> p.partyId?.takeIf { p.inParty }?.let(gains::get)?.let { p.gainXp(it, partnerLevel(p, d)) } ?: p }),
         )
     }
 
@@ -778,10 +778,13 @@ class GameStore(
     val weekStart: LocalDate
         get() = Periods.weekStartOf(today, firstDayOfWeek)
 
-    fun miniQuests(): List<MiniQuest> = MiniQuests.withRecords(
-        streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = data.settings.hiddenModules,
-        records = miniQuestPicks().filter { it.first !in data.settings.hiddenModules }.map { MiniQuests.recordQuest(it.first, it.second) },
-    )
+    fun miniQuests(): List<MiniQuest> {
+        val hidden = ModulesInUse.hidden(data.settings.hiddenModules)
+        return MiniQuests.withRecords(
+            streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = hidden,
+            records = miniQuestPicks().filter { it.first !in hidden }.map { MiniQuests.recordQuest(it.first, it.second) },
+        )
+    }
 
     fun miniQuestPicks(): List<Pair<String, String>> {
         val prefix = "mq-pick-$streakDay-"
@@ -934,10 +937,7 @@ class GameStore(
         return true
     }
 
-    fun setBuddy(id: String): Boolean {
-        if (Guardians.canBe(pokemon(id))) return false
-        return moveTo(id) { d -> d.copy(player = d.player.copy(buddyId = id)) }
-    }
+    fun setBuddy(id: String): Boolean = moveTo(id) { d -> d.copy(player = d.player.copy(buddyId = id)) }
 
     fun rename(id: String, nickname: String) = replace(pokemon(id).withNickname(nickname))
 
@@ -1022,7 +1022,7 @@ class GameStore(
     fun feedRareCandy(id: String, count: Int = 1): Int {
         val first = pokemon(id)
         var p = first
-        val partnerLevel = data.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
+        val partnerLevel = partnerLevel(p)
         var used = 0
         while (used < count && p.canFeed && data.player.inventory.has(Items.RARE_CANDY, used + 1)) {
             p = p.feedRareCandy(partnerLevel)
@@ -1152,9 +1152,13 @@ class GameStore(
 
     fun levelProgress(p: OwnedPokemon): Float {
         if (!p.canFeed) return 1f
-        val partner = data.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
-        return ((p.candyProgress + p.xp.toFloat() / CandyRules.XP_PER_CANDY) / CandyRules.candiesNeeded(p.level, partner)).coerceIn(0f, 1f)
+        return ((p.candyProgress + p.xp.toFloat() / CandyRules.XP_PER_CANDY) / candiesNeeded(p)).coerceIn(0f, 1f)
     }
+
+    fun candiesNeeded(p: OwnedPokemon): Int = CandyRules.candiesNeeded(p.level, partnerLevel(p))
+
+    private fun partnerLevel(p: OwnedPokemon, d: AppData = data): Int =
+        d.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
 
     fun pet(pokemonId: String? = null): Int {
         val buddy = (if (pokemonId == null) data.player.buddy else data.player.pokemon.firstOrNull { it.id == pokemonId }) ?: return 0

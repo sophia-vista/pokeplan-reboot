@@ -99,11 +99,15 @@ fun Glyph(name: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 2
 
 @Composable
 fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = 96.dp, silhouette: Color? = null, cosmetic: String? = null) {
-    val art by produceState(loadedCosmeticArt(), cosmetic) { if (cosmetic != null) value = cosmeticArt() }
-    val variant = art
-    if (cosmetic != null && (variant == null || cosmetic in variant)) {
-        val name = if (variant != null) "cosmetic/$cosmetic" + if (shiny && variant.getValue(cosmetic)) "-shiny" else "" else null
-        val bitmap = name?.let { n -> rememberCachedImage(cache, n) { decodeAsset("files/$n.png") } }
+    val look = rememberLook(formId, shiny, cosmetic)
+    if (look == null) {
+        Box(modifier.size(size))
+        return
+    }
+    if (look.still != null) {
+        val variant = loadedCosmeticArt()
+        val name = "cosmetic/${look.still}" + if (shiny && variant?.get(look.still) == true) "-shiny" else ""
+        val bitmap = rememberCachedImage(cache, name) { decodeAsset("files/$name.png") }
         Box(modifier.size(size)) {
             bitmap?.let {
                 Image(
@@ -114,11 +118,10 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
         }
         return
     }
-    val pmd by produceState(loadedAnimations()?.get(formId)?.takeIf { it.dir == "pmd" }, formId) {
-        value = animations()[formId]?.takeIf { it.dir == "pmd" }
-    }
-    val a = pmd
-    val pmdSheet by produceState(a?.let { loadedSheet(it.sheetName(formId, shiny)) }, a, shiny) { value = a?.let { sheet(it.sheetName(formId, shiny)) } }
+    val id = look.formId
+    val pmd by produceState(loadedAnimations()?.get(id), id) { value = animations()[id] }
+    val a = pmd?.takeIf { it.shows(shiny) }
+    val pmdSheet by produceState(a?.let { loadedSheet(it.sheetName(shiny)) }, a, shiny) { value = a?.let { sheet(it.sheetName(shiny)) } }
     val frame = pmdSheet
     if (a != null && frame != null) {
         Canvas(modifier.size(size).semantics { contentDescription = description }) {

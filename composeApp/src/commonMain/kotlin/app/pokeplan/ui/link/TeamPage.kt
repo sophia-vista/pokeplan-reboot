@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.ItemIcon
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Size
@@ -85,7 +86,7 @@ internal fun RowScope.PokemonBar(model: AppModel, p: Person, onTeam: () -> Unit,
                     description = member?.let { "${it.nickname}, level ${it.level}" } ?: "Empty team place",
                 ) { inside ->
                     if (member == null) Text("+", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-                    else Portrait(member.form.id, member.isShiny, member.nickname, size = inside)
+                    else Portrait(member.form.id, member.isShiny, member.nickname, size = inside, cosmetic = CosmeticForms.artKey(member))
                 }
             }
         } else Spacer(Modifier.weight(OwnedPokemon.PARTY_SIZE.toFloat()))
@@ -135,7 +136,7 @@ internal fun PersonTeamPage(model: AppModel, p: Person, onAdd: () -> Unit) {
                     ) {
                         if (member == null) Text("Add", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         else {
-                            Portrait(member.form.id, member.isShiny, member.nickname, size = 64.dp)
+                            Portrait(member.form.id, member.isShiny, member.nickname, size = 64.dp, cosmetic = CosmeticForms.artKey(member))
                             Text(member.nickname, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("Lv. ${member.level}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                         }
@@ -170,7 +171,7 @@ internal fun TeamPicker(model: AppModel, p: Person, onDone: () -> Unit) {
         shown.forEach { member ->
             RecordRow(
                 member.nickname, "Lv. ${member.level}, in your PC box",
-                lead = { Portrait(member.form.id, member.isShiny, member.nickname, size = 48.dp) },
+                lead = { Portrait(member.form.id, member.isShiny, member.nickname, size = 48.dp, cosmetic = CosmeticForms.artKey(member)) },
                 trail = { PixelButton("Add", { if (model.link.joinTeam(p.id, member.id)) { model.effect(Sfx.RECRUIT); onDone() } }, color = ModuleAccent.LINK.accent, compact = true) },
             )
             Rule()
