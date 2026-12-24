@@ -162,6 +162,8 @@ The assistant prompt uses one sign rule for every account type (money leaving or
 
 A card cycle is derived from the records and never written, so the recorded statement stays the fact from the lender. Nothing is derived from before the account was added, because the opening balance only says what was owed that day and an earlier close would look like a statement already past due. A cycle is left out when an open bill on the card already covers the same due day, so one obligation is never shown twice.
 
+A pay later purchase is owed in full from the day it is bought but billed one installment at a time, so installments due after the statement's due day are taken off what was owed at the close. Only what the balance at the close already holds is taken off: a purchase made later, an installment already paid and a fee not yet recorded are left alone. An opening balance with no schedule cannot be told apart by month, which is why the lender's recorded balance wins.
+
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintCapture.kt`
 
 ### CaptureSource
