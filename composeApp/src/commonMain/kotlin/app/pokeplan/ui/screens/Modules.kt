@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.uses
+import app.pokeplan.app.ModulesInUse
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,7 @@ import app.pokeplan.core.reward.Feature
 import app.pokeplan.plan.Task
 import app.pokeplan.plan.TaskViews
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Place
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.LocalFrameTone
 import app.pokeplan.ui.theme.Pixel
@@ -73,7 +76,7 @@ enum class Module(val label: String, val icon: String, val look: RegionLook) {
 
 val hideableModules: List<Module> = Module.entries
 
-fun hiddenInEffect(stored: Set<String>): Set<String> = if (Module.entries.all { it.name in stored }) emptySet() else stored
+fun hiddenInEffect(stored: Set<String>): Set<String> = ModulesInUse.hidden(stored)
 
 fun hiddenAfter(stored: Set<String>, module: Module, use: Boolean): Set<String> {
     val now = hiddenInEffect(stored)
@@ -82,7 +85,10 @@ fun hiddenAfter(stored: Set<String>, module: Module, use: Boolean): Set<String> 
 }
 
 /** Whether the player uses [m]: Home, the Modules menu and its search show only these (9A). */
-fun AppModel.uses(m: Module): Boolean = m.name !in hiddenInEffect(data.settings.hiddenModules)
+fun AppModel.uses(m: Module): Boolean = data.uses(m.name)
+
+fun AppModel.focusAction(): Pair<String, () -> Unit>? =
+    if (uses(Module.PLAN)) "Start a focus session" to { open(Place.FOCUS, true) } else null
 
 enum class PlanSection(val label: String, val icon: String) {
     TASKS("Tasks", "journal"), CALENDAR("Events", "town-map"), FOCUS("Focus", "mystery-egg"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),

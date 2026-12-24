@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.overlayRoom
 import app.pokeplan.kit.plural
 import app.pokeplan.ui.theme.Sizes
@@ -121,7 +122,7 @@ private fun TrainerCard(model: AppModel) {
     val rank = TrainerRank.nameFor(data.player.trainerPoints)
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (buddy != null) Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL)
+            if (buddy != null) Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL, cosmetic = CosmeticForms.artKey(buddy))
             Column {
                 Text(data.trainerName, style = MaterialTheme.typography.titleMedium)
                 Text(rank + (buddy?.let { ", buddy ${it.nickname}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

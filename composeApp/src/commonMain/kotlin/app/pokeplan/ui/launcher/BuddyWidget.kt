@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.Emotion
 import app.pokeplan.ui.Place
@@ -57,7 +58,7 @@ internal fun BuddyWidget(env: WidgetEnv) {
     val frameWidth = ((40 * 2 + 2 * 7) * env.pixel / density).dp
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
         PmdBox(env.pixel, Modifier.width(frameWidth).clickable(role = Role.Button, onClickLabel = "Pet ${buddy.nickname}") { env.model.cry(buddy); mood.feel(Emotion.HAPPY) }, inset = 0, compact = true) {
-            Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}", emotion = mood.emotion, size = face, framed = false)
+            Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}", emotion = mood.emotion, size = face, framed = false, cosmetic = CosmeticForms.artKey(buddy))
         }
         PmdBox(env.pixel, Modifier.weight(1f).height(frameHeight).clickable(role = Role.Button, onClickLabel = "Open PokéLife") { env.host.openApp(Place.HOME) }, inset = 0, compact = true) {
             Column(Modifier.fillMaxWidth().align(Alignment.CenterStart).padding(horizontal = pmdRowPad(env.pixel, density)), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -68,7 +69,7 @@ internal fun BuddyWidget(env: WidgetEnv) {
         }
         mood.visitor?.let { v ->
             PmdBox(env.pixel, Modifier.width(frameWidth), inset = 0, compact = true) {
-                Portrait(v.pokemon.form.id, v.pokemon.isShiny, v.pokemon.nickname, emotion = v.emotion, size = face, framed = false)
+                Portrait(v.pokemon.form.id, v.pokemon.isShiny, v.pokemon.nickname, emotion = v.emotion, size = face, framed = false, cosmetic = CosmeticForms.artKey(v.pokemon))
             }
         }
     }

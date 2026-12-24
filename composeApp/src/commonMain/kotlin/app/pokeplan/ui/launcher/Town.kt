@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.loadedArtId
 import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.rememberCachedImage
 import androidx.compose.animation.core.Animatable
@@ -136,7 +137,7 @@ internal fun Town(
     val heads by produceState(loadedHeadPoints()) { value = headPoints() }
     val guardianIds = data.player.moduleGuardians.values
     val residents = remember(data.player.pokemon, data.player.buddy?.id, size, data.favorites, sheets, guardianIds, rotation) {
-        townResidents(data.player.pokemon, data.player.buddy?.id, size, data.favorites, hasSprite = { m -> sheets?.containsKey(m.form.id) ?: true }, guardianIds = guardianIds, rotation = rotation)
+        townResidents(data.player.pokemon, data.player.buddy?.id, size, data.favorites, hasSprite = { m -> sheets?.containsKey(loadedArtId(m.form.id, m.isShiny, CosmeticForms.artKey(m))) ?: true }, guardianIds = guardianIds, rotation = rotation)
     }
     val guardian = shownGuardian(residents, guardianIds, data.player.buddy?.id, rotation)
     var seen by remember { mutableStateOf(guardian) }
@@ -289,7 +290,7 @@ private fun Resident(
     life.movers[mon.id] = moverOf(mon)
     var unmasked by remember(mon.id) { mutableStateOf(false) }
     val shown = if (disguise != null && !unmasked) disguise else mon
-    life.sizes[mon.id] = life.sheets?.get(shown.form.id)?.let { it.width to it.height } ?: TownLife.MEDIAN
+    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.form.id, shown.isShiny, CosmeticForms.artKey(shown)))?.let { it.width to it.height } ?: TownLife.MEDIAN
     val startRandom = remember(mon.id) { Random(mon.id.hashCode()) }
     val random = remember(mon.id) { Random(Random.nextLong()) }
     val mover = remember(mon.form.id) { moverOf(mon) }
@@ -775,7 +776,7 @@ private fun Resident(
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
             val shownAction = if (sleeps || hopping || grazing) SpriteAction.IDLE else if (hold != null) SpriteAction.IDLE_SIDE else walk ?: facing
-            val heads = life.heads?.get(shown.form.id)
+            val heads = life.heads?.get(loadedArtId(shown.form.id, shown.isShiny, CosmeticForms.artKey(shown)))
             val head = when (shownAction) {
                 SpriteAction.WALK_SIDE, SpriteAction.WALK_DIAG_DOWN, SpriteAction.IDLE_SIDE -> heads?.side
                 SpriteAction.WALK_UP, SpriteAction.WALK_DIAG_UP, SpriteAction.IDLE_UP -> heads?.away

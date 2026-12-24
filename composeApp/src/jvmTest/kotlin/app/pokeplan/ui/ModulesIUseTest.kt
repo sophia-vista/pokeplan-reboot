@@ -2,10 +2,12 @@ package app.pokeplan.ui
 
 import app.pokeplan.app.plan.addTask
 import app.pokeplan.app.GameStore
+import app.pokeplan.app.ModulesInUse
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.integrations.AgendaEntry
 import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.focusAction
 import app.pokeplan.ui.screens.hiddenAfter
 import app.pokeplan.ui.screens.homeToday
 import app.pokeplan.ui.screens.jumpTargets
@@ -13,6 +15,7 @@ import app.pokeplan.ui.screens.uses
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ModulesIUseTest {
@@ -55,5 +58,18 @@ class ModulesIUseTest {
         m.store.changeSettings { it.copy(hiddenModules = setOf(Module.PLAN.name)) }
         val event = AgendaEntry("PLAN", "Meeting", null, null, "event")
         assertTrue(homeToday(m, listOf(event)).none { it.module == Module.PLAN.name })
+    }
+
+    @Test
+    fun theSharedModuleNamesMatchTheModules() {
+        assertEquals(Module.entries.map { it.name }, ModulesInUse.names)
+    }
+
+    @Test
+    fun aHiddenPlanOffersNoFocusSession() {
+        val m = model()
+        assertEquals("Start a focus session", m.focusAction()?.first)
+        m.store.changeSettings { it.copy(hiddenModules = setOf(Module.PLAN.name)) }
+        assertNull(m.focusAction())
     }
 }

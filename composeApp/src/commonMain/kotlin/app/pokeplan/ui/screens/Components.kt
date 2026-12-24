@@ -58,7 +58,7 @@ fun SpeakerBox(model: AppModel, emotion: Emotion, modifier: Modifier = Modifier,
     TextBox(modifier.fillMaxWidth()) {
         if (buddy == null) content()
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, emotion = emotion, size = 64.dp)
+            Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, emotion = emotion, size = 64.dp, cosmetic = CosmeticForms.artKey(buddy))
             Box(Modifier.weight(1f)) { content() }
         }
     }

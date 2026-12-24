@@ -1,5 +1,6 @@
 package app.pokeplan.app.plan
 
+import app.pokeplan.app.uses
 import app.pokeplan.app.Counters
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.base.BaseStore
@@ -82,21 +83,21 @@ private fun GameStore.candidates(stores: MiniQuestStores, day: LocalDate): Map<S
     val since = dayStartMillis()
     val found = mutableMapOf<String, String>()
     fun offer(module: String, id: String?) {
-        if (id != null && module !in data.settings.hiddenModules) found[module] = GameStore.keptKey(id)
+        if (id != null && data.uses(module)) found[module] = GameStore.keptKey(id)
     }
     val pending = data.pending.map { it.original.id }.toSet()
     offer("PLAN", data.tasks.filter { t -> t.isOpen && !t.ownedElsewhere && t.id !in pending && t.dueDay()?.let { it <= day } == true }.minByOrNull { it.dueDay()!! }?.id)
     offer("CARE", stores.care?.let { care -> care.routinesOn(day).firstOrNull { !it.archived && !it.doneOn(day) }?.id })
     offer("BASE", stores.base?.let { base -> BaseRules.attention(BaseRules.views(base.data, day)).minByOrNull { it.dueDay ?: day }?.chore?.id })
     offer("LINK", stores.link?.let { link -> LinkRules.open(link.data, day).firstOrNull { LinkRules.state(it, day) == FollowUpState.DUE && followUpTask(it.id) == null }?.id })
-    stores.heal?.let { heal -> if ("HEAL" !in data.settings.hiddenModules && heal.data.hydration.none { it.atMillis >= since }) found["HEAL"] = "drink" }
+    stores.heal?.let { heal -> if (data.uses("HEAL") && heal.data.hydration.none { it.atMillis >= since }) found["HEAL"] = "drink" }
     stores.mint?.let { mint ->
         val ref = when {
             billDue(mint, day) -> MiniQuests.MINT_BILL
             mint.reviewInbox().any { it.kind == ReviewInbox.Kind.BALANCE } -> MiniQuests.MINT_CHECK
             else -> null
         }
-        if (ref != null && "MINT" !in data.settings.hiddenModules) found["MINT"] = ref
+        if (ref != null && data.uses("MINT")) found["MINT"] = ref
     }
     return found
 }

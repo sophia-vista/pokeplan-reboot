@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
@@ -164,6 +165,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
     val reduce = model.data.settings.reduceMotion
     val name = Dex.species(visitor.speciesId).name
     val formId = Dex.form(visitor.formIdentifier)?.id ?: Dex.defaultForm(visitor.speciesId).id
+    val look = CosmeticForms.visitorArtKey(visitor.speciesId, visitor.id)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val visiting = visit != null
@@ -188,7 +190,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
         moves++
     }
     LaunchedEffect(moves) {
-        if (moves == 0 || action != SpriteAction.HOP || hasAction(formId, false, SpriteAction.HOP)) return@LaunchedEffect
+        if (moves == 0 || action != SpriteAction.HOP || hasAction(formId, false, SpriteAction.HOP, look)) return@LaunchedEffect
         lift.animateTo(-14f, tween(110))
         lift.animateTo(0f, tween(150))
     }
@@ -330,7 +332,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
         ) {
             AnimatedSprite(
                 formId, false, name, size = 96.dp, animate = !reduce,
-                action = action, actionKey = moves, onActionDone = { action = SpriteAction.IDLE },
+                action = action, actionKey = moves, onActionDone = { action = SpriteAction.IDLE }, cosmetic = look,
             )
         }
         AnimatedVisibility(

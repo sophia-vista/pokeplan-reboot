@@ -38,7 +38,7 @@ enum class Emotion(val file: String) {
     }
 }
 
-private class Faces(val emotions: List<String>, val hasShiny: Boolean, val artists: String, val shinyEmotions: List<String>? = null)
+private class Faces(val art: Int, val emotions: List<String>, val hasShiny: Boolean, val artists: String, val shinyEmotions: List<String>? = null)
 
 private const val PORTRAIT_PIXELS = 40
 private const val PAGE_ART_PIXEL_DP = 1.5f
@@ -57,28 +57,43 @@ private suspend fun faces(): Map<Int, Faces> = faces ?: (
     orNull {
         Res.readBytes("files/pmd/portraits/portraits.tsv").decodeToString().lines().filter { '\t' in it }.associate { line ->
             val c = line.split('\t')
-            c[0].toInt() to Faces(c[1].split(','), c[2] == "1", c.getOrElse(3) { "" }, c.getOrNull(4)?.takeIf { it.isNotBlank() }?.split(','))
+            c[0].toInt() to Faces(c[0].toInt(), c[1].split(','), c[2] == "1", c.getOrElse(3) { "" }, c.getOrNull(4)?.takeIf { it.isNotBlank() }?.split(','))
         }
     } ?: emptyMap()
-).also { faces = it }
+).withStandins(standins()).also { faces = it }
 
-suspend fun portraitCredit(formId: Int): String? = faces()[formId]?.artists?.takeIf { it.isNotBlank() }
+suspend fun portraitCredit(formId: Int, cosmetic: String? = null): String? =
+    creditedId(formId, cosmetic)?.let { faces()[it]?.artists?.takeIf { a -> a.isNotBlank() } }
+
+private suspend fun portraitId(formId: Int, shiny: Boolean, cosmetic: String?): Int? {
+    if (cosmetic == null) return formId
+    val variant = variantIds()[cosmetic]
+    return when {
+        variant != null && faces()[variant]?.let { !shiny || it.hasShiny } == true -> variant
+        variant != null || cosmetic in cosmeticArt() -> null
+        else -> formId
+    }
+}
+
+internal suspend fun hasPortrait(formId: Int, shiny: Boolean, cosmetic: String? = null): Boolean =
+    portraitId(formId, shiny, cosmetic)?.let { faces()[it] }?.let { !shiny || it.hasShiny } == true
 
 private class Face(val sheet: ImageBitmap, val index: Int)
 
-private suspend fun face(formId: Int, shiny: Boolean, emotion: Emotion): Face? {
-    val f = faces()[formId] ?: return null
+private suspend fun face(formId: Int, shiny: Boolean, emotion: Emotion, cosmetic: String?): Face? {
+    val f = portraitId(formId, shiny, cosmetic)?.let { faces()[it] } ?: return null
     if (shiny && !f.hasShiny) return null
     val has = if (shiny) f.shinyEmotions ?: f.emotions else f.emotions
     val index = (listOf(emotion) + emotion.stand).firstNotNullOfOrNull { e -> has.indexOf(e.file).takeIf { it >= 0 } } ?: 0
-    val image = sheet(if (shiny) "pmd/portraits/$formId-shiny" else "pmd/portraits/$formId") ?: return null
+    val image = sheet(if (shiny) "pmd/portraits/${f.art}-shiny" else "pmd/portraits/${f.art}") ?: return null
     return Face(image, index)
 }
 
 @Composable
-fun Portrait(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, emotion: Emotion = Emotion.NORMAL, size: Dp = 64.dp, framed: Boolean = true) {
-    val face by produceState<Pair<Any, Face?>?>(null, formId, shiny, emotion) { value = Triple(formId, shiny, emotion) to face(formId, shiny, emotion) }
-    val loaded = face?.takeIf { it.first == Triple(formId, shiny, emotion) }
+fun Portrait(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, emotion: Emotion = Emotion.NORMAL, size: Dp = 64.dp, framed: Boolean = true, cosmetic: String? = null) {
+    val asked = listOf(formId, shiny, emotion, cosmetic)
+    val face by produceState<Pair<Any, Face?>?>(null, formId, shiny, emotion, cosmetic) { value = asked to face(formId, shiny, emotion, cosmetic) }
+    val loaded = face?.takeIf { it.first == asked }
     val frame = Pixel.Outline
     if (loaded == null) {
         val density = LocalDensity.current
@@ -98,7 +113,7 @@ fun Portrait(formId: Int, shiny: Boolean, description: String, modifier: Modifie
     }
     val f = loaded.second
     if (f == null) {
-        Sprite(formId, shiny, description, modifier, size)
+        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
     Canvas(modifier.size(size).semantics { contentDescription = description }) {

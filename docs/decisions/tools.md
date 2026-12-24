@@ -574,6 +574,14 @@ The shiny portrait strip keeps its own faces: the app picks a face by its place 
 
 Hurt uses the game's animation 6 and keeps only the down and side rows; the away row is left out because it cost about 8 MB for a pose a few frames long.
 
+## `tools/sprites/fetch_pmd_looks.py`
+
+### Looks
+It adds the cosmetic looks and the forms whose folder the other scripts cannot find by name (the species identifier carries its default form, or the folder has another name). It only adds ids that are not in the tables, so a rerun leaves existing art alone. FORMS is form id to folder, matched by hand; STANDINS and SAME_LOOK_VARIANTS are the looks that borrow another's art.
+
+### Looks shiny folder
+Under a numbered form the shiny is `<form>/0001`, not `<form>/0000/0001`; a female look is `<form>/<shiny>/0002`. No shiny is derived for these.
+
 ## `tools/sprites/fetch_pmd_new.py`
 
 ### fetch_pmd_new FORMS
