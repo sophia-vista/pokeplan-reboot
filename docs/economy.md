@@ -117,6 +117,8 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 
 ### Filling a way of finding Pokémon
 
+Each action counts more than once (rules version 53): PLAN tasks 5/3 on the Task Egg (rounded up), CARE 4, HEAL 5/2, MINT 6, BASE 9, LINK 9 on both methods and egg meters; fractions are carried. Imports, Focus Eggs, Mystery Gift, Unown and outbreaks are unchanged. One task can hatch up to 3 Task Eggs.
+
 | Module | Way | Needs | Older egg meter | Needs |
 |---|---|---|---|---|
 | PLAN | Mystery Gift | One event reached | Task Egg | 5 |
@@ -235,7 +237,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 ## Pace
 
 - PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
-- The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Those numbers have never been simulated (REP-068).
+- The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
 
 ## Decided, not built
 

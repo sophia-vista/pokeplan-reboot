@@ -83,7 +83,8 @@ private class Parity(private val days: Int) {
     private fun claimAll() {
         clock.advanceHours(2)
         while (true) {
-            val e = game.data.encounters.firstOrNull() ?: break
+            if (game.data.encounters.none { it.isReady(clock.millis) }) clock.advanceHours(2)
+            val e = game.data.encounters.firstOrNull { it.isReady(clock.millis) } ?: game.data.encounters.firstOrNull() ?: break
             val before = game.data.encounters.mapTo(HashSet()) { it.id }
             assertTrue(game.meet(e.id, e.options.first().speciesId) != null, "could not meet ${e.method}")
             for (next in game.data.encounters.filter { it.id !in before }) {

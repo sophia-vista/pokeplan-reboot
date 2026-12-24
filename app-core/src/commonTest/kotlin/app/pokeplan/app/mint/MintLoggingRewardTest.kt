@@ -53,7 +53,8 @@ class MintLoggingRewardTest {
         val bank = assertNotNull(s.mint.addAccount("BPI", AccountType.BANK, "PHP", 1_000_000).record)
         repeat(12) { assertTrue(s.mint.record(TxType.EXPENSE, 100, bank.id).rewards.isNotEmpty(), "record ${it + 1} pays") }
         assertEquals(12, s.mint.data.transactions.count { it.paid })
-        assertEquals(3, s.game.encounters(app.pokeplan.core.life.LifeModule.MINT).size, "twelve records fill the coins three times")
+        assertEquals(5, s.game.encounters(app.pokeplan.core.life.LifeModule.MINT).size, "five wait and no more")
+        assertEquals(52, s.game.methodProgress(app.pokeplan.core.life.PokemonMethod.GIMMIGHOUL_COINS), "the rest of 72 is kept")
 
         val fresh = setup()
         val acct = assertNotNull(fresh.mint.addAccount("BPI", AccountType.BANK, "PHP", 1_000_000).record)

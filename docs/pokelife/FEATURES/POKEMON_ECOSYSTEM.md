@@ -42,7 +42,7 @@ PLAN, CARE, HEAL, MINT, BASE and LINK are equal: the same day, the same weights 
 - **Rewards can be turned off for each module.** Off means nothing is paid, then or later. Hiding a module is different: it keeps its rewards and reminders.
 - **The first real record of a module** gives one Pokémon, once. It joins that module's party as its lead.
 - **Where a new Pokémon goes:** the party of the module that found it, or the PC when that party is full.
-- **A normal active day finds at least one Pokémon** in a module the player uses. The modules give a similar amount without being alike.
+- **A normal active day finds about five Pokémon** in each module the player uses. The modules give a similar amount without being alike.
 - An action belongs to one module. A BASE chore shown in PLAN is paid by BASE only.
 
 ### Finding Pokémon: one way for each feature
@@ -75,6 +75,8 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | LINK | Finished follow-ups | **Delibird mail** | Built |
 
 Every way has one of three shapes: *fill* (enough actions and a Pokémon is there), *wait* (it comes a little later) or *pick* (choose one of three). A waiting Pokémon never expires. At most five wait in one module, and progress beyond that is kept. One import brings at most one Pokémon, however many rows it has.
+
+**Pace.** An ordinary active day finds about five Pokémon in each module (owner, 24 December 2026), with no daily limit. So an action counts more than once towards its module's ways and meters *(tune)*: PLAN tasks 5/3, CARE 4, HEAL 5/2, MINT 6, BASE 9, LINK 9. Focus Eggs, Mystery Gift, Unown, rock digging, outbreaks and imports are not multiplied. The thresholds above are counted after it.
 
 Until a feature has its own way, it fills that module's egg meter. When its way is built, points left on the old meter are dropped, and eggs already waiting still hatch.
 
@@ -255,7 +257,6 @@ Checked in the code at 0.389.0.
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
-| Whether each module finds a similar number of Pokémon, measured | REP-068 |
 | Outbreaks for the rare actions of the other modules, and one shared choice screen | REP-069 |
 | **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |

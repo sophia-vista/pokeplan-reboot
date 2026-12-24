@@ -321,22 +321,20 @@ class LinkStoreTest {
     }
 
     @Test
-    fun threeFinishedFollowUpsFindAPostcardEggIntoLinksPartyAndTheTrackWraps() {
+    fun aFinishedFollowUpFindsThreePostcardEggsIntoLinksPartyAndTheTrackWraps() {
         val s = setup()
-        val size = RewardEngine.LINK_EGG_METER_SIZE / RewardEngine.LINK_EGG_POINTS.getValue(LinkMoment.FOLLOW_UP)
-        assertEquals(3, size)
-        for (i in 1..size) {
+        assertEquals(3, RewardEngine.LINK_EGG_METER_SIZE / RewardEngine.LINK_EGG_POINTS.getValue(LinkMoment.FOLLOW_UP))
+        for (i in 1..2) {
             assertTrue(assertNotNull(s.link.complete(s.followUp("F$i").id).record).paid)
-            if (i < size) {
-                assertEquals(i, s.game.linkEggMeter())
-                assertEquals(0, s.game.data.player.partyOf(PartyIds.LINK).size)
-            }
+            assertEquals(3 * i, s.game.data.player.partyOf(PartyIds.LINK).size)
+            assertEquals(0, s.game.linkEggMeter())
         }
-        val egg = s.game.data.player.partyOf(PartyIds.LINK).single()
-        assertEquals(Origin.How.POSTCARD_EGG, s.game.data.origins[egg.id]?.how)
-        assertEquals(Region.LINK, s.game.data.origins[egg.id]?.region)
-        assertEquals(egg.id, s.game.data.player.linkLead?.id)
-        assertEquals(0, s.game.linkEggMeter())
+        val eggs = s.game.data.player.partyOf(PartyIds.LINK)
+        for (egg in eggs) {
+            assertEquals(Origin.How.POSTCARD_EGG, s.game.data.origins[egg.id]?.how)
+            assertEquals(Region.LINK, s.game.data.origins[egg.id]?.region)
+        }
+        assertEquals(eggs.first().id, s.game.data.player.linkLead?.id)
     }
 
     @Test
