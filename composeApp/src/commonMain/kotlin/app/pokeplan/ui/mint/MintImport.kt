@@ -147,7 +147,7 @@ internal fun MintImportView(model: AppModel) {
             val preview = read.preview
             if (preview == null) Notice("Choose which column is the date and which is the amount.", tone = NoticeTone.WARNING) // copy-ok: result
             else {
-                val keep = preview.rows.filter { it.state != StatementImport.RowState.PROBLEM && it.state != StatementImport.RowState.DUPLICATE && (it.keptByDefault != (it.line in draft.flipped)) }.map { it.line }.toSet()
+                val keep = preview.rows.filter { it.state != StatementImport.RowState.PROBLEM && (it.keptByDefault != (it.line in draft.flipped)) }.map { it.line }.toSet()
                 OpenSection {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                         PixelTitle("Preview")
@@ -162,11 +162,11 @@ internal fun MintImportView(model: AppModel) {
                             val included = r.line in keep
                             val tag = when (r.state) {
                                 StatementImport.RowState.NEW -> if (included) "Add" else "Left out"
-                                StatementImport.RowState.DUPLICATE -> "Already added"
+                                StatementImport.RowState.DUPLICATE -> if (included) "Add again" else "Already added"
                                 StatementImport.RowState.POSSIBLE -> if (included) "Add anyway" else "May match yours"
                                 StatementImport.RowState.PROBLEM -> "Line ${r.line}"
                             }
-                            val togglable = r.state == StatementImport.RowState.NEW || r.state == StatementImport.RowState.POSSIBLE
+                            val togglable = r.state != StatementImport.RowState.PROBLEM
                             MintLine(onClick = if (togglable) ({ draft.flipped = if (r.line in draft.flipped) draft.flipped - r.line else draft.flipped + r.line }) else null, onClickLabel = if (!togglable) null else if (included) "Leave this record out" else "Add this record") {
                                 if (r.state == StatementImport.RowState.PROBLEM) Text(r.problem, style = MaterialTheme.typography.bodyLarge)
                                 else {
@@ -183,7 +183,7 @@ internal fun MintImportView(model: AppModel) {
                             if (result.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET)
                             draft.clear()
                         }, ModuleAccent.MINT.accent, enabled = keep.isNotEmpty())
-                        if (keep.isEmpty()) Text(if (preview.new + preview.possible == 0) "Every row is already added or unreadable." else "Tap a row to add it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+                        if (keep.isEmpty()) Text(if (preview.new + preview.duplicates + preview.possible == 0) "Every row is unreadable." else "Tap a row to add it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                         PixelButton("Cancel", { draft.text = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                     }
                 }

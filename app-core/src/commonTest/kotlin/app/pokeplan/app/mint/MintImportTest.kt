@@ -56,9 +56,10 @@ class MintImportTest {
         assertTrue(result.rewards.isNotEmpty() && saved.all { mint.data.transactions.first { t -> t.id == it.id }.paid })
         val again = assertNotNull(mint.previewStatement(csv, account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
         assertEquals(3, again.duplicates); assertEquals(0, again.new)
-        assertEquals(0, mint.importStatement(again, again.rows.map { it.line }.toSet(), "wallet-nov.csv").added)
+        assertEquals(0, mint.importStatement(again, again.rows.filter { it.keptByDefault }.map { it.line }.toSet(), "wallet-nov.csv").added)
         assertEquals(3, mint.data.transactions.size)
         assertEquals(3, spy.events.size, "importing the same file again pays nothing")
+        assertEquals(1, mint.importStatement(again, setOf(again.rows.first().line), "wallet-nov.csv").added, "a row already added can be added again when ticked")
     }
 
     @Test fun anInterruptedRetryOfTheSamePreviewDoesNotDuplicate() {
@@ -158,6 +159,23 @@ class MintImportTest {
         assertFalse(mint.kindCanChange(spent.id), "a refund points at it")
         assertFalse(mint.kindCanChange(refund.id), "a refund is not one of the three kinds")
         assertNotNull(mint.updateTransaction(spent.copy(type = TxType.INCOME)).refused)
+    }
+
+    @Test fun aLaterSameAmountIsNewAndARecordCanBeDuplicated() {
+        val (mint, _, account) = setup()
+        val header = "Date,Description,Amount\n"
+        val first = assertNotNull(mint.previewStatement(header + "2026-11-01 10:24,Send Money,512.00\n", account).preview)
+        assertEquals(1, mint.importStatement(first, first.rows.map { it.line }.toSet(), "a.csv").added)
+        val later = assertNotNull(mint.previewStatement(header + "2026-11-01 10:44,Send Money,512.00\n", account).preview)
+        assertEquals(1, later.new)
+        assertEquals(1, mint.importStatement(later, later.rows.map { it.line }.toSet(), "b.csv").added)
+        val original = mint.data.transactions.first()
+        val copy = assertNotNull(mint.duplicateTransaction(original.id).record)
+        assertEquals(original.atMillis, copy.atMillis)
+        assertEquals(original.amountMinor, copy.amountMinor)
+        assertNull(copy.fingerprint)
+        assertNull(copy.importBatch)
+        assertEquals(3, mint.data.transactions.size)
     }
 
     @Test fun aTimeInTheFileIsKeptAndARowWithoutOneSitsAtNoon() {
