@@ -282,7 +282,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
                 BaseSection.RECIPES -> RecipesPage(model, recipes, open) { open = it }
                 BaseSection.HISTORY -> DoneBeforePage(model)
                 BaseSection.HOUSE -> { HouseView(model); BerryPlotsView(model); BasePartyPanel(model, openPokemon) }
-                BaseSection.SETTINGS -> BaseSettingsView(model)
+                BaseSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.BASE) { BaseSettingsView(model) }
             }
         }
     }
@@ -302,6 +302,11 @@ private fun BasePageScene(model: AppModel, section: BaseSection, openPokemon: (S
         model, Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX),
         scene = scene, height = app.pokeplan.ui.theme.Sizes.PageScene, openPokemon = openPokemon,
     )
+    when (section) {
+        BaseSection.STOCK -> app.pokeplan.ui.world.ShopVoice(115, "Kangaskhan", "This is Kangaskhan Storage. What you keep here never goes missing.")
+        BaseSection.SHOPPING -> app.pokeplan.ui.world.ShopVoice(app.pokeplan.ui.world.Keepers.KECLEON, "Kecleon", "Hello~! Welcome to the Kecleon Shop~!")
+        else -> Unit
+    }
 }
 
 @Composable
@@ -333,15 +338,27 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
         ) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.data.settings.reduceMotion) { BaseSearch(model, query, { query = it }, reveal::close) }
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                HouseOutside(model) { go(model, BaseSection.HOUSE) }
-                FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
-                app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE)
-                BaseOverview(model, overview)
-                app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true)
-                RockDigging(model)
-                BasePartyPanel(model, openPokemon)
-            }
+            app.pokeplan.ui.screens.TodayStack(
+                scene = {
+                    HouseOutside(model, openPokemon) { go(model, BaseSection.HOUSE) }
+                    FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
+                },
+                today = { BaseOverview(model, overview) },
+                actions = {
+                    Actions {
+                        PixelButton("Chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
+                        PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
+                    }
+                },
+                lines = {
+                    HouseLine(model) { go(model, BaseSection.HOUSE) }
+                    app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE, line = true)
+                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
+                    RockDigging(model)
+                },
+                party = { BasePartyPanel(model, openPokemon) },
+                found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, found = true) },
+            )
         }
     }
 }
@@ -354,13 +371,14 @@ private fun BaseOverview(model: AppModel, o: Overview) {
     val today = model.store.today
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     val empty = data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()
-    SectionGroup {
-        SectionLabel(if (attention) "Today" else if (empty) "No chores yet" else "Nothing needs attention")
-        if (empty) PixelButton("Add your first chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
+    app.pokeplan.ui.theme.LeadBox {
+        SectionLabel("Today")
+        if (!attention) Text(if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
+        if (empty) PixelButton("Add chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
         o.chores.take(5).forEach { v ->
             RecordRow(
                 v.chore.title, listOfNotNull(if (v.state == ChoreState.OVERDUE) "Due since ${v.dueDay?.short()}" else null, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }).joinToString(", "),
-                lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }, Pixel.InkSoft) },
+                lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }) },
                 onClick = { go(model, BaseSection.CHORES, v.chore.id) }, onClickLabel = "Open chores",
             )
         }
@@ -368,7 +386,7 @@ private fun BaseOverview(model: AppModel, o: Overview) {
         o.maintenance.take(5).forEach { v ->
             RecordRow(
                 v.schedule.title, listOfNotNull(if (v.state == DueState.OVERDUE) "Due since ${v.schedule.nextDue.short()}" else scheduleLine(data, v), data.assets.firstOrNull { it.id == v.schedule.assetId }?.name?.takeIf { v.state == DueState.OVERDUE }).joinToString(", "),
-                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
+                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }) },
                 onClick = { go(model, BaseSection.CHORES, v.schedule.id) }, onClickLabel = "Open upkeep",
             )
         }
@@ -391,10 +409,6 @@ private fun BaseOverview(model: AppModel, o: Overview) {
             )
         }
         BerryLine(model)
-        Actions {
-            PixelButton("Chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
-            PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
-        }
     }
 }
 

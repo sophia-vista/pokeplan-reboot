@@ -1,5 +1,8 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.NpcStrip
+import androidx.compose.ui.unit.Dp
+import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
 
@@ -101,7 +104,8 @@ fun BuddyStage(
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = if (compact) 72.dp else 144.dp
     val low = keep < 1f
-    val feet = if (low) 6.dp else if (compact) 24.dp else 34.dp
+    val shop = KEPT_SHOPS[scene]
+    val feet = if (shop != null) maxOf(0.dp, with(LocalDensity.current) { ((pixel ?: 1) * shop.leadFeet).toDp() } - SPRITE_GROUND) else if (height != null) (if (scene == "base-today") HOUSE_FEET else if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
     var reaction by remember { mutableStateOf<ReactionIcon?>(null) }
     var longReaction by remember { mutableStateOf(false) }
@@ -150,8 +154,9 @@ fun BuddyStage(
     val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
         SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
+        val leadX = shop?.leadX ?: 0.dp
         val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
-        Canvas(Modifier.align(Alignment.BottomCenter).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
+        Canvas(Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
             val rowHeight = size.height / rows.size
             rows.forEachIndexed { i, share ->
@@ -161,9 +166,17 @@ fun BuddyStage(
         guests.take(2).forEachIndexed { i, guest ->
             StageGuestSprite(guest, calm, Modifier.align(Alignment.BottomCenter).padding(bottom = if (compact) feet else 60.dp).offset(x = if (i == 0) (-108).dp else 108.dp))
         }
+        val scenePixel = with(LocalDensity.current) { (pixel ?: 1).toDp() }
+        if (shop != null) AnimatedSprite(
+            Dex.defaultForm(shop.species).id, false, shop.name, Modifier.align(Alignment.BottomCenter).offset(x = scenePixel * shop.x).padding(bottom = scenePixel * shop.feet),
+            size = spriteSize, ground = 0.dp, animate = !calm, fixedScale = pixel,
+        )
+        shop?.partner?.let {
+            NpcStrip(it.art, "Purple ${shop.name}", it.ticks, pixel ?: 1, !calm, Modifier.align(Alignment.BottomCenter).offset(x = scenePixel * it.x).padding(bottom = scenePixel * shop.feet))
+        }
         AnimatedSprite(
             buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}",
-            Modifier.align(Alignment.BottomCenter).padding(bottom = feet)
+            Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet)
                 .offset {
                     val bob = if (calm || resting) 0f else -3f * (drift?.value ?: 0f)
                     IntOffset(0, (hop.value + bob).dp.roundToPx())
@@ -173,7 +186,7 @@ fun BuddyStage(
                     react(onPet(lastReaction))
                 },
             size = spriteSize, animate = !calm, fixedScale = pixel,
-            action = if (resting) SpriteAction.SLEEP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
+            action = if (resting) SpriteAction.SLEEP else if (action == SpriteAction.IDLE && scene == "base-shopping") SpriteAction.IDLE_UP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )
 
         if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
@@ -194,7 +207,8 @@ fun BuddyStage(
             } else Text("${buddy.nickname}  Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White)
         }
 
-        AnimatedVisibility(reaction != null && face == null, Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp), enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
+        val mark = if (height != null) Modifier.align(Alignment.BottomCenter).padding(bottom = minOf(feet + spriteSize, stageHeight - 40.dp)) else Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp)
+        AnimatedVisibility(reaction != null && face == null, mark, enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
             reaction?.let { ReactionMark(it, Modifier.semantics { contentDescription = "reaction" }, size = 40.dp, animate = !calm) }
         }
         // On the short stage the name plate fills the left side, so the face goes to the right and never covers it.
@@ -209,6 +223,20 @@ fun BuddyStage(
 
 /** How much of the short stage the name plate may take: the Pokémon stands in the middle. */
 private const val PLATE_SHARE = 0.38f
+
+private val FRONT_SCENES = setOf("fa-boulder-cave", "base-recipes", "base-chores", "fa-healing-forest")
+private val FRONT_FEET = 16.dp
+private val SPRITE_GROUND = 12.dp
+private val HOUSE_FEET = 28.dp
+
+private class KeptShop(val species: Int, val name: String, val x: Int, val feet: Int, val leadX: Dp, val leadFeet: Int, val partner: Partner? = null)
+
+private class Partner(val art: String, val x: Int, val ticks: List<Int>)
+
+private val KEPT_SHOPS = mapOf(
+    "base-stock" to KeptShop(115, "Kangaskhan", -2, 45, 76.dp, 9),
+    "base-shopping" to KeptShop(352, "Kecleon", -12, 70, 0.dp, 35, Partner("kecleon-purple", 12, listOf(40, 2, 6, 2))),
+)
 
 private fun BuddyEvent.emotion() = when (this) {
     BuddyEvent.DONE -> Emotion.HAPPY

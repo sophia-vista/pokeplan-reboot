@@ -92,10 +92,10 @@ private fun HousePicture(name: String, crop: Crop, party: List<OwnedPokemon>, st
 }
 
 @Composable
-internal fun HouseOutside(model: AppModel, onOpen: () -> Unit) {
+internal fun HouseOutside(model: AppModel, openPokemon: (String) -> Unit, onOpen: () -> Unit) {
     val design = model.data.house
     if (design == null) {
-        PixelButton("Choose your house", onOpen, Modifier.fillMaxWidth(), Pixel.InkSoft)
+        app.pokeplan.ui.screens.ModuleLeadStage(model, app.pokeplan.ui.screens.Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX), openPokemon = openPokemon)
         return
     }
     val stage = houseStageOf(model, design)
@@ -105,8 +105,18 @@ internal fun HouseOutside(model: AppModel, onOpen: () -> Unit) {
         "${designs[design]} house, ${stage.label.lowercase()}. Opens the inside",
         Modifier.clickable(onClickLabel = "Go inside", onClick = onOpen),
     )
-    if (model.data.houses.size < House.allowed(model.store.housePoints())) {
-        PixelButton("Choose a new house", onOpen, Modifier.fillMaxWidth(), Pixel.InkSoft)
+}
+
+@Composable
+internal fun HouseLine(model: AppModel, onOpen: () -> Unit) {
+    val label = when {
+        model.data.house == null -> "Choose your house"
+        model.data.houses.size < House.allowed(model.store.housePoints()) -> "Choose a new house"
+        else -> return
+    }
+    Column {
+        app.pokeplan.ui.screens.Rule()
+        app.pokeplan.ui.screens.RecordRow(label, trail = { app.pokeplan.ui.Glyph("chevron-right", app.pokeplan.ui.theme.Pixel.InkSoft, size = app.pokeplan.ui.theme.Spacing.L) }, onClick = onOpen)
     }
 }
 

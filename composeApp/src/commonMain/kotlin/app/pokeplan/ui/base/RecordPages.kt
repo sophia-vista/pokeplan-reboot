@@ -186,7 +186,7 @@ internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () 
             RecordRow(
                 v.schedule.title,
                 listOfNotNull(if (due < today) "Due since ${due.short()}" else if (due == today) "Due today" else "Due ${due.short()}", repeatText(v.schedule.recurrence).takeIf { it.isNotEmpty() }).joinToString(", "),
-                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }, Pixel.InkSoft) },
+                lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }) },
             )
         }
     }

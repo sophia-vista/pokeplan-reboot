@@ -147,9 +147,7 @@ Checked in the code at 0.389.0, not on a phone.
 | A credit for every asset | REP-015 |
 | Checks on that list: missing or damaged files, changed checksums, duplicate or unknown ids, unknown rights, coverage by form (exact, fallback, missing), app size by family. A missing optional animation warns; a missing required asset or unknown rights in a release fails the build | REP-015 |
 | Weather timing against the game | REP-024 |
-| One shared lookup that says whether art is exact, a fallback or missing, used by WORLD, the launcher and the modules | REP-168 |
-| Audio focus, lower-priority sounds giving way, a single mute, and separate controls for ambience and music if they are added | REP-168 |
-| Listening to every sound, correcting wrong clips, and evening out loudness. No new sounds until this is done | REP-168 |
+| Audio focus, lower-priority sounds giving way, a single mute, and separate controls for ambience and music if they are added | REP-260 |
 
 ## Ideas
 

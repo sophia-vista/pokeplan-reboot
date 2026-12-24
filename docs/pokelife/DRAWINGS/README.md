@@ -25,8 +25,8 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
 | `plan-more` | Built | `plan/QuickAddBox.kt`, `FromBefore.kt`, `RepeatPage.kt`, `Focus.kt` | - |
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
-| `heal`, then `heal-fuller` | REP-192, REP-194 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
-| `heal-food` | REP-060 (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
+| `heal`, then `heal-fuller` | REP-192, REP-163 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
+| `heal-food` | Built (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | built | `base/Base.kt`, `BaseRecipes.kt` | - |
@@ -43,10 +43,10 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `pokedex-first-run` | REP-207, REP-208 | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
 | `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
 | `settings` | REP-221, REP-162, REP-208, REP-206 (D) | `screens/Me.kt`, `Settings.kt`, each module's settings | - |
-| `empty-locked-dark` | REP-220 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
+| `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | REP-224 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
-| `module-scenes` | REP-191, REP-163 | `screens/ModuleStage.kt` | - |
-| `home`, `frames` | REP-179, REP-163 | `screens/Home.kt`, every module page | - |
+| `module-scenes` | REP-163 | `screens/ModuleStage.kt` | - |
+| `home`, `frames` | REP-177, REP-163 | `screens/Home.kt`, every module page | - |
 | `ai-import` | REP-195 | new | The prompt page is built; the third frame is Add to PokéLife instead |
 
 **No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).

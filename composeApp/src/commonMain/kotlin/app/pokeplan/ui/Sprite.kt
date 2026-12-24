@@ -1,5 +1,11 @@
 package app.pokeplan.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 import app.pokeplan.ui.theme.Pixel
 
 import androidx.compose.foundation.Canvas
@@ -181,6 +187,28 @@ internal suspend fun cosmeticArt(): Map<String, Boolean> {
 }
 
 internal fun loadedCosmeticArt(): Map<String, Boolean>? = cosmeticArt
+
+@Composable
+internal fun NpcStrip(name: String, description: String, ticks: List<Int>, pixel: Int, animate: Boolean, modifier: Modifier = Modifier) {
+    val path = "files/npc/$name.png"
+    val image = rememberCachedImage(cache, path) { decodeAsset(path) } ?: return
+    var frame by remember(name) { mutableIntStateOf(0) }
+    LaunchedEffect(name, animate) {
+        frame = 0
+        while (animate) {
+            delay(ticks[frame] * 1000L / 60)
+            frame = (frame + 1) % ticks.size
+        }
+    }
+    val width = image.width / ticks.size
+    val (w, h) = with(LocalDensity.current) { (width * pixel).toDp() to (image.height * pixel).toDp() }
+    Canvas(modifier.size(w, h).semantics { contentDescription = description }) {
+        drawImage(
+            image, srcOffset = IntOffset(frame * width, 0), srcSize = IntSize(width, image.height),
+            dstSize = IntSize(width * pixel, image.height * pixel), filterQuality = FilterQuality.None,
+        )
+    }
+}
 
 @Composable
 fun NpcPortrait(name: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {

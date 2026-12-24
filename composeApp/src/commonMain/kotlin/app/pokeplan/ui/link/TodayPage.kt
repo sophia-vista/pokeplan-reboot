@@ -32,39 +32,44 @@ internal fun LinkToday(model: AppModel) {
     val onThisDay = link.onThisDay()
     val empty = data.people.isEmpty() && data.followUps.isEmpty()
 
-    if (onThisDay.isNotEmpty()) LinkColumn {
-        Heading("On this day")
-        onThisDay.take(2).forEach { m ->
-            val label = link.memoryLabel(m)
-            RecordRow(label, LinkRules.onThisDayLine(data, m, today), lead = { MemoryLead(data, m, label, 72.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+    app.pokeplan.ui.theme.LeadBox {
+        app.pokeplan.ui.theme.SectionLabel("Today")
+        if (onThisDay.isNotEmpty()) LinkColumn {
+            Text("On this day", style = MaterialTheme.typography.titleSmall)
+            onThisDay.take(2).forEach { m ->
+                val label = link.memoryLabel(m)
+                RecordRow(label, LinkRules.onThisDayLine(data, m, today), lead = { MemoryLead(data, m, label, 72.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+            }
         }
+        if (attention) LinkColumn {
+            Text("Coming up", style = MaterialTheme.typography.titleSmall)
+            due.take(5).forEachIndexed { i, f ->
+                if (i > 0) Rule()
+                RecordRow(
+                    f.title, todoLine(data, f, today),
+                    lead = { TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }) },
+                    onClick = { go(model, LinkSection.REMINDERS, f.id, 0) }, onClickLabel = "Open to do",
+                )
+            }
+            if (due.size > 5) PixelButton("All ${due.size} due", { go(model, LinkSection.REMINDERS) }, color = Pixel.InkSoft, compact = true)
+            soon.take(4).forEachIndexed { i, u ->
+                if (i > 0 || due.isNotEmpty()) Rule()
+                val who = data.people.firstOrNull { it.id == u.date.personId }
+                val years = u.years?.let { n -> if (u.date.kind == app.pokeplan.link.DateKind.BIRTHDAY) "turns $n" else "$n years" }
+                RecordRow(
+                    LinkRules.dateTitle(data, u.date), listOfNotNull("${weekdayShort(u.day)} ${dayMonth(u.day)}", years).joinToString(", "),
+                    lead = { Avatar(who?.avatar ?: 0, ListPortrait, "Picture") },
+                    onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open the date",
+                )
+            }
+        } else if (onThisDay.isEmpty() && !empty) Text("Nothing coming up", style = MaterialTheme.typography.bodyLarge)
+        if (empty) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyLarge)
     }
-    if (attention) LinkColumn {
-        Heading("Coming up")
-        due.take(5).forEach { f ->
-            RecordRow(
-                f.title, todoLine(data, f, today),
-                lead = { TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }, accent) },
-                onClick = { go(model, LinkSection.REMINDERS, f.id, 0) }, onClickLabel = "Open to do",
-            )
-            Rule()
-        }
-        if (due.size > 5) PixelButton("All ${due.size} due", { go(model, LinkSection.REMINDERS) }, color = Pixel.InkSoft, compact = true)
-        soon.take(4).forEach { u ->
-            val who = data.people.firstOrNull { it.id == u.date.personId }
-            val years = u.years?.let { n -> if (u.date.kind == app.pokeplan.link.DateKind.BIRTHDAY) "turns $n" else "$n years" }
-            RecordRow(
-                LinkRules.dateTitle(data, u.date), listOfNotNull("${weekdayShort(u.day)} ${dayMonth(u.day)}", years).joinToString(", "),
-                lead = { Avatar(who?.avatar ?: 0, ListPortrait, "Picture") },
-                onClick = { go(model, LinkSection.REMINDERS, u.date.id, REMINDERS_DATES) }, onClickLabel = "Open the date",
-            )
-            Rule()
-        }
-    } else if (onThisDay.isEmpty() && !empty) Text("Nothing coming up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    if (empty) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+}
 
-    app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
-
+@Composable
+internal fun LinkKeys(model: AppModel) {
+    val accent = ModuleAccent.LINK.accent
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), accent, main = true)
         PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), Pixel.InkSoft)

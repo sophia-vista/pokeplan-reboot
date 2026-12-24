@@ -67,9 +67,9 @@ class TasksPageTest {
     fun fourTabsAndOneKeyThatOpensTheQuickAdd() {
         val m = model()
         page(m) { p ->
-            listOf("Today", "Upcoming", "All", "Done", "Add a task").forEach { assertTrue(p.has(it), it) }
+            listOf("Today", "Upcoming", "All", "Done", "Add task").forEach { assertTrue(p.has(it), it) }
             assertTrue(!p.has("Add a task (date, #list)"))
-            p.click("Add a task")
+            p.click("Add task")
             assertTrue(p.has("Add a task (date, #list)"), p.words().toString())
         }
     }
@@ -197,7 +197,7 @@ class TasksPageTest {
         val m = model()
         val home = m.store.addList("Home", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
         page(m) { p ->
-            p.click("Add a task")
+            p.click("Add task")
             p.type("", "Call the dentist tomorrow 15:00 #home")
             p.settle()
             assertTrue(p.words().any { it.startsWith("Tomorrow, ") && it.endsWith(", list Home") }, p.words().toString())
@@ -212,7 +212,7 @@ class TasksPageTest {
     fun thisEveningIsADayKeyThatMeansTodayInTheEveningAtNoTime() {
         val m = model()
         page(m) { p ->
-            p.click("Add a task")
+            p.click("Add task")
             p.type("", "Read 15:00")
             p.settle()
             p.click("Date")

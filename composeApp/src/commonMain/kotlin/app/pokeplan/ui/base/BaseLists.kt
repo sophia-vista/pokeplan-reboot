@@ -108,7 +108,7 @@ private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onCli
                 if (finished && entry != null) model.base.undo(entry.id)
                 else if (view != null) tickChore(model, view) else tickMaintenance(model, row.upkeep!!.schedule)
             },
-            Pixel.InkSoft, done = finished,
+            done = finished,
         )
         Column(
             Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (open) "Hide options" else "Show options", onClick = onClick).padding(vertical = Spacing.S),
@@ -345,7 +345,7 @@ private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
     val detail = recipe?.let { "for $it" } ?: line.supply?.quantityMilli?.let { "${Quantity.format(it)} left" }
     fun toggle() = home.setInBasket(key, !ticked)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", ::toggle, Pixel.InkSoft, done = ticked)
+        TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", ::toggle, done = ticked)
         Row(
             Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (ticked) "Take out of the basket" else "Put in the basket", onClick = ::toggle).padding(vertical = Spacing.S),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,

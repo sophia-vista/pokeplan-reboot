@@ -167,8 +167,7 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
         section.label, null, onBack = onBack, icon = section.icon, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model) },
     ) {
         when (section) {
-            // No boxes on Settings (REP-179).
-            PlanSection.SETTINGS -> androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) { app.pokeplan.ui.screens.PlanSettings(model) }
+            PlanSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.PLAN) { app.pokeplan.ui.screens.PlanSettings(model) }
             else -> {}
         }
     }
@@ -269,10 +268,10 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
 internal fun TaskCheck(model: AppModel, task: Task, modifier: Modifier = Modifier, before: () -> Unit = {}) {
     val store = model.store
     when (task.state) {
-        TaskState.OPEN -> TickButton("Mark ${task.title} done", { before(); model.completeTask(task.id) }, Pixel.Green, modifier = modifier)
+        TaskState.OPEN -> TickButton("Mark ${task.title} done", { before(); model.completeTask(task.id) }, modifier = modifier)
         TaskState.WONT_DO -> TickButton("Reopen ${task.title}", { store.reopen(task.id) }, Pixel.InkSoft, done = true, modifier = modifier, glyph = "close")
         TaskState.ARCHIVED -> TickButton("Restore ${task.title}", { store.unarchiveTasks(setOf(task.id)) }, Pixel.InkSoft, done = true, modifier = modifier, glyph = "undo")
-        else -> TickButton("Reopen ${task.title}", { store.reopen(task.id) }, Pixel.Green, done = true, modifier = modifier)
+        else -> TickButton("Reopen ${task.title}", { store.reopen(task.id) }, done = true, modifier = modifier)
     }
 }
 

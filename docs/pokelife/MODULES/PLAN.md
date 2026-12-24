@@ -252,7 +252,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 | Work | Backlog |
 |---|---|
 | Links from a note to records other than tasks and events | follow-ups |
-| CARE routines shown as CARE's own entries in the calendar, if switched on | REP-168 |
+| CARE routines shown as CARE's own entries in the calendar, if switched on | REP-266 |
 
 ## Ideas
 

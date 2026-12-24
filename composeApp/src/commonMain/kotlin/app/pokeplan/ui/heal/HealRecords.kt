@@ -71,7 +71,7 @@ private fun RecordSection(title: String, rows: @Composable () -> Unit) {
 
 @Composable
 private fun RecordLine(icon: String, name: String, detail: String, onOpen: () -> Unit) {
-    HistoryRow(onClick = onOpen, onClickLabel = "Change", trail = { Text(">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+    HistoryRow(onClick = onOpen, onClickLabel = "Change", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             app.pokeplan.ui.ItemIcon(icon, description = null)
             Column {

@@ -87,7 +87,7 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
             PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
         }
-        if (total == 0 && offset == 0 && !week) EmptyState("Nothing planned for today", icon = "oaks-parcel")
+        if (total == 0 && offset == 0 && !week) Text("Nothing planned for today", style = MaterialTheme.typography.bodyLarge)
         else if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         byDay.forEach { (day, entries) ->
             if (entries.isEmpty()) return@forEach

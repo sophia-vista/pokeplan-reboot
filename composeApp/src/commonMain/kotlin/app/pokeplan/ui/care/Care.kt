@@ -221,7 +221,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 when (page) {
                     null -> TodayView(model, openPokemon)
-                    CareSection.SETTINGS -> CareSettingsView(model)
+                    CareSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.CARE) { CareSettingsView(model) }
                     CareSection.HISTORY -> CareHistoryView(model)
                     CareSection.ROUTINES -> RoutinesView(model)
                     CareSection.CALM -> CalmView(model, openPokemon)
@@ -251,31 +251,45 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
     val today = care.todayRoutines()
     val done = today.count { it.doneOn(care.today) }
     var open by remember { mutableStateOf<String?>(null) }
-    CareBuddy(model, openPokemon)
-    FirstRecordEgg(model, app.pokeplan.app.Tutorials.CARE_BREATH, data.routines.size + data.breaks.size + data.practices.size + data.diary.size + data.journal.size)
-    if (today.isEmpty()) {
-        EmptyState(
-            if (data.routines.none { !it.archived }) "No routines yet" else "Nothing planned for today",
-            action = "Add a routine" to { model.careSection = CareSection.ROUTINES }, sleeper = true,
-        )
-    } else TextBox {
-        Column {
-            SectionLabel(if (done == 0) "Today" else "$done done today", icon = CareSection.ROUTINES.icon)
-            today.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                RoutineLine(model, r, onToday = true) { open = if (open == r.id) null else r.id }
-                if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+    app.pokeplan.ui.screens.TodayStack(
+        scene = {
+            CareBuddy(model, openPokemon)
+            FirstRecordEgg(model, app.pokeplan.app.Tutorials.CARE_BREATH, data.routines.size + data.breaks.size + data.practices.size + data.diary.size + data.journal.size)
+        },
+        today = {
+            if (today.isEmpty()) {
+                EmptyState(
+                    if (data.routines.none { !it.archived }) "No routines yet" else "Nothing planned for today",
+                    action = "Add routine" to { model.careSection = CareSection.ROUTINES }, sleeper = true,
+                )
+            } else app.pokeplan.ui.theme.LeadBox {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { SectionLabel("Today") }
+                    if (done > 0) Text("$done done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                Column {
+                    today.forEachIndexed { i, r ->
+                        if (i > 0) HorizontalDivider(color = Pixel.Border)
+                        RoutineLine(model, r, onToday = true) { open = if (open == r.id) null else r.id }
+                        if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+                    }
+                }
             }
-        }
-    }
-    MoodRow(model)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
-        PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
-    }
-    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true)
-    CareFoundRows(model)
-    CarePartyPanel(model, openPokemon)
+        },
+        actions = {
+            MoodRow(model)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
+                PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+            }
+        },
+        lines = {
+            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
+            CareFoundRows(model)
+        },
+        party = { CarePartyPanel(model, openPokemon) },
+        found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
+    )
 }
 
 @Composable
@@ -315,7 +329,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
     ) {
         when {
             routine.archived || !due -> Unit
-            done -> TickButton("Undo", { care.undoRoutine(routine.id, day) }, Pixel.Green, done = true)
+            done -> TickButton("Undo", { care.undoRoutine(routine.id, day) }, done = true)
             skipped -> PixelIconButton("undo", "Bring back", { care.unskipRoutine(routine.id, day) }, Pixel.InkSoft)
             else -> TickButton("Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
         }

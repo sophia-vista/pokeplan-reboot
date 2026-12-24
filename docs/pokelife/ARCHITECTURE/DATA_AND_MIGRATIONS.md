@@ -217,11 +217,11 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 - REP-209: a backup right before a database upgrade, the last one kept.
 - REP-008: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
-- REP-170: the safety copy to the player's own cloud, with everything in it encrypted. Today only HEAL, MINT and CARE are, and the player picks a folder.
+- REP-170: the safety copy to a folder the player picks, with everything in it encrypted (owner, 24 December 2026: the app uploads nothing itself). Today only HEAL, MINT, CARE, LINK, PLAN notes and places are.
 - REP-034: a notice when the off-phone copy is old, and REP-008's archive format for those copies.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.
-- REP-162: export and erase live only in Me. The copies in module settings go.
+- REP-221: export and erase live only in Me. The copies in module settings go.
 
 ## Ideas
 
