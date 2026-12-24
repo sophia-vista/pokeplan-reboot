@@ -47,10 +47,12 @@ internal fun fitsPokemon(store: GameStore, id: String, p: OwnedPokemon): Boolean
 
 internal fun needsChoice(id: String): Boolean = id == Items.BOTTLE_CAP || id == Items.NATURE_MINT
 
-internal fun feedCandy(model: AppModel, p: OwnedPokemon, count: Int, say: Boolean = false): Int {
+internal fun feedCandy(model: AppModel, p: OwnedPokemon, count: Int, offerUndo: Boolean = true): Int {
+    val level = p.level
     val used = model.store.feedRareCandy(p.id, count)
     if (used > 0) {
-        model.effect(Sfx.HEAL)
+        model.effect(if (model.store.data.player.pokemon.first { it.id == p.id }.level > level) Sfx.LEVEL_UP else Sfx.HEAL)
+        if (!offerUndo) return used
         val text = if (used == 1) "${p.nickname} ate an Exp. Candy" else "${p.nickname} ate $used Exp. Candies"
         model.offerUndo(text) { if (!model.store.undoFeed(p.id)) model.say("${p.nickname} has changed since, so that cannot be undone.") }
     }
