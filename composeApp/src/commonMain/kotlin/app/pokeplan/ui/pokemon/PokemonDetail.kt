@@ -465,7 +465,7 @@ private fun evolveLabel(ready: List<app.pokeplan.core.pokemon.EvolutionOption>) 
 @Composable
 private fun FedResult(model: AppModel, p: OwnedPokemon, fed: Fed) {
     val gain = app.pokeplan.core.pokemon.LevelGain.between(fed.before, p)
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var spin by remember(fed.presses) { mutableStateOf(!still && gain.levels > 0) }
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
