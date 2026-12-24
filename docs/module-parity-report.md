@@ -1,19 +1,19 @@
 # Module parity: Pokémon found on an ordinary active day (REP-068)
 
-Measurement only. No rule or number was changed. Simulated 180 days, one fixed random seed (68), rewards on in every module, starting from a new save.
+Measured after the pace of rules version 53. Simulated 180 days, one fixed random seed (68), rewards on in every module, starting from a new save.
 
 ## Result
 
-| Module | Finds per day | Egg meter | Focus egg | Own method | Outbreak | Days per find | Share of Plan |
+| Module | Finds per day | Egg meter | Focus egg | Own method | Outbreak | Days per find | Share of Care |
 |---|---|---|---|---|---|---|---|
-| Plan | 3.79 | 1.80 | 1.00 | 0.99 | 0.00 | 0.26 | 100.00% |
-| Care | 1.33 | 0.00 | 0.00 | 1.33 | 0.00 | 0.75 | 35.14% |
-| Heal | 1.97 | 0.00 | 0.00 | 1.97 | 0.00 | 0.51 | 51.83% |
-| Mint | 0.96 | 0.07 | 0.00 | 0.75 | 0.14 | 1.05 | 25.18% |
-| Base | 0.57 | 0.00 | 0.00 | 0.57 | 0.00 | 1.76 | 14.93% |
-| Link | 0.58 | 0.33 | 0.00 | 0.25 | 0.00 | 1.71 | 15.37% |
+| Plan | 4.99 | 3.00 | 1.00 | 0.99 | 0.00 | 0.20 | 93.84% |
+| Care | 5.32 | 0.00 | 0.00 | 5.32 | 0.00 | 0.19 | 100.00% |
+| Heal | 4.91 | 0.00 | 0.00 | 4.91 | 0.00 | 0.20 | 92.28% |
+| Mint | 5.06 | 0.42 | 0.00 | 4.50 | 0.14 | 0.20 | 94.99% |
+| Base | 5.10 | 0.00 | 0.00 | 5.10 | 0.00 | 0.20 | 95.82% |
+| Link | 5.25 | 3.00 | 0.00 | 2.25 | 0.00 | 0.19 | 98.64% |
 
-Lagging (below the median of 1.14 a day), slowest first: Base (0.57), Link (0.58), Mint (0.96).
+Lagging (below the median of 5.08 a day), slowest first: Heal (4.91), Plan (4.99), Mint (5.06).
 
 ## The assumed ordinary day
 
@@ -33,18 +33,18 @@ The ranking depends on these assumptions. Anything a day leaves out brings no fi
 | Module | Way | Found |
 |---|---|---|
 | Plan | Mystery Gift | 179 |
-| Care | Honey Tree | 120 |
-| Care | Hot spring | 60 |
-| Care | Dream World | 60 |
-| Heal | Poké Radar | 90 |
-| Heal | Safari walk | 72 |
-| Heal | Pokémon Sleep | 60 |
-| Heal | Fishing rod | 60 |
-| Heal | Nurse's egg | 72 |
-| Mint | Gimmighoul coins | 135 |
-| Base | Secret Base visitor | 72 |
-| Base | Pokéblocks | 30 |
-| Link | Pokémon Snap | 45 |
+| Care | Honey Tree | 480 |
+| Care | Hot spring | 240 |
+| Care | Dream World | 238 |
+| Heal | Poké Radar | 225 |
+| Heal | Safari walk | 180 |
+| Heal | Pokémon Sleep | 150 |
+| Heal | Fishing rod | 150 |
+| Heal | Nurse's egg | 179 |
+| Mint | Gimmighoul coins | 810 |
+| Base | Secret Base visitor | 648 |
+| Base | Pokéblocks | 270 |
+| Link | Pokémon Snap | 405 |
 
 ## Check that the day was paid
 
@@ -69,12 +69,12 @@ Actions the ledger recorded over 180 days.
 
 | Module | By hand, finds per day | Sum | Simulated |
 |---|---|---|---|
-| Plan | 3.80 | 3 tasks x meter 3 / 5 + 1 focus egg + 1 Mystery Gift | 3.79 |
-| Care | 1.33 | 2/3 Honey Tree + 1/3 Hot spring + 1/3 Dream World | 1.33 |
-| Heal | 1.97 | 1/2 Radar + 4/10 Safari + 1/3 Sleep + 1/3 Fishing + 2/5 Center | 1.97 |
-| Mint | 0.96 | 3/4 coins + Ledger Egg 2/4 a week + 1 outbreak a week | 0.96 |
-| Base | 0.57 | 2/5 visitor + 0.5/3 Pokéblocks | 0.57 |
-| Link | 0.58 | 0.5/2 Snap + follow-up 1/3 Delibird mail | 0.58 |
+| Plan | 3.80 | 3 tasks x meter 3 / 5 + 1 focus egg + 1 Mystery Gift | 4.99 |
+| Care | 1.33 | 2/3 Honey Tree + 1/3 Hot spring + 1/3 Dream World | 5.32 |
+| Heal | 1.97 | 1/2 Radar + 4/10 Safari + 1/3 Sleep + 1/3 Fishing + 2/5 Center | 4.91 |
+| Mint | 0.96 | 3/4 coins + Ledger Egg 2/4 a week + 1 outbreak a week | 5.06 |
+| Base | 0.57 | 2/5 visitor + 0.5/3 Pokéblocks | 5.10 |
+| Link | 0.58 | 0.5/2 Snap + follow-up 1/3 Delibird mail | 5.25 |
 
 ## Not counted
 

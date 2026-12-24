@@ -122,17 +122,18 @@ class RewardEngineTest {
         var bonuses = 0
         repeat(300) {
             val out = RewardEngine.achievement(PlayerState(), achievement(3), rng)
-            val candies = out.rewards.filterIsInstance<Reward.Candies>()
+            val candies = out.rewards.takeWhile { it !is Reward.Coins }.filterIsInstance<Reward.Candies>()
+            fun paid(type: CandyType) = out.rewards.filterIsInstance<Reward.Candies>().filter { it.type == type }.sumOf { it.amount }
             val rates = CandyRewards.rates(3)
             val rare = candies.single { it.type == CandyType.RARE }
             assertTrue(rare.amount in rates.rare, "$candies")
-            assertEquals(rare.amount, out.state.inventory[Items.RARE_CANDY])
+            assertEquals(paid(CandyType.RARE), out.state.inventory[Items.RARE_CANDY])
             val bonus = candies.singleOrNull { it.type == CandyType.SUPER }
             if (bonus != null) {
                 bonuses++
                 assertTrue(bonus.amount in rates.superCandy, "$candies")
             }
-            assertEquals(bonus?.amount ?: 0, out.state.inventory[Items.SUPER_CANDY])
+            assertEquals(paid(CandyType.SUPER), out.state.inventory[Items.SUPER_CANDY])
         }
         assertTrue(bonuses in 30..90, "Super Candy bonuses: $bonuses of 300")
     }
@@ -211,17 +212,17 @@ class RewardEngineTest {
     @Test
     fun theEggMeterTurnsIntoATaskEgg() {
         var state = PlayerState()
-        val first = RewardEngine.achievement(state, achievement(3), Random(1))
-        assertEquals(3, first.state.eggMeter)
+        val first = RewardEngine.achievement(state, achievement(2), Random(1))
+        assertEquals(4, first.state.eggMeter)
         assertTrue(first.rewards.none { it is Reward.Hatched })
-        val second = RewardEngine.achievement(first.state, achievement(3), Random(2))
-        assertEquals(1, second.state.eggMeter, "the rest carries over")
+        val second = RewardEngine.achievement(first.state, achievement(2), Random(2))
+        assertEquals(3, second.state.eggMeter, "the rest carries over")
         val egg = second.rewards.filterIsInstance<Reward.Hatched>().single()
         assertTrue(egg.fromTask)
         assertEquals(1, second.state.pokemon.size)
         assertTrue(Dex.regionDex(Region.KANTO).any { it.id == egg.pokemon.speciesId })
         state = second.state
-        assertEquals(1, state.eggMeter)
+        assertEquals(3, state.eggMeter)
     }
 
     @Test

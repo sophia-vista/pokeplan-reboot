@@ -8,6 +8,7 @@ import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.Rarity
+import app.pokeplan.core.life.FindPace
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.LifeWeight
 import app.pokeplan.core.pokemon.FriendshipRules
@@ -409,7 +410,7 @@ object RewardEngine {
     const val DROP_PER_TIER_PERCENT = 2
 
     const val EGG_METER_SIZE = 5
-    const val MAX_TASK_EGGS = 2
+    const val MAX_TASK_EGGS = 3
 
     const val FOCUS_CANDY_PERCENT = 50
 
@@ -613,7 +614,9 @@ object RewardEngine {
 
         val warmth = perks[PerkBucket.EGG_WARMTH]
         val warmed = if (warmth > 0 && rng.nextDouble() * 100 < warmth) 1 else 0
-        var meter = state.eggMeter + warmed + if (e.focus == RewardFocus.EGG) kotlin.math.ceil(tier * EGG_FOCUS_POINT_FACTOR).toInt() else tier
+        val worked = if (e.focus == RewardFocus.EGG) kotlin.math.ceil(tier * EGG_FOCUS_POINT_FACTOR).toInt() else tier
+        val pace = FindPace.of(LifeModule.PLAN)
+        var meter = state.eggMeter + warmed + (worked * pace.times + pace.per - 1) / pace.per
         var caught = state.caught + state.pokemon.map { it.speciesId }
         for (n in 0 until MAX_TASK_EGGS) {
             if (meter < EGG_METER_SIZE) break
