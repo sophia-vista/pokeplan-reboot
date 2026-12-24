@@ -535,13 +535,18 @@ private val RoutineIdKey = ActionParameters.Key<String>("routineId")
 class CompleteRoutineAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[RoutineIdKey] ?: return
-        val care = careStore(context)
-        if (care.todayRoutines().any { it.id == id && !it.doneOn(care.today) }) care.completeRoutine(id)
+        val game = widgetStore(context)
+        if (!careIsLocked(game)) {
+            val care = careStore(context, game)
+            if (care.todayRoutines().any { it.id == id && !it.doneOn(care.today) }) care.completeRoutine(id)
+        }
         updateWidgets(context)
     }
 }
 
-private data class CareState(val started: Boolean, val routines: List<Routine>, val done: Int, val diarySaved: Boolean, val today: kotlinx.datetime.LocalDate)
+private fun careIsLocked(game: app.pokeplan.app.GameStore): Boolean = Place.CARE.name in game.data.settings.lockedModules
+
+private data class CareState(val started: Boolean, val locked: Boolean, val routines: List<Routine>, val done: Int, val diarySaved: Boolean, val today: kotlinx.datetime.LocalDate)
 
 class CareWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) =
@@ -549,15 +554,16 @@ class CareWidget : GlanceAppWidget() {
 
     private suspend fun load(context: Context): Pair<CareState, Bitmap?> {
         val game = widgetStore(context)
+        val locked = careIsLocked(game)
         val care = careStore(context, game)
-        val today = care.todayRoutines()
+        val today = if (locked) emptyList() else care.todayRoutines()
         val d = density(context)
         val dark = BuddyScene.darkness(game.now.hour, game.now.minute)
         val header = WidgetArt.scene(context, BuddyScene.CARE, dark, (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
         val state = CareState(
-            started = game.data.onboarded,
+            started = game.data.onboarded, locked = locked,
             routines = today.sortedBy { it.doneOn(care.today) }.take(8),
-            done = today.count { it.doneOn(care.today) }, diarySaved = care.diaryToday() != null, today = care.today,
+            done = today.count { it.doneOn(care.today) }, diarySaved = !locked && care.diaryToday() != null, today = care.today,
         )
         return state to header
     }
@@ -589,6 +595,10 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
                     GlanceModifier.clickable(openApp(context, null)),
                     style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
                 )
+                return@Column
+            }
+            if (state.locked) {
+                Text("Locked. Open Care to see your routines.", GlanceModifier.clickable(open), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
                 return@Column
             }
             Text(
@@ -691,8 +701,9 @@ internal val MoodLevelKey = ActionParameters.Key<Int>("moodLevel")
 class SetMoodAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val level = parameters[MoodLevelKey] ?: return
-        if (careReadable(context)) {
-            val care = careStore(context)
+        val game = widgetStore(context)
+        if (careReadable(context) && !careIsLocked(game)) {
+            val care = careStore(context, game)
             if (care.diaryToday()?.mood == null) care.setMood(level)
         }
         updateWidgets(context)
@@ -707,7 +718,7 @@ class CareMoodWidget : GlanceAppWidget() {
 
     private fun load(context: Context): MoodState {
         val game = widgetStore(context)
-        val readable = careReadable(context)
+        val readable = careReadable(context) && !careIsLocked(game)
         return MoodState(game.data.onboarded, readable, readable && careStore(context, game).diaryToday()?.mood != null)
     }
 }

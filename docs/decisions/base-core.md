@@ -83,3 +83,7 @@ Only schema.org Recipe structured data is read, never guessed from the page, and
 ## Count from when done
 
 A chore counted from when it is done has no calendar of its own, so its first date stops applying after the first time, and Put off is how it moves. It pays only when done on or after its due day: each finish makes a new occurrence, so early finishes would otherwise pay every day.
+
+## The first weekday counts in chore rules
+
+The owner chose that the first weekday in Me applies to counting as well as to calendars, so every-N-weeks chores and the weekly tally take it as a required argument, with no Monday default that a new caller could fall back on. Changing it can move which week is on. That can add at most what editing the repeat already could, and no payout number changes.

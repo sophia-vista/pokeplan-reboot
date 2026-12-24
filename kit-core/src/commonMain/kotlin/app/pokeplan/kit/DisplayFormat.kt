@@ -27,13 +27,9 @@ data class DisplayFormat(
 
     fun week(): List<DayOfWeek> = (0 until 7).map { DayOfWeek.entries[(weekStart.ordinal + it) % 7] }
 
-    fun <T> inWeekOrder(items: Iterable<T>, day: (T) -> DayOfWeek): List<T> = items.sortedBy { (day(it).ordinal - weekStart.ordinal + 7) % 7 }
-
     fun leadingBlanks(first: LocalDate): Int = (first.dayOfWeek.ordinal - weekStart.ordinal + 7) % 7
 
     private companion object {
         const val LEAP_YEAR = 2000
     }
 }
-
-val DayOfWeek.shortName: String get() = name.take(1) + name.substring(1, 3).lowercase()

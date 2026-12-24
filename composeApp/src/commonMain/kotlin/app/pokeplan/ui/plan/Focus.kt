@@ -244,7 +244,7 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
             val onPath = maxWidth * (160f / 753f)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = onPath), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
-                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !settings.reduceMotion, ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
+                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !model.stillMotion(), ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
                 }
                 ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.groundShadow(28.dp).graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
