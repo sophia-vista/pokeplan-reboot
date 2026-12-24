@@ -19,6 +19,15 @@ class BaseShoppingTest {
         return BaseStore(MemoryStorage(), clock, game, TimeZone.UTC, rng = Random(3))
     }
 
+    @Test
+    fun aTypedNameThatIsInStockIsTiedToThatSupply() {
+        val s = store()
+        val soap = s.addSupply("Dish soap", "bottle", 1_000, 1_000).record!!
+        val line = s.addRestock("dish soap")!!
+        assertEquals(soap.id, line.supplyId)
+        assertNull(s.addRestock("Dish Soap"))
+    }
+
     private fun key(s: BaseStore, name: String) = BaseRules.basketKey(BaseRules.restockList(s.data).first { it.name == name })
 
     @Test

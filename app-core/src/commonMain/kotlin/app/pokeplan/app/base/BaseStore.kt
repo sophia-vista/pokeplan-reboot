@@ -295,8 +295,9 @@ class BaseStore(
 
     fun addRestock(name: String, supplyId: String? = null): RestockEntry? {
         val label = Names.tidy(name, BaseRules.TITLE_MAX).ifEmpty { data.supplies.firstOrNull { it.id == supplyId }?.name ?: return null }
-        if (supplyId != null && data.restock.any { it.supplyId == supplyId }) return null
-        val e = RestockEntry(newId(), label, supplyId, nowMillis)
+        val linked = supplyId ?: data.supplies.firstOrNull { !it.archived && it.name.equals(label, ignoreCase = true) }?.id
+        if (linked != null && data.restock.any { it.supplyId == linked }) return null
+        val e = RestockEntry(newId(), label, linked, nowMillis)
         update { it.copy(restock = it.restock + e) }
         return e
     }

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -300,13 +302,18 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
     var name by rememberSaveable { mutableStateOf("") }
     var supplyId by remember { mutableStateOf<String?>(null) }
     var refused by remember { mutableStateOf<String?>(null) }
+    fun add() {
+        if (name.isBlank()) return
+        if (home.addRestock(name, supplyId) == null) refused = "That supply is already on the list."
+        else { name = ""; supplyId = null; refused = null }
+    }
     FormGroup {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-            PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), placeholder = "Add something", singleLine = true, keyboardOptions = wordKeys)
-            PixelButton("Add", {
-                if (home.addRestock(name, supplyId) == null) refused = "That supply is already on the list."
-                else { name = ""; supplyId = null; refused = null }
-            }, color = accent, enabled = name.isNotBlank(), main = true)
+            PixelField(
+                name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), placeholder = "Add something", singleLine = true,
+                keyboardOptions = wordKeys.copy(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+            )
+            PixelButton("Add", { add() }, color = accent, enabled = name.isNotBlank(), main = true)
         }
         // Offered only while something is being typed, to tie that line to a supply.
         if (stock.isNotEmpty() && name.isNotBlank()) PixelDropdown(

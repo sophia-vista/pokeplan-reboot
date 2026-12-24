@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.link.FollowUpState
+import app.pokeplan.link.LinkRules
 import app.pokeplan.ui.integrations.OpenLinkForEventRows
 import app.pokeplan.ui.integrations.eventWith
 import kotlinx.datetime.daysUntil
@@ -112,7 +114,7 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
 
 private const val WEEK_ROWS = 4
 
-private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine") && e.id != null)
+private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine" || e.kind == "follow") && e.id != null)
 
 internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<AgendaEntry> {
     val off = model.data.settings.lockedModules + hiddenInEffect(model.data.settings.hiddenModules)
@@ -122,7 +124,10 @@ internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<Agenda
     val routines = if (Module.CARE.name in off || !model.careReady) emptyList() else model.care.todayRoutines().filter { !it.doneOn(model.care.today) }.map {
         AgendaEntry("CARE", it.title, null, null, "routine", it.id)
     }
-    return entries.filter { it.kind != "task" && model.uses(Module.valueOf(it.module)) } + tasks + routines
+    val follows = if (Module.LINK.name in off || !model.linkReady) emptyList() else LinkRules.open(model.linkData, model.store.today)
+        .filter { !it.converted && LinkRules.state(it, model.store.today) == FollowUpState.DUE }
+        .map { AgendaEntry("LINK", it.title, null, null, "follow", it.id) }
+    return entries.filter { it.kind != "task" && it.kind != "follow" && model.uses(Module.valueOf(it.module)) } + tasks + routines + follows
 }
 
 internal fun completeRoutineFromHome(model: AppModel, id: String, title: String) {
@@ -182,6 +187,7 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
             when (e.kind) {
                 "task" -> e.id?.let(model::completeTask)
                 "routine" -> e.id?.let { completeRoutineFromHome(model, it, e.title) }
+                "follow" -> e.id?.let { app.pokeplan.ui.link.completeFollowUp(model, it, e.title) }
                 else -> completeChoreFromAgenda(model, e)
             }
         }, ModuleAccent.valueOf(e.module).accent, modifier = Modifier.bleedStart(Spacing.M))

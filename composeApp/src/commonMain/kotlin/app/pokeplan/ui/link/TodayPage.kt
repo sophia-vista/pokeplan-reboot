@@ -47,7 +47,7 @@ internal fun LinkToday(model: AppModel) {
                 if (i > 0) Rule()
                 RecordRow(
                     f.title, todoLine(data, f, today),
-                    lead = { TickButton("Mark ${f.title} done", { link.complete(f.id); model.haptic() }) },
+                    lead = { TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
                     onClick = { go(model, LinkSection.REMINDERS, f.id, 0) }, onClickLabel = "Open to do",
                 )
             }

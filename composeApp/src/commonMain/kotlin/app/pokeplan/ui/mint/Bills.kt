@@ -255,6 +255,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                             "Changes apply from the next occurrence on. An occurrence already settled keeps what was paid, and its payment record stays.",
                             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                         )
+                        message?.let { Report(model, it, NoticeTone.WARNING) }
                         FormSave("Save", { if (mint.updateBill(b.copy(name = editName, expectedMinor = minor, firstDue = editFirst ?: b.firstDue, frequency = editFrequency, days = if (editFrequency == Frequency.SEMI_MONTHLY) listOf(editDay1.toIntOrNull() ?: 15, editDay2.toIntOrNull() ?: 30) else b.days, workday = editWorkday, estimate = editEstimate && b.income)).let { r -> message = r.refused; r.record != null }) editId = null }, ModuleAccent.MINT.accent, enabled = editName.isNotBlank() && (untouched(typed, hide) || typed.isNullOrBlank() || minor != null))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
