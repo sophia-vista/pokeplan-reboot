@@ -104,7 +104,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **The buddy** adds the help of its type at that same quarter in every module. It has a 3% chance *(tune)* to find one extra berry when something pays. It can be swapped at any time. It is never required and has no care meter.
 - **A Guardian** adds its own help on top of the cap, up to 15%, more as it levels.
 - Help never makes high IVs or a wanted nature more likely. It may raise shiny and egg luck, inside the cap. What was fixed when a focus session began does not change with the party.
-- **Any Pokémon can be the buddy,** legendary and mythical ones included. Not built (REP-173).
+- **Any Pokémon can be the buddy,** legendary and mythical ones included.
 - An empty party costs nothing but its help.
 - **The buddy appears** on Home, in the launcher and in WORLD's story. Module pages show their own lead. Outside WORLD it never speaks unasked, and never comments on health, money or anything private.
 
@@ -148,7 +148,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - The games' own regions belong to WORLD.
 - **The Pokédex page** opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
 - The buddy does not stand on the Pokémon tab. The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last).
-- **A Pokémon's own page** (not built, REP-210) follows the summary page of the fan games: everything on one dark page. From the top: its Mystery Dungeon sprite with level, type, progress to the next level, nature, ability, place and the day it was met; the six stats; its moves in their type colours; its evolution line, with a line when one is ready. **Level up**, **Use item** and **Evolve** stay at the bottom.
+- **A Pokémon's own page** follows the summary page of the fan games: everything on one dark page. From the top: its Mystery Dungeon sprite with level, type, progress to the next level, nature, ability, place and the day it was met; the six stats; its moves in their type colours; its evolution line, with a line when one is ready. **Level up**, **Use item** and **Evolve** stay at the bottom.
 - What a Pokémon was born with (0 to 31 for each stat) shows as one word. A tap shows the numbers.
 
 ### The PC and extra Pokémon
@@ -239,11 +239,12 @@ Checked in the code at 0.389.0.
 
 - One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter. HEAL has all of its ways and no egg meter.
 - The mass outbreak exists only in MINT.
-- A legendary or mythical can be a Guardian, a party or team member, but not the buddy. It holds no items.
+- A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds no items.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
-- A cosmetic look is missing in three places: the Pokédex page header and the Hall of Fame.
 - A Pokémon's Ball, original nature and later history are not kept.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
+- A Pokémon's own page is one dark page with its stats, its moves in type colours and its evolution line. Level up, Use item and Evolve are at the foot, and the rest is under Menu.
+- The Pokédex entry shows your Pokémon's special look.
 
 ## Decided, not built
 
@@ -251,7 +252,6 @@ Checked in the code at 0.389.0.
 |---|---|
 | Quest goals that count every module equally | REP-255 |
 | The other twelve ways of finding Pokémon | REP-156 |
-| A Pokémon's own page on one dark page | REP-210 |
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |

@@ -606,12 +606,15 @@ class GameStoreTest {
     private val uxieSpecies = app.pokeplan.core.dex.Dex.species.first { it.identifier == "uxie" }.id
 
     @Test
-    fun aGuardianCannotBeTheBuddyButCanJoinAParty() {
+    fun aLegendaryCanBeTheBuddyOrJoinAParty() {
         val (s0, _) = started()
         val s = s0.withPoints(3_300)
         val mew = s.grantPokemon(mewSpecies, "Quest: Mew")
         assertFalse(mew.inParty)
-        assertFalse(s.setBuddy(mew.id))
+        assertTrue(s.slotGuardian(mew.id, PartyIds.PLAN))
+        assertTrue(s.setBuddy(mew.id), "any Pokémon can be the buddy")
+        assertEquals(mew.id, s.data.player.buddyId)
+        assertFalse(mew.id in s.data.player.moduleGuardians.values, "a Pokémon is in one place")
         assertTrue(s.setInParty(mew.id, true), "a legendary is a normal Pokémon for a party")
         assertEquals(0, s.feedRareCandy(mew.id, 5))
         assertFalse(s.transfer(mew.id), "legendaries cannot be transferred")

@@ -769,7 +769,7 @@ class GameStore(
     val weekStart: LocalDate
         get() = Periods.weekStartOf(today, firstDayOfWeek)
 
-    fun miniQuests(): List<MiniQuest> = MiniQuests.forDay(streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = data.settings.hiddenModules)
+    fun miniQuests(): List<MiniQuest> = MiniQuests.forDay(streakDay, rerolled = Counters.MINI_QUEST_REROLL.isSet(data.counters, streakDay), hidden = ModulesInUse.hidden(data.settings.hiddenModules))
 
     fun miniQuestDone(id: String): Boolean = Counters.MINI_QUEST.isSet(data.counters, streakDay, id)
 
@@ -917,10 +917,7 @@ class GameStore(
         return true
     }
 
-    fun setBuddy(id: String): Boolean {
-        if (Guardians.canBe(pokemon(id))) return false
-        return moveTo(id) { d -> d.copy(player = d.player.copy(buddyId = id)) }
-    }
+    fun setBuddy(id: String): Boolean = moveTo(id) { d -> d.copy(player = d.player.copy(buddyId = id)) }
 
     fun rename(id: String, nickname: String) = replace(pokemon(id).withNickname(nickname))
 

@@ -30,6 +30,8 @@ object MiniQuests {
 
     const val PET_QUEST = "pet"
 
+    private val planOnly = setOf("avoided", "plan")
+
     val pool: List<MiniQuest> = listOf(
         MiniQuest("water", "Drink a glass of water", record = MiniQuest.Record("HEAL", setOf("participation"))),
         MiniQuest("stretch", "Stand up and stretch for a minute", record = MiniQuest.Record("HEAL", setOf("activity"))),
@@ -64,11 +66,12 @@ object MiniQuests {
     )
 
     fun forDay(date: LocalDate, rerolled: Boolean = false, hidden: Set<String> = emptySet()): List<MiniQuest> {
-        val first = pick(date, 0, emptySet())
-        val day = if (rerolled) pick(date, 17, first.map { it.id }.toSet()) else first
+        val off = if ("PLAN" in hidden) planOnly else emptySet()
+        val first = pick(date, 0, emptySet(), off)
+        val day = if (rerolled) pick(date, 17, first.map { it.id }.toSet(), off) else first
         return day.map { if (it.record != null && it.record.module in hidden) it.copy(record = null) else it }
     }
 
-    private fun pick(date: LocalDate, salt: Int, not: Set<String>): List<MiniQuest> =
-        pool.filter { it.id !in not }.shuffled(Random(date.toString().hashCode() * 31 + salt)).take(PER_DAY)
+    private fun pick(date: LocalDate, salt: Int, not: Set<String>, off: Set<String>): List<MiniQuest> =
+        pool.filter { it.id !in not }.shuffled(Random(date.toString().hashCode() * 31 + salt)).filter { it.id !in off }.take(PER_DAY)
 }

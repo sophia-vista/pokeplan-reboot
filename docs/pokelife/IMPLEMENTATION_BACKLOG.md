@@ -25,7 +25,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-170 | **Safety copy in the player's own cloud,** everything encrypted with a passphrase. A daily copy to a chosen folder exists, but only HEAL, MINT, CARE and PLAN's notes are encrypted in it | The owner says whether the folder is enough or the app should send it to the cloud itself |
 | REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures" | How many finds, where rare and special ones come from, and the odds: a simulation first |
 | REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. Started quests simply stop |
-| REP-173 | **Any Pokémon can be the buddy,** legendary and mythical ones included | - |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
 | REP-176 | **Mini-quests that match module actions.** About half of the 30 are general tips, and none is for MINT. They are to come from the player's own records and tick themselves | Private names stay out of Home when a module is locked |
@@ -36,7 +35,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-194 | **A scene, item icons and one large chart on every domain page** of the six life modules HEAL is done. | REP-191. A place for each page, module by module |
 | REP-195 | **AI answers, what is left:** removing MINT's screenshot reader. The rest is built, including the AI prompt page. Rules in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, \"AI\" | Format and capability list in `FEATURES/AI_FORMAT.md` |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
-| REP-210 | **A Pokémon's own page,** after the fan games: everything on one dark page, Mystery Dungeon sprite, moves in type colours, evolution line, keys at the bottom, the born-with word with its numbers on a tap | - |
 | REP-211 | **One style for every form:** title large, one line per setting, Save at the foot. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Forms and typed values". MINT's add forms (account, bill, budget, savings target) are built; its edit forms and every other module's are not | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile, holidays as one switch. Rules in `MODULES/MINT.md`, "Today screen" | REP-211 |
 | REP-220 | **Empty modules:** a module with nothing in it shows its scene, one sentence and one key. Locked modules, the Notifications list, dimmed scenes and MINT's empty page are built. Rules in `FEATURES/DESIGN_SYSTEM.md` HEAL is done. | REP-179, REP-191 |
@@ -55,7 +53,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-038 | **Search across every module, and capture from anywhere** (quick-settings tiles; the share sheet is built). No private text may leave its module's screen. The today part is built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: remembering cards put off between openings (stored data, ask first), and more card types (MINT imports to confirm). CARE and HEAL have no cards | Owner decision | - |
 | REP-100 | **Photo viewer,** not built: phone files opened directly, slideshow, thumbnail strip, save or export, open in another app, video | - | - |
-| REP-253 | **A hidden PLAN, what is left:** the Quests page ("Start a focus session") and the two task mini-quests do not check hidden modules, so `uses` moves to `app-core` and they ask it. Rule in `PRODUCT_BIBLE.md`, "Modules" | Before and after pictures | - |
 
 ### Pokémon and economy
 
@@ -69,7 +66,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. | The owner approves each place | T2.21 |
-| REP-136 | **Cosmetic forms.** The Pokédex page header and the Hall of Fame party still draw the plain form. Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
+| REP-136 | **Cosmetic forms.** Moving art for variants, and a record of past catches, do not exist (the record needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 | REP-255 | **Quest goals count every module equally** until REP-172 replaces quests. `app/quest/Quests.kt`, then the table in `docs/economy.md` or `docs/design.md` that states them | New targets; progress already made is kept | - |
 
 ### PLAN

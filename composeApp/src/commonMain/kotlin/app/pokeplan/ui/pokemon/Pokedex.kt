@@ -1,7 +1,8 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.screens.focusAction
 import app.pokeplan.ui.theme.Sizes
-import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -191,7 +192,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
             if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 when {
                     text.isNotEmpty() -> EmptyState("Nothing matches", action = "Clear the search" to { change(view.copy(search = "")) })
-                    view.filter == DexFilter.CAUGHT -> EmptyState("None caught here yet", action = "Start a focus session" to { model.open(Place.FOCUS, true) })
+                    view.filter == DexFilter.CAUGHT -> EmptyState("None caught here yet", action = model.focusAction())
                     else -> EmptyState("All caught!", action = "Show them all" to { change(view.copy(filter = DexFilter.ALL)) })
                 }
             }
@@ -220,7 +221,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
 }
 
 @Composable
-private fun VariantsProgress(owned: List<app.pokeplan.core.pokemon.OwnedPokemon>) {
+private fun VariantsProgress(owned: List<OwnedPokemon>) {
     val have = remember(owned) { CosmeticForms.held(owned).size }
     val all = CosmeticForms.total
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -257,6 +258,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
                     form.id, shiny, form.name,
                     Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
                     size = 160.dp, animate = !model.data.settings.reduceMotion,
+                    cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
                 )
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     form.types.forEach { TypePlate(it, width = 84.dp) }
@@ -276,6 +278,12 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
             } else if (state != DexState.UNKNOWN) LocationBox(id)
         }
     }
+}
+
+internal fun dexHeaderLook(owned: List<OwnedPokemon>, buddyId: String?, speciesId: Int, formId: Int, shiny: Boolean): String? {
+    val here = owned.filter { it.speciesId == speciesId && it.form.id == formId && (!shiny || it.isShiny) }
+    val buddy = here.firstOrNull { it.id == buddyId }
+    return if (buddy != null) CosmeticForms.artKey(buddy) else here.firstNotNullOfOrNull { CosmeticForms.artKey(it) }
 }
 
 @Composable

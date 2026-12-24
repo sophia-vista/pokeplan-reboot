@@ -1542,10 +1542,10 @@ class ScreenshotTest {
     }
 
     @Test
-    fun pokemonDetailWhole() = pokemonDetailFull("pokemon-detail-whole", 1f, 3700)
+    fun pokemonDetailWhole() = pokemonDetailFull("pokemon-detail-whole", 1f, 1300)
 
     @Test
-    fun pokemonDetailLargeText() = pokemonDetailFull("pokemon-detail-large-text", 1.8f, 4600)
+    fun pokemonDetailLargeText() = pokemonDetailFull("pokemon-detail-large-text", 1.8f, 1900)
 
     private fun me(name: String, section: Int) = meStore(name) { model ->
         app.pokeplan.ui.screens.MeScreen(model, section)
