@@ -1,5 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
@@ -301,6 +303,7 @@ private fun ActivityView(model: AppModel) {
     var note by remember { mutableStateOf("") }
     var more by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    if (adding) UpTo { adding = false }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     val weightUnit = model.healData.settings.weightUnit
@@ -486,6 +489,7 @@ private fun ActivityRow(model: AppModel, a: ActivityRecord, onClick: () -> Unit)
 @Composable
 private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Unit) {
     var editing by remember(a.id) { mutableStateOf(false) }
+    if (editing) UpTo { editing = false }
     var type by remember(a.id) { mutableStateOf(a.type) }
     var minutes by remember(a.id) { mutableStateOf<Int?>(a.minutes) }
     var started by remember(a.id) { mutableStateOf(a.startMillis) }
@@ -553,6 +557,7 @@ private fun HydrationView(model: AppModel) {
     var time by remember { mutableStateOf<LocalTime?>(null) }
     var timing by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    if (adding) UpTo { adding = false }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     fun add(v: Int) {
         val at = time?.let { LocalDateTime(day, it).toInstant(zone).toEpochMilliseconds() } ?: if (day == today) model.store.nowMillis else heal.noonOf(day)
@@ -639,6 +644,7 @@ private fun HydrationView(model: AppModel) {
 private fun WaterTarget(model: AppModel) {
     val saved = model.healData.settings.hydrationTargetMl
     var editing by remember { mutableStateOf(false) }
+    if (editing) UpTo { editing = false }
     var target by remember(saved) { mutableStateOf(saved?.toString().orEmpty()) }
     if (!editing) PixelButton(if (saved == null) "Set a daily target" else "Change target", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -654,6 +660,7 @@ private fun WaterTarget(model: AppModel) {
 private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(d.id) { mutableStateOf(false) }
+    if (editing) UpTo { editing = false }
     var ml by remember(d.id) { mutableStateOf(d.ml.toString()) }
     var name by remember(d.id) { mutableStateOf(d.drink) }
     var at by remember(d.id) { mutableStateOf(d.atMillis) }
@@ -690,6 +697,7 @@ private fun SleepView(model: AppModel) {
     var woke by remember { mutableStateOf(usual) }
     var asleep by remember { mutableStateOf(usual - 8 * 3_600_000L) }
     var adding by remember { mutableStateOf(false) }
+    if (adding) UpTo { adding = false }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     fun save() {
@@ -758,6 +766,7 @@ private fun SleepView(model: AppModel) {
 private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(s.id) { mutableStateOf(false) }
+    if (editing) UpTo { editing = false }
     var asleep by remember(s.id) { mutableStateOf(s.startMillis) }
     var woke by remember(s.id) { mutableStateOf(s.endMillis) }
     var note by remember(s.id) { mutableStateOf(s.note) }
@@ -814,6 +823,7 @@ private fun BodyView(model: AppModel) {
     var value by remember { mutableStateOf("") }
     var label by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
+    if (adding) UpTo { adding = false }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     fun pick(t: MeasureType) { type = t; unit = if (t == MeasureType.WEIGHT) data.settings.weightUnit else t.units.first() }
@@ -941,6 +951,7 @@ private fun ReadingList(model: AppModel, group: ReadingGroup) {
 private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(m.id) { mutableStateOf(false) }
+    if (editing) UpTo { editing = false }
     var value by remember(m.id) { mutableStateOf(HealRules.format(m.value)) }
     var unit by remember(m.id) { mutableStateOf(m.unit) }
     var at by remember(m.id) { mutableStateOf(m.atMillis) }
@@ -976,7 +987,9 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
     val data = model.healData
     val today = model.store.today
     var adding by remember { mutableStateOf(false) }
+    if (adding) UpTo { adding = false }
     var editing by remember { mutableStateOf<String?>(null) }
+    if (editing != null) UpTo { editing = null }
     var open by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     val medications = data.medications.filter { HealRules.matches(query, it.name, it.strength, it.instructions, it.note) }
@@ -1171,19 +1184,22 @@ private fun MedicationLog(model: AppModel) {
 
 @Composable
 private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> Unit, onMessage: (Pair<String, NoticeTone>) -> Unit) {
+    val draft = model.formDraft("heal:medication:${editing?.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val heal = model.heal
     val today = model.store.today
-    var name by remember(editing?.id) { mutableStateOf(editing?.name.orEmpty()) }
-    var strength by remember(editing?.id) { mutableStateOf(editing?.strength.orEmpty()) }
-    var instructions by remember(editing?.id) { mutableStateOf(editing?.instructions.orEmpty()) }
-    var note by remember(editing?.id) { mutableStateOf(editing?.note.orEmpty()) }
-    var times by remember(editing?.id) { mutableStateOf(editing?.times.orEmpty()) }
-    var startDay by remember(editing?.id) { mutableStateOf(editing?.startDay ?: today) }
-    var endDay by remember(editing?.id) { mutableStateOf(editing?.endDay) }
-    var supply by remember(editing?.id) { mutableStateOf(editing?.supplyLeft?.toString().orEmpty()) }
-    var refillAt by remember(editing?.id) { mutableStateOf(editing?.refillAt?.toString().orEmpty()) }
-    var remind by remember(editing?.id) { mutableStateOf(editing?.remind ?: true) }
-    var more by remember(editing?.id) { mutableStateOf(editing != null) }
+    var name by draft.kept("name") { mutableStateOf(editing?.name.orEmpty()) }
+    var strength by draft.kept("strength") { mutableStateOf(editing?.strength.orEmpty()) }
+    var instructions by draft.kept("instructions") { mutableStateOf(editing?.instructions.orEmpty()) }
+    var note by draft.kept("note") { mutableStateOf(editing?.note.orEmpty()) }
+    var times by draft.kept("times") { mutableStateOf(editing?.times.orEmpty()) }
+    var startDay by draft.kept("startDay") { mutableStateOf(editing?.startDay ?: today) }
+    var endDay by draft.kept("endDay") { mutableStateOf(editing?.endDay) }
+    var supply by draft.kept("supply") { mutableStateOf(editing?.supplyLeft?.toString().orEmpty()) }
+    var refillAt by draft.kept("refillAt") { mutableStateOf(editing?.refillAt?.toString().orEmpty()) }
+    var remind by draft.kept("remind") { mutableStateOf(editing?.remind ?: true) }
+    var more by draft.kept("more") { mutableStateOf(editing != null) }
     fun save() {
         val supplyCount = supply.toIntOrNull()
         val refillCount = refillAt.toIntOrNull()
@@ -1211,7 +1227,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                     }
                 }
                 if (times.size < HealRules.MEDICATION_TIMES_MAX) {
-                    var next by remember(times) { mutableStateOf(if (times.isEmpty()) LocalTime(9, 0) else shift(times.last(), 120)) }
+                    var next by draft.kept("next") { mutableStateOf(if (times.isEmpty()) LocalTime(9, 0) else shift(times.last(), 120)) }
                     PixelTimeField(next, { it?.let { t -> next = t } }, ModuleAccent.HEAL.accent, label = "New time")
                     PixelButton("Add a time at ${clockText(next)}", { times = (times + next).distinct().sorted() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }

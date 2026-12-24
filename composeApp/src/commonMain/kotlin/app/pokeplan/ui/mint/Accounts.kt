@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.plan.EventTitleField
 import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.heal.OpenSection
@@ -105,6 +106,7 @@ internal fun AccountsView(model: AppModel) {
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(data.accounts.isEmpty()) }
+    if (adding && data.accounts.isNotEmpty()) UpTo { adding = false }
     var typesInfo by remember { mutableStateOf(false) }
     if (typesInfo) AccountTypesInfo { typesInfo = false }
     fun save() {
@@ -150,6 +152,7 @@ internal fun AccountsView(model: AppModel) {
         return
     }
     var editing by remember { mutableStateOf<String?>(null) }
+    if (editing != null) UpTo { editing = null }
     val card5 = Installments.allowedFor(type)
     FormStack {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
@@ -254,6 +257,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     val accountTypes = AccountType.entries.filter { it.liability == a.type.liability && (!hasPlans || Installments.allowedFor(it)) }
     var asking by remember(a.id) { mutableStateOf(false) }
     var editing by remember(a.id) { mutableStateOf(startEditing) }
+    if (editing && !startEditing) UpTo { editing = false }
     var name by remember(a.id) { mutableStateOf(a.name) }
     var type by remember(a.id) { mutableStateOf(a.type) }
     var currency by remember(a.id) { mutableStateOf(a.currency) }
@@ -457,6 +461,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
     val today = model.store.today
     val records = model.mintData.creditStatements.filter { it.accountId == account.id }.sortedByDescending { it.statementDay }
     var adding by remember(account.id) { mutableStateOf(false) }
+    if (adding) UpTo { adding = false }
     var statementDay by remember(account.id) { mutableStateOf(today) }
     var statementBalance by remember(account.id) { mutableStateOf("") }
     var cycleBalance by remember(account.id) { mutableStateOf<Long?>(null) }

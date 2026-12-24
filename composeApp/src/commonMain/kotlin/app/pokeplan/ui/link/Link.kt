@@ -1,5 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.saved
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import app.pokeplan.ui.integrations.catchUpTitle
@@ -342,7 +345,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
     val data = model.linkData
     var name by rememberSaveable { mutableStateOf("") }
     var adding by rememberSaveable { mutableStateOf(model.addPersonRequested) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { model.addPersonRequested = false }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (model.addPersonRequested) adding = true; model.addPersonRequested = false }
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var group by remember { mutableStateOf<String?>(null) }
@@ -601,24 +604,27 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
+    val draft = model.formDraft("link:person:${p.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val link = model.link
     val data = model.linkData
-    var name by rememberSaveable(p.id) { mutableStateOf(p.name) }
-    var preferred by rememberSaveable(p.id) { mutableStateOf(p.preferred) }
-    var phone by rememberSaveable(p.id) { mutableStateOf(p.phone) }
-    var email by rememberSaveable(p.id) { mutableStateOf(p.email) }
-    var morePhones by rememberSaveable(p.id) { mutableStateOf(ArrayList(p.morePhones)) }
-    var moreEmails by rememberSaveable(p.id) { mutableStateOf(ArrayList(p.moreEmails)) }
-    var organization by rememberSaveable(p.id) { mutableStateOf(p.organization) }
-    var role by rememberSaveable(p.id) { mutableStateOf(p.role) }
-    var address by rememberSaveable(p.id) { mutableStateOf(p.address) }
-    var category by remember(p.id) { mutableStateOf(p.category) }
-    var groupIds by remember(p.id) { mutableStateOf(p.groupIds) }
-    var tags by rememberSaveable(p.id) { mutableStateOf(p.tags.joinToString(", ")) }
-    var newGroup by rememberSaveable(p.id) { mutableStateOf("") }
+    var name by draft.saved("name") { mutableStateOf(p.name) }
+    var preferred by draft.saved("preferred") { mutableStateOf(p.preferred) }
+    var phone by draft.saved("phone") { mutableStateOf(p.phone) }
+    var email by draft.saved("email") { mutableStateOf(p.email) }
+    var morePhones by draft.saved("morePhones") { mutableStateOf(ArrayList(p.morePhones)) }
+    var moreEmails by draft.saved("moreEmails") { mutableStateOf(ArrayList(p.moreEmails)) }
+    var organization by draft.saved("organization") { mutableStateOf(p.organization) }
+    var role by draft.saved("role") { mutableStateOf(p.role) }
+    var address by draft.saved("address") { mutableStateOf(p.address) }
+    var category by draft.kept("category") { mutableStateOf(p.category) }
+    var groupIds by draft.kept("groupIds") { mutableStateOf(p.groupIds) }
+    var tags by draft.saved("tags") { mutableStateOf(p.tags.joinToString(", ")) }
+    var newGroup by draft.saved("newGroup") { mutableStateOf("") }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
     val similar = link.possibleDuplicates(name, phone, email, exceptId = p.id)
-    var more by remember(p.id) { mutableStateOf(listOf(organization, role, address, tags, p.preferred).any { it.isNotBlank() }) }
+    var more by draft.kept("more") { mutableStateOf(listOf(organization, role, address, tags, p.preferred).any { it.isNotBlank() }) }
     FormStack {
         FormGroup {
             PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = wordKeys)
@@ -687,22 +693,25 @@ private fun SeveralFields(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Unit, presetPerson: String? = null) {
+    val draft = model.formDraft("link:date:${initial?.id}:$presetPerson")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val link = model.link
     val data = model.linkData
     val key = initial?.id ?: "new"
-    var kind by remember(key) { mutableStateOf(initial?.kind ?: DateKind.BIRTHDAY) }
-    var title by rememberSaveable(key) { mutableStateOf(initial?.title.orEmpty()) }
-    var month by rememberSaveable(key) { mutableStateOf(initial?.month?.toString().orEmpty()) }
-    var day by rememberSaveable(key) { mutableStateOf(initial?.day?.toString().orEmpty()) }
-    var year by rememberSaveable(key) { mutableStateOf(initial?.year?.toString().orEmpty()) }
-    var annual by remember(key) { mutableStateOf(initial?.annual ?: true) }
-    var personId by remember(key) { mutableStateOf(initial?.personId ?: presetPerson) }
-    var partnerId by remember(key) { mutableStateOf(initial?.partnerId) }
-    var note by rememberSaveable(key) { mutableStateOf(initial?.note.orEmpty()) }
+    var kind by draft.kept("kind") { mutableStateOf(initial?.kind ?: DateKind.BIRTHDAY) }
+    var title by draft.saved("title") { mutableStateOf(initial?.title.orEmpty()) }
+    var month by draft.saved("month") { mutableStateOf(initial?.month?.toString().orEmpty()) }
+    var day by draft.saved("day") { mutableStateOf(initial?.day?.toString().orEmpty()) }
+    var year by draft.saved("year") { mutableStateOf(initial?.year?.toString().orEmpty()) }
+    var annual by draft.kept("annual") { mutableStateOf(initial?.annual ?: true) }
+    var personId by draft.kept("personId") { mutableStateOf(initial?.personId ?: presetPerson) }
+    var partnerId by draft.kept("partnerId") { mutableStateOf(initial?.partnerId) }
+    var note by draft.saved("note") { mutableStateOf(initial?.note.orEmpty()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
     var asking by remember(key) { mutableStateOf(false) }
-    var remind by remember(key) { mutableStateOf<Int?>(null) }
-    var more by rememberSaveable(key) { mutableStateOf(initial != null) }
+    var remind by draft.kept("remind") { mutableStateOf<Int?>(null) }
+    var more by draft.saved("more") { mutableStateOf(initial != null) }
     FormStack {
         if (asking && initial != null) {
             Confirm("Delete this date?", "Delete", onConfirm = { link.deleteDate(initial.id); onDone() }, onKeep = { asking = false })

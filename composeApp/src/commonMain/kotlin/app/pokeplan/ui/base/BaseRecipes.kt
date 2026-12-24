@@ -1,5 +1,7 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.height
@@ -282,10 +284,13 @@ private fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String
 /** Paste or confirm a link, fetch it on a tap (or once, when it was shared), and hand what was read to the form (4.4B). */
 @Composable
 private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: (Recipe) -> Unit, onExisting: (String) -> Unit, onCancel: () -> Unit) {
-    var text by remember { mutableStateOf(start) }
-    var busy by remember { mutableStateOf(false) }
+    val draft = model.formDraft("base:import:$start")
+    app.pokeplan.ui.screens.UpTo(onCancel)
+    @Suppress("NAME_SHADOWING") val onCancel = draft.then(onCancel)
+    var text by draft.kept("text") { mutableStateOf(start) }
+    var busy by draft.kept("busy") { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var linkOnly by remember { mutableStateOf<Recipe?>(null) }
+    var linkOnly by draft.kept("linkOnly") { mutableStateOf<Recipe?>(null) }
     val client = remember { RecipeClient() }
     val scope = rememberCoroutineScope()
     fun get(raw: String) {
@@ -326,17 +331,20 @@ private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: 
 /** The recipe form. A name is all it needs; everything else sits under More, which opens by itself when there is something to check (an import, an edit). */
 @Composable
 private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved: (Recipe) -> Unit, onCancel: () -> Unit) {
+    val draft = model.formDraft("base:recipe:" + if (isNew) "new:${start.source}" else start.id)
+    app.pokeplan.ui.screens.UpTo(onCancel)
+    @Suppress("NAME_SHADOWING") val onCancel = draft.then(onCancel)
     val home = model.base
-    var name by remember(start) { mutableStateOf(start.name) }
-    var category by remember(start) { mutableStateOf(start.category) }
-    var source by remember(start) { mutableStateOf(start.source) }
-    var servings by remember(start) { mutableStateOf(start.servings?.toString().orEmpty()) }
-    var prep by remember(start) { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
-    var cook by remember(start) { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
-    var ingredients by remember(start) { mutableStateOf(start.ingredients.joinToString("\n")) }
-    var steps by remember(start) { mutableStateOf(start.steps.joinToString("\n")) }
-    var note by remember(start) { mutableStateOf(start.note) }
-    var more by remember(start) { mutableStateOf(start.name.isNotBlank()) }
+    var name by draft.kept("name") { mutableStateOf(start.name) }
+    var category by draft.kept("category") { mutableStateOf(start.category) }
+    var source by draft.kept("source") { mutableStateOf(start.source) }
+    var servings by draft.kept("servings") { mutableStateOf(start.servings?.toString().orEmpty()) }
+    var prep by draft.kept("prep") { mutableStateOf(start.prepMinutes?.toString().orEmpty()) }
+    var cook by draft.kept("cook") { mutableStateOf(start.cookMinutes?.toString().orEmpty()) }
+    var ingredients by draft.kept("ingredients") { mutableStateOf(start.ingredients.joinToString("\n")) }
+    var steps by draft.kept("steps") { mutableStateOf(start.steps.joinToString("\n")) }
+    var note by draft.kept("note") { mutableStateOf(start.note) }
+    var more by draft.kept("more") { mutableStateOf(start.name.isNotBlank()) }
     var message by remember(start) { mutableStateOf<String?>(null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         FormGroup {

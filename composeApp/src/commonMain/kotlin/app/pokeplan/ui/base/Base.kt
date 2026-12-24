@@ -1,5 +1,8 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.screens.saved
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.HorizontalDivider
 import app.pokeplan.core.pokemon.Items
@@ -216,6 +219,10 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     val recipe = open?.takeIf { section == BaseSection.RECIPES }?.let { id -> model.baseData.recipes.firstOrNull { it.id == id } }
     // Which add form the foot has opened.
     var adding by rememberSaveable(section) { mutableStateOf<String?>(if (jump?.add == true) "chore" else null) }
+    LaunchedEffect(jump) {
+        jump?.id?.let { open = it; adding = null }
+        if (jump?.add == true) adding = "chore"
+    }
     val foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = if (chore != null) ({ ChoreFoot(model, chore) })
     else if (item != null) ({ ItemFoot({ adding = "care" }, { adding = "upkeep" }) })
     else if (supply != null) null
@@ -546,19 +553,23 @@ internal fun ChoreOptions(model: AppModel, v: ChoreView, today: LocalDate, page:
 
 @Composable
 internal fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
+    val draft = model.formDraft("base:chore:${initial?.id}")
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
+    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
-    var repeat by remember { mutableStateOf(initial?.recurrence ?: Recurrence()) }
-    var first by remember { mutableStateOf(initial?.firstDue) }
-    var fromDone by remember { mutableStateOf(initial?.fromDone == true) }
-    var areaId by remember { mutableStateOf(initial?.areaId) }
-    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
-    var minutes by rememberSaveable { mutableStateOf(initial?.minutes?.toString().orEmpty()) }
-    var instructions by rememberSaveable { mutableStateOf(initial?.instructions.orEmpty()) }
-    var more by rememberSaveable { mutableStateOf(!adding) }
+    var title by draft.saved("title") { mutableStateOf(initial?.title.orEmpty()) }
+    var repeat by draft.kept("repeat") { mutableStateOf(initial?.recurrence ?: Recurrence()) }
+    var first by draft.kept("first") { mutableStateOf(initial?.firstDue) }
+    var fromDone by draft.kept("fromDone") { mutableStateOf(initial?.fromDone == true) }
+    var areaId by draft.kept("areaId") { mutableStateOf(initial?.areaId) }
+    var category by draft.saved("category") { mutableStateOf(initial?.category.orEmpty()) }
+    var minutes by draft.saved("minutes") { mutableStateOf(initial?.minutes?.toString().orEmpty()) }
+    var instructions by draft.saved("instructions") { mutableStateOf(initial?.instructions.orEmpty()) }
+    var more by draft.saved("more") { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val mins = if (minutes.isBlank()) null else minutes.toIntOrNull()
@@ -648,10 +659,13 @@ internal fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, p
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
+    val draft = model.formDraft("base:adjust:${s.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val home = model.base
-    var change by remember(s.id) { mutableStateOf(StockChange.SET) }
-    var amount by remember(s.id) { mutableStateOf("") }
-    var reason by remember(s.id) { mutableStateOf("") }
+    var change by draft.kept("change") { mutableStateOf(StockChange.SET) }
+    var amount by draft.kept("amount") { mutableStateOf("") }
+    var reason by draft.kept("reason") { mutableStateOf("") }
     var message by remember(s.id) { mutableStateOf<String?>(null) }
     fun save() {
         if (amount.isBlank()) { message = "Enter a quantity."; return }
@@ -724,18 +738,22 @@ private fun ItemsPage(model: AppModel, onOpen: (String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
+    val draft = model.formDraft("base:supply:${initial?.id}")
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
+    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val adding = initial == null
-    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
-    var unit by rememberSaveable { mutableStateOf(initial?.unit.orEmpty()) }
-    var quantity by rememberSaveable { mutableStateOf("") }
-    var low by rememberSaveable { mutableStateOf(initial?.lowMilli?.let { Quantity.format(it) }.orEmpty()) }
-    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
-    var areaId by remember { mutableStateOf(initial?.areaId) }
-    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
-    var newUnit by rememberSaveable { mutableStateOf("") }
-    var more by rememberSaveable { mutableStateOf(!adding) }
+    var name by draft.saved("name") { mutableStateOf(initial?.name.orEmpty()) }
+    var unit by draft.saved("unit") { mutableStateOf(initial?.unit.orEmpty()) }
+    var quantity by draft.saved("quantity") { mutableStateOf("") }
+    var low by draft.saved("low") { mutableStateOf(initial?.lowMilli?.let { Quantity.format(it) }.orEmpty()) }
+    var category by draft.saved("category") { mutableStateOf(initial?.category.orEmpty()) }
+    var areaId by draft.kept("areaId") { mutableStateOf(initial?.areaId) }
+    var notes by draft.saved("notes") { mutableStateOf(initial?.notes.orEmpty()) }
+    var newUnit by draft.saved("newUnit") { mutableStateOf("") }
+    var more by draft.saved("more") { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val qty = if (quantity.isBlank()) null else Quantity.parse(quantity)
@@ -837,17 +855,21 @@ internal fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: ()
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone: () -> Unit, onCancel: (() -> Unit)? = null, presetAssetId: String? = null) {
+    val draft = model.formDraft("base:schedule:${initial?.id}:$presetAssetId")
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
+    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
-    var due by remember { mutableStateOf<LocalDate?>(initial?.nextDue) }
-    var repeat by remember { mutableStateOf(initial?.recurrence ?: Recurrence()) }
-    var policy by remember { mutableStateOf(initial?.policy ?: SchedulePolicy.FIXED) }
-    var assetId by remember { mutableStateOf(initial?.assetId ?: presetAssetId) }
-    var instructions by rememberSaveable { mutableStateOf(initial?.instructions.orEmpty()) }
-    var more by rememberSaveable { mutableStateOf(!adding) }
+    var title by draft.saved("title") { mutableStateOf(initial?.title.orEmpty()) }
+    var due by draft.kept("due") { mutableStateOf<LocalDate?>(initial?.nextDue) }
+    var repeat by draft.kept("repeat") { mutableStateOf(initial?.recurrence ?: Recurrence()) }
+    var policy by draft.kept("policy") { mutableStateOf(initial?.policy ?: SchedulePolicy.FIXED) }
+    var assetId by draft.kept("assetId") { mutableStateOf(initial?.assetId ?: presetAssetId) }
+    var instructions by draft.saved("instructions") { mutableStateOf(initial?.instructions.orEmpty()) }
+    var more by draft.saved("more") { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val out = if (initial == null) home.addSchedule(title, due, repeat, policy, assetId, instructions)
@@ -878,14 +900,17 @@ internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone
 
 @Composable
 internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone: () -> Unit) {
+    val draft = model.formDraft("base:record:${r.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val today = model.store.today
-    var title by remember(r.id) { mutableStateOf(r.title) }
-    var day by remember(r.id) { mutableStateOf<LocalDate?>(r.day) }
-    var assetId by remember(r.id) { mutableStateOf(r.assetId) }
-    var notes by remember(r.id) { mutableStateOf(r.notes) }
-    var cost by remember(r.id) { mutableStateOf(r.cost) }
+    var title by draft.kept("title") { mutableStateOf(r.title) }
+    var day by draft.kept("day") { mutableStateOf<LocalDate?>(r.day) }
+    var assetId by draft.kept("assetId") { mutableStateOf(r.assetId) }
+    var notes by draft.kept("notes") { mutableStateOf(r.notes) }
+    var cost by draft.kept("cost") { mutableStateOf(r.cost) }
     var message by remember(r.id) { mutableStateOf<String?>(null) }
-    var more by remember(r.id) { mutableStateOf(r.notes.isNotBlank() || r.cost.isNotBlank()) }
+    var more by draft.kept("more") { mutableStateOf(r.notes.isNotBlank() || r.cost.isNotBlank()) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, keyboardOptions = wordKeys)
@@ -912,16 +937,19 @@ internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone
 
 @Composable
 internal fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone: () -> Unit) {
+    val draft = model.formDraft("base:work:$presetAssetId")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val home = model.base
     val data = model.baseData
     val today = model.store.today
-    var title by rememberSaveable { mutableStateOf("") }
-    var day by remember { mutableStateOf<LocalDate?>(today) }
-    var assetId by remember { mutableStateOf(presetAssetId) }
-    var notes by rememberSaveable { mutableStateOf("") }
-    var cost by rememberSaveable { mutableStateOf("") }
+    var title by draft.saved("title") { mutableStateOf("") }
+    var day by draft.kept("day") { mutableStateOf<LocalDate?>(today) }
+    var assetId by draft.kept("assetId") { mutableStateOf(presetAssetId) }
+    var notes by draft.saved("notes") { mutableStateOf("") }
+    var cost by draft.saved("cost") { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
-    var more by rememberSaveable { mutableStateOf(false) }
+    var more by draft.saved("more") { mutableStateOf(false) }
     FormStack {
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, keyboardOptions = wordKeys)
@@ -1003,14 +1031,17 @@ internal fun AssetDetail(model: AppModel, a: Asset, page: Boolean = false, onDon
 
 @Composable
 private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, onDone: () -> Unit) {
+    val draft = model.formDraft("base:warranty:$assetId:${initial?.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     val today = model.store.today
-    var provider by rememberSaveable { mutableStateOf(initial?.provider.orEmpty()) }
-    var coverage by rememberSaveable { mutableStateOf(initial?.coverage.orEmpty()) }
-    var start by remember { mutableStateOf(initial?.startDay) }
-    var end by remember { mutableStateOf(initial?.expiryDay) }
-    var reference by rememberSaveable { mutableStateOf(initial?.reference.orEmpty()) }
+    var provider by draft.saved("provider") { mutableStateOf(initial?.provider.orEmpty()) }
+    var coverage by draft.saved("coverage") { mutableStateOf(initial?.coverage.orEmpty()) }
+    var start by draft.kept("start") { mutableStateOf(initial?.startDay) }
+    var end by draft.kept("end") { mutableStateOf(initial?.expiryDay) }
+    var reference by draft.saved("reference") { mutableStateOf(initial?.reference.orEmpty()) }
     var message by remember { mutableStateOf<String?>(null) }
-    var more by rememberSaveable { mutableStateOf(initial != null && (initial.coverage.isNotBlank() || initial.startDay != null || initial.reference.isNotBlank())) }
+    var more by draft.saved("more") { mutableStateOf(initial != null && (initial.coverage.isNotBlank() || initial.startDay != null || initial.reference.isNotBlank())) }
     FormStack {
         FormGroup {
             PixelField(provider, { provider = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Provider", singleLine = true, keyboardOptions = wordKeys)
@@ -1034,19 +1065,23 @@ private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, o
 
 @Composable
 internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
+    val draft = model.formDraft("base:asset:${initial?.id}")
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
+    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
     val adding = initial == null
-    var name by rememberSaveable { mutableStateOf(initial?.name.orEmpty()) }
-    var category by rememberSaveable { mutableStateOf(initial?.category.orEmpty()) }
-    var brand by rememberSaveable { mutableStateOf(initial?.brand.orEmpty()) }
-    var modelName by rememberSaveable { mutableStateOf(initial?.model.orEmpty()) }
-    var serial by rememberSaveable { mutableStateOf(initial?.serial.orEmpty()) }
-    var bought by remember { mutableStateOf(initial?.purchaseDay) }
-    var areaId by remember { mutableStateOf(initial?.areaId) }
-    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
-    var more by rememberSaveable { mutableStateOf(!adding) }
+    var name by draft.saved("name") { mutableStateOf(initial?.name.orEmpty()) }
+    var category by draft.saved("category") { mutableStateOf(initial?.category.orEmpty()) }
+    var brand by draft.saved("brand") { mutableStateOf(initial?.brand.orEmpty()) }
+    var modelName by draft.saved("modelName") { mutableStateOf(initial?.model.orEmpty()) }
+    var serial by draft.saved("serial") { mutableStateOf(initial?.serial.orEmpty()) }
+    var bought by draft.kept("bought") { mutableStateOf(initial?.purchaseDay) }
+    var areaId by draft.kept("areaId") { mutableStateOf(initial?.areaId) }
+    var notes by draft.saved("notes") { mutableStateOf(initial?.notes.orEmpty()) }
+    var more by draft.saved("more") { mutableStateOf(!adding) }
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val out = if (initial == null) home.addAsset(name, category, brand, modelName, serial, bought, areaId, notes)

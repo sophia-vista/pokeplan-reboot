@@ -1,5 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,8 +87,11 @@ private fun RecordLine(icon: String, name: String, detail: String, onOpen: () ->
 
 @Composable
 internal fun RecordFormPage(model: AppModel, form: RecordForm, onDone: () -> Unit) {
-    var refused by remember(form) { mutableStateOf<String?>(null) }
-    var save by remember(form) { mutableStateOf<() -> String?>({ null }) }
+    val draft = model.formDraft("heal:record:$form")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    var refused by draft.kept("refused") { mutableStateOf<String?>(null) }
+    var save by draft.kept("save") { mutableStateOf<() -> String?>({ null }) }
     val exists = when (form) {
         is RecordForm.Symptom -> form.record != null
         is RecordForm.Visit -> form.record != null

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
 import app.pokeplan.ui.SceneImage
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.draw.clip
@@ -446,9 +448,12 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Unit, onDone: () -> Unit) {
-    var text by remember(e.id) { mutableStateOf(e.text) }
-    var at by remember(e.id) { mutableStateOf(e.atMillis) }
-    var tags by remember(e.id) { mutableStateOf(e.tags) }
+    val draft = model.formDraft("care:journal:${e.id}")
+    app.pokeplan.ui.screens.UpTo(onDone)
+    @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
+    var text by draft.kept("text") { mutableStateOf(e.text) }
+    var at by draft.kept("at") { mutableStateOf(e.atMillis) }
+    var tags by draft.kept("tags") { mutableStateOf(e.tags) }
     FormBox {
         FormStack {
             PixelField(text, { text = it.take(5_000) }, Modifier.fillMaxWidth(), minLines = 4, label = "Entry", long = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))

@@ -252,6 +252,7 @@ internal fun RowScope.ShoppingFoot(model: AppModel, state: ShoppingState) {
     val data = model.baseData
     val clipboard = LocalClipboardManager.current
     val share = LocalShareText.current
+    if (state.asking) app.pokeplan.ui.screens.UpTo { state.asking = false; state.amounts.clear() }
     if (state.asking) {
         PixelButton("Cancel", { state.asking = false; state.amounts.clear() }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Save", { putAway(model, state) }, Modifier.weight(1f), accent, main = true)

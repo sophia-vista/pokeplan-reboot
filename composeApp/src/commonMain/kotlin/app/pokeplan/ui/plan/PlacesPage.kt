@@ -1,5 +1,9 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.saved
+import app.pokeplan.ui.screens.kept
+import app.pokeplan.ui.screens.formDraft
+import app.pokeplan.ui.screens.UpTo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +60,7 @@ private fun AppModel.about(place: Place): String {
 internal fun PlacesPage(model: AppModel, open: String?, show: (String?) -> Unit) {
     LaunchedEffect(Unit) { model.openPlaces() }
     val place = open?.let { model.placesData.place(it) }
+    if (open != null) UpTo { show(null) }
     if (open == NEW_PLACE) return NewPlace(model) { show(null) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -90,8 +95,9 @@ private fun Sizes(chosen: PlaceSize, choose: (PlaceSize) -> Unit) {
 
 @Composable
 private fun NewPlace(model: AppModel, done: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var size by remember { mutableStateOf(PlaceSize.MEDIUM) }
+    val draft = model.formDraft("plan:place")
+    var name by draft.saved("name") { mutableStateOf("") }
+    var size by draft.kept("size") { mutableStateOf(PlaceSize.MEDIUM) }
     var fix by remember { mutableStateOf<Fix?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     var tries by remember { mutableStateOf(0) }
@@ -113,6 +119,7 @@ private fun NewPlace(model: AppModel, done: () -> Unit) {
         val at = fix ?: return@Foot
         model.changePlaces { it.with(Place(model.newNoteId(), name, at.latitude, at.longitude, size)) }
         model.placeServices?.ask { ok -> if (ok) model.placeServices?.watch(model.placesData.places) }
+        draft.drop()
         done()
     }
     }
