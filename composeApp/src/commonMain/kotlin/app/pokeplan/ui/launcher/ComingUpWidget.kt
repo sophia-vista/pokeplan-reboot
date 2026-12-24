@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.link.DateGlance
 import app.pokeplan.link.DateLine
-import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.PmdText
 import app.pokeplan.ui.Place
@@ -48,7 +47,7 @@ internal fun ComingUpWidget(env: WidgetEnv, size: WidgetSize) {
 @Composable
 private fun DateRow(line: DateLine, pixel: Int, modifier: Modifier) {
     val day = line.day
-    val label = if (line.daysAway == 0) "Today" else "${day.day} ${Calendars.monthName(day.month.ordinal + 1, short = true)}"
+    val label = if (line.daysAway == 0) "Today" else app.pokeplan.ui.AppFormats.dayMonth(day)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
         PmdText(label, pixel, Modifier.weight(0.3f), alpha = 0.75f)
         PmdText(line.text, pixel, Modifier.weight(0.7f))

@@ -89,6 +89,8 @@ class HealStore(
 
     private val nowMillis: Long get() = clock.nowMillis()
     val today: LocalDate get() = nowMillis.toLocalDateTime(zone).date
+    val display: app.pokeplan.kit.DisplayFormat get() = world.display
+
     val thisWeek: LocalDate get() = Periods.weekStartOf(today, weekStart())
 
     fun reload() = document.reload()

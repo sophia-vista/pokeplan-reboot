@@ -95,7 +95,6 @@ import app.pokeplan.widgetStore
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.plan.completeTask
 
@@ -327,7 +326,7 @@ private object BuddyTalk {
 suspend fun announceBuddyEvent(context: Context, updateWhenQuiet: Boolean = false) {
     val store = widgetStore(context)
     val event = store.buddyEvent()
-    if (event != null && event.atMillis > BuddyTalk.celebrated(context) && !store.data.settings.reduceMotion) {
+    if (event != null && event.atMillis > BuddyTalk.celebrated(context) && !stillWidgets(context, store)) {
         BuddyTalk.celebrate(context, event.atMillis)
         BuddyTalk.show(context, event.event.icon)
         updateWidgets(context)
@@ -384,7 +383,7 @@ class BuddyWidget : GlanceAppWidget() {
         val focusing = store.data.focus != null
         val sleep = if (buddy != null && focusing) WidgetArt.sleepFrames(context, buddy.form.id, buddy.isShiny, CosmeticForms.artKey(buddy)) else null
         val animated = when {
-            buddy == null || store.data.settings.reduceMotion -> null
+            buddy == null || stillWidgets(context, store) -> null
             focusing -> sleep
             else -> WidgetArt.idleFrames(context, buddy.form.id, buddy.isShiny, CosmeticForms.artKey(buddy))
         }
@@ -497,7 +496,7 @@ class FocusWidget : GlanceAppWidget() {
     }
 
     private fun clock(millis: Long): String =
-        DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(millis))
+        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).let { app.pokeplan.ui.AppFormats.time(it.hour, it.minute) }
 }
 
 class FocusWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -644,7 +643,7 @@ class ChoresWidget : GlanceAppWidget() {
     private fun load(context: Context): Pair<ChoresState, Bitmap?> {
         val game = widgetStore(context)
         val locked = Place.BASE.name in game.data.settings.lockedModules
-        val due = if (locked) emptyList() else dueWork(baseStore(context, game).data, game.today).take(8)
+        val due = if (locked) emptyList() else dueWork(baseStore(context, game).data, game.today, game.data.settings.weekStart).take(8)
         val d = density(context)
         val dark = BuddyScene.darkness(game.now.hour, game.now.minute)
         val header = WidgetArt.scene(context, BuddyScene.BASE, dark, (420 * d).toInt(), (44 * d).toInt(), 20 * d, roundBottom = false)
@@ -888,7 +887,7 @@ internal fun money(state: MintState, minor: Long): String = app.pokeplan.mint.Mo
 private fun dueDay(state: MintState, item: app.pokeplan.mint.DueItem): String = when {
     item.overdue -> "Overdue"
     item.day == state.today -> "Today"
-    else -> "${item.day.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} ${item.day.day}"
+    else -> app.pokeplan.ui.AppFormats.dayMonth(item.day)
 }
 
 class MintWidget : GlanceAppWidget() {
@@ -1011,7 +1010,7 @@ class DatesWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 private fun datesDay(state: DatesState, line: DateLine): String =
-    if (line.daysAway == 0) "Today" else "${line.day.day} ${line.day.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }}"
+    if (line.daysAway == 0) "Today" else app.pokeplan.ui.AppFormats.dayMonth(line.day)
 
 @Composable
 private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
@@ -1041,3 +1040,6 @@ private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
         }
     }
 }
+
+private fun stillWidgets(context: Context, store: app.pokeplan.app.GameStore): Boolean =
+    store.data.settings.reduceMotion || app.pokeplan.platform.AndroidPhoneState(context).systemReduceMotion

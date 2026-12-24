@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import kotlin.math.roundToInt
 import kotlin.math.ceil
@@ -207,7 +208,7 @@ private const val SCENE_HALF_WIDTH = 107
 internal fun MintScene(model: AppModel, place: MintPlaceScene) {
     val image = rememberScene(place.map)
     val pixel = (LocalDensity.current.density * 1.5f).roundToInt().coerceAtLeast(1)
-    val animate = !model.data.settings.reduceMotion
+    val animate = !model.stillMotion()
     Box(Modifier.fillMaxWidth().height(SCENE_HEIGHT).clip(PixelShape).border(Sizes.Hairline, Pixel.Border, PixelShape)) {
         Canvas(Modifier.matchParentSize()) {
             val map = image ?: return@Canvas

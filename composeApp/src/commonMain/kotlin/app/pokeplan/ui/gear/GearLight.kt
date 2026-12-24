@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +51,7 @@ internal fun FlashlightTool(model: AppModel, onUse: () -> Unit) {
     var screen by remember { mutableStateOf(false) }
     var sos by remember { mutableStateOf(false) }
     var warned by remember { mutableStateOf(false) }
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     // The light's state is the hardware's: another app or the system switching it shows here at once. Leaving the tool,
     // or the app going to the background, turns it off (the SOS loop used to relight it after onStop released the torch).
     val foreground = rememberInForeground()

@@ -220,7 +220,7 @@ private class FollowUpEdits(private val store: () -> LinkStore) : AiEdits {
         val detail = listOfNotNull(
             who,
             "Title: ${c.next.title.take(60)}".takeIf { c.next.title != c.old.title },
-            "Day ${c.old.due ?: "none"} to ${c.next.due ?: "none"}".takeIf { c.next.due != c.old.due },
+            "Day ${c.old.due?.let { store().display.date(it) } ?: "none"} to ${c.next.due?.let { store().display.date(it) } ?: "none"}".takeIf { c.next.due != c.old.due },
             "Mark as done".takeIf { c.done },
         ).joinToString(". ")
         return AiEdit(c.old.title, detail)

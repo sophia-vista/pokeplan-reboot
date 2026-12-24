@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.launcher.drawInnerCorners
@@ -202,7 +203,7 @@ internal fun StoryPlayer(model: AppModel, episode: StoryEpisode, onClose: () -> 
 
 @Composable
 private fun SceneRunner(model: AppModel, scene: StoryScene, startFlags: Set<String>, modifier: Modifier, log: MutableList<LoggedLine>, logOpen: () -> Boolean, header: @Composable (skip: () -> Unit) -> Unit, onEnd: (Set<String>) -> Unit) {
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var state by remember(scene.id) { mutableStateOf(SceneState.start(scene, startFlags)) }
     var question by remember(scene.id) { mutableStateOf<SceneEvent.Choice?>(null) }
     val answers = remember(scene.id) { Channel<StoryChoice>(Channel.CONFLATED) }

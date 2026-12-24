@@ -95,7 +95,7 @@ internal class RoutineDraft(routine: Routine?) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             FormLabel("Days")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                DayOfWeek.entries.forEach { d ->
+                app.pokeplan.ui.AppFormats.display.week().forEach { d ->
                     TabButton(
                         dayNames[d.ordinal].take(2), d in days, { days = if (d in days) days - d else days + d },
                         Modifier.weight(1f).semantics { contentDescription = d.name.lowercase().replaceFirstChar { it.uppercase() } },

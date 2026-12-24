@@ -123,7 +123,7 @@ private fun ModulesMenu(model: AppModel) {
     model.baseData
     model.linkData
     val today = model.store.todayTasks().size
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     val scroll = rememberScrollState()
     var query by remember { mutableStateOf("") }
     val reveal = rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })

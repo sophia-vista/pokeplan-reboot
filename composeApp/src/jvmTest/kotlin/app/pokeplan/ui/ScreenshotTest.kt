@@ -2258,7 +2258,7 @@ class ScreenshotTest {
             if (kind == "recipe") model.base.addRecipe(app.pokeplan.base.Recipe("", "Chicken adobo", servings = 4, prepMinutes = 10, cookMinutes = 45, ingredients = listOf("1 kg chicken", "1/2 cup soy sauce", "6 cloves garlic", "3 bay leaves", "salt to taste"), steps = listOf("Mix chicken, soy sauce and garlic. Rest for 30 minutes.", "Brown the chicken.")))
         }
         when (kind) {
-            "chore" -> app.pokeplan.ui.base.ChorePage(model, app.pokeplan.base.BaseRules.views(data, model.store.today).first { it.chore.title == "Wash the towels" }, {}) {}
+            "chore" -> app.pokeplan.ui.base.ChorePage(model, app.pokeplan.base.BaseRules.views(data, model.store.today, kotlinx.datetime.DayOfWeek.MONDAY).first { it.chore.title == "Wash the towels" }, {}) {}
             "supply" -> app.pokeplan.ui.base.SupplyPage(model, model.baseData.supplies.first { it.name == "Dish soap" }, {}) {}
             "item" -> app.pokeplan.ui.base.ItemPage(model, model.baseData.assets.first(), {}) {}
             else -> app.pokeplan.ui.base.RecipeBody(model, model.baseData.recipes.first { it.name == "Chicken adobo" })

@@ -14,6 +14,8 @@ import app.pokeplan.core.reward.SafariEvent
 data class SafariDay(val visited: Boolean)
 
 interface KeptWorld {
+    val display: app.pokeplan.kit.DisplayFormat get() = app.pokeplan.kit.DisplayFormat()
+
     fun kept(event: KeptEvent): List<Reward>? = null
 
     fun wrote(nowMillis: Long) {}

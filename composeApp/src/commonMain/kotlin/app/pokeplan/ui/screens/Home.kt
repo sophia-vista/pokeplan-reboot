@@ -158,7 +158,7 @@ private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     val mintOn = Module.MINT.name !in locked && !model.mintData.settings.gate
     val money = if (mintOn) MintRules.upcoming(model.mintData, day, 0).filter { it.state == OccurrenceState.DUE || it.state == OccurrenceState.OVERDUE } else emptyList()
     val baseOn = Module.BASE.name !in locked
-    val overview = if (baseOn) BaseRules.overview(model.baseData, day) else null
+    val overview = if (baseOn) BaseRules.overview(model.baseData, day, app.pokeplan.ui.AppFormats.weekStart) else null
     val careOn = Module.CARE.name !in locked && model.careReady
     val routines = if (careOn) model.care.todayRoutines() else emptyList()
     val healOn = Module.HEAL.name !in locked && model.healReady
@@ -282,7 +282,7 @@ fun HomeBuddyStage(model: AppModel, compact: Boolean = false, flush: Boolean = f
     BuddyStage(
         buddy = buddy, scene = BuddyScene.of(buddy.form.types), darkness = BuddyScene.darkness(store.now.hour, store.now.minute),
         progress = store.levelProgress(buddy), event = store.buddyEvent(),
-        calm = data.settings.reduceMotion, resting = data.focus != null || model.phoneQuiet,
+        calm = model.stillMotion(), resting = data.focus != null || model.phoneQuiet,
         onPet = { avoid -> store.pet(); model.cry(buddy); BuddyReaction.pet(buddy, store.now.hour, avoid = avoid) },
         onOpen = onOpen, onHaptic = { model.haptic() }, onEvent = { model.cry(buddy) },
         celebrated = model.celebratedAt, onCelebrated = { model.celebratedAt = it }, compact = compact, flush = flush, modifier = modifier,

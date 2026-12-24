@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.foundation.layout.offset
 import app.pokeplan.ui.theme.PillFlow
@@ -100,7 +101,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     var awake by remember { mutableStateOf<String?>(null) }
     val visit = model.careData.visit
     val cooldown = remember { mutableStateOf(mapOf<String, Long>()) }
-    val calm = model.data.settings.reduceMotion
+    val calm = model.stillMotion()
     androidx.compose.runtime.LaunchedEffect(awake) { if (awake != null) { kotlinx.coroutines.delay(AWAKE_MS); awake = null } }
     if (timeWith != null) UpTo { timeWith = null } else if (panel != null) UpTo { panel = null }
 
@@ -281,7 +282,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                         AnimatedSprite(
                             Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name,
                             Modifier.size(Sizes.SpriteS).clickable(onClickLabel = "Hear ${species.name}", role = Role.Button) { model.cry(v.speciesId) },
-                            size = Sizes.SpriteS, animate = !model.data.settings.reduceMotion, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
+                            size = Sizes.SpriteS, animate = !model.stillMotion(), cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id),
                         )
                     },
                     trail = {
@@ -411,7 +412,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedSprite(pokemon.form.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.data.settings.reduceMotion, cosmetic = CosmeticForms.artKey(pokemon))
+                AnimatedSprite(pokemon.form.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(pokemon))
                 Column(Modifier.weight(1f)) {
                     PixelTitle(name)
                     if (known.isNotEmpty()) Text("Likes: " + known.joinToString(", ") { it.playName() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

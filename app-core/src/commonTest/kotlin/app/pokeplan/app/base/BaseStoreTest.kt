@@ -40,7 +40,7 @@ import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 
-private fun app.pokeplan.app.base.BaseStore.choreViews() = app.pokeplan.base.BaseRules.views(data, today)
+private fun app.pokeplan.app.base.BaseStore.choreViews() = app.pokeplan.base.BaseRules.views(data, today, kotlinx.datetime.DayOfWeek.MONDAY)
 
 class BaseStoreTest {
 
@@ -444,7 +444,7 @@ class BaseStoreTest {
         s.home.restore(s.home.data.copy(schedules = listOf(moved)))
         val renamed = assertNotNull(s.home.updateSchedule(moved.copy(title = "Water filter", firstDue = LocalDate(2026, 2, 28))).record)
         assertEquals(LocalDate(2026, 1, 31), renamed.firstDue, "a rename does not make the 31st drift to the 28th")
-        assertEquals(LocalDate(2026, 3, 31), BaseRules.advance(renamed, LocalDate(2026, 2, 28)).nextDue)
+        assertEquals(LocalDate(2026, 3, 31), BaseRules.advance(renamed, LocalDate(2026, 2, 28), kotlinx.datetime.DayOfWeek.MONDAY).nextDue)
         val redated = assertNotNull(s.home.updateSchedule(renamed.copy(nextDue = LocalDate(2026, 3, 10))).record)
         assertEquals(LocalDate(2026, 3, 10), redated.firstDue, "a new date is a new start")
         val weekly = assertNotNull(s.home.updateSchedule(redated.copy(recurrence = Recurrence(RepeatKind.WEEKLY))).record)
@@ -791,7 +791,7 @@ class BaseStoreTest {
         val weekly = assertNotNull(s.home.addSchedule("Descale the kettle", null, Recurrence(RepeatKind.WEEKLY)).record)
         assertEquals(LocalDate(2026, 11, 14), weekly.nextDue)
         s.home.data.schedules.forEach { assertTrue(BaseRules.scheduleView(it, today).state != app.pokeplan.base.DueState.OVERDUE && BaseRules.scheduleView(it, today).state != app.pokeplan.base.DueState.DUE) }
-        assertTrue(BaseRules.overview(s.home.data, today).maintenance.none { it.state == app.pokeplan.base.DueState.OVERDUE || it.state == app.pokeplan.base.DueState.DUE })
+        assertTrue(BaseRules.overview(s.home.data, today, kotlinx.datetime.DayOfWeek.MONDAY).maintenance.none { it.state == app.pokeplan.base.DueState.OVERDUE || it.state == app.pokeplan.base.DueState.DUE })
         s.home.setScheduleRemind(weekly.id, true)
         val ups = BaseReminders.upcoming(s.home.data, s.game.data, saturday, utc)
         assertTrue(ups.all { it.atMillis > saturday })

@@ -50,7 +50,7 @@ object BaseReminders {
         fun at(day: LocalDate) = LocalDateTime(day, LocalTime(hour, 0)).toEpochMillis(zone)
 
         val found = buildList {
-            for (c in home.chores) if (c.remind && c.status == RecordStatus.ACTIVE) nextChoreDay(home, c.id, today)?.let { add(BaseReminder(BaseReminderKind.CHORE, c.id, it.toString(), at(it))) }
+            for (c in home.chores) if (c.remind && c.status == RecordStatus.ACTIVE) nextChoreDay(home, c.id, today, app.settings.weekStart)?.let { add(BaseReminder(BaseReminderKind.CHORE, c.id, it.toString(), at(it))) }
             for (s in home.schedules) if (s.remind && s.status == RecordStatus.ACTIVE) {
                 val day = s.nextDue.minus(settings.maintenanceLeadDays.coerceIn(0, BaseStore.MAX_LEAD_DAYS), DateTimeUnit.DAY)
                 add(BaseReminder(BaseReminderKind.MAINTENANCE, s.id, s.nextDue.toString(), at(day)))
@@ -72,9 +72,9 @@ object BaseReminders {
         }.filter { it.atMillis > nowMillis && it.atMillis <= limit }.sortedBy { it.atMillis }
     }
 
-    private fun nextChoreDay(home: BaseData, choreId: String, today: LocalDate): LocalDate? {
+    private fun nextChoreDay(home: BaseData, choreId: String, today: LocalDate, first: kotlinx.datetime.DayOfWeek): LocalDate? {
         val chore = home.chores.firstOrNull { it.id == choreId } ?: return null
-        val v = BaseRules.view(home, chore, today)
+        val v = BaseRules.view(home, chore, today, first)
         return when (v.state) {
             ChoreState.OVERDUE, ChoreState.DUE, ChoreState.UPCOMING -> v.dueDay
             ChoreState.DONE, ChoreState.SKIPPED -> if (chore.recurrence.kind != RepeatKind.ONCE) v.dueDay else null
@@ -82,10 +82,10 @@ object BaseReminders {
         }
     }
 
-    fun stillWanted(home: BaseData, kind: BaseReminderKind, recordId: String, occurrence: String, today: LocalDate): Boolean {
+    fun stillWanted(home: BaseData, kind: BaseReminderKind, recordId: String, occurrence: String, today: LocalDate, first: kotlinx.datetime.DayOfWeek = kotlinx.datetime.DayOfWeek.MONDAY): Boolean {
         if (!home.settings.reminders) return false
         return when (kind) {
-            BaseReminderKind.CHORE -> home.chores.firstOrNull { it.id == recordId }?.let { it.remind && it.status == RecordStatus.ACTIVE && nextChoreDay(home, it.id, today)?.toString() == occurrence } ?: false
+            BaseReminderKind.CHORE -> home.chores.firstOrNull { it.id == recordId }?.let { it.remind && it.status == RecordStatus.ACTIVE && nextChoreDay(home, it.id, today, first)?.toString() == occurrence } ?: false
             BaseReminderKind.MAINTENANCE -> home.schedules.firstOrNull { it.id == recordId }?.let { it.remind && it.status == RecordStatus.ACTIVE && it.nextDue.toString() == occurrence } ?: false
             BaseReminderKind.WARRANTY -> home.warranties.firstOrNull { it.id == recordId }?.let { it.remind && it.expiryDay?.toString() == occurrence && (it.expiryDay?.let { d -> d >= today } == true) } ?: false
             BaseReminderKind.LOW_STOCK -> home.supplies.firstOrNull { it.id == recordId }?.let { it.remind && BaseRules.isLow(it) && !it.lowDismissed } ?: false
@@ -125,7 +125,7 @@ class BaseReminderAdapter(
 
     override fun isStillWanted(request: ReminderRequest): Boolean {
         val kind = BaseReminderKind.of(request.kind) ?: return false
-        return BaseReminders.stillWanted(home(), kind, request.sourceRef, request.occurrence, today())
+        return BaseReminders.stillWanted(home(), kind, request.sourceRef, request.occurrence, today(), app().settings.weekStart)
     }
 
     override fun present(request: ReminderRequest): NudgeText? {

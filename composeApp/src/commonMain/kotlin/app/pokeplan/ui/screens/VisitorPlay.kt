@@ -162,7 +162,7 @@ private const val TIDY_WIDTHS = 2.5f
 @Composable
 internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say: (String?) -> Unit, onClose: () -> Unit) {
     val care = model.care
-    val reduce = model.data.settings.reduceMotion
+    val reduce = model.stillMotion()
     val name = Dex.species(visitor.speciesId).name
     val formId = Dex.form(visitor.formIdentifier)?.id ?: Dex.defaultForm(visitor.speciesId).id
     val look = CosmeticForms.visitorArtKey(visitor.speciesId, visitor.id)

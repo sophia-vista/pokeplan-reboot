@@ -53,7 +53,7 @@ internal fun todayList(game: GameStore, care: CareStore?, base: BaseStore?): Tod
         }
     }
     if (base != null && "BASE" !in off) {
-        dueWork(base.data, base.today).filter { it.key.startsWith("chore:") }.forEach {
+        dueWork(base.data, base.today, base.weekStart).filter { it.key.startsWith("chore:") }.forEach {
             rows[AgendaEntry("BASE", it.title, null, null, TODAY_CHORE, it.key)] = TodayRow(TODAY_CHORE, it.key, it.title)
         }
         val chores = base.data.chores.map { it.id }.toSet()

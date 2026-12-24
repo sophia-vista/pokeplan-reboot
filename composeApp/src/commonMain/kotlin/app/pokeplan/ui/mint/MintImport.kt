@@ -153,7 +153,7 @@ internal fun MintImportView(model: AppModel) {
                         PixelTitle("Preview")
                         Text(
                             "${preview.new} new, ${preview.duplicates} already added, ${preview.possible} may match a record you wrote, ${preview.problems} unreadable." + // copy-ok: result
-                                (if (preview.firstDay != null) " ${preview.firstDay} to ${preview.lastDay}." else "") +
+                                (if (preview.firstDay != null) " ${preview.firstDay?.let { app.pokeplan.ui.AppFormats.date(it) }} to ${preview.lastDay?.let { app.pokeplan.ui.AppFormats.date(it) }}." else "") +
                                 (if (preview.unmatchedCategories > 0) " ${preview.unmatchedCategories} named a category you don't have; they come in uncategorised." else ""),
                             style = MaterialTheme.typography.bodyLarge,
                         )
@@ -171,7 +171,7 @@ internal fun MintImportView(model: AppModel) {
                                 if (r.state == StatementImport.RowState.PROBLEM) Text(r.problem, style = MaterialTheme.typography.bodyLarge)
                                 else {
                                     Text(r.description.ifBlank { "No description" }, style = MaterialTheme.typography.bodyLarge)
-                                    Text("${r.day}${r.secondOfDay?.let { " " + app.pokeplan.ui.AppFormats.time(it / 3600, it % 3600 / 60) }.orEmpty()}, ${model.mint.show(r.signedMinor, chosen.currency)}, $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { ", ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                    Text("${r.day?.let { app.pokeplan.ui.AppFormats.date(it) }}${r.secondOfDay?.let { " " + app.pokeplan.ui.AppFormats.time(it / 3600, it % 3600 / 60) }.orEmpty()}, ${model.mint.show(r.signedMinor, chosen.currency)}, $tag" + (data.categories.firstOrNull { it.id == r.categoryId }?.let { ", ${it.name}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                 }
                             }
                         }

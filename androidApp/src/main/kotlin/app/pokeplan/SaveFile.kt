@@ -77,6 +77,7 @@ fun mintStore(context: Context, world: GameStore = widgetStore(context)): MintSt
 fun widgetStore(context: Context): GameStore {
     val clock = Clock { System.currentTimeMillis() }
     val game = GameStore(saveStorage(context), clock)
+    app.pokeplan.ui.AppFormats.apply(game.data.settings)
     if (game.data.tasks.any { it.ownedElsewhere }) game.registerLinkOwner(BaseLinkOwner(BaseStore(baseStorage(context), clock, game)))
     return game
 }

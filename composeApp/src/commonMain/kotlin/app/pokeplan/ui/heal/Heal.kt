@@ -911,7 +911,7 @@ internal fun readingTrend(g: ReadingGroup): TrendView? = when (g) {
 @Composable
 private fun ReadingList(model: AppModel, group: ReadingGroup) {
     val heal = model.heal
-    val days = ReadingGroups.daily(model.healData, group)
+    val days = ReadingGroups.daily(model.healData, group, app.pokeplan.ui.AppFormats.fahrenheit)
     var shown by remember { mutableStateOf(PAGE) }
     var openDay by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
     val read: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? =
@@ -1156,7 +1156,7 @@ private fun MedicationLog(model: AppModel) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(vertical = Spacing.XS)) {
                     Column(Modifier.weight(1f)) {
                         Text(data.medications.firstOrNull { it.id == d.medicationId }?.name ?: "Removed medication", style = MaterialTheme.typography.bodyMedium)
-                        Text("${d.day} ${clockText(d.time)}, ${d.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
+                        Text("${app.pokeplan.ui.AppFormats.date(d.day)} ${clockText(d.time)}, ${d.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
                     }
                     PixelButton("Delete", {
                         val before = model.healData

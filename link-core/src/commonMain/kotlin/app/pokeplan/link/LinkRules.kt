@@ -2,6 +2,7 @@ package app.pokeplan.link
 
 import app.pokeplan.kit.Check
 import app.pokeplan.kit.Calendars
+import app.pokeplan.kit.DisplayFormat
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlin.io.encoding.Base64
@@ -165,10 +166,10 @@ object LinkRules {
         return Check.Ok
     }
 
-    fun memoryLabel(m: Memory, photoCount: Int = 0): String {
+    fun memoryLabel(m: Memory, format: DisplayFormat, photoCount: Int = 0): String {
         m.title.trim().takeIf { it.isNotEmpty() }?.let { return it }
         m.note.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.let { return if (it.length > 60) it.take(59).trimEnd() + "…" else it }
-        if (m.date.year != null) return dateLabel(m.date)
+        if (m.date.year != null) return dateLabel(m.date, format)
         return if (photoCount > 0) "Photo memory" else "Untitled memory"
     }
 
@@ -183,12 +184,12 @@ object LinkRules {
 
     fun dateKey(d: PartialDate): Int = (d.year ?: 0) * 10_000 + (d.month ?: 0) * 100 + (d.day ?: 0)
 
-    fun dateLabel(d: PartialDate): String {
+    fun dateLabel(d: PartialDate, format: DisplayFormat): String {
         val year = d.year ?: return "Unknown date"
         val body = when {
             d.month == null -> "$year"
             d.day == null -> "${Calendars.monthName(d.month, short = true)} $year"
-            else -> "${d.day} ${Calendars.monthName(d.month, short = true)} $year"
+            else -> runCatching { format.dayMonthYear(LocalDate(year, d.month, d.day)) }.getOrElse { "${Calendars.monthName(d.month, short = true)} $year" }
         }
         return if (d.approximate) "Around $body" else body
     }
@@ -204,16 +205,16 @@ object LinkRules {
         return WEEKDAYS[date.dayOfWeek.ordinal]
     }
 
-    fun timelineDateLine(d: PartialDate): String = listOfNotNull(dateLabel(d), weekdayLabel(d)).joinToString(", ")
+    fun timelineDateLine(d: PartialDate, format: DisplayFormat): String = listOfNotNull(dateLabel(d, format), weekdayLabel(d)).joinToString(", ")
 
-    fun eraRangeLabel(e: Era): String {
+    fun eraRangeLabel(e: Era, format: DisplayFormat): String {
         val start = e.start.known
         val end = e.end.known
         return when {
             !start && !end -> "No dates"
-            start && !end -> "${dateLabel(e.start)} - now"
-            !start -> "Until ${dateLabel(e.end)}"
-            else -> "${dateLabel(e.start)} - ${dateLabel(e.end)}"
+            start && !end -> "${dateLabel(e.start, format)} - now"
+            !start -> "Until ${dateLabel(e.end, format)}"
+            else -> "${dateLabel(e.start, format)} - ${dateLabel(e.end, format)}"
         }
     }
 
@@ -250,8 +251,8 @@ object LinkRules {
         .firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
         ?.let { LocalDate(it.date.year!!, it.date.month!!, it.date.day!!) }
 
-    fun lastMetLine(data: LinkData, personId: String?): String? =
-        personId?.let { metUpOf(data, it) }?.let { "Last met ${dateLabel(PartialDate(it.year, it.monthNumber, it.dayOfMonth))}" }
+    fun lastMetLine(data: LinkData, personId: String?, format: DisplayFormat): String? =
+        personId?.let { metUpOf(data, it) }?.let { "Last met ${dateLabel(PartialDate(it.year, it.monthNumber, it.dayOfMonth), format)}" }
 
     const val PHOTO_CAPTION_MAX = 200
     const val PHOTOS_PER_MEMORY_MAX = 9
@@ -501,7 +502,7 @@ object LinkRules {
         }
     }
 
-    fun search(data: LinkData, text: String, filter: SearchFilter = SearchFilter()): List<Hit> {
+    fun search(data: LinkData, text: String, filter: SearchFilter = SearchFilter(), format: DisplayFormat = DisplayFormat()): List<Hit> {
         val query = app.pokeplan.kit.SearchQuery.of(text)
         if (query.isEmpty) return emptyList()
         fun has(vararg parts: String?): Boolean = query.matchesAny(*parts)
@@ -520,11 +521,11 @@ object LinkRules {
                 status = if (it.status == FollowUpStatus.OPEN) SearchStatus.OPEN else SearchStatus.DONE)
         }
         if (wanted(HitKind.MEMORY)) data.memories.filter { m -> has(m.title, m.note, m.place, *m.personIds.map(::person).toTypedArray()) }
-            .forEach { m -> hits += Hit(HitKind.MEMORY, m.id, memoryLabel(m, photosOf(data, m.id).size), memoryContext(data, m), personIds = m.personIds, eraIds = m.eraIds, year = m.date.year) }
-        if (wanted(HitKind.ERA)) data.eras.filter { has(it.title, it.note) }.forEach { e -> hits += Hit(HitKind.ERA, e.id, e.title, eraRangeLabel(e), eraIds = listOf(e.id)) }
+            .forEach { m -> hits += Hit(HitKind.MEMORY, m.id, memoryLabel(m, format, photosOf(data, m.id).size), memoryContext(data, m, format), personIds = m.personIds, eraIds = m.eraIds, year = m.date.year) }
+        if (wanted(HitKind.ERA)) data.eras.filter { has(it.title, it.note) }.forEach { e -> hits += Hit(HitKind.ERA, e.id, e.title, eraRangeLabel(e, format), eraIds = listOf(e.id)) }
         if (wanted(HitKind.PHOTO)) data.photos.filter { it.caption.isNotBlank() && has(it.caption) }.forEach { p ->
             val memory = data.memories.firstOrNull { it.id == p.memoryId } ?: return@forEach
-            hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, photosOf(data, memory.id).size), personIds = memory.personIds, eraIds = memory.eraIds, year = memory.date.year)
+            hits += Hit(HitKind.PHOTO, memory.id, p.caption.take(80), memoryLabel(memory, format, photosOf(data, memory.id).size), personIds = memory.personIds, eraIds = memory.eraIds, year = memory.date.year)
         }
         if (wanted(HitKind.CONNECTION)) data.connections.filter { has(it.label, person(it.aId), person(it.bId)) && person(it.aId) != null && person(it.bId) != null }.forEach { c ->
             hits += Hit(HitKind.CONNECTION, c.aId, "${person(c.aId)}, ${c.label}, ${person(c.bId)}", "", personIds = listOf(c.aId, c.bId))
@@ -568,9 +569,9 @@ object LinkRules {
 
     fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 
-    fun memoryContext(data: LinkData, m: Memory): String {
+    fun memoryContext(data: LinkData, m: Memory, format: DisplayFormat): String {
         val people = m.personIds.mapNotNull { id -> data.people.firstOrNull { it.id == id }?.let(::displayName) }.joinToString(", ")
-        return listOf(if (m.date.year != null) dateLabel(m.date) else "", m.place, people).filter { it.isNotBlank() }.joinToString(", ")
+        return listOf(if (m.date.year != null) dateLabel(m.date, format) else "", m.place, people).filter { it.isNotBlank() }.joinToString(", ")
     }
 
     fun hasRecords(data: LinkData): Boolean =

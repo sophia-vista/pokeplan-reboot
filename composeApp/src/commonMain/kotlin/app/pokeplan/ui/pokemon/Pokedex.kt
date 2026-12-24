@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.screens.focusAction
 import app.pokeplan.ui.theme.Sizes
@@ -164,7 +165,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
     val reveal = rememberPullReveal(grid, keepOpen = { view.search.isNotBlank() || view.filter != DexFilter.ALL }, onClose = { change(view.copy(search = "", filter = DexFilter.ALL)) })
     Column(Modifier.fillMaxSize().pullReveal(reveal)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page)) {
-            PullRevealSlot(reveal, data.settings.reduceMotion) {
+            PullRevealSlot(reveal, model.stillMotion()) {
                 PixelField(
                     view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
                     label = "Search by name or number",
@@ -257,7 +258,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
                 AnimatedSprite(
                     form.id, shiny, form.name,
                     Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
-                    size = 160.dp, animate = !model.data.settings.reduceMotion,
+                    size = 160.dp, animate = !model.stillMotion(),
                     cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
                 )
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

@@ -155,7 +155,7 @@ private fun SceneText(text: String, detail: String?, done: Boolean, skip: () -> 
 @Composable
 private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit) {
     val p = scene.pokemon
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var hatched by remember(p.id) { mutableStateOf(false) }
     val tilt = remember(p.id) { Animatable(0f) }
     val flash = remember(p.id) { Animatable(0f) }
@@ -238,7 +238,7 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
 
 @Composable
 private fun VisitorLeavesEggScene(model: AppModel, visitor: app.pokeplan.app.VisitorOrigin, next: () -> Unit) {
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     val key = visitor.visitorId
     var gone by remember(key) { mutableStateOf(false) }
     val walk = remember(key) { Animatable(0f) }
@@ -279,7 +279,7 @@ private fun VisitorLeavesEggScene(model: AppModel, visitor: app.pokeplan.app.Vis
 @Composable
 private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisition, close: () -> Unit) {
     val p = scene.pokemon
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var arrived by remember(p.id) { mutableStateOf(false) }
     val travel = remember(p.id) { Animatable(0f) }
     val flash = remember(p.id) { Animatable(0f) }
@@ -385,7 +385,7 @@ private const val DELIBIRD_FORM = 225
 private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () -> Unit) {
     val before = scene.before
     val after = scene.after
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var done by remember(after) { mutableStateOf(false) }
     var stopped by remember(after) { mutableStateOf(false) }
     var made by remember(after) { mutableStateOf(scene.option == null) }
@@ -475,7 +475,7 @@ private fun WorldMomentScene(model: AppModel, moment: app.pokeplan.world.WorldMo
         if (episode != null) StoryPlayer(model, episode, close, fromStart = episode.key in model.data.world.episodesDone) else LaunchedEffect(moment) { close() }
         return
     }
-    val still = model.data.settings.reduceMotion
+    val still = model.stillMotion()
     var done by remember(moment) { mutableStateOf(still) }
     val flash = remember(moment) { Animatable(0f) }
     LaunchedEffect(moment) {

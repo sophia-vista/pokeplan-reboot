@@ -174,6 +174,7 @@ internal fun UnitSettings(model: AppModel) {
             androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { prefs = launcher.prefs() }
             PickLine("Temperature", listOf(false, true), prefs.fahrenheit, { if (it) "°F" else "°C" }) { f ->
                 prefs = launcher.prefs().withFahrenheit(f)
+                app.pokeplan.ui.AppFormats.fahrenheit = f
                 launcher.save(prefs)
             }
         }

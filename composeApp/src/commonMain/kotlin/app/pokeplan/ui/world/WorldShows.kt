@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -208,7 +209,7 @@ internal fun WorldAthlonView(model: AppModel) {
     if (playing && team.size == Pokeathlon.ENTRANTS) {
         Head(open.event)
         Soft(open.help)
-        CourseGame(open, team, team.map { Pokeathlon.stars(open, it, it.id in fed) }, !model.data.settings.reduceMotion, ::finish)
+        CourseGame(open, team, team.map { Pokeathlon.stars(open, it, it.id in fed) }, !model.stillMotion(), ::finish)
         PixelButton("Let them do it", { finish(Pokeathlon.ON_THEIR_OWN) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         return
     }

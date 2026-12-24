@@ -200,7 +200,7 @@ internal fun settingValue(model: AppModel, task: Task, setting: TaskSetting): St
             model.placesData.reminder(task.id, true)?.let { "at ${it.name}" },
             model.placesData.reminder(task.id, false)?.let { "leaving ${it.name}" },
         ).joinToString(", ").ifEmpty { "None" }
-        TaskSetting.REPEAT -> store.seriesOf(task)?.recurrence?.let { it.repeat.words(it.start).replaceFirstChar { c -> c.uppercase() } } ?: "Never"
+        TaskSetting.REPEAT -> store.seriesOf(task)?.recurrence?.let { it.repeat.words(it.start, app.pokeplan.ui.AppFormats.weekStart).replaceFirstChar { c -> c.uppercase() } } ?: "Never"
         TaskSetting.LIST -> task.listId?.let { id -> model.data.lists.firstOrNull { it.id == id }?.name } ?: "No list"
         TaskSetting.TIME -> listOfNotNull(task.estimateMinutes?.let { "$it min" }, task.focusedMinutes.takeIf { it > 0 }?.let { "focused $it min" })
             .joinToString(", ").ifEmpty { "Not set" }

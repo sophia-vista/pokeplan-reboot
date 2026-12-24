@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.kit.Periods
 import androidx.compose.foundation.layout.Arrangement
@@ -242,7 +243,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         else -> null
     }
     val otherTypes = quickTypes.filter { it !in mainTypes }
-    PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+    PullRevealSlot(reveal, model.stillMotion()) {
         OpenSection {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

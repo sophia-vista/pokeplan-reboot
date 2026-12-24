@@ -114,7 +114,7 @@ private fun PersonMemories(model: AppModel, p: Person) {
         PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         link.memoriesOf(p.id).forEach { m ->
             val label = link.memoryLabel(m)
-            RecordRow(label, LinkRules.dateLabel(m.date), lead = { MemoryLead(model.linkData, m, label, 48.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+            RecordRow(label, LinkRules.dateLabel(m.date, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(model.linkData, m, label, 48.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
         }
     }
 }
@@ -175,7 +175,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     Column(Modifier.fillMaxWidth()) {
         dates.forEach { d ->
             val u = LinkRules.next(d, today)
-            val value = if (u == null) "${d.day}/${d.month}${d.year?.let { "/$it" }.orEmpty()}" else {
+            val value = if (u == null) d.year?.let { y -> app.pokeplan.ui.AppFormats.dayMonthYear(kotlinx.datetime.LocalDate(y, d.month, d.day)) } ?: app.pokeplan.ui.AppFormats.dayMonth(d.month, d.day) else {
                 val years = u.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "turns $n" else "$n years" }
                 listOfNotNull(dayMonth(u.day), years).joinToString(", ")
             }

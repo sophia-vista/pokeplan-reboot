@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -298,7 +299,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
         ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 var shown by remember(r) { mutableStateOf(0) }
-                val calm = model.data.settings.reduceMotion
+                val calm = model.stillMotion()
                 LaunchedEffect(r, calm) { if (!calm) while (true) { delay(r.delayMs.toLong().coerceAtLeast(60)); shown = (shown + 1) % r.previews.size } }
                 PngView(r.previews[shown.coerceIn(0, r.previews.lastIndex)], "Preview of the GIF, frame ${shown + 1}", Modifier.fillMaxWidth())
                 if (calm) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

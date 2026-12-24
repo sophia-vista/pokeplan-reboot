@@ -100,8 +100,8 @@ class HealTrendsTest {
         assertEquals(listOf(SleepSpan(0, 6 * 60 + 10)), days[0].spans)
         assertEquals(listOf(SleepSpan(0, 7 * 60), SleepSpan(23 * 60 + 30, 24 * 60)), days[1].spans)
         assertEquals(listOf(SleepSpan(23 * 60, 24 * 60)), days[2].spans)
-        assertTrue(days[2 + 0].summary.startsWith("asleep 23:00 to 24:00"), days[2].summary)
-        assertEquals("nothing logged", days.first { it.day == ago(5) }.summary)
+        assertTrue(days[2 + 0].summary(app.pokeplan.kit.DisplayFormat()).startsWith("asleep 23:00 to 24:00"), days[2].summary(app.pokeplan.kit.DisplayFormat()))
+        assertEquals("nothing logged", days.first { it.day == ago(5) }.summary(app.pokeplan.kit.DisplayFormat()))
         assertTrue(days.first { it.day == ago(5) }.spans.isEmpty(), "a day with no sleep is empty, not zero hours")
     }
 

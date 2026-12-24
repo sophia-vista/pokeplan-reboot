@@ -917,10 +917,13 @@ fun App(
     LaunchedEffect(model) { androidx.compose.runtime.snapshotFlow { model.navCode() }.collect { navSaved = it } }
     // Android's "Remove animations" counts as Reduce motion; the in-app toggle can only add to it.
     var systemReduce by remember { mutableStateOf(phone?.systemReduceMotion == true) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { systemReduce = phone?.systemReduceMotion == true }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        systemReduce = phone?.systemReduceMotion == true
+        AppFormats.fahrenheit = model.launcher?.prefs()?.fahrenheit == true
+    }
     val reduceMotion = systemReduce || model.data.settings.reduceMotion
     // The date format and clock are applied before any screen reads them, and again whenever they change.
-    remember(model.data.settings.dateFormat, model.data.settings.clock12Hour) { AppFormats.apply(model.data.settings) }
+    remember(model.data.settings.dateFormat, model.data.settings.clock12Hour, model.data.settings.weekStart) { AppFormats.apply(model.data.settings) }
     val foreground = rememberInForeground()
     // The phone's power saver is read now and then; World's animations stand still while it is on.
     LaunchedEffect(model, foreground) {

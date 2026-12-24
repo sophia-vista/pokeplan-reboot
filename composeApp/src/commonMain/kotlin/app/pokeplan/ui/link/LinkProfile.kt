@@ -315,8 +315,8 @@ private fun StarsView(model: AppModel, p: Person, onEdit: () -> Unit) {
     }
     val chart = ins.western!!
     val born = listOfNotNull(
-        ins.date?.let { "${it.dayOfMonth} ${Calendars.monthName(it.monthNumber)} ${it.year}" },
-        birth.minutes?.let { "${(it / 60).toString().padStart(2, '0')}:${(it % 60).toString().padStart(2, '0')}" },
+        ins.date?.let { app.pokeplan.ui.AppFormats.dayMonthYear(it) },
+        birth.minutes?.let { app.pokeplan.ui.AppFormats.minuteOfDay(it) },
         birth.placeName.takeIf { it.isNotBlank() },
     ).joinToString(", ")
     Text("Born $born. Worked out on this phone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result

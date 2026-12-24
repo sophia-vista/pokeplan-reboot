@@ -111,9 +111,9 @@ private fun count(n: Int, one: String, many: String = one + "s") = "$n ${if (n =
 private fun MoodMonth(month: CareTrends.Month) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            dayNames.forEach { Text(it.take(2), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            app.pokeplan.ui.AppFormats.display.week().map { dayNames[it.ordinal] }.forEach { Text(it.take(2), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
         }
-        val cells: List<LocalDate?> = List(month.first.dayOfWeek.ordinal) { null } + month.days
+        val cells: List<LocalDate?> = List(app.pokeplan.ui.AppFormats.display.leadingBlanks(month.first)) { null } + month.days
         cells.chunked(7).forEach { week ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 for (i in 0 until 7) {

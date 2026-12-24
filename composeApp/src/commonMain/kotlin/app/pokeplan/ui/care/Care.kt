@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.SceneImage
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.draw.clip
@@ -212,7 +213,7 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
         Column(
             Modifier.weight(1f).fillMaxWidth().then(if (pulling) Modifier.pullReveal(reveal) else Modifier).verticalScroll(scroll).pageFrame(),
         ) {
-            if (pulling) PullRevealSlot(reveal, model.data.settings.reduceMotion) {
+            if (pulling) PullRevealSlot(reveal, model.stillMotion()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelField(journalQuery, { journalQuery = it.take(60) }, Modifier.weight(1f), singleLine = true, placeholder = "Search the journal")
                     PixelIconButton("close", "Close search", reveal::close)
@@ -348,7 +349,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
 private fun routineDays(days: Set<DayOfWeek>): String = when {
     days.isEmpty() || days.size == 7 -> "Every day"
     days == WEEKDAYS -> "Weekdays"
-    else -> DayOfWeek.entries.filter { it in days }.joinToString(" ") { dayNames[it.ordinal] }
+    else -> app.pokeplan.ui.AppFormats.display.week().filter { it in days }.joinToString(" ") { dayNames[it.ordinal] }
 }
 
 private val WEEKDAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)

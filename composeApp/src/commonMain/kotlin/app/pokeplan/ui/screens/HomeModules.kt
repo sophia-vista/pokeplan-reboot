@@ -188,7 +188,7 @@ private fun mintConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
 
 private fun baseConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val data = model.baseData
-    val overview = BaseRules.overview(data, model.store.today)
+    val overview = BaseRules.overview(data, model.store.today, app.pokeplan.ui.AppFormats.weekStart)
     val chores = overview.chores
     val upkeep = overview.maintenance
     val overdue = chores.count { it.state == ChoreState.OVERDUE } + upkeep.count { it.state == DueState.OVERDUE }

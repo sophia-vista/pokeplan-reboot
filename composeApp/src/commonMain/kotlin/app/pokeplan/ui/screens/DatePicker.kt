@@ -36,7 +36,7 @@ import app.pokeplan.ui.pokemon.label
 @Composable
 fun PixelDatePicker(
     value: LocalDate, today: LocalDate, accent: Color, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier,
-    presets: List<Pair<String, Int>> = listOf("Today" to 0, "Yesterday" to -1), max: LocalDate? = today, min: LocalDate? = null, weekStart: DayOfWeek = DayOfWeek.MONDAY, initiallyOpen: Boolean = false,
+    presets: List<Pair<String, Int>> = listOf("Today" to 0, "Yesterday" to -1), max: LocalDate? = today, min: LocalDate? = null, weekStart: DayOfWeek = app.pokeplan.ui.AppFormats.weekStart, initiallyOpen: Boolean = false,
 ) = PixelDateField(value, today, accent, { it?.let(onChange) }, modifier, presets, null, max, min, weekStart, initiallyOpen)
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -44,7 +44,7 @@ fun PixelDatePicker(
 fun PixelDateField(
     value: LocalDate?, today: LocalDate, accent: Color, onChange: (LocalDate?) -> Unit, modifier: Modifier = Modifier,
     presets: List<Pair<String, Int>> = listOf("Today" to 0, "Tomorrow" to 1), noneLabel: String? = null, max: LocalDate? = null, min: LocalDate? = null,
-    weekStart: DayOfWeek = DayOfWeek.MONDAY, initiallyOpen: Boolean = false, typed: Boolean = true, pickLabel: String = "Pick a date",
+    weekStart: DayOfWeek = app.pokeplan.ui.AppFormats.weekStart, initiallyOpen: Boolean = false, typed: Boolean = true, pickLabel: String = "Pick a date",
     onEvening: (() -> Unit)? = null, evening: Boolean = false, noneSelected: Boolean = value == null,
     keys: Boolean = true,
 ) {

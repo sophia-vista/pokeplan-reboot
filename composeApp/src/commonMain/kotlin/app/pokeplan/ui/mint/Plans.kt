@@ -90,7 +90,7 @@ internal fun percentToBasisPoints(raw: String): Int? {
     return whole.toInt() * 100 + frac.padEnd(2, '0').toInt()
 }
 
-private fun LocalDate.compact(): String = "$dayOfMonth ${Calendars.monthName(monthNumber, short = true)}"
+private fun LocalDate.compact(): String = app.pokeplan.ui.AppFormats.dayMonth(this)
 
 private fun <T> Logged<T>.note(): String? = if (record == null) (refused ?: "Could not save. Try again.") else null
 

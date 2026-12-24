@@ -246,6 +246,9 @@ fun SectionScaffold(
 
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
+@androidx.compose.runtime.Composable
+fun app.pokeplan.ui.AppModel.stillMotion(): Boolean = data.settings.reduceMotion || LocalReduceMotion.current
+
 val LocalBuddy = staticCompositionLocalOf<app.pokeplan.core.pokemon.OwnedPokemon?> { null }
 
 @Composable

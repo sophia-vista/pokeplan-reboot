@@ -122,6 +122,8 @@ class GameStore(
     internal val zone: TimeZone = TimeZone.currentSystemDefault(),
     internal val rng: Random = Random,
 ) : World {
+    override val display: app.pokeplan.kit.DisplayFormat get() = data.settings.display
+
     private val migrations = AppDataMigrations(nowMillis = { clock.nowMillis() }, today = { today })
 
     private val document = SavedDocument(storage, AppData.serializer(), json, tidy = migrations::tidy) { AppData() }
