@@ -115,10 +115,10 @@ fun HomeScreen(model: AppModel, openPokemon: (String) -> Unit = {}, go: (Place) 
                 null -> {}
             }
             TodayCard(model)
-            Column {
-                ModuleRows(model, go)
+            val hidden = data.settings.hiddenHomeBlocks
+            val toFill = if (HomeBlock.QUICK_FILL.name !in hidden) QuickFillSources.counts(model).values.sum() else 0
+            ModuleRows(model, go, if (toFill > 0) "$toFill to fill in" else null) {
                 NumbersSection(model, go)
-                val hidden = data.settings.hiddenHomeBlocks
                 if (HomeBlock.ON_THIS_DAY.name !in hidden) OnThisDayCard(model)
                 if (HomeBlock.QUICK_FILL.name !in hidden) QuickFillHomeCard(model)
                 if (store.sees(Feature.MINI_QUESTS) && HomeBlock.MINI_QUESTS.name !in hidden) MiniQuestsCard(model, go)

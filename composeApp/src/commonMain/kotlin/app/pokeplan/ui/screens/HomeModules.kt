@@ -98,7 +98,7 @@ internal fun placeOf(module: Module): Place = when (module) {
 }
 
 @Composable
-internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
+internal fun ModuleRows(model: AppModel, go: (Place) -> Unit, moreSummary: String?, more: @Composable () -> Unit) {
     val live = liveLines(model)
     val locked = model.data.settings.lockedModules
     val rows = listOf(
@@ -117,7 +117,6 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
         Triple(module, row, open)
     }.sortedByDescending { it.second.severity }
     val (urgent, quiet) = rows.partition { it.second.severity > 0 }
-    if (rows.isEmpty()) return
     Column(Modifier.fillMaxWidth()) {
         urgent.forEachIndexed { i, (module, row, open) ->
             key(module.name) {
@@ -125,17 +124,16 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
                 ModuleRow(module, row.text, open)
             }
         }
-        if (quiet.isNotEmpty()) {
-            if (urgent.isNotEmpty()) Rule()
-            Accordion("All quiet", count = quiet.size, memory = model.homeOpen) {
-                Column {
-                    quiet.forEach { (module, row, open) ->
-                        key(module.name) {
-                            Rule()
-                            ModuleRow(module, row.text, open)
-                        }
+        if (urgent.isNotEmpty()) Rule()
+        Accordion("More", summary = moreSummary, memory = model.homeOpen) {
+            Column {
+                quiet.forEach { (module, row, open) ->
+                    key(module.name) {
+                        ModuleRow(module, row.text, open)
+                        Rule()
                     }
                 }
+                more()
             }
         }
     }
