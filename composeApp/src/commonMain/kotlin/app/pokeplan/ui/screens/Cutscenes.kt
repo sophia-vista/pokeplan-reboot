@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.world.bonusText
@@ -136,6 +138,25 @@ private fun SceneFrame(onTap: () -> Unit, flash: Float, flashColor: Color, conte
 }
 
 @Composable
+private fun PlaceFrame(
+    place: EvolutionPlace, onTap: () -> Unit, flash: Float, flashColor: Color,
+    band: @Composable () -> Unit, content: @Composable BoxScope.(ground: Dp) -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)) {
+        PlaceBackdrop(place) { ground -> content(ground) }
+        Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 480.dp).fillMaxWidth().padding(Spacing.L)) { band() }
+        if (flash > 0f) Box(Modifier.fillMaxSize().background(flashColor.copy(alpha = flash)))
+    }
+}
+
+private fun Modifier.standing(ground: Dp, size: Dp, x: Dp = 0.dp): Modifier = offset(x = x, y = ground - size * FEET)
+
+private const val FEET = 0.82f
+private val SOLO_SIZE = 176.dp
+private val PAIR_SIZE = 144.dp
+private val PAIR_SIDE = 80.dp
+
+@Composable
 private fun SceneText(text: String, detail: String?, done: Boolean, skip: () -> Unit, close: () -> Unit, stop: (() -> Unit)? = null) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -203,36 +224,36 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
         scene.how == app.pokeplan.app.Origin.How.BEFRIENDED -> "Egg a visitor left"
         else -> "Egg"
     }
-    SceneFrame({ hatched = true }, flash.value, if (p.isShiny) FlashGold else FlashWhite) {
-        Stage("bw08", 260.dp) {
-            if (!hatched) {
-                ItemIcon(
-                    "mystery-egg",
-                    Modifier.align(Alignment.Center).graphicsLayer {
-                        rotationZ = tilt.value
-                        transformOrigin = TransformOrigin(0.5f, 0.9f)
-                    },
-                    size = 144.dp, description = "An egg",
-                )
-            } else {
-                AnimatedSprite(
-                    p.form.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).padding(top = Spacing.XL), size = 176.dp, animate = !still,
-                    action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false }, cosmetic = CosmeticForms.artKey(p),
-                )
-                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    p.form.types.forEach { TypePlate(it, width = 84.dp) }
-                }
-            }
+    PlaceFrame(
+        if (hatched) EvolutionPlace.of(p.form.types.firstOrNull()) else EvolutionPlace.Neutral,
+        { hatched = true }, flash.value, if (p.isShiny) FlashGold else FlashWhite,
+        band = {
+            SceneText(
+                text = when {
+                    !hatched -> "Oh?"
+                    p.isShiny -> "A shiny $name hatched from the $egg!"
+                    else -> "$name hatched from the $egg!"
+                },
+                detail = if (hatched) p.species.genus.takeIf { it.isNotEmpty() }?.let { "$name, the $it." } else null,
+                done = hatched, skip = { hatched = true }, close = close,
+            )
+        },
+    ) { ground ->
+        if (!hatched) {
+            ItemIcon(
+                "mystery-egg",
+                Modifier.align(Alignment.TopCenter).standing(ground, PAIR_SIZE).graphicsLayer {
+                    rotationZ = tilt.value
+                    transformOrigin = TransformOrigin(0.5f, 0.9f)
+                },
+                size = PAIR_SIZE, description = "An egg",
+            )
+        } else {
+            AnimatedSprite(
+                p.form.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
+                action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false }, cosmetic = CosmeticForms.artKey(p),
+            )
         }
-        SceneText(
-            text = when {
-                !hatched -> "Oh?"
-                p.isShiny -> "A shiny $name hatched from the $egg!"
-                else -> "$name hatched from the $egg!"
-            },
-            detail = if (hatched) p.species.genus.takeIf { it.isNotEmpty() }?.let { "$name, the $it." } else null,
-            done = hatched, skip = { hatched = true }, close = close,
-        )
     }
 }
 
@@ -427,36 +448,38 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
         model.effect(Sfx.UNLOCK)
     }
 
+    val place = EvolutionPlace.of(before.form.types.firstOrNull())
     if (stopped) {
-        SceneFrame(close, 0f, FlashWhite) {
-            Stage("bw08", 260.dp) { Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.Center), size = 160.dp, cosmetic = CosmeticForms.artKey(before)) }
-            SceneText(text = "Huh? ${before.nickname} stopped evolving!", detail = null, done = true, skip = close, close = close)
+        PlaceFrame(place, close, 0f, FlashWhite, band = { SceneText(text = "Huh? ${before.nickname} stopped evolving!", detail = null, done = true, skip = close, close = close) }) { ground ->
+            Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(before))
         }
         return
     }
-    SceneFrame({ done = true }, flash.value, FlashWhite) {
-        Stage("bw08", 260.dp) {
-            if (done) {
-                AnimatedSprite(
-                    after.form.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).padding(top = Spacing.XL), size = 176.dp, animate = !still,
-                    action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
-                )
-                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    after.form.types.forEach { TypePlate(it, width = 84.dp) }
-                }
-            } else {
-                val shown = if (showNew) after else before
-                Box(Modifier.align(Alignment.Center)) {
-                    Sprite(shown.form.id, shown.isShiny, before.nickname, Modifier.alpha(1f - white.value), size = 160.dp, cosmetic = CosmeticForms.artKey(shown))
-                    Sprite(shown.form.id, shown.isShiny, before.nickname, Modifier.alpha(white.value), size = 160.dp, silhouette = Color.White, cosmetic = CosmeticForms.artKey(shown))
-                }
+    PlaceFrame(
+        place, { done = true }, flash.value, FlashWhite,
+        band = {
+            SceneText(
+                text = if (done) "Congratulations! Your ${before.nickname} evolved into ${after.species.name}!" else "What? ${before.nickname} is evolving!",
+                detail = null, done = done, skip = { done = true }, close = close,
+                stop = if (scene.option != null && !made) ({ stopped = true }) else null,
+            )
+        },
+    ) { ground ->
+        if (done) {
+            Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.TopCenter).standing(ground, PAIR_SIZE, -PAIR_SIDE), size = PAIR_SIZE, cosmetic = CosmeticForms.artKey(before))
+            AnimatedSprite(
+                after.form.id, after.isShiny, after.species.name, Modifier.align(Alignment.TopCenter).standing(ground, PAIR_SIZE, PAIR_SIDE), size = PAIR_SIZE, animate = !still,
+                action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
+            )
+            Row(Modifier.align(Alignment.TopCenter).offset(y = ground + Spacing.XL), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                after.form.types.forEach { TypePlate(it, width = 84.dp) }
             }
+        } else {
+            val shown = if (showNew) after else before
+            val at = Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE)
+            Sprite(shown.form.id, shown.isShiny, before.nickname, at.alpha(1f - white.value), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(shown))
+            Sprite(shown.form.id, shown.isShiny, before.nickname, at.alpha(white.value), size = SOLO_SIZE, silhouette = Color.White, cosmetic = CosmeticForms.artKey(shown))
         }
-        SceneText(
-            text = if (done) "Congratulations! Your ${before.nickname} evolved into ${after.species.name}!" else "What? ${before.nickname} is evolving!",
-            detail = null, done = done, skip = { done = true }, close = close,
-            stop = if (scene.option != null && !made) ({ stopped = true }) else null,
-        )
     }
 }
 
