@@ -12,7 +12,6 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.ui.pokemon.PokemonDetail
-import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,13 +59,6 @@ class PokemonDetailTest {
             PixelTheme { PokemonDetail(model, model.data.player.pokemon.first { it.id == id }) {} }
         }
         try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
-    }
-
-    @Test
-    fun thePageIsDarkInALightThemeAndLeavesTheThemeAsItWas() {
-        val m = model()
-        page(m, "extra") { assertTrue(Pixel.dark) }
-        assertFalse(Pixel.dark)
     }
 
     @Test

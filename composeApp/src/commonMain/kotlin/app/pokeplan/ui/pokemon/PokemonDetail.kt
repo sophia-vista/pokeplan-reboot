@@ -36,18 +36,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.Origin
-import app.pokeplan.app.ThemeMode
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.PageFoot
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.LocalOpenSections
-import app.pokeplan.ui.theme.LocalPageActive
-import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.typeWash
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.pokemon.BondStyle
@@ -158,17 +153,7 @@ internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     var sheet by remember(p.id) { mutableStateOf<Sheet?>(null) }
     BackHandler(enabled = true, onBack = back)
     BackHandler(enabled = sheet != null) { sheet = null }
-    val appDark = when (model.data.settings.theme) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
-    val active = LocalPageActive.current
-    DisposableEffect(active, appDark) {
-        Pixel.dark = active || appDark
-        onDispose { Pixel.dark = appDark }
-    }
-    PixelTheme(dark = true) { DetailPage(model, p, back, sheet) { sheet = it } }
+    DetailPage(model, p, back, sheet) { sheet = it }
 }
 
 @Composable

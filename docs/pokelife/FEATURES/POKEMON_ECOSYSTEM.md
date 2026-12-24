@@ -148,7 +148,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - The games' own regions belong to WORLD.
 - **The Pokédex page** opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
 - The buddy does not stand on the Pokémon tab. The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last).
-- **A Pokémon's own page** follows the summary page of the fan games: everything on one dark page. From the top: its Mystery Dungeon sprite with level, type, progress to the next level, nature, ability, place and the day it was met; the six stats; its moves in their type colours; its evolution line, with a line when one is ready. **Level up**, **Use item** and **Evolve** stay at the bottom.
+- **A Pokémon's own page** follows the summary page of the fan games: everything on one page, light or dark with the app's theme. From the top: its Mystery Dungeon sprite with level, type, progress to the next level, nature, ability, place and the day it was met; the six stats; its moves in their type colours; its evolution line, with a line when one is ready. **Level up**, **Use item** and **Evolve** stay at the bottom.
 - What a Pokémon was born with (0 to 31 for each stat) shows as one word. A tap shows the numbers.
 
 ### The PC and extra Pokémon
@@ -243,7 +243,7 @@ Checked in the code at 0.389.0.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
 - A Pokémon's Ball, original nature and later history are not kept.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
-- A Pokémon's own page is one dark page with its stats, its moves in type colours and its evolution line. Level up, Use item and Evolve are at the foot, and the rest is under Menu.
+- A Pokémon's own page is one page, in the app's theme, with its stats, its moves in type colours and its evolution line. Level up, Use item and Evolve are at the foot, and the rest is under Menu.
 - The Pokédex entry shows your Pokémon's special look.
 
 ## Decided, not built
