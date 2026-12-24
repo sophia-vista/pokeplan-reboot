@@ -114,9 +114,10 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - Each Pokémon has its own species, form, level (1 to 100), nature, ability, gender, IVs, EVs, moves, held item, friendship, shininess, nickname and origin.
 - **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, milestones, and shops at a high price (not built, REP-048). **Super Candy** evolves. A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
+- **Levelling up shows what it gave.** The level-up sheet stays open with the new level, the stats that rose and any new move, and offers the next level, Undo and, when a form is ready, Evolve. Undo takes back the last feed only, and no bar covers the page's keys.
 - **WORLD trips** give experience to each Pokémon on the team, in full and not shared out. One that joins later gets none for floors already climbed. This is separate from WORLD's own rank.
 - **Friendship** never falls.
-- **Evolution** keeps the same Pokémon, with its level, name and history. It asks first and can be stopped with nothing used. An Everstone prevents it. Every evolution can be reached alone and offline: trades use a Link Cord, and special conditions are met with the phone, the party, an item or a trial in WORLD.
+- **Evolution** keeps the same Pokémon, with its level, name and history. When a form is ready, Evolve is the page's gold main key; with only one form it asks straight away. It asks first and can be stopped with nothing used. An Everstone prevents it. Every evolution can be reached alone and offline: trades use a Link Cord, and special conditions are met with the phone, the party, an item or a trial in WORLD.
 - **The evolution scene** (not built, REP-224) plays full screen in a place that fits the Pokémon's type, such as a cave for fire or a beach for water. Before and after stand side by side on open ground, the words in a plain band below. A hatching looks the same. Which place each type gets is open: the owner sees the list first.
 - **Moves:** four at a time, chosen freely from what the Pokémon could know. WORLD's team power is the only thing that reads them.
 - No breeding, no player-versus-player battles, and no EV training plans.

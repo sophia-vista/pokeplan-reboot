@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,6 +62,7 @@ import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.BackHandler
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sprite
@@ -172,6 +175,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
     val evolves = store.sees(Feature.EVOLUTION)
     val options = if (evolves) store.evolutionOptions(p.id) else emptyList()
     val items = usableItems(model, p)
+    val ready = options.filter { it.available }
 
     Column(Modifier.fillMaxSize().background(Pixel.Paper)) {
         ScreenHeader(
@@ -213,17 +217,17 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
             }
             if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") { PokemonPerks(p) }
         }
-        PageFoot {
-            PixelButton("Level up", { show(Sheet.LEVEL) }, Modifier.weight(1f), enabled = p.canFeed, main = true, maxLines = 2)
+        PageFoot(Modifier.overlayRoom()) {
+            PixelButton("Level up", { show(Sheet.LEVEL) }, Modifier.weight(1f), enabled = p.canFeed, main = ready.isEmpty(), maxLines = 2)
             if (store.sees(Feature.BAG)) PixelButton("Use item", { show(Sheet.ITEM) }, Modifier.weight(1f), Pixel.InkSoft, enabled = items.isNotEmpty(), maxLines = 2)
-            if (evolves) PixelButton("Evolve", { show(Sheet.EVOLVE) }, Modifier.weight(1f), Pixel.InkSoft, enabled = options.isNotEmpty(), maxLines = 2)
+            if (evolves) PixelButton("Evolve", { show(Sheet.EVOLVE) }, Modifier.weight(1f), if (ready.isEmpty()) Pixel.InkSoft else Pixel.Gold, enabled = options.isNotEmpty(), main = ready.isNotEmpty(), maxLines = 2)
         }
     }
     val close = { show(null) }
     if (sheet != null) NavSheet(sheet.title, close) {
         when (sheet) {
             Sheet.MENU -> CompositionLocalProvider(LocalOpenSections provides true) { DetailMenu(model, p, back) }
-            Sheet.LEVEL -> LevelUp(model, p, close)
+            Sheet.LEVEL -> LevelUp(model, p, ready, { show(Sheet.EVOLVE) }, close)
             Sheet.ITEM -> UseItems(model, p, items, close)
             Sheet.EVOLVE -> EvolutionChoices(model, p, options, close)
         }
@@ -418,18 +422,68 @@ private fun CandyFacts(model: AppModel, p: OwnedPokemon) {
     }
 }
 
+private class Fed(val before: OwnedPokemon, val candies: Int, val presses: Int)
+
 @Composable
-private fun LevelUp(model: AppModel, p: OwnedPokemon, close: () -> Unit) {
-    CandyFacts(model, p)
-    if (!p.canFeed) return
+private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.core.pokemon.EvolutionOption>, evolve: () -> Unit, close: () -> Unit) {
+    var fed by remember(p.id) { mutableStateOf<Fed?>(null) }
+    var refused by remember(p.id) { mutableStateOf(false) }
+    var presses by remember(p.id) { mutableIntStateOf(0) }
+    val last = fed
+    if (last != null) FedResult(model, p, last)
+    if (refused) Text("${p.nickname} has changed since, so that cannot be undone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (p.canFeed || last == null) CandyFacts(model, p)
     val have = model.data.player.inventory[Items.RARE_CANDY]
-    val remaining = (model.store.candiesNeeded(p) - p.candyProgress).coerceAtLeast(1)
-    val feed = { count: Int -> feedCandy(model, p, count); close() }
-    if (remaining > 1) PixelButton("Level up ($remaining)", { feed(remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = true)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+    val remaining = if (p.canFeed) (model.store.candiesNeeded(p) - p.candyProgress).coerceAtLeast(1) else 0
+    val feed = { count: Int ->
+        val used = feedCandy(model, p, count, offerUndo = false)
+        if (used > 0) {
+            presses++
+            fed = Fed(p, used, presses)
+            refused = false
+        }
+    }
+    if (remaining > 1) PixelButton(if (last == null) "Level up ($remaining)" else "Level up again ($remaining)", { feed(remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = ready.isEmpty())
+    if (p.canFeed) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
         PixelButton("Feed 1", { feed(1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
         PixelButton("Feed 10", { feed(10) }, Modifier.weight(1f), Pixel.InkSoft, enabled = have >= 10, compact = true)
+    }
+    if (last == null) return
+    if (ready.isNotEmpty()) PixelButton(evolveLabel(ready), evolve, Modifier.fillMaxWidth(), Pixel.Gold, compact = true, main = true, maxLines = 2)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        PixelButton("Undo", { if (model.store.undoFeed(p.id)) fed = null else refused = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Done", close, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
+}
+
+private fun evolveLabel(ready: List<app.pokeplan.core.pokemon.EvolutionOption>) =
+    if (ready.size == 1) "Evolve into ${ready.single().target.name}" else "Evolve"
+
+@Composable
+private fun FedResult(model: AppModel, p: OwnedPokemon, fed: Fed) {
+    val gain = app.pokeplan.core.pokemon.LevelGain.between(fed.before, p)
+    val still = model.data.settings.reduceMotion
+    var spin by remember(fed.presses) { mutableStateOf(!still && gain.levels > 0) }
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+    ) {
+        AnimatedSprite(
+            p.form.id, p.isShiny, p.nickname, size = 96.dp, animate = !still,
+            action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = fed.presses, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
+        )
+        val bold = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+        if (gain.levels > 0) Text("${p.nickname} grew to Lv. ${p.level}!", style = bold, textAlign = TextAlign.Center)
+        else Text(if (fed.candies == 1) "${p.nickname} ate an Exp. Candy" else "${p.nickname} ate ${fed.candies} Exp. Candies", style = bold, textAlign = TextAlign.Center)
+        gain.stats.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                pair.forEach { Text("${it.stat.label} ${it.before} > ${it.after} (+${it.after - it.before})", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        gain.learned.forEach { Text("Learned ${it.name}", style = bold, color = Pixel.Green) }
+        if (gain.learnable.isNotEmpty()) Text("Can now learn ${gain.learnable.joinToString { it.name }}", style = bold, color = Pixel.Green, textAlign = TextAlign.Center)
     }
 }
 
@@ -520,7 +574,8 @@ private fun EvolutionChoices(model: AppModel, p: OwnedPokemon, options: List<app
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         val soft = MaterialTheme.typography.bodyMedium
         if (p.heldItem == app.pokeplan.core.pokemon.Items.EVERSTONE && options.isNotEmpty()) EverstoneNote()
-        var asking by remember(p.id) { mutableStateOf<app.pokeplan.core.pokemon.EvolutionOption?>(null) }
+        val only = options.singleOrNull()?.takeIf { it.available }
+        var asking by remember(p.id) { mutableStateOf(only) }
         val worldDone = model.data.world.evolutionTrials + model.data.completedTrials
         options.forEach { o ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -541,7 +596,7 @@ private fun EvolutionChoices(model: AppModel, p: OwnedPokemon, options: List<app
             if (asking == o) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("Evolve ${p.nickname} into ${o.target.name}?", style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Cancel", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Cancel", { if (only != null) close() else asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Evolve", {
                         asking = null
                         close()
