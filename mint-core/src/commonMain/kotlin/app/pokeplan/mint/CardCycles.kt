@@ -54,12 +54,28 @@ object CardCycles {
 
     private fun cycle(data: MintData, account: FinancialAccount, close: LocalDate, today: LocalDate): Cycle {
         val due = after(account.dueDay, close)
-        val billed = MintRules.balance(data.copy(transactions = data.transactions.filter { it.day <= close }), account).postedMinor.coerceAtLeast(0)
-        val paid = data.transactions.filter {
-            it.status == TxStatus.POSTED && it.type == TxType.TRANSFER && it.toAccountId == account.id && it.day > close && it.day <= today
-        }.sumOf { it.amountMinor }
         val statement = data.creditStatements.filter { it.accountId == account.id && it.dueDay == due }.maxByOrNull { it.statementDay }
+        val billed = statement?.statementBalanceMinor ?: owedAtClose(data, account, close, due)
+        val billedOn = statement?.statementDay ?: close
+        val paid = data.transactions.filter {
+            it.status == TxStatus.POSTED && it.type == TxType.TRANSFER && it.toAccountId == account.id && it.day > billedOn && it.day <= today
+        }.sumOf { it.amountMinor }
         return Cycle(close, due, billed, paid, statement?.minimumPaymentMinor ?: 0, statement?.id)
+    }
+
+    private fun owedAtClose(data: MintData, account: FinancialAccount, close: LocalDate, due: LocalDate): Long {
+        val atClose = data.copy(transactions = data.transactions.filter { it.day <= close })
+        return (MintRules.balance(atClose, account).postedMinor - notYetBilled(atClose, account, close, due)).coerceAtLeast(0)
+    }
+
+    private fun notYetBilled(atClose: MintData, account: FinancialAccount, close: LocalDate, due: LocalDate): Long {
+        val posted = atClose.transactions.filter { it.status == TxStatus.POSTED }.mapTo(HashSet()) { it.id }
+        val plans = atClose.plans.filter { it.accountId == account.id && (it.purchaseTxId == null || it.purchaseTxId in posted) }
+        return Installments.views(atClose, close, plans).sumOf { view ->
+            view.installments.filter { it.dueDay > due }.sumOf { i ->
+                minOf(i.remainingMinor, i.principalMinor + i.lateMinor + if (i.feeRecorded) i.feeMinor else 0L)
+            }
+        }
     }
 
     fun current(data: MintData, account: FinancialAccount, today: LocalDate): Cycle? {

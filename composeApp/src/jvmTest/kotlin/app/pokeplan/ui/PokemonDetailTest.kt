@@ -23,12 +23,14 @@ class PokemonDetailTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
 
     private fun model(): AppModel {
-        val base = GameStore(MemoryStorage(), clock).also { it.start("Trainer", 25); it.markRewardsSeen(); it.grant("rare-candy", 30); it.grant("protein", 2) }
+        val base = GameStore(MemoryStorage(), clock).also { it.start("Trainer", 25); it.markRewardsSeen(); it.grant("rare-candy", 30); it.grant("protein", 2); it.grant("super-candy", 1) }
         val player = base.data.player
         val buddy = player.pokemon.single()
         val extra = buddy.copy(id = "extra", nickname = "Extra", inParty = false)
         val legend = buddy.copy(id = "legend", speciesId = 150, formIdentifier = "mewtwo", nickname = "Mewtwo", inParty = false)
-        val data = base.data.copy(player = player.copy(pokemon = listOf(buddy, extra, legend), trainerPoints = 100_000))
+        val soon = buddy.copy(id = "soon", speciesId = 4, formIdentifier = "charmander", nickname = "Flame", level = 15, candyProgress = 0, inParty = false)
+        val ready = soon.copy(id = "ready", level = 16)
+        val data = base.data.copy(player = player.copy(pokemon = listOf(buddy, extra, legend, soon, ready), trainerPoints = 100_000))
         return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), data)), clock))
     }
 
@@ -115,6 +117,55 @@ class PokemonDetailTest {
         page(m, "extra") { p ->
             p.click("Evolve")
             assertTrue(p.has("Raichu"), p.words().toString())
+        }
+    }
+
+    @Test
+    fun theLevelUpSheetStaysOpenShowsTheGainAndUndoesIt() {
+        val m = model()
+        fun own() = m.data.player.pokemon.first { it.id == "extra" }
+        val before = own()
+        val candies = m.data.player.inventory["rare-candy"]
+        page(m, "extra") { p ->
+            p.click("Level up")
+            p.click("Level up (${m.store.candiesNeeded(own())})")
+            assertEquals(before.level + 1, own().level)
+            assertTrue(p.has("Extra grew to Lv. ${before.level + 1}!"), p.words().toString())
+            assertTrue(p.has("Level up again ("), p.words().toString())
+            assertEquals(null, m.undoItem)
+            p.click("Undo")
+            assertEquals(before, own())
+            assertEquals(candies, m.data.player.inventory["rare-candy"])
+            assertFalse(p.has("Extra grew to"), p.words().toString())
+            assertTrue(p.has("Feed 1"), p.words().toString())
+        }
+    }
+
+    @Test
+    fun aReadyPokemonIsAskedStraightAwayAndCancelUsesNothing() {
+        val m = model()
+        fun own() = m.data.player.pokemon.first { it.id == "ready" }
+        val before = own()
+        page(m, "ready") { p ->
+            p.click("Evolve")
+            assertTrue(p.has("Evolve Flame into Charmeleon?"), p.words().toString())
+            p.click("Cancel")
+            assertFalse(p.has("Evolve Flame into"), p.words().toString())
+            assertEquals(before, own())
+        }
+    }
+
+    @Test
+    fun levellingIntoAnEvolutionOffersItInTheSheet() {
+        val m = model()
+        fun own() = m.data.player.pokemon.first { it.id == "soon" }
+        page(m, "soon") { p ->
+            p.click("Level up")
+            assertFalse(p.has("Evolve into"), p.words().toString())
+            p.click("Level up (${m.store.candiesNeeded(own())})")
+            assertTrue(p.enabled("Evolve into Charmeleon"), p.words().toString())
+            p.click("Evolve into Charmeleon")
+            assertTrue(p.has("Evolve Flame into Charmeleon?"), p.words().toString())
         }
     }
 
