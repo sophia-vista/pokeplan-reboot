@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.Portrait
@@ -64,10 +67,10 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
         ModuleLeadStage(model, Module.WORLD, lead, null, openPokemon = openPokemon)
     }
-    val report = remember(model.data.world, model.worldNow) { model.store.worldReport() }
+    var report by remember(model.data.world) { mutableStateOf(model.store.worldReport()) }
     if (digest.needsYou || report != null) Column {
         Heading("Waiting for you")
-        report?.let { WorldReportRow(model, it) }
+        report?.let { WorldReportRow(model, it) { report = null } }
         if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
         if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
         if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
