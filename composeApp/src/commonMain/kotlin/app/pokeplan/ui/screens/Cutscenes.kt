@@ -149,12 +149,11 @@ private fun PlaceFrame(
     }
 }
 
-private fun Modifier.standing(ground: Dp, size: Dp, x: Dp = 0.dp): Modifier = offset(x = x, y = ground - size * FEET)
+private fun Modifier.standing(ground: Dp, size: Dp): Modifier = offset(y = ground - size * FEET)
 
 private const val FEET = 0.82f
 private val SOLO_SIZE = 176.dp
-private val PAIR_SIZE = 144.dp
-private val PAIR_SIDE = 80.dp
+private val EGG_SIZE = 144.dp
 
 @Composable
 private fun SceneText(text: String, detail: String?, done: Boolean, skip: () -> Unit, close: () -> Unit, stop: (() -> Unit)? = null) {
@@ -225,7 +224,7 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
         else -> "Egg"
     }
     PlaceFrame(
-        if (hatched) EvolutionPlace.of(p.form.types.firstOrNull()) else EvolutionPlace.Neutral,
+        EvolutionPlace.of(p.form.types.firstOrNull()),
         { hatched = true }, flash.value, if (p.isShiny) FlashGold else FlashWhite,
         band = {
             SceneText(
@@ -242,17 +241,20 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
         if (!hatched) {
             ItemIcon(
                 "mystery-egg",
-                Modifier.align(Alignment.TopCenter).standing(ground, PAIR_SIZE).graphicsLayer {
+                Modifier.align(Alignment.TopCenter).standing(ground, EGG_SIZE).graphicsLayer {
                     rotationZ = tilt.value
                     transformOrigin = TransformOrigin(0.5f, 0.9f)
                 },
-                size = PAIR_SIZE, description = "An egg",
+                size = EGG_SIZE, description = "An egg",
             )
         } else {
             AnimatedSprite(
                 p.form.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
                 action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false }, cosmetic = CosmeticForms.artKey(p),
             )
+            Row(Modifier.align(Alignment.TopCenter).offset(y = ground + Spacing.XL), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                p.form.types.forEach { TypePlate(it, width = 84.dp) }
+            }
         }
     }
 }
@@ -466,9 +468,8 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
         },
     ) { ground ->
         if (done) {
-            Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.TopCenter).standing(ground, PAIR_SIZE, -PAIR_SIDE), size = PAIR_SIZE, cosmetic = CosmeticForms.artKey(before))
             AnimatedSprite(
-                after.form.id, after.isShiny, after.species.name, Modifier.align(Alignment.TopCenter).standing(ground, PAIR_SIZE, PAIR_SIDE), size = PAIR_SIZE, animate = !still,
+                after.form.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
                 action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
             )
             Row(Modifier.align(Alignment.TopCenter).offset(y = ground + Spacing.XL), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
