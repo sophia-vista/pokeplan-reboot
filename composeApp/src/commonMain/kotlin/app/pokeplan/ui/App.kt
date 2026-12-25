@@ -238,6 +238,7 @@ class AppModel(
 
     /** Quick fill (REP-119): the deck is open, for one module or (null) for every module. */
     var quickFillOpen: Boolean by mutableStateOf(false)
+    var encounterOpen: String? by mutableStateOf(null)
     var quickFillModule: app.pokeplan.ui.screens.Module? by mutableStateOf(null)
 
     /** The one door to the shared full-screen photo viewer (`ui/media/`); every module opens its pictures through it. */
@@ -1153,6 +1154,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
         }
         if (tab == Tab.MODULES && model.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(model)
     }
+    app.pokeplan.ui.pokemon.EncounterPopupHost(model)
     CutsceneHost(model)
     app.pokeplan.ui.media.PhotoViewerHost(model)
 }

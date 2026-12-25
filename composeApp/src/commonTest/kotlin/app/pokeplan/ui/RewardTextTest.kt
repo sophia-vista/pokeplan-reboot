@@ -40,6 +40,7 @@ class RewardTextTest {
         assertEquals(Acquisition.LEDGER, acquisitionOf(app.pokeplan.app.Origin.How.LEDGER_EGG))
         assertEquals(Acquisition.HABITAT, acquisitionOf(app.pokeplan.app.Origin.How.HABITAT_EGG))
         assertEquals(Acquisition.POSTCARD, acquisitionOf(app.pokeplan.app.Origin.How.POSTCARD_EGG))
+        for (how in listOf(app.pokeplan.app.Origin.How.HONEY_TREE, app.pokeplan.app.Origin.How.POKE_RADAR, app.pokeplan.app.Origin.How.QUEST, app.pokeplan.app.Origin.How.FISHING_ROD)) assertEquals(Acquisition.MET, acquisitionOf(how))
         for (how in listOf(app.pokeplan.app.Origin.How.FOCUS_EGG, app.pokeplan.app.Origin.How.TASK_EGG, app.pokeplan.app.Origin.How.BEFRIENDED, null)) assertEquals(Acquisition.EGG, acquisitionOf(how))
     }
 }

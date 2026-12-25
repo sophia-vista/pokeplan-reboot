@@ -100,16 +100,18 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean, f
         }
         return
     }
+    val next = ready.firstOrNull()
+    if (next != null) {
+        FoundRow(model, next.id, if (ready.size > 1) "${method.ready}. ${ready.size} waiting" else method.ready)
+        if (!counting) return
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle(method.label)
-            val next = ready.firstOrNull()
-            if (next != null) EncounterScene(model, next)
-            else waiting.firstOrNull()?.let { e ->
+            if (next == null) waiting.firstOrNull()?.let { e ->
                 val minutes = ((e.readyAtMillis - store.nowMillis + 59_999) / 60_000).coerceAtLeast(1)
                 Text(if (method == PokemonMethod.POKEBLOCK) "Someone comes to the block in $minutes min" else "Someone comes to the tree in $minutes min", style = MaterialTheme.typography.bodyMedium)
             }
-            if (ready.size > 1) Text("${ready.size - 1} more waiting", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (counting) {
                 val progress = store.methodProgress(method).coerceAtMost(method.needed)
                 val line = "$progress of ${method.needed} ${method.action}"
@@ -139,7 +141,7 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
         e.options.forEach { option ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(Dex.species(option.speciesId).name, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 1)
-                PixelButton(if (pick) "Choose" else "Meet", {
+                PixelButton("Catch", {
                     if (model.store.meet(e.id, option.speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(option.speciesId) }
                 }, Modifier.fillMaxWidth(), e.method.module.accent, compact = true)
             }

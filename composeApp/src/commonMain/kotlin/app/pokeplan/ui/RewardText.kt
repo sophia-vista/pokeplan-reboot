@@ -7,7 +7,7 @@ import app.pokeplan.core.reward.Reward
 
 fun isWorldSource(source: String): Boolean = source.startsWith("World")
 
-enum class Acquisition { EGG, ARRIVAL, FIELD, LEDGER, HABITAT, POSTCARD, SAFARI }
+enum class Acquisition { EGG, ARRIVAL, FIELD, LEDGER, HABITAT, POSTCARD, SAFARI, MET }
 
 fun acquisitionOf(how: app.pokeplan.app.Origin.How?): Acquisition = when (how) {
     app.pokeplan.app.Origin.How.CARE_EGG -> Acquisition.ARRIVAL
@@ -16,7 +16,9 @@ fun acquisitionOf(how: app.pokeplan.app.Origin.How?): Acquisition = when (how) {
     app.pokeplan.app.Origin.How.HABITAT_EGG -> Acquisition.HABITAT
     app.pokeplan.app.Origin.How.POSTCARD_EGG -> Acquisition.POSTCARD
     app.pokeplan.app.Origin.How.SAFARI -> Acquisition.SAFARI
-    else -> Acquisition.EGG
+    null, app.pokeplan.app.Origin.How.STARTER, app.pokeplan.app.Origin.How.FOCUS_EGG, app.pokeplan.app.Origin.How.TASK_EGG,
+    app.pokeplan.app.Origin.How.POKEMON_CENTER, app.pokeplan.app.Origin.How.BEFRIENDED -> Acquisition.EGG
+    else -> Acquisition.MET
 }
 
 fun acquisitionOfSource(source: String): Acquisition = when {
