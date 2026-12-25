@@ -851,11 +851,12 @@ fun App(
     asyncModel: Boolean = false,
     startupDark: Boolean? = null,
     lockedModules: Set<Module> = emptySet(),
+    fixedClock: Clock? = null,
 ) {
     // Survives the process being killed: indexes of the module and section only, never text or records.
     var navSaved by rememberSaveable { mutableStateOf("") }
     fun buildModel(): AppModel {
-        val clock = Clock { SystemClock.System.now().toEpochMilliseconds() }
+        val clock = fixedClock ?: Clock { SystemClock.System.now().toEpochMilliseconds() }
         val store = GameStore(storage, clock)
         return AppModel(
             store, motion, cries, haptics, files, calendars, phone,

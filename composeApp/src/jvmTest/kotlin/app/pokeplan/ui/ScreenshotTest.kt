@@ -112,6 +112,7 @@ class ScreenshotTest {
     private var frameNanos = 0L
 
     private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
+        if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
         val scene = ImageComposeScene(width = width, height = height, density = Density(density, fontScale)) { content() }
         var nanos = 0L
         repeat(frames) {
@@ -132,6 +133,12 @@ class ScreenshotTest {
         scene.close()
     }
 
+    private fun warmImages(width: Int, height: Int, density: Density, frames: Int, content: @Composable () -> Unit) {
+        val scene = ImageComposeScene(width = width, height = height, density = density) { content() }
+        repeat(frames) { scene.render(it * 50_000_000L); Thread.sleep(20) }
+        scene.close()
+    }
+
     private fun env(model: AppModel, prefs: app.pokeplan.ui.launcher.LauncherPrefs = app.pokeplan.ui.launcher.LauncherPrefs(), editing: Boolean = false) = app.pokeplan.ui.launcher.WidgetEnv(
         model, fakeApps, prefs, fakeHost, null, 2, app.pokeplan.ui.launcher.TodayState(model.store.today), app.pokeplan.ui.launcher.BuddyMood(), false, editing, {}, {}, {}, {}, {}, {}, {}, {},
     )
@@ -141,7 +148,14 @@ class ScreenshotTest {
         override fun nowMillis() = millis
     }
 
-    private fun started(): GameStore = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.worldEpisodeDone(app.pokeplan.world.WorldMoments.INTRO_KEY) }
+    private val seeded = kotlin.random.Random(SEED)
+
+    private fun pinDay() {
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
+        clock.millis = PINNED_MILLIS
+    }
+
+    private fun started(): GameStore = GameStore(MemoryStorage(), clock, rng = seeded).also { it.start("Sophia", 25); it.worldEpisodeDone(app.pokeplan.world.WorldMoments.INTRO_KEY) }
 
     @Test
     fun story() {
@@ -166,6 +180,7 @@ class ScreenshotTest {
 
     @Test
     fun pokegear() {
+        pinDay()
         val store = started()
         val helper = store.grantPokemon(137, "test")
         store.assignGearHelper(app.pokeplan.core.pokemon.GearTool.CALCULATOR, helper.id)
@@ -596,6 +611,7 @@ class ScreenshotTest {
 
     @Test
     fun world() {
+        pinDay()
         val store = started()
         val team = listOf(store.data.player.pokemon.first().id, store.grantPokemon(25, "test").id, store.grantPokemon(74, "test").id)
         store.worldAssign(1, team)
@@ -731,33 +747,42 @@ class ScreenshotTest {
     }
 
     @Test
-    fun onboarding() = render("onboarding") { App(MemoryStorage(), focusTab = true) }
+    fun onboarding() {
+        pinDay()
+        render("onboarding") { App(MemoryStorage(), focusTab = true, fixedClock = clock) }
+    }
 
     @Test
     fun home() {
+        pinDay()
         val store = started()
+        store.changeSettings { it.copy(reduceMotion = true) }
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
-        render("home") { App(storage, focusTab = true) }
+        render("home") { App(storage, focusTab = true, fixedClock = clock) }
     }
 
     @Test
     fun homeUndo() {
+        pinDay()
         val store = started()
+        store.changeSettings { it.copy(reduceMotion = true) }
         store.completeTask(store.data.tasks.single().id)
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
-        render("home-undo") { App(storage, focusTab = true) }
+        render("home-undo") { App(storage, focusTab = true, fixedClock = clock) }
     }
 
     @Test
     fun homeWithRewards() {
+        pinDay()
         val store = started()
+        store.changeSettings { it.copy(reduceMotion = true) }
         store.completeTask(store.data.tasks.single().id)
         clock.millis += 11_000
         store.tick()
         store.grant("rare-candy", 12)
         store.grant("berry-sweet", 2)
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
-        render("home-rewards") { App(storage, focusTab = true) }
+        render("home-rewards") { App(storage, focusTab = true, fixedClock = clock) }
     }
 
     @Test
@@ -788,10 +813,12 @@ class ScreenshotTest {
 
     @Test
     fun largeText() {
+        pinDay()
         val store = started()
+        store.changeSettings { it.copy(reduceMotion = true) }
         store.addTask("Write the report for the quarterly review", Rank.B, planned = store.today, estimateMinutes = 45)
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
-        render("large-text-home", fontScale = 1.8f) { App(storage, focusTab = true) }
+        render("large-text-home", fontScale = 1.8f) { App(storage, focusTab = true, fixedClock = clock) }
         val model = AppModel(store)
         render("large-text-planner", fontScale = 1.8f) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { run { model.module = app.pokeplan.ui.screens.Module.PLAN; model.planSection = null; app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
@@ -994,7 +1021,9 @@ class ScreenshotTest {
 
     @Test
     fun planner() {
+        pinDay()
         val store = started()
+        store.changeSettings { it.copy(reduceMotion = true) }
         store.addTask("Write the report", Rank.B, planned = store.today, estimateMinutes = 45)
         store.addTask("Reply to mail", Rank.E, planned = store.today)
         store.addSubtask(store.data.tasks.last().id, "Open the draft")
@@ -3208,7 +3237,9 @@ class ScreenshotTest {
 
     @Test
     fun homeRegions() {
+        pinDay()
         val store = storeWithTeam()
+        store.changeSettings { it.copy(reduceMotion = true) }
         store.addTask("Write the report", Rank.B, planned = store.today, estimateMinutes = 45)
         store.markRewardsSeen()
         store.markVersionSeen(AppVersion.NAME)
@@ -3223,6 +3254,7 @@ class ScreenshotTest {
 
     @Test
     fun careRoutineEditor() {
+        pinDay()
         val model = AppModel(storeWithTeam())
         val r = model.care.addRoutine("Drink a glass of water", kotlinx.datetime.LocalTime(9, 0), setOf(kotlinx.datetime.DayOfWeek.MONDAY, kotlinx.datetime.DayOfWeek.FRIDAY))
         render("care-routine-edit-xl", fontScale = 1.3f, height = 1500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.care.RoutinePage(model, app.pokeplan.ui.care.CarePage.Edit(r.id)) } } }
@@ -3582,6 +3614,7 @@ class ScreenshotTest {
 
     @Test
     fun collectionQuests() {
+        pinDay()
         val base = started()
         val text = GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(player = base.data.player.copy(trainerPoints = 3_300)))
         val store = GameStore(MemoryStorage(text), clock)
@@ -4514,5 +4547,10 @@ class ScreenshotTest {
         store.tick(); store.markRewardsSeen()
         val model = AppModel(store)
         render("methods-home", height = 2300) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.HomeScreen(model, {}) {} } } }
+    }
+
+    private companion object {
+        const val SEED = 25
+        const val PINNED_MILLIS = 1_796_551_200_000L
     }
 }
