@@ -127,7 +127,6 @@ private fun NewPlace(model: AppModel, done: () -> Unit) {
 
 @Composable
 private fun PlaceDetail(model: AppModel, place: Place, done: () -> Unit) {
-    var sure by remember(place.id) { mutableStateOf(false) }
     Text(place.name, Modifier.padding(top = Spacing.M), style = MaterialTheme.typography.titleMedium)
     Sizes(place.size) { size -> model.changePlaces { it.with(place.copy(size = size)) } }
     model.data.trackers.forEach { tracker ->
@@ -140,9 +139,21 @@ private fun PlaceDetail(model: AppModel, place: Place, done: () -> Unit) {
         }
     }
     if (model.placeServices?.watching() == false) PixelButton("Allow all the time", { model.placeServices?.ask { ok -> if (ok) model.placeServices?.watch(model.placesData.places) } }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-    PixelButton(if (sure) "Delete this place?" else "Delete", {
-        if (!sure) sure = true else { model.changePlaces { it.without(place.id) }; done() }
-    }, Modifier.fillMaxWidth(), if (sure) Pixel.Danger else Pixel.InkSoft)
+    PixelButton("Delete", {
+        val before = model.placesData
+        val at = before.places.indexOfFirst { it.id == place.id }
+        model.changePlaces { it.without(place.id) }
+        model.offerUndo("Deleted: ${place.name}") {
+            model.changePlaces { now ->
+                if (now.place(place.id) != null) now else now.copy(
+                    places = now.places.toMutableList().apply { add(at.coerceIn(0, size), before.places[at]) },
+                    marks = now.marks + before.marks.filter { it.placeId == place.id },
+                    reminders = now.reminders + before.reminders.filter { r -> r.placeId == place.id && now.reminders.none { it.taskId == r.taskId && it.arrive == r.arrive } },
+                )
+            }
+        }
+        done()
+    }, Modifier.fillMaxWidth(), Pixel.InkSoft)
 }
 
 @Composable

@@ -1,5 +1,9 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.theme.frameToneOf
+import app.pokeplan.ui.theme.LocalFrameTone
+import androidx.compose.runtime.CompositionLocalProvider
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.height
@@ -192,7 +196,7 @@ fun CollectionScreen(
                     val at = regions.indexOf(current)
                     PartySwitcher(model, regions, current, { r -> partyOf(player, r) }, { r -> leadOf(player, r) }, ::accentOf) { shown = it }
                     Column(Modifier.fillMaxWidth().swipeBetween(current, { shown = regions[(at - 1 + regions.size) % regions.size] }, { shown = regions[(at + 1) % regions.size] }), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PartyGroup(model, current, partyOf(player, current), leadOf(player, current)?.id, "Lead", { PerksOf(model, current) }) { selected = it }
+                        PartyGroup(model, current, partyOf(player, current), leadOf(player, current)?.id, { PerksOf(model, current) }) { selected = it }
                         GuardianSlot(model, current, accentOf(current))
                     }
                 }
@@ -273,15 +277,17 @@ private fun PerksOf(model: AppModel, region: Region) = when (region) {
 
 @Composable
 private fun PartyGroup(
-    model: AppModel, region: Region, party: List<OwnedPokemon>, leadId: String?, leadLabel: String,
+    model: AppModel, region: Region, party: List<OwnedPokemon>, leadId: String?,
     perks: @Composable () -> Unit, open: (String) -> Unit,
 ) {
     var showPerks by remember(region) { mutableStateOf(false) }
     if (party.isEmpty()) {
-        EmptyState("No one here yet", icon = "poke-ball", sleeper = true, action = model.focusAction())
+        EmptyState("No one here yet", icon = "poke-ball", sleeper = true, action = model.focusAction(Module.valueOf(region.name)))
         return
     }
-    PartyGrid(model, party, leadId, leadLabel, open, tapOpens = true)
+    CompositionLocalProvider(LocalFrameTone provides frameToneOf(accentOf(region))) {
+        PartyPanel(model, party, leadId, perksTitle = "Party perks", perks = emptyList(), onOpen = open, tapOpens = true)
+    }
     PixelButton(if (showPerks) "Hide perks" else "Perks", { showPerks = !showPerks }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (showPerks) perks()
 }

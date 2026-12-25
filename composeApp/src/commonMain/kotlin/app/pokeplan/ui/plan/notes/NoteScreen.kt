@@ -1,7 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
 import app.pokeplan.ui.theme.GlyphKey
-import app.pokeplan.ui.screens.Module
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -264,30 +263,43 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     val type = stored?.shownType ?: start.shownType
     val reviewer = type == NoteType.REVIEWER
     val questions = { save(); model.notesAt = NotesAt.Questions(id) }
+    var more by remember { mutableStateOf(false) }
 
     NotePage(
         "Note", { save(); back() },
         actions = {
             if (writing) GlyphKey("check", "Done", { focusManager.clearFocus(); writing = false; focused = null; save() })
-            else app.pokeplan.ui.screens.ItemMenuKey(Module.PLAN) { close ->
-                FormLabel("Add")
-                if (model.noteMedia != null) {
-                    MenuLine("Add a picture", glyph = "eye") { close(); attach(true) }
-                    MenuLine("Add a PDF", glyph = "upload") { close(); attach(false) }
-                }
-                MenuLine("Add a table", glyph = "grid-2x2-2") { close(); append(NoteDocs.tableText(listOf(listOf("", ""), listOf("", "")))); tabled = lines.lastOrNull()?.key }
-                if (model.notesData.notes.any { it.id != id && !it.trashed }) MenuLine("Link a note", glyph = "share") { close(); picking = true }
-                if (stored != null) MenuLine("Link a task or event", glyph = "calendar") { close(); save(); linking = true }
-                FormLabel("This note")
-                if (reviewer) MenuLine("Quiz questions", glyph = "info-box") { close(); questions() }
-                MenuLine("Folder and tags", glyph = "clipboard") { close(); filing = true }
-                if (stored != null) {
-                    MenuLine(if (stored.pinned) "Unpin" else "Pin", glyph = "map-pin") { save(); store.pin(id, !stored.pinned); close() }
-                    if (model.noteFiles != null) MenuLine("Export", glyph = "download") { close(); save(); exporting = true }
-                    MenuLine(if (stored.archived) "Unarchive" else "Archive", glyph = "layout") { save(); store.archive(id, !stored.archived); close() }
-                    MenuLine("Delete", glyph = "trash", tint = Pixel.Danger) { close(); save(); store.trash(id); model.notesAt = NotesAt.Listing; model.say("Moved to the Trash.") }
-                    FormLabel("Type")
-                    NoteType.entries.forEach { t -> MenuLine(t.label, selected = type == t) { save(); store.setType(id, t); close() } }
+            else {
+                GlyphKey("more-horizontal", "More", { more = true })
+                if (more) NavSheet("Note", { more = false }) {
+                    val close = { more = false }
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        FormLabel("Add")
+                        if (model.noteMedia != null) {
+                            MenuLine("Add a picture", glyph = "eye") { close(); attach(true) }
+                            MenuLine("Add a PDF", glyph = "upload") { close(); attach(false) }
+                        }
+                        MenuLine("Add a table", glyph = "grid-2x2-2") { close(); append(NoteDocs.tableText(listOf(listOf("", ""), listOf("", "")))); tabled = lines.lastOrNull()?.key }
+                        if (model.notesData.notes.any { it.id != id && !it.trashed }) MenuLine("Link a note", glyph = "share") { close(); picking = true }
+                        if (stored != null) MenuLine("Link a task or event", glyph = "calendar") { close(); save(); linking = true }
+                        FormLabel("This note")
+                        if (reviewer) MenuLine("Quiz questions", glyph = "info-box") { close(); questions() }
+                        MenuLine("Folder and tags", glyph = "clipboard") { close(); filing = true }
+                        if (stored != null) {
+                            MenuLine(if (stored.pinned) "Unpin" else "Pin", glyph = "map-pin") { save(); store.pin(id, !stored.pinned); close() }
+                            if (model.noteFiles != null) MenuLine("Export", glyph = "download") { close(); save(); exporting = true }
+                            MenuLine(if (stored.archived) "Unarchive" else "Archive", glyph = "layout") { save(); store.archive(id, !stored.archived); close() }
+                            MenuLine("Delete", glyph = "trash", tint = Pixel.Danger) {
+                                close(); save()
+                                val pinned = store.note(id)?.pinned == true
+                                store.trash(id)
+                                model.notesAt = NotesAt.Listing
+                                model.offerUndo("Moved to the Trash.") { store.restore(id); if (pinned) store.pin(id, true) }
+                            }
+                            FormLabel("Type")
+                            NoteType.entries.forEach { t -> MenuLine(t.label, selected = type == t) { save(); store.setType(id, t); close() } }
+                        }
+                    }
                 }
             }
         },
@@ -367,10 +379,8 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     }
     if (exporting) store.note(id)?.let { n ->
         NavSheet("Export", { exporting = false }) {
-            app.pokeplan.ui.screens.Confirm(
-                "The exported file is not encrypted. Anyone who gets it can read it.", "Export", "Cancel",
-                { exporting = false; model.say(model.noteFiles?.export(noteExport(model, listOf(NoteFormat.fileName(n).substringAfterLast('/') to NoteFormat.write(n)))).orEmpty()) }, { exporting = false },
-            )
+            Text("The exported file is not encrypted. Anyone who gets it can read it.", style = MaterialTheme.typography.bodyLarge)
+            PixelButton("Export", { exporting = false; model.say(model.noteFiles?.export(noteExport(model, listOf(NoteFormat.fileName(n).substringAfterLast('/') to NoteFormat.write(n)))).orEmpty()) }, Modifier.fillMaxWidth(), Pixel.Danger)
         }
     }
 }

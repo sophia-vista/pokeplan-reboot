@@ -135,9 +135,6 @@ private fun GoalForm(model: AppModel, onDone: () -> Unit) {
             PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
             DigitsField(target, { target = it }, 6, Modifier.fillMaxWidth(), label = "Target (${kind.unit})")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
-            FormSave("Add goal", { target.toIntOrNull()?.let { model.heal.addGoal(kind, it); onDone() } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), enabled = HealRules.goalTargetOk(kind, target.toIntOrNull() ?: 0))
-        }
+        FormSave("Add goal", { target.toIntOrNull()?.let { if (model.heal.addGoal(kind, it) == null) model.refusedSave(null) else { model.saved(); onDone() } } }, ModuleAccent.HEAL.accent, enabled = HealRules.goalTargetOk(kind, target.toIntOrNull() ?: 0))
     }
 }

@@ -2,6 +2,7 @@ package app.pokeplan.ui.pokemon
 
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.focusAction
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.PixelShape
@@ -209,7 +210,7 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
             if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 when {
                     text.isNotEmpty() -> EmptyState("Nothing matches", action = "Clear the search" to { change(view.copy(search = "")) })
-                    view.filter == DexFilter.CAUGHT -> EmptyState("None caught here yet", action = model.focusAction())
+                    view.filter == DexFilter.CAUGHT -> EmptyState("None caught here yet", action = model.focusAction(view.region?.takeIf { it.isModule }?.let { Module.valueOf(it.name) } ?: model.module))
                     else -> EmptyState("All caught!", action = "Show them all" to { change(view.copy(filter = DexFilter.ALL)) })
                 }
             }

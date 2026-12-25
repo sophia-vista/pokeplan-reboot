@@ -1,5 +1,7 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.app.gear.changeGear
+import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +53,6 @@ import app.pokeplan.ui.plan.clock
 import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TypedValueField
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.gear.stopwatchLap
 import app.pokeplan.app.gear.stopwatchPause
@@ -78,7 +79,6 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
     var typedSeconds by remember { mutableStateOf<Long?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
     var other by remember { mutableStateOf(false) }
-    var deletingId by remember { mutableStateOf<String?>(null) }
     val ringing = timers.filter { it.finished }
 
     if (ringing.isNotEmpty()) ToolBody {
@@ -108,10 +108,15 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("+1 min", { store.timerAddTime(t.id, 60_000); onUse() }, Modifier.weight(1f), Pixel.InkSoft)
                     PixelButton("Reset", { store.timerReset(t.id) }, Modifier.weight(1f), Pixel.InkSoft)
-                    PixelButton("Delete", { if (t.running) deletingId = t.id else store.timerRemove(t.id) }, Modifier.weight(1f), Pixel.InkSoft)
+                    PixelButton("Delete", {
+                        val at = model.data.gear.timers.indexOfFirst { it.id == t.id }
+                        store.timerRemove(t.id)
+                        model.offerUndo("Deleted ${t.label}") {
+                            store.changeGear { g -> if (g.timers.any { it.id == t.id }) g else g.copy(timers = g.timers.toMutableList().apply { add(at.coerceIn(0, size), t) }) }
+                        }
+                    }, Modifier.weight(1f), Pixel.InkSoft)
                 }
-                if (deletingId == t.id && t.running) Confirm("Delete the running timer?", "Delete", "Keep it", { deletingId = null; store.timerRemove(t.id) }, { deletingId = null })
-                TimerEditor(t) { name, ms -> store.timerEdit(t.id, name, ms); openId = null; onUse() }
+                TimerEditor(t) { name, ms -> store.timerEdit(t.id, name, ms); openId = null; model.confirmFeel(Sfx.SELECT); onUse() }
             }
             HorizontalDivider(color = Pixel.Border)
         }
@@ -190,7 +195,7 @@ internal fun StopwatchTool(model: AppModel, onUse: () -> Unit) {
                     val mark = if (splits.size > 1 && splits[i] == fastest) "  fastest" else if (splits.size > 1 && splits[i] == slowest) "  slowest" else ""
                     Text("${i + 1}.  ${formatStopwatch(splits[i])}   total ${formatStopwatch(watch.laps[i])}$mark", style = MaterialTheme.typography.bodyMedium)
                 }
-                PixelButton("Copy the laps", { clipboard.setText(AnnotatedString(splits.indices.joinToString("\n") { i -> "${i + 1}\t${formatStopwatch(splits[i])}\t${formatStopwatch(watch.laps[i])}" })) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                PixelButton("Copy the laps", { clipboard.setText(AnnotatedString(splits.indices.joinToString("\n") { i -> "${i + 1}\t${formatStopwatch(splits[i])}\t${formatStopwatch(watch.laps[i])}" })); model.confirmFeel(Sfx.SELECT) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         }
     }

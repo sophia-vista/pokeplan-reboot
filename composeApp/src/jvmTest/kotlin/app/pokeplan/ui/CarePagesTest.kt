@@ -61,6 +61,7 @@ class CarePagesTest {
     fun aFeelingIsSavedByItsOwnTapAndTappedAgainIsGone() {
         val m = model().also { it.carePage = CarePage.CheckIn() }
         screen(m) {
+            click("Joy")
             click("Joy 3 of 5")
             assertEquals(3, m.care.diaryToday()?.feelings?.get(Emotion.JOY))
             click("Joy 3 of 5")

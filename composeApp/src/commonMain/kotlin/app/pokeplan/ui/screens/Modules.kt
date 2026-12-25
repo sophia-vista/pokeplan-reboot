@@ -89,8 +89,12 @@ fun hiddenAfter(stored: Set<String>, module: Module, use: Boolean): Set<String> 
 /** Whether the player uses [m]: Home, the Modules menu and its search show only these (9A). */
 fun AppModel.uses(m: Module): Boolean = data.uses(m.name)
 
-fun AppModel.focusAction(): Pair<String, () -> Unit>? =
-    if (uses(Module.PLAN)) "Start a focus session" to { open(Place.FOCUS, true) } else null
+fun AppModel.focusAction(from: Module? = module): Pair<String, () -> Unit>? {
+    fun goTo(place: Place) { open(place, true); tabRequest = place.tab }
+    val here = from?.takeIf { it != Module.PLAN && uses(it) }
+    if (here != null) return "Open ${here.label}" to { goTo(Place.valueOf(here.name)) }
+    return if (uses(Module.PLAN)) "Start a focus session" to { goTo(Place.FOCUS) } else null
+}
 
 enum class PlanSection(val label: String, val icon: String) {
     TASKS("Tasks", "journal"), CALENDAR("Events", "town-map"), FOCUS("Focus", "mystery-egg"), NOTES("Notes", "scope-lens"), SETTINGS("Settings", "oaks-letter"),
@@ -239,7 +243,5 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
 internal fun TaskDomainPills(model: AppModel, focusTab: Boolean) {
     val views = listOfNotNull(PlanSection.TASKS, PlanSection.FOCUS.takeIf { focusTab })
     if (views.size < 2) return
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        views.forEach { s -> TabButton(s.label, model.planSection == s, { model.planSection = s }, Modifier.weight(1f)) }
-    }
+    PageTabs(views, model.planSection ?: PlanSection.TASKS, { it.label }) { model.planSection = it }
 }

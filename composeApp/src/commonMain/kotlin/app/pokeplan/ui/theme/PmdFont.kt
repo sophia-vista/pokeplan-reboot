@@ -1,6 +1,8 @@
 package app.pokeplan.ui.theme
 
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.geometry.Offset
@@ -60,8 +62,24 @@ fun PixelTitle(text: String, modifier: Modifier = Modifier, large: Boolean = fal
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
     val f = font
     val lines = if (LocalDensity.current.fontScale > 1.05f) maxOf(maxLines, 3) else maxLines
-    if (f != null && f.exact(text)) PmdText(text, appPixel(small) + if (large) 1 else 0, modifier, alpha, onLight, tint, lines)
-    else Text(text, modifier, style = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium).let { if (onLight) it else it.copy(shadow = Shadow(Pixel.Outline, Offset(2f, 2f))) }, color = tint ?: if (onLight) Pixel.Ink else Color.White, maxLines = maxOf(2, maxLines), overflow = TextOverflow.Ellipsis)
+    val pixel = appPixel(small) + if (large) 1 else 0
+    val counted = COUNTED.matchEntire(text)
+    if (counted == null) TitleText(f, text, pixel, modifier, alpha, onLight, tint, lines)
+    else Row(
+        modifier.semantics(mergeDescendants = true) { contentDescription = text },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        TitleText(f, counted.groupValues[1], pixel, Modifier.weight(1f, fill = false).clearAndSetSemantics {}, alpha, onLight, tint, lines)
+        Text(counted.groupValues[2], Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = tint ?: if (onLight) Pixel.InkSoft else Color.White)
+    }
+}
+
+private val COUNTED = Regex("^(.+) \\((\\d+)\\)$")
+
+@Composable
+private fun TitleText(f: PmdFont?, text: String, pixel: Int, modifier: Modifier, alpha: Float, onLight: Boolean, tint: Color?, maxLines: Int) {
+    if (f != null && f.exact(text)) PmdText(text, pixel, modifier, alpha, onLight, tint, maxLines)
+    else Box(modifier) { PmdWide(text, pixel, alpha, onLight, tint ?: if (onLight) Pixel.Ink else null, maxOf(2, maxLines), false) }
 }
 
 class PmdGlyph(val x: Int, val y: Int, val w: Int, val h: Int, val dy: Int)

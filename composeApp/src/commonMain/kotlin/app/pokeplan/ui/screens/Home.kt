@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -79,7 +81,6 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.describe
-import app.pokeplan.ui.isWorldSource
 import app.pokeplan.ui.Acquisition
 import app.pokeplan.ui.acquisitionOfSource
 import app.pokeplan.ui.Place
@@ -299,7 +300,7 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
                 else entry.rewards.firstNotNullOfOrNull { it.iconItem() }?.let { ItemIcon(it, size = Sizes.Icon, description = null) }
             },
         ) {
-            Text(if (hatched != null) "${hatched.nickname} ${if (isWorldSource(entry.source)) "joined you" else when (acquisitionOfSource(entry.source)) { Acquisition.ARRIVAL -> "arrived"; Acquisition.MET -> "joined you"; Acquisition.FIELD -> "was found"; Acquisition.LEDGER -> "was catalogued"; Acquisition.HABITAT -> "settled in"; Acquisition.POSTCARD -> "was delivered"; Acquisition.SAFARI -> "was met"; Acquisition.EGG -> "hatched" }}" else entry.source, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+            Text(if (hatched != null) "${hatched.nickname} ${if (acquisitionOfSource(entry.source) == Acquisition.EGG) "hatched" else "joined you"}" else entry.source, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
             val what = if (hatched != null) entry.source else entry.rewards.take(2).joinToString(", ") { it.describe() }
             Text(listOf(what, daysAgo(store.today, store.dayOf(entry.atMillis))).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
         }
@@ -366,6 +367,8 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
     val chrome = LocalChromeColor.current
     if (LocalPageActive.current) SideEffect { chrome?.value = Pixel.Chrome }
     val bar = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)
+    val covered = model.quickFillOpen || model.gearOpen || model.pendingShare != null
+    val bleed = if (covered) 0 else WindowInsets.statusBars.getTop(LocalDensity.current)
     val stride = StageStride(
         size = if (small) HEADER_BUDDY_SMALL else HEADER_BUDDY_BIG,
         walking = SpriteAction.WALK_SIDE.takeIf { walks && !calm && between && heading != 0 },
@@ -376,6 +379,7 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
             val away = wide / 2f - (Spacing.Page + HEADER_BUDDY_SMALL / 2).toPx()
             IntOffset(-(away * walked()).roundToInt(), ((feet + Spacing.S).toPx() * walked()).roundToInt())
         },
+        under = { bleed + head },
     )
     val header: @Composable () -> Unit = {
         Layout(
@@ -421,17 +425,17 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
             short = maxOf(HEADER_SHUT.roundToPx(), nameShut + tight, coinHeight + tight)
             val shown = shut()
             val height = maxOf(minOf(short, tall), tall - scroll.value)
-            val behind = stages.firstOrNull()?.measure(Constraints.fixed(width, height))
-            val band = veils.firstOrNull()?.measure(Constraints.fixed(width, head.coerceAtMost(height)))
-            layout(width, height) {
+            val behind = stages.firstOrNull()?.measure(Constraints.fixed(width, bleed + height))
+            val band = veils.firstOrNull()?.measure(Constraints.fixed(width, bleed + head.coerceAtMost(height)))
+            layout(width, bleed + height) {
                 behind?.place(0, 0)
                 band?.place(0, 0)
                 val openName = pad + (line - words) / 2
                 val nameTop = lerp(if (rank != null) openName else pad, (short - name.height) / 2, shown)
-                name.place(start, nameTop)
-                rank?.place(page, nameTop + name.height)
-                meter?.place(page, pad + line + gap)
-                coin?.place(width - Spacing.L.roundToPx() - coin.width, lerp(pad + (line - coinHeight) / 2, (short - coinHeight) / 2, shown))
+                name.place(start, bleed + nameTop)
+                rank?.place(page, bleed + nameTop + name.height)
+                meter?.place(page, bleed + pad + line + gap)
+                coin?.place(width - Spacing.L.roundToPx() - coin.width, bleed + lerp(pad + (line - coinHeight) / 2, (short - coinHeight) / 2, shown))
             }
         }
     }
@@ -453,7 +457,7 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
         val below = page.first().measure(constraints)
         layout(constraints.maxWidth, constraints.maxHeight) {
             below.place(0, 0)
-            over.place(0, 0)
+            over.place(0, -bleed)
         }
     }
 }

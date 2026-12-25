@@ -156,7 +156,6 @@ private fun CategoriesContent(model: AppModel) {
     var kind by remember { mutableStateOf(CategoryKind.EXPENSE) }
     var editing by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf("") }
-    var deleting by remember { mutableStateOf<String?>(null) }
     var openId by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
     run {
@@ -168,7 +167,7 @@ private fun CategoriesContent(model: AppModel) {
             Column {
                 data.categories.filter { it.kind == kind }.sortedBy { it.archived }.forEachIndexed { i, c ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    MintLine(onClick = { openId = if (openId == c.id) null else c.id; editing = null; deleting = null }, onClickLabel = "Show options") {
+                    MintLine(onClick = { openId = if (openId == c.id) null else c.id; editing = null }, onClickLabel = "Show options") {
                         Text(if (c.archived) "${c.name} (put away)" else c.name, style = MaterialTheme.typography.bodyLarge, color = if (c.archived) Pixel.InkSoft else Pixel.Ink)
                     }
                     if (openId == c.id) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -177,16 +176,10 @@ private fun CategoriesContent(model: AppModel) {
                                 PixelField(draft, { draft = it.take(MintRules.NAME_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true)
                                 PixelButton("Save", { mint.renameCategory(c.id, draft); editing = null; openId = null }, color = ModuleAccent.MINT.accent, enabled = draft.isNotBlank(), main = true)
                             }
-                        } else if (deleting == c.id) {
-                            Text("Delete ${c.name}?", style = MaterialTheme.typography.bodyLarge)
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                PixelButton("Delete", { val before = model.mintData; note = mint.deleteCategory(c.id); if (note == null) model.offerUndo("Deleted: ${c.name}", mint.undoTo(before)); deleting = null; openId = null }, Modifier.weight(1f), Pixel.Danger, compact = true)
-                                PixelButton("Keep it", { deleting = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            }
                         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            PixelButton("Rename", { editing = c.id; draft = c.name; deleting = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Rename", { editing = c.id; draft = c.name }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             PixelButton(if (c.archived) "Bring back" else "Put away", { mint.setCategoryArchived(c.id, !c.archived); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { deleting = c.id; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete", { val before = model.mintData; note = mint.deleteCategory(c.id); if (note == null) model.offerUndo("Deleted: ${c.name}", mint.undoTo(before)); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                     }
                 }

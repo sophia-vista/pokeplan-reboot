@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.RowScope
+import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.LocalFrameTone
@@ -86,10 +87,11 @@ internal fun segmentInset(count: Int) = if (count < 4) Spacing.M else Spacing.S
 
 @Composable
 fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, detail: String? = null, content: @Composable () -> Unit) {
+    val ui = app.pokeplan.ui.LocalUiSound.current
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { onToggle() }
+                .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { ui(app.pokeplan.ui.Sfx.CURSOR); onToggle() }
                 .semantics { stateDescription = if (open) "Shown" else "Hidden" },
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -149,7 +151,7 @@ private val SettingLabelWidth = 100.dp
 @Composable
 fun PageFoot(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.S),
+        modifier.fillMaxWidth().overlayRoom().padding(horizontal = Spacing.Page, vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

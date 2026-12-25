@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,9 +61,9 @@ internal fun PdfTool(model: AppModel, onUse: () -> Unit) {
                 )
                 val shown = found.firstOrNull()?.let { doc.pages[it] } ?: doc.text
                 Text(shown.take(SHOWN_CHARS) + if (shown.length > SHOWN_CHARS) " ..." else "", style = MaterialTheme.typography.bodyLarge)
-                PixelButton("Copy text", { clipboard.setText(AnnotatedString(doc.text)); note = "Copied." }, Modifier.fillMaxWidth(), main = true)
+                PixelButton("Copy text", { clipboard.setText(AnnotatedString(doc.text)); note = "Copied."; model.confirmFeel(Sfx.SELECT) }, Modifier.fillMaxWidth(), main = true)
                 PixelButton("Send to Notes", { model.openSharedNotes(listOf(NoteFile("${doc.noteName()}.md", doc.text))) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-                PixelButton("Save as a text file", { workshop.save("${doc.noteName()}.txt", doc.text) { note = it.orEmpty() } }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                PixelButton("Save as a text file", { workshop.save("${doc.noteName()}.txt", doc.text) { note = it.orEmpty(); if (it == "Saved.") model.confirmFeel(Sfx.SELECT) } }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         }
         Text("Works with typed PDFs. A scanned page is a picture and has no text to take.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

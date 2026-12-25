@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import app.pokeplan.app.platform.SensorMath
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,7 +58,6 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TabButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
@@ -76,7 +76,6 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
     var editText by remember { mutableStateOf("") }
-    var deleting by remember { mutableStateOf<String?>(null) }
     fun locate(save: Boolean) {
         busy = true; message = "Looking for a fix…"
         feed.fix { fix, reason ->
@@ -88,6 +87,7 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
                 val n = g.waypoints.size + 1
                 g.copy(waypoints = (listOf(Waypoint("w${fix.atMillis}", "Place $n", fix.latitude, fix.longitude, fix.accuracyMeters, fix.atMillis)) + g.waypoints).take(Waypoint.MAX))
             }
+            if (save) model.confirmFeel(Sfx.SELECT)
             onUse()
         }
     }
@@ -108,7 +108,7 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
                 if (editing == w.id) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                         PixelField(editText, { editText = it.take(24) }, Modifier.weight(1f), singleLine = true, label = "Name")
-                        PixelIconButton("check", "Save the name", { store.changeGear { g -> g.copy(waypoints = g.waypoints.map { if (it.id == w.id) it.copy(name = editText.trim().ifEmpty { it.name }) else it }) }; editing = null })
+                        PixelIconButton("check", "Save the name", { store.changeGear { g -> g.copy(waypoints = g.waypoints.map { if (it.id == w.id) it.copy(name = editText.trim().ifEmpty { it.name }) else it }) }; editing = null; model.confirmFeel(Sfx.SELECT) })
                     }
                 } else Text(w.name, style = MaterialTheme.typography.titleSmall)
                 Text(Geo.coordinates(w.latitude, w.longitude), style = MaterialTheme.typography.bodyMedium)
@@ -119,10 +119,15 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelIconButton("pencil", "Rename ${w.name}", { editing = w.id; editText = w.name })
-                    PixelIconButton("copy", "Copy the map link for ${w.name}", { clipboard.setText(AnnotatedString(Geo.mapLink(w.latitude, w.longitude))) })
-                    PixelIconButton("trash", "Delete ${w.name}", { deleting = w.id })
+                    PixelIconButton("copy", "Copy the map link for ${w.name}", { clipboard.setText(AnnotatedString(Geo.mapLink(w.latitude, w.longitude))); model.confirmFeel(Sfx.SELECT) })
+                    PixelIconButton("trash", "Delete ${w.name}", {
+                        val at = model.data.gear.waypoints.indexOfFirst { it.id == w.id }
+                        store.changeGear { g -> g.copy(waypoints = g.waypoints.filterNot { it.id == w.id }) }
+                        model.offerUndo("Deleted ${w.name}") {
+                            store.changeGear { g -> if (g.waypoints.any { it.id == w.id }) g else g.copy(waypoints = g.waypoints.toMutableList().apply { add(at.coerceIn(0, size), w) }) }
+                        }
+                    })
                 }
-                if (deleting == w.id) Confirm("Delete ${w.name}?", "Delete", "Keep it", { deleting = null; store.changeGear { g -> g.copy(waypoints = g.waypoints.filterNot { it.id == w.id }) } }, { deleting = null })
             }
         }
     }
@@ -229,7 +234,7 @@ internal fun QrTool(model: AppModel, onUse: () -> Unit) {
                 reading.warnings.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
                 Text("Nothing was opened. Check it before you use it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    PixelIconButton("copy", "Copy what was scanned", { clipboard.setText(AnnotatedString(r)) })
+                    PixelIconButton("copy", "Copy what was scanned", { clipboard.setText(AnnotatedString(r)); model.confirmFeel(Sfx.SELECT) })
                     PixelIconButton("arrow-up", "Make a code from it", { text = r.take(400) })
                 }
             }

@@ -188,8 +188,12 @@ internal fun RoutineStepsPage(model: AppModel, page: CarePage.Steps) {
         if (index > 0) PixelButton("Back", { at = index - 1 }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton(if (last) "Done" else "Next", {
             if (!last) { model.haptic(); at = index + 1 } else {
-                model.confirmFeel(Sfx.SELECT)
-                if (!routine.doneOn(model.care.today)) model.care.completeRoutine(routine.id)
+                val care = model.care
+                val day = care.today
+                if (routine.doneOn(day)) model.confirmFeel(Sfx.SELECT) else {
+                    care.completeRoutine(routine.id, day)
+                    model.done("Done: ${routine.title}") { care.undoRoutine(routine.id, day) }
+                }
                 model.carePage = page.from
             }
         }, Modifier.weight(2f), ModuleAccent.CARE.accent, main = true)

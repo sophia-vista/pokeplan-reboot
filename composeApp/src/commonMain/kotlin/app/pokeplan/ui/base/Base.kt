@@ -159,17 +159,17 @@ internal fun ExampleChips(examples: List<String>, onPick: (String) -> Unit) {
     }
 }
 
+internal fun AppModel.warned(text: String): String = text.also { refused(it) }
+
 internal fun tickChore(model: AppModel, v: ChoreView) {
     val entry = model.base.complete(v.chore.id).record ?: return
-    model.haptic()
-    model.offerUndo("Done: ${v.chore.title}") { model.base.undo(entry.id) }
+    model.done("Done: ${v.chore.title}") { model.base.undo(entry.id) }
 }
 
 internal fun tickMaintenance(model: AppModel, s: MaintenanceSchedule, notes: String = "", cost: String = "") {
     val before = model.baseData
     if (model.base.completeMaintenance(s.id, notes, cost).record == null) return
-    model.haptic()
-    model.offerUndo("Done: ${s.title}", model.base.undoTo(before))
+    model.done("Done: ${s.title}", model.base.undoTo(before))
 }
 
 private class Jump(val section: BaseSection, val id: String? = null, val add: Boolean = false)
@@ -232,16 +232,16 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     else if (recipe != null) { if (recipes.cooking || recipes.picking || recipes.panel != Panel.LIST) null else ({ RecipeFoot(recipes, recipe) }) }
     else when (section) {
         BaseSection.CHORES -> ({
-            PixelButton("Add", { adding = "chore" }, Modifier.weight(1f), accent, main = true)
             PixelButton("Add upkeep", { adding = "upkeep" }, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Add chore", { adding = "chore" }, Modifier.weight(1f), accent, main = true)
         })
-        BaseSection.STOCK -> ({ PixelButton("Add", { adding = "supply" }, Modifier.weight(1f), accent, main = true) })
-        BaseSection.BELONGINGS -> ({ PixelButton("Add", { adding = "item" }, Modifier.weight(1f), accent, main = true) })
+        BaseSection.STOCK -> ({ PixelButton("Add item", { adding = "supply" }, Modifier.weight(1f), accent, main = true) })
+        BaseSection.BELONGINGS -> ({ PixelButton("Add item", { adding = "item" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.SHOPPING -> ({ ShoppingFoot(model, shopping) })
         BaseSection.RECIPES -> if (recipes.panel != Panel.LIST) null else ({
             PixelButton("From a link", recipes::openImport, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Browse", recipes::openBrowser, Modifier.weight(1f), Pixel.InkSoft)
-            PixelButton("Add", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
+            PixelButton("Add recipe", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
         })
         else -> null
     }
@@ -277,7 +277,6 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
                     else -> AssetForm(model, item, onDone = close, onCancel = close)
                 }
             }
-            PixelButton("Cancel", close, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         } else if (chore != null) ChorePage(model, chore, onEdit = { adding = "chore" }) { open = null }
         else if (supply != null) SupplyPage(model, supply, onEdit = { adding = "supply" }) { open = null }
         else if (item != null) ItemPage(model, item, onEdit = { adding = "item" }) { open = null }
@@ -342,6 +341,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     var query by remember { mutableStateOf("") }
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.recipes.isNotEmpty() || data.schedules.isNotEmpty()
+    val fresh = !hasRecords && BaseRules.restockList(data).isEmpty()
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { BaseMenuKey(model) })
         Column(
@@ -353,11 +353,11 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     HouseOutside(model, openPokemon) { go(model, BaseSection.HOUSE) }
                     FirstRecordEgg(model, Tutorials.BASE_TIDY, data.chores.size + data.supplies.size + data.assets.size)
                 },
-                today = { BaseOverview(model, overview) },
+                today = { BaseOverview(model, overview, fresh) },
                 actions = {
                     Actions {
-                        PixelButton("Chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
-                        PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
+                        if (!fresh) PixelButton("Shopping", { go(model, BaseSection.SHOPPING) }, Modifier.weight(1f), Pixel.InkSoft)
+                        PixelButton("Add chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.weight(1f), accent, main = true)
                     }
                 },
                 lines = {
@@ -366,7 +366,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
                     Rewards(model)
                 },
-                party = { BasePartyPanel(model, openPokemon) },
+                party = { if (!fresh || model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.BASE).isNotEmpty()) BasePartyPanel(model, openPokemon) },
                 found = {
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, found = true)
                     RockFind(model)
@@ -380,15 +380,14 @@ private const val TODAY_ROWS = 3
 
 /** Today: what is due with a tick, what runs low, warranties ending, the berry plots as one line, and the two keys. */
 @Composable
-private fun BaseOverview(model: AppModel, o: Overview) {
+private fun BaseOverview(model: AppModel, o: Overview, fresh: Boolean) {
     val data = model.baseData
     val today = model.store.today
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     val empty = data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()
     app.pokeplan.ui.theme.LeadBox {
         SectionLabel("Today")
-        if (!attention) Text(if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
-        if (empty) PixelButton("Add chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
+        if (!attention) Text(if (fresh) "Add a chore to keep your home in order." else if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
         val chores = o.chores.take(TODAY_ROWS)
         val upkeep = o.maintenance.take(TODAY_ROWS - chores.size)
         val warranties = o.warranties.take(TODAY_ROWS - chores.size - upkeep.size)
@@ -462,9 +461,8 @@ private fun scheduleLine(data: app.pokeplan.base.BaseData, v: app.pokeplan.base.
 }
 
 @Composable
-private fun FormActions(adding: Boolean, addLabel: String, enabled: Boolean, onSave: () -> Unit, onCancel: (() -> Unit)?) {
+private fun FormActions(adding: Boolean, addLabel: String, enabled: Boolean, onSave: () -> Unit) {
     FormSave(if (adding) addLabel else "Save", onSave, accent, enabled = enabled)
-    if (!adding && onCancel != null) PixelButton("Cancel", onCancel, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -559,7 +557,6 @@ internal fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onC
     val draft = model.formDraft("base:chore:${initial?.id}")
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
-    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
@@ -576,12 +573,13 @@ internal fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onC
     var message by remember { mutableStateOf<String?>(null) }
     fun save() {
         val mins = if (minutes.isBlank()) null else minutes.toIntOrNull()
-        if (minutes.isNotBlank() && mins == null) { message = "Minutes is a whole number."; return }
+        if (minutes.isNotBlank() && mins == null) { message = model.warned("Minutes is a whole number."); return }
         val out = if (initial == null) home.addChore(title, repeat, first, instructions, areaId, category, mins, fromDone)
         else home.updateChore(initial.copy(title = title, fromDone = fromDone, recurrence = repeat, firstDue = first, areaId = areaId, category = category, minutes = mins, instructions = instructions))
-        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
+        if (out.record == null) { message = model.warned(out.refused ?: "Could not save. Try again."); return }
         message = null
-        if (adding) { title = ""; repeat = Recurrence(); first = null; fromDone = false; areaId = null; category = ""; minutes = ""; instructions = ""; more = false; model.haptic() }
+        if (adding) { title = ""; repeat = Recurrence(); first = null; fromDone = false; areaId = null; category = ""; minutes = ""; instructions = ""; more = false }
+        model.saved()
         onDone()
     }
     FormStack {
@@ -600,7 +598,7 @@ internal fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onC
                 PixelField(instructions, { instructions = it.take(BaseRules.TEXT_MAX) }, Modifier.fillMaxWidth(), label = "Instructions, optional", minLines = 2, keyboardOptions = sentenceKeys)
             }
         }
-        FormActions(adding, "Add", title.isNotBlank(), ::save, onCancel)
+        FormActions(adding, "Add chore", title.isNotBlank(), ::save)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -635,7 +633,7 @@ internal fun SupplyOptions(model: AppModel, s: Supply, onShopping: () -> Unit, p
         }
         if (s.id in BaseRules.restockList(data).mapNotNull { it.supply?.id }) PixelButton("Open the shopping list", onShopping, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         PixelButton(
-            "Add to Plan", { model.say(if (model.store.addBuyTask(s.name) != null) "Added to Plan: Buy ${s.name}" else "That is already in Plan.") },
+            "Add to Plan", { if (model.store.addBuyTask(s.name) != null) model.saved("Added to Plan: Buy ${s.name}") else model.refused("That is already in Plan.") },
             Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
         )
         if (s.id in BaseRules.restockList(data).mapNotNull { it.supply?.id }) Unit
@@ -671,16 +669,16 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
     var reason by draft.kept("reason") { mutableStateOf("") }
     var message by remember(s.id) { mutableStateOf<String?>(null) }
     fun save() {
-        if (amount.isBlank()) { message = "Enter a quantity."; return }
+        if (amount.isBlank()) { message = model.warned("Enter a quantity."); return }
         val milli = Quantity.parse(amount)
-        if (milli == null || (milli == 0L && change != StockChange.SET)) { message = "Check the quantity."; return }
+        if (milli == null || (milli == 0L && change != StockChange.SET)) { message = model.warned("Check the quantity."); return }
         val before = model.baseData
         val refusal = when (change) {
             StockChange.SET -> home.setQuantity(s.id, milli, reason)
             StockChange.ADD -> home.adjust(s.id, milli, reason)
             StockChange.REMOVE -> home.adjust(s.id, -milli, reason)
         }
-        if (refusal != null) { message = refusal; return }
+        if (refusal != null) { message = model.warned(refusal); return }
         model.haptic()
         model.offerUndo("Stock: ${s.name}", home.undoTo(before))
         onDone()
@@ -699,10 +697,7 @@ private fun AdjustStockForm(model: AppModel, s: Supply, onDone: () -> Unit) {
                 BaseRules.ADJUSTMENT_REASONS.forEach { r -> ChoiceChip(r, reason == r, onClick = { reason = if (reason == r) "" else r }, key = accent) }
             }
         }
-        Actions {
-            PixelButton(if (change == StockChange.SET) "Set stock" else "Save", ::save, Modifier.weight(1f), accent, compact = true, main = true)
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        }
+        PixelButton(if (change == StockChange.SET) "Set stock" else "Save", ::save, Modifier.fillMaxWidth(), accent, compact = true, main = true)
         if (change == StockChange.SET) PixelButton("Count as unknown", {
             val before = model.baseData
             if (home.setQuantity(s.id, null, reason) == null) {
@@ -744,7 +739,6 @@ internal fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, o
     val draft = model.formDraft("base:supply:${initial?.id}")
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
-    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val adding = initial == null
@@ -761,13 +755,14 @@ internal fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, o
     fun save() {
         val qty = if (quantity.isBlank()) null else Quantity.parse(quantity)
         val lowMilli = if (low.isBlank()) null else Quantity.parse(low)
-        if (quantity.isNotBlank() && qty == null) { message = "Check the quantity."; return }
-        if (low.isNotBlank() && lowMilli == null) { message = "Check the low mark."; return }
+        if (quantity.isNotBlank() && qty == null) { message = model.warned("Check the quantity."); return }
+        if (low.isNotBlank() && lowMilli == null) { message = model.warned("Check the low mark."); return }
         val out = if (initial == null) home.addSupply(name, unit, qty, lowMilli, category, areaId, notes)
         else home.updateSupply(initial.copy(name = name, unit = unit, lowMilli = lowMilli, category = category, areaId = areaId, notes = notes))
-        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
+        if (out.record == null) { message = model.warned(out.refused ?: "Could not save. Try again."); return }
         message = null
-        if (adding) { name = ""; unit = ""; quantity = ""; low = ""; category = ""; areaId = null; notes = ""; more = false; model.haptic() }
+        if (adding) { name = ""; unit = ""; quantity = ""; low = ""; category = ""; areaId = null; notes = ""; more = false }
+        model.saved()
         onDone()
     }
     FormStack {
@@ -789,7 +784,7 @@ internal fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, o
                 PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", minLines = 2, keyboardOptions = sentenceKeys)
             }
         }
-        FormActions(adding, "Add", name.isNotBlank(), ::save, onCancel)
+        FormActions(adding, "Add item", name.isNotBlank(), ::save)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -803,8 +798,8 @@ internal fun UpkeepHistory(model: AppModel) {
     val history = BaseRules.maintenanceHistory(data).take(60)
     SectionGroup {
         SectionLabel("Upkeep")
-        PixelButton(if (logging) "Cancel" else "Add work done", { logging = !logging }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (logging) LogWorkForm(model) { logging = false }
+        else PixelButton("Add work done", { logging = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (history.isEmpty()) Text("Nothing here yet", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         var editingRec by remember { mutableStateOf<String?>(null) }
         var openRec by remember { mutableStateOf<String?>(null) }
@@ -841,8 +836,8 @@ internal fun ScheduleOptions(model: AppModel, s: MaintenanceSchedule, onDone: ()
         PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", keyboardOptions = sentenceKeys)
         PixelField(cost, { cost = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Cost, optional", singleLine = true)
         Actions {
-            if (s.status != RecordStatus.PAUSED) PixelButton("Done", { tickMaintenance(model, s, notes, cost); onDone() }, Modifier.weight(1f), accent, compact = true)
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (s.status != RecordStatus.PAUSED) PixelButton("Done", { tickMaintenance(model, s, notes, cost); onDone() }, Modifier.weight(1f), accent, compact = true)
         }
         if (model.baseData.settings.reminders && s.status == RecordStatus.ACTIVE) Actions {
             PixelButton(if (s.remind) "Reminder on" else "Remind me", { home.setScheduleRemind(s.id, !s.remind) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -861,7 +856,6 @@ internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone
     val draft = model.formDraft("base:schedule:${initial?.id}:$presetAssetId")
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
-    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
@@ -877,9 +871,10 @@ internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone
     fun save() {
         val out = if (initial == null) home.addSchedule(title, due, repeat, policy, assetId, instructions)
         else home.updateSchedule(initial.copy(title = title, nextDue = due ?: initial.nextDue, recurrence = repeat, policy = policy, assetId = assetId, instructions = instructions))
-        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
+        if (out.record == null) { message = model.warned(out.refused ?: "Could not save. Try again."); return }
         message = null
-        if (adding) { title = ""; due = null; repeat = Recurrence(); policy = SchedulePolicy.FIXED; assetId = null; instructions = ""; more = false; model.haptic() }
+        if (adding) { title = ""; due = null; repeat = Recurrence(); policy = SchedulePolicy.FIXED; assetId = null; instructions = ""; more = false }
+        model.saved()
         onDone()
     }
     FormStack {
@@ -896,7 +891,7 @@ internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone
                 PixelField(instructions, { instructions = it.take(BaseRules.TEXT_MAX) }, Modifier.fillMaxWidth(), label = "Instructions, optional", minLines = 2, keyboardOptions = sentenceKeys)
             }
         }
-        FormActions(adding, "Add", title.isNotBlank() && (adding || due != null), ::save, onCancel)
+        FormActions(adding, "Add upkeep", title.isNotBlank() && (adding || due != null), ::save)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -926,14 +921,14 @@ internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone
                 PixelField(cost, { cost = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Cost, optional", singleLine = true)
             }
         }
-        FormActions(false, "Save", title.isNotBlank() && day != null, {
+        FormActions(false, "Save", title.isNotBlank() && day != null) {
             val d = day
-            if (d == null) message = "Choose the day."
+            if (d == null) message = model.warned("Choose the day.")
             else {
                 val out = model.base.updateMaintenanceRecord(r.copy(title = title, day = d, assetId = assetId, notes = notes, cost = cost))
-                if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
+                if (out.record == null) message = model.warned(out.refused ?: "Could not save. Try again.") else { model.saved(); onDone() }
             }
-        }, onDone)
+        }
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -967,11 +962,11 @@ internal fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone:
         }
         FormSave("Save", {
             val d = day
-            if (d == null) message = "Choose the day."
+            if (d == null) message = model.warned("Choose the day.")
             else {
                 val out = home.logMaintenance(title, assetId, notes, cost, d)
-                if (out.record == null) message = out.refused ?: "Could not save. Try again."
-                else { model.haptic(); onDone() }
+                if (out.record == null) message = model.warned(out.refused ?: "Could not save. Try again.")
+                else { model.saved(); onDone() }
             }
         }, accent, enabled = title.isNotBlank() && day != null)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -1057,11 +1052,11 @@ private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, o
                 PixelField(reference, { reference = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Reference, optional", singleLine = true)
             }
         }
-        FormActions(false, "Save", true, {
+        FormActions(false, "Save", true) {
             val out = if (initial == null) model.base.addWarranty(assetId, provider, coverage, start, end, reference)
             else model.base.updateWarranty(initial.copy(provider = provider, coverage = coverage, startDay = start, expiryDay = end, reference = reference))
-            if (out.record == null) message = out.refused ?: "Could not save. Try again." else onDone()
-        }, onDone)
+            if (out.record == null) message = model.warned(out.refused ?: "Could not save. Try again.") else { model.saved(); onDone() }
+        }
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -1071,7 +1066,6 @@ internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onC
     val draft = model.formDraft("base:asset:${initial?.id}")
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     onCancel?.let { app.pokeplan.ui.screens.UpTo(it) }
-    @Suppress("NAME_SHADOWING") val onCancel = onCancel?.let { draft.then(it) }
     val home = model.base
     val data = model.baseData
     val today = model.store.today
@@ -1089,9 +1083,10 @@ internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onC
     fun save() {
         val out = if (initial == null) home.addAsset(name, category, brand, modelName, serial, bought, areaId, notes)
         else home.updateAsset(initial.copy(name = name, category = category, brand = brand, model = modelName, serial = serial, purchaseDay = bought, areaId = areaId, notes = notes))
-        if (out.record == null) { message = out.refused ?: "Could not save. Try again."; return }
+        if (out.record == null) { message = model.warned(out.refused ?: "Could not save. Try again."); return }
         message = null
-        if (adding) { name = ""; category = ""; brand = ""; modelName = ""; serial = ""; bought = null; areaId = null; notes = ""; more = false; model.haptic() }
+        if (adding) { name = ""; category = ""; brand = ""; modelName = ""; serial = ""; bought = null; areaId = null; notes = ""; more = false }
+        model.saved()
         onDone()
     }
     FormStack {
@@ -1112,7 +1107,7 @@ internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onC
                 PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", minLines = 2, keyboardOptions = sentenceKeys)
             }
         }
-        FormActions(adding, "Add", name.isNotBlank(), ::save, onCancel)
+        FormActions(adding, "Add item", name.isNotBlank(), ::save)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -1163,7 +1158,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
                 if (openId == a.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     if (renameOpen) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                         PixelField(renaming, { renaming = it.take(BaseRules.TITLE_MAX) }, Modifier.weight(1f), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-                        PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true, main = true)
+                        PixelButton("Save", { home.renameArea(a.id, renaming); renameOpen = false; model.saved() }, color = accent, enabled = renaming.isNotBlank() && renaming.trim() != a.name, compact = true, main = true)
                     } else RowKeys({ renameOpen = true }) { val before = model.baseData; home.deleteArea(a.id); model.offerUndo("Deleted: ${a.name}", home.undoTo(before)); openId = null }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelIconButton("arrow-up", "Move ${a.name} up", { home.moveArea(a.id, true) }, enabled = i > 0)
@@ -1174,10 +1169,10 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
                     }
                 }
             }
+            if (adding && data.areas.isNotEmpty()) app.pokeplan.ui.screens.UpTo { adding = false; name = "" }
             if (adding || data.areas.isEmpty()) FormGroup {
                 PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Area", placeholder = "Add an area", singleLine = true, keyboardOptions = wordKeys)
-                FormSave("Add", { if (home.addArea(name) != null) { name = ""; adding = false } }, accent, enabled = name.isNotBlank())
-                if (adding && data.areas.isNotEmpty()) PixelButton("Cancel", { adding = false; name = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                FormSave("Add area", { if (home.addArea(name) != null) { name = ""; adding = false; model.saved() } else model.refused("Could not save. Try again.") }, accent, enabled = name.isNotBlank())
             } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
         }
     }

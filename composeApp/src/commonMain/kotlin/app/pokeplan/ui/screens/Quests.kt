@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.quest.RequirementKind
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.layout.Arrangement
@@ -104,7 +105,10 @@ private fun QuestCard(model: AppModel, quest: Quest) {
                 Sprite(Dex.defaultForm(quest.speciesId).id, false, name, size = 64.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(name, style = MaterialTheme.typography.titleMedium)
-                    PixelBar(overall, Modifier.fillMaxWidth(), if (overall >= 1f) Pixel.Green else Pixel.Tone, label = "$name: ${(overall * 100).toInt()} percent")
+                    val next = progress.firstOrNull { (req, now) -> now < req.target } ?: progress.lastOrNull()
+                    val count = next?.let { (req, now) -> "${now.coerceAtMost(req.target)} of ${req.target} ${req.kind.unit(req.target)}" }
+                    PixelBar(overall, Modifier.fillMaxWidth(), if (overall >= 1f) Pixel.Green else Pixel.Tone, label = "$name: ${count ?: "${(overall * 100).toInt()} percent"}")
+                    if (!open && count != null) Text(count, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
             if (!open) return@Column
@@ -125,6 +129,22 @@ private fun QuestCard(model: AppModel, quest: Quest) {
                 ready -> PixelButton("Welcome ${Dex.species(quest.speciesId).name}", { store.claimQuest(quest.id) }, Modifier.fillMaxWidth(), Pixel.Green)
             }
         }
+    }
+}
+
+private fun RequirementKind.unit(target: Int): String {
+    val one = target == 1
+    return when (this) {
+        RequirementKind.FOCUS_SESSIONS -> if (one) "focus session" else "focus sessions"
+        RequirementKind.DEEP_FOCUS_SESSIONS -> if (one) "Deep Focus session" else "Deep Focus sessions"
+        RequirementKind.FOCUS_MINUTES -> if (one) "focus minute" else "focus minutes"
+        RequirementKind.TASKS_DONE -> if (one) "task" else "tasks"
+        RequirementKind.TASKS_DONE_HARD -> if (one) "rank B or A task" else "rank B or A tasks"
+        RequirementKind.HABIT_DAYS -> if (one) "routine day" else "routine days"
+        RequirementKind.NOTE_DAYS -> if (one) "note day" else "note days"
+        RequirementKind.THINGS_DONE -> if (one) "thing done" else "things done"
+        RequirementKind.BIG_THINGS_DONE -> if (one) "bigger thing" else "bigger things"
+        RequirementKind.ACTIVE_DAYS -> if (one) "active day" else "active days"
     }
 }
 

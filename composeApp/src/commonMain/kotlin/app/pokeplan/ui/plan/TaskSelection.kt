@@ -76,10 +76,7 @@ internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, 
     val canDelete = chosen.any { !it.ownedElsewhere }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text(if (selected.isEmpty()) "Tick tasks" else "${selected.size} ticked", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                PixelButton("Cancel", onDone, color = Pixel.InkSoft, compact = true)
-            }
+            Text(if (selected.isEmpty()) "Tick tasks" else "${selected.size} ticked", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 TabButton("Move to list", menu == BulkMenu.LIST, { menu = if (menu == BulkMenu.LIST) null else BulkMenu.LIST }, enabled = chosen.isNotEmpty())
                 TabButton("Plan for", menu == BulkMenu.DAY, { menu = if (menu == BulkMenu.DAY) null else BulkMenu.DAY }, enabled = chosen.isNotEmpty())

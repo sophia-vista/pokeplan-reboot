@@ -59,7 +59,7 @@ import app.pokeplan.app.plan.newEventId
 
 /** Which kind of thing a Calendar entry is, said in words so colour is never the only cue (PLAN 8.5). */
 internal enum class EntrySource(val label: String) {
-    TASK("PLAN task"), EVENT("PLAN event"), GOOGLE("Google Calendar"), PHONE("Phone calendar"), LINK("LINK"), BILL("MINT bill"), CHORE("BASE chore");
+    TASK("Task"), EVENT("Event"), GOOGLE("Google Calendar"), PHONE("Phone calendar"), LINK("LINK"), BILL("MINT bill"), CHORE("BASE chore");
 }
 
 @Composable

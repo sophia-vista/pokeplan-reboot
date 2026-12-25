@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -79,7 +80,7 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 val starred = pairId in gear.unitFavorites
                 PixelIconButton("star", if (starred) "Unstar this pair" else "Star this pair", { store.changeGear { g -> g.copy(unitFavorites = if (starred) g.unitFavorites - pairId else (g.unitFavorites + pairId).takeLast(20)) } }, if (starred) Pixel.Green else Pixel.InkSoft)
-                PixelIconButton("copy", "Copy", { shown?.let { clipboard.setText(AnnotatedString("$it ${to.symbol}")) } }, Pixel.InkSoft, enabled = shown != null)
+                PixelIconButton("copy", "Copy", { shown?.let { clipboard.setText(AnnotatedString("$it ${to.symbol}")); model.confirmFeel(Sfx.SELECT) } }, Pixel.InkSoft, enabled = shown != null)
             }
             FieldLabel("What to measure")
             PixelDropdown(UnitCatalog.categories, UnitCatalog.categories.firstOrNull { it.id == categoryId }, { it?.label ?: "" }, { c -> if (c != null) choose(c.id) }, Modifier.fillMaxWidth())

@@ -22,6 +22,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.app.encounters
 import app.pokeplan.app.methodProgress
@@ -40,19 +41,28 @@ private fun figureOf(method: PokemonMethod, progress: Int): String =
     else "$progress of ${method.needed} ${method.action}"
 
 @Composable
-internal fun HealMethodRow(model: AppModel, method: PokemonMethod) {
+internal fun HealPokemon(model: AppModel, vararg methods: PokemonMethod) {
     model.data
+    val waiting = model.store.encounters(LifeModule.HEAL)
+    val counting = rewardsOn(model, LifeModule.HEAL)
+    val shown = methods.filter { m -> counting || waiting.any { it.method == m } }
+    if (shown.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        SectionLabel("Pok\u00e9mon")
+        shown.forEach { HealMethodRow(model, it) }
+    }
+}
+
+@Composable
+private fun HealMethodRow(model: AppModel, method: PokemonMethod) {
     val store = model.store
     val waiting = store.encounters(LifeModule.HEAL).filter { it.method == method }
-    val ready = waiting.filter { it.isReady(store.nowMillis) }
-    val counting = rewardsOn(model, LifeModule.HEAL)
-    if (waiting.isEmpty() && !counting) return
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        val next = ready.firstOrNull()
-        if (next != null) app.pokeplan.ui.pokemon.FoundRow(model, next.id, method.ready)
-        val coming = waiting.firstOrNull { !it.isReady(store.nowMillis) }
-        if (next == null && coming != null) Line(method, coming, store.nowMillis)
-        else if (counting) {
+    val next = waiting.firstOrNull { it.isReady(store.nowMillis) }
+    val coming = waiting.firstOrNull { !it.isReady(store.nowMillis) }
+    Column {
+        if (next != null) MethodLine(method.icon, method.ready, method.label) { model.encounterOpen = next.id }
+        else if (coming != null) Coming(method, coming, store.nowMillis)
+        else if (rewardsOn(model, LifeModule.HEAL)) {
             val progress = store.methodProgress(method).coerceAtMost(method.needed)
             Meter(method.icon, method.label, figureOf(method, progress), progress.toFloat() / method.needed)
         }
@@ -61,15 +71,29 @@ internal fun HealMethodRow(model: AppModel, method: PokemonMethod) {
 }
 
 @Composable
-private fun Line(method: PokemonMethod, encounter: Encounter, now: Long) {
+private fun Coming(method: PokemonMethod, encounter: Encounter, now: Long) {
     val minutes = ((encounter.readyAtMillis - now + 59_999) / 60_000).coerceAtLeast(1)
-    val said = if (method == PokemonMethod.POKEMON_CENTER) "The egg hatches in $minutes min" else "Something is nibbling. $minutes min"
-    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        ItemIcon(method.icon, description = null)
-        Column {
-            Text(method.label, style = MaterialTheme.typography.bodyLarge)
-            Text(said, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (method == PokemonMethod.POKEMON_CENTER) MethodLine(method.icon, method.label, "Hatches in $minutes min")
+    else MethodLine(method.icon, "Something is nibbling", "${method.label}, $minutes min")
+}
+
+@Composable
+private fun MethodLine(icon: String, title: String, detail: String, onClick: (() -> Unit)? = null) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
+                .let { if (onClick != null) it.clickable(onClickLabel = "See who it is", role = Role.Button, onClick = onClick) else it }
+                .padding(vertical = Spacing.S),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) {
+            ItemIcon(icon, description = null)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
+            if (onClick != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
@@ -85,7 +109,7 @@ internal fun WaitingLine(model: AppModel) {
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
-            ItemIcon("egg", description = null)
+            ItemIcon(first.method.icon, description = null)
             Column(Modifier.weight(1f)) {
                 Text(if (ready.size == 1) "1 Pok\u00e9mon is waiting" else "${ready.size} Pok\u00e9mon are waiting", style = MaterialTheme.typography.bodyLarge)
                 Text(names, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

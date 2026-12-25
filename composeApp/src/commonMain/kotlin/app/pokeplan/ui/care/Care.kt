@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.care.CareRules
 import app.pokeplan.care.Emotion
@@ -142,6 +143,9 @@ import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.rememberUpSlot
 import app.pokeplan.ui.screens.StageGuest
 import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.screens.PageTabs
+import app.pokeplan.ui.screens.PageFoot
+import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.ui.screens.VisitorScene
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.dayNames
@@ -186,7 +190,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 CarePage.Visitors -> "Visitors"
                 is CarePage.Notebook -> "Notebook"
             },
-            mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header,
+            mark = if (page == null && section == null) ({ app.pokeplan.ui.screens.ModuleMark(Module.CARE) }) else null, onBack = back, color = Module.CARE.look.header,
             trailing = { if (page is CarePage.CheckIn) GlyphKey("check", "Done", { model.carePage = page.from }) else CareMenuKey(model) },
         )
         UpProvider(up) {
@@ -229,15 +233,15 @@ private fun SectionPage(model: AppModel, page: CareSection?, openPokemon: (Strin
                     null -> TodayView(model, openPokemon)
                     CareSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.CARE) { CareSettingsView(model) }
                     CareSection.HISTORY -> CareHistoryView(model)
-                    CareSection.ROUTINES -> RoutinesView(model)
+                    CareSection.ROUTINES -> RoutinesView(model, openPokemon)
                     CareSection.CALM -> CalmView(model, openPokemon)
                     CareSection.DREAM -> CareScene(model, openPokemon, CareStage.DREAM) {
-                        if (pulling && !reveal.open) PixelButton("Search the journal", reveal::show, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         DreamDays(model, journalQuery, reveal::close)
                     }
                 }
             }
         }
+        if (page == CareSection.ROUTINES) RoutinesFoot(model)
         if (page == CareSection.DREAM) WritingFoot(model)
         if (page == CareSection.HISTORY) JournalExportFoot(model)
     }
@@ -287,8 +291,8 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     MoodRow(model)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
                         PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+                        PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
                     }
                 }
             }
@@ -297,7 +301,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
-        party = { CarePartyPanel(model, openPokemon) },
+        party = { if (model.data.player.partyOf(PartyIds.CARE).isNotEmpty()) CarePartyPanel(model, openPokemon) },
         found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
     )
 }
@@ -309,12 +313,12 @@ private fun CalmView(model: AppModel, openPokemon: (String) -> Unit) {
 }
 
 @Composable
-private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit) {
+private fun CareBuddy(model: AppModel, openPokemon: (String) -> Unit, height: Dp = FOREST_STAGE) {
     val store = model.store
     val buddy = store.careBuddy ?: model.data.player.buddy ?: return
     ModuleLeadStage(
         model, Module.CARE, buddy, store.buddyEvent(care = true), resting = model.data.focus != null || model.phoneQuiet,
-        scene = CARE_FOREST, height = FOREST_STAGE, keep = FOREST_KEPT, openPokemon = openPokemon,
+        scene = CARE_FOREST, height = height, keep = FOREST_KEPT, openPokemon = openPokemon,
     )
 }
 
@@ -341,7 +345,10 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
             routine.archived || !due -> Unit
             done -> TickButton("Undo", { care.undoRoutine(routine.id, day) }, done = true)
             skipped -> PixelIconButton("undo", "Bring back", { care.unskipRoutine(routine.id, day) }, Pixel.InkSoft)
-            else -> TickButton("Done", { model.confirmFeel(Sfx.SELECT); care.completeRoutine(routine.id, day) })
+            else -> TickButton("Done", {
+                care.completeRoutine(routine.id, day)
+                model.done("Done: ${routine.title}") { care.undoRoutine(routine.id, day) }
+            })
         }
         Column(Modifier.weight(1f)) {
             Text(routine.title, style = MaterialTheme.typography.bodyLarge)
@@ -363,35 +370,28 @@ private fun routineDays(days: Set<DayOfWeek>): String = when {
 
 private val WEEKDAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RoutinesView(model: AppModel) {
+private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
     val care = model.care
     val data = model.careData
     var open by remember { mutableStateOf<String?>(null) }
     var yesterday by remember { mutableStateOf(false) }
     val shownDay = if (yesterday) care.today.minus(DatePeriod(days = 1)) else care.today
     val (archived, active) = data.routines.partition { it.archived }
+    CareBuddy(model, openPokemon, app.pokeplan.ui.theme.Sizes.PageScene)
     SectionGroup {
         if (active.isEmpty()) FirstRoutineForm(model)
-        else PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
-
         val sorted = active.sortedWith(compareBy(nullsLast()) { it.time })
         val listed = if (yesterday) sorted.filter { it.isDueOn(shownDay) } else sorted
-        if (sorted.isNotEmpty()) TextBox {
-            Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    TabButton("Today", !yesterday, { yesterday = false }, Modifier.weight(1f))
-                    TabButton("Yesterday", yesterday, { yesterday = true }, Modifier.weight(1f))
-                }
-                val (done, planned) = care.routineCount(shownDay)
-                if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
-                if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                listed.forEachIndexed { i, r ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
-                    if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
-                }
+        if (sorted.isNotEmpty()) Column {
+            PageTabs(listOf(false, true), yesterday, { if (it) "Yesterday" else "Today" }) { yesterday = it }
+            val (done, planned) = care.routineCount(shownDay)
+            if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
+            if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            listed.forEachIndexed { i, r ->
+                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
+                if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
             }
         }
     }
@@ -410,26 +410,30 @@ private fun RoutinesView(model: AppModel) {
 }
 
 @Composable
+private fun RoutinesFoot(model: AppModel) {
+    if (model.careData.routines.none { !it.archived }) return
+    PageFoot { PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true) }
+}
+
+@Composable
 internal fun RoutineOptions(model: AppModel, routine: Routine, framed: Boolean = true, onDone: () -> Unit) {
-    var asking by remember { mutableStateOf(false) }
     val today = model.care.today
-    if (!asking && !routine.archived && routine.steps.isNotEmpty()) {
+    if (!routine.archived && routine.steps.isNotEmpty()) {
         PixelButton("Go through ${routine.steps.size} ${if (routine.steps.size == 1) "step" else "steps"}", { onDone(); model.carePage = CarePage.Steps(routine.id) }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)
     }
-    if (!asking && !routine.archived && routine.isDueOn(today) && !routine.doneOn(today) && !routine.skippedOn(today)) {
+    if (!routine.archived && routine.isDueOn(today) && !routine.doneOn(today) && !routine.skippedOn(today)) {
         PixelButton("Skip today", { model.care.skipRoutine(routine.id); onDone() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        if (asking) {
-            Text("Delete it and its history?", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
-            PixelIconButton("trash", "Delete", { model.care.deleteRoutine(routine.id); onDone() }, Pixel.Danger)
-            PixelButton("Keep", { asking = false }, color = Pixel.InkSoft, compact = true)
-        } else {
-            PixelIconButton("pencil", "Edit", { onDone(); model.carePage = CarePage.Edit(routine.id) }, Pixel.Tone)
-            PixelButton("History", { onDone(); model.carePage = CarePage.History(routine.id, model.carePage) }, color = Pixel.InkSoft, compact = true)
-            PixelButton(if (routine.archived) "Bring back" else "Put away", { model.care.archiveRoutine(routine.id, !routine.archived); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelIconButton("trash", "Delete", { asking = true }, Pixel.InkSoft)
-        }
+        PixelIconButton("pencil", "Edit", { onDone(); model.carePage = CarePage.Edit(routine.id) }, Pixel.Tone)
+        PixelButton("History", { onDone(); model.carePage = CarePage.History(routine.id, model.carePage) }, color = Pixel.InkSoft, compact = true)
+        PixelButton(if (routine.archived) "Bring back" else "Put away", { model.care.archiveRoutine(routine.id, !routine.archived); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelIconButton("trash", "Delete", {
+            val before = model.careData
+            model.care.deleteRoutine(routine.id)
+            model.offerUndo("Deleted: ${routine.title}", model.care.undoTo(before))
+            onDone()
+        }, Pixel.InkSoft)
     }
 }
 
@@ -488,7 +492,6 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
                 Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
                 PixelButton("Delete", onDelete, Modifier.weight(1f), Pixel.InkSoft)
                 FormSave("Save", { model.care.editEntry(e.id, text, at, tags); model.say("Saved."); onDone() }, ModuleAccent.CARE.accent, Modifier.weight(1f), enabled = text.isNotBlank())
             }

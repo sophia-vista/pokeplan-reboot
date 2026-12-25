@@ -44,8 +44,8 @@ internal fun WorldAllTeamsView(model: AppModel) {
     val jobs = Pursuit.entries.filter { pursuitLock(it, world) == null }
     val teams = jobs.flatMap { world.slots(it) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelButton("Send all idle", { if (store.worldSendIdle() > 0) model.effect(Sfx.STAIRS_DOWN) }, Modifier.weight(1f), Module.WORLD.look.accent, enabled = teams.any { it.expedition == null }, main = true)
-        PixelButton("Recall all", { if (store.worldRecallAll() > 0) model.effect(Sfx.TEAM_RECALLED) }, Modifier.weight(1f), Pixel.InkSoft, enabled = teams.any { it.expedition != null })
+        PixelButton("Send all idle", { if (store.worldSendIdle() > 0) model.confirmFeel(Sfx.STAIRS_DOWN) }, Modifier.weight(1f), Module.WORLD.look.accent, enabled = teams.any { it.expedition == null }, main = true)
+        PixelButton("Recall all", { if (store.worldRecallAll() > 0) model.confirmFeel(Sfx.TEAM_RECALLED) }, Modifier.weight(1f), Pixel.InkSoft, enabled = teams.any { it.expedition != null })
     }
     PixelButton("Fill empty teams", { store.worldFillTeams() }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = teams.any { it.expedition == null && it.members.isEmpty() })
     jobs.forEach { job ->
@@ -82,7 +82,7 @@ private fun TeamRow(model: AppModel, team: WorldTeam, members: List<app.pokeplan
                         sendSlotToOpen = team.id
                         model.openSend(at, WorldSection.ALL_TEAMS)
                     }
-                } else if (store.worldSendAgain(team.id)) model.effect(Sfx.STAIRS_DOWN)
+                } else if (store.worldSendAgain(team.id)) model.confirmFeel(Sfx.STAIRS_DOWN)
                 else problem = "No place is open to $name yet."
             })
         problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -157,7 +158,7 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
                         val base = (picked?.name ?: "media").substringBeforeLast('.').ifBlank { "media" }.take(60)
                         scope.launch {
                             val place = withContext(Dispatchers.Default) { media.save(path, "$base-converted.${target.extension}", target.mime) }
-                            if (place != null) { saved = "Saved in $place."; finished = null } else saved = "Could not save it. Needs Android 10 or newer."
+                            if (place != null) { saved = "Saved in $place."; finished = null; model.confirmFeel(Sfx.SELECT) } else saved = "Could not save it. Needs Android 10 or newer."
                         }
                     }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
                 }

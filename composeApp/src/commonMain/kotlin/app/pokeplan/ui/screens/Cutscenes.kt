@@ -388,15 +388,15 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
         val prefix = if (shiny) "shiny " else ""
         SceneText(
             text = when {
-                !arrived -> when (kind) { Acquisition.ARRIVAL -> "Oh? Someone is coming over the meadow..."; Acquisition.FIELD -> "Oh? Something is running along the route..."; Acquisition.HABITAT -> "Oh? Something has settled into the habitat..."; Acquisition.POSTCARD -> "Oh? Delibird is bringing something..."; Acquisition.SAFARI -> "Oh? Something rustles in the tall grass..."; Acquisition.MET -> "Oh? Someone is here..."; else -> "Oh? Ledger Research has turned something up..." }
+                !arrived -> when (kind) { Acquisition.ARRIVAL -> "Oh? Someone is coming over the meadow..."; Acquisition.FIELD -> "Oh? Something is running along the route..."; Acquisition.HABITAT -> "Oh? Something has settled into the habitat..."; Acquisition.POSTCARD -> "Oh? Delibird is bringing something..."; Acquisition.SAFARI -> "Oh? Something rustles in the tall grass..."; Acquisition.MET -> "Oh? Someone is here..."; else -> "Oh? The coins have turned something up..." }
                 else -> when (kind) {
                     Acquisition.ARRIVAL -> "A ${prefix}new friend wandered over: $name!"
-                    Acquisition.FIELD -> "Field Research found a $prefix$name!"
-                    Acquisition.HABITAT -> "Habitat Discovery found a $prefix$name!"
+                    Acquisition.FIELD -> "Poké Radar found a $prefix$name!"
+                    Acquisition.HABITAT -> "A $prefix$name dropped into your Secret Base!"
                     Acquisition.POSTCARD -> "Delibird mail brought a $prefix$name!"
                     Acquisition.SAFARI -> "A Friend Safari had a $prefix$name!"
                     Acquisition.MET -> "A $prefix$name joined you!"
-                    else -> "Ledger Research catalogued a $prefix$name!"
+                    else -> "Gimmighoul coins drew a $prefix$name!"
                 }
             },
             detail = if (arrived) p.species.genus.takeIf { it.isNotEmpty() }?.let { "$name, the $it." } else null,

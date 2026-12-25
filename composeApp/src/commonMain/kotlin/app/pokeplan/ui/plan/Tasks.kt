@@ -147,8 +147,9 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                 if (model.tasksView != TasksView.DONE) model.tasksView = TasksView.ALL
             }
             MenuLine("All lists", selected = filter.listId == null) { show(null) }
+            val once = TaskViews.onePerSeries(live)
             lists.forEach { l ->
-                val open = live.count { it.isOpen && it.listId == l.id }
+                val open = once.count { it.isOpen && it.listId == l.id }
                 MenuLine(if (open > 0) "${l.name}, $open" else l.name, selected = filter.listId == l.id) { show(l.id) }
             }
         }
@@ -207,7 +208,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                     }
                     TasksView.ALL -> {
                         // Up and Down need the whole list in view, so they wait for a search or a difficulty filter to be cleared (PLAN.md 4.8).
-                        val inList = taskRows(model, showList = false, reorder = filter.query.isBlank() && filter.rank == null)
+                        val inList = taskRows(model, showList = false, reorder = filter.query.isBlank() && filter.rank == null, nextOnly = true)
                         val pickable: @Composable (Task, LocalDate?) -> Unit = { t, _ ->
                             SelectableTaskRow(model, t, t.id in ticked) { on -> ticked = if (on) ticked + t.id else ticked - t.id }
                         }

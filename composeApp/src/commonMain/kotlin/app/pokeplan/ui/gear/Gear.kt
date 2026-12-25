@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
@@ -120,9 +121,9 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 if (tool == GearTool.CALCULATOR) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         if (!history) GlyphKey("clock", "History", { history = true })
-                        if (model.store.gearHelper(tool) !is GearHelper.Owned) GlyphKey("menu", "Menu", { sheet = true })
+                        if (model.store.gearHelper(tool) !is GearHelper.Owned) GlyphKey("more-horizontal", "More", { sheet = true })
                     }
-                } else GlyphKey("menu", "Menu", { sheet = true })
+                } else GlyphKey("more-horizontal", "More", { sheet = true })
             },
         ) {
             val onUse: () -> Unit = { used++ }
@@ -161,7 +162,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
 private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
     if (tools.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        PixelTitle(title, Modifier.semantics { heading() })
         tools.chunked(TOOLS_PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 row.forEach { t ->
@@ -185,7 +186,7 @@ private const val TOOLS_PER_ROW = 4
 private fun RemovedTools(model: AppModel, tools: List<ToolInfo>) {
     if (tools.isEmpty()) return
     Column {
-        Text("Removed tools", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        PixelTitle("Removed tools", Modifier.semantics { heading() })
         tools.forEach { t ->
             app.pokeplan.ui.world.FactRow(
                 t.tool.label, if (t.tool == GearTool.LOCKET) "Its screen reading permission is off" else "Removed by you",
