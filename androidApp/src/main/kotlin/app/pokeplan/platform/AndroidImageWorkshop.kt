@@ -54,7 +54,7 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
         waiting = null
         if (uris.isEmpty()) return@registerForActivityResult done(null, null)
         Thread {
-            val picked = uris.take(limit).map { uri -> PickedImage(uri.toString(), nameOf(uri), sizeOf(uri)) }
+            val picked = uris.take(limit).map { uri -> PickedImage(uri.toString(), nameOf(uri), activity.sizeOf(uri)) }
             activity.runOnUiThread { done(picked, null) }
         }.start()
     }
@@ -66,7 +66,7 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
         waitingVideo = null
         if (uri == null) return@registerForActivityResult done(null, null)
         Thread {
-            val picked = PickedImage(uri.toString(), nameOf(uri), sizeOf(uri))
+            val picked = PickedImage(uri.toString(), nameOf(uri), activity.sizeOf(uri))
             activity.runOnUiThread { done(picked, null) }
         }.start()
     }
@@ -212,12 +212,6 @@ class AndroidImageWorkshop(private val activity: ComponentActivity) : ImageWorks
     } catch (e: Exception) {
         null
     } ?: "picture"
-
-    private fun sizeOf(uri: Uri): Long = try {
-        activity.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
-    } catch (e: Exception) {
-        null
-    } ?: 0L
 
     private companion object {
         const val MAX_PICK = 60

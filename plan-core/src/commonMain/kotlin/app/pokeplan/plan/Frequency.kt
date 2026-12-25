@@ -25,12 +25,6 @@ object Frequency {
         }
         is HabitTarget.PerMonth -> FrequencyProgress(completions.count { it.year == today.year && it.monthNumber == today.monthNumber }, target.times, "this month")
     }
-
-    fun dueToday(target: FrequencyTarget, completions: Set<LocalDate>, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): Boolean {
-        if (today in completions) return false
-        if (target is HabitTarget.Weekdays && today.dayOfWeek !in target.days) return false
-        return !progress(target, completions, today, weekStart).reached
-    }
 }
 
 object TargetConversion {

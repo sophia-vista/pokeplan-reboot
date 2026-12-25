@@ -196,17 +196,6 @@ object LinkRules {
 
     private val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-    fun weekdayLabel(d: PartialDate): String? {
-        val year = d.year ?: return null
-        val month = d.month ?: return null
-        val day = d.day ?: return null
-        if (d.approximate) return null
-        val date = runCatching { LocalDate(year, month, day) }.getOrNull() ?: return null
-        return WEEKDAYS[date.dayOfWeek.ordinal]
-    }
-
-    fun timelineDateLine(d: PartialDate, format: DisplayFormat): String = listOfNotNull(dateLabel(d, format), weekdayLabel(d)).joinToString(", ")
-
     fun eraRangeLabel(e: Era, format: DisplayFormat): String {
         val start = e.start.known
         val end = e.end.known
@@ -250,9 +239,6 @@ object LinkRules {
     fun metUpOf(data: LinkData, personId: String): LocalDate? = memoryOrder(memoriesOf(data, personId))
         .firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
         ?.let { LocalDate(it.date.year!!, it.date.month!!, it.date.day!!) }
-
-    fun lastMetLine(data: LinkData, personId: String?, format: DisplayFormat): String? =
-        personId?.let { metUpOf(data, it) }?.let { "Last met ${dateLabel(PartialDate(it.year, it.monthNumber, it.dayOfMonth), format)}" }
 
     const val PHOTO_CAPTION_MAX = 200
     const val PHOTOS_PER_MEMORY_MAX = 9
@@ -560,12 +546,6 @@ object LinkRules {
         }
         return text.any { needle in it.lowercase() }
     }
-
-    fun recentPeople(data: LinkData, limit: Int = RECENT_SHOWN): List<Person> = data.people.filter { !it.isMe && it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
-
-    fun recentMemories(data: LinkData, limit: Int = RECENT_SHOWN): List<Memory> = data.memories.filter { it.createdMillis > 0 }.sortedByDescending { it.createdMillis }.take(limit)
-
-    const val RECENT_SHOWN = 3
 
     fun memoryYears(data: LinkData): List<Int> = data.memories.mapNotNull { it.date.year }.distinct().sortedDescending()
 

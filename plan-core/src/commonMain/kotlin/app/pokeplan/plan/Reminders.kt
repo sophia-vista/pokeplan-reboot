@@ -99,7 +99,4 @@ object Reminders {
         .filter { it.atMillis > nowMillis }
         .sortedWith(compareBy({ it.atMillis }, { it.taskId }))
         .toList()
-
-    fun delayedByFocus(fireAt: LocalDateTime, focusStart: LocalDateTime, focusEnd: LocalDateTime): LocalDateTime =
-        if (fireAt >= focusStart && fireAt < focusEnd) focusEnd else fireAt
 }

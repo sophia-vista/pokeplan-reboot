@@ -14,6 +14,9 @@ import kotlin.test.assertTrue
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 
+internal fun GameStore.tutorialOffered(id: String, careBreaks: Int = 0, healActivities: Int = 0, mintRecords: Int = 0, homeRecords: Int = 0, linkRecords: Int = 0): Boolean =
+    TutorialEggs.offered(data, id, careBreaks, healActivities, mintRecords, homeRecords, linkRecords)
+
 class TutorialTest {
 
     private fun store(): GameStore = GameStore(MemoryStorage(), FakeClock(), TimeZone.UTC, Random(5)).also { it.start("Sophia", 25) }

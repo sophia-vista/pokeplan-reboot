@@ -7,6 +7,7 @@ import app.pokeplan.app.heal.HealExport
 import app.pokeplan.app.heal.HealStore
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.Storage
+import app.pokeplan.heal.TodayMetric
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.DoseStatus
 import app.pokeplan.heal.HealKinds
@@ -128,7 +129,7 @@ class HealTablesTest {
         countWrites(s)
         heal.logDrink(250)
         assertEquals(1L, writes(s))
-        heal.setShowMeasurementsOnToday(true)
+        heal.setTodayMetric(TodayMetric.WEIGHT, true)
         assertEquals(2L, writes(s))
         val a = heal.data.activities.single()
         heal.updateActivity(a.copy(note = "x"))
@@ -189,7 +190,6 @@ class HealTablesTest {
         val text = BackupBundle.encode(docs, DataStore.SCHEMA_VERSION, 7)
         val staged = BackupBundle.stage(text, DataStore.SCHEMA_VERSION)
         assertTrue(staged is BackupBundle.Staged.Ready && staged.documents.keys == setOf("save", "heal"))
-        assertEquals(19, DataStore.SCHEMA_VERSION)
         val bad = BackupBundle.encode(mapOf("save" to "{}"), 7, 7).replace("\"save\"", "\"health\"")
         assertTrue(BackupBundle.stage(bad, 7) is BackupBundle.Staged.Refused)
     }

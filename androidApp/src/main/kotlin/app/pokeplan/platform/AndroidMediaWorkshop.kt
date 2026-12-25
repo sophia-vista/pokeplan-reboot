@@ -39,7 +39,7 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
         waiting = null
         if (uri == null) return@registerForActivityResult done(null, null)
         Thread {
-            val picked = PickedImage(uri.toString(), nameOf(uri), sizeOf(uri))
+            val picked = PickedImage(uri.toString(), nameOf(uri), activity.sizeOf(uri))
             activity.runOnUiThread { done(picked, null) }
         }.start()
     }
@@ -61,7 +61,7 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
             val audio = info.streams.firstOrNull { it.type == "audio" }
             MediaInfo(
                 name = nameOf(Uri.parse(handle)),
-                bytes = sizeOf(Uri.parse(handle)),
+                bytes = activity.sizeOf(Uri.parse(handle)),
                 durationMs = ((info.duration?.toDoubleOrNull() ?: 0.0) * 1000).toLong(),
                 container = info.format ?: "",
                 width = video?.width?.toInt() ?: 0,
@@ -176,12 +176,6 @@ class AndroidMediaWorkshop(private val activity: ComponentActivity) : MediaWorks
     } catch (e: Exception) {
         null
     } ?: "file"
-
-    private fun sizeOf(uri: Uri): Long = try {
-        activity.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
-    } catch (e: Exception) {
-        null
-    } ?: 0L
 
     private companion object { const val STALE_MS = 60 * 60 * 1000L }
 }

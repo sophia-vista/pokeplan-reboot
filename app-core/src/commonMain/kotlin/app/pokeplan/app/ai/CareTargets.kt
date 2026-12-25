@@ -78,9 +78,6 @@ private class CareRoutineTarget(private val store: () -> CareStore) : AiTarget {
             })
         }
 
-        private fun values(of: JsonElement?): Map<String, String?> = (of as? JsonObject ?: throw AiRefused("It does not say what to change."))
-            .mapValues { (_, v) -> if (v == JsonNull) null else (v as? JsonPrimitive)?.content ?: throw AiRefused("A value could not be read.") }
-
         private fun read(item: JsonObject): Change {
             val id = (item["id"] as? JsonPrimitive)?.content
             val routine = store().data.routines.firstOrNull { it.id == id && !it.archived } ?: throw AiRefused("That routine is no longer here.")

@@ -536,8 +536,6 @@ class BaseStore(
 
     fun setProgression(on: Boolean) = settings { it.copy(progression = on) }
 
-    fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
-
     fun addUnit(unit: String) = settings { s -> Names.addTo(s.units, unit, 16).let { units -> if (units === s.units) s else s.copy(units = units) } }
 
     fun setReminders(on: Boolean) = settings { it.copy(reminders = on) }

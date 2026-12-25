@@ -628,7 +628,6 @@ class BaseStoreTest {
         val s = setup()
         s.fill()
         s.home.setWarrantyLeadDays(14)
-        s.home.markTutorialSeen()
         val before = s.home.data
         assertTrue(before.chores.isNotEmpty() && before.entries.isNotEmpty() && before.maintenance.isNotEmpty())
         s.reopen()
@@ -741,7 +740,6 @@ class BaseStoreTest {
         assertEquals(Region.BASE, s.game.data.origins[met.id]?.region)
         assertEquals(met.id, s.game.data.player.baseLead?.id)
     }
-
 
     @Test
     fun aRecordOfWorkAndAWarrantyCanBeCorrected() {
