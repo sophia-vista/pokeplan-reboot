@@ -242,6 +242,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
             AnimatedSprite(
                 p.form.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
                 size = if (compact) COMPACT_SPRITE else Sizes.SpriteS, animate = !calm, ground = 4.dp,
+                keepHead = true,
                 fixedScale = with(androidx.compose.ui.platform.LocalDensity.current) { (PARTY_PIXEL_BOX.toPx() / PARTY_PIXELS).toInt().coerceAtLeast(1) },
                 action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(p),
             )
