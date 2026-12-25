@@ -193,7 +193,7 @@ private fun FlatField(
         singleLine = singleLine, textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Blue),
         keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
         decorationBox = { inner ->
-            Box(Modifier.defaultMinSize(minHeight = Spacing.Target).padding(horizontal = 14.dp, vertical = Spacing.S), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.defaultMinSize(minHeight = Spacing.Target).padding(horizontal = Spacing.M, vertical = Spacing.S), contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) Text(hint, style = style, color = Pixel.InkSoft)
                 inner()
             }
