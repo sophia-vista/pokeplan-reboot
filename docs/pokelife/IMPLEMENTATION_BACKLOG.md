@@ -156,7 +156,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
-| REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
+| REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again. The `small` build type shrinks and installs beside the app | The owner installs `assembleSmall` and says whether it opens; a diagnostics report if not | - |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed, and a missing pill lists what is on screen in the read log | Find the control on screen: the owner runs one read and sends the diagnostics report | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard. They were sent to the owner to listen to; `drawer-open` is played nowhere | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
 

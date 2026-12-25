@@ -24,7 +24,7 @@ The published APK is the debug build (REP-141), and Android does not fully optim
 
 ### The small build
 
-`small` is the release type with R8 and resource shrinking on, under its own application id and label (REP-141). It installs beside the real app, so the owner can see whether a shrunk build opens without risking the saved data. The published APK stays the debug build until it does.
+`small` is the release type with R8 and resource shrinking on, under its own application id and label (REP-141). It installs beside the real app, so the owner can see whether a shrunk build opens without risking the saved data. The published APK stays the debug build until it does. `res/raw/keep.xml` keeps the notification sound, which the code names only inside a resource address and the shrinker would otherwise remove.
 
 ### R8 keeps names and compiles the baseline profile
 
