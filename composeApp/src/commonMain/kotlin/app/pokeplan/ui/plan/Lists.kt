@@ -64,6 +64,7 @@ import app.pokeplan.app.plan.deleteList
 import app.pokeplan.app.plan.restoreList
 import app.pokeplan.app.plan.saveTemplate
 import app.pokeplan.app.plan.updateList
+import app.pokeplan.app.plan.activeLists
 
 @Composable
 internal fun ListsSection(model: AppModel, tasks: List<Task>, onMade: ((String) -> Unit)? = null, open: (String) -> Unit) {

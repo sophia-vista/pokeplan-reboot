@@ -28,6 +28,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
+import app.pokeplan.app.moduleEvent
 
 internal enum class LinkPlaceArt(val scene: String, val height: Dp) {
     TODAY("link-today", Sizes.TodayScene), PEOPLE("link-people", Sizes.PageScene), MEMORIES("link-memories", Sizes.PageScene), REMINDERS("link-reminders", Sizes.PageScene),

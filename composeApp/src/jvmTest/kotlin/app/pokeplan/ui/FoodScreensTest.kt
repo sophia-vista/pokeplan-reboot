@@ -30,6 +30,8 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
+import app.pokeplan.app.setInParty
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class FoodScreensTest {

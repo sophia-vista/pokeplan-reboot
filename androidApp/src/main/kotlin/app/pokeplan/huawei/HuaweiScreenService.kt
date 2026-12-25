@@ -10,6 +10,7 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import app.pokeplan.integrations.huawei.HuaweiHealth
+import app.pokeplan.integrations.huawei.HuaweiControls
 import app.pokeplan.integrations.huawei.HuaweiOutcome
 import app.pokeplan.integrations.huawei.HuaweiRecords
 import app.pokeplan.integrations.huawei.HuaweiSources
@@ -394,6 +395,7 @@ class HuaweiScreenService : AccessibilityService() {
         val name = words.first()
         val pill = pillNode(words)
         if (pill == null) {
+            noteElements("${wanted.title}: elements while looking for $name")
             val before = pageText()
             if (HuaweiWalk.canonical(wanted.title) == HuaweiWalk.canonical("Emotional wellbeing") && tapAtFraction(if (words.any { it.startsWith("Emotion", true) }) 0.29f else 0.73f, 0.66f)) {
                 delay(PAGE_WAIT_MS)
@@ -421,6 +423,7 @@ class HuaweiScreenService : AccessibilityService() {
         val pill = pillNode(words)
         val first = words.any { it.startsWith("Emotion", true) }
         val before = pageText()
+        if (pill == null) noteElements("${wanted.title}: elements on All data while looking for $name")
         if (pill != null) {
             if (!tap(pill)) { note("${wanted.title}: pill $name tap refused on All data"); return false }
         } else if (HuaweiWalk.canonical(wanted.title) == HuaweiWalk.canonical("Emotional wellbeing") &&
@@ -703,6 +706,20 @@ class HuaweiScreenService : AccessibilityService() {
         }
     }
 
+    private fun noteElements(heading: String) {
+        val screen = resources.displayMetrics
+        val box = Rect()
+        val lines = huaweiRoots().flatMap { root ->
+            visible(root).filter { it.isClickable || !it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank() }.map { n ->
+                n.getBoundsInScreen(box)
+                val node = ScreenNode(n.text?.toString().orEmpty(), n.contentDescription?.toString().orEmpty(), n.viewIdResourceName.orEmpty(), n.className?.toString()?.substringAfterLast('.').orEmpty(), clickable = n.isClickable)
+                HuaweiControls.placed(node, box.left, box.top, box.right, box.bottom, screen.widthPixels, screen.heightPixels)
+            }.toList()
+        }
+        note(heading)
+        lines.take(MAX_PLACED).forEach(::note)
+    }
+
     private fun note(line: String) = HuaweiCapture.log(line)
 
     private fun addVisit(title: String, page: String = "", words: Boolean = false, menu: Boolean = false, skipped: Boolean = false, reason: String = "") =
@@ -740,6 +757,7 @@ class HuaweiScreenService : AccessibilityService() {
         const val TIMEOUT_ALL_MS = 900_000L
         const val MAX_TRIES = 4
         const val MAX_NODES = 400
+        const val MAX_PLACED = 60
         const val MAX_DEPTH = 40
         const val TAP_LEVELS = 8
         const val MAX_CHARS = 200

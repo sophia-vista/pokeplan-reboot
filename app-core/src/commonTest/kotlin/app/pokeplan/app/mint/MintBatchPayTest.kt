@@ -12,6 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.encounters
+import app.pokeplan.app.methodProgress
 
 class MintBatchPayTest {
     private fun game() = GameStore(MemoryStorage(), FakeClock(1_794_000_000_000L), TimeZone.UTC, Random(7)).also { it.start("Sophia", 25) }

@@ -12,6 +12,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import app.pokeplan.app.grantPokemon
 
 class TrapReelTest {
     private val clock = object : Clock {

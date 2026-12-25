@@ -19,6 +19,7 @@ import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class LinkFiltersTest {

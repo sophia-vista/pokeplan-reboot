@@ -26,6 +26,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.completeTutorial
+import app.pokeplan.app.setHealLead
+import app.pokeplan.app.setInParty
 
 class HealTablesTest {
     private val start = 1_793_000_000_000L

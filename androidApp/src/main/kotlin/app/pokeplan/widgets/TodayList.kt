@@ -13,6 +13,8 @@ import app.pokeplan.careStore
 import app.pokeplan.integrations.AgendaEntry
 import app.pokeplan.integrations.DayAgenda
 import app.pokeplan.plan.Rank
+import app.pokeplan.app.plan.doneToday
+import app.pokeplan.app.plan.openTodayTasks
 
 internal const val TODAY_TASK = "task"
 internal const val TODAY_ROUTINE = "routine"

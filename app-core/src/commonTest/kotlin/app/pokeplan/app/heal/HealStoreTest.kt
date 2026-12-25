@@ -45,6 +45,12 @@ import app.pokeplan.app.Tutorials
 import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.completeTutorial
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.pokemon
+import app.pokeplan.app.setHealLead
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.tutorialOffered
 
 class HealStoreTest {
 

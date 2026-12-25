@@ -17,6 +17,11 @@ import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldStart
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.sendToPc
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.transfer
 
 class GearTest {
     private class FixedClock : Clock { override fun nowMillis() = 1_700_000_000_000L }

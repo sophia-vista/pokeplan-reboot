@@ -75,6 +75,15 @@ import app.pokeplan.app.plan.updateEvent
 import app.pokeplan.app.plan.updateList
 import app.pokeplan.app.plan.updateTask
 import app.pokeplan.app.plan.upcomingReminders
+import app.pokeplan.app.plan.acceptQuest
+import app.pokeplan.app.plan.activeLists
+import app.pokeplan.app.plan.activeQuests
+import app.pokeplan.app.plan.availableQuests
+import app.pokeplan.app.plan.claimQuest
+import app.pokeplan.app.plan.questProgress
+import app.pokeplan.app.plan.questReady
+import app.pokeplan.app.plan.reopen
+import app.pokeplan.app.plan.toggleRestDay
 
 class GameStoreTest {
 

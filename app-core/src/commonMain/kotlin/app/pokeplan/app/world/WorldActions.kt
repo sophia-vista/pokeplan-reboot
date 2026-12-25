@@ -126,6 +126,8 @@ import app.pokeplan.app.Place
 import app.pokeplan.app.Places
 import app.pokeplan.app.RewardEntry
 import app.pokeplan.app.World
+import app.pokeplan.app.grantIn
+import app.pokeplan.app.noted
 
 fun GameStore.worldReport(): ReportSummary? = worldSummary?.takeIf { !it.isEmpty }
 

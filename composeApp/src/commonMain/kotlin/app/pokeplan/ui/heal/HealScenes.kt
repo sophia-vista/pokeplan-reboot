@@ -20,6 +20,7 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.app.moduleEvent
 
 internal val LocalHealOpen = staticCompositionLocalOf<(String) -> Unit> { {} }
 

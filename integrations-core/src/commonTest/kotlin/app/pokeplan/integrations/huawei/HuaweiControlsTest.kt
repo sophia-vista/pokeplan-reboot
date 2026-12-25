@@ -49,4 +49,10 @@ class HuaweiControlsTest {
         (1..5).forEach { probe.addLog("step") ; probe.addLog("line $it") }
         assertEquals(3, probe.seen.log.size); assertEquals("line 5", probe.seen.log.last())
     }
+
+    @Test
+    fun aPlacedElementSaysWhereItIsAndHidesItsNumbers() {
+        val line = HuaweiControls.placed(ScreenNode(text = "Stress 42", viewId = "x:id/tab", clickable = true), 540, 1200, 810, 1320, 1080, 2400)
+        assertEquals("  at 50-75% across, 50-55% down tap  tab  Stress ##", line)
+    }
 }

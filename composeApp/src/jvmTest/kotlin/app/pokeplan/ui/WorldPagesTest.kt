@@ -27,6 +27,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(ExperimentalComposeUiApi::class)
 class WorldPagesTest {

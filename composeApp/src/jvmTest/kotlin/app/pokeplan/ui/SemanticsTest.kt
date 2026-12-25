@@ -21,6 +21,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import app.pokeplan.app.markRewardsSeen
 
 private fun SemanticsNode.semanticsTree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.semanticsTree() }
 

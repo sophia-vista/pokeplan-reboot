@@ -50,7 +50,6 @@ All touch sealed Heal or Mint data, or files the LINK sealing branch (REP-043) i
 - **Low, reported** `LiveBackup`: one backup taken with a future clock stops automatic backups until that date.
 
 ### Rewards and game state
-- **Med, reported** `GS` (`care`, `martBuy` and others): the outcome is computed outside `update {}`, so another writer's change can be lost.
 - **Med, reported** `BaseRules`: "Put off" often does nothing; Skip and Put off do nothing on undated chores.
 - **Med, reported** `Cutscenes.kt`: "Leave the story" on the intro reopens it at once.
 - **Low, reported** `BaseStore`: an undated chore pays again if undone and redone on another day.

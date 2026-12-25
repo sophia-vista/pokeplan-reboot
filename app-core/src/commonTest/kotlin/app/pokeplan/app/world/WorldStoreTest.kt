@@ -17,6 +17,12 @@ import app.pokeplan.app.Place
 import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.buddyEvent
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.setMoves
+import app.pokeplan.app.slotGuardian
 
 class WorldStoreTest {
     private class Clock(var millis: Long = 1_700_000_000_000L) : app.pokeplan.app.storage.Clock { override fun nowMillis() = millis }

@@ -46,7 +46,6 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.shortDate
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.degreeSafe
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.DayOfWeek
@@ -114,7 +113,7 @@ private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bar
 @Composable
 internal fun Headline(value: String, caption: String, large: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(degreeSafe(value), style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
+        Text(value, style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
         Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }

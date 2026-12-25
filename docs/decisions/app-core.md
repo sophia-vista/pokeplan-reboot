@@ -176,18 +176,6 @@ The last computed result is kept and matched by the owned list's reference. It i
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/GameStore.kt`
 
-### GameStore.applyToFutureRepeats
-
-A step that already paid on a later copy stays paid, so ticking it again pays nothing.
-
-### GameStore.settleFocus
-
-A focus session can be settled long after it finished (the app was closed). It counts for the day it finished, and its emergency pauses count only against the game day it started.
-
-### GameStore.link
-
-A follow-up turned into a task pays through PLAN. LINK does not pay it while the task stands, nor after a paid task is deleted.
-
 ### GameStore.update
 
 GameStore.update runs under SavedDocument.update, which holds the document's lock from reading the state before the change until the save, so two threads never start from the same state.
@@ -208,54 +196,6 @@ The data export holds the player's own data, so it includes the Picker's list an
 
 GameStore.start returns at once if the save is already onboarded, because a second tap on the last onboarding line must not start the game twice.
 
-### GameStore.care payment
-
-GameStore.care pays a Care moment into the shared world, at most CARE_DAILY_CAP of each kind a day whatever the Care module asks (each module's share is capped, POKEMON_ECOSYSTEM.md). It returns null when nothing was paid (not started, or capped). The reward log records only 'Care' and the kind of moment, never what the routine was.
-
-### Care payment ledger id
-
-CareEvent carries no id of its own, so the ledger event id is built from the kind, the day and the count paid that day. The same count never repeats on a day because the daily tally that caps payments also numbers them.
-
-### GameStore.befriend dice
-
-GameStore.befriend rolls the visitor egg (egg or direct join, IVs) from the device's own random source rather than from the visitor's seed, and makes at most BEFRIEND_DAILY_CAP friends a day. It returns null when nothing was paid.
-
-### GameStore.syncLinks
-
-GameStore.syncLinks brings every task linked to another module's record in line with that record: words, day and state follow the owner, and nothing is paid or recorded in PLAN. A repeating chore's task moves on to the next occurrence, and a chore that is gone takes its projection with it (restorable, never the chore's data). It runs when the owner's data changes and when the app opens, and writes nothing when nothing differs.
-
-### Won't do on a linked task
-
-For a task linked to another module's record, 'won't do' is the owner's skip: PLAN calls the link owner and records no state itself, and syncLinks then shows the result.
-
-### Reopening a linked task
-
-A PLAN task whose record another module owns is reopened by taking back the owner's completion through the link owner. PLAN does not change the task itself, and syncLinks then shows it open again.
-
-### completeTask after a linked completion
-
-After the link owner completes a linked task, its own save may already have shown the task done through syncLinks, so completeTask reads the task again from the store either way instead of trusting the copy it started with.
-
-### GameStore.makeRepeating
-
-makeRepeating makes an open task repeat from its planned day (today when it has none). The task itself stays the one of its own day and pays as a one-off task with the minimum age; only the next instances are created ahead. On a task that already repeats, instances not yet touched are made again on the new schedule.
-
-### Event companion daily cap day
-
-The event companions' daily candy cap counts on the day the occurrence is paid (the streak day), not the day of the event, so only one period is ever live and moving an event never resets it.
-
-### GameStore.startFocus double start
-
-A second tap on Start before the screen has changed returns the session already running, rather than failing, so a double tap is harmless.
-
-### PlayerState.atStartOf
-
-The perks that count for a focus session are those of Plan's lead when it started, kept by FocusSession.leadIdAtStart, and only while that Pokemon is still in Plan's party. Otherwise the current lead's perks apply.
-
-### GameStore.grantIn
-
-grantIn is grantPokemon as one step of a larger update, so a 'grant once' flag and the Pokemon are written together. The widget and the app can both reach a grant, and whichever comes second finds the flag set and grants nothing (used by WorldActions for the Guardian and legends).
-
 ### GameStore.sees Guardians screen
 
 Feature visibility follows the trainer rank, except that the Guardians screen also opens as soon as the player owns one Guardian (a legendary or mythical from the World opening or a quest), whatever the rank. That way the Pokemon is listed somewhere reachable, its slot still waiting for the rank, and the PC does not hide it.
@@ -263,18 +203,6 @@ Feature visibility follows the trainer rank, except that the Guardians screen al
 ### GameStore.worldSummary
 
 worldSummary holds what the World teams brought back since the player last dismissed the report. It is kept in memory only, because the reward log is the record, and is null when nothing came.
-
-### GameStore.moduleEvent
-
-moduleEvent returns the moment a module's lead celebrates on that module's page, counting only what that module paid. The prefix is the module's log prefix; null means Plan, whose rewards carry no prefix, so anything another module, World or a mini-quest paid does not count.
-
-### Hatch moment excludes World
-
-A Pokemon granted by the World is not an egg hatching, so rewards logged by the World source are excluded from the buddy's hatch moments.
-
-### GameStore.setMoves
-
-Choosing moves is free and can change any time (POKEMON_ECOSYSTEM.md 8.3), but the World teams are settled first so that floors already climbed count with the moves they were climbed with.
 
 ### GameStore.WORLD_SOURCE
 
@@ -320,6 +248,64 @@ GameStore.normalizeDocument(text, nowMillis) returns a save as the app would hol
 
 GameStore.json uses the class discriminator "kind" because the rewards already have a field called "type". It is the same setting the reward engine uses over JSON.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/GrowthActions.kt`
+
+### GameStore.setMoves
+
+Choosing moves is free and can change any time (POKEMON_ECOSYSTEM.md 8.3), but the World teams are settled first so that floors already climbed count with the moves they were climbed with.
+
+### undoFeed
+
+Undo puts the candies back and restores the Pokémon; it is refused when the Pokémon changed in any other way since, the Bag has no room, or it was already taken back.
+
+### undoItemUse
+
+Undo returns the item and restores the Pokémon; it is refused when the Pokémon changed in any other way since or the use was already taken back, so nothing is lost or doubled.
+
+### canHold
+
+The held item goes back to the Bag, so a full stack of it means no swap. An item coming back from a Pokémon is never turned into Poké.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/LifePayments.kt`
+
+### GameStore.link
+
+A follow-up turned into a task pays through PLAN. LINK does not pay it while the task stands, nor after a paid task is deleted.
+
+### GameStore.care payment
+
+GameStore.care pays a Care moment into the shared world, at most CARE_DAILY_CAP of each kind a day whatever the Care module asks (each module's share is capped, POKEMON_ECOSYSTEM.md). It returns null when nothing was paid (not started, or capped). The reward log records only 'Care' and the kind of moment, never what the routine was.
+
+### Care payment ledger id
+
+CareEvent carries no id of its own, so the ledger event id is built from the kind, the day and the count paid that day. The same count never repeats on a day because the daily tally that caps payments also numbers them.
+
+### GameStore.befriend dice
+
+GameStore.befriend rolls the visitor egg (egg or direct join, IVs) from the device's own random source rather than from the visitor's seed, and makes at most BEFRIEND_DAILY_CAP friends a day. It returns null when nothing was paid.
+
+### mintAll
+
+Each Mint event id pays once, in the order given. Rows of a bulk import each pay their candy and Poké, but together they bring at most one Pokémon and mark no active day (owner, 22 December 2026).
+
+### Playing is not a life action
+
+Playing with a Pokémon pays its small reward and marks no day.
+
+### kept
+
+Reading, paying and recording happen in one update, so two calls for the same record cannot both pay. The shared save keeps an opaque key, never the module's record id (13.1: no source record id leaves its module's store).
+
+### decide inside update
+
+A payment is worked out from the save inside the update that writes it, so a change made by another writer is neither lost nor paid twice.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/PcActions.kt`
+
+### transferMany
+
+Each Pokémon is checked against what the transfers before it changed. A batch leaves one line in Recently, so thirty transfers leave a trace.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/Places.kt`
 
 ### Places.vacate
@@ -335,6 +321,30 @@ Places.guardiansToModules migrates a save from before Guardians were per module 
 ### RewardLog holds the pure reward-log rules (REP-107)
 
 `RewardLog` (`add`, `noted`, `LOG_SIZE`, `LEDGER_NOTES_KEPT`) holds the rules that trim the reward log and the kept ledger notes; `GameStore` delegates to it. The grant, achieve and log call sites (about 20 callers of `log`) stay in `GameStore` and are left for a later pass. No rule or save change.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/StoreGrants.kt`
+
+### GameStore.grantIn
+
+grantIn is grantPokemon as one step of a larger update, so a 'grant once' flag and the Pokemon are written together. The widget and the app can both reach a grant, and whichever comes second finds the flag set and grants nothing (used by WorldActions for the Guardian and legends).
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/StoreLog.kt`
+
+### GameStore.moduleEvent
+
+moduleEvent returns the moment a module's lead celebrates on that module's page, counting only what that module paid. The prefix is the module's log prefix; null means Plan, whose rewards carry no prefix, so anything another module, World or a mini-quest paid does not count.
+
+### Hatch moment excludes World
+
+A Pokemon granted by the World is not an egg hatching, so rewards logged by the World source are excluded from the buddy's hatch moments.
+
+### quietRewards
+
+Rewards not yet announced are offered to a short message only when it can carry them: a hatch whose scene has not played waits for it, or the scene would be lost.
+
+### markScenePlayed
+
+A started arrival scene is saved, so opening the app again does not replay it.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/TutorialEggs.kt`
 
@@ -620,17 +630,39 @@ A plan purchase and schedule can be deleted together only when nothing has been 
 
 Filling a category pays the record logged event once per record, remembered by id so undoing and refilling never pays twice. A record that already paid pays nothing.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/MiniQuestActions.kt`
+
+### meetMiniQuest
+
+A record that is the very thing a mini-quest asks for ticks it: logged once, seen twice (audit L4).
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/Nudges.kt`
 
 ### Nudges.nextAt search window
 
 The search over days 0 to 8 always finds the target time because nine consecutive days contain every weekday, so the error branch is unreachable.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/PlanViews.kt`
+
+### Reopening a linked task
+
+A PLAN task whose record another module owns is reopened by taking back the owner's completion through the link owner. PLAN does not change the task itself, and syncLinks then shows it open again.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/TaskLinks.kt`
 
 ### LinkState.Open.occurrence
 
 `LinkState.Open` carries the title and planned day to show plus an `occurrence` key. A repeating chore moves to the next occurrence when its turn comes, so a linked PLAN task follows the chore's current occurrence, not a fixed one.
+
+### GameStore.syncLinks
+
+GameStore.syncLinks brings every task linked to another module's record in line with that record: words, day and state follow the owner, and nothing is paid or recorded in PLAN. A repeating chore's task moves on to the next occurrence, and a chore that is gone takes its projection with it (restorable, never the chore's data). It runs when the owner's data changes and when the app opens, and writes nothing when nothing differs.
+
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/TrackerActions.kt`
+
+### settleGifts
+
+A one-off event seen while it was still ahead brings one Mystery Gift when its day comes (`MODULES/PLAN.md` 8.7).
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/platform/`
 
@@ -1198,6 +1230,22 @@ Undoes each of these that is still inside its window; returns the ids undone.
 
 "This and future" for a repeating task (PLAN 5.5): what the player edited on this copy (title, notes, difficulty, list, time, estimate, reward focus, icon, steps, reminders) becomes the series' template and is copied onto the later copies nobody has touched. Earlier and finished copies, days and the repeat itself stay as they are; nothing is paid. False when the task repeats on no calendar rule (or not at all).
 
+### GameStore.applyToFutureRepeats
+
+A step that already paid on a later copy stays paid, so ticking it again pays nothing.
+
+### Won't do on a linked task
+
+For a task linked to another module's record, 'won't do' is the owner's skip: PLAN calls the link owner and records no state itself, and syncLinks then shows the result.
+
+### completeTask after a linked completion
+
+After the link owner completes a linked task, its own save may already have shown the task done through syncLinks, so completeTask reads the task again from the store either way instead of trusting the copy it started with.
+
+### GameStore.makeRepeating
+
+makeRepeating makes an open task repeat from its planned day (today when it has none). The task itself stays the one of its own day and pays as a one-off task with the minimum age; only the next instances are created ahead. On a task that already repeats, instances not yet touched are made again on the new schedule.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/EventActions.kt`
 
 ### EventActions.applyEventChanges
@@ -1216,11 +1264,27 @@ The words and the reminder of a PLAN event (the whole series). They are not what
 
 An event the edit made (a dragged occurrence, the future half of a split) starts its companion now, so no occurrence that had already passed pays on its account.
 
+### Event companion daily cap day
+
+The event companions' daily candy cap counts on the day the occurrence is paid (the streak day), not the day of the event, so only one period is ever live and moving an event never resets it.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/FocusActions.kt`
 
 ### FocusActions.startFocusBreak
 
 Accepts the break offered after a hatch (PLAN 6.3A): a countdown that pays nothing and cannot fail.
+
+### GameStore.settleFocus
+
+A focus session can be settled long after it finished (the app was closed). It counts for the day it finished, and its emergency pauses count only against the game day it started.
+
+### GameStore.startFocus double start
+
+A second tap on Start before the screen has changed returns the session already running, rather than failing, so a double tap is harmless.
+
+### PlayerState.atStartOf
+
+The perks that count for a focus session are those of Plan's lead when it started, kept by FocusSession.leadIdAtStart, and only while that Pokemon is still in Plan's party. Otherwise the current lead's perks apply.
 
 ## Mini-quests from records (REP-176)
 

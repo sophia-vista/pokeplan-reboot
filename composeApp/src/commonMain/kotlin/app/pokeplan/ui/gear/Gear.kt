@@ -66,6 +66,7 @@ import app.pokeplan.app.gear.gearRemove
 import app.pokeplan.app.gear.gearHelper
 import app.pokeplan.app.gear.gearKept
 import app.pokeplan.app.gear.gearUsed
+import app.pokeplan.app.placeOf
 
 @Composable
 fun GearScreen(model: AppModel, start: GearTool? = null, onClose: () -> Unit) = app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.GEAR) { GearBody(model, start, onClose) }

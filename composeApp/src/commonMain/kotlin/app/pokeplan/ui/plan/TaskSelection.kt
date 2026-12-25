@@ -43,6 +43,7 @@ import app.pokeplan.app.plan.restoreTasks
 import app.pokeplan.app.plan.unarchiveTasks
 import app.pokeplan.app.plan.undoCompletions
 import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.activeLists
 
 /** A row of All while selecting: a tap ticks it and no card opens (PLAN.md 4.8). */
 @Composable

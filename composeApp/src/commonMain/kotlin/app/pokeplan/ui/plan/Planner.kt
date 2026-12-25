@@ -137,6 +137,7 @@ import app.pokeplan.app.plan.setPlannedTime
 import app.pokeplan.app.plan.setReminders
 import app.pokeplan.app.plan.unarchiveTasks
 import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.reopen
 
 internal enum class AddTo { TODAY, NO_DATE }
 

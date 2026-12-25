@@ -22,6 +22,10 @@ The installed app is the release build (owner decision): not debuggable, minifie
 
 The published APK is the debug build (REP-141), and Android does not fully optimise a debuggable app. The `trial` type is the release type without R8 or resource shrinking, under its own application id and label, so it installs beside the real app and a failure to open costs nothing. It starts empty; a saved copy with a passphrase restores into it. Its launcher shortcuts still name the real app, and its updater must not be used.
 
+### The small build
+
+`small` is the release type with R8 and resource shrinking on, under its own application id and label (REP-141). It installs beside the real app, so the owner can see whether a shrunk build opens without risking the saved data. The published APK stays the debug build until it does. `res/raw/keep.xml` keeps the notification sound, which the code names only inside a resource address and the shrinker would otherwise remove.
+
 ### R8 keeps names and compiles the baseline profile
 
 R8 shrinks and optimises but does not rename, so stack traces and the diagnostics report stay readable. The baseline profile is compiled into the APK, and the profileinstaller library installs it on a sideloaded install, so startup code is compiled ahead of time.
@@ -232,7 +236,7 @@ Web pages, sheets and pop up menus may draw in their own windows and draw late, 
 
 ### Taps by screen position
 
-The Heart and Emotional wellbeing pages can be invisible to accessibility, so their toolbar button and pills are tapped at fixed fractions of the screen taken from the owner's phone.
+The Heart and Emotional wellbeing pages can be invisible to accessibility, so their toolbar button and pills are tapped at fixed fractions of the screen taken from the owner's phone. When a pill is not found, the read log lists what is on screen with each element's place in percent and its numbers hidden, so the next report shows whether the pill can be found another way (REP-249).
 
 ### Diagnostics hold ids only
 

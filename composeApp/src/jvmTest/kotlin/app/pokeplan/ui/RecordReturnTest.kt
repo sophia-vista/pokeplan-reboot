@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
 
 class RecordReturnTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }

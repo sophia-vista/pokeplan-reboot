@@ -37,6 +37,9 @@ import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.app.encounters
+import app.pokeplan.app.meet
+import app.pokeplan.app.methodProgress
 
 internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.MYSTERY_GIFT -> "city"

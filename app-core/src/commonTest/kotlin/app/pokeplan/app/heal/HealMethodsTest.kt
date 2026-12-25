@@ -17,6 +17,8 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import app.pokeplan.app.encounters
+import app.pokeplan.app.methodProgress
 
 class HealMethodsTest {
     private val utc = TimeZone.UTC

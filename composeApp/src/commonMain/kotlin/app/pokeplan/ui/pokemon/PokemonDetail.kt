@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.app.rename
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.Emotion
 import app.pokeplan.ui.screens.stillMotion
@@ -90,6 +91,24 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.screens.Cutscene
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.label
+import app.pokeplan.app.candiesNeeded
+import app.pokeplan.app.evolutionOptions
+import app.pokeplan.app.isFavorite
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.sendToPc
+import app.pokeplan.app.setBaseLead
+import app.pokeplan.app.setBuddy
+import app.pokeplan.app.setCareLead
+import app.pokeplan.app.setHealLead
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.setLinkLead
+import app.pokeplan.app.setMintLead
+import app.pokeplan.app.setMoves
+import app.pokeplan.app.setPlanLead
+import app.pokeplan.app.toggleFavorite
+import app.pokeplan.app.transfer
+import app.pokeplan.app.transferBlock
+import app.pokeplan.app.undoFeed
 
 private fun judge(total: Int) = when {
     total >= 186 -> "Can't be better"
