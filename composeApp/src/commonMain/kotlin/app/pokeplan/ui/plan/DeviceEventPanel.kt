@@ -3,7 +3,6 @@ package app.pokeplan.ui.plan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +36,7 @@ import app.pokeplan.ui.screens.PixelTimeField
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.FormHeadline
 import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -56,7 +57,7 @@ private enum class Scope(val label: String) { THIS("Only this event"), ALL("All 
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -> Unit) {
+internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, asking: MutableState<Boolean> = remember(event.id) { mutableStateOf(false) }, close: () -> Unit) {
     val sync = model.planSync
     val zone = remember { TimeZone.currentSystemDefault() }
     val providerId = event.id.substringBefore('@').toLongOrNull()
@@ -78,7 +79,7 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -
     val scopeChosen = which ?: if (repeating) Scope.THIS else Scope.ALL
     val start = remember(event.id, scopeChosen, live) { live?.let { fieldsFor(event, it, scopeChosen, zone) } }
     var fields by remember(event.id, scopeChosen, live) { mutableStateOf(start) }
-    var confirming by remember(event.id) { mutableStateOf(false) }
+    var confirming by asking
     var open by remember(event.id) { mutableStateOf<String?>(null) }
     val line: (String?) -> Unit = { open = it }
     val save: (() -> Unit)? = if (live == null || fields == null) null else {
@@ -141,28 +142,25 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, close: () -
         }
         Column(Modifier.padding(top = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             if (key != null) EventEnrichmentSection(model, key, snapshot, EventMemoryDraft(event.shownTitle, event.start.date, if (model.linkReady) model.integrations.peopleOf(key) else emptyList(), if (event.private) "" else event.location))
-            if (live != null && fields != null) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (confirming) Text(
-                    "Delete " + (if (repeating) (if (scopeChosen == Scope.THIS) "this event" else "every event in the series") else "this event") + " from your calendar?",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (!confirming) PixelButton("Delete event", { confirming = true }, color = Pixel.Red, compact = true)
-                    else {
-                        PixelButton("Delete", {
-                            scope.launch {
-                                val ok = withContext(Dispatchers.Default) {
-                                    if (repeating && scopeChosen == Scope.THIS && originalStart != null) sync!!.deleteOccurrence(event.calendarId, providerId!!, originalStart)
-                                    else sync!!.deleteEvent(event.calendarId, providerId!!)
-                                }
-                                if (ok) { model.calendarChanged(); model.say("Deleted from your calendar"); close() }
-                                else { confirming = false; model.say("Couldn't delete it from your calendar. Try again in a moment.", FeedbackKind.ERROR) }
-                            }
-                        }, color = Pixel.Red, compact = true)
-                        PixelButton("Keep", { confirming = false }, color = Pixel.InkSoft, compact = true)
+        }
+    }
+    if (confirming && live != null && fields != null) NavSheet("Delete event", { confirming = false }) {
+        Text(
+            "Delete " + (if (repeating) (if (scopeChosen == Scope.THIS) "this event" else "every event in the series") else "this event") + " from your calendar?",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Delete", {
+                scope.launch {
+                    val ok = withContext(Dispatchers.Default) {
+                        if (repeating && scopeChosen == Scope.THIS && originalStart != null) sync!!.deleteOccurrence(event.calendarId, providerId!!, originalStart)
+                        else sync!!.deleteEvent(event.calendarId, providerId!!)
                     }
+                    if (ok) { model.calendarChanged(); model.say("Deleted from your calendar"); close() }
+                    else { confirming = false; model.say("Couldn't delete it from your calendar. Try again in a moment.", FeedbackKind.ERROR) }
                 }
-            }
+            }, color = Pixel.Red, compact = true)
+            PixelButton("Keep", { confirming = false }, color = Pixel.InkSoft, compact = true)
         }
     }
 }

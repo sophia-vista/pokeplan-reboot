@@ -198,4 +198,45 @@ class HealTrendsTest {
         assertEquals(listOf(30, 28, 29), c.map { it.days }, "oldest first, the running cycle left out")
         assertEquals("3 finished cycles: 28 to 30 days, averaging 29", HealTrends.cycleCaption(c))
     }
+
+    private fun body(d: Int, type: MeasureType, x: Double, unit: String, label: String = "") =
+        Measurement("b$d-$type-$x-$label", type, x, unit, 1_000L - d, ago(d), label = label)
+
+    @Test fun everyMeasureTypeHasItsOwnSeriesInTheUnitOfItsLatestReading() {
+        val data = HealData(measurements = listOf(
+            body(0, MeasureType.WAIST, 30.0, "in"), body(2, MeasureType.WAIST, 76.2, "cm"), body(4, MeasureType.WAIST, 31.0, "in"),
+            body(0, MeasureType.HIP, 90.0, "cm"), body(1, MeasureType.HIP, 91.0, "cm"),
+            body(0, MeasureType.BODY_FAT, 22.0, "%"), body(1, MeasureType.BODY_FAT, 23.0, "%"), body(3, MeasureType.BODY_FAT, 24.0, "%"),
+        ))
+        val waist = HealTrends.measures(MeasureType.WAIST, data, today).single()
+        assertEquals("in", waist.unit)
+        assertEquals("Waist", waist.name)
+        assertEquals(TrendKind.LINE, waist.view.kind)
+        assertEquals(3, waist.logged.size)
+        assertEquals(30.0, waist.values[waist.values.size - 3]!!.high, 1e-9)
+        assertEquals(TrendSources(manual = 3), waist.sources)
+        assertTrue(waist.summary.startsWith("Waist, last 28 days"), waist.summary)
+        val fat = HealTrends.measures(MeasureType.BODY_FAT, data, today, 7).single()
+        assertEquals(7, fat.days.size)
+        assertEquals("22.0%", fat.valueLabel(fat.values.last()!!))
+        assertEquals(emptyList(), HealTrends.measures(MeasureType.HIP, data, today), "two days are not a chart")
+    }
+
+    @Test fun differentLabelsAndUnitsThatDoNotConvertAreNeverOneLine() {
+        val data = HealData(measurements = (0..2).flatMap {
+            listOf(
+                body(it, MeasureType.OTHER, 40.0 + it, "", "Neck"),
+                body(it + 1, MeasureType.OTHER, 10.0 + it, "", "Wrist"),
+                body(it + 4, MeasureType.OTHER, 100.0 + it, "mmHg", "neck "),
+            )
+        })
+        val series = HealTrends.measures(MeasureType.OTHER, data, today)
+        assertEquals(listOf("Neck" to "", "neck" to "mmHg", "Wrist" to ""), series.map { it.name to it.unit })
+        assertEquals(listOf(42.0, 102.0, 12.0), series.map { it.highest })
+    }
+
+    @Test fun theWeightSeriesIsTheWeightChart() {
+        val data = HealData(measurements = listOf(weigh(0, 70.0), weigh(1, 70.5), weigh(2, 71.0)), settings = HealSettings(showMeasurementsOnToday = true))
+        assertEquals(listOf(HealTrends.of(TrendView.WEIGHT, data, today)), HealTrends.measures(MeasureType.WEIGHT, data, today))
+    }
 }

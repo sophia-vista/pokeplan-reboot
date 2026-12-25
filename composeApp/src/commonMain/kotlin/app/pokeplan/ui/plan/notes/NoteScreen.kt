@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.theme.GlyphKey
+import app.pokeplan.ui.screens.Module
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +47,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -113,6 +119,32 @@ private val hideMarks = VisualTransformation { source ->
         override fun originalToTransformed(offset: Int) = toShown[offset.coerceIn(0, text.length)]
         override fun transformedToOriginal(offset: Int) = toSource[offset.coerceIn(0, toSource.lastIndex)]
     })
+}
+
+private const val LONG_ADDRESS = 30
+
+private val webAddress = Regex("https?://[^\\s<>\"]+")
+
+private fun siteName(address: String): String =
+    address.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }.substringAfterLast('@').removePrefix("www.")
+
+private fun withSiteNames(text: String): AnnotatedString? {
+    val shown = styled(text)
+    val long = webAddress.findAll(shown.text)
+        .map { it.range.first to it.value.trimEnd('.', ',', ';', ':', '!', '?', ')', ']') }
+        .filter { (_, address) -> address.length > LONG_ADDRESS && siteName(address).isNotEmpty() }
+        .toList()
+    if (long.isEmpty()) return null
+    val look = TextLinkStyles(SpanStyle(color = app.pokeplan.ui.theme.ModuleAccent.PLAN.accent, textDecoration = TextDecoration.Underline))
+    return buildAnnotatedString {
+        var from = 0
+        long.forEach { (start, address) ->
+            append(shown.subSequence(from, start))
+            withLink(LinkAnnotation.Url(address, look)) { append(siteName(address)) }
+            from = start + address.length
+        }
+        append(shown.subSequence(from, shown.length))
+    }
 }
 
 private fun tagsOf(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -236,22 +268,24 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     NotePage(
         "Note", { save(); back() },
         actions = {
-            if (writing) PixelButton("Done", { focusManager.clearFocus(); writing = false; focused = null; save() }, color = Pixel.InkSoft, compact = true)
-            else PlanMenuKey(model) { close ->
-                if (reviewer) MenuLine("Quiz questions") { close(); questions() }
-                MenuLine("Folder and tags") { close(); filing = true }
+            if (writing) GlyphKey("check", "Done", { focusManager.clearFocus(); writing = false; focused = null; save() })
+            else app.pokeplan.ui.screens.ItemMenuKey(Module.PLAN) { close ->
+                FormLabel("Add")
                 if (model.noteMedia != null) {
-                    MenuLine("Add a picture") { close(); attach(true) }
-                    MenuLine("Add a PDF") { close(); attach(false) }
+                    MenuLine("Add a picture", glyph = "eye") { close(); attach(true) }
+                    MenuLine("Add a PDF", glyph = "upload") { close(); attach(false) }
                 }
-                MenuLine("Add a table") { close(); append(NoteDocs.tableText(listOf(listOf("", ""), listOf("", "")))); tabled = lines.lastOrNull()?.key }
-                if (model.notesData.notes.any { it.id != id && !it.trashed }) MenuLine("Link a note") { close(); picking = true }
+                MenuLine("Add a table", glyph = "grid-2x2-2") { close(); append(NoteDocs.tableText(listOf(listOf("", ""), listOf("", "")))); tabled = lines.lastOrNull()?.key }
+                if (model.notesData.notes.any { it.id != id && !it.trashed }) MenuLine("Link a note", glyph = "share") { close(); picking = true }
+                if (stored != null) MenuLine("Link a task or event", glyph = "calendar") { close(); save(); linking = true }
+                FormLabel("This note")
+                if (reviewer) MenuLine("Quiz questions", glyph = "info-box") { close(); questions() }
+                MenuLine("Folder and tags", glyph = "clipboard") { close(); filing = true }
                 if (stored != null) {
-                    MenuLine("Link a task or event") { close(); save(); linking = true }
-                    MenuLine(if (stored.pinned) "Unpin" else "Pin") { save(); store.pin(id, !stored.pinned); close() }
-                    if (model.noteFiles != null) MenuLine("Export") { close(); save(); exporting = true }
-                    MenuLine(if (stored.archived) "Unarchive" else "Archive") { save(); store.archive(id, !stored.archived); close() }
-                    MenuLine("Delete") { close(); save(); store.trash(id); model.notesAt = NotesAt.Listing; model.say("Moved to the Trash.") }
+                    MenuLine(if (stored.pinned) "Unpin" else "Pin", glyph = "map-pin") { save(); store.pin(id, !stored.pinned); close() }
+                    if (model.noteFiles != null) MenuLine("Export", glyph = "download") { close(); save(); exporting = true }
+                    MenuLine(if (stored.archived) "Unarchive" else "Archive", glyph = "layout") { save(); store.archive(id, !stored.archived); close() }
+                    MenuLine("Delete", glyph = "trash", tint = Pixel.Danger) { close(); save(); store.trash(id); model.notesAt = NotesAt.Listing; model.say("Moved to the Trash.") }
                     FormLabel("Type")
                     NoteType.entries.forEach { t -> MenuLine(t.label, selected = type == t) { save(); store.setType(id, t); close() } }
                 }
@@ -416,7 +450,22 @@ private fun Field(
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     if (value.text != text) value = TextFieldValue(text, TextRange(value.selection.end.coerceAtMost(text.length)))
     val focus = remember { FocusRequester() }
-    LaunchedEffect(wantsFocus) { if (wantsFocus) { focus.requestFocus(); onWanted() } }
+    var editing by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+    val short = if (editing || wantsFocus) null else withSiteNames(text)
+    if (short != null) {
+        Text(
+            short,
+            Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Edit line") { editing = true }
+                .padding(vertical = Spacing.XS),
+            style = style.copy(color = Pixel.Ink),
+        )
+        return
+    }
+    LaunchedEffect(wantsFocus, editing) {
+        if (wantsFocus || (editing && !focused)) focus.requestFocus()
+        if (wantsFocus) onWanted()
+    }
     BasicTextField(
         value, { v ->
             val changed = v.text != value.text
@@ -424,7 +473,10 @@ private fun Field(
             onSelect(v.selection)
             if (changed) onText(v.text)
         },
-        Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) { onFocus(); onSelect(value.selection) } }
+        Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged {
+            if (it.isFocused) { focused = true; editing = true; onFocus(); onSelect(value.selection) }
+            else if (focused) { focused = false; editing = false }
+        }
             .padding(vertical = Spacing.XS),
         textStyle = style.copy(color = Pixel.Ink), cursorBrush = SolidColor(Pixel.Ink), visualTransformation = hideMarks,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

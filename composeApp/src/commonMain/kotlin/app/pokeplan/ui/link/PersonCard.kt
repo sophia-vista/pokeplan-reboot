@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -64,6 +65,7 @@ internal fun Avatar(species: Int, size: Dp, description: String, onClick: (() ->
 }
 
 private const val PICK_PAGE = 36
+private const val PICK_COLUMNS = 4
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -78,22 +80,27 @@ internal fun PersonPicture(model: AppModel, p: Person, onDone: () -> Unit) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Choose a picture")
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (p.avatar != 0) PixelButton("No picture", { model.link.setAvatar(p.id, 0); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Back", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            }
             PixelField(query, { query = it.take(24) }, Modifier.fillMaxWidth(), placeholder = "Search Pokémon", singleLine = true)
             if (query.isBlank()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Shuffle", { mine = false; seed = Random.nextInt() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 if (owned.isNotEmpty()) PixelButton(if (mine) "Random" else "My Pokémon", { mine = !mine }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             if (shown.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                shown.take(PICK_PAGE).forEach { id ->
-                    Avatar(id, 64.dp, "Use ${Dex.species(id).name}", onClick = { model.link.setAvatar(p.id, id); model.haptic(); onDone() })
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val cell = (maxWidth - Spacing.S * (PICK_COLUMNS - 1)) / PICK_COLUMNS
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    shown.take(PICK_PAGE).chunked(PICK_COLUMNS).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            row.forEach { id -> Avatar(id, cell, "Use ${Dex.species(id).name}", onClick = { model.link.setAvatar(p.id, id); model.haptic(); onDone() }) }
+                        }
+                    }
                 }
             }
             if (query.isNotBlank() && shown.size > PICK_PAGE) Text("Search to narrow the ${shown.size} Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (p.avatar != 0) PixelButton("No picture", { model.link.setAvatar(p.id, 0); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Back", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            }
         }
     }
 }

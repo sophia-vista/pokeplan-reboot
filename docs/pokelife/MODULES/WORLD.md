@@ -40,7 +40,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 The menu is Today, Map, Teams, Town, Journal, Game Corner.
 
 - **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
-- **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header.
+- **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header. A place with a held, unfinished job or an open evolution trial is marked on the map and in the list, and the chosen place lists each under **For you here** with its own send key; the trial key sends that Pokémon plus the best of the free others, and is off while it is out or busy elsewhere.
 - **Sending** is one page: the team, how far it gets, how it suits the place, what it may find, a job waiting there, **Send**.
 - **Town** is the picture of the game's town square with its places to tap, and the same places as a list below.
 - **Game Corner** is a short list, with the team it helps on top.

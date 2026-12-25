@@ -66,7 +66,7 @@ internal fun SpeedExplainer(members: List<OwnedPokemon>, dungeon: DungeonDef, wo
 }
 
 @Composable
-internal fun WorldReportRow(model: AppModel, report: app.pokeplan.world.ReportSummary) {
+internal fun WorldReportRow(model: AppModel, report: app.pokeplan.world.ReportSummary, onPutAway: () -> Unit) {
     var open by remember(report) { mutableStateOf(false) }
     val floors = "${report.floors} ${if (report.floors == 1) "floor" else "floors"}"
     val headline = listOfNotNull(
@@ -78,7 +78,7 @@ internal fun WorldReportRow(model: AppModel, report: app.pokeplan.world.ReportSu
         "${report.poke} Poké".takeIf { report.poke > 0 },
         "cleared ${report.cleared.distinct().joinToString(", ") { Dungeons.byId(it)?.name ?: it }}".takeIf { report.cleared.isNotEmpty() },
     ).joinToString(", ").replaceFirstChar { it.uppercase() }
-    FactRow(headline, summary.ifEmpty { "Tap to read it" }, action = "OK", onClick = { model.store.worldReportDismiss(); model.worldNow = model.store.nowMillis }, open = { open = true })
+    FactRow(headline, summary.ifEmpty { "Tap to read it" }, action = "OK", onClick = { model.store.worldReportDismiss(); onPutAway() }, open = { open = true })
     if (open) app.pokeplan.ui.screens.NavSheet(headline, { open = false }) {
     if (report.hauled.isNotEmpty()) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         report.hauled.entries.sortedByDescending { it.value }.forEach { (id, n) ->

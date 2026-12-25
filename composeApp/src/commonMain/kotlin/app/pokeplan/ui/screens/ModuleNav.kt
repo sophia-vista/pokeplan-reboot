@@ -84,6 +84,17 @@ internal fun ModuleMenuKey(
 }
 
 @Composable
+internal fun ItemMenuKey(module: Module, content: @Composable (close: () -> Unit) -> Unit) {
+    var show by remember { mutableStateOf(false) }
+    app.pokeplan.ui.theme.GlyphKey("menu", "Menu", { show = true })
+    if (show) SideMenu(module, { show = false }) { close ->
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            content { close {} }
+        }
+    }
+}
+
+@Composable
 fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(

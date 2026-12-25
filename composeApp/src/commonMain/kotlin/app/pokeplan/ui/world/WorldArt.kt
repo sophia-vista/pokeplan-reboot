@@ -134,24 +134,85 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
     "thunderwave-cave" -> "thunderwave-cave"
     "mt-steel" -> "mt-steel"
     "waterfall-cave" -> "waterfall-cave"
-    "glacier-palace" -> "mt-freeze"
+    "glacier-palace" -> "ex-082"
     "ancient-ruins" -> "wish-cave"
     "sky-tower" -> "sky-tower"
     "temporal-tower" -> "temporal-tower"
-    "beach-cave" -> "beach-cave"; "drenched-bluff" -> "drenched-bluff"; "crystal-cave" -> "crystal-cave"; "hidden-land" -> "ex-042"; "frosty-forest" -> "rr-36"
-    "viridian-forest" -> "rr-11"; "ilex-forest" -> "rr-20"; "petalburg-woods" -> "rr-26"; "eterna-forest" -> "rr-32"
-    "mt-moon" -> "rr-28"; "meteor-falls" -> "rr-10"; "rock-tunnel" -> "rr-05"; "mt-mortar" -> "rr-05"; "oreburgh-mine" -> "rr-05"
-    "pokemon-tower" -> "rr-57"; "power-plant" -> "rr-42"; "seafoam-islands" -> "rr-47"; "shoal-cave" -> "rr-15"
-    "mt-ember" -> "rr-46"; "mt-chimney" -> "rr-46"; "burned-tower" -> "rr-59"; "victory-road", "victory-road-hoenn", "victory-road-sinnoh", "iron-island" -> "rr-40"
-    "cerulean-cave" -> "rr-16"; "cave-of-origin" -> "rr-18"; "sprout-tower" -> "rr-08"; "tin-tower" -> "rr-13"
-    "union-cave" -> "rr-06"; "ruins-of-alph" -> "rr-07"; "slowpoke-well" -> "rr-30"; "whirl-islands", "seafloor-cavern" -> "rr-49"
-    "granite-cave" -> "rr-01"; "sky-pillar" -> "rr-35"; "wayward-cave" -> "rr-31"; "old-chateau" -> "rr-17"
-    "mt-coronet" -> "rr-24"; "spear-pillar" -> "rr-12"
+    "beach-cave" -> "beach-cave"
+    "drenched-bluff" -> "drenched-bluff"
+    "crystal-cave" -> "crystal-cave"
+    "hidden-land" -> "ex-042"
+    "frosty-forest" -> "rr-36"
+    "viridian-forest", "pinwheel-forest" -> "ex-011"
+    "ilex-forest" -> "rr-20"
+    "petalburg-woods" -> "rr-26"
+    "eterna-forest", "santalune-forest" -> "ex-037"
+    "mt-moon" -> "rr-28"
+    "meteor-falls", "wellspring-cave" -> "ex-004"
+    "rock-tunnel", "mt-mortar", "oreburgh-mine", "connecting-cave" -> "rr-05"
+    "pokemon-tower", "sky-pillar", "hallowed-tower" -> "ex-134"
+    "power-plant" -> "rr-42"
+    "seafoam-islands" -> "rr-47"
+    "shoal-cave", "twist-mountain", "frost-cavern" -> "rr-15"
+    "mt-ember", "mt-chimney" -> "rr-46"
+    "burned-tower" -> "ex-068"
+    "victory-road", "victory-road-hoenn", "victory-road-sinnoh", "iron-island", "victory-road-unova", "victory-road-kalos" -> "rr-40"
+    "cerulean-cave" -> "rr-16"
+    "cave-of-origin" -> "rr-18"
+    "sprout-tower" -> "rr-08"
+    "tin-tower" -> "rr-13"
+    "union-cave", "dalizapa-passage" -> "ex-130"
+    "ruins-of-alph" -> "rr-07"
+    "slowpoke-well" -> "rr-30"
+    "whirl-islands" -> "ex-051"
+    "seafloor-cavern" -> "ex-052"
+    "granite-cave", "galar-mine-2" -> "ex-103"
+    "wayward-cave" -> "rr-31"
+    "old-chateau", "relic-castle" -> "rr-17"
+    "mt-coronet" -> "rr-24"
+    "spear-pillar", "temple-of-sinnoh" -> "rr-12"
+    "distortion-rift", "turnback-cave" -> "ex-056"
+    "distortion-world" -> "ex-136"
+    "chargestone-cave" -> "ex-024"
+    "dragonspiral-tower" -> "ex-046"
+    "n-castle" -> "ex-047"
+    "giant-chasm" -> "ex-137"
+    "glittering-cave" -> "ex-086"
+    "grande-vallee-way", "vast-poni-canyon" -> "ex-108"
+    "pokemon-village" -> "ex-065"
+    "lysandre-labs", "energy-plant", "zero-lab" -> "ex-144"
+    "terminus-cave" -> "ex-122"
+    "verdant-cavern" -> "ex-040"
+    "brooklet-hill", "casseroya-lake" -> "ex-096"
+    "lush-jungle" -> "ex-044"
+    "wela-volcano-park" -> "ex-123"
+    "mount-lanakila" -> "ex-141"
+    "ancient-poni-path" -> "rr-37"
+    "aether-paradise" -> "ex-076"
+    "ultra-megalopolis" -> "ex-054"
+    "wild-area", "obsidian-fieldlands" -> "ex-090"
+    "galar-mine" -> "ex-102"
+    "glimwood-tangle" -> "ex-128"
+    "dusty-bowl" -> "ex-085"
+    "route-10" -> "ex-143"
+    "giants-seat" -> "ex-132"
+    "slumbering-weald" -> "ex-010"
+    "tagtree-thicket" -> "ex-105"
+    "alfornada-cavern" -> "ex-022"
+    "asado-desert" -> "ex-017"
+    "glaseado-mountain" -> "ex-088"
+    "socarrat-trail" -> "rr-44"
+    "area-zero" -> "ex-080"
+    "crimson-mirelands" -> "ex-020"
+    "cobalt-coastlands" -> "ex-006"
+    "celestica-ruins" -> "ex-050"
+    "coronet-highlands" -> "ex-032"
+    "alabaster-icelands" -> "ex-139"
     else -> "world-abyss"
 }
 
 @Composable
-internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, content: @Composable () -> Unit = {}) {
+internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, cropped: Boolean = false, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
     val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
@@ -165,7 +226,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
         val pixel = (widthPx / (TILE_PX * 8)).toInt().coerceAtLeast(1)
         val tilePx = TILE_PX * pixel
         val tile = with(density) { tilePx.toDp() }
-        Box(if (framed) Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape) else Modifier.fillMaxWidth().height(tile * (STRIP_ROWS + 3))) {
+        Box(if (framed) Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape) else Modifier.fillMaxWidth().height(tile * (STRIP_ROWS + if (cropped) 2 else 3))) {
             Box(Modifier.matchParentSize().then(if (framed) Modifier.padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight) else Modifier).clipToBounds()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val image = atlas ?: return@Canvas drawRect(Color(0xFF2A2A2A))
@@ -275,7 +336,7 @@ private const val YARD_ROWS = 5
 
 internal enum class MarkerState { OPEN, CLEARED, LOCKED, EXPLORING }
 
-internal data class MapMarker(val id: String, val x: Int, val y: Int, val state: MarkerState, val guardian: Boolean = false)
+internal data class MapMarker(val id: String, val x: Int, val y: Int, val state: MarkerState, val guardian: Boolean = false, val forYou: Boolean = false)
 
 private fun mapScale(widthPx: Float, pictureW: Float, markers: List<MapMarker>, margin: Float): Float {
     if (widthPx < pictureW) return widthPx / pictureW
@@ -298,7 +359,7 @@ internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: Str
         val heightDp = with(density) { (pictureH * scale).toDp() }
         Canvas(
             Modifier.fillMaxWidth().height(heightDp).border(Sizes.Line, Pixel.Ink).clipToBounds()
-                .semantics { contentDescription = "World map with ${markers.size} dungeons: ${markers.count { it.state == MarkerState.CLEARED }} cleared, ${markers.count { it.state == MarkerState.OPEN }} open, ${markers.count { it.state == MarkerState.EXPLORING }} being explored. The list below has every dungeon." }
+                .semantics { contentDescription = "World map with ${markers.size} dungeons: ${markers.count { it.state == MarkerState.CLEARED }} cleared, ${markers.count { it.state == MarkerState.OPEN }} open, ${markers.count { it.state == MarkerState.EXPLORING }} being explored, ${markers.count { it.forYou }} with a job or trial. The list below has every dungeon." }
                 .pointerInput(markers, scale, left) {
                     detectTapGestures { tap ->
                         val reach = 24.dp.toPx()
@@ -340,6 +401,11 @@ internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: Str
                         val arrow = Path().apply { moveTo(c.x - r * 0.3f, c.y - r * 0.5f); lineTo(c.x + r * 0.55f, c.y); lineTo(c.x - r * 0.3f, c.y + r * 0.5f); close() }
                         drawPath(arrow, Color.White)
                     }
+                }
+                if (m.forYou) {
+                    val corner = Offset(c.x + r + 2.dp.toPx(), c.y - r - 2.dp.toPx())
+                    drawPixelDisc(ink, corner, 5.dp.toPx())
+                    drawPixelDisc(Pixel.Red, corner, 3.dp.toPx())
                 }
             }
         }

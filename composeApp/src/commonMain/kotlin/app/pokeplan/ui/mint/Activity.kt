@@ -65,6 +65,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
@@ -310,10 +311,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val found = remember(data, find.query, find.filter, find.account, find.category, find.status, find.range) {
         MintRules.search(data, find.query, find.filter, find.account, find.category, from = find.range?.second, to = find.range?.third, status = find.status)
     }
-    // While an entry is being added, the list below is the chosen account's records, so the account the form is on is
-    // the only one that can be found there (MINT.md 5.3). With the form closed every account's records are listed.
-    val addingOn = if (adding) from else null
-    val shown = if (addingOn != null) found.filter { it.accountId == addingOn.id || it.toAccountId == addingOn.id } else found
+    val shown = found
     if (!adding && !find.active) MintScene(model, MintPlaceScene.ACTIVITY)
     if (!adding && !find.active && data.transactions.isNotEmpty()) MonthSummary(model)
     SectionGroup {
@@ -325,6 +323,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         MintTitle(type.label)
         if (data.transactions.isNotEmpty()) app.pokeplan.ui.screens.UpTo { adding = false }
         FormStack {
+            app.pokeplan.ui.screens.ModuleTabs(mainTypes.map { it.label }, mainTypes.indexOf(type), ModuleAccent.MINT.accent) { i ->
+                val t = mainTypes[i]
+                if (t != type) { splitEnabled = false; iou = false; type = t; categoryId = null }
+            }
             DecimalField(
                 amount, { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
                 large = true, prefix = currency, placeholder = if (held.isNotBlank()) HIDDEN_AMOUNT else "0.00",
@@ -409,17 +411,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     if (splitEnabled && canSplit) SplitFields(splitParts, currency, ordered.map { it.id to it.name }) { splitParts = it }
                 }
             }
-            val moreOpen = more || installmentMode || type != TxType.EXPENSE
+            val moreOpen = more || installmentMode || type in otherTypes
             FieldRow("More", if (usesCategory && !iou) "Note, kind, split" else "Note, kind", moreOpen) { more = !more }
             if (moreOpen) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelChoice(mainTypes, type.takeIf { it in mainTypes }, { it?.label ?: "" }, { t ->
-                        if (t != null) {
-                            if (t != type) { splitEnabled = false; iou = false }
-                            type = t
-                            categoryId = null
-                        }
-                    }, label = "Transaction type", key = accent)
                     PixelDropdown(
                         listOf<TxType?>(null) + otherTypes, type.takeIf { it in otherTypes }, { it?.label ?: "Expense, income or transfer" },
                         { t ->
@@ -463,13 +458,17 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 }
             }
-            FormSave("Save", ::save, ModuleAccent.MINT.accent, enabled = canSave)
-            if (!canSave) saveHint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            message?.let { (text, tone) -> Report(model, text, tone) }
             if (data.transactions.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
+        MintFoot {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (!canSave) saveHint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                message?.let { (text, tone) -> Report(model, text, tone) }
+                FormSave("Save", ::save, ModuleAccent.MINT.accent, enabled = canSave)
+            }
+        }
     }
-    if (data.transactions.isNotEmpty()) {
+    if (data.transactions.isNotEmpty() && !adding) {
     val toggleSelecting = {
         selecting = !selecting
         selected = emptySet(); confirmBulkDelete = false
@@ -478,6 +477,12 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val pages = maxOf(1, (shown.size + PAGE - 1) / PAGE)
     val current = page.coerceIn(0, pages - 1)
     val goTo = { p: Int -> page = p.coerceIn(0, pages - 1); openId = null; scope.launch { runCatching { listTop.bringIntoView() } }; Unit }
+    val keys = @Composable {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelIconButton("search", "Search and filter", { reveal.show() }, Pixel.InkSoft)
+            PixelIconButton(if (selecting) "close" else "check", if (selecting) "Done selecting" else "Select several", { toggleSelecting() }, Pixel.InkSoft)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             // Where a page change scrolls back to: a small mark, since a list taller than the screen brings no edge into view.
             androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(listTop))
@@ -506,8 +511,10 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 }, onKeep = { confirmBulkDelete = false })
                 else PixelButton("Delete ${selected.size}", { confirmBulkDelete = true }, Modifier.fillMaxWidth(), Pixel.Danger, enabled = selected.isNotEmpty(), compact = true)
             }
-            if (addingOn != null && adding) Text("Showing only " + addingOn.name + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (shown.isEmpty()) Text(if (addingOn != null) "Nothing in " + addingOn.name + " yet." else "Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (shown.isEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { keys() }
+                Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
             if (find.active && shown.isNotEmpty()) Text(if (shown.size == 1) "1 record" else "${shown.size} records", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PageBar(current, pages, goTo)
             Column {
@@ -518,7 +525,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                             if (t.day == model.store.today) "Today" else t.day.short(),
                             Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
                         )
-                        if (i == 0) TextLink("Search and filter", { reveal.show() })
+                        if (i == 0) keys()
                     } else HorizontalDivider(color = Pixel.Border)
                     if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (t.id in selected) "Selected" else "Select", {
@@ -532,7 +539,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 }
             }
             PageBar(current, pages, goTo)
-            TextLink(if (selecting) "Done selecting" else "Select several", { toggleSelecting() })
     }
     }
     }

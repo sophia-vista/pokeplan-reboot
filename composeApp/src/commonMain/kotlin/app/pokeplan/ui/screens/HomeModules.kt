@@ -98,7 +98,7 @@ internal fun placeOf(module: Module): Place = when (module) {
 }
 
 @Composable
-internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
+internal fun ModuleRows(model: AppModel, go: (Place) -> Unit, moreSummary: String?, more: @Composable () -> Unit) {
     val live = liveLines(model)
     val locked = model.data.settings.lockedModules
     val rows = listOf(
@@ -117,7 +117,6 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
         Triple(module, row, open)
     }.sortedByDescending { it.second.severity }
     val (urgent, quiet) = rows.partition { it.second.severity > 0 }
-    if (rows.isEmpty()) return
     Column(Modifier.fillMaxWidth()) {
         urgent.forEachIndexed { i, (module, row, open) ->
             key(module.name) {
@@ -125,17 +124,16 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit) {
                 ModuleRow(module, row.text, open)
             }
         }
-        if (quiet.isNotEmpty()) {
-            if (urgent.isNotEmpty()) Rule()
-            Accordion("All quiet", count = quiet.size, memory = model.homeOpen) {
-                Column {
-                    quiet.forEach { (module, row, open) ->
-                        key(module.name) {
-                            Rule()
-                            ModuleRow(module, row.text, open)
-                        }
+        if (urgent.isNotEmpty()) Rule()
+        Accordion("More", summary = moreSummary, memory = model.homeOpen) {
+            Column {
+                quiet.forEach { (module, row, open) ->
+                    key(module.name) {
+                        ModuleRow(module, row.text, open)
+                        Rule()
                     }
                 }
+                more()
             }
         }
     }
@@ -157,11 +155,10 @@ private fun planConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val store = model.store
     val data = model.data
     val open = store.openTodayTasks()
-    val next = open.firstOrNull { it.id == data.pickedTaskId } ?: open.firstOrNull()
     val overdue = TaskViews.overdue(data.tasks, store.now).size
     return when {
         data.focus != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, "An egg is incubating") { go(Place.FOCUS) }
-        next != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, next.title) { go(Place.PLAN) }
+        open.isNotEmpty() -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, countOf(open.size, "task", "tasks") + " to do") { go(Place.PLAN) }
         store.doneToday() > 0 -> ModuleConcern(Module.PLAN, 0, "All done for today") { go(Place.PLAN) }
         else -> ModuleConcern(Module.PLAN, 0, "Nothing planned for today") { go(Place.PLAN) }
     }
@@ -189,24 +186,27 @@ private fun mintConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
 private fun baseConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val data = model.baseData
     val overview = BaseRules.overview(data, model.store.today, app.pokeplan.ui.AppFormats.weekStart)
-    val chores = overview.chores
-    val upkeep = overview.maintenance
-    val overdue = chores.count { it.state == ChoreState.OVERDUE } + upkeep.count { it.state == DueState.OVERDUE }
-    val dueToday = chores.count { it.state == ChoreState.DUE } + upkeep.count { it.state == DueState.DUE }
-    val total = chores.size + upkeep.size
-    val parts = buildList {
-        if (chores.isNotEmpty()) add(countOf(chores.size, "chore", "chores"))
-        if (upkeep.isNotEmpty()) add(countOf(upkeep.size, "upkeep", "upkeep"))
-    }.joinToString(" and ")
-    val openSection = {
+    val (severity, step) = baseStep(overview.chores.map { it.state }, overview.maintenance.map { it.state })
+    return ModuleConcern(Module.BASE, severity, step) {
         go(Place.BASE)
-        model.baseSection = BaseSection.CHORES
+        if (severity > 0) model.baseSection = BaseSection.CHORES
     }
+}
+
+internal fun baseStep(chores: List<ChoreState>, upkeep: List<DueState>): Pair<Int, String> {
+    val choresDue = chores.count { it == ChoreState.OVERDUE || it == ChoreState.DUE }
+    val upkeepDue = upkeep.count { it == DueState.OVERDUE || it == DueState.DUE }
+    val soon = upkeep.count { it == DueState.SOON }
+    val overdue = chores.count { it == ChoreState.OVERDUE } + upkeep.count { it == DueState.OVERDUE }
+    val parts = listOfNotNull(
+        choresDue.takeIf { it > 0 }?.let { countOf(it, "chore", "chores") },
+        upkeepDue.takeIf { it > 0 }?.let { countOf(it, "upkeep", "upkeep") },
+    ).joinToString(" and ")
     return when {
-        overdue > 0 -> ModuleConcern(Module.BASE, 3, parts + if (overdue == total) " overdue" else " due") { openSection() }
-        dueToday > 0 -> ModuleConcern(Module.BASE, 2, "$parts due") { openSection() }
-        total > 0 -> ModuleConcern(Module.BASE, 2, "$parts due soon") { openSection() }
-        else -> ModuleConcern(Module.BASE, 0, "Nothing due today") { go(Place.BASE) }
+        overdue > 0 -> 3 to parts + if (overdue == choresDue + upkeepDue) " overdue" else " due"
+        parts.isNotEmpty() -> 2 to "$parts due"
+        soon > 0 -> 2 to countOf(soon, "upkeep", "upkeep") + " due soon"
+        else -> 0 to "Nothing due today"
     }
 }
 
@@ -214,10 +214,10 @@ private fun careConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     model.careData
     if (!model.careReady) return ModuleConcern(Module.CARE, 0, "Opening…") { go(Place.CARE) }
     val today = model.care.todayRoutines()
-    val next = today.firstOrNull { !it.doneOn(model.care.today) }
+    val left = today.count { !it.doneOn(model.care.today) }
     val routines = { go(Place.CARE); model.careSection = CareSection.ROUTINES }
     return when {
-        next != null -> ModuleConcern(Module.CARE, 2, next.title) { routines() }
+        left > 0 -> ModuleConcern(Module.CARE, 2, countOf(left, "routine", "routines") + " left") { routines() }
         today.isNotEmpty() -> ModuleConcern(Module.CARE, 0, "Routines done for today") { go(Place.CARE) }
         model.careData.routines.none { !it.archived } -> ModuleConcern(Module.CARE, 0, "No routines yet") { routines() }
         else -> ModuleConcern(Module.CARE, 0, "No routines today") { go(Place.CARE) }

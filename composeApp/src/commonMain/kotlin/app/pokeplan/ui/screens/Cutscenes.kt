@@ -473,9 +473,6 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
                 after.form.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
                 action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
             )
-            Row(Modifier.align(Alignment.TopCenter).offset(y = ground + Spacing.XL), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                after.form.types.forEach { TypePlate(it, width = 84.dp) }
-            }
         } else {
             val shown = if (showNew) after else before
             val at = Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE)

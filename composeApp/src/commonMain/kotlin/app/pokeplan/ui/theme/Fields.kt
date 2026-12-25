@@ -94,7 +94,7 @@ fun PixelField(
         error != null -> Pixel.Danger
         focused -> Pixel.Blue
         !enabled -> Pixel.Border.copy(alpha = 0.5f)
-        else -> Pixel.Border
+        else -> Pixel.InkSoft
     }
     val base = (if (large) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge).copy(color = if (enabled) Pixel.Ink else off)
     val body = if (long) base.longText() else base

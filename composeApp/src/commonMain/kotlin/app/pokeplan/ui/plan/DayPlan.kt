@@ -401,17 +401,10 @@ internal val BarHeight: androidx.compose.ui.unit.Dp
 internal val BarGap = Spacing.XS
 
 @Composable
-internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, small: Boolean = false, source: String? = null) {
+internal fun AllDayBar(e: CalendarEvent, selected: Boolean, pick: (String) -> Unit, modifier: Modifier = Modifier, source: String? = null) {
     val color = eventColor(e)
     val tap = Modifier.then(if (e.isOpenable) Modifier.clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.shownTitle}") { pick(e.id) } else Modifier)
         .semantics(mergeDescendants = true) { contentDescription = "All day: ${e.shownTitle}" + source?.let { ", $it" }.orEmpty() }
-    if (small) {
-        Text(
-            e.shownTitle, modifier.height(MonthBarHeight).clip(PixelShape).background(color, PixelShape).then(tap).padding(horizontal = Spacing.Tight),
-            style = MonthTextStyle, color = app.pokeplan.ui.theme.onFill(color), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-        )
-        return
-    }
     Row(
         modifier.height(BarHeight).blockLook(color, fill = 0.18f, accent = 1f, selected).then(tap),
         verticalAlignment = Alignment.CenterVertically,
@@ -631,10 +624,8 @@ private fun TimelineBlock(
         val minutes = block.endMinute - block.startMinute
         val strike = if (t.isOpen) TextDecoration.None else TextDecoration.LineThrough
         if (compact) {
-            Column {
-                ItemIcon(taskIcon(t), size = 18.dp, description = null)
-                if (minutes >= 45 && wide) BlockTitle(t.title, if (t.isOpen) Pixel.Ink else Pixel.InkSoft, lines = 1, strike, small = true)
-            }
+            if (wide) BlockTitle(t.title, if (t.isOpen) Pixel.Ink else Pixel.InkSoft, lines = linesIn(minutes), strike, small = true)
+            else ItemIcon(taskIcon(t), size = 18.dp, description = null)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 ItemIcon(taskIcon(t), size = Sizes.IconS, description = null)
@@ -698,7 +689,7 @@ private fun EventBlock(
         val minutes = block.endMinute - block.startMinute
         val ink = if (own != null) Pixel.Ink else Pixel.InkSoft
         if (compact) {
-            if (minutes >= 30 && wide) BlockTitle(e.shownTitle, ink, lines = 1, TextDecoration.None, small = true)
+            if (wide) BlockTitle(e.shownTitle, ink, lines = linesIn(minutes), TextDecoration.None, small = true)
         } else {
             Column {
                 BlockTitle(e.shownTitle, ink, lines = if (minutes >= 90) 2 else 1, TextDecoration.None)
@@ -713,6 +704,14 @@ private fun EventBlock(
 
 private val LabelLift = 9.dp
 
+private val BlockLine = 18.sp
+
+@Composable
+private fun linesIn(minutes: Int): Int {
+    val line = with(LocalDensity.current) { BlockLine.toDp() }
+    return ((HourHeight * (minutes / 60f) - Spacing.S) / line).toInt().coerceAtLeast(1)
+}
+
 private fun Modifier.blockLook(color: Color, fill: Float, accent: Float, selected: Boolean): Modifier = this
     .clip(blockShape)
     .background(color.copy(alpha = fill), blockShape)
@@ -720,16 +719,26 @@ private fun Modifier.blockLook(color: Color, fill: Float, accent: Float, selecte
 
 @Composable
 private fun BlockTitle(title: String, color: Color, lines: Int, decoration: TextDecoration, small: Boolean = false) {
-    Text(
-        title,
-        style = MaterialTheme.typography.labelMedium.copy(
-            fontWeight = FontWeight.SemiBold, textDecoration = decoration, lineHeight = 18.sp,
-        ),
-        color = color,
-        maxLines = lines.coerceAtLeast(1),
-        softWrap = !small,
-        overflow = if (small) TextOverflow.Clip else TextOverflow.Ellipsis,
+    val style = MaterialTheme.typography.labelMedium.copy(
+        fontWeight = FontWeight.SemiBold, textDecoration = decoration, lineHeight = BlockLine,
     )
+    val whole: @Composable () -> Unit = {
+        Text(
+            title, style = style, color = color, maxLines = lines.coerceAtLeast(1),
+            overflow = if (small) TextOverflow.Clip else TextOverflow.Ellipsis,
+        )
+    }
+    if (!small) return whole()
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val words = title.split(' ').filter { it.isNotEmpty() }
+        if (words.all { measurer.measure(it, style, softWrap = false).size.width <= constraints.maxWidth }) whole()
+        else Column {
+            words.take(lines.coerceAtLeast(1)).forEach {
+                Text(it, style = style, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
 
 @Composable

@@ -261,7 +261,7 @@ class HiddenAmountTest {
         model.mintSection = MintSection.ACCOUNTS
         val screen = Screen(model)
         try {
-            screen.settle(); screen.tap("Visa"); screen.tap("Edit")
+            screen.settle(); screen.tap("Visa"); screen.tap("Details"); screen.tap("Edit")
             assertNoFigure(screen.everything(), "12345.67", "76543.21")
             screen.tap("Save")
         } finally {

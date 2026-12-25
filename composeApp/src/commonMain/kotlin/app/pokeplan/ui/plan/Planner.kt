@@ -178,20 +178,25 @@ private fun PlanViewBody(model: AppModel, section: PlanSection, onBack: () -> Un
 internal fun TaskGroup(
     title: String?, tasks: List<Task>, color: Color = Pixel.Ink, dayOf: LocalDate? = null,
     action: Pair<String, () -> Unit>? = null, card: @Composable (Task, LocalDate?) -> Unit, count: Boolean = false,
+    folded: Boolean = false, onFold: (() -> Unit)? = null,
 ) {
     Column {
         if (title != null) {
-            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            val fold = if (onFold == null) Modifier else Modifier.defaultMinSize(minHeight = Spacing.Target)
+                .clickable(role = Role.Button, onClickLabel = if (folded) "Show $title" else "Hide $title", onClick = onFold)
+                .semantics(mergeDescendants = true) { stateDescription = if (folded) "Hidden" else "Shown" }
+            Row(Modifier.fillMaxWidth().then(fold).padding(vertical = Spacing.XS), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.semantics { heading() })
                 if (count) Text("${tasks.size}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Spacer(Modifier.weight(1f))
                 if (action != null) PixelButton(action.first, action.second, color = Pixel.InkSoft, compact = true)
+                if (onFold != null) Glyph(if (folded) "chevron-down" else "chevron-up", Pixel.InkSoft, size = 16.dp)
             }
         }
         val reduce = LocalReduceMotion.current
         val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.theme.REVEAL_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
         Column(Modifier.fillMaxWidth().then(steps)) {
-            tasks.forEach { t ->
+            if (!folded) tasks.forEach { t ->
                 card(t, dayOf)
                 HorizontalDivider(color = Pixel.Border)
             }
@@ -246,19 +251,19 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
     val list = task.listId?.takeIf { showList }?.let { id -> model.data.lists.firstOrNull { it.id == id } }
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Open task", role = Role.Button) { model.openTask(task.id, reorder) }
-            .defaultMinSize(minHeight = 64.dp).padding(vertical = Spacing.M),
+            .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         // The check square lines up with the headings.
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
-        Column(Modifier.weight(1f).offset(x = -Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Column(Modifier.weight(1f).offset(x = -Spacing.M)) {
             Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
             val line = rowMeta(
                 task, day, store.today, list?.name, if (task.isOpen) repeatsMarker(store, task) else null,
                 picked = task.id == model.data.pickedTaskId,
             )
             val late = task.isOpen && TaskViews.overdue(listOf(task), store.now).isNotEmpty()
-            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft)
+            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -284,30 +289,36 @@ internal fun Modifier.bleedStart(by: androidx.compose.ui.unit.Dp): Modifier = la
 
 internal fun dayWord(day: LocalDate, today: LocalDate): String = PlanDays.presets(today).firstOrNull { it.second < 2 && today.plus(it.second, kotlinx.datetime.DateTimeUnit.DAY) == day }?.first ?: day.short()
 
-/** A row's facts: its list, when it is planned and due, how long it takes and what else is set. [day] is the day the row already sits under. */
-internal fun rowMeta(t: Task, day: LocalDate?, today: LocalDate, list: String? = null, repeats: String? = null, picked: Boolean = false): String = buildList {
-    if (list != null) add(list)
-    // Mid-sentence, so "today" and "tomorrow" are not capitalised.
-    fun dayWord(d: LocalDate, today: LocalDate) = app.pokeplan.ui.plan.dayWord(d, today).let { if (it == "Today" || it == "Tomorrow") it.lowercase() else it }
-    if (t.isOpen) {
-        t.planned?.takeIf { it != day }?.let { add("planned " + dayWord(it, today)) }
-        t.plannedTime?.let { add(clock(it)) }
-        when {
-            t.focusedMinutes > 0 && t.estimateMinutes != null -> add("focused ${t.focusedMinutes} of ${t.estimateMinutes} min")
-            t.focusedMinutes > 0 -> add("focused ${t.focusedMinutes} min")
-            else -> t.estimateMinutes?.let { add("$it min") }
+private const val ROW_FACTS = 2
+
+private enum class RowFact { DEADLINE, PICKED, PLANNED, TIME, STEPS, LIST, MINUTES, REPEATS, REMINDER, FROM_BASE }
+
+internal fun rowMeta(t: Task, day: LocalDate?, today: LocalDate, list: String? = null, repeats: String? = null, picked: Boolean = false): String {
+    val facts = buildList {
+        if (list != null) add(RowFact.LIST to list)
+        fun dayWord(d: LocalDate, today: LocalDate) = app.pokeplan.ui.plan.dayWord(d, today).let { if (it == "Today" || it == "Tomorrow") it.lowercase() else it }
+        if (t.isOpen) {
+            t.planned?.takeIf { it != day }?.let { add(RowFact.PLANNED to "planned " + dayWord(it, today)) }
+            t.plannedTime?.let { add(RowFact.TIME to clock(it)) }
+            when {
+                t.focusedMinutes > 0 && t.estimateMinutes != null -> add(RowFact.MINUTES to "focused ${t.focusedMinutes} of ${t.estimateMinutes} min")
+                t.focusedMinutes > 0 -> add(RowFact.MINUTES to "focused ${t.focusedMinutes} min")
+                else -> t.estimateMinutes?.let { add(RowFact.MINUTES to "$it min") }
+            }
+            t.due?.let { d ->
+                val at = d.time.takeIf { it != LocalTime(23, 59) }?.let(::clock)
+                add(RowFact.DEADLINE to listOfNotNull("deadline", d.date.takeIf { it != day }?.let { dayWord(it, today) }, at).joinToString(" "))
+            }
+            if (t.reminders.isNotEmpty() || t.nudge != null) add(RowFact.REMINDER to "reminder")
+            if (t.ownedElsewhere) add(RowFact.FROM_BASE to "from Base")
+            if (t.subtasks.isNotEmpty()) add(RowFact.STEPS to "${t.subtasks.count { it.done }} of ${t.subtasks.size} steps")
+            if (repeats != null) add(RowFact.REPEATS to repeats)
+            if (picked) add(RowFact.PICKED to "picked for you: +10% candies")
         }
-        t.due?.let { d ->
-            val at = d.time.takeIf { it != LocalTime(23, 59) }?.let(::clock)
-            add(listOfNotNull("deadline", d.date.takeIf { it != day }?.let { dayWord(it, today) }, at).joinToString(" "))
-        }
-        if (t.reminders.isNotEmpty() || t.nudge != null) add("reminder")
-        if (t.ownedElsewhere) add("from Base")
-        if (t.subtasks.isNotEmpty()) add("${t.subtasks.count { it.done }} of ${t.subtasks.size} steps")
-        if (repeats != null) add(repeats)
-        if (picked) add("picked for you: +10% candies")
     }
-}.joinToString(", ").replaceFirstChar { it.uppercase() }
+    val kept = facts.map { it.first }.sorted().take(ROW_FACTS).toSet()
+    return facts.filter { it.first in kept }.joinToString(", ") { it.second }.replaceFirstChar { it.uppercase() }
+}
 
 @Composable
 internal fun DeadlineField(model: AppModel, task: Task) {

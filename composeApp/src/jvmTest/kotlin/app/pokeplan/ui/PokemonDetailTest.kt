@@ -67,6 +67,7 @@ class PokemonDetailTest {
     fun whatItWasBornWithIsAWordUntilTapped() {
         val m = model()
         page(m, "extra") { p ->
+            p.click("Stats")
             assertTrue(p.has("Born with: "), p.words().toString())
             assertFalse(p.has("Born with, of 31"))
             p.clickAction("Show numbers")
@@ -94,12 +95,15 @@ class PokemonDetailTest {
         val m = model()
         val own = m.data.player.pokemon.first { it.id == "extra" }
         page(m, "extra") { p ->
-            val facts = listOf(
-                "Lv. ${own.level}", "Resting in the PC", "Next level", "0 of ", "30 Exp. Candies", "Friendship", "Raichu needs ",
-                "No. 0025", "Species", "Gender", "Nature", "Ability", "Met ", "Born with: ", "Best stat", "Holds nothing",
-            ) + own.activeMoves.map { it.name }
-            facts.forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
+            fun shows(facts: List<String>) = facts.forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
+            shows(listOf("Lv. ${own.level}", "Resting in the PC", "Next level", "0 of ", "30 Exp. Candies", "Friendship", "Raichu needs "))
             assertEquals(1, p.words().count { it == "Resting in the PC" })
+            p.click("Stats")
+            shows(listOf("Born with: ", "Best stat"))
+            p.click("Moves")
+            shows(own.activeMoves.map { it.name })
+            p.click("About")
+            shows(listOf("No. 0025", "Species", "Gender", "Nature", "Ability", "Met ", "Holds nothing"))
         }
     }
 

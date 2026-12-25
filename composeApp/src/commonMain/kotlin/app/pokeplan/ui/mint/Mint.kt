@@ -193,6 +193,12 @@ private fun PlansPlace(model: AppModel) {
         return
     }
     val page = LocalMintPage.current
+    if (model.mintPlansTab == 3) {
+        app.pokeplan.ui.screens.UpTo { model.mintPlansTab = page?.plansBack ?: 0 }
+        MintTitle("All bills")
+        BillsView(model, startManage = true)
+        return
+    }
     DisposableEffect(page) { onDispose { page?.add = null } }
     page?.add?.let { what ->
         val close = { page.add = null }

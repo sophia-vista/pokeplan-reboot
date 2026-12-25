@@ -23,6 +23,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.gear.CalcEngine
 import app.pokeplan.ui.gear.CalcResult
 import app.pokeplan.ui.gear.UnitCatalog
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -48,7 +49,6 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
     var fromIndex by remember(categoryId) { mutableStateOf(0) }
     var toIndex by remember(categoryId) { mutableStateOf(1.coerceAtMost(category.units.lastIndex)) }
     var text by remember { mutableStateOf("1") }
-    var all by remember { mutableStateOf(false) }
     val from = category.units[fromIndex]
     val to = category.units[toIndex]
     val parsed = (CalcEngine.evaluate(text.replace(',', '.')) as? CalcResult.Value)?.value
@@ -64,6 +64,26 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
 
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelField(text, { text = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "Amount (or a sum)")
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                OptionPicker("From", category.units.map { "${it.symbol} (${it.name})" }, fromIndex, Modifier.weight(1f), short = category.units.map { it.symbol }) { fromIndex = it }
+                PixelIconButton("repeat", "Swap", { val f = fromIndex; fromIndex = toIndex; toIndex = f; onUse() }, Pixel.InkSoft)
+                OptionPicker("To", category.units.map { "${it.symbol} (${it.name})" }, toIndex, Modifier.weight(1f), short = category.units.map { it.symbol }) { toIndex = it }
+            }
+            val shown = result?.let { UnitCatalog.show(it, gear.unitDecimals) }
+            Text(
+                if (shown == null) "Type a number" else "${UnitCatalog.show(parsed!!, gear.unitDecimals)} ${from.symbol} = $shown ${to.symbol}",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            listOf(from, to).distinct().filter { it.note.isNotEmpty() }.forEach { Text("${it.symbol}: ${it.note}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                val starred = pairId in gear.unitFavorites
+                PixelIconButton("star", if (starred) "Unstar this pair" else "Star this pair", { store.changeGear { g -> g.copy(unitFavorites = if (starred) g.unitFavorites - pairId else (g.unitFavorites + pairId).takeLast(20)) } }, if (starred) Pixel.Green else Pixel.InkSoft)
+                PixelIconButton("copy", "Copy", { shown?.let { clipboard.setText(AnnotatedString("$it ${to.symbol}")) } }, Pixel.InkSoft, enabled = shown != null)
+            }
+            FieldLabel("What to measure")
+            PixelDropdown(UnitCatalog.categories, UnitCatalog.categories.firstOrNull { it.id == categoryId }, { it?.label ?: "" }, { c -> if (c != null) choose(c.id) }, Modifier.fillMaxWidth())
+            if (category.note.isNotEmpty()) Text(category.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = "Search")
             if (query.isNotBlank()) {
                 val hits = UnitCatalog.search(query)
@@ -72,35 +92,18 @@ internal fun UnitsTool(model: AppModel, onUse: () -> Unit) {
                     PixelButton(if (hit.unit == null) "${hit.category.label} (kind)" else "${hit.unit.symbol}: ${hit.unit.name}, ${hit.category.label}", { choose(hit.category.id, hit.unit?.symbol) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
             }
-            FieldLabel("What to measure")
-            PixelDropdown(UnitCatalog.categories, UnitCatalog.categories.firstOrNull { it.id == categoryId }, { it?.label ?: "" }, { c -> if (c != null) choose(c.id) }, Modifier.fillMaxWidth())
-            if (category.note.isNotEmpty()) Text(category.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelField(text, { text = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), label = "Amount (or a sum)")
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                OptionPicker("From", category.units.map { "${it.symbol} (${it.name})" }, fromIndex, Modifier.weight(1f), short = category.units.map { it.symbol }) { fromIndex = it }
-                OptionPicker("To", category.units.map { "${it.symbol} (${it.name})" }, toIndex, Modifier.weight(1f), short = category.units.map { it.symbol }) { toIndex = it }
+            Accordion("Every unit") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (parsed == null) Text("Type a number", style = MaterialTheme.typography.bodyMedium)
+                    else category.units.filter { it != from }.forEach { u ->
+                        Text("${UnitCatalog.show(UnitCatalog.convert(parsed, from, u), gear.unitDecimals)} ${u.symbol}  (${u.name})", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelIconButton("repeat", "Swap", { val f = fromIndex; fromIndex = toIndex; toIndex = f; onUse() }, Pixel.InkSoft)
-                val starred = pairId in gear.unitFavorites
-                PixelButton(if (starred) "Starred" else "Star this pair", { store.changeGear { g -> g.copy(unitFavorites = if (starred) g.unitFavorites - pairId else (g.unitFavorites + pairId).takeLast(20)) } }, Modifier.weight(1f), if (starred) Pixel.Green else Pixel.InkSoft)
-            }
-            val shown = result?.let { UnitCatalog.show(it, gear.unitDecimals) }
-            Text(
-                if (shown == null) "Type a number" else "${UnitCatalog.show(parsed!!, gear.unitDecimals)} ${from.symbol} = $shown ${to.symbol}",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            listOf(from, to).distinct().filter { it.note.isNotEmpty() }.forEach { Text("${it.symbol}: ${it.note}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelIconButton("copy", "Copy", { shown?.let { clipboard.setText(AnnotatedString("$it ${to.symbol}")) } }, Pixel.InkSoft, enabled = shown != null)
-                PixelButton(if (all) "Hide the rest" else "Every unit", { all = !all }, Modifier.weight(1f), Pixel.InkSoft)
-            }
-            if (all && parsed != null) category.units.filter { it != from }.forEach { u ->
-                Text("${UnitCatalog.show(UnitCatalog.convert(parsed, from, u), gear.unitDecimals)} ${u.symbol}  (${u.name})", style = MaterialTheme.typography.bodyMedium)
-            }
-            FieldLabel("Decimals")
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                listOf(0, 2, 4, 6, 8).forEach { d -> PixelButton(d.toString(), { store.changeGear { it.copy(unitDecimals = d) } }, Modifier.weight(1f), if (gear.unitDecimals == d) Pixel.Tone else Pixel.InkSoft) }
+            Accordion("Decimals", summary = gear.unitDecimals.toString()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    listOf(0, 2, 4, 6, 8).forEach { d -> PixelButton(d.toString(), { store.changeGear { it.copy(unitDecimals = d) } }, Modifier.weight(1f), if (gear.unitDecimals == d) Pixel.Tone else Pixel.InkSoft) }
+                }
             }
             if (gear.unitFavorites.isNotEmpty()) {
                 FieldLabel("Starred pairs")

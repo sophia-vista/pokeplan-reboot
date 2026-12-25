@@ -26,6 +26,7 @@ import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelTimeField
+import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
@@ -33,7 +34,9 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 
 private val PAST = listOf("Today" to 0, "Yesterday" to -1)
@@ -139,6 +142,8 @@ private fun SymptomFields(model: AppModel, record: SymptomRecord?, register: (()
     var endDay by remember { mutableStateOf(ended?.date) }
     var endTime by remember { mutableStateOf(ended?.time ?: started.time) }
     var note by remember { mutableStateOf(record?.note.orEmpty()) }
+    var openWhen by remember { mutableStateOf<String?>(null) }
+    fun moment(day: LocalDate, time: LocalTime) = "${day.short()}, ${app.pokeplan.ui.AppFormats.time(time)}"
     register {
         val start = LocalDateTime(startDay, startTime).toEpochMillis(zone)
         model.heal.saveSymptom(
@@ -154,16 +159,20 @@ private fun SymptomFields(model: AppModel, record: SymptomRecord?, register: (()
         Text("How strong, if you want", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Severity.entries.forEach { s ->
-                PixelButton(s.label, { severity = if (severity == s) null else s }, Modifier.weight(1f), if (severity == s) Pixel.Tone else Pixel.InkSoft, compact = true, main = severity == s)
+                PixelButton(s.label, { severity = if (severity == s) null else s }, Modifier.weight(1f), if (severity == s) ModuleAccent.HEAL.accent else Pixel.InkSoft, compact = true, main = severity == s)
             }
         }
     }
-    Text("Started", style = MaterialTheme.typography.titleMedium)
-    PixelDateField(startDay, today, ModuleAccent.HEAL.accent, { it?.let { d -> startDay = d } }, presets = PAST, max = today)
-    PixelTimeField(startTime, { it?.let { t -> startTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
-    Text("Ended", style = MaterialTheme.typography.titleMedium)
-    PixelDateField(endDay, today, ModuleAccent.HEAL.accent, { endDay = it }, presets = PAST, noneLabel = "Not set", max = today)
-    if (endDay != null) PixelTimeField(endTime, { it?.let { t -> endTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
+    SettingLine("Started", moment(startDay, startTime), { openWhen = if (openWhen == "Started") null else "Started" })
+    if (openWhen == "Started") {
+        PixelDateField(startDay, today, ModuleAccent.HEAL.accent, { it?.let { d -> startDay = d } }, presets = PAST, max = today)
+        PixelTimeField(startTime, { it?.let { t -> startTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
+    }
+    SettingLine("Ended", endDay?.let { moment(it, endTime) } ?: "Not set", { openWhen = if (openWhen == "Ended") null else "Ended" })
+    if (openWhen == "Ended") {
+        PixelDateField(endDay, today, ModuleAccent.HEAL.accent, { endDay = it }, presets = PAST, noneLabel = "Not set", max = today)
+        if (endDay != null) PixelTimeField(endTime, { it?.let { t -> endTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
+    }
     PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
 }
 

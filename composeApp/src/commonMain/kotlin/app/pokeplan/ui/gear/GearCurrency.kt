@@ -92,7 +92,12 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
         fun save(b: Currencies.Board) { store.changeGear { it.copy(homeCurrency = b.home, currencyBoard = b.board) } }
 
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(status.ifEmpty { "ECB rate, " + (runCatching { LocalDate.parse(rates.date).let { d -> app.pokeplan.ui.AppFormats.dayMonth(d) } }.getOrNull() ?: rates.date) }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(status.ifEmpty { "ECB rate, " + (runCatching { LocalDate.parse(rates.date).let { d -> app.pokeplan.ui.AppFormats.dayMonth(d) } }.getOrNull() ?: rates.date) }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                PixelIconButton(if (pick == "") "close" else "plus", if (pick == "") "Cancel" else "Add a currency", { pick = if (pick == "") null else ""; query = ""; managing = false }, Pixel.InkSoft, enabled = rows.size < Currencies.MAX_ROWS || pick == "")
+                PixelIconButton(if (managing) "check" else "settings-cog", if (managing) "Done" else "Manage currencies", { managing = !managing; pick = null }, Pixel.InkSoft)
+                PixelIconButton("reload", "Refresh rates", { refresh() }, Pixel.InkSoft)
+            }
             if (age != null && age > 5) Text("Rates are $age days old", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red)
 
             rows.forEach { code ->
@@ -112,10 +117,6 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                     }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton(if (pick == "") "Cancel" else "Add a currency", { pick = if (pick == "") null else ""; query = ""; managing = false }, Modifier.weight(1f), Pixel.InkSoft, enabled = rows.size < Currencies.MAX_ROWS || pick == "")
-                PixelButton(if (managing) "Done" else "Manage currencies", { managing = !managing; pick = null }, Modifier.weight(1f), Pixel.InkSoft)
-            }
             if (managing) {
                 Text("The top row is your home currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 rows.forEachIndexed { i, code ->
@@ -128,17 +129,16 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                 }
             }
 
-            if (foreign != home) {
-                FieldLabel("Offered rate ($foreign per 1 $home)")
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    PixelField(manualText, { manualText = it.take(14) }, Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), placeholder = "Your rate", error = if (manualText.isNotBlank() && manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } == null) "Enter a rate above 0, like 56.2." else null)
-                    PixelButton("Use", { manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }?.let { v -> store.changeGear { g -> g.copy(manualRates = g.manualRates + (foreign to v)) } } }, Modifier.weight(0.5f), Pixel.Tone)
-                    PixelIconButton("close", "Clear", { manualText = ""; store.changeGear { g -> g.copy(manualRates = g.manualRates - foreign) } }, Pixel.InkSoft)
-                }
-            }
-
             PixelButton(if (showCost) "Hide what it really costs" else "What it really costs", { showCost = !showCost }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             if (showCost) {
+                if (foreign != home) {
+                    FieldLabel("Offered rate ($foreign per 1 $home)")
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        PixelField(manualText, { manualText = it.take(14) }, Modifier.weight(1f), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), placeholder = "Your rate", error = if (manualText.isNotBlank() && manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } == null) "Enter a rate above 0, like 56.2." else null)
+                        PixelButton("Use", { manualText.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }?.let { v -> store.changeGear { g -> g.copy(manualRates = g.manualRates + (foreign to v)) } } }, Modifier.weight(0.5f), Pixel.Tone)
+                        PixelIconButton("close", "Clear", { manualText = ""; store.changeGear { g -> g.copy(manualRates = g.manualRates - foreign) } }, Pixel.InkSoft)
+                    }
+                }
                 var priceText by remember { mutableStateOf("") }
                 var percentText by remember { mutableStateOf(if (gear.feePercent > 0) CalcEngine.format(gear.feePercent) else "") }
                 var fixedText by remember { mutableStateOf(if (gear.feeFixed > 0) CalcEngine.format(gear.feeFixed) else "") }
@@ -168,7 +168,6 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                     Text("You pay about ${Currencies.format(cost.total, home)}, ${Currencies.format(cost.extra, home)} (${CalcEngine.format(kotlin.math.round(cost.extraPercent * 100) / 100)}%) more than the reference.", style = MaterialTheme.typography.titleSmall) // copy-ok: result
                 }
             }
-            PixelButton("Refresh rates", { refresh() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
     }
 }

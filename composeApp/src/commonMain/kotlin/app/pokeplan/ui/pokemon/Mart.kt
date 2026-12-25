@@ -33,8 +33,6 @@ import app.pokeplan.ui.theme.TextBox
 
 @Composable
 internal fun MartView(model: AppModel) {
-    val player = model.data.player
-    TextBox { Text("${player.coins} Poké", style = MaterialTheme.typography.titleMedium) }
     listOf("Candies" to Shop.stock.filter { Items.category(it.first) == ItemCategory.CANDY }, "Berries" to Shop.stock.filter { Items.category(it.first) != ItemCategory.CANDY })
         .forEach { (title, offers) ->
             SectionLabel(title)
@@ -56,8 +54,8 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
     val room = (if (Items.category(id) == ItemCategory.CANDY) Inventory.MAX_CANDIES else Inventory.MAX_STACK) - have
     val afford = minOf(model.data.player.coins / price, room).coerceAtLeast(0)
     var picking by remember(id) { mutableStateOf(false) }
-    var count by remember(id) { mutableStateOf(1) }
-    val shown = count.coerceIn(1, maxOf(1, afford))
+    var typed by remember(id) { mutableStateOf("1") }
+    val shown = (typed.toIntOrNull() ?: 0).coerceIn(0, maxOf(1, afford))
     val buy = { n: Int ->
         val got = store.martBuy(id, n)
         if (got > 0) {
@@ -72,19 +70,19 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
                 Text(Items.name(id), style = MaterialTheme.typography.bodyLarge)
                 Text("$price Poké, $have in the Bag", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            if (!picking) PixelButton("Buy", { picking = true; count = 1 }, color = Pixel.Tone, compact = true, enabled = afford >= 1)
+            if (!picking) PixelButton("Buy", { picking = true; typed = "1" }, color = Pixel.Tone, compact = true, enabled = afford >= 1)
         }
         app.pokeplan.ui.theme.Reveal(picking) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("-", { count = shown - 1 }, Modifier.semantics { contentDescription = "One fewer" }, color = Pixel.InkSoft, compact = true, enabled = shown > 1)
-                Text("$shown", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                PixelButton("+", { count = shown + 1 }, Modifier.semantics { contentDescription = "One more" }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
-                PixelButton("Max", { count = afford }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
+                PixelButton("-", { typed = "${shown - 1}" }, Modifier.semantics { contentDescription = "One fewer" }, color = Pixel.InkSoft, compact = true, enabled = shown > 1)
+                app.pokeplan.ui.theme.DigitsField(typed, { typed = it.toIntOrNull()?.let { n -> "${n.coerceAtMost(maxOf(1, afford))}" } ?: it }, 7, Modifier.weight(1f).semantics { contentDescription = "Amount" })
+                PixelButton("+", { typed = "${shown + 1}" }, Modifier.semantics { contentDescription = "One more" }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
+                PixelButton("Max", { typed = "$afford" }, color = Pixel.InkSoft, compact = true, enabled = shown < afford)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Cancel", { picking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Buy $shown for ${shown * price}", { buy(shown); picking = false }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = afford >= 1, main = true)
+                PixelButton("Buy $shown for ${shown * price}", { buy(shown); picking = false }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = afford >= 1 && shown >= 1, main = true)
             }
             }
         }

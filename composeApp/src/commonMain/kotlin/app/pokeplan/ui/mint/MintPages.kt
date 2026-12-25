@@ -139,6 +139,8 @@ internal class MintPageState {
     var foot by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     var title by mutableStateOf<String?>(null)
     var add by mutableStateOf<MintAdd?>(null)
+    var plansBack = 0
+    var editBill: String? = null
 }
 
 internal enum class MintAdd { BUDGET, TARGET, BILL }

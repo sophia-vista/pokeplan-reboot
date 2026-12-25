@@ -28,6 +28,7 @@ import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.pullReveal
 import app.pokeplan.ui.screens.rememberPullReveal
 import app.pokeplan.ui.screens.Module
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -449,29 +450,33 @@ internal fun PhotoGrid(photos: List<MemoryPhoto>, onOpen: (MemoryPhoto) -> Unit)
 
 @Composable
 private fun PhotoRow(photo: MemoryPhoto, caption: String, onCaption: (String) -> Unit, onRemove: () -> Unit, candidates: List<Person>, tagged: List<String>, onTag: (List<String>) -> Unit, isCover: Boolean, onCover: () -> Unit) {
-    var editing by remember(photo.id) { mutableStateOf(false) }
-    var draft by remember(photo.id) { mutableStateOf(caption) }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
-        PhotoThumb(photo, 96.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (editing) {
-                PixelField(draft, { draft = it.take(LinkRules.PHOTO_CAPTION_MAX) }, Modifier.fillMaxWidth(), label = "Caption", singleLine = true, keyboardOptions = sentenceKeys)
-                Actions {
-                    PixelButton("Done", { onCaption(draft); editing = false }, Modifier.weight(1f), accent, compact = true)
-                    PixelButton("Cancel", { editing = false; draft = caption }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
-            } else {
-                if (caption.isNotBlank()) Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
-                WhoIsIn(candidates, tagged, onTag)
-                ChoiceChip("Cover photo", isCover, onCover, key = accent)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Caption", { draft = caption; editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Remove", onRemove, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelField(caption, { onCaption(it.take(LinkRules.PHOTO_CAPTION_MAX)) }, Modifier.fillMaxWidth(), label = "Caption", singleLine = true, keyboardOptions = sentenceKeys)
+        WhoIsIn(candidates, tagged, onTag)
+        ChoiceChip("Cover photo", isCover, onCover, key = accent)
+        PixelButton("Remove", { onRemove() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
+
+@Composable
+private fun PickTile(picked: Boolean, modifier: Modifier, content: @Composable (Modifier) -> Unit) {
+    content(modifier.aspectRatio(1f).then(if (picked) Modifier.border(3.dp, accent, PixelShape) else Modifier))
+}
+
+@Composable
+private fun StoredTile(photo: MemoryPhoto, modifier: Modifier, onClick: () -> Unit) {
+    PhotoImage(rememberPhotoThumb(photo, GRID_EDGE), photo.caption.ifBlank { "Photo" }, modifier, onClick, "Edit the photo")
+}
+
+@Composable
+private fun StagedTile(photo: StagedPhoto, modifier: Modifier, onClick: () -> Unit) {
+    val bitmap by produceState<ImageBitmap?>(null, photo.data) {
+        value = decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(THUMB_EDGE) } }
+    }
+    PhotoImage(bitmap, "Photo to add", modifier, onClick, "Edit the photo")
+}
+
+private const val PHOTO_COLUMNS = 3
 
 private class StagedPhoto(val mime: String, val data: String, caption: String = "") {
     var caption by mutableStateOf(caption)
@@ -491,17 +496,11 @@ private fun WhoIsIn(candidates: List<Person>, tagged: List<String>, onTag: (List
 
 @Composable
 private fun StagedPhotoRow(photo: StagedPhoto, candidates: List<Person>, onCover: () -> Unit, onRemove: () -> Unit) {
-    val bitmap by produceState<ImageBitmap?>(null, photo.data) {
-        value = decodeGate.withPermit { withContext(Dispatchers.Default) { decodePhoto(photo.data)?.fitted(THUMB_EDGE) } }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
-        PhotoImage(bitmap, "Photo to add", Modifier.size(96.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelField(photo.caption, { photo.caption = it.take(LinkRules.PHOTO_CAPTION_MAX) }, Modifier.fillMaxWidth(), label = "Caption", singleLine = true, keyboardOptions = sentenceKeys)
-            WhoIsIn(candidates, photo.people) { photo.people = it }
-            ChoiceChip("Cover photo", photo.cover, onCover, key = accent)
-            PixelButton("Remove", onRemove, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelField(photo.caption, { photo.caption = it.take(LinkRules.PHOTO_CAPTION_MAX) }, Modifier.fillMaxWidth(), label = "Caption", singleLine = true, keyboardOptions = sentenceKeys)
+        WhoIsIn(candidates, photo.people) { photo.people = it }
+        ChoiceChip("Cover photo", photo.cover, onCover, key = accent)
+        PixelButton("Remove", onRemove, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -712,6 +711,7 @@ internal fun MemoryForm(
         }
     }
     val photoCount = shown.size + staged.size
+    var picked by remember(key) { mutableStateOf<Any?>(null) }
     val workshop = model.services.images
     var fromVideo by draft.kept("fromVideo") { mutableStateOf(false) }
     FormStack {
@@ -727,15 +727,24 @@ internal fun MemoryForm(
         }
         if (photoCount > 0 || model.images != null || model.galleryPhotos != null || model.filePhotos != null || workshop != null) {
             if (photoCount > 0) FieldLabel("Photos")
-            shown.forEach { photo ->
-                PhotoRow(
-                    photo, captions[photo.id] ?: photo.caption, { captions[photo.id] = it }, { removed = removed + photo.id },
-                    inThisMemory, (photoPeople[photo.id] ?: photo.personIds).filter { it in personIds }, { photoPeople[photo.id] = it },
-                    isCover = coverId == photo.id, onCover = { staged.forEach { it.cover = false }; coverId = if (coverId == photo.id) null else photo.id },
+            val tiles: List<Any> = shown + staged.toList()
+            tiles.chunked(PHOTO_COLUMNS).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    row.forEach { tile ->
+                        PickTile(picked == tile, Modifier.weight(1f)) { m ->
+                            val pick = { picked = if (picked == tile) null else tile }
+                            if (tile is MemoryPhoto) StoredTile(tile, m, pick) else if (tile is StagedPhoto) StagedTile(tile, m, pick)
+                        }
+                    }
+                    repeat(PHOTO_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+                val open = row.firstOrNull { it == picked }
+                if (open is MemoryPhoto) PhotoRow(
+                    open, captions[open.id] ?: open.caption, { captions[open.id] = it }, { removed = removed + open.id; picked = null },
+                    inThisMemory, (photoPeople[open.id] ?: open.personIds).filter { it in personIds }, { photoPeople[open.id] = it },
+                    isCover = coverId == open.id, onCover = { staged.forEach { it.cover = false }; coverId = if (coverId == open.id) null else open.id },
                 )
-            }
-            staged.toList().forEach { photo ->
-                StagedPhotoRow(photo, inThisMemory, onCover = { val on = !photo.cover; staged.forEach { it.cover = false }; photo.cover = on; if (on) coverId = null }) { staged.remove(photo) }
+                if (open is StagedPhoto) StagedPhotoRow(open, inThisMemory, onCover = { val on = !open.cover; staged.forEach { it.cover = false }; open.cover = on; if (on) coverId = null }) { staged.remove(open); picked = null }
             }
             val room = (LinkRules.PHOTOS_PER_MEMORY_MAX - photoCount).coerceAtLeast(1)
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -753,9 +762,7 @@ internal fun MemoryForm(
         }
         if (data.people.isNotEmpty()) {
             FieldLabel("People")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                data.people.filter { !it.archived || it.id in personIds }.forEach { p -> ChoiceChip(LinkRules.displayName(p), p.id in personIds, { personIds = if (p.id in personIds) personIds - p.id else personIds + p.id }, key = accent) }
-            }
+            MemoryPeople(data.people.filter { !it.archived || it.id in personIds }, link.memories().flatMap { it.personIds }, personIds) { id -> personIds = if (id in personIds) personIds - id else personIds + id }
         }
         if (data.eras.isNotEmpty()) {
             FieldLabel("Chapters")
@@ -784,6 +791,25 @@ internal fun MemoryForm(
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
+    }
+}
+
+private const val PEOPLE_SHOWN = 6
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MemoryPeople(people: List<Person>, recent: List<String>, chosen: List<String>, onToggle: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val byId = people.associateBy { it.id }
+    val picked = people.filter { it.id in chosen }
+    val others = (recent.mapNotNull { byId[it] } + people).distinctBy { it.id }.filter { it.id !in chosen }
+    val offered = if (query.isNotBlank()) others.filter { LinkRules.displayName(it).contains(query.trim(), ignoreCase = true) }.take(PEOPLE_SHOWN)
+    else if (people.size <= PEOPLE_SHOWN) others else others.take(PEOPLE_SHOWN - 1)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (people.size > PEOPLE_SHOWN) PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), placeholder = "Search people", singleLine = true)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            (picked + offered).forEach { p -> ChoiceChip(LinkRules.displayName(p), p.id in chosen, { onToggle(p.id); query = "" }, key = accent) }
+        }
     }
 }
 
