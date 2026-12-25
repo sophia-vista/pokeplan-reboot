@@ -31,6 +31,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-221 | **Settings, what is left:** choosing HEAL's drinks to add, and one line for each setting on the module pages that still use fields | The drinks are a new stored field: ask first |
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | Evolution: show one place per type with pictures, the owner confirms |
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
+| REP-278 | **Three more Game Corner games:** Level Tower, Gate Run, Flow Shooter. Logic built and tested, screens not. Rules in `MODULES/WORLD.md` | The owner's yes on the drawing |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | - |
 
 ## Pokémon batch, order of work
