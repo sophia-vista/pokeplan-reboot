@@ -249,7 +249,7 @@ private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLock
     var module by remember(text) { mutableStateOf(Module.BASE.takeIf { link != null && it in modules } ?: Module.PLAN.takeIf { it in modules } ?: modules.first()) }
     fun kindsOf(m: Module) = buildList {
         if (m == Module.BASE && link != null) add(RECIPE)
-        targets.filter { it.module == m.name }.forEach { add(it.label) }
+        targets.filter { it.module == m.name && it.label != RECIPE }.forEach { add(it.label) }
         if (m == Module.PLAN) add(NOTE)
     }
     var picked by remember(text) { mutableStateOf("") }
@@ -446,7 +446,7 @@ private fun filling(model: AppModel, target: AiTarget, given: Map<String, String
 }
 
 private fun summary(target: AiTarget, values: Map<String, String>) = target.fields.mapNotNull { f ->
-    values[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (runCatching { f.choices() }.getOrDefault(emptyList()).firstOrNull { it.first == v }?.second ?: v).take(60) }
+    values[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (runCatching { f.choices() }.getOrDefault(emptyList()).firstOrNull { it.first == v }?.second ?: v).replace('\n', ' ').take(60) }
 }.joinToString(", ")
 
 private val DATES = Regex("\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?|\\b\\d{2}:\\d{2}\\b")

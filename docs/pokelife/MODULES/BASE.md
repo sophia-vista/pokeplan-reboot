@@ -118,6 +118,7 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 - Only the recipe that the page declares is read. A page without one is not guessed at; the player may save the link alone. The page is not logged or kept, and pictures are not downloaded.
 - What was read fills an ordinary form to check first. **Save** keeps it, **Cancel** keeps nothing.
 - A link already in the book opens that recipe instead. A failure says what happened and never loses what the player typed.
+- An AI answer file can add whole recipes too, without photos (`FEATURES/AI_FORMAT.md`, `base.recipe`).
 
 **Browsing**
 - **Browse** in Recipes opens a web page inside the app: an address line, **Back** and **Save recipe**. Save recipe sends the page's address to the import above.

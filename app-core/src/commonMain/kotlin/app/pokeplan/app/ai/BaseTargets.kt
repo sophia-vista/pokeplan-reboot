@@ -5,6 +5,8 @@ import app.pokeplan.base.BaseRules
 import app.pokeplan.base.Chore
 import app.pokeplan.base.ChoreState
 import app.pokeplan.base.Quantity
+import app.pokeplan.base.Recipe
+import app.pokeplan.base.RecipeRules
 import app.pokeplan.base.Recurrence
 import app.pokeplan.base.RepeatKind
 import app.pokeplan.base.Supply
@@ -23,7 +25,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-fun baseTargets(store: () -> BaseStore): List<AiTarget> = listOf(Shopping(store), ChoreTarget(store), SupplyTarget(store))
+fun baseTargets(store: () -> BaseStore): List<AiTarget> = listOf(Shopping(store), ChoreTarget(store), SupplyTarget(store), RecipeTarget(store))
 
 private fun Map<String, String>.text(key: String): String = this[key]?.trim().orEmpty()
 
@@ -273,6 +275,79 @@ private class SupplyTarget(private val store: () -> BaseStore) : AiTarget {
         return AiAdded(made.name, detail, undo = {
             val untouched = made in home.data.supplies && home.data.adjustments.none { it.supplyId == made.id } && home.data.restock.none { it.supplyId == made.id }
             if (untouched) home.deleteSupply(made.id)
+            untouched
+        })
+    }
+}
+
+private val STEP_NUMBER = Regex("""^\d{1,3}[.)]\s+""")
+
+private class RecipeTarget(private val store: () -> BaseStore) : AiTarget {
+    override val id = "base.recipe"
+    override val module = "BASE"
+    override val label = "Recipe"
+    override val fields = listOf(
+        AiField("name", "Name", required = true),
+        AiField("category", "Category"),
+        AiField("servings", "Servings", AiKind.NUMBER, hint = "number"),
+        AiField("prepMinutes", "Prep minutes", AiKind.NUMBER, hint = "number"),
+        AiField("cookMinutes", "Cook minutes", AiKind.NUMBER, hint = "number"),
+        AiField("ingredients", "Ingredients", hint = "one text, one per line"),
+        AiField("steps", "Steps", hint = "one text, one per line, no numbers"),
+        AiField("note", "Note"),
+        AiField("link", "Web address"),
+    )
+    override val textField = "name"
+
+    override fun check(values: Map<String, String>) {
+        wanted(values)
+    }
+
+    private fun number(values: Map<String, String>, key: String, max: Int): Int? = values.text(key).takeIf { it.isNotEmpty() }?.let {
+        it.toIntOrNull()?.takeIf { n -> n in 1..max } ?: throw AiRefused("${fields.first { f -> f.key == key }.label} is a whole number from 1 to $max.", key)
+    }
+
+    private fun lines(values: Map<String, String>, key: String, count: Int, length: Int): List<String> {
+        val label = fields.first { it.key == key }.label
+        val all = values.text(key).lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (all.size > count) throw AiRefused("$label can have at most $count lines.", key)
+        if (all.any { it.length > length }) throw AiRefused("A line in $label is longer than $length characters.", key)
+        return all
+    }
+
+    private fun wanted(values: Map<String, String>): Recipe {
+        val category = values.text("category")
+        val note = values.text("note")
+        if (category.length > BaseRules.TITLE_MAX) throw AiRefused("Category is too long.", "category")
+        if (note.length > BaseRules.NOTE_MAX) throw AiRefused("Note is longer than ${BaseRules.NOTE_MAX} characters.", "note")
+        val recipe = Recipe(
+            id = "",
+            name = values.text("name"),
+            category = category,
+            source = values.text("link"),
+            servings = number(values, "servings", RecipeRules.SERVINGS_MAX),
+            prepMinutes = number(values, "prepMinutes", RecipeRules.MINUTES_MAX),
+            cookMinutes = number(values, "cookMinutes", RecipeRules.MINUTES_MAX),
+            ingredients = lines(values, "ingredients", RecipeRules.INGREDIENTS_MAX, RecipeRules.INGREDIENT_MAX),
+            steps = lines(values, "steps", RecipeRules.STEPS_MAX, RecipeRules.STEP_MAX).map { it.replace(STEP_NUMBER, "") }.filter { it.isNotEmpty() },
+            note = note,
+        )
+        must(RecipeRules.check(recipe))
+        val home = store()
+        val same = home.data.recipes.any { it.name.equals(recipe.name, ignoreCase = true) } ||
+            (recipe.source.isNotEmpty() && home.recipeFromLink(recipe.source) != null)
+        if (same) throw AiRefused("That recipe is already in your book.")
+        return recipe
+    }
+
+    override fun add(values: Map<String, String>): AiAdded {
+        val w = wanted(values)
+        val home = store()
+        val result = home.addRecipe(w)
+        val made = result.record ?: throw AiRefused(result.refused ?: "That recipe could not be added.")
+        return AiAdded(made.name, RecipeRules.detail(made), undo = {
+            val untouched = made in home.data.recipes && home.data.restock.none { it.recipeId == made.id }
+            if (untouched) home.deleteRecipe(made.id)
             untouched
         })
     }

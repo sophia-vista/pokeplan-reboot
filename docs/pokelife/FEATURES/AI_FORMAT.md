@@ -12,7 +12,7 @@ The one format for adding and changing records through an AI app. The rules are 
 - Add water, weight, sleep and activity (HEAL)
 - Add expenses, income, transfers and bills, and buy in installments (MINT, REP-235)
 - Add shopping items, chores and supplies (BASE)
-- Import recipes from a link (BASE)
+- Import recipes from a link, and add whole recipes (BASE)
 - Add memories, dates and follow-ups, and edit open follow-ups (LINK, REP-236)
 - Edit routines (CARE)
 - Edit shopping lines and chores (BASE, REP-232)
@@ -65,6 +65,7 @@ The one format for adding and changing records through an AI app. The rules are 
 | `base.shopping` | `name`* |
 | `base.chore` | `name`*, `day`, `repeat` (`once`, `daily`, `weekly`, `monthly`, `yearly`) |
 | `base.supply` | `name`*, `quantity`, `unit` |
+| `base.recipe` | `name`*, `category`, `servings`, `prepMinutes`, `cookMinutes`, `ingredients` and `steps` (one text each, one per line, steps without numbers), `note`, `link` |
 | `link.memory` | `title`*, `text`, `date`, `person` |
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
@@ -77,6 +78,13 @@ The one format for adding and changing records through an AI app. The rules are 
 - **A statement** is the lender's bill, saved as MINT's own form saves it (`MODULES/MINT.md`, "Lender statements"). It is not spending and not a payment. A second one for the same account and date is not added. Undo waits until a payment made from it is undone.
 - **The same record** (same kind, accounts, day, amount and payee) is not added. **A likely double** (money leaving or reaching the same account on the same day for the same amount, whatever the kind or payee, in MINT or earlier in the file) shows a warning, starts unticked and can still be added.
 - Undo of a purchase waits until its repayments are undone.
+
+## `base.recipe`
+
+- The limits are BASE's own (`MODULES/BASE.md`, "Recipes"). A recipe over one is left out with the reason, never cut short.
+- A number in front of a step is dropped, because the app numbers the steps itself.
+- A recipe whose name or link is already in the book is left out. Nothing is fetched from the link, and a photo cannot be sent.
+- It only adds. Undo waits while the shopping list holds a line from it.
 
 ## `plan.event`
 

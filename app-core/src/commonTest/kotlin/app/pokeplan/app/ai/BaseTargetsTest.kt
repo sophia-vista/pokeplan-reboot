@@ -63,6 +63,46 @@ class BaseTargetsTest {
         assertTrue(home.data.supplies.isEmpty())
     }
 
+    private val soup = mapOf(
+        "name" to "Oat soup", "category" to "Soup", "servings" to "2", "prepMinutes" to "5", "cookMinutes" to "10",
+        "ingredients" to "1 cup oats\n\n 2 cups water ", "steps" to "1. Boil the water.\n2) Add the oats.\n3 minutes later, serve.",
+        "note" to "Keeps 2 days.", "link" to "https://example.com/oat-soup",
+    )
+
+    @Test
+    fun recipeAddsItsLinesWithoutStepNumbersAndUndoes() {
+        val t = target("base.recipe")
+        val added = t.add(t.clean(soup))
+        val r = home.data.recipes.single()
+        assertEquals(listOf("1 cup oats", "2 cups water"), r.ingredients)
+        assertEquals(listOf("Boil the water.", "Add the oats.", "3 minutes later, serve."), r.steps)
+        assertEquals(listOf<Any?>("Soup", 2, 5, 10, "Keeps 2 days.", "https://example.com/oat-soup"), listOf(r.category, r.servings, r.prepMinutes, r.cookMinutes, r.note, r.source))
+        assertTrue(assertNotNull(added.undo)())
+        assertTrue(home.data.recipes.isEmpty())
+    }
+
+    @Test
+    fun recipeRefusesADoubleAndWhatWouldBeCutShort() {
+        val t = target("base.recipe")
+        t.add(soup)
+        assertFailsWith<AiRefused> { t.check(mapOf("name" to "oat SOUP")) }
+        assertFailsWith<AiRefused> { t.check(mapOf("name" to "Other", "link" to "https://example.com/oat-soup")) }
+        listOf(
+            "servings" to "2.5", "servings" to "0", "cookMinutes" to "1441", "link" to "ftp://example.com", "note" to "n".repeat(2001),
+            "ingredients" to "i".repeat(201), "steps" to List(101) { "Stir" }.joinToString("\n"),
+        ).forEach { (key, value) -> assertFailsWith<AiRefused>("$key $value") { t.check(mapOf("name" to "Other", key to value)) } }
+        t.check(mapOf("name" to "Other"))
+        assertEquals(1, home.data.recipes.size)
+    }
+
+    @Test
+    fun aRecipeAddedToShoppingIsNotUndone() {
+        val added = target("base.recipe").add(soup)
+        home.addToShopping(listOf("1 cup oats"), home.data.recipes.single().id)
+        assertEquals(false, assertNotNull(added.undo)())
+        assertEquals(1, home.data.recipes.size)
+    }
+
     private fun change(id: String, was: String, fields: String) =
         Json.parseToJsonElement("""{"id":"$id","was":$was,"fields":$fields}""") as JsonObject
 
