@@ -222,7 +222,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
         PixelButton("Close", { timeWith = null }, color = Pixel.InkSoft, compact = true)
     }
     DreamersCard(model, playing, { playing = it }, { line = it })
-    CarePartyPanel(model, openPokemon)
+    if (model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.CARE).isNotEmpty()) CarePartyPanel(model, openPokemon)
 }
 
 private const val AWAKE_MS = 2_500L
@@ -402,7 +402,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
     var inviting by remember { mutableStateOf(false) }
     var invited by remember { mutableStateOf(24) }
     val pokemon = all.firstOrNull { it.id == chosen }
-    if (pokemon == null) { EmptyState("No one to spend time with yet", action = model.focusAction()); return }
+    if (pokemon == null) { EmptyState("No one to spend time with yet"); return }
     val name = pokemon.nickname
     val known = care.discoveredLikes(pokemon.id)
     fun finish(done: PlayActivity) {

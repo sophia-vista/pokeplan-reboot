@@ -1,10 +1,6 @@
 package app.pokeplan.ui.link
 
 import app.pokeplan.ui.theme.PixelButton
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,15 +69,4 @@ internal fun weekdayShort(day: LocalDate): String = day.dayOfWeek.name.take(3).l
 @Composable
 internal fun LinkColumn(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
-}
-
-@Composable
-internal fun SearchHeading(text: String, onSearch: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        app.pokeplan.ui.theme.SectionLabel(text, Modifier.weight(1f))
-        if (onSearch != null) Box(
-            Modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).clickable(onClickLabel = "Search", role = Role.Button, onClick = onSearch),
-            contentAlignment = Alignment.CenterEnd,
-        ) { Text("Search", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-    }
 }

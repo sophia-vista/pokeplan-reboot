@@ -36,14 +36,14 @@ class FormsFlowTest {
         val m = model(Module.BASE)
         page(m) { p ->
             println(p.words())
-            p.click("Chore")
+            p.click("Add chore")
             p.type("Mop the floor")
             p.click("Back")
             assertEquals(app.pokeplan.ui.base.BaseSection.CHORES, m.baseSection)
             assertFalse(p.typed("Mop the floor"))
             p.click("Back")
             assertEquals(null, m.baseSection)
-            p.click("Chore")
+            p.click("Add chore")
             assertTrue(p.typed("Mop the floor"), "the draft is kept and the key opens the form on a second visit")
         }
     }
@@ -64,10 +64,10 @@ class FormsFlowTest {
         val m = model(Module.LINK)
         page(m) { p ->
             app.pokeplan.ui.link.addMemoryNow(m); p.settle()
-            assertTrue(p.has("Cancel"), "first visit")
+            assertTrue(p.has("Title"), "first visit")
             p.click("Back"); p.click("Back")
             app.pokeplan.ui.link.addMemoryNow(m); p.settle()
-            assertTrue(p.has("Cancel"), "second visit")
+            assertTrue(p.has("Title"), "second visit")
         }
     }
 

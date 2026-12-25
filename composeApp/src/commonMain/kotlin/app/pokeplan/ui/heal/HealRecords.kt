@@ -102,10 +102,10 @@ internal fun RecordFormPage(model: AppModel, form: RecordForm, onDone: () -> Uni
     }
     FootedPage(
         foot = {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Save", {
-                refused = save()
-                if (refused == null) { model.say("Saved."); onDone() }
+                val why = save()
+                refused = why
+                if (why == null) { model.saved(); onDone() } else model.refused(why)
             }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
         },
     ) {

@@ -69,7 +69,6 @@ import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.BackHandler
-import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sprite
@@ -132,7 +131,13 @@ private fun bestStats(p: OwnedPokemon): String {
 
 private fun originText(origin: Origin): String {
     val egg = origin.how == Origin.How.FOCUS_EGG || origin.how == Origin.How.TASK_EGG
-    return origin.how.label + (origin.region?.takeIf { egg }?.let { " in the ${it.label}" } ?: "")
+    val how = when (origin.how) {
+        Origin.How.FIELD_EGG -> "Found with the Poké Radar"
+        Origin.How.LEDGER_EGG -> "Drawn by Gimmighoul coins"
+        Origin.How.HABITAT_EGG -> "Visited your Secret Base"
+        else -> origin.how.label
+    }
+    return how + (origin.region?.takeIf { egg }?.let { " in the ${it.label}" } ?: "")
 }
 
 @Composable
@@ -262,11 +267,13 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                 DetailTab.MOVES -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it) } } }
                 DetailTab.ABOUT -> {
                     TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
-                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") { PokemonPerks(p) }
+                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
+                        PokemonPerks(p, eggs = listOf(PartyIds.CARE, PartyIds.HEAL, PartyIds.MINT, PartyIds.BASE, PartyIds.LINK).none { id -> model.data.player.partyOf(id).any { it.id == p.id } })
+                    }
                 }
             }
         }
-        PageFoot(Modifier.overlayRoom()) {
+        PageFoot {
             PixelButton("Level up", { show(Sheet.LEVEL) }, Modifier.weight(1f), enabled = p.canFeed, main = ready.isEmpty(), maxLines = 2)
             if (store.sees(Feature.BAG)) PixelButton("Use item", { show(Sheet.ITEM) }, Modifier.weight(1f), Pixel.InkSoft, enabled = items.isNotEmpty(), maxLines = 2)
             if (evolves) PixelButton("Evolve", { show(Sheet.EVOLVE) }, Modifier.weight(1f), if (ready.isEmpty()) Pixel.InkSoft else Pixel.Gold, enabled = options.isNotEmpty(), main = ready.isNotEmpty(), maxLines = 2)

@@ -231,13 +231,14 @@ fun ListRow(
 
 @Composable
 fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail: String? = null, onChange: (Boolean) -> Unit) {
+    val ui = app.pokeplan.ui.LocalUiSound.current
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = Spacing.Target)
             .clip(PixelShape)
             .focusRing(PixelShape)
-            .toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+            .toggleable(value = on, role = Role.Switch, onValueChange = { ui(app.pokeplan.ui.Sfx.SELECT); onChange(it) }),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {

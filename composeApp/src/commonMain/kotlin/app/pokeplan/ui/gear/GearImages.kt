@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -133,6 +134,7 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
                                 done++
                             }
                         }
+                        if (lines.any { it != "Stopped." && "could not" !in it }) model.confirmFeel(Sfx.SELECT)
                     } finally { busy = false }
                 }
             }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = picked.isNotEmpty())
@@ -313,6 +315,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
                     scope.launch {
                         val place = withContext(Dispatchers.Default) { images.save(r.bytes, "PokeLife-animation.gif", "image/gif") }
                         saved = if (place != null) "Saved in $place." else "Could not save it. Needs Android 10 or newer."
+                        if (place != null) model.confirmFeel(Sfx.SELECT)
                     }
                 }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
                 if (saved.isNotEmpty()) Text(saved, style = MaterialTheme.typography.bodyMedium)

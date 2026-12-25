@@ -7,7 +7,6 @@ import app.pokeplan.ui.integrations.LinkedRecordsSection
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.screens.StatRow
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.background
@@ -28,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.defaultMinSize
@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.pokeplan.app.Tutorials
+import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.heal.ActivityRecord
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.DoseStatus
@@ -216,20 +217,26 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
+            val empty = nothingLogged(data)
             app.pokeplan.ui.screens.TodayStack(
                 scene = {
                     HealScene(model, HealPlace.TODAY, app.pokeplan.ui.theme.Sizes.TodayScene)
                     FirstRecordEgg(model, Tutorials.HEAL_WALK, data.activities.size + data.hydration.size + data.sleep.size)
                 },
-                today = { TodayList(model, HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).firstOrNull()) },
-                actions = { HealRead(model) },
+                today = { if (empty) EmptyToday() else TodayList(model, HealRules.gentleIdeas(model.healData, model.store.today, model.data.settings.weekStart).firstOrNull()) },
+                actions = {
+                    if (empty) EmptyKeys(model)
+                    HealRead(model)
+                },
                 lines = {
                     NextVisit(model)
                     WaitingLine(model)
                 },
-                party = { HealPartyPanel(model, openPokemon) },
+                party = { if (!empty || model.data.player.partyOf(PartyIds.HEAL).isNotEmpty()) HealPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.mint.OutbreakPanel(model, app.pokeplan.core.life.LifeModule.HEAL) },
             )
+            val inset = app.pokeplan.ui.LocalOverlayInset.current
+            if (inset > 0.dp) Spacer(Modifier.height(inset))
         }
     }
 }
@@ -317,8 +324,8 @@ private fun ActivityView(model: AppModel) {
     fun save() {
         val km = distance.replace(',', '.').toDoubleOrNull()
         val out = heal.logActivity(type, minutes ?: 0, endedAtMillis = endedAt ?: model.store.nowMillis, distanceMeters = km?.let { (it * 1000).roundToInt() }, note = note, exercises = drafts.toLines(weightUnit), templateId = templateId)
-        if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
-        else { message = null; model.say("Saved."); note = ""; distance = ""; more = false; endedAt = null; adding = false; drafts.clear(); templateId = null; model.haptic(); model.effect(Sfx.HEAL) }
+        if (out.record == null) { message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING; model.refusedSave(out.refused) }
+        else { message = null; model.saved(); note = ""; distance = ""; more = false; endedAt = null; adding = false; drafts.clear(); templateId = null; model.effect(Sfx.HEAL) }
     }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     val activities = model.healData.activities
@@ -354,7 +361,6 @@ private fun ActivityView(model: AppModel) {
                         }
                     }
                     FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
-                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     message?.let { (text, tone) -> Report(model, text, tone) }
                 }
             }
@@ -362,8 +368,6 @@ private fun ActivityView(model: AppModel) {
         }
         if (showTemplates && savedTemplates.isNotEmpty()) TemplateList(model)
         HealScene(model, HealPlace.ACTIVITY)
-        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE)
-        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKE_RADAR)
         ActivityWeek(model)
         InsightLine(model, InsightView.ACTIVITY)
         val today = model.store.today
@@ -384,6 +388,7 @@ private fun ActivityView(model: AppModel) {
             }
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
+        HealPokemon(model, app.pokeplan.core.life.PokemonMethod.POKE_RADAR, app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE)
     }
 }
 
@@ -399,7 +404,7 @@ private fun StartAgain(model: AppModel, all: List<ActivityRecord>) {
                 PixelButton(name, {
                     val out = model.heal.repeatActivity(a)
                     val added = out.record
-                    if (added == null) model.say(out.refused ?: "Not saved. Check the entry and try again.", app.pokeplan.ui.FeedbackKind.ERROR)
+                    if (added == null) model.refusedSave(out.refused)
                     else { model.haptic(); model.effect(Sfx.HEAL); model.offerUndo("Added: $name") { model.heal.deleteActivity(added.id) } }
                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
@@ -512,9 +517,8 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Save", {
                     val out = model.heal.updateActivity(a.copy(type = type, minutes = minutes ?: 0, startMillis = started, note = note, exercises = drafts.toLines(weightUnit)))
-                    if (out.record == null) error = out.refused else onDone()
+                    if (out.record == null) { error = out.refused; model.refusedSave(out.refused) } else { model.saved(); onDone() }
                 }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
-                PixelButton("Cancel", { editing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         } else {
             a.exercises.forEach { e ->
@@ -525,14 +529,14 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
                 Text(listOf(e.name).plus(parts.joinToString(", ").takeIf { it.isNotEmpty() }).filterNotNull().joinToString(": "), style = MaterialTheme.typography.bodyMedium)
             }
             if (naming) {
+                UpTo { naming = false; error = null }
                 PixelField(templateName, { templateName = it.take(HealRules.EXERCISE_NAME_MAX) }, Modifier.fillMaxWidth(), singleLine = true, label = "Template name")
                 error?.let { Report(model, it, NoticeTone.WARNING) }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("Save template", {
                         val out = model.heal.saveTemplate(templateName, a.type, a.minutes, a.exercises)
-                        if (out.record == null) error = out.refused else { model.say("Template saved."); naming = false; error = null }
+                        if (out.record == null) { error = out.refused; model.refusedSave(out.refused) } else { model.saved("Template saved."); naming = false; error = null }
                     }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                    PixelButton("Cancel", { naming = false; error = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             } else PixelButton("Save as template", { templateName = a.type.label; naming = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             LinkedRecordsSection(model, RecordRef(RecordRef.ACTIVITY, a.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL))
@@ -565,19 +569,21 @@ private fun HydrationView(model: AppModel) {
         val at = time?.let { LocalDateTime(day, it).toInstant(zone).toEpochMilliseconds() } ?: if (day == today) model.store.nowMillis else heal.noonOf(day)
         val out = heal.logDrink(v, atMillis = at)
         message = if (out.record == null) out.refused else null
-        if (out.record != null) { model.haptic(); model.effect(Sfx.HEAL); custom = ""; adding = false; otherAmount = false }
+        val added = out.record
+        if (added == null) model.refusedSave(out.refused)
+        else { custom = ""; adding = false; otherAmount = false; model.done("Added: $v ml") { model.heal.deleteDrink(added.id) } }
     }
     val target = data.settings.hydrationTargetMl
     val drinks = data.hydration.filter { it.day == day }.sortedByDescending { it.atMillis }
     FootedPage(foot = if (adding) null else ({
         val next = HealRules.nextDrinkMl(data)
+        PixelButton("Other amount", { otherAmount = true; adding = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelButton("+ $next ml", {
             val out = heal.logDrink(next, HealRules.lastDrink(data)?.drink.orEmpty())
             val added = out.record
-            if (added == null) message = out.refused
-            else { message = null; day = today; model.haptic(); model.effect(Sfx.HEAL); model.offerUndo("Added: $next ml") { model.heal.deleteDrink(added.id) } }
-        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        PixelButton("Other amount", { otherAmount = true; adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
+            if (added == null) { message = out.refused; model.refusedSave(out.refused) }
+            else { message = null; day = today; model.done("Added: $next ml") { model.heal.deleteDrink(added.id) } }
+        }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
     })) {
         if (adding) {
             OpenSection {
@@ -603,14 +609,12 @@ private fun HydrationView(model: AppModel) {
                             )
                         }
                     }
-                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
             return@FootedPage
         }
         if (targetFirst) WaterTarget(model, startEditing = true)
         HealScene(model, HealPlace.WATER)
-        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
         message?.let { Report(model, it, NoticeTone.WARNING) }
         val drunk = HealRules.hydrationOn(data, day) ?: 0
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -639,6 +643,7 @@ private fun HydrationView(model: AppModel) {
                 }
             }
         }
+        HealPokemon(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
     }
 }
 
@@ -655,7 +660,7 @@ private fun WaterTarget(model: AppModel, startEditing: Boolean = false) {
     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         DigitsField(target, { target = it }, 5, Modifier.fillMaxWidth(), label = "Daily target (ml)")
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Save target", { model.heal.setHydrationTarget(target.toIntOrNull()); editing = false }, Modifier.weight(1f), Pixel.Tone, compact = true)
+            PixelButton("Save target", { model.heal.setHydrationTarget(target.toIntOrNull()); model.saved(); editing = false }, Modifier.weight(1f), Pixel.Tone, compact = true)
             PixelButton("No target", { model.heal.setHydrationTarget(null); editing = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
@@ -683,9 +688,8 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
         error?.let { Report(model, it, NoticeTone.WARNING) }
         PixelButton("Save", {
             val out = heal.updateDrink(d.copy(ml = ml.toIntOrNull() ?: 0, drink = name, atMillis = at))
-            if (out.record == null) error = out.refused else { error = null; editing = false; model.say("Saved.") }
+            if (out.record == null) { error = out.refused; model.refusedSave(out.refused) } else { error = null; editing = false; model.saved() }
         }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
-        PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -707,7 +711,7 @@ private fun SleepView(model: AppModel) {
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     fun save() {
         val out = heal.logSleep(asleep, woke)
-        message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.say("Saved."); adding = false; null }
+        message = if (out.record == null) (out.refused ?: "Not saved. Check the entry and try again.").also { model.refusedSave(out.refused) } to NoticeTone.WARNING else { model.effect(Sfx.HEAL); model.saved(); adding = false; null }
     }
     var sleepRange by remember { mutableStateOf(7) }
     var alarm by remember { mutableStateOf(LocalTime(7, 0)) }
@@ -727,24 +731,24 @@ private fun SleepView(model: AppModel) {
                         )
                     }
                     FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = woke > asleep)
-                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     message?.let { (text, tone) -> Report(model, text, tone) }
                 }
             }
             return@FootedPage
         }
         HealScene(model, HealPlace.SLEEP, night = NIGHT_SHADE, says = "z z z", saysWidth = androidx.compose.ui.unit.Dp.Unspecified, saysAt = Alignment.TopEnd)
-        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
         val week = (6 downTo 0).map { LocalDate.fromEpochDays(model.store.today.toEpochDays() - it) }
         app.pokeplan.ui.theme.LeadBox {
             PixelTitle("This week")
             WeekBars(week, week.map { d -> HealTrends.unionMinutes(data.sleep.filter { it.day == d && it.minutes > 0 }).takeIf { it > 0 } }, model.store.today, "minutes")
         }
         Column {
+            SectionLabel("Nights")
             if (nights.isEmpty()) Text("No nights logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             var openNight by remember { mutableStateOf<String?>(null) }
+            val mainNight = nights.filter { it.day == model.store.today }.maxByOrNull { it.minutes }?.id
             nights.take(shown).forEach { s ->
-                NightRow(model, s, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
+                NightRow(model, s, s.day == model.store.today && s.id != mainNight, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
                 HorizontalDivider(color = Pixel.Border)
             }
         }
@@ -764,11 +768,12 @@ private fun SleepView(model: AppModel) {
                 }
             }
         }
+        HealPokemon(model, app.pokeplan.core.life.PokemonMethod.POKEMON_SLEEP)
     }
 }
 
 @Composable
-private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: () -> Unit) {
+private fun NightRow(model: AppModel, s: SleepRecord, nap: Boolean, open: Boolean, onToggle: () -> Unit) {
     val heal = model.heal
     var editing by remember(s.id) { mutableStateOf(false) }
     if (editing) UpTo { editing = false }
@@ -779,7 +784,7 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
     LaunchedEffect(open) { if (!open) editing = false }
     val today = model.store.today
     RowWithChevron(onToggle, null) {
-        Text(if (s.day == today) "Last night" else s.day.short(), style = MaterialTheme.typography.bodyLarge)
+        Text(if (nap) "Nap today" else if (s.day == today) "Last night" else s.day.short(), style = MaterialTheme.typography.bodyLarge)
         Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, ${HealRules.duration(s.minutes)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
     if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep", heal.undoTo(before)) }
@@ -790,9 +795,8 @@ private fun NightRow(model: AppModel, s: SleepRecord, open: Boolean, onToggle: (
         error?.let { Report(model, it, NoticeTone.WARNING) }
         PixelButton("Save", {
             val out = heal.updateSleep(s.copy(startMillis = asleep, endMillis = woke, note = note))
-            if (out.record == null) error = out.refused else { error = null; editing = false; model.say("Saved.") }
+            if (out.record == null) { error = out.refused; model.refusedSave(out.refused) } else { error = null; editing = false; model.saved() }
         }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
-        PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -841,7 +845,8 @@ private fun BodyView(model: AppModel) {
             out.record == null -> (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
             else -> null
         }
-        if (out?.record != null) { viewed = type; value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
+        if (out?.record != null) { viewed = type; value = ""; label = ""; at = null; adding = false; model.saved() }
+        else message?.let { model.refused(it.first) }
     }
     var shown by remember { mutableStateOf(10) }
     var openMeasure by remember { mutableStateOf<String?>(null) }
@@ -851,8 +856,10 @@ private fun BodyView(model: AppModel) {
             again?.let { last ->
                 val what = HealUnits.show(last, data.settings.weightUnit)
                 PixelButton("Again: $what", {
-                    val added = heal.repeatWeight(model.store.today).record
+                    val out = heal.repeatWeight(model.store.today)
+                    val added = out.record
                     if (added != null) { model.haptic(); model.offerUndo("Added: $what") { model.heal.deleteMeasurement(added.id) } }
+                    else model.refusedSave(out.refused)
                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
             PixelButton("Add a measurement", { adding = true }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
@@ -876,7 +883,6 @@ private fun BodyView(model: AppModel) {
                     FormDivider()
                     PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
                     FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
-                    PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     message?.let { (text, tone) -> Report(model, text, tone) }
                 }
             }
@@ -996,9 +1002,9 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
         PixelButton("Save", {
             val v = value.replace(',', '.').toDoubleOrNull()
             val out = if (v == null) null else heal.updateMeasurement(m.copy(value = v, unit = unit, atMillis = at))
-            if (out?.record != null) { error = null; editing = false; model.say("Saved.") } else error = out?.refused ?: "Enter a number."
+            if (out?.record != null) { error = null; editing = false; model.saved() }
+            else { val why = out?.refused ?: "Enter a number."; error = why; model.refused(why) }
         }, Modifier.fillMaxWidth(), Pixel.Tone, main = true)
-        PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
 }
 
@@ -1035,7 +1041,6 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
         if (edited != null) { MedicationForm(model, edited) { editing = null }; return@FootedPage }
         if (adding) { MedicationForm(model, null) { adding = false }; return@FootedPage }
         HealScene(model, HealPlace.RECORDS)
-        HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER)
         if (data.medications.size + data.symptoms.size + data.appointments.size + data.healthNotes.size > SEARCH_OVER) PixelField(query, onQuery, Modifier.fillMaxWidth(), label = "Search records", singleLine = true)
         if (!searchable) EmptyState("Nothing logged yet.", icon = HealSection.RECORDS.icon)
         val due = medications.flatMap { m -> HealRules.medicationTimesOn(m, today).map { m to it } }.sortedBy { it.second }
@@ -1051,7 +1056,9 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                     DueRow(model, m, time, { toggle(key) }) { message = it }
                     if (open == key && data.doses.none { it.medicationId == m.id && it.day == today && it.time == time }) PixelButton("Skip ${clockText(time)}", {
                         val out = model.heal.logDose(m.id, today, time, DoseStatus.SKIPPED)
-                        if (out.record == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
+                        val added = out.record
+                        if (added == null) { message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING; model.refusedSave(out.refused) }
+                        else model.done("Skipped: ${m.name}") { model.heal.deleteDose(added.id) }
                     }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     options(m, key)
                     HorizontalDivider(color = Pixel.Border)
@@ -1065,8 +1072,8 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                 fun log(status: DoseStatus) {
                     val out = model.heal.logDose(m.id, today, model.store.nowMillis.localTime(), status)
                     val added = out.record
-                    if (added == null) message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
-                    else { model.haptic(); model.offerUndo("${status.label}: ${m.name}") { model.heal.deleteDose(added.id) } }
+                    if (added == null) { message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING; model.refusedSave(out.refused) }
+                    else model.done("${status.label}: ${m.name}") { model.heal.deleteDose(added.id) }
                 }
                 HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { PixelButton("Taken now", { log(DoseStatus.TAKEN) }, color = ModuleAccent.HEAL.accent, compact = true) }) {
                     Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
@@ -1089,6 +1096,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
         }
         if (query.isBlank()) MedicationLog(model)
         below()
+        HealPokemon(model, app.pokeplan.core.life.PokemonMethod.POKEMON_CENTER)
     }
 }
 
@@ -1121,10 +1129,12 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
                 if (dose != null) {
                     val before = model.healData
                     model.heal.deleteDose(dose.id)
-                    model.offerUndo("Deleted: dose", model.heal.undoTo(before))
+                    model.done("Deleted: dose", model.heal.undoTo(before))
                 } else {
                     val out = model.heal.logDose(m.id, today, time, DoseStatus.TAKEN)
-                    if (out.record == null) onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING) else model.haptic()
+                    val added = out.record
+                    if (added == null) { onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING); model.refusedSave(out.refused) }
+                    else model.done("Taken: ${m.name}") { model.heal.deleteDose(added.id) }
                 }
             }.semantics { contentDescription = "${medicationName(m)} at ${clockText(time)}" },
             contentAlignment = Alignment.Center,
@@ -1143,7 +1153,6 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
 private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit, onMessage: (Pair<String, NoticeTone>) -> Unit) {
     val heal = model.heal
     var refillText by remember(m.id, m.supplyLeft) { mutableStateOf(m.supplyLeft?.toString().orEmpty()) }
-    var asking by remember(m.id) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (m.instructions.isNotBlank()) Text(m.instructions, style = MaterialTheme.typography.bodyMedium)
         if (m.note.isNotBlank()) Text(m.note, style = MaterialTheme.typography.bodyMedium)
@@ -1158,15 +1167,11 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
             )
             PixelButton("Save count", {
                 val count = refillText.toIntOrNull()
-                if (count == null) onMessage("Enter a count." to NoticeTone.WARNING) else heal.refillMedication(m.id, count)
+                if (count == null) { onMessage("Enter a count." to NoticeTone.WARNING); model.refused("Enter a count.") }
+                else { val out = heal.refillMedication(m.id, count); if (out.record == null) model.refusedSave(out.refused) else model.saved() }
             }, color = Pixel.InkSoft, compact = true)
         }
-        if (asking) Confirm("Delete this medication?", "Delete", onConfirm = {
-            val before = model.healData
-            heal.deleteMedication(m.id)
-            model.offerUndo("Deleted: medication", heal.undoTo(before))
-        }, onKeep = { asking = false })
-        else PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             PixelButton("Edit", onEdit, color = Pixel.Tone, compact = true)
             when (m.status) {
                 MedicationStatus.ACTIVE -> PixelButton("Pause", { heal.setMedicationStatus(m.id, MedicationStatus.PAUSED) }, color = Pixel.InkSoft, compact = true)
@@ -1175,7 +1180,11 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
             if (m.status != MedicationStatus.STOPPED) {
                 PixelButton("Stop", { heal.setMedicationStatus(m.id, MedicationStatus.STOPPED) }, color = Pixel.InkSoft, compact = true)
             }
-            PixelButton("Delete", { asking = true }, color = Pixel.InkSoft, compact = true)
+            PixelButton("Delete", {
+                val before = model.healData
+                heal.deleteMedication(m.id)
+                model.offerUndo("Deleted: medication", heal.undoTo(before))
+            }, color = Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -1239,8 +1248,8 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                 ),
             )
         }
-        if (out.record == null) problem = out.refused ?: "Not saved. Check the entry and try again."
-        else { model.say("Saved."); onDone() }
+        if (out.record == null) { problem = out.refused ?: "Not saved. Check the entry and try again."; model.refusedSave(out.refused) }
+        else { model.saved(); onDone() }
     }
     OpenSection {
         FormStack {
@@ -1278,10 +1287,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
-                FormSave(if (editing == null) "Add" else "Save", { save() }, ModuleAccent.HEAL.accent, Modifier.weight(1f), enabled = name.isNotBlank())
-            }
+            FormSave(if (editing == null) "Add" else "Save", { save() }, ModuleAccent.HEAL.accent, enabled = name.isNotBlank())
             problem?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }

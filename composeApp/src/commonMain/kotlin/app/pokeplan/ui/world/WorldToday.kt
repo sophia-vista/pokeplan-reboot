@@ -1,5 +1,9 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.SectionLabel
+import app.pokeplan.ui.theme.PixelTitle
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.SceneStage
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -42,14 +46,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
     fun go(section: WorldSection) { model.worldSection = section }
     fun teams(job: Pursuit) { model.worldPursuit = job; go(WorldSection.TEAMS) }
 
-    var report by remember(model.data.world) { mutableStateOf(model.store.worldReport()) }
-    if (digest.needsYou || report != null) Column {
-        Heading("Waiting for you")
-        report?.let { WorldReportRow(model, it) { report = null } }
-        if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
-        if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
-        if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
-    }
+    fun freeTeams(job: Pursuit) = world.slots(job).count { it.expedition == null && !world.raiding(it.id) }
 
     val away = digest.out.firstOrNull()
     val awayTeam = away?.let { world.team(it.id) }
@@ -74,10 +71,20 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         }
     } else {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }
-        ModuleLeadStage(model, Module.WORLD, lead, null, openPokemon = openPokemon)
+        if ((lead ?: model.data.player.buddy) == null) SceneStage(Module.WORLD.look.scene, Sizes.TodayScene) {}
+        else ModuleLeadStage(model, Module.WORLD, lead ?: model.data.player.buddy, null, openPokemon = openPokemon)
     }
+    var report by remember(model.data.world) { mutableStateOf(model.store.worldReport()) }
+    if (digest.needsYou || report != null) Column {
+        Heading("Waiting for you")
+        report?.let { WorldReportRow(model, it) { report = null } }
+        if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
+        if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
+        if (digest.jobsReady > 0) FactRow(if (digest.jobsReady == 1) "A job is done" else "${digest.jobsReady} jobs are done", "Ready to report", action = "Collect") { model.worldExploreGuild = true; go(WorldSection.EXPLORE) }
+    }
+
     app.pokeplan.ui.theme.LeadBox {
-        Heading("Teams")
+        SectionLabel("Today")
         world.raid?.let { run ->
             val layer = app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == run.layer }
             if (layer != null) FactRow("Raid, ${layer.label}", "${run.teams.size} ${if (run.teams.size == 1) "team" else "teams"} fighting", chevron = true) {
@@ -85,8 +92,8 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 go(WorldSection.RAID)
             }
         }
-        digest.pursuits.forEach { line ->
-            val free = world.slots(line.job).count { it.expedition == null && !world.raiding(it.id) }
+        digest.pursuits.filter { it.lock == null }.forEach { line ->
+            val free = freeTeams(line.job)
             val send = {
                 model.worldPursuit = line.job
                 go(if (line.job == Pursuit.EXPLORE) WorldSection.EXPLORE else WorldSection.TEAMS)
@@ -94,10 +101,9 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
             val summary = "${line.job.label}, ${line.out} out"
             when {
-                line.lock != null -> FactRow(line.job.label, line.lock.orEmpty().substringBefore(". ").removeSuffix("."))
                 line.out > 0 && free > 0 -> FactRow(summary, "$free free, ${line.rank}", action = "Send", open = { teams(line.job) }, onClick = send)
                 line.out > 0 -> FactRow(summary, chevron = true) { teams(line.job) }
-                free > 0 -> FactRow(line.job.label, "Free, ${line.rank}", action = "Send", onClick = send)
+                free > 0 -> FactRow("${line.job.label} team", "Free, ${line.rank}", chevron = true, onClick = send)
             }
         }
         digest.nextStep?.let { step ->
@@ -106,8 +112,22 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 if (id != null) { model.worldPursuit = Pursuit.EXPLORE; model.openSend(id, null) }
             }
         }
+        RankLine(model)
     }
-    RankLine(model)
+    val sendable = digest.pursuits.firstOrNull { it.lock == null && freeTeams(it.job) > 0 }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton("Open map", { model.worldExploreGuild = false; go(WorldSection.EXPLORE) }, Modifier.weight(1f), Pixel.InkSoft)
+        if (sendable != null) PixelButton("Send team", {
+            model.worldPursuit = sendable.job
+            model.worldExploreGuild = false
+            val place = digest.nextStep?.dungeonId
+            when {
+                sendable.job != Pursuit.EXPLORE -> go(WorldSection.TEAMS)
+                place != null -> model.openSend(place, null)
+                else -> go(WorldSection.EXPLORE)
+            }
+        }, Modifier.weight(1f), Module.WORLD.look.accent, main = true)
+    }
 }
 
 @Composable
@@ -128,7 +148,7 @@ private fun RankLine(model: AppModel) {
 
 @Composable
 internal fun Heading(text: String) {
-    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+    PixelTitle(text, Modifier.semantics { heading() })
 }
 
 internal fun AppModel.openSend(dungeonId: String, from: WorldSection?) {

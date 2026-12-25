@@ -176,12 +176,12 @@ class NudgeReceiver : BroadcastReceiver() {
             AppAlerts.Kind.HALFWAY -> {
                 if (session != null && session.id == sessionId && data.settings.focusHalfway && (session.phase is Phase.Running || session.phase is Phase.Away)) {
                     val minutes = ((session.remainingMillis(now) + 59_999) / 60_000).coerceAtLeast(1)
-                    AppAlerts.show(context, kind, "Halfway there", "$minutes min to go. Your Egg is warming up.", Place.FOCUS.name)
+                    AppAlerts.show(context, kind, "Halfway there", "Focus, $minutes min left", Place.FOCUS.name)
                 }
             }
             AppAlerts.Kind.END -> {
                 if (session != null && session.id == sessionId && data.settings.focusEnd && session.phase !is Phase.Failed && session.phase !is Phase.Paused) {
-                    AppAlerts.show(context, kind, "Focus time is up", "Open PokéLife to see your Egg hatch.", Place.FOCUS.name)
+                    AppAlerts.show(context, kind, "Focus time is up", "Open PokéLife to see your session.", Place.FOCUS.name)
                 }
             }
             AppAlerts.Kind.STREAK, AppAlerts.Kind.RECAP -> Unit

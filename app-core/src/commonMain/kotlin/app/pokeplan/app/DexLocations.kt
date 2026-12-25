@@ -18,9 +18,9 @@ object DexLocations {
     fun method(region: Region): String = when (region) {
         Region.PLAN -> "hatches from a Focus Egg or Task Egg"
         Region.CARE -> "arrives through Care"
-        Region.HEAL -> "is found by Field Research"
-        Region.MINT -> "is found by Ledger Research"
-        Region.BASE -> "is found by Habitat Discovery"
+        Region.HEAL -> "is found with the Poké Radar"
+        Region.MINT -> "is drawn by Gimmighoul coins"
+        Region.BASE -> "visits your Secret Base"
         Region.LINK -> "is brought by Delibird mail or found in a Friend Safari"
         else -> "arrives in its own region"
     }

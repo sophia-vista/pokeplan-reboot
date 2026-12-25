@@ -75,7 +75,6 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import app.pokeplan.ui.pokemon.label
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.FormDisclosure
@@ -279,7 +278,6 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     val mint = model.mint
     val hasPlans = model.mintData.plans.any { it.accountId == a.id }
     val accountTypes = AccountType.entries.filter { it.liability == a.type.liability && (!hasPlans || Installments.allowedFor(it)) }
-    var asking by remember(a.id) { mutableStateOf(false) }
     var editing by remember(a.id) { mutableStateOf(startEditing) }
     var name by remember(a.id) { mutableStateOf(a.name) }
     var type by remember(a.id) { mutableStateOf(a.type) }
@@ -299,7 +297,6 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var appPackage by remember(a.id) { mutableStateOf(a.appPackage) }
     var refused by remember(a.id) { mutableStateOf<String?>(null) }
     if (editing && !startEditing) UpTo { editing = false; refused = null }
-    var removingQr by remember(a.id) { mutableStateOf(false) }
     var moreEdit by remember(a.id) { mutableStateOf(a.institution.isNotEmpty() || a.group.isNotEmpty() || a.suffix.isNotEmpty()) }
     val credit = Installments.allowedFor(a.type)
     var tab by remember(a.id) { mutableStateOf(0) }
@@ -348,7 +345,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 FormDisclosure("Additional details", moreEdit, { moreEdit = !moreEdit }) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                         CardColorPicker(card) { card = it }
-                        if (model.images != null) ReceiveMoneyEdit(model, a, removingQr, { removingQr = it }) { refused = it }
+                        if (model.images != null) ReceiveMoneyEdit(model, a) { refused = it }
                         model.appLauncher?.let { AppPick(it, appPackage) { appPackage = it } }
                         PixelField(institution, { institution = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Bank or provider", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                         PixelField(group, { group = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
@@ -389,13 +386,11 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())
               }
             }
-        } else if (asking) {
-            Confirm("Delete ${a.name}? An account with records cannot be deleted.", "Delete", onConfirm = { val before = model.mintData; refused = mint.deleteAccount(a.id); asking = false; if (refused == null) { model.offerUndo("Deleted: ${a.name}", mint.undoTo(before)); onDone() } }, onKeep = { asking = false })
         } else {
             AccountSummary(model, a)
             if (credit) {
                 CreditPay(model, a) { refused = it }
-                app.pokeplan.ui.screens.ModuleTabs(listOf("Bills", "Purchases", "Details"), tab, ModuleAccent.MINT.accent) { tab = it }
+                app.pokeplan.ui.screens.PageTabs(listOf(0, 1, 2), tab, { listOf("Bills", "Purchases", "Details")[it] }) { tab = it }
                 CreditLine(model, a, tab) { refused = it }
                 if (tab == 0) CreditStatements(model, a)
             }
@@ -418,7 +413,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("Records", { model.mintFilterAccount = a.id; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", { val before = model.mintData; refused = mint.deleteAccount(a.id); if (refused == null) { model.offerUndo("Deleted: ${a.name}", mint.undoTo(before)); onDone() } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
                 if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 mint.accountDeletionReason(a.id)?.let { reason -> Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
@@ -441,6 +436,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
         fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
         add("checked " + (fresh?.lastChecked?.let { agoText(it, model.store.today) } ?: "never"))
     }.joinToString(", ")
+    if (open) UpTo { open = false; check = null; note = null }
     if (!open) {
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Update the balance", { open = true; check = null; note = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -484,7 +480,6 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
                 if (reported == null) note = "Check the amount."
                 else { check = mint.balanceCheck(a.id, reported); note = null }
             }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-            PixelButton("Cancel", { open = false; check = null; note = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         note?.let { message -> Report(model, message, NoticeTone.WARNING) }
     }
@@ -505,10 +500,9 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
     var message by remember(account.id) { mutableStateOf<String?>(null) }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Statements")
-            Text("Reference only; balance unchanged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text("Interest estimated when you record a statement.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            records.forEach { statement ->
+            PixelTitle(if (adding) "New statement" else "Statements")
+            if (!adding && records.isEmpty()) Text("No statement saved yet", style = MaterialTheme.typography.bodyLarge)
+            if (!adding) records.forEach { statement ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(
                         "${statement.statementDay.short()}, ${mint.show(statement.statementBalanceMinor, account.currency)} statement, ${mint.show(statement.minimumPaymentMinor, account.currency)} minimum",
@@ -522,7 +516,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                 }
             }
             if (account.status == AccountStatus.ACTIVE) {
-                PixelButton(if (adding) "Cancel" else "Save statement", { adding = !adding; message = null }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+                if (!adding) PixelButton("Add statement", { adding = true; message = null }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
                 if (adding) FormStack {
                     val cardCycle = mint.currentCardCycle(account.id)
                     if (cardCycle != null && cardCycle.billedMinor > 0 && cardCycle.statementId == null) PixelButton("Use the card's cycle", {
@@ -537,6 +531,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                         statementBalance, { statementBalance = it }, 16, Modifier.fillMaxWidth(), label = "Statement balance",
                         prefix = account.currency, placeholder = if (cycleBalance != null) HIDDEN_AMOUNT else null,
                     )
+                    Text("Saving a statement does not change your balance.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     DecimalField(
                         minimumPayment, { minimumPayment = it }, 16, Modifier.fillMaxWidth(), label = "Minimum payment",
                         prefix = account.currency,
@@ -544,7 +539,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                     FieldLabel("Payment due date")
                     PixelDateField(dueDay, today, ModuleAccent.MINT.accent, { dueDay = it ?: dueDay }, min = statementDay)
                     message?.let { Report(model, it, NoticeTone.WARNING) }
-                    FormSave("Save statement", {
+                    FormSave("Save", {
                         val balance = if (statementBalance.isBlank()) cycleBalance else Money.parse(statementBalance, account.currency)
                         val minimum = Money.parse(minimumPayment, account.currency)
                         if (balance == null || minimum == null) message = "Check both statement amounts."
@@ -604,7 +599,7 @@ private fun ReceiveMoney(model: AppModel, a: FinancialAccount, problem: (String?
 
 @OptIn(ExperimentalEncodingApi::class)
 @Composable
-private fun ReceiveMoneyEdit(model: AppModel, a: FinancialAccount, removing: Boolean, setRemoving: (Boolean) -> Unit, problem: (String?) -> Unit) {
+private fun ReceiveMoneyEdit(model: AppModel, a: FinancialAccount, problem: (String?) -> Unit) {
     val mint = model.mint
     val bitmap = remember(a.receiveQr) { if (a.receiveQr.isEmpty()) null else runCatching { Base64.decode(a.receiveQr).decodeToImageBitmap() }.getOrNull() }
     fun choose() {
@@ -619,10 +614,9 @@ private fun ReceiveMoneyEdit(model: AppModel, a: FinancialAccount, removing: Boo
         if (a.receiveQr.isEmpty()) PixelButton("Add QR code", { choose() }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
         else {
             if (bitmap != null) Image(bitmap, "Receive money QR code for ${a.name}", Modifier.fillMaxWidth(0.4f).aspectRatio(bitmap.width.toFloat() / bitmap.height), contentScale = ContentScale.Fit, filterQuality = qrFilter(bitmap))
-            if (removing) Confirm("Remove this QR code?", "Remove", onConfirm = { mint.setReceiveQr(a.id, ""); setRemoving(false) }, onKeep = { setRemoving(false) })
-            else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Replace", { choose() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Remove", { setRemoving(true) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Remove", { val before = model.mintData; mint.setReceiveQr(a.id, ""); model.offerUndo("Removed: QR code", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }

@@ -73,7 +73,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
     }
     val adding = addingTodo || addingDate
     val foot: (@Composable RowScope.() -> Unit)? = if (adding) null else { {
-        PixelButton("To do", { addingTodo = true }, Modifier.weight(1f), Pixel.InkSoft)
+        PixelButton("Add to do", { addingTodo = true }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Add date", { addingDate = true }, Modifier.weight(1f), accent, main = true)
     } }
     SectionScaffold(
@@ -81,7 +81,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
         trailing = { LinkMenuKey(model) }, foot = foot,
     ) {
         if (addingTodo) { TodoForm(model) { addingTodo = false }; return@SectionScaffold }
-        if (addingDate) { FormBox { DateForm(model, null, onDone = { addingDate = false }) }; PixelButton("Close", { addingDate = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true); return@SectionScaffold }
+        if (addingDate) { FormBox { DateForm(model, null, onDone = { addingDate = false }) }; return@SectionScaffold }
         LinkScene(model, LinkPlaceArt.REMINDERS, openPokemon)
 
         val open = link.openFollowUps()
@@ -114,8 +114,8 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
                         LinkRules.dateTitle(data, d), listOfNotNull(who, years ?: if (d.annual) "Every year" else null).joinToString(", "),
                         lead = {
                             Column(Modifier.widthIn(min = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                                 Text(weekdayShort(day), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                                Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                             }
                         },
                         trail = { Text(d.remindDays?.takeIf { u != null }?.let(::remindLabel) ?: "Off", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
@@ -151,7 +151,11 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
     val accent = ModuleAccent.LINK.accent
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    fun add() { if (title.isNotBlank() && model.link.addFollowUp(title, null, due).record != null) { model.haptic(); onDone() } }
+    fun add() {
+        if (title.isBlank()) return
+        val out = model.link.addFollowUp(title, null, due)
+        if (out.record != null) { model.saved(); onDone() } else out.refused?.let(model::refused)
+    }
     FormBox {
         FormStack {
             FormGroup {
@@ -162,7 +166,6 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
                 DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
             }
             FormSave("Add", ::add, accent, enabled = title.isNotBlank())
-            PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
     }
 }
