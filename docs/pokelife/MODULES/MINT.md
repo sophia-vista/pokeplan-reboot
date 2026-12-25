@@ -65,7 +65,7 @@ Where a record came from (typed, imported, captured, adjustment) is kept with it
 - **Net position** is assets less liabilities, per currency.
 - **Available money** is the posted balance of liquid accounts, less unpaid bills and installments due in the chosen window, overdue ones included. It is an estimate: always show how it was worked out. Never subtract one obligation twice.
 - **A credit limit is never an asset, cash or available money**, and neither is available credit.
-- **A split** has at least two positive parts that add up exactly to the record. Each part counts once in its own category. Transfers, adjustments and IOUs cannot be split.
+- **A split** has at least two positive parts that add up exactly to the record. Each part counts once in its own category. Transfers, adjustments and IOUs cannot be split. The add form has no split switch: tapping a second category key splits the record, each part has its amount, and the last takes what is left until it is typed.
 
 ### Today screen
 
