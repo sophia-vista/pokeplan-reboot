@@ -15,6 +15,7 @@ import app.pokeplan.core.reward.RewardEngine
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
+import app.pokeplan.core.reward.join
 
 enum class MethodShape {
     FILL,

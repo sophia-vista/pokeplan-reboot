@@ -52,6 +52,9 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.TextBox
 import kotlin.math.roundToInt
+import app.pokeplan.app.holdItem
+import app.pokeplan.app.perkSources
+import app.pokeplan.app.takeItem
 
 internal fun PerkBucket.label() = when (this) {
     PerkBucket.EGG_LUCK -> "Egg luck"

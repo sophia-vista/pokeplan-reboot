@@ -9,3 +9,5 @@ object ModulesInUse {
 }
 
 fun AppData.uses(module: String): Boolean = module !in ModulesInUse.hidden(settings.hiddenModules)
+
+fun AppData.mutedReminderModules(): Set<String> = settings.mutedModules intersect ModulesInUse.hidden(settings.hiddenModules)

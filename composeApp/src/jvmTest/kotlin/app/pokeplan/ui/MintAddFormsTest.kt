@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(ExperimentalComposeUiApi::class)
 class MintAddFormsTest {

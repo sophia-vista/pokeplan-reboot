@@ -166,6 +166,15 @@ data class WorldData(
 
     fun power(members: List<OwnedPokemon>, dungeon: DungeonDef): Double = WorldSim.power(members, dungeon) * boost(members)
 
+    fun nowReady(roster: List<OwnedPokemon>, before: OwnedPokemon, after: OwnedPokemon): List<Pair<WorldTeam, DungeonDef>> =
+        teams.filter { after.id in it.members }.flatMap { team ->
+            val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
+            val old = members.map { if (it.id == before.id) before else it }
+            val new = members.map { if (it.id == after.id) after else it }
+            Dungeons.all.filter { it.id in deepest && Outcomes.clearsUpTo(power(old, it), it) < it.floors && Outcomes.clearsUpTo(power(new, it), it) >= it.floors }
+                .map { team to it }
+        }
+
     fun honour(ids: List<String>, change: (Honours) -> Honours): WorldData = copy(honours = honours + ids.associateWith { change(honours[it] ?: Honours()) })
 
     fun resolveChoice(id: String, option: Int, now: Long): WorldData? = choices.firstOrNull { it.id == id }?.let { Choices.answer(this, it, option, now) }

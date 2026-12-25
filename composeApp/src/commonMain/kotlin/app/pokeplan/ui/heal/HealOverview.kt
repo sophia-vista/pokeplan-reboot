@@ -48,7 +48,6 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.shortDate
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.degreeSafe
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
@@ -145,7 +144,7 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
                 app.pokeplan.ui.ItemIcon(iconOf(c), description = null)
                 Text(c.title, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
                 Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text(degreeSafe(shown), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+                    Text(shown, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                     if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
                 Box(Modifier.weight(0.8f)) { if (trend != null) MiniTrend(trend, Modifier.fillMaxWidth().height(32.dp)) }

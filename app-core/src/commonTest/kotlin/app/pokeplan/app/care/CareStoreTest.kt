@@ -22,6 +22,9 @@ import app.pokeplan.app.AppData
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.buddyEvent
+import app.pokeplan.app.careBuddy
+import app.pokeplan.app.pet
 
 class CareStoreTest {
 

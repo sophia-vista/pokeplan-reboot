@@ -98,7 +98,7 @@ Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex
 | Perks: party, held item, ability, Guardian | `pokemon/Perks.kt` |
 | Transfer to the Professor | `pokemon/Transfer.kt` |
 | List of GEAR tools (saved by name) | `pokemon/Gear.kt` (`GearTool`) |
-| What any event pays | `reward/RewardEngine.kt` (`RewardEngine`, `ModuleDrops`, `BuddyFind`) |
+| What any event pays | `reward/RewardEngine.kt` (`RewardEngine` and its constants, `ModuleDrops`, `BuddyFind`), with one `reward/*Rewards.kt` per kind: `Effort` (session, achievement), `Befriend` (eggs, visitors), `Care`, `Heal`, `Mint` (and outbreaks), `Base`, `Link` (and Safari visits), `Fill` (small module pay) |
 | Version of the reward rules | `reward/RewardRules.kt` (`VERSION`) |
 | Candy tables, trainer rank | `reward/CandyReward.kt`, `reward/TrainerRank.kt` |
 | Friend Safari, MINT outbreak, launcher town finds | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt` |
@@ -128,7 +128,7 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
 | Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
 
-**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`), and `NotesStore`.
+**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `QuestActions.kt`, `PlanViews.kt`), and `NotesStore`.
 
 ## care-core
 
@@ -261,7 +261,10 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 
 | Looking for | Where |
 |---|---|
-| Any Pokémon, Bag, quest or party action | `GameStore.kt` |
+| Any Pokémon, Bag or party action | the `GameStore` extensions beside `GameStore.kt`: `PartyActions.kt`, `GrowthActions.kt` (candy, evolution, items), `PcActions.kt`, `MartActions.kt`, `TeamActions.kt` |
+| What a life module's record pays and writes | `LifePayments.kt`, `ModuleActions.kt`, `TownActions.kt` (encounters, outbreaks, town finds, tutorial eggs) |
+| Reward log, ledger note, granted Pokémon or item | `StoreLog.kt`, `StoreGrants.kt` |
+| Quests, mini-quests, trackers, countdowns | `plan/QuestActions.kt`, `plan/MiniQuestActions.kt`, `plan/TrackerActions.kt` |
 | Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
@@ -285,7 +288,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | The storage port, background writing, locks | `storage/Storage.kt`, `storage/StoreWrites.kt`, `storage/StoreLock.kt` |
 | Typed times and durations | `ExactInput.kt` |
 | Performance report, crash loop check | `diag/Diagnostics.kt`, `diag/PerfTally.kt`, `CrashLedger.kt` |
-| Which modules are shown or hidden | `ModulesInUse.kt` (`ModulesInUse`, `uses`) |
+| Which modules are shown or hidden, or muted | `ModulesInUse.kt` (`ModulesInUse`, `uses`, `mutedReminderModules`) |
 
 **Platform ports** (`platform/`) are interfaces that `androidApp` fills in: `BackupAccess`, `CalendarSource`, `ContactSource`, `DeviceGate`, `HealthSource`, `MessageCapture`, `NoteFiles`, `ImageWorkshop`, `MediaWorkshop`, `ExifWorkshop`, `LocketProbe`, `SensorFeed`, `GearServices`, `Torch`. File, picture and app choosers are in `platform/Integrations.kt`.
 
@@ -327,7 +330,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | The launcher's temperature unit and settings page reached from Me | `launcher/LauncherAccess.kt` (composeApp), `launcher/AndroidLauncherAccess.kt` (androidApp) |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
 | Onboarding, tutorials, quests | `screens/Onboarding.kt`, `screens/Tutorials.kt`, `screens/Quests.kt` |
-| New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` |
+| New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` (`nextPokemonStep` for the next Pokémon) |
 | Quick fill | `screens/QuickFill.kt` |
 | Choice after a damaged database | `screens/RecoveryChoice.kt` |
 | Forms, date picker, typed times | `screens/Form.kt`, `screens/DatePicker.kt`, `screens/ExactFields.kt` |
@@ -387,6 +390,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
 | WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contests and Pokéathlon rules in `Extras.kt` |
+| A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
 | WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldShows.kt`, `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |

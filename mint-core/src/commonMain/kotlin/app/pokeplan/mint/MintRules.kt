@@ -97,7 +97,7 @@ object MintRules {
         else -> Check.Ok
     }
 
-    fun hasClockTime(t: Transaction): Boolean = t.importBatch == null || t.atMillis % 1000L != 0L
+    fun hasClockTime(t: Transaction): Boolean = t.clockKnown ?: (t.importBatch == null || t.atMillis % 1000L != 0L)
 
     const val SAME_TIME_SECONDS = 5 * 60L
 

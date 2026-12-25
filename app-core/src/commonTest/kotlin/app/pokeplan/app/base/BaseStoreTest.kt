@@ -39,6 +39,15 @@ import app.pokeplan.app.Tutorials
 import app.pokeplan.app.World
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.completeTutorial
+import app.pokeplan.app.encounters
+import app.pokeplan.app.homeEggMeter
+import app.pokeplan.app.meet
+import app.pokeplan.app.methodProgress
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.pokemon
+import app.pokeplan.app.rockDays
+import app.pokeplan.app.tutorialOffered
 
 private fun app.pokeplan.app.base.BaseStore.choreViews() = app.pokeplan.base.BaseRules.views(data, today, kotlinx.datetime.DayOfWeek.MONDAY)
 

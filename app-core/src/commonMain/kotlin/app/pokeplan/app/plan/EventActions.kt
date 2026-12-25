@@ -15,6 +15,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import app.pokeplan.kit.newId
 import app.pokeplan.app.GameStore
+import app.pokeplan.app.log
+import app.pokeplan.app.noted
 
 fun GameStore.restoreEvents(events: List<PlanEvent>) = update { it.copy(events = events) }
 

@@ -64,6 +64,7 @@ import app.pokeplan.app.plan.deleteTaskTemplate
 import app.pokeplan.app.plan.listNamed
 import app.pokeplan.app.plan.makeRepeating
 import app.pokeplan.app.plan.useTaskTemplate
+import app.pokeplan.app.plan.activeLists
 
 private enum class QuickPanel(val label: String) { DATE("Date"), REPEAT("Repeat"), LIST("List"), MORE("More") }
 

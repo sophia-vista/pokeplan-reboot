@@ -791,3 +791,9 @@ Offsets are stored as twice the distance right of the sheet centre, so half pixe
 ### What the device pass covers
 
 JVM tests cannot prove TalkBack's spoken order, a real font scale, a large screen or reduced motion, so this script drives what adb can and prints the rest as a checklist. It needs an installed debug APK and never installs, clears or changes app data.
+
+## `tools/fonts/fix_degree.py`
+
+### The bold degree sign (REP-243)
+
+The bold font's degree glyph had two stray pixels 15 units to the right and an advance of 17 units, so text after it was pushed away. The script drops the two stray outlines and sets the advance to the ring plus one unit, the spacing the regular glyph has. It draws nothing new. It runs once, on the unrepaired file, and needs fonttools.

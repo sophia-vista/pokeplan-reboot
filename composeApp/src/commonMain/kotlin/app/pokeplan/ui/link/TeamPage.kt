@@ -52,6 +52,8 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.sendToPc
 
 private const val TEAM_COLUMNS = 3
 private const val PICK_PAGE = 20

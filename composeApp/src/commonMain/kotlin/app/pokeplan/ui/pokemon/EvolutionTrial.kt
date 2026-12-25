@@ -32,6 +32,8 @@ import kotlin.time.TimeSource
 import app.pokeplan.ui.screens.long
 import app.pokeplan.world.Dungeons
 import app.pokeplan.world.TrialSite
+import app.pokeplan.app.deviceTrialDone
+import app.pokeplan.app.stepReading
 
 private const val UPSIDE_DOWN_MILLIS = 1_500L
 private const val SPIN_MILLIS = 5_000L

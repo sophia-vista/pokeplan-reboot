@@ -285,6 +285,7 @@ data class Settings(
      * leave them out; what they saved, their reminders and their widgets stay. Plan cannot be hidden. Module names.
      */
     val hiddenModules: Set<String> = emptySet(),
+    val mutedModules: Set<String> = emptySet(),
     /** Life modules whose Pokémon rewards the player turned off here (PLAN and CARE; the others keep the switch in their own settings). Module ids. */
     val rewardsOff: Set<String> = emptySet(),
     /** Blocks of Home the player switched off (REP-158), by name. Today and the module cards cannot be hidden. */
@@ -363,30 +364,30 @@ data class VisitorOrigin(val speciesId: Int, val visitorId: String, val epochDay
 
 @Serializable
 data class Origin(val how: How, val region: Region? = null, val visitor: VisitorOrigin? = null) {
-    enum class How(val label: String) {
+    enum class How(val label: String, val module: String? = null) {
         STARTER("Your first partner"),
-        FOCUS_EGG("Hatched from a Focus Egg"),
-        TASK_EGG("Hatched from a Task Egg"),
-        CARE_EGG("Arrived through Care"),
-        FIELD_EGG("Found by Field Research"),
-        LEDGER_EGG("Found by Ledger Research"),
-        HABITAT_EGG("Found by Habitat Discovery"),
-        POSTCARD_EGG("Brought by Delibird mail"),
-        SAFARI("Found in a Friend Safari"),
-        MYSTERY_GIFT("From a Mystery Gift"),
-        HONEY_TREE("Met at the Honey Tree"),
-        POKE_RADAR("Caught with the Poké Radar"),
-        SAFARI_ZONE("Met on a Safari walk"),
-        POKEMON_SLEEP("Came to sleep beside you"),
-        FISHING_ROD("Hooked with the fishing rod"),
-        POKEMON_CENTER("Hatched from the nurse's egg"),
-        GIMMIGHOUL_COINS("Drawn in by Gimmighoul coins"),
-        SECRET_BASE("Dropped into your Secret Base"),
-        SNAP("Met through a photo"),
-        UNOWN("Spelled out of your notes"),
-        ROTOM("Came out of an appliance"),
-        POKEBLOCK("Drawn to a Pokéblock"),
-        BEFRIENDED("Befriended on a Care visit"),
+        FOCUS_EGG("Hatched from a Focus Egg", "Plan"),
+        TASK_EGG("Hatched from a Task Egg", "Plan"),
+        CARE_EGG("Arrived through Care", "Care"),
+        FIELD_EGG("Found by Field Research", "Heal"),
+        LEDGER_EGG("Found by Ledger Research", "Mint"),
+        HABITAT_EGG("Found by Habitat Discovery", "Base"),
+        POSTCARD_EGG("Brought by Delibird mail", "Link"),
+        SAFARI("Found in a Friend Safari", "Link"),
+        MYSTERY_GIFT("From a Mystery Gift", "Plan"),
+        HONEY_TREE("Met at the Honey Tree", "Care"),
+        POKE_RADAR("Caught with the Poké Radar", "Heal"),
+        SAFARI_ZONE("Met on a Safari walk", "Heal"),
+        POKEMON_SLEEP("Came to sleep beside you", "Heal"),
+        FISHING_ROD("Hooked with the fishing rod", "Heal"),
+        POKEMON_CENTER("Hatched from the nurse's egg", "Heal"),
+        GIMMIGHOUL_COINS("Drawn in by Gimmighoul coins", "Mint"),
+        SECRET_BASE("Dropped into your Secret Base", "Base"),
+        SNAP("Met through a photo", "Link"),
+        UNOWN("Spelled out of your notes", "Plan"),
+        ROTOM("Came out of an appliance", "Base"),
+        POKEBLOCK("Drawn to a Pokéblock", "Base"),
+        BEFRIENDED("Befriended on a Care visit", "Care"),
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),
     }

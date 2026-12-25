@@ -1,5 +1,7 @@
 package app.pokeplan.ui
 
+import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.reward.CandyType
 import app.pokeplan.core.pokemon.Items
@@ -46,6 +48,19 @@ fun rewardWhy(source: String): String {
         source.startsWith(gameStore.CARE_LOG_PREFIX) -> "For taking care of yourself"
         else -> source
     }
+}
+
+fun nextPokemonStep(source: String, progress: Map<String, Int>): String? {
+    val store = app.pokeplan.app.GameStore
+    val module = mapOf(
+        store.HEAL_LOG_PREFIX to LifeModule.HEAL, store.MINT_LOG_PREFIX to LifeModule.MINT,
+        store.BASE_LOG_PREFIX to LifeModule.BASE, store.OLD_BASE_LOG_PREFIX to LifeModule.BASE,
+        store.LINK_LOG_PREFIX to LifeModule.LINK, store.CARE_LOG_PREFIX to LifeModule.CARE,
+    ).entries.firstOrNull { source.startsWith(it.key) }?.value ?: return null
+    val (method, done) = PokemonMethod.entries.filter { it.module == module }
+        .mapNotNull { m -> progress[m.name]?.takeIf { it in 1 until m.needed }?.let { m to it } }
+        .maxByOrNull { (m, n) -> n.toFloat() / m.needed } ?: return null
+    return "Next Pokémon: ${method.label}, $done of ${method.needed} ${method.action}."
 }
 
 fun Reward.describe(source: String = ""): String = when (this) {

@@ -24,6 +24,7 @@ import app.pokeplan.ui.theme.RankBadge
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.app.plan.activeLists
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

@@ -37,18 +37,12 @@ object ScreenshotCompare {
     private const val UPDATE_ENV = "UPDATE_SCREENSHOTS"
 
     private val update = System.getenv(UPDATE_ENV) == "1"
-    private val missing = mutableListOf<String>()
     private var written = 0
     private var compared = 0
 
     init {
         Runtime.getRuntime().addShutdownHook(
             Thread {
-                if (missing.isNotEmpty()) {
-                    val shown = missing.take(8).joinToString(", ")
-                    val more = if (missing.size > 8) ", ..." else ""
-                    println("[screenshots] ${missing.size} renders have no committed baseline yet, so they were not compared: $shown$more")
-                }
                 if (written > 0) println("[screenshots] wrote $written baselines ($UPDATE_ENV=1); review them before committing")
                 if (compared > 0) println("[screenshots] compared $compared renders against their committed baselines")
             },
@@ -65,8 +59,7 @@ object ScreenshotCompare {
             return
         }
         if (!baseline.exists()) {
-            synchronized(this) { missing += name }
-            return
+            fail("screenshot \"$name\" has no committed baseline ${baseline.path}. Write it with $UPDATE_ENV=1 and review it before committing.")
         }
         val baselineBytes = baseline.readBytes()
         if (png.contentEquals(baselineBytes)) {

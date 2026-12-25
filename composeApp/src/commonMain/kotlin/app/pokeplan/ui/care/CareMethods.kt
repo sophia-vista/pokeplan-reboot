@@ -26,6 +26,9 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.app.encounters
+import app.pokeplan.app.meet
+import app.pokeplan.app.methodProgress
 
 internal fun careFound(model: AppModel, method: PokemonMethod): Encounter? =
     model.store.encounters(LifeModule.CARE).firstOrNull { it.method == method && it.isReady(model.store.nowMillis) }

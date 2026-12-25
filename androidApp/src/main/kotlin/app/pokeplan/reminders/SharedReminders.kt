@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.pokeplan.LiveStore
+import app.pokeplan.app.mutedReminderModules
 import app.pokeplan.app.AppData
 import app.pokeplan.app.reminders.ActionResult
 import app.pokeplan.app.reminders.CareReminderAdapter
@@ -87,6 +88,7 @@ object SharedReminders {
                 },
             ),
             restDays = { game.data.restDays },
+            muted = { game.data.mutedReminderModules() },
         )
         val focus = ReminderPolicy.focusWindow(game.data.focus)
         return Live(coordinator, game.data.settings.quietHours, focus)
