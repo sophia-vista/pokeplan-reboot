@@ -64,6 +64,13 @@ android {
             manifestPlaceholders["appLabel"] = "PokéLife trial"
             matchingFallbacks += "release"
         }
+        create("small") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debugKey")
+            applicationIdSuffix = ".small"
+            manifestPlaceholders["appLabel"] = "PokéLife small"
+            matchingFallbacks += "release"
+        }
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true

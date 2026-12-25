@@ -22,6 +22,10 @@ The installed app is the release build (owner decision): not debuggable, minifie
 
 The published APK is the debug build (REP-141), and Android does not fully optimise a debuggable app. The `trial` type is the release type without R8 or resource shrinking, under its own application id and label, so it installs beside the real app and a failure to open costs nothing. It starts empty; a saved copy with a passphrase restores into it. Its launcher shortcuts still name the real app, and its updater must not be used.
 
+### The small build
+
+`small` is the release type with R8 and resource shrinking on, under its own application id and label (REP-141). It installs beside the real app, so the owner can see whether a shrunk build opens without risking the saved data. The published APK stays the debug build until it does.
+
 ### R8 keeps names and compiles the baseline profile
 
 R8 shrinks and optimises but does not rename, so stack traces and the diagnostics report stay readable. The baseline profile is compiled into the APK, and the profileinstaller library installs it on a sideloaded install, so startup code is compiled ahead of time.
