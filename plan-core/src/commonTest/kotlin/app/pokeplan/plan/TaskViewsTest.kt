@@ -84,4 +84,16 @@ class TaskViewsTest {
         assertEquals(listOf(false, true, false), listOf(due(23, 59), due(18, 0), due(17, 59)).map(TaskViews::isEvening))
         assertEquals(true, TaskViews.isEvening(due(23, 59).copy(evening = true)))
     }
+
+    @Test
+    fun aRepeatingTaskShowsOnceWithItsNextOpenOccurrence() {
+        val series = listOf(
+            t("stretch-2", planned = day(1)).copy(seriesId = "stretch"),
+            t("stretch-0", planned = today, state = TaskState.DONE).copy(seriesId = "stretch"),
+            t("stretch-1", planned = today).copy(seriesId = "stretch"),
+            t("bread", planned = today),
+        )
+        assertEquals(listOf("stretch-1", "bread"), TaskViews.outstanding(series, emptyList()).flatMap { it.tasks }.map { it.id })
+        assertEquals(listOf("stretch-0", "stretch-1", "bread"), TaskViews.onePerSeries(series).map { it.id })
+    }
 }

@@ -89,7 +89,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
             AllModulesOpen(model) { AiPromptPage(model) { section = null } }
             return@ScreenSwitch
         }
-        SectionScaffold(current.label, null, onBack = { section = parentOf(current) }, icon = current.icon) {
+        SectionScaffold(current.label, null, onBack = { section = parentOf(current) }, icon = current.icon, color = if (current == MeSection.TRENDS) Module.CARE.look.header else Pixel.Chrome) {
             when (current) {
                 MeSection.STATS -> StatsView(model) { section = it }
                 MeSection.ABOUT_HELP -> SettingsSection {

@@ -192,12 +192,20 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
             PixelButton("Repeat yesterday", {
                 val before = model.healData
                 val out = model.heal.repeatDay(yesterday, day)
-                if (out.record == null) model.say(out.refused ?: "Nothing to repeat.") else model.offerUndo("Added yesterday's food", model.heal.undoTo(before))
+                if (out.record == null) model.refused(out.refused ?: "Nothing to repeat.") else model.offerUndo("Added yesterday's food", model.heal.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, enabled = FoodRules.onDay(data, yesterday).isNotEmpty())
             PixelButton("Add food", { open(FoodScreen.Add, null) }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
         },
     ) {
         ModuleLeadStage(model, Module.HEAL, model.data.player.healLead, null, openPokemon = openPokemon)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelIconButton("chevron-left", "Previous day", { onDay(yesterday) })
+            Text(
+                when (day) { today -> "Today"; LocalDate.fromEpochDays(today.toEpochDays() - 1) -> "Yesterday"; else -> day.short() },
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+            )
+            PixelIconButton("chevron-right", "Next day", { onDay(LocalDate.fromEpochDays(day.toEpochDays() + 1)) }, enabled = day < today)
+        }
         if (entries.isNotEmpty()) Totals(entries)
         MealSlot.entries.forEach { slot ->
             val rows = entries.filter { it.slot == slot }
@@ -216,14 +224,6 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
             },
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("Before", { onDay(yesterday) }, color = Pixel.InkSoft, compact = true)
-            Text(
-                when (day) { today -> "Today"; LocalDate.fromEpochDays(today.toEpochDays() - 1) -> "Yesterday"; else -> day.short() },
-                Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-            )
-            PixelButton("After", { onDay(LocalDate.fromEpochDays(day.toEpochDays() + 1)) }, color = Pixel.InkSoft, enabled = day < today, compact = true)
-        }
         if (day == today) FoodWeek(model)
         FoodTableImport(model)
     }
@@ -273,8 +273,8 @@ private fun FoodTableImport(model: AppModel) {
         val size = model.healData.foodTable.size
         Line("Import a food table", if (size == 0) "A CSV file on this phone" else "$size foods, found by search", onClick = {
             chooser.choose { _, text, problem ->
-                if (text == null) problem?.let { model.say(it) } else when (val out = FoodTableCsv.read(text)) {
-                    is FoodTableRead.Refused -> model.say(out.why)
+                if (text == null) problem?.let { model.refused(it) } else when (val out = FoodTableCsv.read(text)) {
+                    is FoodTableRead.Refused -> model.refused(out.why)
                     is FoodTableRead.Read -> found = out
                 }
             }
@@ -286,14 +286,11 @@ private fun FoodTableImport(model: AppModel) {
                 (if (read.skipped > 0) "${read.skipped} rows skipped. " else "") + "Foods already in your table are kept as they are.",
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Cancel", { found = null }, Modifier.weight(1f), Pixel.InkSoft)
-                PixelButton("Import", {
-                    val added = model.heal.importFoodTable(read.foods)
-                    found = null
-                    model.say("Added $added foods.")
-                }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
-            }
+            PixelButton("Import", {
+                val added = model.heal.importFoodTable(read.foods)
+                found = null
+                model.saved("Added $added foods.")
+            }, Modifier.fillMaxWidth(), ModuleAccent.HEAL.accent, main = true)
         }
     }
 }
@@ -308,7 +305,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
     var asking by remember { mutableStateOf<String?>(null) }
     var choosing by remember { mutableStateOf(false) }
     fun added(name: String, before: app.pokeplan.heal.HealData, ok: Boolean, refused: String?) {
-        if (!ok) model.say(refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: $name", model.heal.undoTo(before)) }
+        if (!ok) model.refused(refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: $name", model.heal.undoTo(before)) }
     }
     fun matches(name: String) = name.contains(query.trim(), ignoreCase = true)
 
@@ -336,7 +333,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
                         val known = model.healData.foods.firstOrNull { code != null && it.barcode == code }
                         when {
                             raw == null -> Unit
-                            code == null -> model.say("That is not a product barcode.")
+                            code == null -> model.refused("That is not a product barcode.")
                             known != null -> open(FoodScreen.Portion(known.id))
                             else -> asking = code
                         }
@@ -398,10 +395,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
     asking?.let { code ->
         NavSheet("Look up this barcode?", { asking = null }) {
             Text("Only the number $code is sent to Open Food Facts.", style = MaterialTheme.typography.bodyLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Cancel", { asking = null }, Modifier.weight(1f), Pixel.InkSoft)
-                PixelButton("Look it up", { asking = null; open(FoodScreen.Lookup(code)) }, Modifier.weight(1f), ModuleAccent.HEAL.accent, main = true)
-            }
+            PixelButton("Look it up", { asking = null; open(FoodScreen.Lookup(code)) }, Modifier.fillMaxWidth(), ModuleAccent.HEAL.accent, main = true)
         }
     }
     if (choosing) NavSheet("Which meal?", { choosing = false }) {
@@ -457,7 +451,7 @@ private fun PortionPage(model: AppModel, foodId: String, day: LocalDate, slot: M
         HeaderKey("Add", enabled = portions != null) {
             val before = model.healData
             val out = model.heal.logFood(foodId, portions ?: 0.0, slot, momentOn(model, day))
-            if (out.record == null) model.say(out.refused ?: "Not saved.") else { model.offerUndo("Added: ${food.name}", model.heal.undoTo(before)); onDone() }
+            if (out.record == null) model.refused(out.refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: ${food.name}", model.heal.undoTo(before)); onDone() }
         }
     }) {
         PortionChoice(food.serving, typed) { typed = it }
@@ -490,7 +484,8 @@ private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: Strin
         model, found?.name ?: "Barcode", onBack = onDone,
         trailing = {
             if (found != null) HeaderKey("Save") {
-                if (model.heal.saveFood(found).record != null) { model.say("Saved to your foods."); onDone() }
+                val out = model.heal.saveFood(found)
+                if (out.record != null) { model.saved("Saved to your foods."); onDone() } else model.refused(out.refused ?: "Not saved.")
             }
         },
         foot = when {
@@ -500,7 +495,7 @@ private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: Strin
                         val before = model.healData
                         val food = model.heal.saveFood(found).record
                         val out = food?.let { model.heal.logFood(it.id, portions ?: 0.0, slot, momentOn(model, day)) }
-                        if (out?.record == null) model.say(out?.refused ?: "Not saved.") else { model.offerUndo("Added: ${found.name}", model.heal.undoTo(before)); onDone() }
+                        if (out?.record == null) model.refused(out?.refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: ${found.name}", model.heal.undoTo(before)); onDone() }
                     }, Modifier.weight(1f), ModuleAccent.HEAL.accent, enabled = portions != null, main = true)
                 }
             }
@@ -530,7 +525,10 @@ private fun EntryPage(model: AppModel, id: String, onDone: () -> Unit) {
     var slot by remember { mutableStateOf(entry.slot) }
     val portions = number(typed)?.takeIf { it in FoodRules.PORTIONS }
     FoodPage(model, entry.name, onBack = onDone, trailing = {
-        HeaderKey("Save", enabled = portions != null) { model.heal.updateMeal(id, portions ?: 0.0, slot); onDone() }
+        HeaderKey("Save", enabled = portions != null) {
+            val out = model.heal.updateMeal(id, portions ?: 0.0, slot)
+            if (out.record == null) model.refused(out.refused ?: "Not saved.") else { model.saved(); onDone() }
+        }
     }) {
         SlotChoice(model, slot) { slot = it }
         PortionChoice(entry.serving, typed) { typed = it }
@@ -573,8 +571,8 @@ private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
     FoodPage(
         model, if (food == null || food.id.isEmpty()) "New food" else "Change food", onBack = onDone, trailing = {},
         foot = {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Save", {
+                refused = null
                 val figures = typed.filterValues { it.isNotBlank() }.mapValues { number(it.value) }
                 if (figures.values.any { it == null }) refused = "A figure is not a number."
                 else if (recipe && parts.isEmpty()) refused = "Add at least one food to the recipe."
@@ -586,8 +584,9 @@ private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
                             barcode = food?.barcode,
                         ),
                     )
-                    if (out.record == null) refused = out.refused else { model.say("Saved."); onDone() }
+                    if (out.record == null) refused = out.refused else { model.saved(); onDone() }
                 }
+                refused?.let { model.refused(it) }
             }, Modifier.weight(1f), ModuleAccent.HEAL.accent, enabled = name.isNotBlank(), main = true)
         },
     ) {
@@ -633,10 +632,9 @@ private fun NameMealPage(model: AppModel, day: LocalDate, slot: MealSlot, onDone
     FoodPage(
         model, "Save a meal", onBack = onDone, trailing = {},
         foot = {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Save", {
                 val out = model.heal.saveMealOf(name, entries)
-                if (out.record == null) refused = out.refused else { model.say("Saved."); onDone() }
+                if (out.record == null) { refused = out.refused; model.refused(out.refused ?: "Not saved.") } else { model.saved(); onDone() }
             }, Modifier.weight(1f), ModuleAccent.HEAL.accent, enabled = name.isNotBlank(), main = true)
         },
     ) {

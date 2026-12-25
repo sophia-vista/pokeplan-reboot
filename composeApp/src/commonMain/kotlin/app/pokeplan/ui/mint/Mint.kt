@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.overlayRoom
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.DisposableEffect
 import app.pokeplan.ui.screens.LabelValueRow
@@ -234,7 +235,7 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(Module.MINT.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { MintMenuKey(model) })
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             val empty = data.accounts.isEmpty() && data.transactions.isEmpty()
@@ -299,7 +300,10 @@ internal fun OverviewCard(model: AppModel) {
             }
             Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { model.mintSection = MintSection.BREAKDOWN }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (leadsWithAvailable) {
-                    Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
+                    Column {
+                        Text("Available", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
+                    }
                     position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur) + " >", soft = true) }
                     if (available.installmentsCount > 0) LabelValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
                 } else {

@@ -29,9 +29,9 @@ class RewardTextTest {
     @Test
     fun onlyPlansEggsAndAVisitorsGiftHatchEveryOtherModuleHasItsOwnWords() {
         assertEquals("A new friend wandered over: Pikachu!", hatched.describe("Care: a routine"))
-        assertEquals("Field Research found Pikachu!", hatched.describe("Heal: Field Research"))
-        assertEquals("Ledger Research catalogued Pikachu!", hatched.describe("Mint: Ledger Research"))
-        assertEquals("Habitat Discovery found Pikachu!", hatched.describe("Home: Habitat Discovery"))
+        assertEquals("Poké Radar found Pikachu!", hatched.describe("Heal: Field Research"))
+        assertEquals("Gimmighoul coins drew Pikachu!", hatched.describe("Mint: Ledger Research"))
+        assertEquals("Pikachu dropped into your Secret Base!", hatched.describe("Home: Habitat Discovery"))
         assertEquals("Delibird mail brought Pikachu!", hatched.describe("Link: Delibird mail"))
         assertEquals("Your egg hatched: Pikachu!", hatched.describe(app.pokeplan.app.GameStore.CARE_FRIEND_SOURCE), "a visitor's gift really is an egg")
         for (source in listOf("Care: a routine", "Heal: Field Research", "Mint: Ledger Research", "Home: Habitat Discovery", "Link: Postcard Trail")) assertFalse(hatched.describe(source).contains("egg", ignoreCase = true), source)

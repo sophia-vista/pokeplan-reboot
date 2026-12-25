@@ -119,7 +119,7 @@ private fun PersonMemories(model: AppModel, p: Person) {
     var adding by rememberSaveable(p.id) { mutableStateOf(false) }
     if (adding) { FormBox { MemoryForm(model, existing = null, presetPersonId = p.id, onDone = { adding = false }) }; return }
     LinkColumn {
-        PixelButton("Add a memory", { adding = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        PixelButton("Add memory", { adding = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         link.memoriesOf(p.id).forEach { m ->
             val label = link.memoryLabel(m)
             RecordRow(label, LinkRules.dateLabel(m.date, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(model.linkData, m, label, 48.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
@@ -154,11 +154,11 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     TextBox { PersonHeading(p, LinkRules.groupNames(data, p), onPicture) }
     val contact = model.phone?.takeIf { it.canContact }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("Memory", { addingMemory = true }, Modifier.weight(1f), accent, main = true)
         if (contact != null && p.phone.isNotBlank()) {
             PixelButton("Call", { contact.call(p.phone) }, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Message", { contact.message(p.phone) }, Modifier.weight(1f), Pixel.InkSoft)
         }
+        PixelButton("Add memory", { addingMemory = true }, Modifier.weight(1f), accent, main = true)
     }
 
     Column(Modifier.fillMaxWidth()) {
@@ -233,7 +233,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
             LinkLine("To dos", "${link.openFollowUps(p.id).size}") { onPage(PersonSub.TODO) }
             app.pokeplan.ui.integrations.PersonTimeline(model, p.id)
             Actions {
-                PixelButton("Add a date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Add date", { addingDate = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 if (canStart(model, Module.PLAN)) PixelButton(
                     "Plan a catch-up", { startEvent(model, null, catchUpTitle(LinkRules.displayName(p).substringBefore(' ')), today, listOf(p.id), allDay = false) },
                     Modifier.weight(1f), Pixel.InkSoft, compact = true,

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
@@ -108,7 +109,7 @@ internal fun CalculatorTool(model: AppModel, onUse: () -> Unit, history: Boolean
             keys("ln" to { key("ln(", true) }, "log" to { key("log(", true) }, "sqrt" to { key("sqrt(", true) }, "π" to { key("π", true) })
             keys("M+" to { liveValue?.let { v -> store.changeGear { it.copy(calcMemory = it.calcMemory + v.value) } } }, "M−" to { liveValue?.let { v -> store.changeGear { it.copy(calcMemory = it.calcMemory - v.value) } } }, "MR" to { key(CalcEngine.format(gear.calcMemory), true) }, "MC" to { store.changeGear { it.copy(calcMemory = 0.0) } })
             Text("Angles in ${if (gear.calcDegrees) "degrees" else "radians"}. Memory: ${CalcEngine.format(gear.calcMemory)}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelButton("Copy", { clipboard.setText(AnnotatedString(liveValue?.text ?: expr)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = expr.isNotBlank())
+            PixelButton("Copy", { clipboard.setText(AnnotatedString(liveValue?.text ?: expr)); model.confirmFeel(Sfx.SELECT) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = expr.isNotBlank())
         }
     }
 }

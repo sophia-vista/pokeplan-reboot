@@ -142,8 +142,8 @@ import app.pokeplan.app.plan.reopen
 internal enum class AddTo { TODAY, NO_DATE }
 
 /** The open rows of a task list; a tap opens the task's page. */
-internal fun taskRows(model: AppModel, showList: Boolean = true, reorder: Boolean = false): @Composable (Task, LocalDate?) -> Unit = { t, day ->
-    TaskListRow(model, t, day, showList, reorder)
+internal fun taskRows(model: AppModel, showList: Boolean = true, reorder: Boolean = false, nextOnly: Boolean = false): @Composable (Task, LocalDate?) -> Unit = { t, day ->
+    TaskListRow(model, t, day, showList, reorder, nextOnly)
 }
 
 internal fun planTasks(model: AppModel): List<Task> {
@@ -247,7 +247,7 @@ internal fun repeatsMarker(store: GameStore, task: Task): String? =
     store.seriesOf(task)?.recurrence?.let { "repeats " + it.repeat.words(it.start, app.pokeplan.ui.AppFormats.weekStart) }
 
 @Composable
-internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList: Boolean = true, reorder: Boolean = false) {
+internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList: Boolean = true, reorder: Boolean = false, nextOnly: Boolean = false) {
     val store = model.store
     val list = task.listId?.takeIf { showList }?.let { id -> model.data.lists.firstOrNull { it.id == id } }
     Row(
@@ -259,7 +259,8 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
         Column(Modifier.weight(1f).offset(x = -Spacing.M)) {
             Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
-            val line = rowMeta(
+            val series = if (nextOnly && task.isOpen) store.seriesOf(task)?.recurrence else null
+            val line = if (series != null) seriesLine(series.repeat.words(series.start, app.pokeplan.ui.AppFormats.weekStart), task, store.today) else rowMeta(
                 task, day, store.today, list?.name, if (task.isOpen) repeatsMarker(store, task) else null,
                 picked = task.id == model.data.pickedTaskId,
             )
@@ -267,6 +268,21 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
             if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+internal fun seriesLine(words: String, task: Task, today: LocalDate): String {
+    val every = when (words) {
+        "daily" -> "every day"
+        "weekly" -> "every week"
+        "monthly" -> "every month"
+        "yearly" -> "every year"
+        "on weekdays" -> "every weekday"
+        else -> words.replaceFirst("weekly on", "every week on")
+    }.replaceFirstChar { it.uppercase() }
+    val day = task.planned ?: task.due?.date ?: return every
+    val word = dayWord(day, today).let { if (it == "Today" || it == "Tomorrow") it.lowercase() else it }
+    val at = (task.plannedTime ?: task.due?.time?.takeIf { it != LocalTime(23, 59) })?.let { " " + clock(it) }.orEmpty()
+    return "$every, ${if (day < today) "planned" else "next"} $word$at"
 }
 
 /** The check key of a task in any state: done, reopen or restore. */

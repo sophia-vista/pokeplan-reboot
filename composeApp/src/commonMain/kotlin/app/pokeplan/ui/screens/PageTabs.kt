@@ -37,13 +37,14 @@ import app.pokeplan.ui.theme.focusRing
 @Composable
 internal fun <T> PageTabs(tabs: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     val accent = Pixel.Tone
+    val ui = app.pokeplan.ui.LocalUiSound.current
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.bodyLarge
     val tab: @Composable (T, Modifier) -> Unit = { t, modifier ->
         val on = t == selected
         Box(
             modifier.defaultMinSize(minHeight = Spacing.Target).focusRing(PixelShape)
-                .selectable(on, role = Role.Tab) { onSelect(t) },
+                .selectable(on, role = Role.Tab) { ui(app.pokeplan.ui.Sfx.CURSOR); onSelect(t) },
         ) {
             Text(
                 label(t), Modifier.align(Alignment.Center).padding(horizontal = Spacing.XS, vertical = Spacing.M),

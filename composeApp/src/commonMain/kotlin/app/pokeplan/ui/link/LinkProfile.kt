@@ -152,7 +152,7 @@ private fun AnswerField(model: AppModel, p: Person, question: String, start: Str
         val next = if (value.isBlank()) others
         else if (others.size == p.profile.answers.size) others + Answer(question, value.trim())
         else p.profile.answers.map { if (it.question.equals(question, ignoreCase = true)) it.copy(answer = value.trim()) else it }
-        if (save(model, p, p.profile.copy(answers = next))) onDone() else message = "Not saved. Check the answer and try again."
+        if (save(model, p, p.profile.copy(answers = next))) { model.saved(); onDone() } else "Not saved. Check the answer and try again.".let { message = it; model.refused(it) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelField(text, { text = it.take(ProfileKit.ANSWER_MAX) }, Modifier.fillMaxWidth(), label = question, keyboardOptions = sentenceKeys)
@@ -194,6 +194,7 @@ private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var question by draft.kept("question") { mutableStateOf<String?>(null) }
     var own by draft.kept("own") { mutableStateOf("") }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
+    app.pokeplan.ui.screens.UpTo(onDone)
     FormStack {
         FormGroup(title = "Socials") {
             socials.forEachIndexed { i, s ->
@@ -221,9 +222,8 @@ private fun AboutForm(model: AppModel, p: Person, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val next = p.profile.copy(socials = if (handle.isBlank()) socials else socials + Social(platform, handle.trim()), likes = likes.split(',', '\n').toList(), dislikes = dislikes.split(',', '\n').toList(), answers = answers)
-            if (save(model, p, next)) onDone() else message = "Not saved. Check the fields and try again."
+            if (save(model, p, next)) { model.saved(); onDone() } else "Not saved. Check the fields and try again.".let { message = it; model.refused(it) }
         }, tint)
-        PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -274,6 +274,7 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var disc2 by remember(p.id) { mutableStateOf(pr.disc.getOrNull(1)) }
     var big by remember(p.id) { mutableStateOf(pr.bigFive) }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
+    app.pokeplan.ui.screens.UpTo(onDone)
     FormStack {
         FormGroup(title = "Type tests") {
             PixelDropdown(listOf<String?>(null) + ProfileKit.mbtiTypes, mbti, { it ?: "None" }, { mbti = it }, Modifier.fillMaxWidth(), key = tint, label = "MBTI")
@@ -302,9 +303,8 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
                 mbti = mbti.orEmpty(), enneagram = type ?: 0, enneagramWing = wing ?: 0, loveLanguages = listOfNotNull(love1, love2.takeIf { it != love1 }),
                 attachment = attachment, disc = listOfNotNull(disc1, disc2.takeIf { it != disc1 }), bigFive = big,
             )
-            if (save(model, p, next)) onDone() else message = "Not saved. Check the fields and try again."
+            if (save(model, p, next)) { model.saved(); onDone() } else "Not saved. Check the fields and try again.".let { message = it; model.refused(it) }
         }, tint)
-        PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -402,6 +402,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
     var lon by remember(p.id) { mutableStateOf(b.longitude?.toString().orEmpty()) }
     var formula by remember(p.id) { mutableStateOf(b.kuaFormula) }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
+    app.pokeplan.ui.screens.UpTo(onDone)
     FormStack {
         FormGroup(title = "Birth date") {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -431,25 +432,24 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
             val coords = if (place == OTHER) Birthplaces.coordinates(lat, lon) else null
             val chosen = place?.let { Birthplaces.named(it) }
             when {
-                mm == null || dd == null -> message = "Write the day and the month as numbers." // copy-ok: result
-                time.isNotBlank() && minutes == null -> message = "Write the time like ${app.pokeplan.ui.AppFormats.time(8, 5)}." // copy-ok: result
-                off == null -> message = "Write the UTC offset like 8 or -5:30." // copy-ok: result
-                place == OTHER && coords == null -> message = "Write the latitude and longitude as numbers." // copy-ok: result
+                mm == null || dd == null -> ("Write the day and the month as numbers.").let { message = it; model.refused(it) } // copy-ok: result
+                time.isNotBlank() && minutes == null -> ("Write the time like ${app.pokeplan.ui.AppFormats.time(8, 5)}.").let { message = it; model.refused(it) } // copy-ok: result
+                off == null -> ("Write the UTC offset like 8 or -5:30.").let { message = it; model.refused(it) } // copy-ok: result
+                place == OTHER && coords == null -> ("Write the latitude and longitude as numbers.").let { message = it; model.refused(it) } // copy-ok: result
                 else -> {
                     val out = model.link.setBirthday(p.id, mm, dd, year.toIntOrNull())
-                    if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again."
+                    if (out.record == null) (out.refused ?: "Not saved. Check the fields and try again.").let { message = it; model.refused(it) }
                     else {
                         val birth = Birth(
                             minutes = minutes, utcOffsetMinutes = off,
                             placeName = chosen?.name ?: if (coords != null) "Custom" else "", latitude = chosen?.latitude ?: coords?.first, longitude = chosen?.longitude ?: coords?.second,
                             kuaFormula = formula,
                         )
-                        if (save(model, p, p.profile.copy(birth = birth))) onDone() else message = "Not saved. Check the fields and try again."
+                        if (save(model, p, p.profile.copy(birth = birth))) { model.saved(); onDone() } else "Not saved. Check the fields and try again.".let { message = it; model.refused(it) }
                     }
                 }
             }
         }, tint, enabled = month.isNotBlank() && day.isNotBlank())
-        PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }

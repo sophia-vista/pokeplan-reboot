@@ -1,5 +1,10 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableStateListOf
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.runtime.remember
@@ -57,7 +62,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -260,14 +264,18 @@ fun app.pokeplan.ui.AppModel.stillMotion(): Boolean = data.settings.reduceMotion
 
 val LocalBuddy = staticCompositionLocalOf<app.pokeplan.core.pokemon.OwnedPokemon?> { null }
 
+private val LocalInsideSwitch = staticCompositionLocalOf { false }
+
 @Composable
 fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
     val mode = remember { IntArray(1) }
+    val outermost = !LocalInsideSwitch.current
+    val above = if (outermost) WindowInsets.statusBars.getTop(LocalDensity.current) else 0
     AnimatedContent(
         target,
-        modifier.fillMaxSize().clipToBounds(),
+        modifier.fillMaxSize().drawWithContent { clipRect(top = -above.toFloat()) { this@drawWithContent.drawContent() } },
         transitionSpec = {
             val step = depth(targetState).compareTo(depth(initialState))
             mode[0] = when { step > 0 -> app.pokeplan.ui.PixelMotion.CIRCLE; step < 0 -> app.pokeplan.ui.PixelMotion.WIPE_BACK; else -> app.pokeplan.ui.PixelMotion.DISSOLVE }
@@ -281,7 +289,7 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
         val active = app.pokeplan.ui.theme.LocalPageActive.current && !exiting
         saved.SaveableStateProvider(page.toString()) {
-          CompositionLocalProvider(app.pokeplan.ui.theme.LocalPageActive provides active) {
+          CompositionLocalProvider(app.pokeplan.ui.theme.LocalPageActive provides active, LocalInsideSwitch provides true) {
             Box(
                 when {
                     progress == null -> Modifier.fillMaxSize()

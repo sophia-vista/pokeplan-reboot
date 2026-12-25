@@ -320,7 +320,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     val unreviewed = data.transactions.filter { it.unreviewed }.mapNotNull { it.importBatch }.distinct()
     if (unreviewed.isNotEmpty() && !adding && !selecting) PixelButton("Mark imported records reviewed", { unreviewed.forEach { mint.markBatchReviewed(it) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     val duplicates = remember(data) { mint.duplicates() }
-    if (duplicates.isNotEmpty() && !selecting) OpenSection {
+    if (duplicates.isNotEmpty() && !selecting && !adding) OpenSection {
         Accordion("Possible duplicates (${duplicates.size})") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(
@@ -645,7 +645,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     val mint = model.mint
     val planPurchase = mint.planOfPurchase(t.id) != null
     var editing by remember(t.id) { mutableStateOf(false) }
-    var asking by remember(t.id) { mutableStateOf(false) }
     val hide = model.mintData.settings.hideValues
     // Null until typed: the stored figures are never copied into the fields, so Hide amounts holds (HiddenAmount.kt).
     var amount by remember(t.id) { mutableStateOf<String?>(null) }
@@ -676,6 +675,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     val shown = remember(t.id) { BringIntoViewRequester() }
     LaunchedEffect(t.id) { runCatching { shown.bringIntoView() } }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S).bringIntoViewRequester(shown)) {
+        if (editing) app.pokeplan.ui.screens.UpTo { editing = false; refused = null }
         if (editing) {
             val accounts = model.mintData.accounts.filter { (it.status == AccountStatus.ACTIVE && it.currency == t.currency) || it.id == t.accountId }
             FormStack {
@@ -764,22 +764,13 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                         )).let { if (it.record != null) { editing = false; model.say("Saved."); model.haptic(); onDone() } else refused = it.refused ?: "Could not save. Try again." }
                     }
                 }, ModuleAccent.MINT.accent, enabled = planPurchase || hide || amount?.isNotBlank() != false)
-                PixelButton("Cancel", { editing = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
-        } else if (asking) {
-            Confirm("Delete this record? Your balance changes with it.", "Delete", onConfirm = {
-                val before = model.mintData
-                if (mint.deleteTransaction(t.id)) {
-                    onDone()
-                    model.offerUndo("Deleted: record", mint.undoTo(before))
-                } else refused = "A purchase with a plan cannot be deleted."
-                asking = false
-            }, onKeep = { asking = false })
         } else TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ReceiptAttachment(model, t) { image ->
+                    val before = model.mintData
                     val result = mint.updateTransaction(t.copy(receiptImage = image))
-                    if (result.record != null) { model.say(if (image.isEmpty()) "Receipt removed." else "Receipt saved."); onDone() } else refused = result.refused ?: "Could not save the receipt. Try again."
+                    if (result.record != null) { if (image.isEmpty()) model.offerUndo("Removed: receipt", mint.undoTo(before)) else model.say("Receipt saved."); onDone() } else refused = result.refused ?: "Could not save the receipt. Try again."
                 }
                 val hasMore = !planPurchase || history.isNotEmpty()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -832,7 +823,6 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                                             else { refunding = false; model.say("Refund saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); model.haptic(); onDone() }
                                         }
                                     }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                                    PixelButton("Cancel", { refunding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                                 }
                             }
                         }
@@ -848,7 +838,13 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             }
                         }
                     }
-                    if (!planPurchase) PixelButton("Delete", { asking = true }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
+                    if (!planPurchase) PixelButton("Delete", {
+                        val before = model.mintData
+                        if (mint.deleteTransaction(t.id)) {
+                            onDone()
+                            model.offerUndo("Deleted: record", mint.undoTo(before))
+                        } else refused = "A purchase with a plan cannot be deleted."
+                    }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
                 }
             }
         }
@@ -879,7 +875,6 @@ private fun ReceiptAttachment(model: AppModel, transaction: Transaction, onChang
             config = PhotoViewerConfig(allowShare = true, showImageCounter = false, module = ModuleAccent.MINT, shareLabel = "receipt"),
         )
     }
-    var removing by remember(transaction.id) { mutableStateOf(false) }
     var expanded by remember(transaction.id) { mutableStateOf(false) }
     val choose = {
         model.images?.choose { png, problem ->
@@ -888,11 +883,6 @@ private fun ReceiptAttachment(model: AppModel, transaction: Transaction, onChang
         }
         Unit
     }
-    if (removing) Confirm(
-        "Remove the receipt image from this record?", "Remove",
-        onConfirm = { onChange(""); removing = false },
-        onKeep = { removing = false },
-    )
     if (image.isNotEmpty() || (model.images != null && !hide)) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         FieldRow("Receipt", if (image.isEmpty()) "Attach" else if (hide) "Hidden" else "View", expanded) {
             if (image.isEmpty()) choose() else expanded = !expanded
@@ -911,7 +901,7 @@ private fun ReceiptAttachment(model: AppModel, transaction: Transaction, onChang
             if (!hide && model.images != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("Replace", { choose() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Remove", { removing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Remove", { onChange("") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     if (bitmap != null) PixelButton("Open", openFull, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }

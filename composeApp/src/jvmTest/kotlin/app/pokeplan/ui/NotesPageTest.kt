@@ -72,7 +72,7 @@ class NotesPageTest {
         val m = model()
         page(m) { s ->
             s.tap("Cloud")
-            s.tap("Menu")
+            s.tap("More")
             assertTrue(s.shows("Folder and tags") && s.shows("Delete"))
             assertTrue(listOf("Today", "Tasks", "Events", "Settings").none { s.shows(it) })
         }
@@ -107,7 +107,7 @@ class NotesPageTest {
         val m = model().also { it.notesAt = NotesAt.Reading("n1") }
         val task = m.store.addTask("Read chapter two").id
         page(m) { s ->
-            s.tap("Menu")
+            s.tap("More")
             s.tap("Link a task or event")
             s.tap("Read chapter two, Task")
             assertEquals(listOf(NoteLink(NoteLinkKind.TASK, task)), m.note().links)
@@ -122,7 +122,7 @@ class NotesPageTest {
         val m = model().also { it.notesAt = NotesAt.Reading("n1") }
         val before = m.note()
         page(m) { s ->
-            assertTrue(s.shows("Menu"))
+            assertTrue(s.shows("More"))
             assertTrue(!s.shows("Done"))
             s.tap("Back")
             assertEquals(NotesAt.Listing, m.notesAt)
@@ -135,10 +135,10 @@ class NotesPageTest {
         val m = model().also { it.notesAt = NotesAt.Reading("n1") }
         page(m) { s ->
             s.focus("Plain words")
-            assertTrue(s.shows("Done") && s.shows("Bold") && !s.shows("Menu"))
+            assertTrue(s.shows("Done") && s.shows("Bold") && !s.shows("More"))
             s.type("Plain words", "Plain words, more")
             s.tap("Done")
-            assertTrue(s.shows("Menu") && !s.shows("Bold"))
+            assertTrue(s.shows("More") && !s.shows("Bold"))
         }
         assertEquals(body.replace("Plain words", "Plain words, more"), m.note().body)
     }
@@ -204,7 +204,7 @@ class NotesPageTest {
         val m = reviewer().also { it.notesAt = NotesAt.Reading("n1") }
         page(m) { s ->
             assertTrue(s.shows("Study, 1 question"))
-            s.tap("Menu")
+            s.tap("More")
             s.tap("Reference")
             assertTrue(!s.shows("Study, 1 question"))
             s.focus("Words")

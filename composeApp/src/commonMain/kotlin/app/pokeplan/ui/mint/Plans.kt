@@ -54,7 +54,6 @@ import app.pokeplan.mint.PlanView
 import app.pokeplan.mint.TxType
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.FormDivider
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
@@ -188,6 +187,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
                         if (c.statementId == null && !recordingStatement) {
                             PixelButton("Save the card's statement", { recordingStatement = true; statementMinimum = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         }
+                        if (recordingStatement) app.pokeplan.ui.screens.UpTo { recordingStatement = false }
                         if (recordingStatement) {
                             Text("The card's own figures: " + mint.show(c.billedMinor, a.currency) + " billed on " + c.statementDay.compact() + ", due " + c.dueDay.compact() + ". The lender's minimum is yours to enter.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             DecimalField(
@@ -203,7 +203,6 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
                                         if (out.record == null) problem(out.refused) else { problem(null); model.say("Statement saved."); recordingStatement = false; statementMinimum = "" }
                                     }
                                 }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                                PixelButton("Cancel", { recordingStatement = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             }
                         }
                     }
@@ -356,7 +355,6 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
     var editAmount by remember(planId, v.plan.totalMinor) { mutableStateOf<String?>(null) }
     val hide = data.settings.hideValues
     val editTerms = remember(planId, v.plan.totalMinor, v.plan.installments, v.plan.every, v.plan.feeRule) { termsFor(v.plan) }
-    var asking by remember(planId) { mutableStateOf(false) }
     var deleting by remember(planId) { mutableStateOf(false) }
     var refused by remember(planId) { mutableStateOf<String?>(null) }
     var row by remember(planId) { mutableStateOf<Int?>(null) }
@@ -366,6 +364,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
             Text("Not a lender's early-settlement quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             HorizontalDivider(color = Pixel.Border)
         }
+        if (editingPlan || renaming) app.pokeplan.ui.screens.UpTo { editingPlan = false; renaming = false }
         when {
             editingPlan -> {
                 DecimalField(amountShown(editAmount, v.plan.totalMinor, cur, hide), { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Purchase amount", prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else null)
@@ -381,7 +380,6 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                     else mint.updatePlanTerms(planId, editName, total, count, editTerms.every, editTerms.firstDue(planAccount, data.transactions.firstOrNull { it.id == v.plan.purchaseTxId }?.day ?: v.plan.startDay), fee, editTerms.kind).note()
                     if (refused == null) editingPlan = false
                 }, ModuleAccent.MINT.accent)
-                PixelButton("Cancel", { editingPlan = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
             renaming -> {
                 PixelField(editName, { editName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Purchase or order name", singleLine = true)
@@ -390,7 +388,6 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                     refused = result.refused
                     if (result.record != null) renaming = false
                 }, ModuleAccent.MINT.accent, enabled = editName.isNotBlank())
-                PixelButton("Cancel", { renaming = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
             else -> {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -467,7 +464,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         if (deleting) {
             val preview = mint.planDeletion(planId)
             if (preview != null) {
-                PixelTitle(if (preview.canDelete) "Delete the purchase and its schedule" else "It cannot be deleted")
+                PixelTitle("It cannot be deleted")
                 preview.purchaseId?.let { id ->
                     data.transactions.firstOrNull { it.id == id }?.let { t ->
                         LabelValueRow("Purchase record", t.payee + ", " + mint.show(t.amountMinor, t.currency), soft = true)
@@ -477,25 +474,10 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                 if (preview.payments > 0) LabelValueRow("Payments recorded", preview.payments.toString() + ", " + mint.show(preview.paidMinor, cur), soft = true)
                 if (preview.fees > 0) LabelValueRow("Fees recorded", preview.fees.toString() + ", " + mint.show(preview.feeMinor, cur), soft = true)
                 if (preview.refunds > 0) LabelValueRow("Refunds recorded", preview.refunds.toString() + ", " + mint.show(preview.refundMinor, cur), soft = true)
-                Text(
-                    if (preview.canDelete) "The purchase record and the schedule go together. No other record changes." else preview.blockedReason.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    if (preview.canDelete) PixelButton("Delete both", {
-                        val before = model.mintData
-                        val out = mint.deletePlanPurchase(planId)
-                        refused = if (out.record == true) null else (out.refused ?: "Could not delete. Try again.")
-                        if (refused == null) { model.offerUndo("Deleted: purchase and schedule", mint.undoTo(before)); deleting = false; problem(null) }
-                    }, Modifier.weight(1f), Pixel.Danger, compact = true)
-                    PixelButton("Keep them", { deleting = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                }
+                Text(preview.blockedReason.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                PixelButton("Keep them", { deleting = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
-        } else if (asking) Confirm(
-            if (v.plan.purchaseTxId != null) "Remove the installment schedule? The purchase record stays in Activity as one expense, and anything already recorded on the schedule stays too." else "Remove the installment schedule? The opening balance stays as it is.",
-            "Remove schedule", "Keep it",
-            onConfirm = { val before = model.mintData; mint.deletePlan(planId); model.offerUndo("Removed: installment schedule", mint.undoTo(before)); asking = false; problem(null) }, onKeep = { asking = false },
-        ) else {
+        } else {
             DecimalField(refund, { refund = it }, 16, Modifier.fillMaxWidth(), label = "Refund")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Refund", {
@@ -503,9 +485,16 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
                     refused = if (m == null) "Check the amount." else mint.refundPlan(planId, m).note()
                     if (refused == null) refund = ""
                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true, enabled = refund.isNotBlank())
-                PixelButton("Remove schedule", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Remove schedule", { val before = model.mintData; mint.deletePlan(planId); model.offerUndo("Removed: installment schedule", mint.undoTo(before)); problem(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
-            if (v.plan.purchaseTxId != null) PixelButton("Delete purchase and schedule\u2026", { deleting = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            if (v.plan.purchaseTxId != null) PixelButton("Delete purchase and schedule", {
+                if (mint.planDeletion(planId)?.canDelete == true) {
+                    val before = model.mintData
+                    val out = mint.deletePlanPurchase(planId)
+                    refused = if (out.record == true) null else (out.refused ?: "Could not delete. Try again.")
+                    if (refused == null) { model.offerUndo("Deleted: purchase and schedule", mint.undoTo(before)); problem(null) }
+                } else deleting = true
+            }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
         refused?.let { Report(model, it, NoticeTone.WARNING) }
     }
@@ -571,6 +560,7 @@ internal fun NewPurchaseForm(
     model: AppModel, a: FinancialAccount, startName: String = "", startAmount: String = "", startCount: String = "3", startFee: String = "", startExisting: Boolean = false,
     existingAmounts: List<String> = listOf(""), existingFees: List<String> = listOf(""), onClose: () -> Unit,
 ) {
+    app.pokeplan.ui.screens.UpTo(onClose)
     var existing by remember { mutableStateOf(startExisting) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelChoice(listOf(false, true), existing, { if (it == true) "Already owed" else "New purchase" }, { if (it != null) existing = it }, label = "Add", key = ModuleAccent.MINT.accent)
@@ -611,7 +601,6 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
             refused = createPlanPurchase(mint, a, name, total, categoryId, date, terms)
             if (refused == null) onClose()
         }, ModuleAccent.MINT.accent, enabled = name.isNotBlank())
-        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
 }
 
@@ -741,7 +730,6 @@ private fun ExistingScheduleForm(model: AppModel, a: FinancialAccount, amounts: 
                 else if (list.isEmpty()) refused = "Enter what is owed for at least one month."
                 else mint.addExistingPlan(a.id, name, list, addTo, if (interest) FeeKind.INTEREST else FeeKind.FEE).let { if (it.record != null) onClose() else refused = it.refused }
             }, ModuleAccent.MINT.accent, enabled = name.isNotBlank() && months > 0)
-            PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
     }
 }

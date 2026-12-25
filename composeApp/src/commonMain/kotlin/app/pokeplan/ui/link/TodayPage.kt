@@ -63,7 +63,7 @@ internal fun LinkToday(model: AppModel) {
                 )
             }
         } else if (onThisDay.isEmpty() && !empty) Text("Nothing coming up", style = MaterialTheme.typography.bodyLarge)
-        if (empty) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyLarge)
+        if (empty) Text("No people yet.", style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -71,8 +71,11 @@ internal fun LinkToday(model: AppModel) {
 internal fun LinkKeys(model: AppModel) {
     val accent = ModuleAccent.LINK.accent
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("Memory", { addMemoryNow(model) }, Modifier.weight(1f), accent, main = true)
-        PixelButton("Person", { addPersonNow(model) }, Modifier.weight(1f), Pixel.InkSoft)
-        PixelButton("To do", { go(model, LinkSection.REMINDERS, tab = REMINDERS_ADD_TODO) }, Modifier.weight(1f), Pixel.InkSoft)
+        if (model.linkData.people.isEmpty()) PixelButton("Add person", { addPersonNow(model) }, Modifier.weight(1f), accent, main = true)
+        else {
+            PixelButton("Add to do", { go(model, LinkSection.REMINDERS, tab = REMINDERS_ADD_TODO) }, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Add person", { addPersonNow(model) }, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Add memory", { addMemoryNow(model) }, Modifier.weight(1f), accent, main = true)
+        }
     }
 }

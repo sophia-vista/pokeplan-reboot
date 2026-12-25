@@ -68,10 +68,10 @@ private fun ConnectionAdder(model: AppModel, p: Person, onDone: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Connect", {
                     val target = other
-                    if (target == null) problem = "Choose a person."
+                    if (target == null) "Choose a person.".let { problem = it; model.refused(it) }
                     else {
                         val result = model.link.addConnection(p.id, target, label)
-                        if (result.record != null) onDone() else problem = result.refused
+                        if (result.record != null) { model.saved(); onDone() } else { problem = result.refused; result.refused?.let(model::refused) }
                     }
                 }, Modifier.weight(1f), accent, compact = true)
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -92,7 +92,7 @@ private fun ConnectionEditor(model: AppModel, c: PersonConnection, otherName: St
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Save", {
                     val result = model.link.updateConnection(c.id, label)
-                    if (result.record != null) onDone() else problem = result.refused
+                    if (result.record != null) { model.saved(); onDone() } else { problem = result.refused; result.refused?.let(model::refused) }
                 }, Modifier.weight(1f), accent, compact = true, main = true)
                 PixelButton("Remove", {
                     val before = model.linkData

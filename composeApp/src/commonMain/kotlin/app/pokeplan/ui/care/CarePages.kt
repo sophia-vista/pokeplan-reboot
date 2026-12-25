@@ -269,16 +269,34 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
         model.haptic()
         care.saveDiary(f, u, s, card?.note, day, t)
     }
+    var picked by remember(day) { mutableStateOf(emptySet<Emotion>()) }
     var open by remember { mutableStateOf<String?>(null) }
     fun toggle(name: String) { open = if (open == name) null else name }
     val tracked = data.settings.urges
 
     CareScroll {
         DayLine(model, day) { model.carePage = page.copy(day = it) }
-        SectionLabel("Feelings")
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Emotion.entries.forEach { e -> Scale(e.label, feelings[e]) { v -> save(f = if (v == null) feelings - e else feelings + (e to v)) } }
+        val chosen = Emotion.entries.filter { it in picked || (feelings[it] ?: 0) > 0 }
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+            SectionLabel("What did you feel?")
+            FeelingKeys(chosen.toSet()) { e ->
+                if (e in chosen) {
+                    picked = picked - e
+                    if ((feelings[e] ?: 0) > 0) save(f = feelings - e) else model.haptic()
+                } else {
+                    picked = picked + e
+                    model.haptic()
+                }
+            }
+            if (chosen.isNotEmpty()) TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                    chosen.forEach { e ->
+                        Strength(e.label, feelings[e]) { v ->
+                            picked = picked + e
+                            save(f = if (v == null) feelings - e else feelings + (e to v))
+                        }
+                    }
+                }
             }
         }
         Column {
@@ -293,6 +311,33 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
             CheckRow("Write something", "", false) { model.carePage = CarePage.Write(day, page) }
         }
         Text("Leave out anything you like. It saves by itself.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    }
+}
+
+@Composable
+private fun FeelingKeys(chosen: Set<Emotion>, toggle: (Emotion) -> Unit) {
+    val columns = if (LocalDensity.current.fontScale > 1.15f) 2 else 3
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        Emotion.entries.chunked(columns).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                row.forEach { e -> TabButton(e.label, e in chosen, { toggle(e) }, Modifier.weight(1f), key = ModuleAccent.CARE.accent, horizontal = Spacing.XS) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Strength(label: String, value: Int?, onChange: (Int?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("$label, how strong?", style = MaterialTheme.typography.bodyLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            (1..5).forEach { n ->
+                TabButton(
+                    "$n", value == n, { onChange(if (value == n) null else n) },
+                    Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }, key = if (value == n) ModuleAccent.CARE.accent else Pixel.InkSoft, horizontal = Spacing.XS,
+                )
+            }
+        }
     }
 }
 
