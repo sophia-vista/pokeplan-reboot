@@ -50,7 +50,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 8. REP-172: the table first, then three PRs.
 9. REP-175: the simulation first.
 10. REP-263 (built).
-11. REP-264, in three PRs.
+11. REP-264 (built).
 
 ## Open work
 
@@ -70,9 +70,8 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark: 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region; past progress pays once. Built together with REP-044. Rules in `FEATURES/POKEMON_ECOSYSTEM.md` | - | B6 |
-| REP-044 | A use for the Dynamax Band beyond the Gigantamax form it already gives (battle use belongs to REP-264). A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
+| REP-044 | A use for the Dynamax Band beyond the Gigantamax form it already gives (battle use is built: Dynamax in a World fight). A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-298 | **Reward and story bugs:** an undated chore pays again if undone and redone another day; restored events can pay a second time; Skip and Put off do nothing on undated chores; "Leave the story" on the introduction reopens it | - | - |
-| REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice. Camp curry, board jobs and WORLD's field moves are built: extend them. Three PRs | Rules first; one battle transformation in a fight | - |
 
 ### PLAN
 

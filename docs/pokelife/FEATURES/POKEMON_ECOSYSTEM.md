@@ -89,6 +89,22 @@ Until a feature has its own way, it fills that module's egg meter. When its way 
 
 **A new feature** follows the same pattern: choose a moment from the games with real art, one of the three shapes, and an action that is real and pays once.
 
+### Apricorn Balls
+
+A player who holds an Apricorn Ball may throw it at any pick of three (a module's found scene, or a mass outbreak). It is spent, the Pokémon remembers it, and its page names it. A trade is not a pick. A plain catch costs nothing, as before. Each Ball does one small thing on arrival *(tune)*:
+
+| Ball | Apricorn | Gives |
+|---|---|---|
+| Level | Red | 10 Attack EVs |
+| Lure | Blue | 10 Special Defense EVs |
+| Moon | Yellow | 10 Special Attack EVs |
+| Friend | Green | 30 friendship |
+| Love | Pink | 10 HP EVs |
+| Fast | White | 10 Speed EVs |
+| Heavy | Black | 10 Defense EVs |
+
+Crafting is in `../MODULES/WORLD.md`, "Extras".
+
 ### One Pokémon, one place
 
 A Pokémon is in exactly one place. Putting it somewhere takes it out of where it was.
@@ -260,7 +276,7 @@ Checked in the code at 0.389.0.
 - A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds items like any other Pokémon.
 - A held form changes the picture, not the types or stats. Mega Zygarde has no art and keeps its own look.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
-- A Pokémon's Ball, original nature and later history are not kept.
+- A Pokémon's original nature and later history are not kept. Its Ball is kept only when an Apricorn Ball was used.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
 - A Pokémon's own page is one scrolling page of themed Mystery Dungeon windows. Level up, Use item and Evolve are at the foot; actions and Honours are under Menu.
 - The Pokédex entry shows your Pokémon's special look.
@@ -281,7 +297,6 @@ Checked in the code at 0.389.0.
 
 **More activities, wanted (owner, 24 December 2026):**
 
-- Activities: crafting (Apricorn Balls, berry meals), picnics, photo missions, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), Dynamax as a battle choice (REP-264). Contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves and Terastal are built.
 - Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine.
 
 ## Ideas
