@@ -260,7 +260,18 @@ Checked in the code at 0.389.0.
 - A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds items like any other Pokémon.
 - A held form changes the picture, not the types or stats. Mega Zygarde has no art and keeps its own look.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
-- A Pokémon's Ball, original nature and later history are not kept.
+- **Each Pokémon keeps a history:** how and when it was met, each evolution with its date, and the nature it had at the start. Pokémon caught before this have no starting nature, and their earlier evolutions are not recorded. Its Ball is not kept.
+- **Lifetime marks** are permanent and have no streaks or deadlines. Each gives one item, once, and past progress counts. They show with their ribbons on Me, under Stats. They pay whatever the module reward switches say, since they belong to no module.
+
+| Mark | Item |
+|---|---|
+| 30 active days | Rare Candy |
+| 100 active days | Lucky Egg |
+| 250 active days | Nature Mint |
+| 500 active days | Ability Capsule |
+| 1,000 active days | Bottle Cap |
+| Every 100 species caught, 100 to 1,000 | Rare Candy |
+| Every species of a module region (Plan, Care, Heal, Mint, Base, Link) | Nature Mint |
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
 - A Pokémon's own page is one scrolling page of themed Mystery Dungeon windows. Level up, Use item and Evolve are at the foot; actions and Honours are under Menu.
 - The Pokédex entry shows your Pokémon's special look.
@@ -276,8 +287,6 @@ Checked in the code at 0.389.0.
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
-| **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
-| A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
 
 **More activities, wanted (owner, 24 December 2026):**
 

@@ -202,6 +202,8 @@ class GameStore(
 
     internal var countsChecked: List<Countdown>? = null
 
+    internal var marksChecked: Pair<Set<LocalDate>, Set<Int>>? = null
+
     override fun baseFilled(recordId: String): List<Reward> = fillBase(recordId)
 
     override fun baseCooked(recipeId: String) = cookBase(recipeId)
@@ -281,6 +283,7 @@ class GameStore(
         advanceRepeats()
         if (data.events.any { it.companionId != null && !it.allDay }) settleEvents()
         settleGifts()
+        settleMarks()
         tickFocus()
     }
 

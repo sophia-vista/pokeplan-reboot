@@ -11,6 +11,7 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.Moveset
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.PartyIds
+import app.pokeplan.core.pokemon.PastEvolution
 import app.pokeplan.plan.MiniQuests
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.plan.completeMiniQuest
@@ -80,7 +81,7 @@ fun GameStore.evolve(id: String, option: EvolutionOption) {
         var bag = d.player.inventory
         result.consumed.forEach { (item, n) -> bag = bag.remove(item, n) }
         d.copy(player = d.player.copy(
-            inventory = bag, pokemon = d.player.pokemon.map { if (it.id == id) result.pokemon else it },
+            inventory = bag, pokemon = d.player.pokemon.map { if (it.id == id) result.pokemon.copy(evolutions = it.evolutions + PastEvolution(it.speciesId, result.pokemon.speciesId, nowMillis)) else it },
             caught = d.player.caught + result.pokemon.speciesId,
         ))
     }
