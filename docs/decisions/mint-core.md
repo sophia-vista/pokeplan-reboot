@@ -134,32 +134,6 @@ With Hide amounts on, a search by digits must not reveal which record holds a fi
 
 `Payday.onOrBefore` steps back at most 31 days to find a working day, so a calendar full of days off (every day marked off) cannot loop forever; it then returns the last day it reached.
 
-## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/StatementImport.kt`
-
-### StatementImport.parse
-
-`StatementImport.parse` never throws: a file that is not usable comes back as `Parsed.Refused` with the reason in words, so a bad file can only produce a message.
-
-### StatementImport.parseDate
-
-A date cell reads a time of day after it as ignored and accepts a month written as a name (`05 Nov 2026`, `Nov 5, 2026`); anything that is not a real date is null.
-
-### MintRules.bankSecond
-
-Only a captured alert or a statement row knows when the purchase happened. A typed record holds the time it was entered, or noon for a past day, so comparing it would let a purchase typed hours later be imported a second time.
-
-### StatementImport.parseSigned
-
-An amount cell is a signed number of minor units. A leading or trailing minus, brackets, or "DR" mean negative and "CR" means positive; a currency code or symbol is allowed. More decimals than the currency has is not rounded: the cell is refused.
-
-### StatementImport column matching
-
-Header keywords match whole words so "id" is not found in "paid", while a long keyword may start a word. A time zone suffix in a time cell is ignored and the time is read as local.
-
-### StatementImport.prompt
-
-The assistant prompt uses one sign rule for every account type (money leaving or owed is negative) so card statements need no special rule. It lists the player category names, and an unmatched name comes in uncategorised with nothing created.
-
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/CardCycles.kt`
 
 ### CardCycles

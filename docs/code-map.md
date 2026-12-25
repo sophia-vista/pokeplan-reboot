@@ -174,7 +174,6 @@ Package `app.pokeplan.mint`. Rules for MINT. Amounts are whole minor units (`Mon
 | Card statement cycles | `CardCycles.kt` |
 | Paydays, Philippine holidays, days off | `Payday.kt` |
 | The review list, money insights and forecast | `ReviewInbox.kt`, `MintInsights.kt` |
-| Statement CSV import; the prompt for a chat assistant | `StatementImport.kt` |
 | Reading bank notifications and SMS | `MintCapture.kt` (`CaptureSource`, `CaptureScope`) |
 
 An IOU is an income transaction with `iou = true`, not a table of its own. **Store:** `MintStore`.
@@ -383,7 +382,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | MINT transactions, budgets, bills | `mint/Activity.kt`, `mint/Budgets.kt`, `mint/Bills.kt` |
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
-| MINT import, outbreak, settings | `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
+| MINT outbreak, settings | `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
 | BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/RecordPages.kt` (a chore, a supply, an item), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/HouseView.kt`, `base/BerryPlots.kt` |
 | LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |

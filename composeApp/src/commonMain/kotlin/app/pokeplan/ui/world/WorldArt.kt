@@ -115,17 +115,6 @@ internal fun WorldBanner(name: String, title: String, subtitle: String? = null, 
     }
 }
 
-internal fun dungeonEntrance(dungeonId: String): String? = when (dungeonId) {
-    "tiny-woods" -> "map:tiny-woods-entry"
-    "thunderwave-cave" -> "map:thunderwave-cave-entry"
-    "mt-steel" -> "map:mt-steel-entry"
-    "glacier-palace" -> "map:mt-freeze-entry"
-    "sky-tower" -> "map:sky-tower-entry"
-    "frosty-forest" -> "map:frosty-forest-entry"
-    "beach-cave" -> "map:sky-d01p11a"
-    else -> null
-}
-
 private val tileAtlases = BitmapCache(CacheBudget.TILES)
 private val layouts = mutableMapOf<Pair<Int, Int>, app.pokeplan.ui.launcher.TownMap>()
 

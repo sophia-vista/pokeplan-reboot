@@ -261,12 +261,6 @@ Pbkdf2Sealer texts are `p1.<salt>.<iterations>.<iv, ciphertext and tag>` with UR
 
 The iteration count is read from the file being opened, so Pbkdf2Sealer refuses a count above MAX_ITERATIONS (and below 1) instead of running it: a crafted backup file must not be able to make the phone work for minutes.
 
-## `data/src/jvmMain/kotlin/app/pokeplan/data/JvmDatabase.kt`
-
-### DataStore.backupTo user_version
-
-VACUUM INTO does not carry PRAGMA user_version over to the copy, so DataStore.backupTo stamps the current schema version on it; otherwise the copy would not open as the schema it is.
-
 ## `data/src/jvmTest/kotlin/app/pokeplan/data/LiveDocumentsTest.kt`
 
 ### Released schema 1 file has no user_version
@@ -327,7 +321,7 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Ph
 
 ### LINK in a snapshot
 
-`snapshot(linkClear = true)` is only for a backup that seals every whole file itself: LINK with its photos is too large to seal twice in memory. A copy saved without a passphrase seals it with the phone's key first (`BackupBundle.deviceSealed`). `LiveBackup` deletes an old backup only if it holds `link.json` with no seal at all.
+`snapshot(linkClear = true)` is only for a backup that seals every whole file itself: LINK with its photos is too large to seal twice in memory. `LiveBackup` deletes an old backup only if it holds `link.json` with no seal at all.
 
 ## Note attachments
 

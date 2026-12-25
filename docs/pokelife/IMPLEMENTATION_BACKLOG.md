@@ -100,7 +100,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 |---|---|---|---|
 | REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. | - | T3.27 |
 | REP-059 | **Shorter account form:** name, kind and amount, the rest under More (built with REP-216). The category line of an activity row looks clipped at large text | REP-216 | B4 |
-| REP-267 | **Statement import and matching:** PDF and spreadsheet statements, saved column choices, rules from description to category, matching row by row in a balance check | - | - |
+| REP-267 | **Statement import and matching:** CSV (removed December 2026), PDF and spreadsheet statements, saved column choices, rules from description to category, matching row by row in a balance check | - | - |
 | REP-268 | **Richer budgets:** yearly and custom periods, budgets for one account, budget alerts | - | - |
 | REP-269 | **Reports and categories:** report filters, sub-categories, entry templates | - | - |
 | REP-270 | **States and lock:** clear loading, offline and out-of-date states; the MINT lock also covers MINT's party on the Pokémon side | - | - |

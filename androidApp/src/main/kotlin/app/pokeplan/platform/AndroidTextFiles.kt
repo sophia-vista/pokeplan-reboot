@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import java.nio.charset.CodingErrorAction
 
+private const val MAX_CHARS = 2_000_000
+
 class AndroidTextFiles(private val activity: ComponentActivity) : TextFileChooser {
     private var waiting: ((String?, String?, String?) -> Unit)? = null
 
@@ -29,7 +31,7 @@ class AndroidTextFiles(private val activity: ComponentActivity) : TextFileChoose
 
     private fun read(uri: Uri): Triple<String?, String?, String?> = try {
         val name = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        val limit = app.pokeplan.mint.StatementImport.MAX_CHARS * 2 + 1
+        val limit = MAX_CHARS * 2 + 1
         val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readNBytes(limit) } ?: return Triple(null, null, "That file could not be opened.")
         if (bytes.size >= limit) Triple(name, null, "That file is too big to import.")
         else {

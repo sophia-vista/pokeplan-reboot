@@ -2,8 +2,6 @@ package app.pokeplan.data
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import java.io.File
-import java.nio.file.Files
 import java.util.Properties
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -127,26 +125,6 @@ class DataStoreTest {
             QueryResult.Value(if (c.next().value) c.getLong(0) else null)
         }, 0).value
         assertEquals(0L, tables, "an unreadable newer database is not rewritten")
-    }
-
-    @Test
-    fun aBackupIsAConsistentCopyThatOpensAndPassesTheChecks() {
-        val dir = Files.createTempDirectory("pokelife-backup").toFile()
-        try {
-            val store = JvmDatabase.open(File(dir, "live.db").path)
-            store.pokemon.add(pokemon("a"))
-            store.pokemon.setParty(ModuleIds.PLAN, listOf("a"))
-            store.economy.settle(RewardEventInput("e1", "PLAN", "t", "task-done", "v1", 1, poke = 12))
-            val copy = File(dir, "backup.db")
-            store.backupTo(copy.path)
-            val restored = JvmDatabase.open(copy.path)
-            assertEquals(listOf("a"), restored.pokemon.party(ModuleIds.PLAN))
-            assertEquals(12L, restored.economy.poke())
-            assertEquals(emptyList(), restored.integrityIssues())
-            assertEquals(emptyList(), restored.economy.reconcile())
-        } finally {
-            dir.deleteRecursively()
-        }
     }
 
     @Test
