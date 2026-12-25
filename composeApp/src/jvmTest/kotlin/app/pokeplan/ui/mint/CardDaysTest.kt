@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.kit.Calendars
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,7 +9,7 @@ class CardDaysTest {
     @Test
     fun ordinals() {
         val expected = mapOf(1 to "1st", 2 to "2nd", 3 to "3rd", 4 to "4th", 11 to "11th", 12 to "12th", 13 to "13th", 21 to "21st", 22 to "22nd", 23 to "23rd", 30 to "30th", 31 to "31st")
-        expected.forEach { (n, s) -> assertEquals(s, ordinal(n)) }
+        expected.forEach { (n, s) -> assertEquals(s, Calendars.ordinal(n)) }
     }
 
     @Test

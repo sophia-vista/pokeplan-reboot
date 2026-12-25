@@ -53,11 +53,6 @@ object Reviews {
         )
     }
 
-    fun carryForward(task: Task, newDate: LocalDate): Task = task.copy(planned = newDate)
-
-    fun canComplete(weekStart: LocalDate, today: LocalDate, existing: List<WeeklyReview>): Boolean =
-        weekStart <= today && existing.none { it.weekStart == weekStart }
-
     fun complete(weekStart: LocalDate, nowMillis: Long, note: String?, carried: List<Task>, existing: List<WeeklyReview>): WeeklyReview {
         check(existing.none { it.weekStart == weekStart }) { "this week was already reviewed" }
         return WeeklyReview(weekStart, nowMillis, promptFor(weekStart), note?.trim()?.ifEmpty { null }, carried.map { it.id }, rewarded = true)

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.ModulesInUse
 import app.pokeplan.link.FollowUpState
 import app.pokeplan.link.LinkRules
 import app.pokeplan.ui.integrations.OpenLinkForEventRows
@@ -118,7 +119,7 @@ private const val WEEK_ROWS = 4
 private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine" || e.kind == "follow") && e.id != null)
 
 internal fun homeToday(model: AppModel, entries: List<AgendaEntry>): List<AgendaEntry> {
-    val off = model.data.settings.lockedModules + hiddenInEffect(model.data.settings.hiddenModules)
+    val off = model.data.settings.lockedModules + ModulesInUse.hidden(model.data.settings.hiddenModules)
     val tasks = if (Module.PLAN.name in off) emptyList() else model.store.openTodayTasks().map {
         AgendaEntry("PLAN", it.title, null, it.plannedTime?.let { t -> t.hour * 60 + t.minute }, "task", it.id)
     }

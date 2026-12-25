@@ -44,7 +44,7 @@ object CalendarEventMapping {
         }
         val start = LocalDateTime(e.day, e.start).toInstant(zone).toEpochMilliseconds()
         val end = start + e.minutes * 60_000L
-        return ProviderEvent(e.title.trim(), false, start, if (recurring) null else end, if (recurring) durationOf(e.minutes) else null, zone.id, rrule, exdate, color, e.description.trim().ifEmpty { null }, e.location.trim().ifEmpty { null })
+        return ProviderEvent(e.title.trim(), false, start, if (recurring) null else end, if (recurring) durationText(e.minutes) else null, zone.id, rrule, exdate, color, e.description.trim().ifEmpty { null }, e.location.trim().ifEmpty { null })
     }
 
     fun fromProvider(p: ProviderEvent, zone: TimeZone, id: String = ""): PlanEvent? {
@@ -163,9 +163,7 @@ object CalendarEventMapping {
         return dateText(t.date) + "T" + t.hour.toString().padStart(2, '0') + t.minute.toString().padStart(2, '0') + t.second.toString().padStart(2, '0') + "Z"
     }
 
-    internal fun durationText(minutes: Int): String = durationOf(minutes)
-
-    private fun durationOf(minutes: Int): String {
+    internal fun durationText(minutes: Int): String {
         val h = minutes / 60
         val m = minutes % 60
         return "PT" + (if (h > 0) "${h}H" else "") + (if (m > 0 || h == 0) "${m}M" else "")

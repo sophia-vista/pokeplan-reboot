@@ -1,5 +1,6 @@
 package app.pokeplan.plan
 
+import app.pokeplan.kit.Calendars
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -25,9 +26,9 @@ object RepeatPresets {
         is Repeat.Monthly -> {
             val every = if (repeat.every == 1) "monthly" else "every ${repeat.every} months"
             val on = when (val rule = repeat.rule) {
-                is MonthlyRule.DayOfMonth -> "the ${ordinal(rule.day)}"
+                is MonthlyRule.DayOfMonth -> "the ${Calendars.ordinal(rule.day)}"
                 MonthlyRule.LastDay -> "the last day"
-                is MonthlyRule.NthWeekday -> "the ${ordinal(rule.n)} ${rule.weekday.short()}"
+                is MonthlyRule.NthWeekday -> "the ${Calendars.ordinal(rule.n)} ${rule.weekday.short()}"
                 is MonthlyRule.LastWeekday -> "the last ${rule.weekday.short()}"
             }
             "$every on $on"
@@ -42,9 +43,4 @@ object RepeatPresets {
     }
 
     private fun DayOfWeek.short() = name.take(1) + name.substring(1, 3).lowercase()
-
-    private fun ordinal(n: Int): String {
-        val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
-        return "$n$suffix"
-    }
 }

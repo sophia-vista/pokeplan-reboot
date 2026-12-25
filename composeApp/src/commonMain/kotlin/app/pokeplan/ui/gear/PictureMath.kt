@@ -47,8 +47,6 @@ object PictureMath {
         return (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
     }
 
-    fun hasTransparency(p: Picture): Boolean = p.argb.any { it ushr 24 != 255 }
-
     fun flatten(p: Picture, background: Int): Picture = Picture(p.width, p.height, IntArray(p.argb.size) { over(p.argb[it], background) })
 
     fun compose(src: Picture, width: Int, height: Int, cover: Boolean, background: Int): IntArray {

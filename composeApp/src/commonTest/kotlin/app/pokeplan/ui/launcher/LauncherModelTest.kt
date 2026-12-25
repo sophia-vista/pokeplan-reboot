@@ -315,8 +315,7 @@ class LauncherBatterySaverTest {
         assertEquals(false, batterySaving(BatterySaver.AUTO, null, false))
         assertEquals(true, batterySaving(BatterySaver.ON, BatteryStatus(100, true), false))
         assertEquals(false, batterySaving(BatterySaver.OFF, low, true))
-        val prefs = LauncherPrefs().nextBatterySaver()
-        assertEquals(BatterySaver.ON, prefs.batterySaver)
+        val prefs = LauncherPrefs().copy(batterySaver = BatterySaver.ON)
         assertEquals(prefs, LauncherPrefs.decode(prefs.encode()))
     }
 }

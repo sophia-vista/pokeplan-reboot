@@ -60,13 +60,6 @@ class InsightsAndReviewTest {
     }
 
     @Test
-    fun theEstimateLine() {
-        assertEquals("You guessed 20 min; it took 35 min.", PlanInsights.estimateLine(done("a", monday, estimate = 20, focused = 35)))
-        assertNull(PlanInsights.estimateLine(done("b", monday, estimate = 20)))
-        assertNull(PlanInsights.estimateLine(done("c", monday, focused = 10)))
-    }
-
-    @Test
     fun theReviewSummarisesTheWeek() {
         val open = Task(id = "open", title = "open", planned = monday.plusDays(3), createdAtMillis = 0)
         val later = Task(id = "later", title = "later", planned = monday.plusDays(20), createdAtMillis = 0)
@@ -81,7 +74,6 @@ class InsightsAndReviewTest {
         assertEquals(listOf(Reviews.HabitResult("h", "Read", 2)), s.habits)
         assertEquals(listOf("open"), s.unfinished.map { it.id })
         assertEquals(mapOf<String?, Int>("w" to 1, "h" to 1), s.listSplit)
-        assertEquals(monday.plusDays(7), Reviews.carryForward(open, monday.plusDays(7)).planned)
     }
 
     @Test
@@ -91,9 +83,6 @@ class InsightsAndReviewTest {
         assertTrue(first.rewarded)
         assertEquals(Reviews.promptFor(monday), first.prompt)
         assertNull(Reviews.complete(monday.plusDays(-7), 1_000, "   ", emptyList(), emptyList()).note)
-        assertTrue(Reviews.canComplete(monday, monday.plusDays(6), emptyList()))
-        assertTrue(!Reviews.canComplete(monday, monday.plusDays(6), listOf(first)))
-        assertTrue(!Reviews.canComplete(monday.plusDays(7), monday, emptyList()), "not before the week starts")
         assertFailsWith<IllegalStateException> { Reviews.complete(monday, 2_000, null, emptyList(), listOf(first)) }
     }
 

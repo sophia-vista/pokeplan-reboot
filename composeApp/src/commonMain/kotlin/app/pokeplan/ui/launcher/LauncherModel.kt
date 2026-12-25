@@ -216,7 +216,6 @@ data class LauncherPrefs(
     fun withActivity(level: Int) = copy(activity = level.coerceIn(1, 10))
     fun withShowStatus(on: Boolean) = copy(showStatus = on)
     fun withEdgeDrag(on: Boolean) = copy(edgeDrag = on)
-    fun nextBatterySaver() = copy(batterySaver = BatterySaver.entries[(batterySaver.ordinal + 1) % BatterySaver.entries.size])
     fun withShowSeconds(on: Boolean) = copy(showSeconds = on)
     fun withPageSwipe(on: Boolean) = copy(pageSwipe = on)
     fun withGatherTap(on: Boolean) = copy(gatherTap = on)
@@ -589,7 +588,6 @@ object LauncherIcons {
 
     val all: List<String> get() = items
 }
-
 
 enum class GestureAction(val label: String) {
     NONE("Nothing"), APPS("App list"), GATHER("Gather"), POKELIFE("PokéLife"), GEAR("Gear"), SETTINGS("Settings"),

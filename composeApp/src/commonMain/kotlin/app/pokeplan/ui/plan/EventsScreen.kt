@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.app.ExactInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -382,7 +383,7 @@ private fun Carried(d: Drag, grid: Grid) {
     val shift = with(LocalDensity.current) { 24.dp.toPx() }
     val label = when {
         target == null -> d.item.title
-        d.resize -> "${d.item.title}, ${duration(target.minutes)}"
+        d.resize -> "${d.item.title}, ${ExactInput.formatMinutes(target.minutes)}"
         else -> "${d.item.title}, ${if (grid.days.size > 1) target.day.short() + " " else ""}${clock(LocalTime(target.start / 60, target.start % 60))}"
     }
     Text(
@@ -419,7 +420,7 @@ private fun PickedBar(model: AppModel, task: Task, days: List<LocalDate>, close:
                 Text(task.title, style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (time == null || day == null) "Tap an hour to plan it."
-                    else "${if (days.size > 1) day.short() + ", " else "At "}${clock(time)} for ${duration(length)}",
+                    else "${if (days.size > 1) day.short() + ", " else "At "}${clock(time)} for ${ExactInput.formatMinutes(length)}",
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                 )
             }
