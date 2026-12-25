@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import app.pokeplan.app.plan.startFocus
+import app.pokeplan.app.markRewardsSeen
 
 class StartFocusShortcutTest {
     private val clock = Clock { 1_700_000_000_000L }

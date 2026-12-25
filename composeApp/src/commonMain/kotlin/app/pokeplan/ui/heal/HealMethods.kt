@@ -25,6 +25,8 @@ import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.app.encounters
+import app.pokeplan.app.methodProgress
 
 private val PokemonMethod.icon: String
     get() = when (this) {

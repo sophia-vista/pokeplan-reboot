@@ -132,6 +132,7 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.focusRing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import app.pokeplan.app.setBuddy
 
 data class BatteryStatus(val percent: Int, val charging: Boolean)
 

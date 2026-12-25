@@ -70,6 +70,8 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.world.StoryPlayer
 import app.pokeplan.app.world.worldMoment
 import app.pokeplan.app.world.worldMomentSeen
+import app.pokeplan.app.evolve
+import app.pokeplan.app.markScenePlayed
 
 sealed interface Cutscene {
     data class Hatch(val pokemon: OwnedPokemon, val fromTask: Boolean, val how: app.pokeplan.app.Origin.How? = null) : Cutscene

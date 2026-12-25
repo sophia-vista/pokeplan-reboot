@@ -18,6 +18,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.placeOf
+import app.pokeplan.app.sendToPc
 
 class PersonTeamTest {
     private class MovingClock(var day: LocalDate) : app.pokeplan.app.storage.Clock {

@@ -58,6 +58,7 @@ import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
+import app.pokeplan.app.plan.openTodayTasks
 
 @Composable
 internal fun rememberAgendaAhead(model: AppModel): Map<kotlinx.datetime.LocalDate, List<AgendaEntry>> {

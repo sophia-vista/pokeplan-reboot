@@ -79,6 +79,7 @@ import app.pokeplan.ui.screens.VisitorScene
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
+import app.pokeplan.app.careBuddy
 
 internal enum class CareStage { DREAM, CALM, VISITORS }
 

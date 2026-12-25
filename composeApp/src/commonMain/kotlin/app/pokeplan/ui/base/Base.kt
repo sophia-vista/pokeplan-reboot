@@ -135,6 +135,9 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 import app.pokeplan.app.plan.linkChore
 import app.pokeplan.app.plan.unlinkTask
+import app.pokeplan.app.encounters
+import app.pokeplan.app.moduleEvent
+import app.pokeplan.app.rockDays
 
 enum class BaseSection(val label: String, val icon: String) {
     CHORES("Chores", "cracked-pot"), STOCK("Stock", "seal-bag"), SHOPPING("Shopping", "amulet-coin"), BELONGINGS("Things", "explorer-kit"),

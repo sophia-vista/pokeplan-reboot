@@ -69,6 +69,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import app.pokeplan.app.plan.deleteTracker
+import app.pokeplan.app.plan.restoreTracker
+import app.pokeplan.app.plan.saveTracker
+import app.pokeplan.app.plan.setTracked
 
 internal const val EVENTS_MONTH = "Events"
 

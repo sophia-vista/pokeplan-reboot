@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.grantPokemon
 
 class WorldSettlementTest {
     private class Clock(var millis: Long = 1_700_000_000_000L) : app.pokeplan.app.storage.Clock {

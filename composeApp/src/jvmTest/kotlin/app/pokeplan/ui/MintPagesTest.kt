@@ -21,6 +21,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintPagesTest {

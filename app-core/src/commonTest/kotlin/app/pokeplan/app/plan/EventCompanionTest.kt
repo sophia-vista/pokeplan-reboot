@@ -27,6 +27,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.setPlanLead
 
 class EventCompanionTest {
 

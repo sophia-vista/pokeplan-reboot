@@ -40,6 +40,9 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import app.pokeplan.app.chooseHouse
+import app.pokeplan.app.housePoints
+import app.pokeplan.app.moduleEvent
 
 private class Crop(val left: Int, val top: Int, val width: Int, val height: Int)
 

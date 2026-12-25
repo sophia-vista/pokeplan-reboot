@@ -1,11 +1,13 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.markSeen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.FeedbackKind
 import app.pokeplan.ui.describe
 import app.pokeplan.ui.rewardWhy
+import app.pokeplan.app.quietRewards
 
 @Composable
 internal fun RewardToasts(model: AppModel) {

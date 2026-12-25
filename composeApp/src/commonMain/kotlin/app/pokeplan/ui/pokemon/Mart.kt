@@ -30,6 +30,7 @@ import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.app.martBuy
 
 @Composable
 internal fun MartView(model: AppModel) {
