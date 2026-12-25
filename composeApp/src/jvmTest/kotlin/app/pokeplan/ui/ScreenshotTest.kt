@@ -690,6 +690,26 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldGateRun() {
+        val store = started()
+        listOf(4, 7).forEach { store.grantPokemon(it, "test") }
+        store.worldAssign(1, store.data.player.pokemon.map { it.id })
+        store.worldStart(1, "tiny-woods")
+        val model = AppModel(store)
+        listOf(false, true).forEach { dark ->
+            render("world-gate-run-${if (dark) "dark" else "light"}", height = 1000, frames = 60) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.screens.SectionScaffold("Gate Run", null, onBack = {}) {
+                            app.pokeplan.ui.world.GateRunGame(model, 7L, 1, "gate:7", {}, startNow = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun worldShops() {
         val store = started()
         val model = AppModel(store)

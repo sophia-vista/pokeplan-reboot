@@ -345,3 +345,7 @@ Saved story flags also hold join flags and gifts, so a new answer removes only t
 ### Find.shiny
 
 A wild find's colour is rolled from a seed of its own fields, not stored. It shows the same before and after recruiting, survives a restart, needs no new saved field, and finds saved before this rule get a fixed colour too.
+
+### Gate Run lanes
+
+The swarm moves at most one lane between gates. With free choice the biggest gate of each row would always be right and there would be nothing to plan. It is the one Game Corner game in real time, by the owner's choice (REP-278).
