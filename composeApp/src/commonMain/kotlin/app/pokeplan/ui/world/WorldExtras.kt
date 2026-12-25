@@ -52,12 +52,6 @@ private val accent get() = Module.WORLD.look.accent
 private fun Note(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 
 @Composable
-private fun Face(p: OwnedPokemon) = Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
-
-@Composable
-private fun SpeciesFace(species: Int) = Portrait(Dex.defaultForm(species).id, false, Dex.species(species).name, size = pagePortraitSize())
-
-@Composable
 internal fun TransformRow(change: BattleIdentity.Transformation) =
     FactRow(change.title, change.detail, lead = { ItemIcon(change.member.heldItem.orEmpty(), size = Sizes.IconL, description = null) })
 
@@ -126,7 +120,7 @@ internal fun WorldLabView(model: AppModel) {
     var revived by remember { mutableStateOf<OwnedPokemon?>(null) }
     Column {
         Heading("Fossils")
-        revived?.let { FactRow("${it.nickname} woke up", "It is in your PC.", lead = { Face(it) }) }
+        revived?.let { FactRow("${it.nickname} woke up", "It is in your PC.", lead = { OwnedFace(it) }) }
         if (held.isEmpty()) Note("No fossil yet. Silver and gold treasure boxes can hold one.")
         held.forEach { fossil ->
             val species = Items.fossils.getValue(fossil)
@@ -161,7 +155,7 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         Note("${layer.label} den. Always open. All your free teams fight together.")
         if (run == null) {
             FactRow("Your power", "${teams.size} ${if (teams.size == 1) "team" else "teams"}, ${members.size} Pokémon", value = "$power of ${den.strength}")
-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { members.forEach { Face(it) } }
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { members.forEach { OwnedFace(it) } }
             BattleIdentity.transformation(members, den.favoured)?.let { TransformRow(it) }
         }
         if (layer.id !in world.raidsWon) FactRow("First win", "$boss joins as a Find, ${Raids.FIRST_POKE} Poké, a gold box")

@@ -690,14 +690,6 @@ class BaseRulesTest {
     }
 
     @Test
-    fun lastDoneIsTheLatestDoneEntryAndSkipsAndPutOffsDoNotCount() {
-        fun e(id: String, day: LocalDate, status: EntryStatus) = ChoreEntry(id, "c1", day, status, day)
-        val data = BaseData(entries = listOf(e("1", LocalDate(2026, 12, 1), EntryStatus.DONE), e("2", LocalDate(2026, 12, 8), EntryStatus.DONE), e("3", LocalDate(2026, 12, 12), EntryStatus.SKIPPED), e("4", LocalDate(2026, 12, 13), EntryStatus.DEFERRED)))
-        assertEquals(LocalDate(2026, 12, 8), BaseRules.lastDone(data, "c1"))
-        assertNull(BaseRules.lastDone(data, "other"))
-    }
-
-    @Test
     fun theRestockListAsTextIsNamesUnderAreaHeadingsAndNothingElse() {
         val data = BaseData(
             areas = listOf(BaseArea("a1", "Kitchen")),

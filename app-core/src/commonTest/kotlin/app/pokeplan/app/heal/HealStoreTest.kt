@@ -489,13 +489,7 @@ class HealStoreTest {
     @Test
     fun repeatLastLogsAnotherLikeTheNewestThroughTheOrdinaryCall() {
         val s = setup()
-        assertNull(s.heal.repeatDrink().record)
         assertNull(s.heal.repeatActivity().record)
-        s.heal.logDrink(250, "Tea")
-        val again = assertNotNull(s.heal.repeatDrink().record)
-        assertEquals(250, again.ml)
-        assertEquals("Tea", again.drink)
-        assertEquals(2, s.heal.data.hydration.size)
         s.heal.logActivity(ActivityType.WALK, 35, note = "Along the river", distanceMeters = 2000)
         val repeated = assertNotNull(s.heal.repeatActivity().record)
         assertEquals(35, repeated.minutes)

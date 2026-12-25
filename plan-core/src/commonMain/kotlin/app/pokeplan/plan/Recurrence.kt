@@ -73,9 +73,6 @@ data class Recurrence(
         if (end is RepeatEnd.After) require(end.count >= 1) { "an end count must be at least 1" }
     }
 
-
-    private fun monthsBetween(a: LocalDate, b: LocalDate) = app.pokeplan.kit.Calendars.monthsBetween(a, b)
-
     private fun monthlyDate(rule: MonthlyRule, year: Int, month: Int): LocalDate {
         val length = Calendars.daysInMonth(year, month)
         return when (rule) {
@@ -101,7 +98,7 @@ data class Recurrence(
                 val days = r.days.ifEmpty { setOf(start.dayOfWeek) }
                 Periods.weekStartOf(start, weekStart).daysUntil(Periods.weekStartOf(d, weekStart)) / 7 % r.every == 0 && d.dayOfWeek in days
             }
-            is Repeat.Monthly -> monthsBetween(start, d) % r.every == 0 && d == monthlyDate(r.rule, d.year, d.monthNumber)
+            is Repeat.Monthly -> Calendars.monthsBetween(start, d) % r.every == 0 && d == monthlyDate(r.rule, d.year, d.monthNumber)
             is Repeat.Yearly -> {
                 val sameDay = minOf(start.day, Calendars.daysInMonth(d.year, start.monthNumber))
                 (d.year - start.year) % r.every == 0 && d.monthNumber == start.monthNumber && d.day == sameDay
@@ -176,8 +173,6 @@ object RecurringTasks {
             )
         }
     }
-
-
 
     fun advanced(recurrence: Recurrence, ours: List<Task>, dayOf: (Long) -> LocalDate): Recurrence {
         if (recurrence.mode != RepeatMode.AFTER_COMPLETION || ours.any { it.isOpen }) return recurrence

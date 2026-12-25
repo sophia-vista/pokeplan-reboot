@@ -118,7 +118,7 @@ object ToolCatalog {
         else -> 0
     }
 
-    private fun withinOne(a: String, b: String): Boolean {
+    internal fun withinOne(a: String, b: String): Boolean {
         if (abs(a.length - b.length) > 1) return false
         var i = 0; var j = 0; var edits = 0
         while (i < a.length && j < b.length) {

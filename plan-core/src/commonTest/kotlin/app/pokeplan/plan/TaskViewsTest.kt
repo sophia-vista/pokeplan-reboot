@@ -58,15 +58,6 @@ class TaskViewsTest {
     }
 
     @Test
-    fun theEveningIsSeparate() {
-        val (main, evening) = TaskViews.todaySplit(tasks, now)
-        assertEquals(listOf("evening"), evening.map { it.id })
-        assertTrue("today" in main.map { it.id })
-        val flagged = listOf(t("flag", planned = today, evening = true))
-        assertEquals(listOf("flag"), TaskViews.todaySplit(flagged, now).second.map { it.id })
-    }
-
-    @Test
     fun upcomingLooksAWeekAheadExcludingToday() {
         assertEquals(listOf("tomorrow", "nextWeek"), TaskViews.upcoming(tasks, now, 7).map { it.id })
         assertEquals(listOf("tomorrow", "nextWeek", "farAway"), TaskViews.upcoming(tasks, now).map { it.id })

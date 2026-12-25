@@ -9,6 +9,11 @@ object Calendars {
 
     fun monthName(month: Int, short: Boolean = false): String = monthNames[month - 1].let { if (short) it.take(3) else it }
 
+    fun ordinal(n: Int): String {
+        val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
+        return "$n$suffix"
+    }
+
     fun isLeap(year: Int): Boolean = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 
     fun daysInMonth(year: Int, month: Int): Int = when (month) {

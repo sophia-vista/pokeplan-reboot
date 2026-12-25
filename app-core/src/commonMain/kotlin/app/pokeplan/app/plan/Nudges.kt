@@ -42,9 +42,6 @@ object Nudges {
         error("no moment found")
     }
 
-    fun nextStreakCheck(data: AppData, nowMillis: Long, zone: TimeZone): Long? =
-        if (data.settings.streakReminder) nextAt(nowMillis, zone, LocalTime(data.settings.streakReminderHour, 0)) else null
-
     fun nextRecap(data: AppData, nowMillis: Long, zone: TimeZone): Long? =
         if (data.settings.weeklyRecap) nextAt(nowMillis, zone, RECAP_TIME, RECAP_DAY) else null
 

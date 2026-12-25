@@ -65,8 +65,6 @@ internal object TownBehavior {
 
     fun liveliness(level: Int): Float = (level.coerceIn(1, 10) - 1) / 9f
 
-    fun activityLabel(level: Int): String = when (level.coerceIn(1, 10)) { 1, 2 -> "Sleepy"; 3, 4 -> "Calm"; 5, 6 -> "Easy"; 7, 8 -> "Lively"; else -> "Restless" }
-
     fun temper(id: String): Float = 0.7f + spread(id, 0x2468ACE) * 0.6f
 
     fun spell(random: Random, restless: Boolean, lively: Float, temper: Float = 1f, guardian: Boolean = false): Boolean {
