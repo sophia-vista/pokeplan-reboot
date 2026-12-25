@@ -476,9 +476,29 @@ class AppModel(
     /** Quiz questions typed and not yet saved, by note and question; in memory only, as note text is never written unsealed. */
     val questionDrafts = mutableMapOf<String, Any>()
 
-    var undoItem: app.pokeplan.ui.screens.UndoItem? by mutableStateOf(null)
+    var undoItems: List<app.pokeplan.ui.screens.UndoItem> by mutableStateOf(emptyList())
+        private set
 
-    fun offerUndo(label: String, undo: () -> Unit) { undoItem = app.pokeplan.ui.screens.UndoItem(label, undo) }
+    val undoItem: app.pokeplan.ui.screens.UndoItem? get() = undoItems.lastOrNull()
+
+    fun offerUndo(label: String, undo: () -> Unit) { undoItems = (undoItems + app.pokeplan.ui.screens.UndoItem(label, undo)).takeLast(UNDO_KEPT) }
+
+    fun dropUndo(item: app.pokeplan.ui.screens.UndoItem) { undoItems = undoItems.filterNot { it === item } }
+
+    fun done(label: String, undo: () -> Unit) {
+        confirmFeel(Sfx.SELECT)
+        offerUndo(label, undo)
+    }
+
+    fun saved(text: String = "Saved.") {
+        haptic()
+        say(text)
+    }
+
+    fun refused(text: String) {
+        confirmFeel(Sfx.ERROR)
+        say(text, FeedbackKind.ERROR)
+    }
 
     var calmBreakStartedAt: Long? by mutableStateOf(null)
     /** What the last break said, shown on Calm once the break's own page has closed. */
@@ -789,6 +809,8 @@ class AppModel(
 
 data class AppLaunch(val place: Place?, val pokemon: String? = null, val addTask: Boolean = false, val target: String? = null, val sharedText: String? = null, val startFocus: Boolean = false, val focusHandOff: String? = null, val fromLauncher: Boolean = false, val notes: List<app.pokeplan.app.platform.NoteFile> = emptyList(), val newNote: Boolean = false)
 
+private const val UNDO_KEPT = 3
+
 @Composable
 fun App(
     storage: Storage,
@@ -1006,7 +1028,7 @@ fun App(
                 if (!model.data.onboarded) {
                     PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
                 } else {
-                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap, app.pokeplan.ui.link.LocalPhotoBytes provides model::linkPhotoBytes) { MainShell(model, focusTab, start, launches) }
+                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap, LocalUiHaptic provides model::haptic, app.pokeplan.ui.link.LocalPhotoBytes provides model::linkPhotoBytes) { MainShell(model, focusTab, start, launches) }
                 }
             }
         }

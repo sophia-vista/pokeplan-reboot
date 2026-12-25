@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import app.pokeplan.ui.rememberInForeground
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.foundation.layout.height
@@ -69,15 +70,15 @@ class UndoItem(val label: String, val undo: () -> Unit)
 @Composable
 fun UndoBar(model: AppModel, modifier: Modifier = Modifier) {
     val deleted = model.deletedTask
-    val other = model.undoItem
-    var otherAt by remember { mutableLongStateOf(model.store.nowMillis) }
-    LaunchedEffect(other) {
-        if (other != null) {
-            otherAt = model.store.nowMillis
+    val others = model.undoItems
+    val offeredAt = remember { mutableMapOf<UndoItem, Long>() }
+    others.forEach { item -> key(item) {
+        offeredAt.getOrPut(item) { model.store.nowMillis }
+        LaunchedEffect(item) {
             delay(UNDO_SHOWN_MILLIS)
-            if (model.undoItem === other) model.undoItem = null
+            model.dropUndo(item)
         }
-    }
+    } }
     var deletedAt by remember { mutableLongStateOf(model.store.nowMillis) }
     LaunchedEffect(deleted?.id) {
         if (deleted != null) {
@@ -88,13 +89,13 @@ fun UndoBar(model: AppModel, modifier: Modifier = Modifier) {
     }
     var now by remember { mutableLongStateOf(model.store.nowMillis) }
     val foreground = rememberInForeground()
-    val anyRows = model.data.pending.isNotEmpty() || deleted != null || other != null
+    val anyRows = model.data.pending.isNotEmpty() || deleted != null || others.isNotEmpty()
     LaunchedEffect(anyRows, foreground) { while (anyRows && foreground) { now = model.store.nowMillis; delay(UNDO_TICK_MILLIS) } }
     fun left(untilMillis: Long) = ((untilMillis - now).toFloat() / UNDO_SHOWN_MILLIS).coerceIn(0f, 1f)
     val rows: List<Triple<String, () -> Unit, Float>> =
         model.data.pending.takeLast(2).map { p -> Triple("Done: ${p.done.title}", { model.store.undoCompletion(p.original.id); Unit }, left(p.finalAtMillis)) } +
             listOfNotNull(deleted?.let { t -> Triple("Deleted: ${t.title}", { model.store.restoreTask(t.id); model.deletedTask = null }, left(deletedAt + UNDO_SHOWN_MILLIS)) }) +
-            listOfNotNull(other?.let { o -> Triple(o.label, { o.undo(); model.undoItem = null }, left(otherAt + UNDO_SHOWN_MILLIS)) })
+            others.map { o -> Triple(o.label, { o.undo(); model.dropUndo(o) }, left((offeredAt[o] ?: now) + UNDO_SHOWN_MILLIS)) }
     if (rows.isEmpty()) return
     Column(
         modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S)

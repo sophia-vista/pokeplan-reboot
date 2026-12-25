@@ -69,7 +69,6 @@ import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.BackHandler
-import app.pokeplan.ui.overlayRoom
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sprite
@@ -266,7 +265,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                 }
             }
         }
-        PageFoot(Modifier.overlayRoom()) {
+        PageFoot {
             PixelButton("Level up", { show(Sheet.LEVEL) }, Modifier.weight(1f), enabled = p.canFeed, main = ready.isEmpty(), maxLines = 2)
             if (store.sees(Feature.BAG)) PixelButton("Use item", { show(Sheet.ITEM) }, Modifier.weight(1f), Pixel.InkSoft, enabled = items.isNotEmpty(), maxLines = 2)
             if (evolves) PixelButton("Evolve", { show(Sheet.EVOLVE) }, Modifier.weight(1f), if (ready.isEmpty()) Pixel.InkSoft else Pixel.Gold, enabled = options.isNotEmpty(), main = ready.isNotEmpty(), maxLines = 2)
