@@ -249,7 +249,7 @@ Checked in the code at 0.389.0.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
 - A Pokémon's own page is one scrolling page of themed Mystery Dungeon windows. Level up, Use item and Evolve are at the foot; actions and Honours are under Menu.
 - The Pokédex entry shows your Pokémon's special look.
-- A Pokémon's page has a **Cry** key. Its portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
+- A Pokémon's portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
 - The level-up sheet says when a saved WORLD team is now ready to clear every floor of a place already visited.
 - A hidden module offers **Mute <module> reminders**; showing the module again brings them back.
 - The reward message of CARE, HEAL, MINT, BASE and LINK adds the progress to the module's next Pokémon.

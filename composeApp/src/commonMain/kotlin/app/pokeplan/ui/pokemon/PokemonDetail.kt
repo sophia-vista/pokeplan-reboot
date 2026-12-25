@@ -268,8 +268,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
 private fun Summary(model: AppModel, p: OwnedPokemon) {
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Lv. ${p.level}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
-        p.form.types.forEach { TypePlate(it, Modifier.align(Alignment.CenterVertically), width = 84.dp) }
-        PixelButton("Cry", { model.cry(p) }, Modifier.align(Alignment.CenterVertically), Pixel.InkSoft, compact = true)
+        p.form.types.forEach { TypePlate(it, width = 84.dp) }
     }
     Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
 }
