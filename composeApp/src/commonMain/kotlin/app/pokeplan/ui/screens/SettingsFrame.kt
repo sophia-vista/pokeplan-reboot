@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.theme.LocalOpenSections
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.world.ShopVoice
 
@@ -26,7 +24,5 @@ internal fun SettingsFrame(model: AppModel, module: Module, content: @Composable
         Module.WORLD -> null
     } ?: player.buddy
     if (speaker != null) ShopVoice(speaker.form.id, speaker.nickname, SETTINGS_LINE, shiny = speaker.isShiny)
-    CompositionLocalProvider(LocalOpenSections provides true) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
-    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
 }

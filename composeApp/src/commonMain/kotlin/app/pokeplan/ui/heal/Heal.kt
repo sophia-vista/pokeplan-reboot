@@ -1310,25 +1310,25 @@ internal fun WaterReminderTimes(model: AppModel) {
 private fun HealSettingsView(model: AppModel) {
     val heal = model.heal
     val settings = model.healData.settings
-    SettingLine("Import", "Connections", { model.healSection = HealSection.CONNECTIONS })
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Today")
-            Accordion("Lines on Today", summary = "${TodayMetric.entries.count { HealRules.onToday(settings, it) }} of ${TodayMetric.entries.size}") {
-                Column { TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } } }
-            }
-            ToggleRow("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
+    app.pokeplan.ui.screens.SettingsSection {
+        app.pokeplan.ui.screens.MeLine("Import", "Connections") { model.healSection = HealSection.CONNECTIONS }
+        app.pokeplan.ui.screens.MeLine("Water target", settings.hydrationTargetMl?.let { "${litres(it)} L" } ?: "Not set") {
+            openingWaterTarget = true
+            model.healAdd = false
+            model.healWellnessTab = 1
+            model.healSection = HealSection.WELLNESS
         }
     }
-    SettingLine("Water target", settings.hydrationTargetMl?.let { "${litres(it)} L" } ?: "Not set", {
-        openingWaterTarget = true
-        model.healAdd = false
-        model.healWellnessTab = 1
-        model.healSection = HealSection.WELLNESS
-    })
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Food")
+    app.pokeplan.ui.screens.SettingsSection("Today") {
+        app.pokeplan.ui.screens.SettingBlock {
+            Accordion("Lines on Today", summary = "${TodayMetric.entries.count { HealRules.onToday(settings, it) }} of ${TodayMetric.entries.size}") {
+                app.pokeplan.ui.screens.BoxRows { TodayMetric.entries.forEach { m -> app.pokeplan.ui.screens.SettingSwitch(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } } }
+            }
+        }
+        app.pokeplan.ui.screens.SettingSwitch("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
+    }
+    app.pokeplan.ui.screens.SettingsSection("Food") {
+        app.pokeplan.ui.screens.SettingBlock {
             Accordion("Names of the meals") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     MealSlot.entries.forEach { m ->
@@ -1337,6 +1337,8 @@ private fun HealSettingsView(model: AppModel) {
                     }
                 }
             }
+        }
+        app.pokeplan.ui.screens.SettingBlock {
             Accordion("Daily targets, if you want them") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Nutrient.entries.forEach { n ->

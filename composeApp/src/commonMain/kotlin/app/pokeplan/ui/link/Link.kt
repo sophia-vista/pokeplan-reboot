@@ -86,7 +86,6 @@ import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.focusRing
 import kotlinx.datetime.DateTimeUnit
@@ -851,17 +850,10 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
 private fun LinkSettingsView(model: AppModel, onQuestions: () -> Unit) {
     val link = model.link
     val data = model.linkData
-    if (data.settings.postcardTrail) TextBox {
-        ToggleRow("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
-    }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Home screen")
-            ToggleRow("Dates widget: show first names", data.settings.dateWidgetNames) { link.setDateWidgetNames(it) }
-        }
-    }
-    TextBox {
-        LinkLine("Slambook questions", "${app.pokeplan.link.ProfileKit.questionsOfSet(data.settings, app.pokeplan.link.ProfileKit.GENERAL).size}", onClick = onQuestions)
+    app.pokeplan.ui.screens.SettingsSection {
+        if (data.settings.postcardTrail) app.pokeplan.ui.screens.SettingSwitch("Friend Safari on each person", data.settings.safari) { link.setSafari(it) }
+        app.pokeplan.ui.screens.MeLine("Slambook questions", "${app.pokeplan.link.ProfileKit.questionsOfSet(data.settings, app.pokeplan.link.ProfileKit.GENERAL).size}", onClick = onQuestions)
+        app.pokeplan.ui.screens.SettingSwitch("Dates widget: show first names", data.settings.dateWidgetNames) { link.setDateWidgetNames(it) }
     }
     ArchiveCheckBox(model)
     app.pokeplan.ui.screens.InMe(model, if (data.settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(data.settings.reminderHour)}" else "Off", data.settings.postcardTrail, app.pokeplan.ui.screens.Module.LINK.name in model.data.settings.lockedModules)

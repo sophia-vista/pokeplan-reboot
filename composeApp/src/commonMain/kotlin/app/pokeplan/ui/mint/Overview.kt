@@ -82,7 +82,7 @@ internal fun OverviewBreakdownBox(model: AppModel, startCurrency: String, onClos
 internal fun OverviewCountsBox(model: AppModel) {
     val mint = model.mint
     val settings = model.mintData.settings
-    OpenSection {
+    Column(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PixelTitle("Overview counts")
             PixelDropdown(app.pokeplan.mint.OverviewWindow.entries.toList(), settings.overviewWindow, { it?.label ?: "" }, { w -> if (w != null) mint.setOverviewWindow(w) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Bills and installments due")

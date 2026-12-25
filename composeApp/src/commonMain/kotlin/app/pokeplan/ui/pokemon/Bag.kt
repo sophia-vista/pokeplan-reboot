@@ -54,6 +54,7 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.TextBox
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,19 +72,24 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     val current = tab?.takeIf { it in groups } ?: groups.keys.first()
     if (groups.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         groups.keys.forEach { label -> TabButton(label, label == current, { tab = label }) }
-    } else SectionLabel(current)
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        groups.getValue(current).forEach { (id, n) ->
-            Column(
-                Modifier.width(92.dp).heightIn(min = 112.dp).clip(PixelShape).background(Pixel.Panel)
-                    .quietClickable(onClickLabel = "Open ${Items.name(id)}") { open = id }
-                    .semantics(mergeDescendants = true) { contentDescription = "${Items.name(id)}, $n" }
-                    .padding(horizontal = Spacing.XS, vertical = Spacing.S),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                ItemIcon(id, size = Sizes.IconL, description = null)
-                Text("x$n", style = MaterialTheme.typography.titleMedium)
-                Text(Items.name(id), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (groups.size == 1) SectionLabel(current)
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                groups.getValue(current).forEach { (id, n) ->
+                    Column(
+                        Modifier.width(92.dp).heightIn(min = 112.dp).clip(PixelShape).background(Pixel.Shade.copy(alpha = 0.6f))
+                            .quietClickable(onClickLabel = "Open ${Items.name(id)}") { open = id }
+                            .semantics(mergeDescendants = true) { contentDescription = "${Items.name(id)}, $n" }
+                            .padding(horizontal = Spacing.XS, vertical = Spacing.S),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        ItemIcon(id, size = Sizes.IconL, description = null)
+                        Text("x$n", style = MaterialTheme.typography.titleMedium)
+                        Text(Items.name(id), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
     }

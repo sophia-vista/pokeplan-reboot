@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.overlayRoom
 import app.pokeplan.kit.plural
@@ -42,8 +43,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
-import app.pokeplan.ui.theme.PixelTitle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.remember
 import app.pokeplan.ui.theme.Pixel
@@ -79,7 +78,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me", icon = "member-card")
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                     TrainerCard(model) { section = MeSection.STATS }
                     MeLines(model) { section = it }
                 }
@@ -93,9 +92,8 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
         SectionScaffold(current.label, null, onBack = { section = parentOf(current) }, icon = current.icon) {
             when (current) {
                 MeSection.STATS -> StatsView(model) { section = it }
-                MeSection.ABOUT_HELP -> Column {
-                    helpPages.forEachIndexed { i, page ->
-                        if (i > 0) Rule()
+                MeSection.ABOUT_HELP -> SettingsSection {
+                    helpPages.forEach { page ->
                         MeLine(page.label, if (page == MeSection.ABOUT) updateOrVersion(model) else "") { section = page }
                     }
                 }
@@ -120,7 +118,7 @@ private fun TrainerCard(model: AppModel, openStats: () -> Unit) {
     val data = model.data
     val buddy = data.player.buddy
     val rank = TrainerRank.nameFor(data.player.trainerPoints)
-    Column(Modifier.fillMaxWidth().padding(bottom = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+    TextBox { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (buddy != null) Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL, cosmetic = CosmeticForms.artKey(buddy))
             Column {
@@ -128,7 +126,10 @@ private fun TrainerCard(model: AppModel, openStats: () -> Unit) {
                 Text(rank + (buddy?.let { ", buddy ${it.nickname}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
-        Row(Modifier.fillMaxWidth().focusRing(DialogueShape).clickable(role = Role.Button, onClickLabel = "Open Stats", onClick = openStats)) {
+        Row(
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
+                .clickable(role = Role.Button, onClickLabel = "Open Stats", onClick = openStats).padding(vertical = Spacing.S),
+        ) {
             val numbers = listOf(
                 data.activeDays.size to "active days",
                 data.player.pokemon.size to "Pokémon",
@@ -141,7 +142,7 @@ private fun TrainerCard(model: AppModel, openStats: () -> Unit) {
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -181,18 +182,9 @@ private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
             line(MeSection.AI, ""),
         )),
     )
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-        groups.forEach { (title, glyph, lines) ->
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Glyph(glyph, Pixel.Ink, description = null)
-                    PixelTitle(title, Modifier.semantics { heading() })
-                }
-                lines.forEach { (label, value, onClick) ->
-                    Rule()
-                    MeLine(label, value, tight = true, onClick = onClick)
-                }
-            }
+    groups.forEach { (title, glyph, lines) ->
+        SettingsSection(title, glyph = glyph) {
+            lines.forEach { (label, value, onClick) -> MeLine(label, value, onClick = onClick) }
         }
     }
 }
@@ -203,12 +195,12 @@ private fun sceneName(scene: String) =
 private fun updateOrVersion(model: AppModel) = if (model.updateAvailable != null) "Update" else AppVersion.NAME
 
 @Composable
-internal fun MeLine(label: String, value: String, detail: String = "", tight: Boolean = false, onClick: () -> Unit) {
+internal fun MeLine(label: String, value: String, detail: String = "", onClick: () -> Unit) {
     val stacked = LocalDensity.current.fontScale > 1.3f
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
             .clickable(role = Role.Button, onClickLabel = "Open $label", onClick = onClick)
-            .semantics(mergeDescendants = true) {}.padding(vertical = if (tight) Spacing.XS else Spacing.M),
+            .semantics(mergeDescendants = true) {}.padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         Column(Modifier.weight(1f)) {

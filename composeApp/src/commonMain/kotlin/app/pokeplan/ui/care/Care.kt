@@ -281,17 +281,21 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         },
         actions = {
-            MoodRow(model)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
-                PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+            TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    MoodRow(model)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
+                        PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+                    }
+                }
             }
         },
         lines = {
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
-        party = { CarePartyPanel(model, openPokemon, dense = true) },
+        party = { CarePartyPanel(model, openPokemon, dense = true, titled = true) },
         found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
     )
 }
@@ -432,19 +436,23 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
     model.careData
     val practised = model.care.practisedToday()
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
-    Column {
-        app.pokeplan.care.SkillGroup.entries.forEach { group ->
-            val shown = openGroup == group.label
-            FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }) {
-                Column {
-                    Skills.inGroup(group).forEach { k ->
-                        Column(
-                            Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
-                        ) {
-                            Text(k.name, style = MaterialTheme.typography.bodyLarge)
-                            Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
+    TextBox {
+        Column {
+            SectionLabel("Skills")
+            app.pokeplan.care.SkillGroup.entries.forEachIndexed { g, group ->
+                if (g > 0) HorizontalDivider(color = Pixel.Border)
+                val shown = openGroup == group.label
+                FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }) {
+                    Column {
+                        Skills.inGroup(group).forEach { k ->
+                            HorizontalDivider(color = Pixel.Border)
+                            Column(
+                                Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
+                            ) {
+                                Text(k.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
-                        HorizontalDivider(color = Pixel.Border)
                     }
                 }
             }

@@ -68,6 +68,7 @@ import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.PillFlow
+import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -270,18 +271,20 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
     }
     var open by remember { mutableStateOf<String?>(null) }
     var added by remember(day) { mutableStateOf(emptySet<Emotion>()) }
-    var adding by remember(day) { mutableStateOf(false) }
     fun toggle(name: String) { open = if (open == name) null else name }
     val tracked = data.settings.urges
 
     CareScroll {
         DayLine(model, day) { model.carePage = page.copy(day = it) }
-        SectionLabel("Feelings, 0 to 5")
-        Emotion.entries.filter { it in feelings || it in added }.forEach { e -> Scale(e.label, feelings[e]) { v -> added = added + e; save(f = if (v == null) feelings - e else feelings + (e to v)) } }
-        val rest = Emotion.entries.filter { it !in feelings && it !in added }
-        if (rest.isNotEmpty()) PixelButton("Add a feeling", { adding = !adding }, color = Pixel.InkSoft, compact = true)
-        if (adding && rest.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            rest.forEach { e -> PixelButton(e.label, { added = added + e; adding = false }, color = Pixel.InkSoft, compact = true) }
+        TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                SectionLabel("Feelings, 0 to 5")
+                Emotion.entries.filter { it in feelings || it in added }.forEach { e -> Scale(e.label, feelings[e]) { v -> added = added + e; save(f = if (v == null) feelings - e else feelings + (e to v)) } }
+                val rest = Emotion.entries.filter { it !in feelings && it !in added }
+                if (rest.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    rest.forEach { e -> PixelButton(e.label, { added = added + e }, color = Pixel.InkSoft, compact = true) }
+                }
+            }
         }
         Column {
             HorizontalDivider(color = Pixel.Border)
@@ -315,7 +318,7 @@ private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
         keys(Modifier.fillMaxWidth())
     } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        keys(Modifier.width(240.dp))
+        keys(Modifier.width(216.dp))
     }
 }
 

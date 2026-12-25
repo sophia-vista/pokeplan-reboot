@@ -92,7 +92,7 @@ fun PlanPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
 }
 
 @Composable
-fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = false) {
+fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = false, titled: Boolean = !dense) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.CARE)
     val opened = model.store.sees(Feature.PERKS)
@@ -100,7 +100,7 @@ fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = f
     PartyPanel(
         model, party, player.careLead?.id, lead = "Lead", perksTitle = "Care perks",
         perks = if (opened) CareBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen, dense = dense,
+        onOpen = onOpen, dense = dense, titled = titled,
     )
 }
 
@@ -135,13 +135,13 @@ private val COMPACT_SPRITE = 40.dp
 @Composable
 private fun PartyPanel(
     model: AppModel, members: List<OwnedPokemon>, leadId: String?, lead: String,
-    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false,
+    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false, titled: Boolean = !dense,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
     val frame: @Composable (@Composable () -> Unit) -> Unit = if (dense) { body -> TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.S)) { body() } } else { body -> OpenSection { body() } }
     frame {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!dense) {
+            if (titled) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
                     Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)

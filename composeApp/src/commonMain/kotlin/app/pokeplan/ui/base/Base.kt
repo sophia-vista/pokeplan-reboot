@@ -10,7 +10,6 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.app.GameStore
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.app.base.addBuyTask
-import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
@@ -1124,11 +1123,14 @@ private fun BaseSettingsView(model: AppModel) {
     fun leadWords(leads: List<Pair<Int, String>>, days: Int) = leads.firstOrNull { it.first == days }?.second ?: "$days days before"
     @Composable
     fun lead(label: String, leads: List<Pair<Int, String>>, days: Int, set: (Int) -> Unit) {
-        SettingLine(label, leadWords(leads, days), { choosing = if (choosing == label) null else label })
-        if (choosing == label) PixelChoice(leads.map { it.first }, days, { leadWords(leads, it ?: 0) }, { d -> if (d != null) { set(d); choosing = null } }, label = label, key = accent)
+        Column(Modifier.fillMaxWidth()) {
+            app.pokeplan.ui.screens.MeLine(label, leadWords(leads, days)) { choosing = if (choosing == label) null else label }
+            if (choosing == label) app.pokeplan.ui.screens.SettingBlock {
+                PixelChoice(leads.map { it.first }, days, { leadWords(leads, it ?: 0) }, { d -> if (d != null) { set(d); choosing = null } }, label = label, key = accent)
+            }
+        }
     }
-    SectionLabel("Warn me early")
-    Column(Modifier.fillMaxWidth()) {
+    app.pokeplan.ui.screens.SettingsSection("Warn me early") {
         lead("Upkeep", listOf(0 to "On the day", 1 to "1 day before", 3 to "3 days before", 7 to "A week before"), settings.maintenanceLeadDays, home::setMaintenanceLeadDays)
         lead("Warranties", listOf(7 to "A week before", 14 to "2 weeks before", 30 to "A month before", 60 to "2 months before"), settings.warrantyLeadDays, home::setWarrantyLeadDays)
     }
