@@ -47,6 +47,8 @@ data class OwnedPokemon(
 
     val form: FormInfo get() = checkNotNull(Dex.form(formIdentifier)) { "unknown form $formIdentifier" }
 
+    val shownForm: FormInfo get() = FormRoutes.shownForm(this)
+
     val stats: StatSpread get() = StatCalculator.compute(form.stats, ivs, evs, level, nature)
 
     val activeMoves: List<MoveInfo> get() = Moveset.active(this)

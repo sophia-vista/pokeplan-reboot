@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.app.canHold
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -309,7 +310,7 @@ internal fun HeldItemKeys(model: AppModel, p: OwnedPokemon) {
         } else PixelButton(if (choosing) "Close" else "Give item", { choosing = !choosing }, color = Pixel.Tone, compact = true)
     }
     if (choosing) {
-        val holdable = bag.counts.filter { it.value > 0 && Items.holdable(it.key) }.keys.sorted()
+        val holdable = bag.counts.filter { it.value > 0 && store.canHold(p.id, it.key) }.keys.sorted()
         holdable.forEach { id ->
             val perk = HeldItems.perks[id]?.let { " (${pct(it.percent)} ${it.bucket.label()})" } ?: ""
             ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) choosing = false }, onClickLabel = "Give ${Items.name(id)}") {

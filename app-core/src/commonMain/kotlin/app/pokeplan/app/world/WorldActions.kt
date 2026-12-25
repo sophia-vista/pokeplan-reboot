@@ -276,10 +276,18 @@ fun GameStore.worldApplyPreset(team: Int, name: String): Boolean {
     return true
 }
 
+private fun AppData.cloaked(team: Int, placeId: String): AppData {
+    val members = world.team(team)?.members.orEmpty()
+    val burmy = { p: OwnedPokemon -> p.speciesId == app.pokeplan.world.Cloaks.BURMY && p.id in members }
+    if (player.pokemon.none(burmy)) return this
+    val cloak = app.pokeplan.world.Cloaks.of(placeId)
+    return copy(player = player.copy(pokemon = player.pokemon.map { if (burmy(it)) it.copy(cosmeticForm = cloak) else it }))
+}
+
 fun GameStore.worldStart(team: Int, dungeonId: String): Boolean {
     worldSettle()
     val next = data.world.start(team, dungeonId, nowMillis) ?: return false
-    update { it.copy(world = next) }
+    update { it.copy(world = next).cloaked(team, dungeonId) }
     return true
 }
 
@@ -396,7 +404,7 @@ fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update {
 fun GameStore.worldStartPursuit(team: Int, placeId: String, style: app.pokeplan.world.GatherStyle? = null): Boolean {
     worldSettle()
     val next = data.world.startPursuit(team, placeId, nowMillis, style) ?: return false
-    update { it.copy(world = next) }
+    update { it.copy(world = next).cloaked(team, placeId) }
     return true
 }
 
@@ -526,6 +534,10 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
         add((missing.ifEmpty { Items.megaStones }).random(random), 1)
     }
     app.pokeplan.world.Fossils.fromBox(tier, { data.player.inventory[it] }, random).forEach { add(it, 1) }
+    if (tier >= 2 && random.nextInt(100) < (if (tier >= 3) 20 else 8)) {
+        val missing = app.pokeplan.core.pokemon.CosmeticForms.items.filter { data.player.inventory[it] == 0 && (data.world.items[it] ?: 0) == 0 }
+        add((missing.ifEmpty { app.pokeplan.core.pokemon.CosmeticForms.items }).random(random), 1)
+    }
     worldPay("World: treasure", "world:treasure:$tier:$nowMillis", "treasure:$tier", "treasure") { d ->
         d.copy(world = d.world.copy(
             treasure = d.world.treasure + (tier to d.world.treasure.getValue(tier) - 1),

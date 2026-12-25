@@ -297,7 +297,7 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
             onClick = owned?.let { p -> { model.openPokemonId = p.id; go(Place.COLLECTION) } },
             onClickLabel = owned?.let { "Open ${it.nickname}" },
             lead = {
-                if (hatched != null) Sprite(hatched.form.id, hatched.isShiny, hatched.nickname, size = Spacing.Target, cosmetic = CosmeticForms.artKey(hatched))
+                if (hatched != null) Sprite(hatched.shownForm.id, hatched.isShiny, hatched.nickname, size = Spacing.Target, cosmetic = CosmeticForms.artKey(hatched))
                 else entry.rewards.firstNotNullOfOrNull { it.iconItem() }?.let { ItemIcon(it, size = Sizes.Icon, description = null) }
             },
         ) {
@@ -334,7 +334,7 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
     val small by remember(calm) { derivedStateOf { shut() >= SIZE_SWAP } }
     val between by remember(calm) { derivedStateOf { shut() > WALK_FROM && shut() < WALK_TO } }
     val walks by produceState(false, buddy?.form?.id, buddy?.isShiny, buddy?.let { CosmeticForms.artKey(it) }) {
-        value = buddy != null && hasAction(buddy.form.id, buddy.isShiny, SpriteAction.WALK_SIDE, CosmeticForms.artKey(buddy))
+        value = buddy != null && hasAction(buddy.shownForm.id, buddy.isShiny, SpriteAction.WALK_SIDE, CosmeticForms.artKey(buddy))
     }
     if (!calm) {
         LaunchedEffect(scroll) {

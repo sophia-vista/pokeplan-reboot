@@ -85,7 +85,7 @@ private fun HousePicture(name: String, crop: Crop, party: List<OwnedPokemon>, st
             }
             party.zip(stands).sortedBy { it.second.y }.forEach { (mon, at) ->
                 AnimatedSprite(
-                    mon.form.id, mon.isShiny, mon.nickname,
+                    mon.shownForm.id, mon.isShiny, mon.nickname,
                     Modifier.offset { IntOffset((at.x - left - SPRITE_BOX_PX / 2) * s, (at.y - crop.top - SPRITE_BOX_PX) * s) },
                     size = px(SPRITE_BOX_PX), animate = !calm, ground = 0.dp, fixedScale = s, cosmetic = CosmeticForms.artKey(mon),
                 )

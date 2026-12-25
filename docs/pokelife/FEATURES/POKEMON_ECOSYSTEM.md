@@ -143,7 +143,9 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - **Regional forms** come from their own region in WORLD. A find keeps its form when it joins.
 - **Forms that need an item** show while the Pokémon holds it. **Mega** forms use their stone. **Gigantamax** forms use the Dynamax Band, found once in Galar.
-- **Arceus and Silvally change form with a held item, and Burmy and Mothim by surroundings,** as in the games. Not built: the app gives those forms at random (REP-136).
+- **Arceus and Silvally change their look with a held item:** a Plate for Arceus, a memory for Silvally. Taking it away brings back the look the Pokémon had. Both come from WORLD treasure boxes and the Kecleon Shop.
+- **Burmy takes its cloak from the last WORLD place it was sent to:** Sandy in mountains, caves and deserts, Trash in buildings (battle teams count), Plant anywhere else. **Mothim has one look.**
+- Pokémon already owned keep the look they have.
 - **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms are 1 in 20 *(tune)*.
 - **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
@@ -171,7 +173,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 ### Bag, items and Poké
 
-- **A held item is equipment.** It is never used up, broken or lost, whatever it does. A Pokémon holds one. An item used for an evolution, a candy, a berry or a vitamin is used up once.
+- **A held item is equipment.** It is never used up, broken or lost, whatever it does. A Pokémon holds one, legendaries and mythicals included, and a Guardian too. Its effect counts as for any Pokémon, under the same caps. An item used for an evolution, a candy, a berry or a vitamin is used up once.
 - **Every item says where it comes from.** Anything needed to progress or evolve has a sure way to get it, not only luck.
 - **Two shops:** the **Poké Mart** in Pokémon sells candy and berries. The **Kecleon Shop** in WORLD sells what makes one Pokémon special. Nothing runs out for good, and there is no countdown.
 - What grows a single Pokémon is cheap, because a player keeps many. Permanent WORLD upgrades keep their price.
@@ -250,7 +252,8 @@ Checked in the code at 0.389.0.
 - One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak (all six modules) and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
 - Each module's Today lists its waiting outbreaks, and the same popup handles them all.
 - Upkeep logged without a schedule pays at most one outbreak a day. A follow-up handed to Plan counts as a Plan task there.
-- A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds no items.
+- A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds items like any other Pokémon.
+- A held form changes the picture, not the types or stats. Mega Zygarde has no art and keeps its own look.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
 - A Pokémon's Ball, original nature and later history are not kept.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.

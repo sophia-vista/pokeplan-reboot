@@ -59,7 +59,7 @@ fun SpeakerBox(model: AppModel, emotion: Emotion, modifier: Modifier = Modifier,
     TextBox(modifier.fillMaxWidth()) {
         if (buddy == null) content()
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, emotion = emotion, size = 64.dp, cosmetic = CosmeticForms.artKey(buddy))
+            Portrait(buddy.shownForm.id, buddy.isShiny, buddy.nickname, emotion = emotion, size = 64.dp, cosmetic = CosmeticForms.artKey(buddy))
             Box(Modifier.weight(1f)) { content() }
         }
     }
@@ -148,7 +148,7 @@ fun EmptyState(
     val buddy = if (sleeper) LocalBuddy.current else null
     TextBox {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (buddy != null) AnimatedSprite(buddy.form.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1, cosmetic = CosmeticForms.artKey(buddy))
+            if (buddy != null) AnimatedSprite(buddy.shownForm.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1, cosmetic = CosmeticForms.artKey(buddy))
             else if (icon != null) ItemIcon(icon, size = Sizes.IconL, description = null)
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)

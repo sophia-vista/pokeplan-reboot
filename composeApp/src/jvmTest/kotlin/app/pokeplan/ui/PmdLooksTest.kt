@@ -25,7 +25,7 @@ class PmdLooksTest {
     fun everyListedVariantIsAKnownLookWithItsFiles() {
         val listed = pairs("variants.tsv")
         assertEquals(listed.size, listed.map { it.first }.toSet().size, "one row for each look")
-        val known = CosmeticForms.species.flatMap { id -> CosmeticForms.variants(id).map { CosmeticForms.artKey(id, it) } }.toSet()
+        val known = CosmeticForms.species.flatMap { id -> CosmeticForms.variants(id).map { CosmeticForms.artKey(id, it) } }.toSet() + "493-unknown"
         for ((key, id) in listed) {
             assertTrue(key in known, "$key is a cosmetic look")
             val species = key.substringBefore('-').toInt()

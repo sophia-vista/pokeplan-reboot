@@ -144,7 +144,7 @@ internal fun BreathPage(model: AppModel) {
                 }
                 if (buddy != null) {
                     AnimatedSprite(
-                        buddy.form.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.BottomCenter).offset(y = -art * BREATH_LEAD_RISE),
+                        buddy.shownForm.id, buddy.isShiny, "${buddy.nickname}, resting", Modifier.align(Alignment.BottomCenter).offset(y = -art * BREATH_LEAD_RISE),
                         size = 120.dp, animate = !reduce, fixedScale = pixel,
                         action = if (breathing) SpriteAction.DEEP_BREATH else SpriteAction.SLEEP,
                         actionKey = wake, onActionDone = { breathing = false }, soak = true, ground = 0.dp, cosmetic = CosmeticForms.artKey(buddy),

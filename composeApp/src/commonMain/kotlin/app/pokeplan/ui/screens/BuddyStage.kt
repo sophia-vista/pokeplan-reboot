@@ -140,7 +140,7 @@ fun BuddyStage(
     }
     LaunchedEffect(reactionId) {
         if (reactionId == 0) return@LaunchedEffect
-        if (!calm && !resting && !hasAction(buddy.form.id, buddy.isShiny, action, cosmetic = CosmeticForms.artKey(buddy))) {
+        if (!calm && !resting && !hasAction(buddy.shownForm.id, buddy.isShiny, action, cosmetic = CosmeticForms.artKey(buddy))) {
             hop.animateTo(-16f, tween(110))
             hop.animateTo(0f, tween(150))
         }
@@ -199,7 +199,7 @@ fun BuddyStage(
         val press = remember { MutableInteractionSource() }
         val contentDescriptionWithProgress = "${buddy.nickname}, level ${buddy.level}, ${(progress * 100).toInt()} percent to the next level"
         AnimatedSprite(
-            buddy.form.id, buddy.isShiny, if (stride == null) "${buddy.nickname}, level ${buddy.level}" else contentDescriptionWithProgress,
+            buddy.shownForm.id, buddy.isShiny, if (stride == null) "${buddy.nickname}, level ${buddy.level}" else contentDescriptionWithProgress,
             Modifier.align(Alignment.BottomCenter).then(moved).offset(x = leadX).padding(bottom = feet)
                 .offset {
                     val bob = if (calm || resting) 0f else -3f * (drift?.value ?: 0f)
@@ -240,7 +240,7 @@ fun BuddyStage(
         AnimatedVisibility(face != null && stride?.tucked != true, Modifier.align(if (compact && stride == null) Alignment.TopEnd else Alignment.TopStart)
             .then(if (stride == null) Modifier.padding(Spacing.S) else Modifier.offset { IntOffset(0, stride.under()) }.padding(horizontal = Spacing.Page, vertical = Spacing.S)), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
             Box {
-                Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp, cosmetic = CosmeticForms.artKey(buddy))
+                Portrait(buddy.shownForm.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp, cosmetic = CosmeticForms.artKey(buddy))
                 reaction?.let { ReactionMark(it, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp), size = 28.dp, animate = !calm) }
             }
         }

@@ -109,14 +109,14 @@ object Items {
         Dex.evolutions.filter { it.kind == EvolutionKind.TRIAL }.mapNotNull { it.heldItem }.distinct().sorted()
     }
 
-    fun holdable(id: String): Boolean = id in HeldItems.perks || id.startsWith("mega-stone-") || id == DYNAMAX_BAND || FormRoutes.isFormItem(id) || id in tradeItems || id in heldEvolutionItems || id == EVERSTONE || id == TERA_ORB || id in zCrystals
+    fun holdable(id: String): Boolean = id in HeldItems.perks || id.startsWith("mega-stone-") || id == DYNAMAX_BAND || FormRoutes.isFormItem(id) || id in tradeItems || id in heldEvolutionItems || id == EVERSTONE || id == TERA_ORB || id in zCrystals || CosmeticForms.isTypeItem(id)
 
     fun category(id: String): ItemCategory? = when {
         id in special -> special.getValue(id).second
         id.startsWith("berry-") -> ItemCategory.BERRY
         id.startsWith("lure-") -> ItemCategory.LURE
         id.startsWith("tera-shard-") -> ItemCategory.TERA
-        id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) -> ItemCategory.FORM
+        id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) || CosmeticForms.isTypeItem(id) -> ItemCategory.FORM
         id in HeldItems.perks || id == TERA_ORB || id in zCrystals -> ItemCategory.HELD
         id in fossils -> ItemCategory.KEY
         id in evolutionItems || id in tradeItems || id in heldEvolutionItems -> ItemCategory.EVOLUTION
