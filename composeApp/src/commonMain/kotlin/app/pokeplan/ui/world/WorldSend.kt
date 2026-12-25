@@ -42,6 +42,7 @@ import app.pokeplan.app.world.worldIdle
 import app.pokeplan.app.world.worldRecommend
 import app.pokeplan.app.world.worldRecolourTeam
 import app.pokeplan.app.world.worldRenameTeam
+import app.pokeplan.app.world.worldRestorePreset
 import app.pokeplan.app.world.worldSavePreset
 import app.pokeplan.app.world.worldStartPursuit
 import app.pokeplan.core.pokemon.CosmeticForms
@@ -101,7 +102,7 @@ internal class Sending(val model: AppModel, val state: SendState, val place: Dun
     fun send() {
         val saved = picks.toSet() == team.members.toSet() || model.store.worldAssign(team.id, picks)
         if (saved && model.store.worldStartPursuit(team.id, place.id, style.takeIf { job == Pursuit.GATHER })) {
-            model.effect(Sfx.STAIRS_DOWN)
+            model.confirmFeel(Sfx.STAIRS_DOWN)
             model.worldSendPlace = null
             model.worldSection = null
         } else model.effect(Sfx.CONFIRM)
@@ -229,12 +230,11 @@ private fun SavedTeams(s: Sending) {
     val store = s.model.store
     val world = s.world
     if (world.presets.isEmpty()) Text("No saved team yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    world.presets.forEach { pre ->
+    world.presets.forEachIndexed { index, pre ->
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("${pre.name} (${pre.members.size})", { if (store.worldApplyPreset(s.team.id, pre.name)) { s.state.picks = null; s.state.saved = false } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelIconButton("trash", "Delete ${pre.name}", { s.state.confirming = "preset:${pre.name}" })
+            PixelIconButton("trash", "Delete ${pre.name}", { store.worldDeletePreset(pre.name); s.model.offerUndo("Deleted: ${pre.name}") { store.worldRestorePreset(pre, index) } })
         }
-        if (s.state.confirming == "preset:${pre.name}") Confirm("Delete ${pre.name}?", "Delete", "Keep it", { s.state.confirming = null; store.worldDeletePreset(pre.name) }, { s.state.confirming = null })
     }
     if (s.team.members.isNotEmpty() && world.presets.size < WorldData.MAX_PRESETS + 1) PixelButton("Save this team", { store.worldSavePreset(s.team.id, s.team.title) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }

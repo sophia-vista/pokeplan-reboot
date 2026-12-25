@@ -481,7 +481,7 @@ class FocusWidget : GlanceAppWidget() {
             FocusState(
                 running = true,
                 title = if (paused) "Paused" else "Focusing",
-                detail = if (paused) "Open the app to continue" else if (session.countUp) "Stop in the app when done" else "Egg hatches around ${clock(end)}",
+                detail = if (paused) "Open the app to continue" else if (session.countUp) "Stop in the app when done" else "Focus ends at ${clock(end)}",
                 countdown = if (paused) null else RemoteViews(context.packageName, R.layout.widget_countdown).also {
                     val left = if (session.countUp) -session.focusedMillis(store.nowMillis) else (end - store.nowMillis).coerceAtLeast(0)
                     it.setChronometerCountDown(R.id.countdown, !session.countUp)
@@ -492,7 +492,7 @@ class FocusWidget : GlanceAppWidget() {
             )
         } else {
             FocusState(
-                running = false, title = "Start focus", detail = "${store.data.settings.defaultFocusMinutes} min, hatch an egg",
+                running = false, title = "Start focus", detail = "${store.data.settings.defaultFocusMinutes} min session",
                 wallpaper = backdrop,
                 egg = WidgetArt.item(context, "mystery-egg", 3),
             )

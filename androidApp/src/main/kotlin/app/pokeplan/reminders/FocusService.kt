@@ -67,7 +67,8 @@ class FocusService : Service() {
         val now = System.currentTimeMillis()
         val finishesAt = now + session.remainingMillis(now)
         val strictAt = (session.phase as? Phase.Away)?.let { it.since + if (it.handedOff) FocusRules.HAND_OFF_MILLIS else FocusRules.GRACE_MILLIS }
-        val wakeAt = listOfNotNull(finishesAt.takeIf { session.phase !is Phase.Paused }, strictAt).minOrNull() ?: (now + 60_000L)
+        val minute = if (session.countUp) 60_000L - session.focusedMillis(now) % 60_000L else (session.remainingMillis(now) - 1).coerceAtLeast(0) % 60_000L + 1
+        val wakeAt = listOfNotNull(finishesAt.takeIf { session.phase !is Phase.Paused }, strictAt, (now + minute).takeIf { session.phase !is Phase.Paused }).minOrNull() ?: (now + 60_000L)
         handler.postDelayed(wake, (wakeAt - now + 500).coerceAtLeast(500))
     }
 
@@ -133,7 +134,7 @@ class FocusService : Service() {
             val builder = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(notificationIcon(context, "mystery-egg"))
                 .setContentTitle(title)
-                .setContentText(if (paused) "Paused" else if (away) "Away. Come back soon." else "Your Egg is warming up.")
+                .setContentText(if (paused) "Paused" else if (away) "Away. Come back soon." else if (session.countUp) "Focus, ${session.focusedMillis(nowMillis) / 60_000} min so far" else "Focus, ${(session.remainingMillis(nowMillis) + 59_999) / 60_000} min left")
                 .setSubText("Focus session")
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setOngoing(true)

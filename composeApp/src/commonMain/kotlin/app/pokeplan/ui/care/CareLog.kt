@@ -92,7 +92,6 @@ internal fun JournalExportFoot(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Text("This file is not locked. Anyone who has it can read what you wrote.", style = MaterialTheme.typography.bodyLarge)
             PixelButton("Save text file", { asking = false; model.say(files.save("pokelife-journal-${model.care.today}.txt", journalText(model.careData))) }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
-            PixelButton("Cancel", { asking = false }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
     }
 }

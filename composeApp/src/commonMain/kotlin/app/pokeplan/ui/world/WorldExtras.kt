@@ -134,7 +134,7 @@ internal fun WorldLabView(model: AppModel) {
                 Items.name(fossil), "${Dex.species(species).name}, you have ${bag[fossil]}",
                 lead = { ItemIcon(fossil, size = Sizes.IconL, description = null) },
                 action = if (model.data.player.coins >= Fossils.REVIVE_COST) "Revive" else null,
-                onClick = { model.store.worldRevive(fossil)?.let { revived = it; model.effect(Sfx.UNLOCK) } },
+                onClick = { model.store.worldRevive(fossil)?.let { revived = it; model.confirmFeel(Sfx.UNLOCK) } },
             )
         }
         Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
@@ -171,7 +171,7 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         val left = (run.startedAt + Raids.MILLIS - (model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis)).coerceAtLeast(0)
         Note(if (run.layer == layer.id) "Fighting now, ${duration(left)} left." else "Your teams are at another den, ${duration(left)} left.")
     } else {
-        PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.effect(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
+        PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
         if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
     }
 }

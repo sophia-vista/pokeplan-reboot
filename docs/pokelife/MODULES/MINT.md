@@ -230,8 +230,8 @@ A bill is money to pay. A recurring income is money expected. They share one sch
 | Schedule | One time, weekly, twice a month, monthly, every six months, yearly |
 | Missing day | The month's last day, counted from the first due day so nothing drifts. 29 February becomes the 28th |
 | States | Upcoming, Due, Overdue, Partly paid, Paid, Skipped. All can be taken back |
-| Record it | "Paid, record it" or "Received, record it" asks for the account and the real amount, then saves the record and the settlement together |
-| Marking it settled | Makes no record. Recording a payment elsewhere does not settle a bill |
+| Record it | One **Paid** (or **Received**) key, with a **Take it from** (income: **Put it in**) row that starts on the bill's own account, otherwise **No account**. With an account it saves the record of the amount paid now and the settlement together |
+| No account | Only clears the reminder: no record is made. Recording a payment elsewhere does not settle a bill |
 | Part payment | The rest stays due |
 | Never automatic | **Nothing posts by itself**, even if the due day passed while the app was closed |
 | Schedule edits | Refused once a payment is recorded: pause it and add a new one. Past settlements are never rewritten |

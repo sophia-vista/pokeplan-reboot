@@ -1,5 +1,6 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.world.TeamPreset
 import app.pokeplan.app.quest.Quest
 import app.pokeplan.app.quest.Quests
 import app.pokeplan.app.quest.Requirement
@@ -261,6 +262,11 @@ fun GameStore.worldSavePreset(team: Int, name: String): Boolean {
 }
 
 fun GameStore.worldDeletePreset(name: String) = update { it.copy(world = it.world.deletePreset(name)) }
+
+fun GameStore.worldRestorePreset(preset: TeamPreset, index: Int) = update { d ->
+    if (d.world.presets.any { it.name == preset.name }) d
+    else d.copy(world = d.world.copy(presets = d.world.presets.toMutableList().apply { add(index.coerceIn(0, size), preset) }))
+}
 
 fun GameStore.worldApplyPreset(team: Int, name: String): Boolean {
     val onTeam = data.world.team(team)?.members.orEmpty().toSet()

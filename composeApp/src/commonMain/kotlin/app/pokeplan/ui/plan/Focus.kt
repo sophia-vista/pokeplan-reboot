@@ -85,6 +85,15 @@ import app.pokeplan.app.ExactInput
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.app.plan.dismissFocusEnd
+import app.pokeplan.app.FocusEnd
+import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.screens.PageTabs
+import app.pokeplan.ui.screens.PlanSection
+import app.pokeplan.ui.screens.formDraft
+import app.pokeplan.ui.theme.Sizes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
 import app.pokeplan.app.plan.endFocusBreak
 import app.pokeplan.app.plan.focusEvent
 import app.pokeplan.app.plan.startFocus
@@ -117,45 +126,62 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
         null -> {}
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "mystery-egg", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) },
-            flatBottom = session == null && model.data.focusBreakEndsAt == null && model.planSection != app.pokeplan.ui.screens.PlanSection.FOCUS)
-        if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) androidx.compose.foundation.layout.Box(Modifier.pageFrame()) { app.pokeplan.ui.screens.TaskDomainPills(model, true) }
+        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "timer-ball", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) },
+            flatBottom = model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS || session == null && model.data.focusBreakEndsAt == null)
+        if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) PageTabs(listOf(PlanSection.TASKS, PlanSection.FOCUS), PlanSection.FOCUS, { it.label }) { model.planSection = it }
+        EndFeel(model)
         if (session == null && model.data.focusBreakEndsAt != null) Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) { BreakView(model) }
-        else if (session == null) SetupView(model) { Ends(model, openPokemon) }
+        else if (session == null) SetupView(model, openPokemon)
         else Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Ends(model, openPokemon)
             RunningView(model)
         }
     }
 }
 
+private fun sessionHatch(model: AppModel, end: FocusEnd): OwnedPokemon? = model.data.rewardLog.asReversed()
+    .firstOrNull { e -> e.atMillis >= end.atMillis && (e.source.startsWith("Focus: ") || e.source.startsWith("Magic Guard: ")) && e.rewards.any { it is Reward.Hatched } }
+    ?.rewards?.filterIsInstance<Reward.Hatched>()?.lastOrNull()?.pokemon
+
 @Composable
-private fun Ends(model: AppModel, openPokemon: ((String) -> Unit)?) {
+private fun EndFeel(model: AppModel) {
     val end = model.data.lastFocusEnd
-    LaunchedEffect(end) { if (end != null) model.effect(if (!end.completed) Sfx.ERROR else if (model.data.rewardLog.lastOrNull()?.rewards?.any { it is Reward.Hatched } == true) Sfx.EGG_GET else Sfx.FOCUS_END) }
-    if (end != null && !end.completed) FailedBox(model, end.failReason)
-    if (end != null) SessionSummary(model, end)
-    if (end != null && end.completed) {
-        val hatched = model.data.rewardLog.asReversed().firstNotNullOfOrNull { e -> e.rewards.filterIsInstance<Reward.Hatched>().lastOrNull() }?.pokemon
-        val owned = hatched?.takeIf { h -> model.data.player.pokemon.any { it.id == h.id } }
-        val line = if (end.guarded) "Your egg was protected. Magic Guard: once a week." else "Your egg hatched! Have a look at your Pokémon." // copy-ok: result
-        SpeakerBox(model, Emotion.JOYOUS) { Text(line, style = MaterialTheme.typography.bodyLarge) }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            if (owned != null && openPokemon != null) {
-                PixelButton("Meet ${owned.nickname}", { model.store.dismissFocusEnd(); openPokemon(owned.id) }, Modifier.weight(1f))
-                PixelButton("OK", { model.store.dismissFocusEnd() }, Modifier.weight(1f), Pixel.InkSoft)
-            } else {
-                PixelButton("OK", { model.store.dismissFocusEnd() }, Modifier.fillMaxWidth())
-            }
+    val heard = model.formDraft("plan:focus-end").value("heard") { mutableSetOf<Long>() }
+    LaunchedEffect(end) {
+        if (end != null && heard.add(end.atMillis)) {
+            model.haptic()
+            model.effect(if (!end.completed) Sfx.BACK else if (sessionHatch(model, end) != null) Sfx.EGG_GET else Sfx.FOCUS_END)
         }
-        if (!end.guarded) PixelButton("Take a ${FocusRules.BREAK_MILLIS / 60_000} min break", { model.store.startFocusBreak() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }
+}
+
+@Composable
+private fun Results(model: AppModel, end: FocusEnd, openPokemon: ((String) -> Unit)?) {
+    if (!end.completed) FailedBox(model, end.failReason)
+    SessionSummary(model, end)
+    if (!end.completed) return
+    if (end.guarded) SpeakerBox(model, Emotion.JOYOUS) { Text("Your egg was protected. Magic Guard: once a week.", style = MaterialTheme.typography.bodyLarge) } // copy-ok: result
+    val owned = sessionHatch(model, end)?.let { h -> model.data.player.pokemon.firstOrNull { it.id == h.id } } ?: return
+    val open = if (openPokemon == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = "Meet ${owned.nickname}") {
+        model.store.dismissFocusEnd()
+        openPokemon(owned.id)
+    }
+    Row(
+        Modifier.fillMaxWidth().then(open).defaultMinSize(minHeight = Spacing.Target).semantics(mergeDescendants = true) {}.padding(vertical = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        app.pokeplan.ui.AnimatedSprite(owned.form.id, owned.isShiny, owned.nickname, size = Sizes.IconL, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(owned))
+        Column(Modifier.weight(1f)) {
+            Text("${owned.nickname} joined you", style = MaterialTheme.typography.bodyLarge)
+            Text("From your Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        if (openPokemon != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Sizes.Icon)
     }
 }
 
@@ -173,7 +199,7 @@ private fun BreakView(model: AppModel) {
 }
 
 @Composable
-private fun SessionSummary(model: AppModel, end: app.pokeplan.app.FocusEnd) {
+private fun SessionSummary(model: AppModel, end: FocusEnd) {
     if (end.plannedMinutes <= 0) return
     val task = end.taskId?.let { id -> model.data.tasks.firstOrNull { it.id == id } }
     TextBox {
@@ -203,14 +229,11 @@ private fun FailedBox(model: AppModel, reason: FailReason?) {
                 },
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelButton("Just ${FocusRules.RETRY_MINUTES} min", {
-                    model.effect(Sfx.FOCUS_START)
-                    model.store.dismissFocusEnd()
-                    model.store.startFocus(FocusRules.RETRY_MINUTES, deepFocus = false)
-                }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                PixelButton("Not now", { model.store.dismissFocusEnd() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            }
+            PixelButton("Just ${FocusRules.RETRY_MINUTES} min", {
+                model.effect(Sfx.FOCUS_START)
+                model.store.dismissFocusEnd()
+                model.store.startFocus(FocusRules.RETRY_MINUTES, deepFocus = false)
+            }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
         }
     }
 }
@@ -221,8 +244,10 @@ private val MAIN_LENGTHS = listOf(15, 25, 45, 60)
 private val MORE_LENGTHS = listOf(FocusRules.RETRY_MINUTES, 10, 90)
 
 @Composable
-private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) {
+private fun ColumnScope.SetupView(model: AppModel, openPokemon: ((String) -> Unit)?) {
     val store = model.store
+    val end = model.data.lastFocusEnd
+    val eggs = store.earns(LifeModule.PLAN)
     val settings = model.data.settings
     var minutes by remember { mutableStateOf(settings.defaultFocusMinutes) }
     var deep by remember { mutableStateOf(settings.deepFocus) }
@@ -247,15 +272,13 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
                 model.data.player.planLead?.let { lead ->
                     app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !model.stillMotion(), ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
                 }
-                ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.groundShadow(28.dp).graphicsLayer { rotationZ = tilt?.value ?: 0f })
+                if (eggs && end == null) ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.groundShadow(28.dp).graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }
         }
         Column(Modifier.fillMaxWidth().pageFrame(), verticalArrangement = Arrangement.spacedBy(Spacing.M), horizontalAlignment = Alignment.CenterHorizontally) {
-        top()
+        if (end != null) Results(model, end, openPokemon) else {
         val large = MaterialTheme.typography.headlineMedium
         Text(clock(if (countUp) 0L else minutes * 60_000L), style = large.copy(fontSize = large.fontSize * 2, lineHeight = large.lineHeight * 2), textAlign = TextAlign.Center)
-        if (countUp) Text("Hatches a Focus Egg from ${FocusRules.RETRY_MINUTES} minutes", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else if (minutes >= FocusRules.RETRY_MINUTES) Text("Hatches a Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (!countUp) Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             MAIN_LENGTHS.forEach { m ->
                 TabButton("$m", m == minutes, { minutes = m; other = false }, Modifier.weight(1f).semantics { contentDescription = "$m minutes" }, role = Role.RadioButton, horizontal = 0.dp)
@@ -276,15 +299,29 @@ private fun ColumnScope.SetupView(model: AppModel, top: @Composable () -> Unit) 
         Column(Modifier.fillMaxWidth()) {
             HorizontalDivider(color = Pixel.Border)
             SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular", end = true)
+            if (eggs && (countUp || minutes >= FocusRules.RETRY_MINUTES)) {
+                Row(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Reward", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    Text(if (countUp) "Focus Egg from ${FocusRules.RETRY_MINUTES} min" else "Focus Egg", style = MaterialTheme.typography.bodyLarge)
+                }
+                HorizontalDivider(color = Pixel.Border)
+            }
             ToggleRow("Deep Focus", deep, Modifier.padding(vertical = Spacing.M), detail = "Ends if the phone moves") { deep = it }
             ToggleRow("Count up", countUp, Modifier.padding(bottom = Spacing.M), detail = "Stop when you are done") { countUp = it }
             HorizontalDivider(color = Pixel.Border)
         }
         }
+        }
     }
     if (choosing) NavSheet("Working on", { choosing = false }) { TaskPicker(model, everyOpen, taskId) { taskId = it; choosing = false } }
     PageFoot {
-        PixelButton("Start", {
+        if (end != null) {
+            if (end.completed && !end.guarded) PixelButton("${FocusRules.BREAK_MILLIS / 60_000} min break", { store.startFocusBreak() }, Modifier.weight(1f), Pixel.InkSoft)
+            PixelButton("Done", { store.dismissFocusEnd() }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)
+        } else PixelButton("Start", {
             model.effect(Sfx.FOCUS_START)
             if (settings.defaultFocusMinutes != minutes || settings.deepFocus != deep || settings.focusCountUp != countUp) store.changeSettings { it.copy(defaultFocusMinutes = minutes, deepFocus = deep, focusCountUp = countUp) }
             store.startFocus(if (countUp) FocusRules.MAX_MINUTES else minutes, deep, taskId, countUp = countUp); store.dismissFocusEnd()
@@ -326,7 +363,7 @@ private fun RecentSessions(model: AppModel) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text("${r.minutes} min", style = MaterialTheme.typography.bodyLarge)
                 Text(title ?: "No task", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (r.completed) "Hatched" else "Stopped", style = MaterialTheme.typography.bodyMedium, color = if (r.completed) Pixel.Green else Pixel.InkSoft)
+                Text(if (r.completed) "Done" else "Stopped", style = MaterialTheme.typography.bodyMedium, color = if (r.completed) Pixel.Green else Pixel.InkSoft)
             }
         }
     }
@@ -388,7 +425,7 @@ private fun RunningView(model: AppModel) {
         initialValue = -5f, targetValue = 5f,
         animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse),
     )
-    Box(Modifier.graphicsLayer { rotationZ = angle?.value ?: 0f }) { ItemIcon("mystery-egg", size = 200.dp) }
+    Box(Modifier.graphicsLayer { rotationZ = angle?.value ?: 0f }) { ItemIcon(if (store.earns(LifeModule.PLAN)) "mystery-egg" else "timer-ball", size = 200.dp) }
 
     SpeakerBox(model, if (away) Emotion.SIGH else if (paused) Emotion.NORMAL else Emotion.DETERMINED) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth()) {

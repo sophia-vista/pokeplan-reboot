@@ -42,6 +42,9 @@ fun HoldToConfirm(
     var progress by remember { mutableFloatStateOf(0f) }
     var armed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val buzz = app.pokeplan.ui.LocalUiHaptic.current
+    var early by remember { mutableStateOf(false) }
+    LaunchedEffect(early) { if (early) { delay(ARMED_MILLIS); early = false } }
     LaunchedEffect(armed) { if (armed) { delay(ARMED_MILLIS); armed = false } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         val explicit = Modifier.semantics { onClick(label = text) { if (enabled) { onConfirm(); true } else false } }
@@ -63,15 +66,17 @@ fun HoldToConfirm(
                                 progress = ((now - start) / 1_000_000f / holdMillis).coerceAtMost(1f)
                             }
                             progress = 0f
+                            buzz()
                             onConfirm()
                         }
                         tryAwaitRelease()
+                        early = job.isActive
                         job.cancel()
                         progress = 0f
                     })
                 },
                 key = color, enabled = enabled, compact = compact,
-            ) { look -> KeyLabel(text, look) }
+            ) { look -> KeyLabel(if (early) "Hold to ${text.replaceFirstChar { it.lowercase() }}" else text, look) }
             PixelBar(progress, color = color)
         }
     }

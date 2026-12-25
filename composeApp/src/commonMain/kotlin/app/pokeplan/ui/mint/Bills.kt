@@ -40,7 +40,6 @@ import app.pokeplan.mint.PlanStatus
 import app.pokeplan.mint.SettleStatus
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
-import app.pokeplan.ui.Sfx
 import androidx.compose.runtime.LaunchedEffect
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.FieldLabel
@@ -97,8 +96,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var showSettled by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(startAdding) }
     var moreEditBill by remember { mutableStateOf(false) }
-    var recordKey by remember { mutableStateOf<String?>(null) }
-    var recordAccount by remember { mutableStateOf<String?>(null) }
     val page = LocalMintPage.current
     val alone = page != null && manage
     fun startEdit(b: app.pokeplan.mint.Bill) {
@@ -126,7 +123,29 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     fun settle(o: Occurrence, status: SettleStatus, paid: Long, label: String) {
         val before = model.mintData
-        if (mint.settle(o.bill.id, o.dueDay, status, paid, paidDay = paidOn ?: defaultReceivedDay(o, today))) { paidOn = null; openKey = null; model.offerUndo("$label: ${o.bill.name}", mint.undoTo(before)) }
+        if (mint.settle(o.bill.id, o.dueDay, status, paid, paidDay = paidOn ?: defaultReceivedDay(o, today))) {
+            paidOn = null; openKey = null
+            if (status == SettleStatus.SKIPPED) model.offerUndo("$label: ${o.bill.name}", mint.undoTo(before))
+            else model.done("$label: ${o.bill.name}", mint.undoTo(before))
+        }
+    }
+    fun pay(o: Occurrence, amount: Long, from: String?) {
+        val before = model.mintData
+        val day = paidOn ?: defaultReceivedDay(o, today)
+        val total = amount + (o.payment?.takeIf { it.status == SettleStatus.PARTIAL }?.paidMinor ?: 0L)
+        val expected = o.bill.expectedMinor.takeIf { !o.bill.estimate }
+        val status = if (expected == null) SettleStatus.PAID else SettleStatus.PARTIAL
+        val verb = if (o.bill.income) "Received" else "Paid"
+        val label = if (expected != null && total < expected) (if (o.bill.income) "Part received" else "Part paid") else verb
+        if (from == null) {
+            if (!mint.settle(o.bill.id, o.dueDay, status, total, paidDay = day)) return
+        } else {
+            val out = mint.settleAndRecord(o.bill.id, o.dueDay, amount, from, day)
+            val tx = out.record ?: return model.refused(out.refused ?: "Check the amount.")
+            mint.settle(o.bill.id, o.dueDay, status, total, tx.id, day)
+        }
+        paidOn = null; openKey = null
+        model.done((if (from == null) label else "$label and recorded") + ": ${o.bill.name}", mint.undoTo(before))
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
@@ -138,51 +157,50 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 BoxedWhen(openKey == key) {
                 OccurrenceRow(model, o, openKey == key) { openKey = if (openKey == key) null else key; partial = null; paidOn = null }
                 if (openKey == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
-                    val full = o.remainingMinor ?: o.bill.expectedMinor
                     val inc = o.bill.income
-                    val est = o.bill.estimate
-                    val anyAmount = full == null || est
-                    val prefill = o.payment?.paidMinor ?: o.bill.expectedMinor.takeIf { o.bill.estimate }
-                    val field = amountShown(partial, prefill, o.bill.currency, hide)
-                    val entered = amountEdited(partial, prefill, o.bill.currency, hide)
-                    val blank = if (hide && prefill != null) HIDDEN_AMOUNT else "0.00"
-                    if (est) DecimalField(field, { partial = it }, 16, Modifier.fillMaxWidth(), label = (if (inc) "Amount received" else "Amount paid") + (o.bill.expectedMinor?.let { " (estimate ${mint.show(it, o.bill.currency)})" } ?: ""), large = true, prefix = o.bill.currency, placeholder = blank)
-                    else if (full == null) DecimalField(field, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = blank)
-                    else DecimalField(field, { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Received so far" else "Paid so far", large = true, prefix = o.bill.currency, placeholder = blank)
-                    FieldLabel(if (inc) "Received on" else "Settled on")
-                    PixelDateField(paidOn ?: defaultReceivedDay(o, today), today, ModuleAccent.MINT.accent, { paidOn = it }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton(if (inc) "Received" else "Paid", {
-                            val paid = if (anyAmount) entered else o.bill.expectedMinor
-                            if (paid != null) { settle(o, SettleStatus.PAID, paid, if (inc) "Received" else "Paid"); model.effect(Sfx.CANDY) }
-                        }, Modifier.weight(1f), if (recordKey == key) Pixel.InkSoft else ModuleAccent.MINT.accent, enabled = !anyAmount || entered != null, compact = true)
-                        if (full != null && !est) PixelButton(if (inc) "Part received" else "Part", { entered?.let { settle(o, SettleStatus.PARTIAL, it, if (inc) "Part received" else "Part paid") } }, Modifier.weight(1f), Pixel.InkSoft, enabled = entered != null, compact = true)
-                        PixelButton("Skip", { settle(o, SettleStatus.SKIPPED, 0, "Skipped") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        if (o.payment != null) PixelButton("Undo", { mint.unsettle(o.bill.id, o.dueDay); openKey = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                    Text("Paid/Received settles reminder only.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Text("Record it to update balance.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    LinkedRecordsSection(model, RecordRef(RecordRef.BILL, o.bill.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.CHORE))
-                    if (canStart(model, app.pokeplan.ui.screens.Module.PLAN)) PixelButton(
-                        "Add to calendar", { startEvent(model, RecordRef(RecordRef.BILL, o.bill.id), BILL_EVENT_TITLE, o.dueDay) },
-                        Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-                    )
+                    val full = o.remainingMinor ?: o.bill.expectedMinor
+                    val entered = amountEdited(partial, full, o.bill.currency, hide)
                     val accounts = data.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == o.bill.currency }
-                    val amountToRecord = if (anyAmount) entered else o.bill.expectedMinor
-                    if (accounts.isNotEmpty()) {
-                        if (recordKey != key) PixelButton(if (inc) "Save as received" else "Save as paid", { recordKey = key; recordAccount = o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = amountToRecord != null, compact = true)
-                        else {
-                            PixelDropdown(accounts.map { it.id }, recordAccount, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) recordAccount = id }, Modifier.fillMaxWidth(), key = accent, label = "Account")
-                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                                PixelButton("Save", {
-                                    val before = model.mintData
-                                    val out = amountToRecord?.let { mint.settleAndRecord(o.bill.id, o.dueDay, it, recordAccount, paidOn ?: defaultReceivedDay(o, today)) }
-                                    if (out?.record != null) { paidOn = null; openKey = null; recordKey = null; model.effect(Sfx.CANDY); model.offerUndo((if (inc) "Received and recorded: " else "Paid and recorded: ") + o.bill.name, mint.undoTo(before)) }
-                                    else model.say(out?.refused ?: "Check the amount.")
-                                }, Modifier.weight(1f), ModuleAccent.MINT.accent, enabled = amountToRecord != null && recordAccount != null, compact = true, main = true)
-                                PixelButton("Cancel", { recordKey = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            }
+                    val amountRow = if (inc) "Received" else "Paid"
+                    var from by remember { mutableStateOf(o.bill.accountId?.takeIf { id -> accounts.any { it.id == id } }) }
+                    var editing by remember { mutableStateOf(amountRow.takeIf { full == null }) }
+                    var more by remember { mutableStateOf(false) }
+                    val day = paidOn ?: defaultReceivedDay(o, today)
+                    Column {
+                        val typed = partial
+                        val value = if (typed == null || untouched(typed, hide)) full?.let { mint.show(it, o.bill.currency) }.orEmpty() else entered?.let { mint.show(it, o.bill.currency) } ?: typed
+                        MintSetting(amountRow, value, editing, { editing = it }) {
+                            DecimalField(
+                                amountShown(partial, full, o.bill.currency, hide), { partial = it }, 16, Modifier.fillMaxWidth(),
+                                label = (if (inc) "Amount received" else "Amount paid") + (o.bill.expectedMinor?.takeIf { o.bill.estimate }?.let { " (estimate ${mint.show(it, o.bill.currency)})" } ?: ""),
+                                large = true, prefix = o.bill.currency, placeholder = if (hide && full != null) HIDDEN_AMOUNT else "0.00",
+                            )
                         }
+                        MintSetting("On", if (day == today) "Today" else day.short(), editing, { editing = it }) {
+                            PixelDateField(day, today, ModuleAccent.MINT.accent, { paidOn = it }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
+                        }
+                        if (accounts.isNotEmpty()) MintSetting(if (inc) "Put it in" else "Take it from", accounts.firstOrNull { it.id == from }?.name ?: "No account", editing, { editing = it }) {
+                            PixelDropdown(listOf<String?>(null) + accounts.map { it.id }, from, { id -> accounts.firstOrNull { it.id == id }?.name ?: "No account" }, { from = it; editing = null }, Modifier.fillMaxWidth(), key = accent)
+                        }
+                    }
+                    val account = from?.takeIf { id -> accounts.any { it.id == id } }
+                    PixelButton(if (inc) "Received" else "Paid", { entered?.let { pay(o, it, account) } }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = entered != null, compact = true, main = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        PixelButton("Skip", { settle(o, SettleStatus.SKIPPED, 0, "Skipped") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton(if (more) "Less" else "More", { more = !more }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    }
+                    if (more) {
+                        if (full != null && !o.bill.estimate) PixelButton(
+                            if (inc) "Part received" else "Part",
+                            { if (entered != null && entered < full) pay(o, entered, account) else editing = amountRow },
+                            Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+                        )
+                        if (o.payment != null) PixelButton("Undo", { val before = model.mintData; mint.unsettle(o.bill.id, o.dueDay); openKey = null; model.offerUndo("Unsettled: ${o.bill.name}", mint.undoTo(before)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                        LinkedRecordsSection(model, RecordRef(RecordRef.BILL, o.bill.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL, RecordRef.CHORE))
+                        if (canStart(model, app.pokeplan.ui.screens.Module.PLAN)) PixelButton(
+                            "Add to calendar", { startEvent(model, RecordRef(RecordRef.BILL, o.bill.id), BILL_EVENT_TITLE, o.dueDay) },
+                            Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+                        )
                     }
                 }
                 }
@@ -224,7 +242,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     SectionGroup {
     if (!adding && page == null) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
-    } else if (adding) MintBillForm(model, startIncome, startFrequency, inPage = true) { adding = false }
+    } else if (adding) MintBillForm(model, startIncome, startFrequency) { adding = false }
     if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!alone) MintLine(onClick = { openAll() }, onClickLabel = if (manage) "Hide bills" else "Open all bills", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
                 Text(if (manage) "Hide bills" else "All bills", style = MaterialTheme.typography.bodyLarge)
@@ -312,7 +330,7 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
 }
 
 @Composable
-internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFrequency: Frequency = Frequency.MONTHLY, inPage: Boolean = false, onClose: () -> Unit) {
+internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFrequency: Frequency = Frequency.MONTHLY, onClose: () -> Unit) {
     val draft = model.formDraft("mint:bill:$startIncome:$startFrequency")
     @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
     app.pokeplan.ui.screens.UpTo(onClose)
@@ -370,7 +388,6 @@ internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFr
             }
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
-        if (inPage) PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     MintFoot {
         FormSave("Save", {

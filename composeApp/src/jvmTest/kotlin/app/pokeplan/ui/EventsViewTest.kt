@@ -52,7 +52,7 @@ class EventsViewTest {
             listOf(
                 "Report: 09:00 to 10:30, task",
                 "Standup: 09:30 to 10:00, Phone calendar",
-                "Piano: 16:00 to 16:45, PLAN event",
+                "Piano: 16:00 to 16:45, Event",
                 "Fair: All day, to ${app.pokeplan.ui.AppFormats.dateShort(day(6))}, Google Calendar",
                 "Busy: 08:00 to 09:00, Google Calendar",
                 "Rent: Deadline 17:00, task",

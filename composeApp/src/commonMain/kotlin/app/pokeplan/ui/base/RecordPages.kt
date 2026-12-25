@@ -71,8 +71,8 @@ private fun More(id: String, content: @Composable () -> Unit) {
 @Composable
 internal fun RowScope.ChoreFoot(model: AppModel, v: ChoreView) {
     val waiting = v.state != ChoreState.DONE && v.state != ChoreState.SKIPPED && v.state != ChoreState.PAUSED
-    PixelButton("Done", { tickChore(model, v) }, Modifier.weight(1f), accent, enabled = waiting, main = true)
     PixelButton("Skip today", { model.base.skip(v.chore.id) }, Modifier.weight(1f), Pixel.InkSoft, enabled = waiting)
+    PixelButton("Done", { tickChore(model, v) }, Modifier.weight(1f), accent, enabled = waiting, main = true)
 }
 
 @Composable
@@ -152,8 +152,8 @@ internal fun SupplyPage(model: AppModel, s: Supply, onEdit: () -> Unit, onGone: 
 
 @Composable
 internal fun RowScope.ItemFoot(onLog: () -> Unit, onAdd: () -> Unit) {
-    PixelButton("Log care", onLog, Modifier.weight(1f), accent, main = true)
     PixelButton("Add care", onAdd, Modifier.weight(1f), Pixel.InkSoft)
+    PixelButton("Log care", onLog, Modifier.weight(1f), accent, main = true)
 }
 
 @Composable

@@ -78,7 +78,7 @@ import app.pokeplan.ui.screens.long
 
 private const val PARTY_SIZE = 6
 
-private class PerkLine(val label: String, val percent: Double)
+internal class PerkLine(val label: String, val percent: Double)
 
 internal val PERKS_LOCKED = "Opens at rank ${TrainerRank.names[Feature.PERKS.step]}"
 
@@ -139,9 +139,9 @@ private val PARTY_PIXEL_BOX = 56.dp
 private const val PARTY_PIXELS = 32
 
 @Composable
-private fun PartyPanel(
+internal fun PartyPanel(
     model: AppModel, members: List<OwnedPokemon>, leadId: String?,
-    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit,
+    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, tapOpens: Boolean = false,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
     var showPerks by remember { mutableStateOf(false) }
@@ -159,7 +159,7 @@ private fun PartyPanel(
                     row.forEach { i ->
                         val p = ordered.getOrNull(i)
                         val slot = Modifier.weight(1f).fillMaxHeight()
-                        if (p == null) EmptySlot(slot, compact = true) else PartySlot(model, p, if (p.id == leadId) "Lead" else null, slot, onOpen, compact = true)
+                        if (p == null) EmptySlot(slot) else PartySlot(model, p, p.id == leadId, slot, onOpen, tapOpens)
                     }
                 }
             }
@@ -189,27 +189,11 @@ private fun PartyPanel(
     }
 }
 
-@Composable
-internal fun PartyGrid(model: AppModel, members: List<OwnedPokemon>, leadId: String?, lead: String, onOpen: (String) -> Unit, tapOpens: Boolean = false) {
-    val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        (0 until PARTY_SIZE).chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                row.forEach { i ->
-                    val p = ordered.getOrNull(i)
-                    val slot = Modifier.weight(1f).fillMaxHeight()
-                    if (p == null) EmptySlot(slot) else PartySlot(model, p, if (p.id == leadId) lead else null, slot, onOpen, tapOpens)
-                }
-            }
-        }
-    }
-}
-
 private val slotShape = PixelShape
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier: Modifier, onOpen: (String) -> Unit, tapOpens: Boolean = false, compact: Boolean = false) {
+private fun PartySlot(model: AppModel, p: OwnedPokemon, leads: Boolean, modifier: Modifier, onOpen: (String) -> Unit, tapOpens: Boolean) {
     val calm = model.stillMotion()
     var hops by remember(p.id) { mutableIntStateOf(0) }
     var action by remember(p.id) { mutableStateOf(SpriteAction.IDLE) }
@@ -219,7 +203,6 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
         lift.animateTo(-10f, tween(110))
         lift.animateTo(0f, tween(150))
     }
-    val leads = role != null
     val leadColor = app.pokeplan.ui.theme.LocalFrameTone.current?.band ?: Pixel.Blue
     Box(
         modifier
@@ -233,28 +216,18 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
                 model.haptic()
                 if (tapOpens) onOpen(p.id) else hear(model, p, calm) { action = SpriteAction.HOP; hops++ }
             }
-            .padding(vertical = if (compact) Spacing.XS else Spacing.S, horizontal = Spacing.XS)
+            .padding(Spacing.XS)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull(role, p.nickname, "level ${p.level}", if (p.isShiny) "shiny" else null).joinToString(", ")
+                contentDescription = listOfNotNull("Lead".takeIf { leads }, p.nickname, "level ${p.level}", if (p.isShiny) "shiny" else null).joinToString(", ")
             },
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedSprite(
                 p.form.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
-                size = if (compact) COMPACT_SPRITE else Sizes.SpriteS, animate = !calm, ground = 4.dp,
+                size = COMPACT_SPRITE, animate = !calm, ground = 4.dp,
                 keepHead = true,
                 fixedScale = with(androidx.compose.ui.platform.LocalDensity.current) { (PARTY_PIXEL_BOX.toPx() / PARTY_PIXELS).toInt().coerceAtLeast(1) },
                 action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(p),
-            )
-            if (!compact) Text(
-                p.nickname, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            )
-            if (compact) Unit
-            else if (role != null) Text(role, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = leadColor)
-            else Text(
-                "Lv. ${p.level}" + if (p.isShiny) ", Shiny" else "", style = MaterialTheme.typography.labelMedium,
-                color = Pixel.InkSoft,
             )
         }
     }
@@ -266,17 +239,13 @@ private inline fun hear(model: AppModel, p: OwnedPokemon, calm: Boolean, hop: ()
 }
 
 @Composable
-private fun EmptySlot(modifier: Modifier, compact: Boolean = false) {
+private fun EmptySlot(modifier: Modifier) {
     Box(
         modifier.background(Pixel.Shade.copy(alpha = 0.3f), slotShape).semantics(mergeDescendants = true) { contentDescription = "Free place" },
         contentAlignment = Alignment.Center,
     ) {
-        Column(Modifier.padding(vertical = if (compact) Spacing.XS else Spacing.S).alpha(0f)) {
-            Box(Modifier.size(if (compact) COMPACT_SPRITE else Sizes.SpriteS))
-            if (!compact) {
-                Text(" ", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-                Text(" ", style = MaterialTheme.typography.labelMedium)
-            }
+        Column(Modifier.padding(vertical = Spacing.XS).alpha(0f)) {
+            Box(Modifier.size(COMPACT_SPRITE))
         }
         ItemIcon("poke-ball", Modifier.alpha(0.22f), size = Sizes.Icon, description = null)
     }

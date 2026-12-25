@@ -26,7 +26,6 @@ import app.pokeplan.ui.readable
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.SettingsGroup
@@ -115,14 +114,15 @@ internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     if (baseOpen) ToggleRow("Base shopping lines", shopping, detail = "Lines you wrote. Names only.") { shopping = it }
     if (baseOpen) ToggleRow("Base chores", chores, detail = "Names, days and repeats.") { chores = it }
     if (linkOpen) ToggleRow("Link to dos", todos, detail = "Open ones. People go as codes, with no phone, email or address.") { todos = it } // copy-ok: result
-    Confirm(
-        "The file is not encrypted. The app you send it to can read it.", "Save the file", "Cancel",
+    Text("The file is not encrypted. The app you send it to can read it.", style = MaterialTheme.typography.bodyLarge)
+    PixelButton(
+        "Save the file",
         {
             close()
             val targets = model.aiTargets()
             val others = targets.filter { (it.id == "plan.event" && events) || (it.id == "link.followup" && todos && linkOpen) || (it.id == "care.routine" && routines && careOpen) || (it.id == "base.shopping" && shopping && baseOpen) || (it.id == "base.chore" && chores && baseOpen) }.mapNotNull { it.edits }
             model.say(model.files?.save("pokelife-tasks.json", AiAnswers.export(model.store, AiAnswers.prompt(targets), tasks, others)).orEmpty())
         },
-        close,
+        Modifier.fillMaxWidth(), Pixel.Danger,
     )
 }

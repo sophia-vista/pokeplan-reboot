@@ -159,7 +159,7 @@ internal fun WorldContestView(model: AppModel) {
         val next = Contests.play(playing, open, p, index)
         show = next
         model.effect(Sfx.CONFIRM)
-        if (next.over) prize = model.store.worldContestFinish(open, p.id, next)
+        if (next.over) { prize = model.store.worldContestFinish(open, p.id, next); model.haptic() }
     }
     val moves = p.activeMoves
     if (moves.isEmpty()) PixelButton("Struggle", { choose(0) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
@@ -204,7 +204,7 @@ internal fun WorldAthlonView(model: AppModel) {
     fun finish(performance: Double) {
         playing = false
         result = model.store.worldCourse(open, picked.toList(), performance, fed.toSet())
-        model.effect(Sfx.CONFIRM)
+        model.confirmFeel(Sfx.CONFIRM)
     }
     if (playing && team.size == Pokeathlon.ENTRANTS) {
         Head(open.event)
