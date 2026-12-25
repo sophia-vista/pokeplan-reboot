@@ -156,11 +156,15 @@ fun GameStore.worldSettle(): WorldReport? {
     }.joinToString("+")
     worldPay("World: exploring", id, "expedition", "expedition") { d ->
         val partner = d.player.pokemon.filter { it.inParty && !app.pokeplan.core.pokemon.PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
-        d.copy(world = report.data, player = d.player.copy(pokemon = d.player.pokemon.map { p ->
+        var world = report.data
+        val pokemon = d.player.pokemon.map { p ->
             val floors = report.memberFloors[p.id] ?: return@map p
             val meal = (report.mealFloors[p.id] ?: 0) * CandyRules.XP_PER_FLOOR * app.pokeplan.world.Cooking.XP_BONUS_PERCENT / 100
-            p.gainXp(floors * CandyRules.XP_PER_FLOOR + meal, partner ?: p.level)
-        }))
+            val (next, trained) = app.pokeplan.world.Growth.climbed(world, p, floors)
+            world = next
+            trained.gainXp(floors * CandyRules.XP_PER_FLOOR + meal, partner ?: p.level)
+        }
+        d.copy(world = world, player = d.player.copy(pokemon = pokemon))
     }
     worldSummary = (worldSummary ?: ReportSummary()) + ReportSummary.of(report, report.data.xp - before.xp, CandyRules.XP_PER_FLOOR)
     worldGuardian()
@@ -281,10 +285,18 @@ fun GameStore.worldApplyPreset(team: Int, name: String): Boolean {
     return true
 }
 
+private fun AppData.cloaked(team: Int, placeId: String): AppData {
+    val members = world.team(team)?.members.orEmpty()
+    val burmy = { p: OwnedPokemon -> p.speciesId == app.pokeplan.world.Cloaks.BURMY && p.id in members }
+    if (player.pokemon.none(burmy)) return this
+    val cloak = app.pokeplan.world.Cloaks.of(placeId)
+    return copy(player = player.copy(pokemon = player.pokemon.map { if (burmy(it)) it.copy(cosmeticForm = cloak) else it }))
+}
+
 fun GameStore.worldStart(team: Int, dungeonId: String): Boolean {
     worldSettle()
     val next = data.world.start(team, dungeonId, nowMillis) ?: return false
-    update { it.copy(world = next) }
+    update { it.copy(world = next).cloaked(team, dungeonId) }
     return true
 }
 
@@ -401,7 +413,7 @@ fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update {
 fun GameStore.worldStartPursuit(team: Int, placeId: String, style: app.pokeplan.world.GatherStyle? = null): Boolean {
     worldSettle()
     val next = data.world.startPursuit(team, placeId, nowMillis, style) ?: return false
-    update { it.copy(world = next) }
+    update { it.copy(world = next).cloaked(team, placeId) }
     return true
 }
 
@@ -535,6 +547,10 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
     }
     app.pokeplan.world.Fossils.fromBox(tier, { data.player.inventory[it] }, random).forEach { add(it, 1) }
     if (tier >= 2 && random.nextInt(100) < (if (tier >= 3) BOX_LEVEL_CANDY_GOLD else BOX_LEVEL_CANDY_SILVER)) add(Items.LEVEL_CANDY, 1)
+    if (tier >= 2 && random.nextInt(100) < (if (tier >= 3) 20 else 8)) {
+        val missing = app.pokeplan.core.pokemon.CosmeticForms.items.filter { id -> data.player.inventory[id] == 0 && data.player.pokemon.none { it.heldItem == id } && (data.world.items[id] ?: 0) == 0 }
+        add((missing.ifEmpty { app.pokeplan.core.pokemon.CosmeticForms.items }).random(random), 1)
+    }
     worldPay("World: treasure", "world:treasure:$tier:$nowMillis", "treasure:$tier", "treasure") { d ->
         d.copy(world = d.world.copy(
             treasure = d.world.treasure + (tier to d.world.treasure.getValue(tier) - 1),

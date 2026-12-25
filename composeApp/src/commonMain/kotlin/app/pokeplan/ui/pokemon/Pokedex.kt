@@ -309,7 +309,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
 }
 
 internal fun dexHeaderLook(owned: List<OwnedPokemon>, buddyId: String?, speciesId: Int, formId: Int, shiny: Boolean): String? {
-    val here = owned.filter { it.speciesId == speciesId && it.form.id == formId && (!shiny || it.isShiny) }
+    val here = owned.filter { it.speciesId == speciesId && it.shownForm.id == formId && (!shiny || it.isShiny) }
     val buddy = here.firstOrNull { it.id == buddyId }
     return if (buddy != null) CosmeticForms.artKey(buddy) else here.firstNotNullOfOrNull { CosmeticForms.artKey(it) }
 }

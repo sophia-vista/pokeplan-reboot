@@ -648,7 +648,7 @@ private fun WorldTeamsView(model: AppModel) {
                         app.pokeplan.world.Pursuit.GATHER -> "Gathering at ${dungeon.name}: floor ${floor + 1} of $total"
                         app.pokeplan.world.Pursuit.BATTLE -> battleLine(world, trip.dungeonId)
                     },
-                    lead?.let { p -> @Composable { Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) } },
+                    lead?.let { p -> @Composable { Portrait(p.shownForm.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) } },
                 )
             }
         }
@@ -717,7 +717,7 @@ internal fun TripRow(model: AppModel, team: WorldTeam, title: String, detail: St
                     PixelButton("Recall", { store.worldRecall(team.id); model.confirmFeel(Sfx.TEAM_RECALLED) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
-            TileBox(if (job == app.pokeplan.world.Pursuit.BATTLE) "mt-steel" else dungeon.id, members.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion(), content = body)
+            TileBox(if (job == app.pokeplan.world.Pursuit.BATTLE) "mt-steel" else dungeon.id, members.map { TileWalker(it.shownForm.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion(), content = body)
         }
     }
 }
@@ -814,7 +814,7 @@ internal fun RecruitCard(find: app.pokeplan.world.Find?, newcomer: app.pokeplan.
         TextBox {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 Box {
-                    Portrait(newcomer.form.id, newcomer.isShiny, newcomer.nickname, emotion = Emotion.JOYOUS, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(newcomer))
+                    Portrait(newcomer.shownForm.id, newcomer.isShiny, newcomer.nickname, emotion = Emotion.JOYOUS, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(newcomer))
                     FxBurst("welcome", newcomer.id.hashCode().let { if (it == 0) 1 else it }, 88.dp)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -914,7 +914,7 @@ private fun WorldGains(model: AppModel, log: List<app.pokeplan.app.RewardEntry>,
                     val p = model.data.player.pokemon.firstOrNull { it.id == r.pokemon.id }
                     FactRow(
                         r.describe(entry.source).removeSuffix("!"), tag,
-                        lead = { Sprite(r.pokemon.form.id, r.pokemon.isShiny, r.pokemon.nickname, size = Spacing.Target) },
+                        lead = { Sprite(r.pokemon.shownForm.id, r.pokemon.isShiny, r.pokemon.nickname, size = Spacing.Target, cosmetic = CosmeticForms.artKey(r.pokemon)) },
                         chevron = p != null, onClick = p?.let { { openPokemon(it.id) } },
                     )
                 }

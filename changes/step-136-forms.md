@@ -1,0 +1,2 @@
+feature
+- **Forms follow the games.** A held Mega Stone, Dynamax Band or form item now changes how the Pokémon looks. Plates change Arceus and memories change Silvally, from World treasure boxes and the Kecleon Shop. Burmy takes its cloak from the last World place it went to, and Mothim has one look. Pokémon you already own keep their look. Legendary and mythical Pokémon can now hold items. Rules version 56.

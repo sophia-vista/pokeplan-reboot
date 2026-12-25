@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 55 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 58 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -191,7 +191,7 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 | Shop | Prices in Poké |
 |---|---|
 | Poké Mart | Exp. Candy 5 · Rare Candy 400 · Super Candy 100 · berry 20 |
-| Kecleon Shop, always | Evolution stone 400 · Link Cord 500 · Everstone 300 · 50 Gimmighoul Coins 150 · form item 1,500 · Mega Stone 2,000 |
+| Kecleon Shop, always | Evolution stone 400 · Link Cord 500 · Everstone 300 · 50 Gimmighoul Coins 150 · form item, Plate or memory 1,500 · Mega Stone 2,000 |
 | Kecleon Shop, five a day | Trade and held evolution items 500 · vitamin 100 · helpful held item 500 · Shiny Charm 1,500 · Tera Shard 1,000 · Nature Mint 400 · Ability Capsule 600 · Bottle Cap 800 · Ability Patch 2,000 |
 
 | Used | For |
@@ -200,8 +200,13 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 | Super Candy | 1 for an evolution by level, friendship, time, chance, or gender, move, party, stats and the like. A trial that spends something else takes none |
 | Stone, Link Cord, evolution item | 1 for the evolution that needs it |
 | Vitamin | 10 EVs in one stat |
+| Feather | 1 EV in one stat. Found on 4% of cleared Exploration floors |
+| Power item | 500 Poké, always sold at the Kecleon Shop. Held: 1 EV in its stat for every 5 floors climbed |
+| Mastered move | After 100 floors. 1% World team power each, 3% at most for a Pokémon |
 | Berry | 1 friendship |
 | Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back |
+
+**Lifetime marks,** once each: 30 active days a Rare Candy, 100 a Lucky Egg, 250 a Nature Mint, 500 an Ability Capsule, 1,000 a Bottle Cap. Every 100 species caught a Rare Candy. Each completed module region a Nature Mint. An item the Bag cannot hold pays Poké.
 
 ## Friendship
 
@@ -233,7 +238,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
-| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
+| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold · a Plate or memory, one not owned if any: 8% silver, 20% gold *(tune)* |
 | First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
 | Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and an Exp. Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
@@ -256,4 +261,4 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Decided, not built
 
-Rare Candy from milestones, and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.
+Nothing.

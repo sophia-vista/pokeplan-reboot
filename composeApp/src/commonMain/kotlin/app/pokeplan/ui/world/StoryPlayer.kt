@@ -148,7 +148,7 @@ private fun faceOf(model: AppModel, scene: StoryScene, who: String): Face? {
     val c = scene.cast.firstOrNull { it.id == who } ?: return null
     if (c.isBuddy) {
         val b: OwnedPokemon = model.data.player.buddy ?: model.data.player.pokemon.firstOrNull() ?: return null
-        return Face(b.form.id, b.isShiny, b.nickname, CosmeticForms.artKey(b))
+        return Face(b.shownForm.id, b.isShiny, b.nickname, CosmeticForms.artKey(b))
     }
     val species = c.speciesId ?: return null
     return Face(Dex.defaultForm(species).id, false, c.displayName)

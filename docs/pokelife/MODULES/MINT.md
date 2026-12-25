@@ -372,7 +372,6 @@ Checked against the code, not on a phone.
 | Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |
-| A generic label for credit bills in the Mint due widget | REP-167 |
 
 **Planned earlier, not chosen by the owner when asked:** a quick-add widget, foreign currency, splitting a bill and who owes whom. **If foreign currency ever comes:** keep the original amount and currency for good; store both amounts, the rate, its direction, source, time and any fee; tell the rate of the day from today's rate; round by the currency's own units; offline, use the last known rate and show its date.
 
@@ -385,8 +384,8 @@ Checked against the code, not on a phone.
 
 ## Ideas
 
-- **Card designs.** A grid of drawn designs was built and taken out at the owner's request. Six colours and a custom one remain (REP-059).
-- **Open question:** should the new-account form be folded as the expense form is (REP-059)?
+- **Card designs.** A grid of drawn designs was built and taken out at the owner's request. Six colours and a custom one remain.
+- **Open question:** should the new-account form be folded as the expense form is (REP-216)?
 - Splitting a bill between people and a who-owes-whom balance, only if the owner asks (REP-039).
 - A range instead of one amount for an estimate, other countries' holidays, and per-installment grace periods.
 - An extension could bend "never adds currencies", "one receipt" or "nothing posts by itself". Exact money, sealing and no stored bank credentials are the ones to leave alone.

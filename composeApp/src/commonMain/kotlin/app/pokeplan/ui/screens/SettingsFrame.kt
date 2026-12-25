@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,6 @@ internal fun SettingsFrame(model: AppModel, module: Module, content: @Composable
         Module.LINK -> player.linkLead
         Module.WORLD -> null
     } ?: player.buddy
-    if (speaker != null) ShopVoice(speaker.form.id, speaker.nickname, SETTINGS_LINE, shiny = speaker.isShiny)
+    if (speaker != null) ShopVoice(speaker.shownForm.id, speaker.nickname, SETTINGS_LINE, shiny = speaker.isShiny, cosmetic = CosmeticForms.artKey(speaker))
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
 }

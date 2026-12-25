@@ -146,7 +146,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
                 Modifier.align(Alignment.TopStart).padding(start = left + (size / 10).dp, top = (floor - (size * 0.62f).dp - 30.dp).coerceAtLeast(0.dp)), loop = true, animate = true,
             )
         }
-        if (buddy != null) Resident(buddy.form.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, if (dream) sceneWidth / 2 else SPRING_POOL_X, if (dream) 279 else 227, 120, cosmetic = CosmeticForms.artKey(buddy))
+        if (buddy != null) Resident(buddy.shownForm.id, buddy.isShiny, buddy.nickname, buddy.id, buddy.speciesId, if (dream) sceneWidth / 2 else SPRING_POOL_X, if (dream) 279 else 227, 120, cosmetic = CosmeticForms.artKey(buddy))
         val found = careFound(model, if (dream) PokemonMethod.DREAM_WORLD else PokemonMethod.HOT_SPRING)
         if (found != null && stage != CareStage.VISITORS) found.options.first().let { o ->
             Resident(
@@ -413,7 +413,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedSprite(pokemon.form.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(pokemon))
+                AnimatedSprite(pokemon.shownForm.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(pokemon))
                 Column(Modifier.weight(1f)) {
                     PixelTitle(name)
                     if (known.isNotEmpty()) Text("Likes: " + known.joinToString(", ") { it.playName() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

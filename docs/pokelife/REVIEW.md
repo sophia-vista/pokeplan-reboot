@@ -98,9 +98,7 @@ Asked at the step they belong to. The ones tied to a backlog row are in `IMPLEME
 1. Which other screens look wrong?
 
 **Step 4, life modules**
-2. BASE: what happens to the decorations already in a save? (Projects and notes in a save are deleted, owner.)
-3. HEAL: how do the Philippine food tables get onto the phone, without being in the public repository?
-4. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
+2. HEAL and BASE: does "Remind me" stay on each medicine and chore, with only the general switches in Me?
 
 **Step 8, the rest**
-5. GEAR: should date sums move from World clock to Everyday sums?
+3. GEAR: should date sums move from World clock to Everyday sums?

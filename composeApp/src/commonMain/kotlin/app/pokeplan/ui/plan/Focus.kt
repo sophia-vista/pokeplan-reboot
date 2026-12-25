@@ -176,7 +176,7 @@ private fun Results(model: AppModel, end: FocusEnd, openPokemon: ((String) -> Un
         Modifier.fillMaxWidth().then(open).defaultMinSize(minHeight = Spacing.Target).semantics(mergeDescendants = true) {}.padding(vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
-        app.pokeplan.ui.AnimatedSprite(owned.form.id, owned.isShiny, owned.nickname, size = Sizes.IconL, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(owned))
+        app.pokeplan.ui.AnimatedSprite(owned.shownForm.id, owned.isShiny, owned.nickname, size = Sizes.IconL, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(owned))
         Column(Modifier.weight(1f)) {
             Text("${owned.nickname} joined you", style = MaterialTheme.typography.bodyLarge)
             Text("From your Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -270,7 +270,7 @@ private fun ColumnScope.SetupView(model: AppModel, openPokemon: ((String) -> Uni
             val onPath = maxWidth * (160f / 753f)
             Row(Modifier.align(Alignment.BottomCenter).padding(bottom = onPath), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 model.data.player.planLead?.let { lead ->
-                    app.pokeplan.ui.AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !model.stillMotion(), ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
+                    app.pokeplan.ui.AnimatedSprite(lead.shownForm.id, lead.isShiny, lead.nickname, Modifier.groundShadow(44.dp), size = 80.dp, animate = !model.stillMotion(), ground = 0.dp, cosmetic = CosmeticForms.artKey(lead))
                 }
                 if (eggs && end == null) ItemIcon("mystery-egg", size = 40.dp, modifier = Modifier.groundShadow(28.dp).graphicsLayer { rotationZ = tilt?.value ?: 0f })
             }

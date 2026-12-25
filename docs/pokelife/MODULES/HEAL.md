@@ -250,7 +250,7 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | The common order for the today screen | REP-163 |
-| Checking which metrics the watch really supplies | REP-046 |
+| Checking which metrics the watch really supplies | REP-040 |
 
 ## Ideas
 

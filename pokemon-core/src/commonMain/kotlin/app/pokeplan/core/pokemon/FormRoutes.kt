@@ -126,6 +126,16 @@ object FormRoutes {
         return itemsById[held]?.forms?.get(p.speciesId)?.let { Dex.form(it) }
     }
 
+    private val noArt = setOf("zygarde-mega")
+
+    fun megaForm(p: OwnedPokemon): FormInfo? {
+        val held = p.heldItem ?: return null
+        if (p.form.kind == FormKind.REGIONAL) return null
+        return Dex.formsOf(p.speciesId).firstOrNull { it.kind == FormKind.MEGA && it.identifier !in noArt && Items.megaStone(it.identifier) == held }
+    }
+
+    fun shownForm(p: OwnedPokemon): FormInfo = heldForm(p) ?: megaForm(p) ?: p.form
+
     fun counts(form: FormInfo): Boolean = when (route(form)) {
         FormRoute.ITEM, FormRoute.EVOLUTION, FormRoute.ENCOUNTER, FormRoute.RARE_ENCOUNTER -> true
         else -> false
