@@ -42,6 +42,30 @@ class CollectionTest {
     }
 
     @Test
+    fun theRotomMethodsFormsCompleteRotom() {
+        val rotom = id("Rotom")
+        val needs = CollectionNeeds()
+        for (form in Dex.formsOf(rotom)) {
+            needs.own("Rotom", false, form.identifier)
+            needs.own("Rotom", true, form.identifier)
+        }
+        assertEquals(1.0, needs.weight(rotom))
+    }
+
+    @Test
+    fun aFemaleLookNeedsACopyOfItsOwn() {
+        for (name in listOf("Frillish", "Jellicent", "Pyroar")) {
+            val species = id(name)
+            val needs = CollectionNeeds()
+            val male = CollectionSlots.of(species).ordinaryTotal - 1
+            repeat(male + 1) { needs.own(name, false) }
+            assertTrue(needs.missing(species, false), name)
+            needs.add(species, Dex.defaultForm(species).identifier, null, true, false)
+            assertTrue(!needs.missing(species, false), name)
+        }
+    }
+
+    @Test
     fun alcremieShiniesCountOncePerSweet() {
         val slots = CollectionSlots.of(id("Alcremie"))
         assertEquals(7, slots.shiny.size)

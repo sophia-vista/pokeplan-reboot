@@ -3,6 +3,7 @@ package app.pokeplan.app.world
 import app.pokeplan.app.AppData
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormKind
+import app.pokeplan.core.pokemon.CollectionNeeds
 import app.pokeplan.core.pokemon.Shiny
 import app.pokeplan.world.Find
 import app.pokeplan.world.RegionalForms
@@ -12,11 +13,21 @@ internal object FindColours {
         if (after.world.finds === before.world.finds) return after
         val known = before.world.finds.toSet()
         if (after.world.finds.all { it.shinyChance != null || it in known }) return after
-        return after.copy(world = after.world.copy(finds = after.world.finds.map { if (it.shinyChance != null || it in known) it else colour(after, it) }))
+        val since = HashMap(after.player.metSinceShiny)
+        val needs = CollectionNeeds(since)
+        after.player.pokemon.forEach { needs.add(it) }
+        val finds = after.world.finds.map { find ->
+            val stamped = if (find.shinyChance != null || find in known) find else colour(needs, find)
+            val form = stamped.formIdentifier ?: Dex.defaultForm(stamped.speciesId).identifier
+            val shiny = stamped.shiny
+            needs.add(stamped.speciesId, form, null, false, shiny)
+            if (shiny) since.remove(stamped.speciesId) else since[stamped.speciesId] = (since[stamped.speciesId] ?: 0) + 1
+            stamped
+        }
+        return after.copy(world = after.world.copy(finds = finds))
     }
 
-    private fun colour(data: AppData, find: Find): Find {
-        val needs = data.player.needs()
+    private fun colour(needs: CollectionNeeds, find: Find): Find {
         val form = find.formIdentifier?.let { Dex.form(it) }
         if (form == null || form.kind != FormKind.REGIONAL) {
             return find.copy(shinyChance = Shiny.chance(Find.SHINY_MINUTES, growth = needs.growth(find.speciesId)))

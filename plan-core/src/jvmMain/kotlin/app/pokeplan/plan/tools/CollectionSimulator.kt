@@ -29,6 +29,8 @@ private const val MAX_DAYS = 365 * 8
 private const val OUTBREAKS_PER_WEEK = 2
 private const val METHOD_EVERY = 5
 private const val EIGHTEEN_MONTHS = 547
+private const val REGIONAL_SHARE = 0.07
+private const val WORLD_MINUTES = 60
 
 private class SpecialWay(val name: String, val species: Int, val activeDaysPerMeeting: Double)
 
@@ -64,8 +66,12 @@ private val COLLECTION_PROFILES = listOf(
 
 private class Extra(val speciesId: Int, val form: String, val from: Int)
 
-private val regionalForms: List<Extra> = Dex.forms.filter { it.kind == FormKind.REGIONAL && !Dex.species(it.speciesId).isSpecial }
-    .map { Extra(it.speciesId, it.identifier, it.speciesId) }
+private val allRegionalForms: List<Extra> = Dex.forms.filter { it.kind == FormKind.REGIONAL && !Dex.species(it.speciesId).isSpecial }
+    .map { Extra(it.speciesId, it.identifier, Dex.species(it.speciesId).evolvesFrom ?: it.speciesId) }
+
+private val regionalForms: List<Extra> = allRegionalForms.filter { it.from == it.speciesId }
+
+private val evolvedRegionalForms: List<Extra> = allRegionalForms - regionalForms.toSet()
 
 private val evolutionForms: List<Extra> = Dex.forms.filter { it.kind == FormKind.ALTERNATE && FormRoutes.route(it) == FormRoute.EVOLUTION && !Dex.species(it.speciesId).isSpecial }
     .map { Extra(it.speciesId, it.identifier, Dex.species(it.speciesId).evolvesFrom ?: it.speciesId) }
@@ -74,9 +80,9 @@ private val hatchSpecies: List<Int> = Dex.species.filter { !it.isSpecial }.map {
 
 private val specialCount = SPECIAL_WAYS.sumOf { it.species }
 
-private val ordinaryTotal = hatchSpecies.sumOf { CollectionSlots.of(it).ordinaryTotal } + regionalForms.size + evolutionForms.size + specialCount
+private val ordinaryTotal = hatchSpecies.sumOf { CollectionSlots.of(it).ordinaryTotal } + allRegionalForms.size + evolutionForms.size + specialCount
 
-private val shinyTotal = hatchSpecies.sumOf { CollectionSlots.of(it).shinyTotal } + regionalForms.size + evolutionForms.size + specialCount
+private val shinyTotal = hatchSpecies.sumOf { CollectionSlots.of(it).shinyTotal } + allRegionalForms.size + evolutionForms.size + specialCount
 
 private val SHARE_MARKS = listOf(50, 90, 95, 100)
 
@@ -92,7 +98,7 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
     val shinyAt = HashMap<Int, Int>()
     val wayDone = HashMap<String, Int>()
     private val openRegional = listOf(regionalForms.toMutableList(), regionalForms.toMutableList())
-    private val openEvolution = listOf(evolutionForms.toMutableList(), evolutionForms.toMutableList())
+    private val openEvolution = listOf((evolutionForms + evolvedRegionalForms).toMutableList(), (evolutionForms + evolvedRegionalForms).toMutableList())
     private val special = SPECIAL_WAYS.map { way -> Array(2) { BooleanArray(way.species) } }
     private val specialMet = SPECIAL_WAYS.map { IntArray(it.species) }
     private val progress = DoubleArray(SPECIAL_WAYS.size)
@@ -144,8 +150,8 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
         join(HatchOption(best.speciesId, best.formIdentifier), shinyRolls)
     }
 
-    private fun join(option: HatchOption, shinyRolls: Double) {
-        val p = Hatching.create("sim", option, OwnedPokemon.PARTY_SIZE, 0, RewardEngine.TASK_EGG_MINUTES, rng, shinyRolls, needs)
+    private fun join(option: HatchOption, shinyRolls: Double, minutes: Int = RewardEngine.TASK_EGG_MINUTES) {
+        val p = Hatching.create("sim", option, OwnedPokemon.PARTY_SIZE, 0, minutes, rng, shinyRolls, needs)
         val before = needs.filled(p.speciesId, p.isShiny)
         needs.add(p)
         val gained = needs.filled(p.speciesId, p.isShiny) - before
@@ -179,10 +185,14 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
     }
 
     private fun worldFind() {
-        val pick = openRegional[0].randomOrNull(rng) ?: openRegional[1].randomOrNull(rng) ?: return
-        val isShiny = Shiny.roll(rng, 60, growth = needs.formGrowth(pick.speciesId, pick.form))
-        val open = openRegional[if (isShiny) 1 else 0]
-        if (open.remove(pick)) count(1, isShiny)
+        if (rng.nextDouble() >= REGIONAL_SHARE) {
+            val species = hatchSpecies[rng.nextInt(hatchSpecies.size)]
+            join(HatchOption(species, Dex.defaultForm(species).identifier), 1.0, WORLD_MINUTES)
+            return
+        }
+        val pick = regionalForms[rng.nextInt(regionalForms.size)]
+        val isShiny = Shiny.roll(rng, WORLD_MINUTES, growth = needs.formGrowth(pick.speciesId, pick.form))
+        if (openRegional[if (isShiny) 1 else 0].remove(pick)) count(1, isShiny)
         if (isShiny) {
             shinies++
             needs.add(pick.speciesId, pick.form, null, false, true)
@@ -238,9 +248,9 @@ fun main(args: Array<String>) {
     }
     line("# Collection simulation")
     line()
-    line("$ordinaryTotal ordinary and $shinyTotal shiny slots, of them $specialCount special species. Regional ${regionalForms.size}, by evolution ${evolutionForms.size}.")
+    line("$ordinaryTotal ordinary and $shinyTotal shiny slots, of them $specialCount special species. Regional ${allRegionalForms.size} (${regionalForms.size} from WORLD finds), by evolution ${evolutionForms.size}.")
     line("Divisors: ${Rarity.entries.joinToString(", ") { "${it.label} ${CollectionRules.divisor(it)}" }}. Missing weight ${CollectionRules.MISSING_WEIGHT}.")
-    line("6 of 7 days active, $COLLECTION_SEEDS seeds, one WORLD find a day, $OUTBREAKS_PER_WEEK outbreaks a week, one find in $METHOD_EVERY is the module's method. No Lures and no perks.")
+    line("6 of 7 days active, $COLLECTION_SEEDS seeds, one WORLD find a day (${(REGIONAL_SHARE * 100).toInt()}% of them a regional form, at random), $OUTBREAKS_PER_WEEK outbreaks a week, one find in $METHOD_EVERY is the module's method. No Lures and no perks.")
     for (profile in COLLECTION_PROFILES) for (evolve in listOf(false, true)) {
         val runs = (1..COLLECTION_SEEDS).map { CollectionRun(profile, it, evolve).play() }
         line()

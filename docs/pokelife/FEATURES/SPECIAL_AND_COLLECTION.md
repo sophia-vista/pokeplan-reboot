@@ -188,6 +188,6 @@ Each PR that changes pay or rolls raises `RewardRules.VERSION` (now 55), regener
 
 Section 4, PRs 1 and 2, are built. The numbers in `POKEMON_ECOSYSTEM.md` and `economy.md` win over the ones above.
 
-- G is Common 30, Uncommon 20, Rare 8, Super Rare 3. The simulator gives 95% of shinies in 2.0 years at full use.
+- G is Common 26, Uncommon 17, Rare 7, Super Rare 3. The simulator gives 95% of shinies in 2.1 years at full use.
 - The growing chance and the weight of 12 look only at copies a find can give. A regional form grows only for its own WORLD find.
 - For REP-172, the simulator's stand-ins finish inside 18 months with: 4 sightings per roamer, 30 finds a ruin seal, 160 finds a key item, 250 finds a wormhole, 4 Past and Future points, milestones every 150 finds, every 8th Mystery Gift and a Max Lair return of 7 days. WORLD's own ways are assumed rates, to be checked against their real rules.

@@ -102,10 +102,12 @@ class GameStore(
     fun sync() = document.sync()
 
     internal fun update(change: (AppData) -> AppData) = document.update { before ->
-        var after = FindColours.stamp(before, migrations.renameBaseLock(migrations.foldPoke(before, change(before))))
+        var after = migrations.renameBaseLock(migrations.foldPoke(before, change(before)))
+        if (!after.player.metSeeded) after = after.copy(player = after.player.seedMet())
+        after = FindColours.stamp(before, after)
         val shinyNow = FormDex.ownedSets(after.player.pokemon).shinySpecies
         if (!after.shinySpecies.containsAll(shinyNow)) after = after.copy(shinySpecies = after.shinySpecies + shinyNow)
-        FormDex.record(if (after.player.metSeeded) after else after.copy(player = after.player.seedMet()))
+        FormDex.record(after)
     }
 
     internal fun <T> commit(change: (AppData) -> Pair<AppData, T>): T {

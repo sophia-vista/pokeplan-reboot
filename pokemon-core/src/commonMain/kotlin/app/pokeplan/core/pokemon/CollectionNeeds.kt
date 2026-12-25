@@ -10,14 +10,14 @@ object CollectionRules {
     const val MISSING_WEIGHT = 12.0
 
     fun divisor(rarity: Rarity): Int = when (rarity) {
-        Rarity.COMMON -> 30
-        Rarity.UNCOMMON -> 20
-        Rarity.RARE -> 8
+        Rarity.COMMON -> 26
+        Rarity.UNCOMMON -> 17
+        Rarity.RARE -> 7
         Rarity.SUPER_RARE -> 3
     }
 }
 
-class CollectionSlots(val ordinary: Set<String>, val shiny: Set<String>, val copies: Int) {
+class CollectionSlots(val ordinary: Set<String>, val shiny: Set<String>, val copies: Int, val itemForms: Set<String> = emptySet()) {
     val ordinaryTotal: Int get() = ordinary.size + copies
     val shinyTotal: Int get() = shiny.size + copies
 
@@ -28,7 +28,8 @@ class CollectionSlots(val ordinary: Set<String>, val shiny: Set<String>, val cop
 
         private fun countedLooks(speciesId: Int): List<String> = if (speciesId in unseenLooks) emptyList() else CosmeticForms.rolled(speciesId)
 
-        fun gendered(speciesId: Int): Boolean = Dex.formsOf(speciesId).any { it.kind == FormKind.GENDER }
+        fun gendered(speciesId: Int): Boolean =
+            Dex.formsOf(speciesId).any { it.kind == FormKind.GENDER } || "female" in Dex.species(speciesId).cosmeticForms
 
         fun key(speciesId: Int, formIdentifier: String, look: String?, female: Boolean): String = when {
             female && gendered(speciesId) -> "$formIdentifier#female"
@@ -57,7 +58,8 @@ class CollectionSlots(val ordinary: Set<String>, val shiny: Set<String>, val cop
                 (it.kind == FormKind.MEGA && it.identifier !in FormRoutes.noArt) ||
                     ((it.kind == FormKind.GMAX || it.kind == FormKind.ALTERNATE) && FormRoutes.route(it) == FormRoute.ITEM)
             }
-            return CollectionSlots(ordinary, ordinary.map { shinyKey(speciesId, it) }.toSet(), copies)
+            val itemForms = Dex.formsOf(speciesId).filter { it.kind == FormKind.ALTERNATE && FormRoutes.route(it) == FormRoute.ITEM }.map { it.identifier }.toSet()
+            return CollectionSlots(ordinary, ordinary.map { shinyKey(speciesId, it) }.toSet(), copies, itemForms)
         }
     }
 }
@@ -77,7 +79,7 @@ class CollectionNeeds(private val metSinceShiny: Map<Int, Int> = emptyMap()) {
         val key = if (isShiny) CollectionSlots.shinyKey(speciesId, raw) else raw
         val held = (if (isShiny) shiny else ordinary).getOrPut(speciesId) { Held() }
         held.keys += key
-        if (key in (if (isShiny) slots.shiny else slots.ordinary)) held.count++
+        if (key in (if (isShiny) slots.shiny else slots.ordinary) || key in slots.itemForms) held.count++
     }
 
     fun add(p: OwnedPokemon) = add(p.speciesId, p.formIdentifier, p.cosmeticForm, p.gender == Gender.FEMALE, p.isShiny)
