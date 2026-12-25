@@ -13,7 +13,7 @@ import app.pokeplan.core.reward.Reward
 import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.kit.newId
 import app.pokeplan.core.reward.tutorialEgg
-import app.pokeplan.core.reward.claimMintOutbreak
+import app.pokeplan.core.reward.claimOutbreak
 import app.pokeplan.app.GameStore.Companion.MINT_SOURCES
 
 fun GameStore.tutorialOffered(id: String, careBreaks: Int = 0, healActivities: Int = 0, mintRecords: Int = 0, homeRecords: Int = 0, linkRecords: Int = 0): Boolean =
@@ -55,9 +55,9 @@ fun GameStore.claimOutbreak(outbreakId: String, speciesId: Int): List<Reward>? {
     if (data.outbreaks.none { it.id == outbreakId }) return null
     return commit { d ->
         val outbreak = d.outbreaks.firstOrNull { it.id == outbreakId }
-        val outcome = outbreak?.let { RewardEngine.claimMintOutbreak(d.player, it, speciesId, newId(), nowMillis, rng) }
+        val outcome = outbreak?.let { RewardEngine.claimOutbreak(d.player, it, speciesId, newId(), nowMillis, rng) }
         if (outcome == null) d to null
-        else log(MINT_SOURCES.getValue(MintKind.REVIEW), outcome.rewards, d.copy(player = outcome.state, outbreaks = d.outbreaks.filterNot { it.id == outbreakId }), origin = Origin(Origin.How.LEDGER_EGG, Region.MINT)) to outcome.rewards
+        else log(outbreakSource(outbreak.module), outcome.rewards, d.copy(player = outcome.state, outbreaks = d.outbreaks.filterNot { it.id == outbreakId }), origin = outbreak.module?.let { Origin(ModuleLoops.of(it).eggOrigin, it.region) }) to outcome.rewards
     }
 }
 

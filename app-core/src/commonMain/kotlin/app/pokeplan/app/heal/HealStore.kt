@@ -74,6 +74,8 @@ data class HuaweiPreview(val read: ProviderRead, val plan: HealImportPlan, val r
 private const val NIGHT_FRESH_DAYS = 7
 private const val RECORDS_COUNTED_PER_DAY = 5
 
+private val OUTBREAK_GOALS = setOf(GoalKind.WEEKLY_WORKOUTS, GoalKind.DAILY_STEPS, GoalKind.WEEKLY_STRENGTH_DAYS)
+
 class HealStore(
     storage: Storage,
     private val clock: Clock,
@@ -145,6 +147,12 @@ class HealStore(
     private fun pay(kind: HealKind, recordId: String, eventKey: String = recordId, doneAtMillis: Long? = null): List<Reward>? =
         if (!data.settings.fieldResearch) null else world.heal(HealEvent("heal:${kind.name.lowercase()}:$eventKey", kind, nowMillis, recordId, doneAtMillis = doneAtMillis))
 
+    private fun reachedGoals() {
+        if (!data.settings.fieldResearch) return
+        data.goals.filter { it.status == GoalStatus.ACTIVE && it.kind in OUTBREAK_GOALS && it.startDay <= today && HealRules.progress(it, data, today, weekStart()).met }
+            .forEach { world.healGoalReached(it.kind.name.lowercase()) }
+    }
+
     private fun kept(kind: String, recordId: String): List<Reward> =
         if (!data.settings.fieldResearch) emptyList() else world.kept(KeptEvent("heal:$kind:$recordId", KeptModule.HEAL, nowMillis)).orEmpty()
 
@@ -158,6 +166,7 @@ class HealStore(
         val rewards = if (HealRules.activityPays(draft, nowMillis)) pay(HealKind.ACTIVITY, draft.id, doneAtMillis = minOf(draft.endMillis, nowMillis)) else null
         val record = draft.copy(paid = rewards != null)
         update { it.copy(activities = it.activities + record) }
+        if (rewards != null) reachedGoals()
         return Logged(record, rewards = rewards.orEmpty())
     }
 
@@ -541,6 +550,7 @@ class HealStore(
         result.sleep.filter { it.id !in nights }.map { it.day }.distinct().sorted().forEach { update(sleptOn(it)) }
         val drinks = before.hydration.mapTo(HashSet()) { it.id }
         result.hydration.filter { it.id !in drinks }.map { it.day }.distinct().forEach { update(drankOn(it)) }
+        reachedGoals()
         return plan
     }
 

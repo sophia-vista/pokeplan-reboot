@@ -65,7 +65,12 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | HEAL | Health records and medicines | **Pokémon Center:** every fifth new record or dose (taken or skipped, at most 5 a day) the nurse hands over an egg that hatches 10 to 60 minutes later | Built |
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
-| MINT | Paying a bill | **In-game trade:** a trader makes an offer | Not built |
+| PLAN | A task of tier 4 or more | **Mass outbreak** | Built |
+| CARE | The weekly rhythm | **Mass outbreak** | Built |
+| HEAL | A workout, step or strength goal reached, once a week each | **Mass outbreak** | Built |
+| BASE | Upkeep, on top of the Rotom step | **Mass outbreak** | Built |
+| LINK | A follow-up made a week or more before it is finished | **Mass outbreak** | Built |
+| MINT | Paying a bill, a card payment or an instalment | **In-game trade:** a trader offers one Pokémon of MINT's region, free, to accept or decline. One offer for each paid occurrence, at most one for each import, at most 5 waiting, not multiplied by pace | Built |
 | BASE | Chores | **Secret Base visitor** | Built |
 | BASE | Upkeep | **Rotom:** every third upkeep, Rotom comes out of an appliance, in a form not yet held while one is left | Built |
 | BASE | Stock and items | **Rock digging:** every fourth day on which shopping is put away digs up a fossil, one not yet held while one is left. It is revived in WORLD | Built |
@@ -75,6 +80,8 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | LINK | Finished follow-ups | **Delibird mail** | Built |
 
 Every way has one of three shapes: *fill* (enough actions and a Pokémon is there), *wait* (it comes a little later) or *pick* (choose one of three). A waiting Pokémon never expires. At most five wait in one module, and progress beyond that is kept. One import brings at most one Pokémon, however many rows it has.
+
+**Outbreaks.** Each action pays one once: undo, edit, restore, repeat and import never give a second. Rewards off give none. Only an opaque id and a kind leave the module. Shiny odds rise with the Shiny Charm and the party's shiny help, within the usual caps. At most 5 wait in each module; then no more is made, and a waiting one is never dropped.
 
 **Pace.** An ordinary active day finds about five Pokémon in each module (owner, 24 December 2026), with no daily limit. So an action counts more than once towards its module's ways and meters *(tune)*: PLAN tasks 5/3, CARE 4, HEAL 5/2, MINT 6, BASE 9, LINK 9. Focus Eggs, Mystery Gift, Unown, rock digging, outbreaks and imports are not multiplied. The thresholds above are counted after it.
 
@@ -240,8 +247,9 @@ If paying for something would need private details, it does not pay. Notificatio
 
 Checked in the code at 0.389.0.
 
-- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter. HEAL has all of its ways and no egg meter.
-- The mass outbreak exists only in MINT.
+- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak (all six modules) and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
+- Each module's Today lists its waiting outbreaks, and the same popup handles them all.
+- Upkeep logged without a schedule pays at most one outbreak a day. A follow-up handed to Plan counts as a Plan task there.
 - A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds no items.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
 - A Pokémon's Ball, original nature and later history are not kept.
@@ -257,15 +265,12 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| The other twelve ways of finding Pokémon | REP-156 |
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
-| Outbreaks for the rare actions of the other modules, one shared choice screen, and shiny charms and party help counting in an outbreak (owner, 24 December 2026) | REP-069 |
 | **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
-| Places in the modules: the Day Care (PLAN), a kitchen (CARE), the Pokémon Center (HEAL), the Poké Mart counter and Mom's savings (MINT), letters carried by Pokémon (LINK). Also a berry garden that never dries out (CARE or BASE), a dojo (HEAL), a museum (LINK or BASE), a prize desk without gambling and apart from MINT, a ferry or train station where places and key items begin, a quiet tower or shrine for looking back (CARE), a ranch where any Pokémon walk about, and a trophy hall. One at a time, after a check for real art, each shown to the owner before it is built | REP-053 |
 
 **More activities, wanted (owner, 24 December 2026):**
 
@@ -275,20 +280,7 @@ Checked in the code at 0.389.0.
 
 ## Ideas
 
-**Places a module could open onto.** Each needs the owner's yes, and real art.
-
-| Module | Place or moment |
-|---|---|
-| PLAN | The Day Care, where eggs wait. The Trainers' School blackboard |
-| CARE | A kitchen for Poffins or Pokéblocks |
-| HEAL | The Pokémon Center counter. The Safari Zone walk. A professor's lab. The party asleep on a night's record. Steps as Watts for routes (route art not found) |
-| MINT | The Poké Mart counter. Mom's savings |
-| BASE | The Johto bedroom |
-| LINK | The Pokémon Center's upper floor, with letters carried by a party Pokémon, and trades with a Link Cord |
-| GEAR | Tools drawn as Pokétch apps |
-| WORLD, Me | Friend Areas. The games' Trainer Card |
-
-A module's place may use real art from any Pokémon game. Amity Square, the Sinnoh Underground, Join Avenue and the Resort Area exist only in 3D.
+New places for a module to open onto were dropped (owner, 25 December 2026).
 
 **Open questions**
 

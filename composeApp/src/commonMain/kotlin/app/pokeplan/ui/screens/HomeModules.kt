@@ -305,7 +305,7 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
         floorDueWhere = world.teams.firstNotNullOfOrNull { team -> team.expedition?.takeIf { it.job == app.pokeplan.world.Pursuit.EXPLORE }?.let { Dungeons.byId(it.dungeonId)?.name } } ?: "",
         jobsReady = world.missions.count { it.done },
         finds = world.finds.size,
-        outbreaks = if (Module.MINT.name in locked || model.mintData.settings.gate) 0 else data.outbreaks.size,
+        outbreaks = if (Module.MINT.name in locked || model.mintData.settings.gate) 0 else data.outbreaks.count { it.module == app.pokeplan.core.life.LifeModule.MINT },
         dreamers = if (Module.CARE.name in locked || !model.careReady || model.care.befriendsLeft() <= 0) 0 else Visitors.meadow(model.careData.visitors).count { model.care.canVisit(it) },
         safariVisits = safariVisits,
         companionCandies = companion.sumOf { it.candies },

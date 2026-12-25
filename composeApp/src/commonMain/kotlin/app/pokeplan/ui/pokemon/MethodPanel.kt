@@ -25,6 +25,7 @@ import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.NpcStrip
 import app.pokeplan.ui.SceneImage
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.ModuleAccent
@@ -45,6 +46,7 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.HONEY_TREE -> "forest"
     PokemonMethod.POKE_RADAR -> "route"
     PokemonMethod.GIMMIGHOUL_COINS -> "dampcave"
+    PokemonMethod.BILL_TRADE -> "city"
     PokemonMethod.SECRET_BASE -> "mountain"
     PokemonMethod.SNAP -> "beach"
     PokemonMethod.UNOWN -> "dampcave"
@@ -58,7 +60,7 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.POKEMON_CENTER -> "spring"
 }
 
-private val LifeModule.accent get() = when (this) {
+internal val LifeModule.accent get() = when (this) {
     LifeModule.PLAN -> ModuleAccent.PLAN.accent
     LifeModule.CARE -> ModuleAccent.CARE.accent
     LifeModule.HEAL -> ModuleAccent.HEAL.accent
@@ -77,6 +79,7 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 
 @Composable
 internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false, found: Boolean? = null) {
+    if (found == true) app.pokeplan.ui.mint.OutbreakPanel(model, module)
     PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line, found) }
 }
 
@@ -128,6 +131,7 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean, f
 @Composable
 internal fun EncounterScene(model: AppModel, e: Encounter) {
     val pick = e.options.size > 1
+    val trade = e.method == PokemonMethod.BILL_TRADE
     Text(if (pick) "${e.method.ready}. Choose one." else "${e.method.ready}.", style = MaterialTheme.typography.bodyMedium)
     Box(Modifier.fillMaxWidth().height(SCENE_HEIGHT).clip(PixelShape)) {
         SceneImage(e.method.scene, Modifier.fillMaxSize(), scale = 1, drop = SCENE_DROP)
@@ -138,15 +142,26 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
                     AnimatedSprite(form.id, false, Dex.species(option.speciesId).name, size = Sizes.SpriteM, animate = !model.stillMotion(), ground = 4.dp)
                 }
             }
+            if (trade) Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                NpcStrip("kecleon-purple", "Trader", TRADER_TICKS, TRADER_PIXEL, !model.stillMotion(), Modifier.padding(bottom = Spacing.XS))
+            }
         }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    fun accept(speciesId: Int) {
+        if (model.store.meet(e.id, speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(speciesId) }
+    }
+    if (trade) {
+        val option = e.options.first()
+        Text(Dex.species(option.speciesId).name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Accept", { accept(option.speciesId) }, Modifier.weight(1f), e.method.module.accent, compact = true)
+            PixelButton("Decline", { model.store.decline(e.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+    } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         e.options.forEach { option ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(Dex.species(option.speciesId).name, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, maxLines = 1)
-                PixelButton("Catch", {
-                    if (model.store.meet(e.id, option.speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(option.speciesId) }
-                }, Modifier.fillMaxWidth(), e.method.module.accent, compact = true)
+                PixelButton("Catch", { accept(option.speciesId) }, Modifier.fillMaxWidth(), e.method.module.accent, compact = true)
             }
         }
     }
@@ -155,3 +170,5 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
 private val SCENE_HEIGHT = Sizes.PageScene
 
 private const val SCENE_DROP = 150
+private const val TRADER_PIXEL = 3
+private val TRADER_TICKS = listOf(40, 2, 6, 2)

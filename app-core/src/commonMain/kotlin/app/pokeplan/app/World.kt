@@ -39,10 +39,14 @@ interface HealWorld : KeptWorld {
     fun heal(event: HealEvent): List<Reward>? = null
 
     fun healFound(method: PokemonMethod) = Unit
+
+    fun healGoalReached(kind: String) = Unit
 }
 
 interface MintWorld : KeptWorld {
     fun mint(event: MintEvent): List<Reward>? = null
+
+    fun paid(occurrences: List<String>) {}
 
     fun mintAll(events: List<MintEvent>): List<Reward>? =
         events.mapNotNull { mint(it) }.takeIf { it.isNotEmpty() }?.flatten()

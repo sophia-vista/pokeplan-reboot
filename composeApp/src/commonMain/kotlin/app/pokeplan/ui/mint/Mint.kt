@@ -264,7 +264,6 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 party = { if (!empty) MintPartyPanel(model, openPokemon) },
                 found = {
                     if (!empty) {
-                        OutbreakPanel(model)
                         app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, found = true)
                     }
                 },

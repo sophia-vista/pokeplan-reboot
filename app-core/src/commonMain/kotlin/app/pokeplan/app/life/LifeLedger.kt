@@ -52,6 +52,7 @@ internal object ModuleLoops {
         PokemonMethod.POKEMON_SLEEP -> Origin.How.POKEMON_SLEEP
         PokemonMethod.FISHING_ROD -> Origin.How.FISHING_ROD
         PokemonMethod.POKEMON_CENTER -> Origin.How.POKEMON_CENTER
+        PokemonMethod.BILL_TRADE -> Origin.How.BILL_TRADE
         else -> of(method.module).methodOrigin
     }
 }
@@ -81,7 +82,7 @@ object LifeLedger {
         if (added <= 0 && progress(d, method) < method.needed) return d
         val key = "pace-${method.module.id}"
         val paced = if (bulk || method.module == LifeModule.PLAN) FindPace.Paced(added, d.counters[key] ?: 0) else FindPace.scale(method.module, added, d.counters[key] ?: 0)
-        val step = Methods.advance(method, progress(d, method), paced.points, waiting(d, method.module).size, bulk)
+        val step = Methods.advance(method, progress(d, method), paced.points, waiting(d, method.module).count { it.method != PokemonMethod.BILL_TRADE }, bulk)
         val region = if (method.module == LifeModule.PLAN) d.settings.region.open else method.module.region
         val opened = mutableListOf<Encounter>()
         repeat(step.opened) {
@@ -89,5 +90,11 @@ object LifeLedger {
             Methods.open(d.player, method, region, newId(), nowMillis, rng, taken)?.let(opened::add)
         }
         return d.copy(methodProgress = d.methodProgress + (method.name to step.progress), encounters = d.encounters + opened, counters = d.counters + (key to paced.carry))
+    }
+
+    fun offerTrade(d: AppData, id: String, nowMillis: Long, rng: Random): AppData {
+        if (d.encounters.count { it.method == PokemonMethod.BILL_TRADE } >= Methods.MAX_WAITING) return d
+        val offer = Methods.open(d.player, PokemonMethod.BILL_TRADE, LifeModule.MINT.region, id, nowMillis, rng) ?: return d
+        return d.copy(encounters = d.encounters + offer)
     }
 }

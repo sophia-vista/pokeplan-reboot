@@ -88,7 +88,7 @@ object AiAnswers {
     }
 
     fun apply(store: GameStore, targets: List<AiTarget>, chosen: List<AiProposal>, complete: (String) -> Unit = { store.completeTask(it) }): List<AiChange> =
-        chosen.filter { it.problem == null }.sortedBy { p -> targets.any { it.id == p.to && it.addedLast } }.map { p ->
+        store.oneImport { chosen.filter { it.problem == null }.sortedBy { p -> targets.any { it.id == p.to && it.addedLast } }.map { p ->
             val module = targets.firstOrNull { it.id == p.to }?.module.orEmpty()
             try {
                 if (p.values != null) {
@@ -107,7 +107,7 @@ object AiAnswers {
             } catch (e: Exception) {
                 AiChange(p.title, AiOutcome.LEFT_OUT, "It could not be applied.", module)
             }
-        }
+        } }
 
     fun export(store: GameStore, about: String, tasks: Boolean = true, others: List<AiEdits> = emptyList()): String = buildJsonObject {
         put("pokelife", 1)
