@@ -312,6 +312,26 @@ internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
     }
 }
 
+internal fun missionGoal(model: AppModel, m: app.pokeplan.world.MissionDef, p: app.pokeplan.world.MissionProgress): String {
+    val world = model.data.world
+    val where = m.dungeonId?.let { "floor ${m.floor} of ${Dungeons.byId(it)?.name}" }
+    return when (m.kind) {
+        MissionKind.COLLECT -> "Find ${m.count} berries: ${minOf(p.progress, m.count)} so far."
+        MissionKind.RESCUE -> "Reach $where to bring the lost Pokémon home." // copy-ok: game
+        MissionKind.EXPLORE -> "Reach $where."
+        MissionKind.ESCORT -> "Reach $where with a team of at least ${m.count} Pokémon." // copy-ok: game
+        MissionKind.DEFEAT -> {
+            val here = m.dungeonId?.let { Dungeons.byId(it) }
+            val best = here?.let { d -> world.teams.maxOfOrNull { t -> WorldSim.power(t.members.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }, d) } } ?: 0.0
+            "Reach $where with a team of power ${m.count} or more (your best team: ${best.toInt()})." // copy-ok: game
+        }
+        MissionKind.INVESTIGATION -> "Open ${m.count} side paths in ${m.dungeonId?.let { Dungeons.byId(it)?.name }}: ${minOf(p.progress, m.count)} so far." // copy-ok: game
+        MissionKind.CHALLENGE -> "Reach $where with a team of at most ${m.count} ${if (m.count == 1) "Pokémon" else "Pokémon"}." // copy-ok: game
+        MissionKind.STORY -> "Open chapter ${m.count} of the ${Missions.layerOf(m).label} story."
+        MissionKind.DELIVER -> "Reach $where, then hand over ${m.giveCount} x ${Items.name(m.give ?: "")} from your Bag." // copy-ok: game
+    }
+}
+
 @Composable
 private fun JobCard(title: String, icon: (@Composable () -> Unit)?, reward: app.pokeplan.world.MissionDef, value: String, about: @Composable () -> Unit, actions: @Composable () -> Unit) {
     TextBox {
@@ -414,23 +434,8 @@ private fun WorldMissionsView(model: AppModel) {
             JobCard(
                 m.title, { ItemIcon(missionIcon(m.kind), size = Sizes.Icon, description = null) }, m, if (p.done) "Done" else "",
                 about = {
-                val where = m.dungeonId?.let { "floor ${m.floor} of ${Dungeons.byId(it)?.name}" }
                 Text(
-                    when (m.kind) {
-                        MissionKind.COLLECT -> "Find ${m.count} berries: ${minOf(p.progress, m.count)} so far."
-                        MissionKind.RESCUE -> "Reach $where to bring the lost Pokémon home." // copy-ok: game
-                        MissionKind.EXPLORE -> "Reach $where."
-                        MissionKind.ESCORT -> "Reach $where with a team of at least ${m.count} Pokémon." // copy-ok: game
-                        MissionKind.DEFEAT -> {
-                            val here = m.dungeonId?.let { Dungeons.byId(it) }
-                            val best = here?.let { d -> world.teams.maxOfOrNull { t -> WorldSim.power(t.members.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }, d) } } ?: 0.0
-                            "Reach $where with a team of power ${m.count} or more (your best team: ${best.toInt()})." // copy-ok: game
-                        }
-                        MissionKind.INVESTIGATION -> "Open ${m.count} side paths in ${m.dungeonId?.let { Dungeons.byId(it)?.name }}: ${minOf(p.progress, m.count)} so far." // copy-ok: game
-                        MissionKind.CHALLENGE -> "Reach $where with a team of at most ${m.count} ${if (m.count == 1) "Pokémon" else "Pokémon"}." // copy-ok: game
-                        MissionKind.STORY -> "Open chapter ${m.count} of the ${Missions.layerOf(m).label} story."
-                        MissionKind.DELIVER -> "Reach $where, then hand over ${m.giveCount} x ${Items.name(m.give ?: "")} from your Bag." // copy-ok: game
-                    },
+                    missionGoal(model, m, p),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 },

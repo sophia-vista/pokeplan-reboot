@@ -115,6 +115,24 @@ class WorldStoreTest {
     }
 
     @Test
+    fun quickSendWithARequiredMemberTakesItEvenWhenWeakest() {
+        val store = store()
+        listOf(6, 9, 3, 149, 143).forEach { store.grantPokemon(it, "test") }
+        store.grantPokemon(10, "test")
+        val dungeon = assertNotNull(app.pokeplan.world.Dungeons.byId("tiny-woods"))
+        val idle = store.worldIdle()
+        val weak = app.pokeplan.world.WorldSim.bestTeam(dungeon, idle, idle.size).last().id
+        assertFalse(weak in app.pokeplan.world.WorldSim.bestTeam(dungeon, idle).map { it.id })
+        val others = app.pokeplan.world.WorldSim.bestTeam(dungeon, idle.filter { it.id != weak }, app.pokeplan.world.WorldTeam.MAX_MEMBERS - 1).map { it.id }
+        assertTrue(store.worldQuickSend("tiny-woods", required = weak))
+        assertEquals((others + weak).toSet(), store.data.world.team(1)!!.members.toSet())
+        assertNotNull(store.data.world.team(1)!!.expedition)
+        assertFalse(store.worldCanJoin(weak))
+        assertFalse(store.worldQuickSend("tiny-woods", required = weak), "it is already out")
+        assertNull(store.data.world.team(2)?.expedition)
+    }
+
+    @Test
     fun oneTapFillsSendsAndRecallsEveryTeam() {
         val store = store(Clock())
         listOf(7, 4, 1, 10, 16, 74, 25, 6).forEach { store.grantPokemon(it, "test") }

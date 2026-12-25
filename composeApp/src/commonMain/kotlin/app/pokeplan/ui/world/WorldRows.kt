@@ -31,6 +31,7 @@ internal fun FactRow(
     chevron: Boolean = false,
     open: (() -> Unit)? = null,
     value: String = "",
+    trail: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -47,6 +48,7 @@ internal fun FactRow(
                 if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            trail?.invoke()
             if (action != null) PixelButton(action, { onClick?.invoke() }, color = Module.WORLD.look.accent, compact = true)
             else if (chevron) Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }

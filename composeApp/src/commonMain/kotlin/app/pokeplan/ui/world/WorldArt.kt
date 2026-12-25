@@ -336,7 +336,7 @@ private const val YARD_ROWS = 5
 
 internal enum class MarkerState { OPEN, CLEARED, LOCKED, EXPLORING }
 
-internal data class MapMarker(val id: String, val x: Int, val y: Int, val state: MarkerState, val guardian: Boolean = false)
+internal data class MapMarker(val id: String, val x: Int, val y: Int, val state: MarkerState, val guardian: Boolean = false, val forYou: Boolean = false)
 
 private fun mapScale(widthPx: Float, pictureW: Float, markers: List<MapMarker>, margin: Float): Float {
     if (widthPx < pictureW) return widthPx / pictureW
@@ -359,7 +359,7 @@ internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: Str
         val heightDp = with(density) { (pictureH * scale).toDp() }
         Canvas(
             Modifier.fillMaxWidth().height(heightDp).border(Sizes.Line, Pixel.Ink).clipToBounds()
-                .semantics { contentDescription = "World map with ${markers.size} dungeons: ${markers.count { it.state == MarkerState.CLEARED }} cleared, ${markers.count { it.state == MarkerState.OPEN }} open, ${markers.count { it.state == MarkerState.EXPLORING }} being explored. The list below has every dungeon." }
+                .semantics { contentDescription = "World map with ${markers.size} dungeons: ${markers.count { it.state == MarkerState.CLEARED }} cleared, ${markers.count { it.state == MarkerState.OPEN }} open, ${markers.count { it.state == MarkerState.EXPLORING }} being explored, ${markers.count { it.forYou }} with a job or trial. The list below has every dungeon." }
                 .pointerInput(markers, scale, left) {
                     detectTapGestures { tap ->
                         val reach = 24.dp.toPx()
@@ -401,6 +401,11 @@ internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: Str
                         val arrow = Path().apply { moveTo(c.x - r * 0.3f, c.y - r * 0.5f); lineTo(c.x + r * 0.55f, c.y); lineTo(c.x - r * 0.3f, c.y + r * 0.5f); close() }
                         drawPath(arrow, Color.White)
                     }
+                }
+                if (m.forYou) {
+                    val corner = Offset(c.x + r + 2.dp.toPx(), c.y - r - 2.dp.toPx())
+                    drawPixelDisc(ink, corner, 5.dp.toPx())
+                    drawPixelDisc(Pixel.Red, corner, 3.dp.toPx())
                 }
             }
         }
