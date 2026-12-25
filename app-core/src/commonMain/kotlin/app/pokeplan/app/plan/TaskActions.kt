@@ -44,6 +44,8 @@ import app.pokeplan.app.GameStore.Companion.MAX_SUBTASKS
 import app.pokeplan.app.AppData
 import app.pokeplan.app.Counters
 import app.pokeplan.app.PendingCompletion
+import app.pokeplan.app.withOutbreak
+import app.pokeplan.core.reward.OutbreakTier
 import app.pokeplan.app.TaskSeries
 import app.pokeplan.app.upcomingReminders
 import app.pokeplan.core.reward.planFill
@@ -446,6 +448,8 @@ fun GameStore.refresh() {
     syncLinks()
 }
 
+private const val OUTBREAK_TASK_TIER = 4
+
 internal fun GameStore.settlePending() {
     val due = data.pending.filter { nowMillis >= it.finalAtMillis }
     if (due.isEmpty()) return
@@ -455,6 +459,7 @@ internal fun GameStore.settlePending() {
             val picked = p.done.id == next.pickedTaskId
             if (p.pays && earns(LifeModule.PLAN)) next = achieve(next, p.tier, "Task: ${p.done.title}", "plan:task:${p.done.id}:complete", p.done.id, p.onTime, p.focusedOnIt, picked, p.done.reward, p.done.completedAtMillis ?: nowMillis)
             if (p.pays && earns(LifeModule.PLAN)) next = weekKept(next, p.done)
+            if (p.pays && p.tier >= OUTBREAK_TASK_TIER && earns(LifeModule.PLAN)) next = withOutbreak(next, LifeModule.PLAN, OutbreakTier.GOOD, "plan:task:${p.done.id}")
             if (picked) next = next.copy(pickedTaskId = null)
         }
         next

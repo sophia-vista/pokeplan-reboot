@@ -256,6 +256,8 @@ data class LinkEvent(
     val policy: Int = POLICY,
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.ALWAYS)
     val module: String = MODULE,
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val plannedAhead: Boolean = false,
 ) {
     companion object { const val MODULE = "link"; const val POLICY = 1 }
 }
@@ -459,15 +461,8 @@ object RewardEngine {
     const val PLAN_FILL_CANDIES = 1
     const val BASE_FILL_CANDIES = 1
 
-    val MINT_OUTBREAK_ROLLS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 2, MintKind.REVIEW to 3)
-
     const val OUTBREAK_OPTIONS = 3
     const val MAX_PENDING_OUTBREAKS = 5
-
-    internal val MINT_OUTBREAK_RARITY: Map<MintKind, List<Pair<Rarity, Int>>> = mapOf(
-        MintKind.RECONCILED to listOf(Rarity.UNCOMMON to 60, Rarity.RARE to 30, Rarity.SUPER_RARE to 10),
-        MintKind.REVIEW to listOf(Rarity.RARE to 70, Rarity.SUPER_RARE to 30),
-    )
 
     const val KEPT_CANDIES = 1
     const val KEPT_POKE = 5

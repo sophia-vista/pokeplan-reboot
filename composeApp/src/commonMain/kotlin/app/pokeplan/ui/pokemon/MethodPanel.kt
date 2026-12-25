@@ -60,7 +60,7 @@ internal val PokemonMethod.scene: String get() = when (this) {
     PokemonMethod.POKEMON_CENTER -> "spring"
 }
 
-private val LifeModule.accent get() = when (this) {
+internal val LifeModule.accent get() = when (this) {
     LifeModule.PLAN -> ModuleAccent.PLAN.accent
     LifeModule.CARE -> ModuleAccent.CARE.accent
     LifeModule.HEAL -> ModuleAccent.HEAL.accent
@@ -79,6 +79,7 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 
 @Composable
 internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false, found: Boolean? = null) {
+    if (found == true) app.pokeplan.ui.mint.OutbreakPanel(model, module)
     PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line, found) }
 }
 

@@ -158,6 +158,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 - **Hidden modules:** Settings offers "Mute <module> reminders"; showing the module again brings them back.
 - **Reward messages** of CARE, HEAL, MINT, BASE and LINK add the progress to the module's next Pokémon.
 - **In-game trade:** paying a MINT bill, card payment or instalment, dated today, brings one free trade offer to accept or decline. A bill's occurrence is its due day, an instalment is its number on its plan, and a card without plans is its cycle. Each is claimed once, one import of an AI answer offers at most one, at most 5 offers wait and they never expire. MINT has no egg meter.
+- **Outbreaks:** a rare action in any module brings a pick of three Pokémon of its region (`economy.md`, "Everywhere"). The shiny odds are the outbreak's rolls times the Shiny hunter help of that module's party. Each action pays one once, at most 5 wait in each module, and a waiting one is never dropped.
 
 ## What there is to collect
 

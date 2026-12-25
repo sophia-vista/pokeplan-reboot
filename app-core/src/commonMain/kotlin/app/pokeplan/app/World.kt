@@ -39,6 +39,8 @@ interface HealWorld : KeptWorld {
     fun heal(event: HealEvent): List<Reward>? = null
 
     fun healFound(method: PokemonMethod) = Unit
+
+    fun healGoalReached(kind: String) = Unit
 }
 
 interface MintWorld : KeptWorld {

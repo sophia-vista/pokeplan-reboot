@@ -17,6 +17,8 @@ import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.core.life.LifeModule
+import app.pokeplan.ui.pokemon.accent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
@@ -24,15 +26,14 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.app.claimOutbreak
 
 @Composable
-internal fun OutbreakPanel(model: AppModel) {
-    val pending = model.data.outbreaks
-    if (pending.isEmpty()) return
-    pending.forEach { outbreak -> app.pokeplan.ui.pokemon.FoundRow(model, outbreak.id, "Outbreak: choose one") }
+internal fun OutbreakPanel(model: AppModel, module: LifeModule) {
+    model.data.outbreaks.filter { it.module == module }.forEach { outbreak -> app.pokeplan.ui.pokemon.FoundRow(model, outbreak.id, "Outbreak: choose one") }
 }
 
 @Composable
 internal fun OutbreakChoice(model: AppModel, outbreak: app.pokeplan.core.reward.Outbreak) {
     if (outbreak.shinyRolls > 1) Text("Shiny chance ×${outbreak.shinyRolls}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    val accent = outbreak.module?.accent ?: ModuleAccent.MINT.accent
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
         outbreak.options.forEach { option ->
             val species = Dex.species(option.speciesId)
@@ -42,7 +43,7 @@ internal fun OutbreakChoice(model: AppModel, outbreak: app.pokeplan.core.reward.
                 Text(species.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                 PixelButton("Catch", {
                     if (model.store.claimOutbreak(outbreak.id, option.speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic() }
-                }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
+                }, Modifier.fillMaxWidth(), accent, compact = true)
             }
         }
     }

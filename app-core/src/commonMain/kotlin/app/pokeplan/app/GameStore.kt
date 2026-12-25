@@ -170,6 +170,8 @@ class GameStore(
 
     override fun heal(event: HealEvent): List<Reward>? = payHeal(event)
 
+    override fun healGoalReached(kind: String) = openHealOutbreak(kind)
+
     private var importTraded: Boolean? = null
 
     fun <T> oneImport(block: () -> T): T {

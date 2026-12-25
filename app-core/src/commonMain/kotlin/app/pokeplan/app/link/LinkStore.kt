@@ -1,6 +1,7 @@
 package app.pokeplan.app.link
 
 import app.pokeplan.app.storage.unwound
+import kotlin.time.Instant
 import kotlinx.datetime.plus
 import kotlinx.datetime.DateTimeUnit
 import app.pokeplan.kit.Names
@@ -56,6 +57,8 @@ import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
 
+private const val PLANNED_AHEAD_DAYS = 7
+
 class LinkStore(
     private val storage: Storage,
     private val clock: Clock,
@@ -94,8 +97,8 @@ class LinkStore(
 
     private fun newId(): String = newId(nowMillis, rng)
 
-    private fun pay(id: String, ref: String): List<Reward>? =
-        if (!data.settings.postcardTrail) null else world.link(LinkEvent("link:followup:$id", LinkMoment.FOLLOW_UP, nowMillis, ref))
+    private fun pay(id: String, ref: String, plannedAhead: Boolean = false): List<Reward>? =
+        if (!data.settings.postcardTrail) null else world.link(LinkEvent("link:followup:$id", LinkMoment.FOLLOW_UP, nowMillis, ref, plannedAhead = plannedAhead))
 
     private fun keptRewards(kind: String, recordId: String): List<Reward> =
         if (!data.settings.postcardTrail) emptyList()
@@ -595,7 +598,8 @@ class LinkStore(
         val before = data
         val pays = LinkRules.pays(before, f)
         change(id) { it.copy(status = FollowUpStatus.COMPLETED, completedMillis = nowMillis, completedDay = today, updatedMillis = nowMillis) }
-        val rewards = if (pays) pay(f.id, f.id) else null
+        val plannedAhead = f.createdMillis > 0 && today.toEpochDays() - f.createdMillis.toLocalDateTime(zone).date.toEpochDays() >= PLANNED_AHEAD_DAYS
+        val rewards = if (pays) pay(f.id, f.id, plannedAhead) else null
         if (rewards != null) change(id) { it.copy(paid = true) }
         return Logged(data.followUps.first { it.id == id }, rewards = rewards.orEmpty())
     }

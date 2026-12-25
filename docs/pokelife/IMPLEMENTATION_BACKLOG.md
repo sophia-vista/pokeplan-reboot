@@ -39,7 +39,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 
 1. REP-265 and REP-159 (built).
 2. REP-156, the bill trade (built).
-3. REP-069, outbreaks.
+3. REP-069, outbreaks (built).
 4. REP-048.
 5. REP-044 and REP-063.
 6. REP-136.
@@ -67,7 +67,6 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`. Marks at 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region, one fixed item each; past progress pays once. Built together with REP-044 | The owner picked 10 candy a day, at most 100 a week | B6 |
-| REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, one shared pick screen, and the Shiny Charm and shiny-helper party Pokémon raising the odds there too. CARE's weekly rhythm, BASE upkeep, a PLAN task of tier 4 or higher, HEAL's weekly goal reached, a LINK follow-up planned a week or more ahead. Waiting ones are never dropped | - | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-136 | **Cosmetic forms.** A record of past catches does not exist (it needs its own table, ask first). Plates and memories come from WORLD and the Kecleon Shop, and owned ones keep their look; Burmy's cloak follows the last WORLD terrain; Mothim has one look | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |

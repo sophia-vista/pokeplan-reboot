@@ -36,7 +36,7 @@ import app.pokeplan.core.reward.moduleEgg
 import app.pokeplan.core.reward.care
 import app.pokeplan.core.reward.heal
 import app.pokeplan.core.reward.mint
-import app.pokeplan.core.reward.mintOutbreak
+import app.pokeplan.core.reward.OutbreakTier
 import app.pokeplan.core.reward.safariVisit
 import app.pokeplan.core.reward.base
 import app.pokeplan.core.reward.kept
@@ -107,7 +107,9 @@ internal fun GameStore.payCare(event: CareEvent): List<Reward>? {
             methodActions = if (event.kind == CareKind.WEEKLY_RHYTHM) 0 else 1,
             method = if (event.kind == CareKind.ROUTINE) PokemonMethod.HONEY_TREE else PokemonMethod.HOT_SPRING,
         )
-        settle(d, life, CARE_SOURCES.getValue(event.kind), outcome) { it.copy(counters = tally.set(it.counters, day, n)) }
+        val (next, rewards) = settle(d, life, CARE_SOURCES.getValue(event.kind), outcome) { it.copy(counters = tally.set(it.counters, day, n)) }
+        val opened = if (event.kind == CareKind.WEEKLY_RHYTHM) withOutbreak(next, LifeModule.CARE, OutbreakTier.GREAT, "care:rhythm:${weekStart.toEpochDays()}") else next
+        opened to rewards
     }
 }
 
@@ -153,8 +155,8 @@ internal fun GameStore.payMintAll(events: List<MintEvent>): List<Reward>? {
             val (next, rewards) = settle(d, life, MINT_SOURCES.getValue(event.kind), outcome, advanceMethod = !event.bulk) {
                 it.copy(counters = tally.set(it.counters, period, tally.get(it.counters, period) + 1), mintPaid = (it.mintPaid + event.id).takeLast(MINT_PAID_KEPT))
             }
-            val outbreak = RewardEngine.mintOutbreak(next.player, event, newId(), rng)
-            d = next.copy(outbreaks = (next.outbreaks + listOfNotNull(outbreak)).takeLast(RewardEngine.MAX_PENDING_OUTBREAKS))
+            val tier = when (event.kind) { MintKind.RECONCILED -> OutbreakTier.GOOD; MintKind.REVIEW -> OutbreakTier.GREAT; MintKind.LOGGED -> null }
+            d = if (tier == null) next else withOutbreak(next, LifeModule.MINT, tier, event.id)
             paid += rewards
         }
         val rows = fresh.count { it.bulk && it.kind == MintKind.LOGGED }
@@ -179,13 +181,17 @@ internal fun GameStore.payBase(event: BaseEvent): List<Reward>? {
             methodActions = 1, eggPoints = RewardEngine.HOME_EGG_POINTS.getValue(event.kind),
             method = PokemonMethod.ROTOM.takeIf { event.kind == BaseKind.MAINTENANCE },
         )
-        settle(d, life, BASE_SOURCES.getValue(event.kind), outcome) {
+        val (next, rewards) = settle(d, life, BASE_SOURCES.getValue(event.kind), outcome) {
             it.copy(
                 counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) +
                     (Counters.HOUSE_POINTS to (it.counters[Counters.HOUSE_POINTS] ?: 0) + if (event.kind == BaseKind.CHORE) House.CHORE_POINTS else House.UPKEEP_POINTS),
                 basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
             )
         }
+        val oneOff = event.id.endsWith(":${event.ref}")
+        val key = if (oneOff) "home:upkeep:${day.toEpochDays()}" else event.id
+        val opened = if (event.kind == BaseKind.MAINTENANCE) withOutbreak(next, LifeModule.BASE, OutbreakTier.GOOD, key) else next
+        opened to rewards
     }
 }
 
@@ -202,7 +208,9 @@ internal fun GameStore.payLink(event: LinkEvent): List<Reward>? {
             event.id, LifeModule.LINK, kind, LifeWeight.of(event.kind), event.nowMillis, event.ref,
             methodActions = if (event.kind == LinkMoment.FOLLOW_UP) 0 else 1, eggPoints = RewardEngine.LINK_EGG_POINTS.getValue(event.kind),
         )
-        settle(d, life, LINK_SOURCES.getValue(event.kind), outcome) { it.copy(linkPaid = (it.linkPaid + event.id).takeLast(LINK_PAID_KEPT)) }
+        val (next, rewards) = settle(d, life, LINK_SOURCES.getValue(event.kind), outcome) { it.copy(linkPaid = (it.linkPaid + event.id).takeLast(LINK_PAID_KEPT)) }
+        val opened = if (event.kind == LinkMoment.FOLLOW_UP && event.plannedAhead) withOutbreak(next, LifeModule.LINK, OutbreakTier.GOOD, event.id) else next
+        opened to rewards
     }
 }
 
