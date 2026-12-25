@@ -171,6 +171,7 @@ fun AnimatedSprite(
     mirror: Boolean = false,
     cosmetic: String? = null,
     soak: Boolean = false,
+    keepScale: Boolean = false,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
@@ -235,7 +236,7 @@ fun AnimatedSprite(
     }
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
-        val box = min(this.size.width, this.size.height - ground.toPx())
+        val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
         val scale = fixedScale ?: pixelScale(box, idle)
         val w = a.width * scale
         val h = a.height * scale
