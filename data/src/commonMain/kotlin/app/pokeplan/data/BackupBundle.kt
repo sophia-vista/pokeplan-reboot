@@ -75,16 +75,6 @@ object BackupBundle {
         return out
     }
 
-    fun deviceSealed(documents: Map<String, String>, devices: Map<String, RowCipher>): Map<String, String>? {
-        var out = documents
-        for (name in SEALED) {
-            val text = documents[name] ?: continue
-            if (RowCipher.isSealed(text) || PassphraseSealer.isSealed(text)) continue
-            out = out + (name to (devices[name] ?: return null).seal(text))
-        }
-        return out
-    }
-
     fun unlock(ready: Staged.Ready, passphrase: String?, sealer: PassphraseSealer): Map<String, String>? {
         if (!ready.needsPassphrase) return ready.documents
         var out = ready.documents

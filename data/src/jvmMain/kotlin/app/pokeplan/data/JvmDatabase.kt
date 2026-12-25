@@ -10,9 +10,3 @@ object JvmDatabase {
         return DataStore.open(driver)
     }
 }
-
-fun DataStore.backupTo(path: String) {
-    require("'" !in path) { "the backup path may not contain a quote" }
-    driver.execute(null, "VACUUM INTO '$path'", 0)
-    java.sql.DriverManager.getConnection("jdbc:sqlite:$path").use { it.createStatement().execute("PRAGMA user_version = ${app.pokeplan.data.db.DataDb.Schema.version}") }
-}

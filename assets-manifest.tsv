@@ -1740,7 +1740,6 @@ asset	files/maps/hill-of-the-ancients.png	rescue-maps	ground-map	-	pmd-red	Chuns
 asset	files/maps/lapis-cave-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/LAPIS_CAVE_ENTRY.png	2bac6a63917b5dbb977f2787d351fbf14117921277c52b398de8b0f60f78b98a	61888
 asset	files/maps/luminous-cave.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/LUMINOUS_CAVE.png	90a6e4e599957ede956de0ae72fc2e2cefbf5bb15ec457c5646fda1fba4b2ee0	17386
 asset	files/maps/makuhita-dojo.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/MAKUHITA_DOJO.png	3f81f0405bd843063d9ab676f690e0bcb54f7e3243196b9c741854e1203963d5	134123
-asset	files/maps/mt-freeze-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/MT_FREEZE_ENTRY.png	c6723a0f1e3827a6d6eae15602d8465ea54e77494c4aa415df03b3c39c25819c	30471
 asset	files/maps/mt-steel-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/MT_STEEL_ENTRY.png	3d23cdea409023d313da01e55219d9b25b9ad68c770f4f2d1837999f72388cb4	21040
 asset	files/maps/mt-thunder-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/MT_THUNDER_ENTRY.png	9dc636747c4610e59103205c2436aa2d46690910d8b1647b4847104e3afd6f3d	55300
 asset	files/maps/night-sky-1.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/NIGHT_SKY_1.png	f3714e733f97ae03f14ec34c26c47bc094289373e789f8407668db0bdd6e3777	3689
@@ -1749,7 +1748,6 @@ asset	files/maps/nightmare.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Ninten
 asset	files/maps/pelipper-post-office.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/PELIPPER_POST_OFFICE.png	c2fc5f81231d58c1205865303c5d7546e39d2b60d4e07aa80d201daa9578a2f9	69947
 asset	files/maps/pokemon-square.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/POKEMON_SQUARE.png	6496b310bd627d9eb5238af5626bfc040b1414717daaf79fe313f4dc91f2bece	339816
 asset	files/maps/sinister-woods-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SINISTER_WOODS_ENTRY.png	d3fdfb603b36103379a66bc9c0f2140b2fc9871e2c17c504231a4ccb8f64b38b	54391
-asset	files/maps/sky-d01p11a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/D01P11A.png	0b7927c62c662acf84edafda1c1022ec14dfc4fee5735659c71fea55501e3223	46830
 asset	files/maps/sky-d51p41a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/D51P41A.png	0c6fa90263f1c36ab687f81e3f8a651f2a6c965663b2e0f23550da6543b22794	45480
 asset	files/maps/sky-d73p11a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/D73P11A.png	3b0cacc095cbb7f0024a62eec98515fdd16548a36f0dfca683b2c4beb69bccc1	71187
 asset	files/maps/sky-g01p01a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/G01P01A.png	8e62dc7d7022a385aa892209de8f8c711b2757b7dfdab3f28440588aa33a2ba7	39777
@@ -1771,7 +1769,6 @@ asset	files/maps/sky-t00p03.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo
 asset	files/maps/sky-t00p04a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/T00P04A.png	839ca75237285a44deb7eb6eec57f72f9d18dc18c3f4d9b58fe8e2a560267cd4	39878
 asset	files/maps/sky-t01p01a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/T01P01A.png	5e1c742a93c580eb27750afb34262636b37d1393010611049f443405be4a8bd3	75487
 asset	files/maps/sky-t01p02a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/T01P02A.png	47a7e317404ae1f027e3a37b4a092596acd41843f7dc712d1a6ac3b78e3ae2b1	62176
-asset	files/maps/sky-tower-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SKY_TOWER_ENTRY.png	2591be8b26701c104e045e5faf2183c1be75872d8d36c2e479c7f1e23fb19aed	33770
 asset	files/maps/sky-tower.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SKY_TOWER.png	1eae3191642743b1c92bd04b99bd50e5ea47107f07b1eccdb6780a1b88cd45db	21554
 asset	files/maps/sky-v09p04a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/V09P04A.png	a496f52f8f5aec0677fb811ace7d6ebe074c32c48194689465c3db637896a422	25036
 asset	files/maps/sky-v25p01a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/V25P01A.png	3ce2f7fd3dded7fc502786420e62a252c515a4c73a3ef69c374ff13e12420229	20077
@@ -1780,8 +1777,6 @@ asset	files/maps/sky-v31p01a.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintend
 asset	files/maps/sky-v38p06c.png	sky-maps	ground-map	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/V38P06C.png	c88d05bbc64ed964108d8c5562a506ef4853da52522f217f8fe0b34ddf8358d4	16837
 asset	files/maps/square.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SQUARE.png	29795705a0d0afa34feb79c4b178267e68cc1e9a7d65a55ce5c5f2256747017f	92507
 asset	files/maps/summit-sunset.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SUMMIT_SUNSET.png	811ad347d02450a3697a34ec2647ac5bb862a5fb2ecafc69130e246293e15269	26490
-asset	files/maps/thunderwave-cave-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/THUNDERWAVE_CAVE_ENTRY.png	119612c5940dd6174bf8fc6516baa53c3f7f9bc1537c596dc3d682b3237679b0	29811
-asset	files/maps/tiny-woods-entry.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/TINY_WOODS_ENTRY.png	db4bb58b504d7573a400d7af8d38c3d0b97e61caa90df93e09b64df80be05915	50703
 asset	files/npc/kecleon-purple.png	npc	sprite	0352	spritecollab-keeper	Chunsoft, Top_Kec	assets/npc/kecleon-purple.png	7ea4844375b5810236c9340c6aa2fd895b25d3f247e13d5d239c7ae857eba85c	1051
 asset	files/pixelarticons/arrow-down.png	pixelarticons	control-glyph	-	pixelarticons	halfmage	assets/pixelarticons/arrow-down.png	a504d9723318ea861b709d6d42a46593ff8a6d4e3422036de42f3d406e4905eb	150
 asset	files/pixelarticons/arrow-left.png	pixelarticons	control-glyph	-	pixelarticons	halfmage	assets/pixelarticons/arrow-left.png	b4476b77155670441294c12e94d44d57cd5906644ac3e427b00fbb3a4c3d89d9	155

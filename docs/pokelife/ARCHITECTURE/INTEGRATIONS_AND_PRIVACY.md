@@ -230,7 +230,7 @@ Not declared today: usage access, Bluetooth, writing health data.
 | Health Connect | Reads the six kinds above on **Read now**, from 30 days before access was given | HEAL | Android platform. Built |
 | Huawei Health | Its own screens and step notification | HEAL | Unofficial reader. Built, fragile, English only |
 | Bank alerts | Notifications and texts, as ruled above | MINT | Android platform. Built, off by default |
-| Statement file | CSV by file or paste | MINT | User-assisted. Built |
+| Statement file | Nothing | MINT | Removed, may return with REP-267 |
 | Bank and wallet accounts | Nothing | MINT | Unsupported. No verified personal-account access |
 | Contacts | Reads names, phones, emails, organisation and birthday; preview first | LINK | Android platform. Built |
 | Photos and files | Only what is picked | All | Android picker. Built |

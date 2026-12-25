@@ -123,8 +123,6 @@ class LinkSealingTest {
         assertTrue(RowCipher.isSealed(sealed))
         val clear = s.live.snapshot(linkClear = true).getValue("link")
         assertTrue("note-secret" in clear && Base64.encode(picture) in clear, "a backup carries the pictures")
-        assertTrue(RowCipher.isSealed(BackupBundle.deviceSealed(mapOf("link" to clear), mapOf("link" to key(1)))!!.getValue("link")))
-        assertNull(BackupBundle.deviceSealed(mapOf("link" to clear), emptyMap()))
 
         val sealer = Pbkdf2Sealer()
         val portable = BackupBundle.portable(mapOf("link" to sealed), mapOf("link" to key(1)), "a long passphrase", sealer)!!

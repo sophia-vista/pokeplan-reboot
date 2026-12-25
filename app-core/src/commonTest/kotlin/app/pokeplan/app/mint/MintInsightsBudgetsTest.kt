@@ -80,14 +80,10 @@ class MintInsightsBudgetsTest {
     }
 
     @Test
-    fun anAccountClosesWithItsDayAndReopens() {
+    fun aClosedAccountReopens() {
         val (m, _) = store()
         val a = assertNotNull(m.addAccount("BPI", AccountType.BANK, "PHP", 100_000).record)
-        assertEquals("A closing date cannot be in the future.", m.closeAccount(a.id, LocalDate(2026, 12, 1)), "a future closing day is refused")
-        assertNull(m.closeAccount(a.id, today))
-        assertEquals(AccountStatus.CLOSED, m.data.accounts.single().status)
-        assertEquals(today, m.data.accounts.single().closedDay)
-        assertEquals("This account is already closed.", m.closeAccount(a.id, today))
+        m.setAccountStatus(a.id, AccountStatus.CLOSED)
         assertNull(m.reopenAccount(a.id))
         assertEquals(AccountStatus.ACTIVE, m.data.accounts.single().status)
         assertNull(m.data.accounts.single().closedDay)

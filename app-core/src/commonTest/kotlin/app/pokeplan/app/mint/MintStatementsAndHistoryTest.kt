@@ -124,7 +124,7 @@ class MintStatementsAndHistoryTest {
         assertNotNull(m.record(TxType.EXPENSE, 100_000, c, atMillis = millisAt(LocalDate(2026, 12, 1))).record)
         assertNull(m.payStatement(c, 200_000, b).record, "more than is owed")
         assertNull(m.payStatement(c, 10_000, c).record, "a credit line does not pay itself")
-        assertNull(m.closeAccount(b))
+        m.setAccountStatus(b, app.pokeplan.mint.AccountStatus.CLOSED)
         assertNull(m.payStatement(c, 10_000, b).record, "a closed account does not pay")
         assertNull(m.payStatement(c, 0, b).record)
     }

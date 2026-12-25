@@ -43,7 +43,6 @@ import app.pokeplan.mint.ReviewRecord
 import app.pokeplan.mint.ReviewSnooze
 import app.pokeplan.mint.SettleStatus
 import app.pokeplan.mint.SavingsTarget
-import app.pokeplan.mint.StatementImport
 import app.pokeplan.mint.Transaction
 import app.pokeplan.mint.TransactionSplit
 import app.pokeplan.mint.TxSource
@@ -232,14 +231,6 @@ class MintStore(
     fun setAccountStatus(id: String, status: AccountStatus) =
         update { d -> d.copy(accounts = d.accounts.map { if (it.id == id) it.copy(status = status, closedDay = if (status == AccountStatus.CLOSED) it.closedDay else null) else it }) }
 
-    fun closeAccount(id: String, day: LocalDate = today): String? {
-        val account = data.accounts.firstOrNull { it.id == id } ?: return "That account is gone."
-        if (account.status == AccountStatus.CLOSED) return "This account is already closed."
-        if (day > today) return "A closing date cannot be in the future."
-        update { d -> d.copy(accounts = d.accounts.map { if (it.id == id) it.copy(status = AccountStatus.CLOSED, closedDay = day) else it }) }
-        return null
-    }
-
     fun reopenAccount(id: String): String? {
         val account = data.accounts.firstOrNull { it.id == id } ?: return "That account is gone."
         if (account.status != AccountStatus.CLOSED) return "That account is not closed."
@@ -427,8 +418,6 @@ class MintStore(
         return Logged(next)
     }
 
-    fun interestToReview(): List<Transaction> = data.transactions.filter { it.interestThrough != null && it.status == TxStatus.PENDING }.sortedBy { it.day }
-
     fun accrueInterest(): Int {
         var working = data
         val made = mutableListOf<Transaction>()
@@ -453,14 +442,6 @@ class MintStore(
         return made.size
     }
 
-    fun confirmInterest(id: String, amountMinor: Long? = null): Logged<Transaction> {
-        val old = data.transactions.firstOrNull { it.id == id && it.interestThrough != null && it.status == TxStatus.PENDING } ?: return Logged(null, "That estimate is gone.")
-        if (amountMinor != null) (MintRules.checkAmount(amountMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        val next = old.copy(amountMinor = amountMinor ?: old.amountMinor, status = TxStatus.POSTED)
-        update { d -> d.copy(transactions = d.transactions.map { if (it.id == id) next else it }) }
-        return Logged(next)
-    }
-
     data class CaptureResult(val record: Transaction? = null, val reason: String? = null, val needsAccount: Boolean = false) {
         val ok: Boolean get() = record != null
     }
@@ -482,12 +463,6 @@ class MintStore(
     fun skipPending(id: String): Boolean {
         if (toReview().none { it.id == id }) return false
         setStatus(id, TxStatus.VOIDED)
-        return true
-    }
-
-    fun deleteCaptured(id: String): Boolean {
-        if (data.transactions.none { it.id == id && it.status == TxStatus.PENDING && it.captureRef != null }) return false
-        deleteTransactionRecord(id)
         return true
     }
 
@@ -628,72 +603,7 @@ class MintStore(
         return recordCreditStatement(accountId, cycle.statementDay, cycle.billedMinor, minimumMinor, cycle.dueDay)
     }
 
-    data class ImportResult(val batch: String?, val added: Int, val skipped: Int, val note: String, val rewards: List<app.pokeplan.core.reward.Reward> = emptyList())
-
-    data class ImportBatchInfo(val id: String, val label: String, val importedMillis: Long, val accountId: String, val count: Int, val unreviewed: Int)
-
-    fun previewStatement(text: String, accountId: String, columns: StatementImport.Columns? = null, order: StatementImport.DateOrder? = null): StatementPreview {
-        val account = data.accounts.firstOrNull { it.id == accountId } ?: return StatementPreview(refused = "Choose an account first.")
-        val table = when (val p = StatementImport.parse(text)) { is StatementImport.Parsed.Refused -> return StatementPreview(refused = p.reason); is StatementImport.Parsed.Table -> p.rows }
-        val cols = columns ?: StatementImport.guess(table.first())
-        val dates = table.drop(1).mapNotNull { cols.date?.let { i -> it.getOrNull(i) } }
-        val detected = StatementImport.detectOrder(dates)
-        val used = order ?: detected ?: StatementImport.DateOrder.DAY_FIRST
-        val preview = if (cols.usable) StatementImport.preview(table, account, cols, used, data, zone) else null
-        return StatementPreview(table = table, columns = cols, order = used, orderCertain = order != null || detected != null || dates.any { it.trim().length >= 4 && Names.tidy(it, 4).all(Char::isDigit) }, preview = preview)
-    }
-
-    fun importStatement(preview: StatementImport.Preview, keep: Set<Int>, label: String): ImportResult {
-        val account = data.accounts.firstOrNull { it.id == preview.account.id } ?: return ImportResult(null, 0, 0, "That account is gone.")
-        if (account.status != AccountStatus.ACTIVE) return ImportResult(null, 0, 0, "That account is not open.")
-        val have = data.transactions.filter { it.fingerprint != null }.groupBy { it.fingerprint }
-        fun savedSince(r: StatementImport.Row): Boolean {
-            val day = r.day ?: return false
-            val second = r.secondOfDay?.let { day.atStartOfDayIn(zone).epochSeconds + it }
-            return have[r.fingerprint].orEmpty().any { !MintRules.farApart(second, MintRules.bankSecond(it)) }
-        }
-        val batch = "csv:$nowMillis"
-        val name = Names.tidy(label, MintRules.NAME_MAX * 2)
-        val chosen = preview.rows.filter { it.line in keep && it.state != StatementImport.RowState.PROBLEM && it.day != null && (it.state == StatementImport.RowState.DUPLICATE || !savedSince(it)) }
-        val added = chosen.mapIndexedNotNull { i, r ->
-            val day = r.day ?: return@mapIndexedNotNull null
-            val start = day.atStartOfDayIn(zone).toEpochMilliseconds()
-            val noon = r.secondOfDay?.let { start + it * 1000L + (i % 999) + 1 } ?: (start + 12 * 3_600_000L + i * 1000L)
-            val tx = Transaction(
-                newId(), r.type, r.amountMinor, account.currency, noon, day, account.id, null, r.categoryId, r.description, "", TxStatus.POSTED, TxSource.IMPORTED,
-                createdMillis = nowMillis, importBatch = batch, importLabel = name, fingerprint = r.fingerprint, unreviewed = true, clockKnown = r.secondOfDay != null,
-            )
-            tx.takeIf { MintRules.checkTransaction(data, it) is Check.Ok }
-        }
-        if (added.isEmpty()) return ImportResult(null, 0, preview.rows.size, if (chosen.isEmpty()) "Nothing new to add." else "None of the ${chosen.size} records could be saved.")
-        update { it.copy(transactions = it.transactions + added) }
-        added.forEach { logChange(it.id, "imported", "batch " + batch) }
-        val rewards = if (!data.settings.progression) emptyList() else {
-            val events = added.map { MintEvent("mint:${MintKind.LOGGED.name.lowercase()}:${it.id}", MintKind.LOGGED, nowMillis, it.id, bulk = true) }
-            world.mintAll(events)?.also { update { d -> d.copy(transactions = d.transactions.map { t -> if (t.importBatch == batch) t.copy(paid = true) else t }) } }.orEmpty()
-        }
-        return ImportResult(batch, added.size, preview.rows.size - added.size, "Added ${added.size} ${if (added.size == 1) "record" else "records"}." + (if (chosen.size > added.size) " ${chosen.size - added.size} could not be saved." else ""), rewards)
-    }
-
-    fun importBatches(): List<ImportBatchInfo> =
-        data.transactions.filter { it.importBatch != null }.groupBy { it.importBatch!! }.map { (id, list) ->
-            ImportBatchInfo(id, list.first().importLabel, list.first().createdMillis, list.first().accountId, list.size, list.count { it.unreviewed })
-        }.sortedByDescending { it.importedMillis }
-
     fun markBatchReviewed(batch: String) = update { d -> d.copy(transactions = d.transactions.map { if (it.importBatch == batch) it.copy(unreviewed = false) else it }) }
-
-    fun removeImportBatch(batch: String): Int {
-        val ids = data.transactions.filter { it.importBatch == batch }.map { it.id }.toSet()
-        if (ids.isEmpty()) return 0
-        update { d ->
-            d.copy(
-                transactions = d.transactions.filterNot { it.id in ids },
-                reconciliations = d.reconciliations.map { if (it.adjustmentTxId in ids) it.copy(adjustmentTxId = null) else it },
-                billPayments = d.billPayments.map { if (it.txId in ids) it.copy(txId = null) else it },
-            )
-        }
-        return ids.size
-    }
 
     fun setTransactionStatus(id: String, status: TxStatus): Boolean {
         if (data.transactions.none { it.id == id } || (status != TxStatus.POSTED && planOfPurchase(id) != null)) return false
@@ -1385,11 +1295,3 @@ object MintExport {
         MintKinds.REVIEWS -> d.copy(reconciliations = emptyList(), reviews = emptyList())
     }
 }
-data class StatementPreview(
-    val table: List<List<String>> = emptyList(),
-    val columns: StatementImport.Columns = StatementImport.Columns(),
-    val order: StatementImport.DateOrder = StatementImport.DateOrder.DAY_FIRST,
-    val orderCertain: Boolean = true,
-    val preview: StatementImport.Preview? = null,
-    val refused: String? = null,
-)
