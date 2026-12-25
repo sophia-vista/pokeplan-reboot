@@ -44,6 +44,8 @@ interface HealWorld : KeptWorld {
 interface MintWorld : KeptWorld {
     fun mint(event: MintEvent): List<Reward>? = null
 
+    fun paid(occurrences: List<String>) {}
+
     fun mintAll(events: List<MintEvent>): List<Reward>? =
         events.mapNotNull { mint(it) }.takeIf { it.isNotEmpty() }?.flatten()
 }

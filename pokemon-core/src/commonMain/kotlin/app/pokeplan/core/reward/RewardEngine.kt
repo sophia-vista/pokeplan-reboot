@@ -424,7 +424,7 @@ object RewardEngine {
 
     val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1)
 
-    val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 2, MintKind.REVIEW to 3, MintKind.LOGGED to 0)
+    val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 0, MintKind.REVIEW to 0, MintKind.LOGGED to 0)
     const val MINT_EGG_METER_SIZE = 4
 
 

@@ -1,8 +1,12 @@
 package app.pokeplan.app.mint
 
 import app.pokeplan.app.testing.FakeClock
+import app.pokeplan.app.meet
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.reward.MintEvent
+import app.pokeplan.core.life.PokemonMethod
+import app.pokeplan.core.life.Methods
+import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.reward.MintKind
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.mint.AccountStatus
@@ -63,6 +67,7 @@ class MintStoreTest {
         val events = mutableListOf<MintEvent>()
         override fun care(event: app.pokeplan.core.reward.CareEvent) = inner.care(event)
         override fun mint(event: MintEvent): List<Reward>? { events += event; return inner.mint(event) }
+        override fun paid(occurrences: List<String>) = inner.paid(occurrences)
         val kept = mutableListOf<app.pokeplan.core.reward.KeptEvent>()
         override fun kept(event: app.pokeplan.core.reward.KeptEvent): List<Reward>? { kept += event; return inner.kept(event) }
     }
@@ -210,26 +215,116 @@ class MintStoreTest {
     }
 
     @Test
-    fun aReviewPaysOncePerWeekAndTheMeterFindsALedgerEggIntoMintsParty() {
+    fun aReviewPaysOncePerWeekAndFillsNoEggMeter() {
         val s = setup()
         val a = s.withHistory()
         assertTrue(assertNotNull(s.mint.finishReview().record).paid)
         assertFalse(assertNotNull(s.mint.finishReview().record).paid, "same week")
-        fun eggs() = s.game.data.origins.filterValues { it.how == Origin.How.LEDGER_EGG }
-        assertEquals(3, RewardEngineMeter.REVIEW)
-        assertEquals(4, eggs().size)
-        assertEquals(2, s.game.mintEggMeter(), "18 points: four eggs, 2 carried")
         s.mint.reconcile(a, 97_500)
-        assertEquals(7, eggs().size)
-        val lead = s.game.data.player.partyOf(PartyIds.MINT).first()
-        assertEquals(lead.id, s.game.data.player.mintLead?.id)
-        assertTrue(eggs().values.all { it.region == app.pokeplan.core.dex.Region.MINT })
-        assertEquals(2, s.game.mintEggMeter(), "the meter carries over")
+        assertTrue(s.game.data.origins.values.none { it.how == Origin.How.LEDGER_EGG })
+        assertEquals(0, s.game.mintEggMeter(), "the meter is retired")
+        assertTrue(s.game.data.outbreaks.isNotEmpty(), "outbreaks stay")
         s.clock.advanceDays(7)
         assertTrue(assertNotNull(s.mint.finishReview().record).paid, "the next week pays")
     }
 
-    private object RewardEngineMeter { val REVIEW = app.pokeplan.core.reward.RewardEngine.MINT_EGG_POINTS.getValue(MintKind.REVIEW) }
+    private fun Setup.offers() = game.data.encounters.filter { it.method == PokemonMethod.BILL_TRADE }
+
+    private fun Setup.wallet() = assertNotNull(mint.addAccount("Wallet", AccountType.BANK, "PHP", 1_000_000).record).id
+
+    private fun Setup.bill(name: String) = assertNotNull(mint.addBill(name, "PHP", Frequency.MONTHLY, mint.today, 10_000).record).id
+
+    @Test
+    fun aPaidBillBringsOneOfferHoweverOftenItIsPaidAgain() {
+        val s = setup()
+        val a = s.wallet()
+        val bill = s.bill("Water")
+        assertNotNull(s.mint.settleAndRecord(bill, s.mint.today, 4_000, a).record)
+        assertEquals(1, s.offers().size)
+        s.mint.settleAndRecord(bill, s.mint.today, 10_000, a)
+        s.mint.unsettle(bill, s.mint.today)
+        s.mint.settle(bill, s.mint.today, SettleStatus.PAID, 10_000)
+        assertEquals(1, s.offers().size, "one occurrence, one offer")
+        assertEquals(app.pokeplan.core.dex.Region.MINT, LifeModule.MINT.region)
+        assertTrue(s.game.data.tradePaid.none { "Water" in it || "10000" in it })
+    }
+
+    @Test
+    fun aSkippedBillBringsNoOfferAndMarkingPaidDoes() {
+        val s = setup()
+        val bill = s.bill("Water")
+        s.mint.settle(bill, s.mint.today, SettleStatus.SKIPPED)
+        assertTrue(s.offers().isEmpty())
+        s.mint.settle(bill, s.mint.today, SettleStatus.PAID, 10_000)
+        assertEquals(1, s.offers().size)
+    }
+
+    @Test
+    fun aCardPaymentBringsOneOfferPerCycleButAPlainTransferBringsNone() {
+        val s = setup()
+        val a = s.wallet()
+        val other = s.wallet()
+        val card = assertNotNull(s.mint.addAccount("Card", AccountType.CREDIT_CARD, "PHP", 50_000).record).id
+        s.mint.record(TxType.TRANSFER, 1_000, a, toAccountId = other)
+        assertTrue(s.offers().isEmpty())
+        s.mint.record(TxType.TRANSFER, 1_000, a, toAccountId = card)
+        s.mint.record(TxType.TRANSFER, 1_000, a, toAccountId = card)
+        assertEquals(1, s.offers().size)
+    }
+
+    @Test
+    fun eachPaidInstallmentBringsOneOffer() {
+        val s = setup()
+        val a = s.wallet()
+        val card = assertNotNull(s.mint.addAccount("Card", AccountType.CREDIT_CARD, "PHP").record).id
+        val plan = assertNotNull(s.mint.addPlanPurchase(card, "Phone", 30_000, null, 3, PlanEvery.MONTH, null).record).id
+        assertTrue(s.offers().isEmpty(), "a purchase is not a payment")
+        s.mint.payPlan(plan, 4_000, a)
+        s.mint.payPlan(plan, 6_000, a)
+        assertEquals(1, s.offers().size, "part payments of one installment")
+        s.mint.payPlans(card, 10_000, a)
+        assertEquals(2, s.offers().size)
+    }
+
+    @Test
+    fun acceptingAnOfferJoinsMintsPartyAndDecliningTakesNothing() {
+        val s = setup()
+        val a = s.wallet()
+        s.mint.settleAndRecord(s.bill("Water"), s.mint.today, 10_000, a)
+        s.mint.settleAndRecord(s.bill("Power"), s.mint.today, 10_000, a)
+        val (first, second) = s.offers()
+        val before = s.game.data.player.pokemon.size
+        val inventory = s.game.data.player.inventory
+        s.game.decline(first.id)
+        assertEquals(before, s.game.data.player.pokemon.size)
+        assertEquals(inventory, s.game.data.player.inventory)
+        assertNotNull(s.game.meet(second.id, second.options.single().speciesId))
+        assertTrue(s.offers().isEmpty())
+        val got = s.game.data.player.pokemon.last()
+        assertEquals(PartyIds.MINT, got.partyId)
+        assertEquals(Origin.How.BILL_TRADE, s.game.data.origins[got.id]?.how)
+    }
+
+    @Test
+    fun atMostFiveOffersWaitAndTheyNeverExpire() {
+        val s = setup()
+        val a = s.wallet()
+        repeat(7) { s.mint.settleAndRecord(s.bill("Bill $it"), s.mint.today, 10_000, a) }
+        assertEquals(Methods.MAX_WAITING, s.offers().size)
+        s.clock.advanceDays(400)
+        assertEquals(Methods.MAX_WAITING, s.offers().size)
+    }
+
+    @Test
+    fun oneImportBringsAtMostOneOffer() {
+        val s = setup()
+        val a = s.wallet()
+        val bills = List(3) { s.bill("Bill $it") }
+        s.game.oneImport { bills.forEach { s.mint.settleAndRecord(it, s.mint.today, 10_000, a) } }
+        assertEquals(1, s.offers().size)
+        s.mint.settleAndRecord(bills.first(), s.mint.today, 10_000, a)
+        assertEquals(1, s.offers().size, "an imported payment is claimed")
+    }
 
     @Test
     fun nothingPaysBeforeAGameHasStarted() {

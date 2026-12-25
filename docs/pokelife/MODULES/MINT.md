@@ -333,6 +333,7 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 |---|---|
 | Logging an expense or a transfer typed by the player and dated today | A step toward **Gimmighoul coins** |
 | An imported row, income and old dates included | A step too, but one import brings at most one Pokémon |
+| Paying a bill, a card payment or an instalment, dated today | A trader's free **in-game trade** offer of one Pokémon from MINT's region, to accept or decline. Nothing of the player's is taken. One offer for each paid occurrence, at most one for each import, at most 5 wait, and they never expire |
 | Checking an account's balance and saving it (once a day each), or finishing the week's review (once a week) | **Mass outbreak:** choose one of three Pokémon from MINT's region, caught at once. At most 5 wait |
 
 - **A record pays once.** A Quick fill card pays nothing for a record that already paid when it was typed or imported.
@@ -367,7 +368,7 @@ Checked against the code, not on a phone.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.
 - **Adding** is titled by its kind, starts with the amount and shows the eight latest categories as item keys, with More for the rest, and account keys up to three accounts (a list beyond that). Paid to, Day and More are rows that open. Save stays at the foot of the form.
 - **Category items** are fixed for the built-in categories. A category the player made gets a stone.
-- **Gimmighoul coins** need 4 steps. A balance check and a review still also fill the older egg meter (Ledger Research), and that meter still hatches eggs.
+- **Gimmighoul coins** need 4 steps. The older egg meter (Ledger Research) is retired: balance checks and reviews bring only their outbreaks.
 - **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits finds no amount.
 - **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
 - **Record history** keeps the newest 500 changes.
@@ -379,7 +380,6 @@ Checked against the code, not on a phone.
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
 | The shared order of the today screen | REP-163 |
-| Paying a bill brings an in-game trade; the older egg meter goes | REP-156 |
 | Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |

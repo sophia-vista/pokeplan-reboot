@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 50 (`RewardRules.VERSION`), checked at 0.409.0. The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 54 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -72,8 +72,9 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Expense, transfer or bill paid,** typed and dated today | 1 candy · 10 Poké · 2 pts · lead +1 · Gimmighoul coins +1 |
 | **Each imported row,** income and old dates too | The same, but one import brings at most one Gimmighoul-coin Pokémon |
 | **Quick fill card** that gives a record its category | The same, once for each record filled. A record that already paid when typed or imported pays nothing here |
-| **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · egg meter +2 · an outbreak |
-| **Weekly review,** once a week | 5 candy · 10 Poké · 6 pts · lead +1 · egg meter +3 · 1 Nature Mint · an outbreak |
+| **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · an outbreak |
+| **Bill, card payment or instalment paid,** dated today | Also a free trade offer of one Pokémon, once for each paid occurrence, at most one for each import |
+| **Weekly review,** once a week | 5 candy · 10 Poké · 6 pts · lead +1 · 1 Nature Mint · an outbreak |
 | **Income, refund, fee, adjustment, older record; a budget, savings target, bill, account or balance set up** | The flat record reward |
 | **A bill, plan or card payment with an older date** | The flat record reward |
 
@@ -131,7 +132,8 @@ Each action counts more than once (rules version 53): PLAN tasks 5/3 on the Task
 | HEAL | Pokémon Sleep | 3 logged nights | none | |
 | HEAL | Fishing rod | 3 days with a drink, then 10 to 60 minutes | none | |
 | HEAL | Pokémon Center | 5 new records or doses (at most 5 counted a day), then 10 to 60 minutes | none | |
-| MINT | Gimmighoul coins | 4 records | Ledger Egg | 4 |
+| MINT | Gimmighoul coins | 4 records | none | |
+| MINT | In-game trade | 1 paid bill, card payment or instalment; not multiplied by pace | none | |
 | BASE | Secret Base visitor | 5 chores | none | |
 | BASE | Rotom | 3 upkeeps | none | |
 | BASE | Rock digging | 4 days of putting away, for a fossil | none | |
@@ -202,7 +204,7 @@ From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pok�
 | Help from the party and buddy, each kind | 25%. A Guardian adds up to 15% on top |
 | EVs | 252 a stat, 510 in all |
 | Quests at once | 3 |
-| Waiting finds in a module; waiting outbreaks | 5 each |
+| Waiting finds in a module; waiting outbreaks; waiting trade offers | 5 each |
 | Task reward undo | 10 seconds |
 
 **What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires, but a sixth waiting outbreak drops the oldest.

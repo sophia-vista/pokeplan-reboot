@@ -119,8 +119,26 @@ class MintStore(
         return rewards
     }
 
-    private fun payOrKeep(tx: Transaction): List<app.pokeplan.core.reward.Reward> =
-        payForLog(tx).ifEmpty { keep(tx.type.name.lowercase(), tx.id) }
+    private fun payOrKeep(tx: Transaction): List<app.pokeplan.core.reward.Reward> {
+        occurrences(tx).takeIf { it.isNotEmpty() }?.let(world::paid)
+        return payForLog(tx).ifEmpty { keep(tx.type.name.lowercase(), tx.id) }
+    }
+
+    private fun occurrences(tx: Transaction): List<String> {
+        if (!MintRules.logPays(data, tx, today)) return emptyList()
+        val bill = tx.billId
+        if (bill != null) return listOfNotNull(tx.billDueDay?.let { "bill:$bill:${it.toEpochDays()}" })
+        val to = tx.toAccountId?.takeIf { tx.type == TxType.TRANSFER }?.let { creditAccount(it, allowInactive = true) } ?: return emptyList()
+        if (data.accounts.firstOrNull { it.id == tx.accountId }?.type?.liability != false) return emptyList()
+        if (tx.planAllocations.isNotEmpty()) return tx.planAllocations.map { "part:${it.planId}:${it.no}" }
+        data.plans.firstOrNull { it.id == tx.planId }?.let { plan ->
+            val before = data.copy(transactions = data.transactions.filterNot { it.id == tx.id })
+            val was = Installments.view(before, plan, today).installments.associate { it.no to it.paidMinor }
+            return Installments.view(data, plan, today).installments.filter { it.paidMinor > (was[it.no] ?: 0L) }.map { "part:${plan.id}:${it.no}" }
+        }
+        val cycle = app.pokeplan.mint.CardCycles.current(data, to, today)?.dueDay?.toEpochDays() ?: "${tx.day.year}-${tx.day.monthNumber}"
+        return listOf("card:${to.id}:$cycle")
+    }
 
     private fun keep(kind: String, recordId: String): List<app.pokeplan.core.reward.Reward> =
         if (!data.settings.progression) emptyList()
@@ -833,6 +851,7 @@ class MintStore(
         val settled = if (status == SettleStatus.PARTIAL && full != null && (amount >= full || bill.estimate)) SettleStatus.PAID else status
         val p = BillPayment(newId(), bill.id, dueDay, settled, amount, paidDay, txId, nowMillis)
         update { d -> d.copy(billPayments = d.billPayments.filterNot { it.billId == billId && it.dueDay == dueDay } + p) }
+        if (settled != SettleStatus.SKIPPED && !bill.income && paidDay == today && data.settings.progression) world.paid(listOf("bill:${bill.id}:${dueDay.toEpochDays()}"))
         return true
     }
 
