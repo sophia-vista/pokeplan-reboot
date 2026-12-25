@@ -133,10 +133,10 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
 
 @Composable
 internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.ui.unit.Dp = Spacing.BoxY) {
-    val tight = LocalTightRows.current
+    val flush = LocalFlushRows.current
     val sound = app.pokeplan.ui.LocalUiSound.current
     val labelHeight = (PmdFont.LINE * 2 * pe.pixel / LocalDensity.current.density).dp
-    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = if (tight) Spacing.XS else top, bottom = if (tight) Spacing.XS else Spacing.BoxY), verticalArrangement = Arrangement.spacedBy(if (tight) Spacing.XS else Spacing.M)) {
+    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = if (flush && top == Spacing.BoxY) 0.dp else top, bottom = if (flush) 0.dp else Spacing.BoxY), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         items.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { s ->
@@ -145,8 +145,8 @@ internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S),
                     ) {
                         Box(Modifier.size(ITEM_SIZE), contentAlignment = Alignment.Center) { s.icon() }
-                        if (s.showLabel) Box(Modifier.fillMaxWidth().height(labelHeight).padding(horizontal = Spacing.XS), contentAlignment = Alignment.TopCenter) {
-                            PmdText(s.label, pe.pixel, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true), alpha = if (s.dim) 0.6f else 1f, maxLines = 2, center = true)
+                        if (s.showLabel) Box(Modifier.fillMaxWidth().then(if (flush) Modifier else Modifier.height(labelHeight)).padding(horizontal = Spacing.XS), contentAlignment = Alignment.TopCenter) {
+                            PmdText(s.label, pe.pixel, modifier = if (flush) Modifier else Modifier.wrapContentHeight(Alignment.Top, unbounded = true), alpha = if (s.dim) 0.6f else 1f, maxLines = 2, center = true)
                         }
                     }
                 }
@@ -158,7 +158,8 @@ internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.
 
 @Composable
 internal fun PanelCard(pe: PanelEnv, modifier: Modifier = Modifier, half: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    PmdBox(pe.pixel, modifier.fillMaxWidth(), compact = half) { Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS), content = content) }
+    val edge = if (LocalFlushRows.current) 0.dp else Spacing.XS
+    PmdBox(pe.pixel, modifier.fillMaxWidth(), compact = half) { Column(Modifier.fillMaxWidth().padding(vertical = edge), verticalArrangement = Arrangement.spacedBy(Spacing.XS), content = content) }
 }
 
 @Composable
@@ -219,7 +220,7 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
 
 @Composable
 private fun TileHeading(pe: PanelEnv, text: String) =
-    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = if (LocalTightRows.current) Spacing.S else Spacing.BoxY), alpha = 0.7f)
+    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = if (LocalFlushRows.current) 0.dp else Spacing.BoxY), alpha = 0.7f)
 
 @Composable
 private fun GroupTile(c: PanelComponent, pe: PanelEnv) {
@@ -359,7 +360,7 @@ private fun CalculatorTile(c: PanelComponent, pe: PanelEnv) {
     PanelCard(pe) {
         PmdText(c.label.ifBlank { "Calculator" }, pe.pixel, alpha = 0.7f)
         PmdField(expr, { expr = it.take(60) }, "Calculate")
-        PmdText(if (result != null) "= " + CalcEngine.format(result, group = true) else " ", pe.pixel)
+        if (result != null) PmdText("= " + CalcEngine.format(result, group = true), pe.pixel)
         if (c.size == PanelSize.TALL) KEYS.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 row.forEach { k ->
