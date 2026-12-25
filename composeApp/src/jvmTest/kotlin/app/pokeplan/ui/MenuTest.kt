@@ -22,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MenuTest {

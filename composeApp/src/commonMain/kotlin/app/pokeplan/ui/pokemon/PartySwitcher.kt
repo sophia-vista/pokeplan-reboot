@@ -48,6 +48,9 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
+import app.pokeplan.app.guardianCandidates
+import app.pokeplan.app.slotGuardian
+import app.pokeplan.app.unslotGuardian
 
 internal fun partyIdOf(region: Region): String = when (region) {
     Region.CARE -> PartyIds.CARE; Region.HEAL -> PartyIds.HEAL; Region.MINT -> PartyIds.MINT; Region.BASE -> PartyIds.BASE; Region.LINK -> PartyIds.LINK; else -> PartyIds.PLAN

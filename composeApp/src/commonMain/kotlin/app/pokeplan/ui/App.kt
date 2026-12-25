@@ -118,6 +118,7 @@ import app.pokeplan.app.plan.refresh
 import app.pokeplan.app.plan.registerLinkOwner
 import app.pokeplan.app.plan.startFocus
 import app.pokeplan.app.plan.syncLinks
+import app.pokeplan.app.plan.followNotes
 
 
 enum class Tab(val label: String, val icon: String) {

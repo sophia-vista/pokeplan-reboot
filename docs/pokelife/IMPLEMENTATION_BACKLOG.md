@@ -155,9 +155,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-018 | Split `GameStore` (about 1,900 lines). Some actions still read and then write in two steps | Do it with a feature that needs it | T4.32 |
-| REP-107 | Move the grant, achievement and log calls out of `GameStore` | REP-018 | - |
-| REP-019 | Split `RewardEngine` (about 900 lines) by kind of reward | REP-018 | T4.33 |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
 | REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |

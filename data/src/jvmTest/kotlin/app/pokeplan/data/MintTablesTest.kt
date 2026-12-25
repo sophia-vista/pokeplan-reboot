@@ -29,6 +29,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.completeTutorial
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.setMintLead
 
 class MintTablesTest {
     private val start = 1_793_000_000_000L

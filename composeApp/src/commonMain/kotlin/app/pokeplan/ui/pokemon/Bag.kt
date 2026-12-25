@@ -62,6 +62,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.focusRing
+import app.pokeplan.app.evolutionOptions
+import app.pokeplan.app.holdItem
 
 @Composable
 internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {

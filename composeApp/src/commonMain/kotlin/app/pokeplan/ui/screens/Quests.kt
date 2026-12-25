@@ -35,6 +35,12 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.pokemon.label
+import app.pokeplan.app.plan.acceptQuest
+import app.pokeplan.app.plan.activeQuests
+import app.pokeplan.app.plan.availableQuests
+import app.pokeplan.app.plan.claimQuest
+import app.pokeplan.app.plan.questProgress
+import app.pokeplan.app.plan.questReady
 
 @Composable
 internal fun QuestsView(model: AppModel) {

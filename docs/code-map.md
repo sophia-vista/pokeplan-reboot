@@ -98,7 +98,7 @@ Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex
 | Perks: party, held item, ability, Guardian | `pokemon/Perks.kt` |
 | Transfer to the Professor | `pokemon/Transfer.kt` |
 | List of GEAR tools (saved by name) | `pokemon/Gear.kt` (`GearTool`) |
-| What any event pays | `reward/RewardEngine.kt` (`RewardEngine`, `ModuleDrops`, `BuddyFind`) |
+| What any event pays | `reward/RewardEngine.kt` (`RewardEngine` and its constants, `ModuleDrops`, `BuddyFind`), with one `reward/*Rewards.kt` per kind: `Effort` (session, achievement), `Befriend` (eggs, visitors), `Care`, `Heal`, `Mint` (and outbreaks), `Base`, `Link` (and Safari visits), `Fill` (small module pay) |
 | Version of the reward rules | `reward/RewardRules.kt` (`VERSION`) |
 | Candy tables, trainer rank | `reward/CandyReward.kt`, `reward/TrainerRank.kt` |
 | Friend Safari, MINT outbreak, launcher town finds | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt` |
@@ -128,7 +128,7 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
 | Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
 
-**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`), and `NotesStore`.
+**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `QuestActions.kt`, `PlanViews.kt`), and `NotesStore`.
 
 ## care-core
 
@@ -261,7 +261,10 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 
 | Looking for | Where |
 |---|---|
-| Any Pokémon, Bag, quest or party action | `GameStore.kt` |
+| Any Pokémon, Bag or party action | the `GameStore` extensions beside `GameStore.kt`: `PartyActions.kt`, `GrowthActions.kt` (candy, evolution, items), `PcActions.kt`, `MartActions.kt`, `TeamActions.kt` |
+| What a life module's record pays and writes | `LifePayments.kt`, `ModuleActions.kt`, `TownActions.kt` (encounters, outbreaks, town finds, tutorial eggs) |
+| Reward log, ledger note, granted Pokémon or item | `StoreLog.kt`, `StoreGrants.kt` |
+| Quests, mini-quests, trackers, countdowns | `plan/QuestActions.kt`, `plan/MiniQuestActions.kt`, `plan/TrackerActions.kt` |
 | Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |

@@ -10,6 +10,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.base.BaseSection
 import app.pokeplan.ui.care.CareSection
+import app.pokeplan.app.plan.miniQuestPicks
 
 private val questStores = listOf(Module.CARE, Module.HEAL, Module.MINT, Module.BASE, Module.LINK)
 

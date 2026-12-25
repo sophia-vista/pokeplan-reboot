@@ -94,6 +94,17 @@ import app.pokeplan.app.plan.startFocus
 import app.pokeplan.app.plan.tickFocus
 import app.pokeplan.app.plan.updateTask
 import app.pokeplan.app.plan.wontDo
+import app.pokeplan.app.plan.acceptQuest
+import app.pokeplan.app.feedRareCandy
+import app.pokeplan.app.grant
+import app.pokeplan.app.grantHouse
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.markRewardsSeen
+import app.pokeplan.app.sendToPc
+import app.pokeplan.app.setCareLead
+import app.pokeplan.app.setInParty
+import app.pokeplan.app.setPlanLead
+import app.pokeplan.app.slotGuardian
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenshotTest {

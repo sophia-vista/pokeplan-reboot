@@ -27,6 +27,7 @@ import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.theme.PmdText
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
+import app.pokeplan.app.plan.openTodayTasks
 
 internal class Visitor(val pokemon: OwnedPokemon, val emotion: Emotion)
 

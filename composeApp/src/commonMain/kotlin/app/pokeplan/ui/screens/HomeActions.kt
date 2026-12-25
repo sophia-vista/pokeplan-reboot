@@ -15,6 +15,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.app.plan.toggleRestDay
 
 enum class HomeBlock(val label: String) { ON_THIS_DAY("On this day"), QUICK_FILL("Quick fill"), MINI_QUESTS("Mini-quests"), RECENT("Recently") }
 

@@ -42,6 +42,7 @@ import kotlinx.datetime.plus
 import app.pokeplan.app.plan.restoreTaskStates
 import app.pokeplan.app.plan.reviewLeftover
 import app.pokeplan.app.plan.updateTask
+import app.pokeplan.app.plan.reopen
 
 @Composable
 internal fun FromBeforePage(model: AppModel, close: () -> Unit) {

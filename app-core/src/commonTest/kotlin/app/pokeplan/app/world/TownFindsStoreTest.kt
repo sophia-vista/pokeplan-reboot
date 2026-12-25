@@ -16,6 +16,8 @@ import kotlin.test.assertTrue
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.collectTownFind
+import app.pokeplan.app.townFinds
 
 class TownFindsStoreTest {
 

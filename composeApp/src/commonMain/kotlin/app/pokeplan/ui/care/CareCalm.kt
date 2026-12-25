@@ -59,6 +59,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.app.careBuddy
 
 private const val BREATHE_IN_MILLIS = 4_000
 private const val BREATH_MILLIS = 10_000

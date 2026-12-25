@@ -31,6 +31,7 @@ import app.pokeplan.app.plan.addList
 import app.pokeplan.app.plan.addSubtask
 import app.pokeplan.app.plan.addTask
 import app.pokeplan.app.plan.seriesOf
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TasksPageTest {

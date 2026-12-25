@@ -22,6 +22,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.app.claimOutbreak
 
 @Composable
 internal fun OutbreakPanel(model: AppModel) {

@@ -20,6 +20,9 @@ import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.core.reward.TrainerRank
 import java.io.File
 import kotlin.random.Random
+import app.pokeplan.core.reward.effort
+import app.pokeplan.core.reward.achievement
+import app.pokeplan.core.reward.heal
 
 data class Profile(
     val name: String,

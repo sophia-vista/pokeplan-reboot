@@ -24,6 +24,12 @@ import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.titleCased
+import app.pokeplan.app.canHold
+import app.pokeplan.app.canUse
+import app.pokeplan.app.feedRareCandy
+import app.pokeplan.app.undoFeed
+import app.pokeplan.app.undoItemUse
+import app.pokeplan.app.useItem
 
 internal fun bagAction(store: GameStore, id: String): String? {
     val guide = ItemGuides.of(id)

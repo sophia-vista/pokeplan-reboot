@@ -24,6 +24,8 @@ import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import app.pokeplan.app.markRewardsSeen
+import app.pokeplan.app.plan.saveTracker
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TrackedDaysTest {
