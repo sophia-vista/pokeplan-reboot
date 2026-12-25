@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -134,6 +135,8 @@ fun MintPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
 }
 
 private val COMPACT_SPRITE = 56.dp
+private val PARTY_PIXEL_BOX = 56.dp
+private const val PARTY_PIXELS = 32
 
 @Composable
 private fun PartyPanel(
@@ -222,6 +225,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
         modifier
             .background(if (leads) leadColor.copy(alpha = 0.10f) else Pixel.Shade.copy(alpha = 0.6f), slotShape)
             .let { if (leads) it.border(Sizes.Line, leadColor, slotShape) else it }
+            .clip(slotShape)
             .combinedClickable(
                 role = Role.Button, onClickLabel = if (tapOpens) "Open ${p.nickname}" else "Hear ${p.nickname}", onLongClickLabel = if (tapOpens) "Hear ${p.nickname}" else "Open ${p.nickname}",
                 onLongClick = { model.haptic(); if (tapOpens) hear(model, p, calm) { action = SpriteAction.HOP; hops++ } else onOpen(p.id) },
@@ -238,6 +242,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
             AnimatedSprite(
                 p.form.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
                 size = if (compact) COMPACT_SPRITE else Sizes.SpriteS, animate = !calm, ground = 4.dp,
+                fixedScale = with(androidx.compose.ui.platform.LocalDensity.current) { (PARTY_PIXEL_BOX.toPx() / PARTY_PIXELS).toInt().coerceAtLeast(1) },
                 action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(p),
             )
             if (!compact) Text(
