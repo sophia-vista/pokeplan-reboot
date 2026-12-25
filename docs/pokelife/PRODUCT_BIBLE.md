@@ -29,7 +29,7 @@ It is not a product for sale, a social app or a cloud service, and it is never p
 - **Local first.** The phone holds the data. No PokéLife account or server, no sync between devices, no telemetry, ads or subscription. The one thing that leaves by itself is a safety copy to the player's own cloud, if they set it up: everything, encrypted with their passphrase. Rewards are decided on the phone. A connection to an outside provider is optional and never needed.
 - **Private.** CARE, HEAL, MINT, BASE and LINK content never reaches WORLD, rewards or another module, beyond the minimal events their owners allow. HEAL and MINT are sealed.
 - **No money moves and no message is sent** by the app on its own.
-- **Location: named places only.** With the player's consent the app may notice arriving at and leaving places they saved, also in the background. No route, timeline or history of anywhere else. Uses: tracked days, place reminders, Pokémon from places, and a place on a memory, event or expense. None is built.
+- **Location: named places only.** With the player's consent the app may notice arriving at and leaving places they saved, also in the background. No route, timeline or history of anywhere else. Uses: tracked days, place reminders, Pokémon from places, and a place on a memory, event or expense. Saved places and tracked days are built (REP-169 holds the rest).
 - **Reading other apps.** Reading the screen or notifications is opt-in, off by default and limited to named apps (`ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`).
 - **English only. One person only:** no household or shared lists.
 - **Real game art and sound only** (`FEATURES/ASSETS_AND_AUDIO.md`). Licence duties apply although the app is private.

@@ -155,7 +155,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 - **Reward events** are decided on the phone and carry only an opaque id, module, kind, time and policy version. No titles, notes, amounts, measurements, places or outside ids. Each counts once.
 - **Mint widgets** are placed by the player on their own home screen. They show totals and the next bills by name. **Hide amounts** turns figures to dots, and with MINT's screen lock on they show no figure. They never show a category, note, account name or card detail. PokéLife's own launcher cards never show a MINT or HEAL figure.
 - **An app lock is a door, not encryption**, and is never required.
-- Sensitive content is kept out of the clipboard, screenshots, recent-app previews and the lock screen where Android allows, without promising more than Android gives.
+- Sensitive content is kept out of the clipboard and the lock screen where Android allows, without promising more than Android gives.
 - LINK never uploads contacts, reads messages or call logs, watches social apps, scores relationships or sends messages.
 - **Location** is for named places only (`PRODUCT_BIBLE.md`, "Limits"): with consent, arriving at and leaving places the player saved, also in the background. Everything else is a single reading on a tap, approximate where that is enough. No route, timeline or history of other places. Saving a place is explained and removable.
 - **Sensors and microphone** run only while their tool is open. Sound is measured on the phone and not recorded. Sensor readings do not become HEAL records.
@@ -274,16 +274,17 @@ It also deletes damaged database copies and the sealed list of banks MINT reads.
 
 ### Sealing
 
-Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes, and all of LINK with its photos. Not sealed on the phone: the rest of PLAN and CARE, BASE, and the link list. They stay in the app's private storage. Decided, not built: the rest of CARE will be sealed. BASE stays as it is (REP-034).
+Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes, and all of LINK with its photos. Not sealed on the phone: the rest of PLAN and CARE, BASE, and the link list. They stay in the app's private storage. CARE is sealed whole (`DATA_AND_MIGRATIONS.md`). BASE stays as it is.
 
 ## Decided, not built
 
 | Item | Backlog |
 |---|---|
 | Safety copy to the player's own cloud, everything encrypted | REP-170 |
-| CARE's once-a-day diary reminder | REP-036 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |
-| Check on the phone which Huawei records can be read, one metric at a time | REP-046 |
+| Check on the phone which Huawei records can be read, one metric at a time | REP-040 |
+| The evening reminder fires when something is still due, streak or not | REP-315 |
+| World job and news alerts follow quiet hours and rest days | REP-309 |
 
 ## Ideas
 
