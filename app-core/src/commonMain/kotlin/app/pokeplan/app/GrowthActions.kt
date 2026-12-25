@@ -5,7 +5,6 @@ import app.pokeplan.core.pokemon.EvolutionContext
 import app.pokeplan.core.pokemon.EvolutionOption
 import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.pokemon.FriendshipRules
-import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.ItemEffects
 import app.pokeplan.core.pokemon.ItemUse
 import app.pokeplan.core.pokemon.Items
@@ -112,13 +111,14 @@ fun GameStore.pet(pokemonId: String? = null): Int {
 
 fun GameStore.canHold(pokemonId: String, itemId: String): Boolean {
     val p = data.player.pokemon.firstOrNull { it.id == pokemonId } ?: return false
-    return Items.holdable(itemId) && !Guardians.canBe(p) && p.heldItem != itemId && p.heldItem?.let { roomFor(it) } != false
+    return Items.holdable(itemId) && p.heldItem != itemId && p.heldItem?.let { roomFor(it) } != false
 }
 
 fun GameStore.holdItem(pokemonId: String, itemId: String): Boolean {
     pokemon(pokemonId)
     fun allowed(d: AppData) = d.player.inventory.has(itemId) && canHold(pokemonId, itemId) && pokemon(pokemonId).heldItem?.let { roomFor(it) } != false
     if (!allowed(data)) return false
+    worldSettle()
     return commit { d ->
         if (!allowed(d)) return@commit d to false
         val p = pokemon(pokemonId)
@@ -139,6 +139,7 @@ fun GameStore.setMoves(pokemonId: String, identifiers: List<String>): Boolean {
 fun GameStore.takeItem(pokemonId: String): Boolean {
     fun held(d: AppData) = pokemon(pokemonId).heldItem?.takeIf { roomFor(it) }
     if (held(data) == null) return false
+    worldSettle()
     return commit { d ->
         val item = held(d) ?: return@commit d to false
         val p = pokemon(pokemonId)

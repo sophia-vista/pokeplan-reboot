@@ -17,7 +17,9 @@ Numbers marked *(tune)* are starting values.
 
 - HP = ⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + level + 10 (a species with base HP 1 always has 1)
 - Any other = ⌊(⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + 5) × nature⌋, where nature is 1.1, 0.9 or 1
-- IVs are 0 to 31, rolled at hatching. EVs come only from vitamins, 10 at a time: 252 a stat, 510 in all.
+- IVs are 0 to 31, rolled at hatching. EVs come from vitamins (10 at a time), feathers (1 at a time) and power items (1 for every 5 floors climbed in World while held): 252 a stat, 510 in all.
+- A move known while 100 floors are climbed in World is mastered. Each mastered move a Pokémon knows adds 1% to its World team power, 3% at most.
+- A species has four research tasks, shown only: met in World, raised to level 50, a mastered move, a shiny held.
 - There are 25 natures. Five change nothing.
 - An ability is rolled from the species' normal ones. An Ability Capsule swaps between them, and an Ability Patch gives the hidden one.
 - A Bottle Cap raises one IV to 31. A Nature Mint changes the nature. A Tera Shard sets the type that the Pokémon's help uses.
@@ -101,7 +103,7 @@ Six lists hold all 1,025 species once each. A test fails if one is missing or do
 
 - **A lead's type** gives up to 15%, by half its level and half the matching stat (250 is full), times up to 1.2 for friendship, and 1.1 or 0.9 for nature. A second type gives half.
 - **A quarter** of that comes from each of the other five and from the buddy.
-- **Held items** give the lead 4% (Amulet Coin 10%). **Abilities** give 3% to 10%, times the friendship factor. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
+- **Held items** give the lead 4% (Amulet Coin 10%). Legendaries and mythicals hold items too. **Abilities** give 3% to 10%, times the friendship factor. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
 - **Magic Guard** on the lead saves the egg of one failed session a week, if 5 minutes or more were done. It pays as a session of the minutes done.
 - A Quick fill card that gives a task its time pays 1 candy, 10 Poké, 2 points and lead friendship, once for each task.
 - A session cut short after 5 minutes or more pays candy for the minutes done, at the finished rate. No egg, Poké, points, berry or friendship.
@@ -167,7 +169,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 | Collection | Complete with |
 |---|---|
 | Pokédex | Every species |
-| Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted |
+| Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted. A held form shows on the Pokémon. Arceus shows a Plate's look and Silvally a memory's, Burmy takes its cloak from the last WORLD place it was sent to, Mothim has one look |
 | Shiny | A shiny of each species |
 | Cosmetic looks | A side collection of what is owned now |
 

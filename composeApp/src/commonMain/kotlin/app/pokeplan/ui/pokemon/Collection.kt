@@ -432,7 +432,7 @@ private fun PcTile(
             .padding(horizontal = Spacing.XS, vertical = Spacing.S),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Sprite(p.form.id, p.isShiny, "", size = 64.dp, cosmetic = CosmeticForms.artKey(p))
+        Sprite(p.shownForm.id, p.isShiny, "", size = 64.dp, cosmetic = CosmeticForms.artKey(p))
         Text(p.nickname, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
             "Lv. ${p.level}" + (if (p.isShiny) ", Shiny" else "") + (if (favorite) ", Starred" else ""),

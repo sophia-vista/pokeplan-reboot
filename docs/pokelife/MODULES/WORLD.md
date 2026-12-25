@@ -220,7 +220,7 @@ Everything here is a small help. Nothing locks core progress, and there is no ci
 | **Camp** (5 levels) | 1 point more treasure chance a level. Recruited Pokémon walk in its yard |
 | **Research Lab** (5 levels) | 10% more Exploration XP a level |
 | **Spinda's Café** | Three berries make a 3-hour brew: 30% more Exploration XP, treasure 5 points and finds 1 point likelier. One at a time |
-| **Kecleon** | Evolution stones and a few items always, and five others that change each day. No candy |
+| **Kecleon** | Evolution stones and a few items always, and five others that change each day, plus Mega Stones and form items, Plates and memories among them. No candy. Silver and gold treasure boxes can also hold a Plate or a memory |
 | **Mega Stones, Form Items** | Every one, always for sale |
 | **Swap Shop** | Three berries of one flavour for one of another |
 | **Dojo** | Poké for 60 XP in a chosen skill |

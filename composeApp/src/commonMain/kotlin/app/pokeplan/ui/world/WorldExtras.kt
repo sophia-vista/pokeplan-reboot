@@ -92,7 +92,7 @@ internal fun WorldCampView(model: AppModel) {
     val data = model.data
     val residents = data.player.pokemon.filter { data.origins[it.id]?.how == app.pokeplan.app.Origin.How.WORLD }
     val around = residents.ifEmpty { data.world.teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } } }.ifEmpty { data.player.pokemon }.take(CAMP_GUESTS)
-    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion())
+    CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.shownForm.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion())
     val berries = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
     Column {
         Heading("Cook a meal")

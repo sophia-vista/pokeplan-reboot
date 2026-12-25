@@ -279,6 +279,14 @@ object WorldSim {
             events += WorldEvent.Item(berry, 1)
             d = d.copy(items = d.items + (berry to (d.items[berry] ?: 0) + 1))
         }
+        if (!partial) {
+            val featherDice = Random(seed(teamId, trip, index) xor 0x3C6EF372L)
+            if (featherDice.nextInt(100) < Growth.FEATHER_PERCENT) {
+                val feather = Items.feathers.keys.random(featherDice)
+                events += WorldEvent.Item(feather, 1)
+                d = d.copy(items = d.items + (feather to (d.items[feather] ?: 0) + 1))
+            }
+        }
         if (!partial && dungeon.layer == WorldLayer.PALDEA) {
             val coinDice = Random(seed(teamId, trip, index) xor 0x6A09E667L)
             if (coinDice.nextInt(100) < COIN_PERCENT) {

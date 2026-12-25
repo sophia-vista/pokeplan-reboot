@@ -223,7 +223,7 @@ internal fun MintScene(model: AppModel, place: MintPlaceScene) {
         fun Modifier.feet(x: Int, y: Int) = align(Alignment.TopCenter).offset(x.dp, y.dp - SCENE_SPRITE)
         AnimatedSprite(place.resident, false, place.residentName, Modifier.feet(place.residentX, place.residentY), SCENE_SPRITE, animate, ground = 0.dp, fixedScale = pixel)
         model.data.player.mintLead?.let { lead ->
-            AnimatedSprite(lead.form.id, lead.isShiny, lead.nickname, Modifier.feet(place.leadX, place.leadY), SCENE_SPRITE, animate, ground = 0.dp, fixedScale = pixel, cosmetic = CosmeticForms.artKey(lead))
+            AnimatedSprite(lead.shownForm.id, lead.isShiny, lead.nickname, Modifier.feet(place.leadX, place.leadY), SCENE_SPRITE, animate, ground = 0.dp, fixedScale = pixel, cosmetic = CosmeticForms.artKey(lead))
         }
     }
 }

@@ -385,11 +385,11 @@ class BuddyWidget : GlanceAppWidget() {
         val d = density(context)
         val darkness = BuddyScene.darkness(store.now.hour, store.now.minute)
         val focusing = store.data.focus != null
-        val sleep = if (buddy != null && focusing) WidgetArt.sleepFrames(context, buddy.form.id, buddy.isShiny, CosmeticForms.artKey(buddy)) else null
+        val sleep = if (buddy != null && focusing) WidgetArt.sleepFrames(context, buddy.shownForm.id, buddy.isShiny, CosmeticForms.artKey(buddy)) else null
         val animated = when {
             buddy == null || stillWidgets(context, store) -> null
             focusing -> sleep
-            else -> WidgetArt.idleFrames(context, buddy.form.id, buddy.isShiny, CosmeticForms.artKey(buddy))
+            else -> WidgetArt.idleFrames(context, buddy.shownForm.id, buddy.isShiny, CosmeticForms.artKey(buddy))
         }
         val idle = animated?.let { frames ->
             RemoteViews(context.packageName, R.layout.widget_sprite).also { flipper ->
@@ -403,7 +403,7 @@ class BuddyWidget : GlanceAppWidget() {
             name = buddy?.nickname, buddyId = buddy?.id, level = buddy?.level ?: 1, progress = buddy?.let { store.levelProgress(it) } ?: 0f,
             reaction = moment?.let { WidgetArt.reaction(context, it, (36 * d).toInt()) }, description = "${buddy?.nickname}, level ${buddy?.level}",
             scene = buddy?.let { WidgetArt.scene(context, BuddyScene.PLAN, darkness, (420 * d).toInt(), (200 * d).toInt(), 20 * d) },
-            still = if (idle == null) buddy?.let { sleep?.first() ?: WidgetArt.still(context, it.form.id, it.isShiny, CosmeticForms.artKey(it)) } else null,
+            still = if (idle == null) buddy?.let { sleep?.first() ?: WidgetArt.still(context, it.shownForm.id, it.isShiny, CosmeticForms.artKey(it)) } else null,
             idle = idle, berryName = berry?.let { Items.get(it)?.name }, berryIcon = berry?.let { WidgetArt.item(context, it, 2) },
         )
     }
