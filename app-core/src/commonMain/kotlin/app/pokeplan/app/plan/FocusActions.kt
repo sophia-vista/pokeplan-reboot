@@ -27,6 +27,8 @@ import app.pokeplan.app.Counters
 import app.pokeplan.app.FocusEnd
 import app.pokeplan.app.FocusResult
 import app.pokeplan.app.Origin
+import app.pokeplan.core.reward.effort
+import app.pokeplan.core.reward.cutShort
 
 fun GameStore.startFocus(minutes: Int, deepFocus: Boolean, taskId: String? = null, lure: PokemonType? = null, countUp: Boolean = false): FocusSession {
     data.focus?.let { return it }

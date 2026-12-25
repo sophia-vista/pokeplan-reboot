@@ -98,7 +98,7 @@ Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex
 | Perks: party, held item, ability, Guardian | `pokemon/Perks.kt` |
 | Transfer to the Professor | `pokemon/Transfer.kt` |
 | List of GEAR tools (saved by name) | `pokemon/Gear.kt` (`GearTool`) |
-| What any event pays | `reward/RewardEngine.kt` (`RewardEngine`, `ModuleDrops`, `BuddyFind`) |
+| What any event pays | `reward/RewardEngine.kt` (`RewardEngine` and its constants, `ModuleDrops`, `BuddyFind`), with one `reward/*Rewards.kt` per kind: `Effort` (session, achievement), `Befriend` (eggs, visitors), `Care`, `Heal`, `Mint` (and outbreaks), `Base`, `Link` (and Safari visits), `Fill` (small module pay) |
 | Version of the reward rules | `reward/RewardRules.kt` (`VERSION`) |
 | Candy tables, trainer rank | `reward/CandyReward.kt`, `reward/TrainerRank.kt` |
 | Friend Safari, MINT outbreak, launcher town finds | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt` |

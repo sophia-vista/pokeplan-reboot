@@ -110,6 +110,21 @@ import app.pokeplan.app.plan.linkedTask
 import app.pokeplan.app.plan.settleEvents
 import app.pokeplan.app.plan.settlePending
 import app.pokeplan.app.plan.tickFocus
+import app.pokeplan.core.reward.linkFill
+import app.pokeplan.core.reward.baseFill
+import app.pokeplan.core.reward.achievement
+import app.pokeplan.core.reward.befriend
+import app.pokeplan.core.reward.tutorialEgg
+import app.pokeplan.core.reward.moduleEgg
+import app.pokeplan.core.reward.care
+import app.pokeplan.core.reward.heal
+import app.pokeplan.core.reward.mint
+import app.pokeplan.core.reward.mintOutbreak
+import app.pokeplan.core.reward.claimMintOutbreak
+import app.pokeplan.core.reward.safariVisit
+import app.pokeplan.core.reward.base
+import app.pokeplan.core.reward.kept
+import app.pokeplan.core.reward.link
 
 sealed interface FocusResult {
     data class Hatched(val rewards: List<Reward>) : FocusResult

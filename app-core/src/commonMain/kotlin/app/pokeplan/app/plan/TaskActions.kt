@@ -46,6 +46,8 @@ import app.pokeplan.app.Counters
 import app.pokeplan.app.PendingCompletion
 import app.pokeplan.app.TaskSeries
 import app.pokeplan.app.upcomingReminders
+import app.pokeplan.core.reward.planFill
+import app.pokeplan.core.reward.weeklyBonus
 
 fun GameStore.addTask(
     title: String,
