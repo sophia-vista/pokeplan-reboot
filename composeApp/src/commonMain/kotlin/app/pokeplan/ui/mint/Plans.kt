@@ -222,7 +222,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
                     if (bills.size > BILLS_SHOWN) MintLine(onClick = { allBills = !allBills }, onClickLabel = if (allBills) "Show fewer months" else "Show later months") {
                         Text(if (allBills) "Fewer months" else "Later months (${bills.size - BILLS_SHOWN})", style = MaterialTheme.typography.bodyLarge)
                     }
-                    if (mint.misalignedInstallments(a.id) > 0) PixelButton("Use the ${ordinal(a.dueDay)} for every bill", { problem(null); mint.alignInstallmentsToDueDay(a.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    if (mint.misalignedInstallments(a.id) > 0) PixelButton("Use the ${Calendars.ordinal(a.dueDay)} for every bill", { problem(null); mint.alignInstallmentsToDueDay(a.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             }
             if (tab == 1) {

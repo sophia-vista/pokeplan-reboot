@@ -35,7 +35,7 @@ class TrapReelTest {
             }
             val dir = File("build/trap-reel/${trap.name.lowercase()}").apply { deleteRecursively(); mkdirs() }
             var nanos = 0L
-            repeat(20) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+            repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
             repeat(125) { i ->
                 File(dir, "f%04d.png".format(i)).writeBytes(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
                 nanos += 80_000_000

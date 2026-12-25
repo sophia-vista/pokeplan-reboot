@@ -241,7 +241,6 @@ class CompositionGuidesTest {
         assertEquals(0, DeviceTurns.fromDegrees(350, 3))
         assertEquals(2, DeviceTurns.fromDegrees(-1, 2))
         assertEquals(listOf(0, 3, 2, 1), (0..3).map { DeviceTurns.surfaceRotation(it) })
-        assertEquals(1, DeviceTurns.relativeToDisplay(3, 2))
         assertTrue(DeviceTurns.photoPortrait(true, 0)); assertFalse(DeviceTurns.photoPortrait(true, 1)); assertTrue(DeviceTurns.photoPortrait(true, 2))
         assertTrue(DeviceTurns.photoPortrait(false, 1))
     }

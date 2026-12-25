@@ -73,10 +73,4 @@ object PlanInsights {
     }
 
     const val MIN_SAMPLES = 3
-
-    fun estimateLine(task: Task): String? {
-        val estimate = task.estimateMinutes ?: return null
-        if (task.focusedMinutes <= 0) return null
-        return "You guessed $estimate min; it took ${task.focusedMinutes} min."
-    }
 }

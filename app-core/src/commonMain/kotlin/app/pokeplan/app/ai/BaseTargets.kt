@@ -33,9 +33,6 @@ private fun must(check: Check) {
     if (check is Check.Refused) throw AiRefused(check.reason)
 }
 
-private fun values(of: JsonElement?): Map<String, String?> = (of as? JsonObject ?: throw AiRefused("It does not say what to change."))
-    .mapValues { (_, v) -> if (v == JsonNull) null else (v as? JsonPrimitive)?.content ?: throw AiRefused("A value could not be read.") }
-
 private class Shopping(private val store: () -> BaseStore) : AiTarget {
     override val id = "base.shopping"
     override val module = "BASE"

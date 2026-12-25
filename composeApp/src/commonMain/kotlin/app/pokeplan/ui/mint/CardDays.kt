@@ -1,18 +1,14 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.kit.Calendars
 import app.pokeplan.mint.MintRules
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
-internal fun ordinal(n: Int): String {
-    val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
-    return "$n$suffix"
-}
-
 internal fun dayLine(label: String, day: Int, today: LocalDate): String? {
     val next = MintRules.nextOnDay(day, today) ?: return null
     val away = today.daysUntil(next)
-    return "$label on the ${ordinal(day)}, " + when (away) { 0 -> "today"; 1 -> "tomorrow"; else -> "in $away days" }
+    return "$label on the ${Calendars.ordinal(day)}, " + when (away) { 0 -> "today"; 1 -> "tomorrow"; else -> "in $away days" }
 }
 
 internal fun agoText(day: LocalDate, today: LocalDate): String {

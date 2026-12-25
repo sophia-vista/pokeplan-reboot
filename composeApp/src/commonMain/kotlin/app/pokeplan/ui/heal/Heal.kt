@@ -106,7 +106,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlin.math.roundToInt
 import app.pokeplan.ui.screens.EmptyState
-import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.HealPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.FirstRecordEgg

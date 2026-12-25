@@ -61,8 +61,6 @@ class RemindersTest {
         assertEquals(at(14, 15), Reminders.snoozedTo(now, Snooze.TEN_MINUTES, zone))
         assertEquals(at(15, 5), Reminders.snoozedTo(now, Snooze.ONE_HOUR, zone))
         assertEquals(at(9, 0, LocalDate(2026, 10, 21)), Reminders.snoozedTo(now, Snooze.TOMORROW, zone))
-        assertEquals(at(15), Reminders.delayedByFocus(at(14, 30), at(14), at(15)))
-        assertEquals(at(16), Reminders.delayedByFocus(at(16), at(14), at(15)))
     }
 
     private fun ms(t: LocalDateTime) = t.toEpochMillis(zone)

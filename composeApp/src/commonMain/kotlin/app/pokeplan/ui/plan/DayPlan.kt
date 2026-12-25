@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.app.ExactInput
 import app.pokeplan.ui.integrations.StartEvent
 import app.pokeplan.ui.integrations.eventWith
 import app.pokeplan.integrations.RecordRef
@@ -138,12 +139,6 @@ internal fun taskColor(t: Task): Color = LocalTaskLists.current.firstOrNull { it
 
 @Composable
 private fun taskIcon(t: Task): String = t.icon ?: LocalTaskLists.current.firstOrNull { it.id == t.listId }?.icon ?: "heart-scale"
-
-internal fun duration(minutes: Int): String = when {
-    minutes < 60 -> "$minutes min"
-    minutes % 60 == 0 -> "${minutes / 60} h"
-    else -> "${minutes / 60} h ${minutes % 60} min"
-}
 
 internal fun eventColor(e: CalendarEvent): Color = e.color?.let { Color(it or 0xFF000000L) } ?: if (e.isOwn) OwnEventColor else Pixel.Gray
 
@@ -602,7 +597,7 @@ private fun TimelineBlock(
             .alpha(if (lifted) 0.4f else 1f)
             .blockLook(color, fill = if (t.isOpen) 0.2f else 0.08f, accent = if (t.isOpen) 1f else 0.4f, selected)
             .semantics(mergeDescendants = true) {
-                contentDescription = "${clock(start)} ${t.title}, ${duration(block.endMinute - block.startMinute)}" + if (t.isOpen) "" else ", done"
+                contentDescription = "${clock(start)} ${t.title}, ${ExactInput.formatMinutes(block.endMinute - block.startMinute)}" + if (t.isOpen) "" else ", done"
             }
             .let { if (t.isOpen) it.clickable(role = Role.Button, onClickLabel = "Pick", onClick = onClick) else it }
             .let {

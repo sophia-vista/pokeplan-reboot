@@ -16,9 +16,6 @@ import app.pokeplan.core.reward.tutorialEgg
 import app.pokeplan.core.reward.claimOutbreak
 import app.pokeplan.app.GameStore.Companion.MINT_SOURCES
 
-fun GameStore.tutorialOffered(id: String, careBreaks: Int = 0, healActivities: Int = 0, mintRecords: Int = 0, homeRecords: Int = 0, linkRecords: Int = 0): Boolean =
-    TutorialEggs.offered(data, id, careBreaks, healActivities, mintRecords, homeRecords, linkRecords)
-
 fun GameStore.completeTutorial(id: String): List<Reward>? {
     fun due(d: AppData) = if (!d.onboarded || id in d.tutorials) null else TutorialEggs.eggFor(d, id)
     if (due(data) == null) return null

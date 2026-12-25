@@ -31,7 +31,7 @@ class MenuTest {
 
     private class Menus(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun frames(count: Int) = repeat(count) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun frames(count: Int) = repeat(count) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         fun settle() = frames(40)
         fun tapOutside() { buttons("Close menu").single().config[SemanticsActions.OnClick].action!!.invoke() }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }

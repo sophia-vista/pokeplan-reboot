@@ -891,3 +891,7 @@ The mood widget never shows which mood was chosen, because the home screen is fo
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/RemovedAiReader.kt`
 
 Mint's screenshot reader is gone (REP-195), but a phone may still hold its sealed API key. The key and its Keystore alias are deleted when the app starts. Delete this file once every phone has run a build that has it.
+
+## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`, flush outside the lock
+
+`forgetForTests` flushes before it takes the `LiveStore` lock. The writer thread takes the same lock to clear the decoded save, so a flush under the lock waited out its 5 s timeout.

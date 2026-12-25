@@ -37,7 +37,7 @@ class FirstRunTest {
         }
         try {
             var nanos = 0L
-            fun settle() = repeat(20) { scene.render(nanos); nanos += 50_000_000 }
+            fun settle() = repeat(20) { scene.render(nanos).close(); nanos += 50_000_000 }
             fun choices() = scene.nodes().filter { SemanticsProperties.Selected in it.config }
             fun key(text: String) = scene.nodes().first { SemanticsActions.OnClick in it.config && text in it.words() }
             settle()

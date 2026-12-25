@@ -356,9 +356,6 @@ class CareStore(
         keep(card, new = existing == null)
     }
 
-    fun moodDays(days: Int = 7): List<Pair<kotlinx.datetime.LocalDate, Int?>> =
-        (days - 1 downTo 0).map { back -> today.minus(kotlinx.datetime.DatePeriod(days = back)).let { day -> day to data.diary.firstOrNull { it.day == day }?.mood } }
-
     fun deleteDiary(id: String) = update { d -> d.copy(diary = d.diary.filterNot { it.id == id }) }
 
     fun prompt(): Prompt? =

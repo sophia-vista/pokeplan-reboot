@@ -488,8 +488,6 @@ object DeviceTurns {
 
     fun surfaceRotation(q: Int): Int = (4 - q.mod(4)) % 4
 
-    fun relativeToDisplay(q: Int, displayTurns: Int): Int = (q + displayTurns).mod(4)
-
     fun photoPortrait(windowPortrait: Boolean, q: Int): Boolean = windowPortrait xor (q.mod(2) == 1)
 
     fun point(x: Float, y: Float, q: Int): Pair<Float, Float> = when (q.mod(4)) {

@@ -26,7 +26,7 @@ class StartupScreenTest {
         var nanos = 0L
         var turnedAt = -1
         for (frame in 0 until 120) {
-            scene.render(nanos)
+            scene.render(nanos).close()
             if (frame == 0) assertTrue(starting(scene), "the first frame was not the startup screen")
             if (!starting(scene)) { turnedAt = frame; break }
             nanos += 50_000_000

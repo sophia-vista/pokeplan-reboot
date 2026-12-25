@@ -25,7 +25,6 @@ import app.pokeplan.world.Outcomes
 import app.pokeplan.world.SpeedExplanation
 import app.pokeplan.world.WorldData
 import app.pokeplan.world.WorldSim
-import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.world.worldReport

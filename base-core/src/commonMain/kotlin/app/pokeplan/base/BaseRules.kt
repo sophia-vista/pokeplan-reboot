@@ -310,11 +310,6 @@ object BaseRules {
     }
 
     /** How full the due bar is: from [from] (last done, or added) to [due], and full from then on (`MODULES/BASE.md`, "How the pages look"). */
-    fun dueFraction(from: LocalDate, due: LocalDate, today: LocalDate): Float {
-        val span = from.daysUntil(due)
-        if (today >= due || span <= 0) return 1f
-        return (from.daysUntil(today).toFloat() / span).coerceIn(0f, 1f)
-    }
 
     /** One row of the Chores list: a chore or an upkeep schedule, never both. */
     data class PageRow(val chore: ChoreView? = null, val upkeep: ScheduleView? = null) {
@@ -398,8 +393,6 @@ object BaseRules {
     fun maintenancePays(data: BaseData, day: LocalDate): Boolean = data.settings.progression
 
     /** The day this chore was last marked done, if it ever was: a fact, never a streak or a count of days (REP-041). Skips and put-offs are not "done". */
-    fun lastDone(data: BaseData, choreId: String): LocalDate? =
-        data.entries.filter { it.choreId == choreId && it.status == EntryStatus.DONE }.maxOfOrNull { it.day }
 
     const val ENTRY_KEEP_DAYS = 400
 

@@ -355,8 +355,6 @@ class LinkStore(
 
     fun onThisDay(day: LocalDate = today): List<Memory> = LinkRules.onThisDay(data, day)
 
-    fun metUp(personId: String): LocalDate? = LinkRules.metUpOf(data, personId)
-
     fun addMemory(
         title: String, date: PartialDate = PartialDate(), note: String = "", time: String = "", place: String = "",
         personIds: List<String> = emptyList(), eraIds: List<String> = emptyList(),
@@ -374,19 +372,6 @@ class LinkStore(
             world.teamMemory(m.personIds, today)
         }
         return Logged(m)
-    }
-
-    fun updateMemory(m: Memory): Logged<Memory> {
-        val old = data.memories.firstOrNull { it.id == m.id } ?: return Logged(null, "That memory is gone.")
-        val next = old.copy(
-            title = m.title.trim(), note = m.note.trim(), date = m.date, time = m.time.trim(), place = m.place.trim(),
-            personIds = m.personIds.filter { id -> data.people.any { it.id == id } }.distinct(),
-            eraIds = m.eraIds.filter { id -> data.eras.any { it.id == id } }.distinct(),
-            updatedMillis = nowMillis,
-        )
-        (LinkRules.checkMemory(next, LinkRules.photosOf(data, m.id).size) as? Check.Refused)?.let { return Logged(null, it.reason) }
-        update { d -> d.copy(memories = d.memories.map { if (it.id == m.id) next else it }) }
-        return Logged(next)
     }
 
     data class NewPhoto(val image: String, val mime: String = "image/png", val caption: String = "", val personIds: List<String> = emptyList(), val cover: Boolean = false)
@@ -445,13 +430,6 @@ class LinkStore(
             d.copy(photos = d.photos + p, memories = d.memories.map { if (it.id == memoryId) it.copy(updatedMillis = nowMillis) else it })
         }
         return Logged(p)
-    }
-
-    fun updatePhotoCaption(id: String, caption: String): Logged<MemoryPhoto> {
-        val old = data.photos.firstOrNull { it.id == id } ?: return Logged(null, "That picture is gone.")
-        val next = old.copy(caption = Names.tidy(caption, LinkRules.PHOTO_CAPTION_MAX))
-        update { d -> d.copy(photos = d.photos.map { if (it.id == id) next else it }) }
-        return Logged(next)
     }
 
     fun setPhotoRotation(id: String, turns: Int): Logged<MemoryPhoto> {
@@ -704,8 +682,6 @@ class LinkStore(
     fun setGalleryView(columns: Int, titles: Boolean, sort: String, descending: Boolean) = settings {
         it.copy(galleryColumns = columns.coerceIn(2, 6), galleryTitles = titles, gallerySort = sort, galleryDescending = descending)
     }
-
-    fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
     fun questionsFor(category: String): List<String> = ProfileKit.questionsFor(data.settings, category)
 

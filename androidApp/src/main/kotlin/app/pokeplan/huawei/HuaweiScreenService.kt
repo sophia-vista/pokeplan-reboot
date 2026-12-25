@@ -338,7 +338,7 @@ class HuaweiScreenService : AccessibilityService() {
             }
         }
         if (pillsFirst) scrollThrough(HuaweiWalk.pageScrolls(wanted, scan))
-        for (item in wanted.menuItems) openMenuItem(wanted, item)
+        for (item in wanted.menuItems) openAllData(wanted, item)
         if (wanted.allData && !allDataOpened && (wanted.pills.isEmpty() || pillsOpened == 0)) {
             if (openAllData(wanted)) { allDataOpened = true; menuFound = true }
             backToCardPage()
@@ -600,8 +600,6 @@ class HuaweiScreenService : AccessibilityService() {
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         return if (id > 0) resources.getDimensionPixelSize(id) else (24 * resources.displayMetrics.density).toInt()
     }
-
-    private suspend fun openMenuItem(wanted: HuaweiWalk.Card, label: String) = openAllData(wanted, label)
 
     private fun rowDateText(title: AccessibilityNodeInfo): String? {
         val p = title.parent ?: return null
