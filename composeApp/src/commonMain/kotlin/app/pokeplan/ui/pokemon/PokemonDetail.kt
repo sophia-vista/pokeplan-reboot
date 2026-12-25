@@ -706,7 +706,8 @@ private fun OriginLine(model: AppModel, p: OwnedPokemon) {
     val day = model.store.dayOf(p.caughtAtMillis)
     val origin = model.data.origins[p.id]
     val how = origin?.let { o -> listOfNotNull(originText(o), o.how.module?.takeIf { it !in o.how.label }?.let { "($it)" }).joinToString(" ") }
-    val line = listOfNotNull(how, "Met ${day.dayMonth()} ${day.year}").joinToString(", ")
+    val caughtIn = app.pokeplan.core.pokemon.ApricornBall.of(p.ball)?.let { "In a ${it.label}" }
+    val line = listOfNotNull(how, "Met ${day.dayMonth()} ${day.year}", caughtIn).joinToString(", ")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         origin?.visitor?.takeIf { v -> v.note.isNotBlank() }?.let { v -> Text(v.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }

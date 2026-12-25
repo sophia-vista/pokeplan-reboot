@@ -172,7 +172,7 @@ internal fun SendPage(s: Sending) {
             },
         )
     }
-    if (s.job == Pursuit.BATTLE) PowerSection(s.model, s.members, place.favored)
+    if (s.job == Pursuit.BATTLE) PowerSection(s.model, s.members, place.favored, WorldData.teamKey(s.team.id))
     when (s.job) {
         Pursuit.EXPLORE -> {
             val finds = Dungeons.finds(place)
