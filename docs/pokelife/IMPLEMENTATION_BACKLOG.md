@@ -50,7 +50,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 8. REP-172: the table first, then three PRs.
 9. REP-175: the simulation first (built; the odds are checked again after 171 and 172).
 10. REP-263 (built).
-11. REP-264, in three PRs.
+11. REP-264 (built).
 
 ## Open work
 
@@ -70,7 +70,6 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-298 | **Reward and story bugs:** an undated chore pays again if undone and redone another day; restored events can pay a second time; Skip and Put off do nothing on undated chores; "Leave the story" on the introduction reopens it | - | - |
-| REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice. Camp curry, board jobs and WORLD's field moves are built: extend them. Three PRs | Rules first; one battle transformation in a fight | - |
 
 ### PLAN
 

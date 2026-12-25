@@ -7,7 +7,7 @@ import app.pokeplan.core.dex.PokemonType
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-enum class ItemCategory { CANDY, VITAMIN, TRAINING, EVOLUTION, HELD, BERRY, LURE, TERA, FORM, KEY }
+enum class ItemCategory { CANDY, VITAMIN, TRAINING, EVOLUTION, HELD, BERRY, LURE, TERA, FORM, KEY, APRICORN }
 
 data class Item(val id: String, val name: String, val category: ItemCategory)
 
@@ -138,6 +138,7 @@ object Items {
         id in HeldItems.perks || id == TERA_ORB || id in zCrystals -> ItemCategory.HELD
         id in fossils -> ItemCategory.KEY
         id in evolutionItems || id in tradeItems || id in heldEvolutionItems -> ItemCategory.EVOLUTION
+        ApricornBall.of(id) != null || id in ApricornBall.apricorns -> ItemCategory.APRICORN
         else -> null
     }
 

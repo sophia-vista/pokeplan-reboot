@@ -36,6 +36,15 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.core.pokemon.ApricornBall
+import app.pokeplan.core.pokemon.FriendshipRules
+import app.pokeplan.core.pokemon.PartyIds
+import app.pokeplan.app.world.worldPicnic
+import app.pokeplan.app.world.worldPickTransformation
+import app.pokeplan.world.Picnic
+import app.pokeplan.world.WorldData
+import app.pokeplan.app.world.worldCraftBall
+import app.pokeplan.ui.theme.ChoiceRow
 import app.pokeplan.world.BattleIdentity
 import app.pokeplan.world.Cooking
 import app.pokeplan.world.Facility
@@ -56,21 +65,42 @@ internal fun TransformRow(change: BattleIdentity.Transformation) =
     FactRow(change.title, change.detail, lead = { ItemIcon(change.member.heldItem.orEmpty(), size = Sizes.IconL, description = null) })
 
 @Composable
-internal fun PowerSection(model: AppModel, members: List<OwnedPokemon>, favoured: Set<PokemonType>) {
+internal fun TransformChoice(model: AppModel, members: List<OwnedPokemon>, favoured: Set<PokemonType>, slot: String) {
+    val options = BattleIdentity.transformations(members, favoured)
+    val chosen = BattleIdentity.transformation(members, favoured, model.data.world.transforms[slot]) ?: return
+    if (options.size == 1) {
+        TransformRow(chosen)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Note("One transformation a fight. Choose it.")
+        options.forEach { option ->
+            ChoiceRow(option.key == chosen.key, { model.store.worldPickTransformation(slot, option.key) }, lead = { ItemIcon(option.member.heldItem.orEmpty(), size = Sizes.IconL, description = null) }) {
+                Column {
+                    Text(option.title, style = MaterialTheme.typography.bodyLarge)
+                    Text(option.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PowerSection(model: AppModel, members: List<OwnedPokemon>, favoured: Set<PokemonType>, slot: String) {
     val change = BattleIdentity.transformation(members, favoured)
     val bag = model.data.player.inventory
     val wantsOrb = bag[Items.TERA_ORB] == 0 && members.any { it.teraType != null } && members.none { it.heldItem == Items.TERA_ORB }
     if (change == null && !wantsOrb) return
     Column {
         Heading("Power")
-        change?.let { TransformRow(it) }
+        TransformChoice(model, members, favoured, slot)
         if (wantsOrb) FactRow(
             "Tera Orb", "Kecleon, 1,000 Poké. Must be held",
             lead = { ItemIcon(Items.TERA_ORB, size = Sizes.IconL, description = null) },
             action = if (model.data.player.coins >= 1_000) "Buy" else null,
             onClick = { if (model.store.worldBuy(Items.TERA_ORB)) model.effect(Sfx.CONFIRM) },
         )
-        if (change?.change == BattleIdentity.Change.Z_MOVE) Note("Z-Crystals turn up in silver and gold treasure boxes. One transformation a fight: Mega, then Z-Move, then Terastal.")
+        if (change?.change == BattleIdentity.Change.Z_MOVE) Note("Z-Crystals turn up in silver and gold treasure boxes.")
     }
 }
 
@@ -94,21 +124,52 @@ internal fun WorldCampView(model: AppModel) {
     val around = residents.ifEmpty { data.world.teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } } }.ifEmpty { data.player.pokemon }.take(CAMP_GUESTS)
     CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.shownForm.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion())
     val berries = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
+    var big by remember { mutableStateOf(false) }
     Column {
         Heading("Cook a meal")
-        FactRow("Berry curry", "${Cooking.BERRIES} berries. ${Cooking.XP_BONUS_PERCENT}% more Pokémon XP on one team's next ${Cooking.MEAL_FLOORS} floors.", lead = { ItemIcon("curry-powder", size = Sizes.IconL, description = null) })
-        Note("You have $berries ${if (berries == 1) "berry" else "berries"}.")
+        ChoiceRow(!big, { big = false }, lead = { ItemIcon("curry-powder", size = Sizes.IconL, description = null) }) {
+            Text("Berry curry, ${Cooking.BERRIES} berries, ${Cooking.MEAL_FLOORS} floors", style = MaterialTheme.typography.bodyMedium)
+        }
+        ChoiceRow(big, { big = true }, lead = { ItemIcon("packaged-curry", size = Sizes.IconL, description = null) }) {
+            Text("Big curry, ${Cooking.BIG_BERRIES} berries, ${Cooking.BIG_MEAL_FLOORS} floors", style = MaterialTheme.typography.bodyMedium)
+        }
+        Note("${Cooking.XP_BONUS_PERCENT}% more Pokémon XP on a team's next trip. You have $berries ${if (berries == 1) "berry" else "berries"}.")
         data.world.teams.filter { it.members.isNotEmpty() }.forEach { team ->
             val waiting = team.id in data.world.meals
             val eating = team.expedition?.mealFloors ?: 0
             FactRow(
                 team.title,
                 if (waiting) "Curry waiting for its next trip" else if (eating > 0) "Curry for $eating more floors" else "No meal yet",
-                action = if (!waiting && berries >= Cooking.BERRIES) "Cook" else null,
+                action = if (!waiting && berries >= Cooking.berries(big)) "Cook" else null,
                 value = if (waiting) "Ready" else "",
-                onClick = { if (model.store.worldCook(team.id)) model.effect(Sfx.EATING) },
+                onClick = { if (model.store.worldCook(team.id, big)) model.effect(Sfx.EATING) },
             )
         }
+    }
+    Column {
+        Heading("Picnic")
+        Note("${Picnic.BERRIES} berries. Every Pokémon in the party grows friendlier. You have $berries.")
+        listOf(PartyIds.PLAN to "Plan", PartyIds.CARE to "Care", PartyIds.HEAL to "Heal", PartyIds.MINT to "Mint", PartyIds.BASE to "Base", PartyIds.LINK to "Link").forEach { (party, name) ->
+            val there = data.player.pokemon.filter { it.inParty && it.partyId == party }
+            if (there.isNotEmpty()) FactRow(
+                "$name party", there.joinToString(", ") { it.nickname }, lead = { OwnedFace(there.first()) },
+                action = if (berries >= Picnic.BERRIES && there.any { it.friendship < FriendshipRules.MAX }) "Picnic" else null,
+                onClick = { if (model.store.worldPicnic(party)) model.effect(Sfx.EATING) },
+            )
+        }
+    }
+    Column {
+        Heading("Apricorn Balls")
+        val bag = data.player.inventory
+        ApricornBall.entries.filter { bag[it.apricorn] > 0 || bag[it.item] > 0 }.forEach { ball ->
+            FactRow(
+                ball.label, "${Items.name(ball.apricorn)}: ${bag[ball.apricorn]}. Balls held: ${bag[ball.item]}. Gives ${ball.gives}.",
+                lead = { ItemIcon(ball.item, size = Sizes.IconL, description = null) },
+                action = if (bag[ball.apricorn] > 0) "Make" else null,
+                onClick = { if (model.store.worldCraftBall(ball)) model.effect(Sfx.CONFIRM) },
+            )
+        }
+        if (ApricornBall.entries.none { bag[it.apricorn] > 0 || bag[it.item] > 0 }) Note("No apricorn yet. Apricorn trees, Farm trips and some jobs have them.")
     }
     Column { FacilityRow(model, Facility.CAMP) }
 }
@@ -156,7 +217,7 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         if (run == null) {
             FactRow("Your power", "${teams.size} ${if (teams.size == 1) "team" else "teams"}, ${members.size} Pokémon", value = "$power of ${den.strength}")
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { members.forEach { OwnedFace(it) } }
-            BattleIdentity.transformation(members, den.favoured)?.let { TransformRow(it) }
+            TransformChoice(model, members, den.favoured, WorldData.RAID_KEY)
         }
         if (layer.id !in world.raidsWon) FactRow("First win", "$boss joins as a Find, ${Raids.FIRST_POKE} Poké, a gold box")
         FactRow("Later wins", "${Raids.LATER_POKE} Poké, a silver box")

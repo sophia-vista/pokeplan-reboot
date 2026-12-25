@@ -158,11 +158,11 @@ internal fun SendPage(s: Sending) {
     else {
         val fit = WorldSim.suitability(place, s.members, world.guardianDone, world.legendFaster(place, s.roster))
         val power = WorldSim.power(s.members, place)
-        val step = if (s.job == Pursuit.BATTLE) Pursuits.interval(Pursuits.BATTLE_BASE_SECONDS, Pursuits.power(s.members, emptySet())) else fit.floorMillis
+        val step = if (s.job == Pursuit.BATTLE) Pursuits.interval(Pursuits.BATTLE_BASE_SECONDS, Pursuits.power(s.members, emptySet(), world.transforms[WorldData.teamKey(s.team.id)])) else fit.floorMillis
         if (explore) {
             val reach = Outcomes.clearsUpTo(power, place)
             FactRow(if (reach >= place.floors) "Reaches the top" else "Clears up to floor $reach of ${place.floors}", if (reach >= place.floors) "All ${place.floors} floors clear, about ${duration(step * place.floors)}" else "${Outcomes.explain(power, place)} About ${duration(step * place.floors)}.")
-        } else FactRow("About ${duration(step)} a ${if (s.job == Pursuit.BATTLE) "fight" else "floor"}", pursuitPreview(s.job, world, place, s.members, s.roster, s.style) ?: "")
+        } else FactRow("About ${duration(step)} a ${if (s.job == Pursuit.BATTLE) "fight" else "floor"}", pursuitPreview(s.job, world, place, s.members, s.roster, s.style, world.transforms[WorldData.teamKey(s.team.id)]) ?: "")
         val good = s.members.filter { TeamAdvice.matching(place, it).isNotEmpty() }.map { it.nickname }
         FactRow(
             if (TeamAdvice.isPoorMatch(place, s.members)) "Few of this team suit the place" else "Suits the place",
@@ -172,7 +172,7 @@ internal fun SendPage(s: Sending) {
             },
         )
     }
-    if (s.job == Pursuit.BATTLE) PowerSection(s.model, s.members, place.favored)
+    if (s.job == Pursuit.BATTLE) PowerSection(s.model, s.members, place.favored, WorldData.teamKey(s.team.id))
     when (s.job) {
         Pursuit.EXPLORE -> {
             val finds = Dungeons.finds(place)

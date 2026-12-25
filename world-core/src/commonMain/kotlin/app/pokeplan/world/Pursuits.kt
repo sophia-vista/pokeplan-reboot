@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.pokemon.ApricornBall
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
@@ -39,7 +40,7 @@ object Pursuits {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let {
             WorldSim.floorMillis(it, world?.power(members, it) ?: WorldSim.power(members, it), world?.guardianDone ?: false, world?.legendFaster(it, roster) ?: 0)
         }
-        Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { interval(BATTLE_BASE_SECONDS, power(members, emptySet())) }
+        Pursuit.BATTLE -> Ladders.byId(trip.dungeonId)?.let { interval(BATTLE_BASE_SECONDS, power(members, emptySet(), world?.pickFor(trip))) }
         Pursuit.EXPLORE -> null
     }
 
@@ -67,8 +68,8 @@ object Pursuits {
 
     fun favouring(types: Set<PokemonType>): DungeonDef = Dungeons.all.first().copy(favored = types)
 
-    fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Double =
-        WorldSim.power(members, favouring(favoured)) + (BattleIdentity.transformation(members, favoured)?.bonus ?: 0.0)
+    fun power(members: List<OwnedPokemon>, favoured: Set<PokemonType>, pick: String? = null): Double =
+        WorldSim.power(members, favouring(favoured)) + (BattleIdentity.transformation(members, favoured, pick)?.bonus ?: 0.0)
 
     fun teamSlots(xp: Int): Int = BASE_TEAMS + PursuitRank.level(xp) - 1
 
@@ -107,6 +108,7 @@ object Gathering {
     private val berries: List<String> by lazy { listOf("sweet", "dry", "sour", "spicy", "bitter").map { Items.berry(it) } }
 
     const val STONE_ONE_IN = 24
+    const val APRICORN_ONE_IN = 12
     const val TOP_ONE_IN = 60
     const val NEWCOMER = "mon"
 
@@ -141,7 +143,7 @@ object Gathering {
         return site.favored.mapNotNull { stones[it] }.filter { it in have }
     }
 
-    fun table(site: DungeonDef, style: GatherStyle, mastery: Int): List<String> = drops(site, style, mastery).let { berries + it.common + it.rare }
+    fun table(site: DungeonDef, style: GatherStyle, mastery: Int): List<String> = drops(site, style, mastery).let { berries + it.common + it.rare + if (style == GatherStyle.FARM) ApricornBall.apricorns else emptyList() }
 
     fun haulSize(level: Int): Int = 1 + (level - 1) / 2
 
@@ -151,7 +153,7 @@ object Gathering {
         val drops = drops(site, GatherStyle.of(trip.style), trip.mastery)
         val rng = Random(teamId * 1_000_003L + trip.startedAt * 31 + index)
         val top = if (index % site.floors == site.floors - 1) 1 else 0
-        return List(haulSize(level) + depthBonus(site) + top) {
+        val found = List(haulSize(level) + depthBonus(site) + top) {
             val pick = when {
                 drops.rare.isNotEmpty() && rng.nextInt(TOP_ONE_IN) == 0 -> drops.rare[rng.nextInt(drops.rare.size)]
                 drops.common.isNotEmpty() && rng.nextInt(STONE_ONE_IN) == 0 -> drops.common[rng.nextInt(drops.common.size)]
@@ -159,6 +161,8 @@ object Gathering {
             }
             if (pick == NEWCOMER) NEWCOMER + swimmers[rng.nextInt(swimmers.size)] else pick
         }
+        val tree = Random(teamId * 1_000_003L + trip.startedAt * 37 + index)
+        return if (GatherStyle.of(trip.style) == GatherStyle.FARM && tree.nextInt(APRICORN_ONE_IN) == 0) found + ApricornBall.apricorns.random(tree) else found
     }
 
     fun hauledSoFar(teamId: Int, trip: Expedition, site: DungeonDef): Map<String, Int> {
@@ -438,7 +442,7 @@ object Battling {
         val trip = team.expedition?.takeIf { it.job == Pursuit.BATTLE } ?: return null
         val ladder = Ladders.byId(trip.dungeonId) ?: return null
         if (trip.settledTo > now) return PursuitResult(data.withTeam(team.copy(expedition = trip.copy(settledTo = now))), 0)
-        val per = Pursuits.unitMillis(trip, members) ?: return null
+        val per = Pursuits.unitMillis(trip, members, data) ?: return null
         val real = minOf(now - trip.settledTo, WorldSim.MAX_AWAY_MILLIS)
         val fights = (minOf(real + trip.creditMillis, WorldSim.MAX_AWAY_MILLIS) / per).toInt()
         if (fights <= 0) return null
@@ -457,7 +461,7 @@ object Battling {
             var index = wins(out, ladder)
             if (!tower && index >= TIERS * size) index = (TIERS - 1) * size
             val foe = next(out, ladder) ?: break
-            if (win(Pursuits.power(members, foe.favoured) * out.boost(members), foe)) {
+            if (win(Pursuits.power(members, foe.favoured, data.transforms[WorldData.teamKey(teamId)]) * out.boost(members), foe)) {
                 wins++
                 val best = out.ladderBest[ladder.id] ?: 0
                 val first = index >= best

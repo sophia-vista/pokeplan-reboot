@@ -1,5 +1,7 @@
 package app.pokeplan.app
 
+import app.pokeplan.core.pokemon.ApricornBall
+import app.pokeplan.core.reward.PlayerState
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.reward.TownFinds
 import app.pokeplan.core.reward.MintKind
@@ -34,11 +36,12 @@ fun GameStore.readyEncounters(): List<Encounter> = data.encounters.filter { it.i
 
 fun GameStore.methodProgress(method: PokemonMethod): Int = LifeLedger.progress(data, method)
 
-fun GameStore.meet(encounterId: String, speciesId: Int): List<Reward>? {
+fun GameStore.meet(encounterId: String, speciesId: Int, ball: ApricornBall? = null): List<Reward>? {
     if (data.encounters.none { it.id == encounterId }) return null
     return commit { d ->
         val encounter = d.encounters.firstOrNull { it.id == encounterId }
-        val outcome = encounter?.let { Methods.claim(d.player, it, speciesId, newId(), nowMillis, rng) }
+        val id = newId()
+        val outcome = encounter?.let { e -> Methods.claim(d.player, e, speciesId, id, nowMillis, rng)?.let { o -> o.copy(state = o.state.thrown(ball.takeIf { e.options.size > 1 }, id), rewards = o.rewards.thrown(ball.takeIf { e.options.size > 1 }, id)) } }
         if (encounter == null || outcome == null) return@commit d to null
         val method = encounter.method
         val loop = ModuleLoops.of(method.module)
@@ -48,11 +51,12 @@ fun GameStore.meet(encounterId: String, speciesId: Int): List<Reward>? {
     }
 }
 
-fun GameStore.claimOutbreak(outbreakId: String, speciesId: Int): List<Reward>? {
+fun GameStore.claimOutbreak(outbreakId: String, speciesId: Int, ball: ApricornBall? = null): List<Reward>? {
     if (data.outbreaks.none { it.id == outbreakId }) return null
     return commit { d ->
         val outbreak = d.outbreaks.firstOrNull { it.id == outbreakId }
-        val outcome = outbreak?.let { RewardEngine.claimOutbreak(d.player, it, speciesId, newId(), nowMillis, rng) }
+        val id = newId()
+        val outcome = outbreak?.let { o -> RewardEngine.claimOutbreak(d.player, o, speciesId, id, nowMillis, rng)?.let { r -> r.copy(state = r.state.thrown(ball, id), rewards = r.rewards.thrown(ball, id)) } }
         if (outcome == null) d to null
         else log(outbreakSource(outbreak.module), outcome.rewards, d.copy(player = outcome.state, outbreaks = d.outbreaks.filterNot { it.id == outbreakId }), origin = outbreak.module?.let { Origin(ModuleLoops.of(it).eggOrigin, it.region) }) to outcome.rewards
     }
@@ -77,3 +81,10 @@ fun GameStore.collectTownFind(index: Int): Reward? {
         noted(d, log("Town floor", listOf(reward), d.copy(counters = counters, player = player)), "town:find:$epochDay:$index", "WORLD", "town:$epochDay", "town-find", nowMillis) to reward
     }
 }
+
+private fun PlayerState.thrown(ball: ApricornBall?, id: String): PlayerState =
+    if (ball == null || !inventory.has(ball.item)) this
+    else copy(inventory = inventory.remove(ball.item), pokemon = pokemon.map { if (it.id == id) ball.caught(it) else it })
+
+private fun List<Reward>.thrown(ball: ApricornBall?, id: String): List<Reward> =
+    if (ball == null) this else map { if (it is Reward.Hatched && it.pokemon.id == id && it.pokemon.ball == null) it.copy(pokemon = ball.caught(it.pokemon)) else it }
