@@ -27,6 +27,8 @@ object ItemGuides {
         id == Items.BOTTLE_CAP -> ItemGuide(ItemUseKind.USE, "Maxes one stat's potential.")
         id == Items.ABILITY_CAPSULE -> ItemGuide(ItemUseKind.USE, "Swaps to its other ability.")
         id == Items.ABILITY_PATCH -> ItemGuide(ItemUseKind.USE, "Gives its hidden ability.")
+        ApricornBall.of(id) != null -> ItemGuide(ItemUseKind.USE, "Thrown at a pick of three. Gives ${ApricornBall.of(id)?.gives}.")
+        id in ApricornBall.apricorns -> ItemGuide(ItemUseKind.USE, "Made into a Ball at the World Camp.")
         Items.category(id) == ItemCategory.BERRY -> ItemGuide(ItemUseKind.USE, "Raises a Pokémon's friendship.")
         Items.category(id) == ItemCategory.TERA -> ItemGuide(ItemUseKind.USE, "Changes its Tera type.")
         Items.category(id) == ItemCategory.LURE -> ItemGuide(ItemUseKind.FOCUS, "Pick it when you start a focus session.")

@@ -35,6 +35,7 @@ data class OwnedPokemon(
     val inParty: Boolean,
     val caughtAtMillis: Long,
     val partyId: String = PartyIds.PLAN,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val ball: String? = null,
 ) {
     init {
         require(level in 1..CandyRules.MAX_LEVEL) { "level $level" }
