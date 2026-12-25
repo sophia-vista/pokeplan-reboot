@@ -224,7 +224,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     SectionGroup {
     if (!adding && page == null) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
-    } else if (adding) MintBillForm(model, startIncome, startFrequency) { adding = false }
+    } else if (adding) MintBillForm(model, startIncome, startFrequency, inPage = true) { adding = false }
     if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!alone) MintLine(onClick = { openAll() }, onClickLabel = if (manage) "Hide bills" else "Open all bills", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
                 Text(if (manage) "Hide bills" else "All bills", style = MaterialTheme.typography.bodyLarge)
@@ -312,10 +312,10 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
 }
 
 @Composable
-internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFrequency: Frequency = Frequency.MONTHLY, onClose: () -> Unit) {
+internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFrequency: Frequency = Frequency.MONTHLY, inPage: Boolean = false, onClose: () -> Unit) {
     val draft = model.formDraft("mint:bill:$startIncome:$startFrequency")
-    app.pokeplan.ui.screens.UpTo(onClose)
     @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
+    app.pokeplan.ui.screens.UpTo(onClose)
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
@@ -370,7 +370,7 @@ internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFr
             }
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
-        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (inPage) PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     MintFoot {
         FormSave("Save", {

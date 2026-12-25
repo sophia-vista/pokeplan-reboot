@@ -161,6 +161,22 @@ class MintStatementsAndHistoryTest {
     }
 
     @Test
+    fun differentNamesAreNotDuplicatesAndADismissedGroupStaysHidden() {
+        val (m, _) = store()
+        val b = bank(m)
+        assertNotNull(m.record(TxType.EXPENSE, 24, b, payee = "Room spray").record)
+        assertNotNull(m.record(TxType.EXPENSE, 24, b, payee = "Exchange gift").record)
+        assertEquals(emptyList(), m.duplicates())
+        assertNotNull(m.record(TxType.EXPENSE, 24, b, payee = "room spray ").record)
+        val group = m.duplicates().single()
+        assertEquals(2, group.ids.size)
+        m.notDuplicate(group.ids)
+        assertEquals(emptyList(), m.duplicates())
+        assertNotNull(m.record(TxType.EXPENSE, 24, b, payee = "Room spray").record)
+        assertEquals(3, m.duplicates().single().ids.size, "a new match brings the group back")
+    }
+
+    @Test
     fun capturedRecordsFarApartInTimeAreNotPossibleDuplicates() {
         val (m, _) = store()
         val b = bank(m)

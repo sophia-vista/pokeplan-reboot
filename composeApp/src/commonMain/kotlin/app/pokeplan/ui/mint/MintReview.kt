@@ -186,7 +186,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
 private fun openReviewItem(model: AppModel, item: app.pokeplan.mint.ReviewInbox.Item) {
     when (item.kind) {
         app.pokeplan.mint.ReviewInbox.Kind.CONFIRM -> model.mintSection = null
-        app.pokeplan.mint.ReviewInbox.Kind.IMPORTED -> model.mintSection = MintSection.IMPORT
+        app.pokeplan.mint.ReviewInbox.Kind.IMPORTED,
         app.pokeplan.mint.ReviewInbox.Kind.MISSING,
         app.pokeplan.mint.ReviewInbox.Kind.FEES -> model.mintSection = MintSection.ACTIVITY
         app.pokeplan.mint.ReviewInbox.Kind.UPCOMING -> model.mintSection = MintSection.PLANS

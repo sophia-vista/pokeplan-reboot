@@ -37,7 +37,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.app.Tutorials
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.MintRules
-import app.pokeplan.mint.Money
 import app.pokeplan.mint.OccurrenceState
 import app.pokeplan.mint.PlanStatus
 import app.pokeplan.mint.TxStatus
@@ -76,7 +75,7 @@ import app.pokeplan.ui.screens.short
 
 enum class MintSection(val label: String, val icon: String) {
     ACCOUNTS("Accounts", "member-card"), ACTIVITY("Activity", "journal"), PLANS("Plans", "heart-scale"),
-    REVIEW("Review", "scope-lens"), IMPORT("Import", "town-map"), SETTINGS("Settings", "storage-key"),
+    REVIEW("Review", "scope-lens"), SETTINGS("Settings", "storage-key"),
 }
 
 internal val zone: TimeZone get() = TimeZone.currentSystemDefault()
@@ -155,7 +154,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     val find = remember { ActivityFind().also { f -> if (section == MintSection.ACTIVITY) model.mintFilterAccount?.let { f.account = it; f.showFilter = true }; model.mintFilterQuery?.let { f.query = it }; model.mintFilterCategory?.let { f.category = it; f.showFilter = true }; model.mintFilterRange?.let { f.range = it } } }
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
     LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
-    val place = when (section) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> section }
+    val place = when (section) { MintSection.REVIEW -> MintSection.ACCOUNTS; else -> section }
     val page = remember { MintPageState() }
     androidx.compose.runtime.CompositionLocalProvider(LocalMintPage provides page) { SectionScaffold(
         page.title ?: place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
@@ -163,16 +162,11 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
         trailing = { MintMenuKey(model) }, foot = page.foot,
     ) {
         if (section == MintSection.REVIEW) Halves(model, section, "Accounts" to MintSection.ACCOUNTS, "Reconcile" to MintSection.REVIEW)
-        if (section == MintSection.IMPORT) Halves(model, section, "Transactions" to MintSection.ACTIVITY, "Import" to MintSection.IMPORT)
         when (section) {
             MintSection.ACCOUNTS -> AccountsView(model)
-            MintSection.ACTIVITY -> ActivityView(
-                model, find, reveal, startAmount = model.mintStartAmount.orEmpty(), startPayee = model.mintStartPayee.orEmpty(),
-                startAccount = model.mintStartAccount, startCategory = model.mintStartCategory,
-            )
+            MintSection.ACTIVITY -> ActivityView(model, find, reveal, startAmount = model.mintStartAmount.orEmpty())
             MintSection.PLANS -> PlansPlace(model)
             MintSection.REVIEW -> MintReviewView(model, reports = false)
-            MintSection.IMPORT -> MintImportView(model)
             MintSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.MINT) { MintSettingsView(model) }
         }
     } }
@@ -230,7 +224,7 @@ private fun PlansPlace(model: AppModel) {
 private fun MintMenuKey(model: AppModel) {
     val sections = listOf(MintSection.ACCOUNTS, MintSection.ACTIVITY, MintSection.PLANS, MintSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == MintSection.SETTINGS) Pixel.InkSoft else ModuleAccent.MINT.accent) }
-    val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.IMPORT -> MintSection.ACTIVITY; else -> s }
+    val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; else -> s }
     ModuleMenuKey(model, Module.MINT, sections, current?.name) { key -> model.mintStartType = null; model.mintSection = key?.let(MintSection::valueOf) }
 }
 
@@ -305,10 +299,9 @@ internal fun OverviewCard(model: AppModel) {
     }
     val hidden = data.settings.hideValues
     app.pokeplan.ui.theme.LeadBox {
-            SectionLabel("Today")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Text(if (leadsWithAvailable) "Available" else "Net position", style = MaterialTheme.typography.bodyLarge) }
-                PixelButton(if (hidden) "Show" else "Hide", { mint.setHideValues(!hidden) }, color = Pixel.InkSoft, compact = true)
+                Box(Modifier.weight(1f)) { SectionLabel("Today") }
+                app.pokeplan.ui.theme.GlyphKey(if (hidden) "eye" else "eye-off", if (hidden) "Show amounts" else "Hide amounts", { mint.setHideValues(!hidden) })
             }
             Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (leadsWithAvailable) {
@@ -316,6 +309,7 @@ internal fun OverviewCard(model: AppModel) {
                     position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur) + " >", soft = true) }
                     if (available.installmentsCount > 0) LabelValueRow("Credit bills due", "${mint.show(available.installmentsMinor, currency)} (${available.installmentsCount})", soft = true)
                 } else {
+                    Text("Net position", style = MaterialTheme.typography.bodyLarge)
                     position.forEach { (cur, minor) -> Text(mint.show(minor, cur), style = MaterialTheme.typography.titleLarge) }
                 }
             }
@@ -343,25 +337,10 @@ internal fun OverviewCard(model: AppModel) {
 
 @Composable
 private fun MintKeys(model: AppModel) {
-    val data = model.mintData
-    val mint = model.mint
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
-            PixelButton("Income", { model.mintStartType = TxType.INCOME; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Transfer", { model.mintStartType = TxType.TRANSFER; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        }
-        val repeatable = remember(data.transactions) { data.transactions.filter { it.status == TxStatus.POSTED && it.type in setOf(TxType.EXPENSE, TxType.INCOME) }.maxByOrNull { it.atMillis } }
-        repeatable?.let { last ->
-            PixelButton("Again: " + last.payee.ifBlank { last.type.label } + " " + mint.show(last.amountMinor, last.currency), {
-                model.mintStartType = last.type
-                model.mintStartAmount = Money.plain(last.amountMinor, last.currency)
-                model.mintStartPayee = last.payee
-                model.mintStartCategory = last.categoryId
-                model.mintStartAccount = last.accountId
-                model.mintSection = MintSection.ACTIVITY
-            }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        PixelButton("Expense", { model.mintStartType = TxType.EXPENSE; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true, main = true)
+        PixelButton("Income", { model.mintStartType = TxType.INCOME; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Transfer", { model.mintStartType = TxType.TRANSFER; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }
 

@@ -391,6 +391,17 @@ class MintStoreTest {
     }
 
     @Test
+    fun anEverythingBudgetCanLeaveCategoriesOut() {
+        val s = setup()
+        val before = app.pokeplan.mint.MintRules.spent(s.mint.data, LocalDate(2000, 1, 1), LocalDate(2100, 1, 1), "PHP")
+        val budget = assertNotNull(s.mint.addBudget(10_000, "PHP", BudgetPeriod.MONTHLY, null, listOf("cat-food", "no-such-category")).record)
+        assertEquals(listOf("cat-food"), budget.excluded)
+        assertEquals(before, app.pokeplan.mint.MintRules.spent(s.mint.data, LocalDate(2000, 1, 1), LocalDate(2100, 1, 1), "PHP", excluded = emptyList()))
+        assertEquals(emptyList(), assertNotNull(s.mint.updateBudget(budget.id, 10_000, BudgetPeriod.MONTHLY, emptyList()).record).excluded)
+        assertEquals(emptyList(), assertNotNull(s.mint.addBudget(500, "PHP", BudgetPeriod.WEEKLY, "cat-food", listOf("cat-food")).record).excluded)
+    }
+
+    @Test
     fun aSettledOccurrenceStaysReachableToSettleAgain() {
         val s = setup()
         val bill = assertNotNull(s.mint.addBill("Water", "PHP", Frequency.MONTHLY, LocalDate(2026, 10, 7), 80_000).record)

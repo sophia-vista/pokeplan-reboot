@@ -2819,9 +2819,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun mintImportAndHealConnections() {
-        mint("mint-import", app.pokeplan.ui.mint.MintSection.IMPORT, height = 3000)
-        mint("mint-import-dark", app.pokeplan.ui.mint.MintSection.IMPORT, height = 3000, dark = true)
+    fun healConnections() {
         heal("heal-connections", app.pokeplan.ui.heal.HealSection.CONNECTIONS, height = 2200)
     }
 
@@ -3039,7 +3037,7 @@ class ScreenshotTest {
             a.mint.addAccount("GCash", app.pokeplan.mint.AccountType.EWALLET, "PHP", 500_000)
             a.mintStartType = app.pokeplan.mint.TxType.EXPENSE
             render("mint-activity-installments$suffix", height = 3100, minBytes = 3_000) {
-                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { app.pokeplan.ui.mint.ActivityView(a, startInstallments = true, startAmount = "12345.67", startPayee = "Standing fan") } } }
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { app.pokeplan.ui.mint.ActivityView(a, startInstallments = true, startAmount = "12345.67") } } }
             }
             val m = AppModel(storeWithTeam())
             val today = m.store.today

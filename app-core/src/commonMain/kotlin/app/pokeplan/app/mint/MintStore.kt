@@ -517,12 +517,21 @@ class MintStore(
 
     fun duplicates(): List<DuplicateGroup> = data.transactions
         .filter { it.status == TxStatus.POSTED && it.type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.FEE, TxType.REFUND) }
-        .groupBy { listOf(it.accountId, it.day, it.type, it.amountMinor, it.currency) }
-        .filterValues { it.size > 1 }
+        .groupBy { listOf(it.accountId, it.day, it.type, it.amountMinor, it.currency, it.planId) }
         .values
+        .flatMap(::sameName)
+        .filter { it.size > 1 }
         .flatMap(::closeInTime)
+        .filterNot { list -> data.notDuplicates.any { seen -> seen.containsAll(list.map { it.id }) } }
         .map { list -> DuplicateGroup(list.first().accountId, list.first().day, list.first().type, list.first().amountMinor, list.first().currency, list.map { it.id }) }
         .sortedByDescending { it.day }
+
+    private fun sameName(group: List<Transaction>): List<List<Transaction>> {
+        val named = group.filter { it.payee.isNotBlank() }.groupBy { it.payee.trim().lowercase() }
+        return if (named.size <= 1) listOf(group) else named.values.toList()
+    }
+
+    fun notDuplicate(ids: List<String>) = update { d -> d.copy(notDuplicates = (d.notDuplicates + listOf(ids)).takeLast(500)) }
 
     private fun closeInTime(group: List<Transaction>): List<List<Transaction>> {
         if (group.any { MintRules.bankSecond(it) == null }) return listOf(group)
@@ -704,26 +713,29 @@ class MintStore(
         )
     }
 
-    fun addBudget(plannedMinor: Long, currency: String, period: BudgetPeriod, categoryId: String? = null): Logged<Budget> {
+    fun addBudget(plannedMinor: Long, currency: String, period: BudgetPeriod, categoryId: String? = null, excluded: List<String> = emptyList()): Logged<Budget> {
         (MintRules.checkAmount(plannedMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
         (MintRules.checkCurrency(currency) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (categoryId != null && data.categories.none { it.id == categoryId }) return Logged(null, "That category is gone.")
         if (data.budgets.any { it.status != PlanStatus.ARCHIVED && it.currency == currency && it.period == period && it.categoryId == categoryId })
             return Logged(null, "There is already a budget for that.")
-        val b = Budget(newId(), plannedMinor, currency, period, categoryId, createdMillis = nowMillis, createdDay = today)
+        val b = Budget(newId(), plannedMinor, currency, period, categoryId, createdMillis = nowMillis, createdDay = today, excluded = leftOut(categoryId, excluded))
         update { it.copy(budgets = it.budgets + b) }
         return Logged(b, rewards = keep("budget", b.id))
     }
 
-    fun updateBudget(id: String, plannedMinor: Long, period: BudgetPeriod): Logged<Budget> {
+    fun updateBudget(id: String, plannedMinor: Long, period: BudgetPeriod, excluded: List<String>? = null): Logged<Budget> {
         val old = data.budgets.firstOrNull { it.id == id } ?: return Logged(null, "That budget is gone.")
         (MintRules.checkAmount(plannedMinor) as? Check.Refused)?.let { return Logged(null, it.reason) }
         if (data.budgets.any { it.id != id && it.status != PlanStatus.ARCHIVED && it.currency == old.currency && it.period == period && it.categoryId == old.categoryId })
             return Logged(null, "There is already a budget for that.")
-        val next = old.copy(plannedMinor = plannedMinor, period = period)
+        val next = old.copy(plannedMinor = plannedMinor, period = period, excluded = leftOut(old.categoryId, excluded ?: old.excluded))
         update { d -> d.copy(budgets = d.budgets.map { if (it.id == id) next else it }) }
         return Logged(next)
     }
+
+    private fun leftOut(categoryId: String?, excluded: List<String>): List<String> =
+        if (categoryId != null) emptyList() else excluded.distinct().filter { id -> data.categories.any { it.id == id } }
 
     fun setBudgetStatus(id: String, status: PlanStatus) = update { d -> d.copy(budgets = d.budgets.map { if (it.id == id) it.copy(status = status) else it }) }
 

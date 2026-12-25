@@ -2672,16 +2672,6 @@ Only alerts matching the player's accounts may be read: a listed bank with an ac
 
 A captured alert waits in its own sealed box and becomes a proposal while Mint is open, checked every few seconds. One that no account claims stays there until the player places or skips it; any other refusal is shown, not dropped.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintImport.kt`
-
-### Import state is kept in memory only
-
-The chosen import file is held by the model in memory, never saved, so a screen lock, rotation or picker round trip does not drop it.
-
-### Import always has an account and a cancel is not an error
-
-One account is always selected, because a disabled key with no reason reads as nothing happening. A cancelled picker returns nothing and is treated as the player's choice, not a failure.
-
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/mint/MintPages.kt`
 
 ### Map head pixel scale

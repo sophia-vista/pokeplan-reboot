@@ -273,25 +273,6 @@ class HiddenAmountTest {
     }
 
     @Test
-    fun repeatingARecordWhileHiddenShowsNothingAndSavesTheSameAmount() {
-        val model = model()
-        val mint = model.mint
-        val wallet = mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 10_000_000).record!!.id
-        mint.record(TxType.EXPENSE, 1_234_567, wallet, payee = "Shop")
-        mint.setHideValues(true)
-        model.mintSection = null
-        val screen = Screen(model)
-        try {
-            screen.settle(); screen.tap("Again: Shop " + mint.show(1_234_567, "PHP"))
-            assertNoFigure(screen.everything(), "12345.67")
-            screen.tap("Save")
-        } finally {
-            screen.close()
-        }
-        assertEquals(listOf(1_234_567L, 1_234_567L), model.mintData.transactions.map { it.amountMinor })
-    }
-
-    @Test
     fun aBillPaidUntouchedWhileHiddenKeepsItsAmount() {
         val model = model()
         val mint = model.mint

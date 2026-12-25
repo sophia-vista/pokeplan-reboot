@@ -130,7 +130,7 @@ private fun SplitFields(parts: List<SplitDraft>, currency: String, categories: L
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ActivityView(model: AppModel, find: ActivityFind = remember { ActivityFind() }, reveal: PullRevealState = rememberPullReveal(androidx.compose.foundation.rememberScrollState()), startInstallments: Boolean = false, startAmount: String = "", startPayee: String = "", startAccount: String? = null, startCategory: String? = null) {
+internal fun ActivityView(model: AppModel, find: ActivityFind = remember { ActivityFind() }, reveal: PullRevealState = rememberPullReveal(androidx.compose.foundation.rememberScrollState()), startInstallments: Boolean = false, startAmount: String = "") {
     val mint = model.mint
     val data = model.mintData
     val open = data.accounts.filter { it.status == AccountStatus.ACTIVE }
@@ -140,13 +140,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var amount by remember { mutableStateOf(if (data.settings.hideValues) "" else startAmount) }
     // Quick capture: an ordinary expense starts on the account and category last used, not on the first one (5.3).
     val newest = remember(data) { data.transactions.sortedByDescending { it.atMillis } }
-    var accountId by remember { mutableStateOf< String? >(startAccount ?: newest.firstOrNull { t -> open.any { it.id == t.accountId } }?.accountId) }
+    var accountId by remember { mutableStateOf< String? >(newest.firstOrNull { t -> open.any { it.id == t.accountId } }?.accountId) }
     var toId by remember { mutableStateOf(model.mintStartTo) }
-    LaunchedEffect(Unit) { model.mintStartType = null; model.mintStartTo = null; model.mintStartAmount = null; model.mintStartAccount = null; model.mintStartPayee = null; model.mintStartCategory = null }
-    var categoryId by remember { mutableStateOf< String? >(startCategory ?: newest.firstOrNull { it.type == type && it.categoryId != null }?.categoryId) }
+    LaunchedEffect(Unit) { model.mintStartType = null; model.mintStartTo = null; model.mintStartAmount = null }
+    var categoryId by remember { mutableStateOf< String? >(newest.firstOrNull { it.type == type && it.categoryId != null }?.categoryId) }
     // A payee seen before fills the account and category it was last booked to, unless the player has already chosen one here.
-    var categoryTouched by remember { mutableStateOf(startCategory != null) }
-    var accountTouched by remember { mutableStateOf(startAccount != null) }
+    var categoryTouched by remember { mutableStateOf(false) }
+    var accountTouched by remember { mutableStateOf(false) }
     var filledFrom by remember { mutableStateOf<String?>(null) }
     var splitEnabled by remember { mutableStateOf(false) }
     var splitParts by remember { mutableStateOf(listOf(SplitDraft(), SplitDraft())) }
@@ -156,8 +156,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     var allCategories by remember { mutableStateOf(false) }
     var paidOpen by remember { mutableStateOf(false) }
     var dayOpen by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(data.transactions.isEmpty() || startInstallments || startAmount.isNotBlank() || startPayee.isNotBlank() || model.mintStartType != null || model.mintStartTo != null) }
-    var payee by remember { mutableStateOf(startPayee) }
+    var adding by remember { mutableStateOf(data.transactions.isEmpty() || startInstallments || startAmount.isNotBlank() || model.mintStartType != null || model.mintStartTo != null) }
+    var payee by remember { mutableStateOf("") }
     fun setPayee(value: String) {
         payee = value.take(MintRules.NAME_MAX * 2)
         val prior = if (type != TxType.EXPENSE || value.isBlank()) null else newest.firstOrNull { it.type == TxType.EXPENSE && it.payee.equals(value.trim(), ignoreCase = true) }
@@ -282,6 +282,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
         }
     }
+    val unreviewed = data.transactions.filter { it.unreviewed }.mapNotNull { it.importBatch }.distinct()
+    if (unreviewed.isNotEmpty() && !adding) PixelButton("Mark imported records reviewed", { unreviewed.forEach { mint.markBatchReviewed(it) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     val duplicates = remember(data) { mint.duplicates() }
     if (duplicates.isNotEmpty()) OpenSection {
         Accordion("Possible duplicates (${duplicates.size})") {
@@ -304,6 +306,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
+                    PixelButton("Not a duplicate", { val before = model.mintData; mint.notDuplicate(g.ids); model.offerUndo("Hidden: possible duplicate", mint.undoTo(before)) }, color = Pixel.InkSoft, compact = true)
                 }
             }
         }
@@ -316,7 +319,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
     if (!adding && !find.active && data.transactions.isNotEmpty()) MonthSummary(model)
     SectionGroup {
     if (!adding) MintFoot {
-        if (model.textFiles != null) PixelButton("Import", { model.mintSection = MintSection.IMPORT }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Add", { adding = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true)
     }
     else {
@@ -327,17 +329,19 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 val t = mainTypes[i]
                 if (t != type) { splitEnabled = false; iou = false; type = t; categoryId = null }
             }
-            DecimalField(
-                amount, { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
-                large = true, prefix = currency, placeholder = if (held.isNotBlank()) HIDDEN_AMOUNT else "0.00",
-            )
-            amountError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
+            FormGroup {
+                DecimalField(
+                    amount, { amount = it; amountError = null }, 16, Modifier.fillMaxWidth(), label = "Amount",
+                    large = true, prefix = currency, placeholder = if (held.isNotBlank()) HIDDEN_AMOUNT else "0.00",
+                )
+                amountError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
+            }
             val usesCategory = type != TxType.TRANSFER && type != TxType.ADJUSTMENT
             val kind = if (type == TxType.INCOME && !iou) CategoryKind.INCOME else CategoryKind.EXPENSE
             val usable = data.categories.filter { it.kind == kind && !it.archived }
             val recent = newest.mapNotNull { t -> usable.firstOrNull { it.id == t.categoryId } }.distinct()
             val ordered = (recent + usable).distinct()
-            if (usesCategory && !splitEnabled) {
+            if (usesCategory && !splitEnabled) FormGroup {
                 // Eight keys and the rest behind More, so a usual record is an amount and two taps.
                 val keys = (ordered.take(8) + listOfNotNull(ordered.firstOrNull { it.id == categoryId })).distinct()
                 Text("Category", style = MaterialTheme.typography.titleSmall)
@@ -353,7 +357,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
             val pickAccount = { id: String -> accountId = id; accountTouched = true; if (toId == id) toId = null }
             val accountLabel = if (type == TxType.TRANSFER) "From" else "Account"
-            if (open.size in 2..3) {
+            if (open.size in 2..3) FormGroup {
                 Text(accountLabel, style = MaterialTheme.typography.titleSmall)
                 KeyGrid(open, 3) { a, m -> IconKey(a.name, accountIcon(a.type), a.id == from?.id, { pickAccount(a.id) }, m) }
             }
@@ -361,15 +365,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 open.map { it.id }, from?.id, { id -> open.firstOrNull { it.id == id }?.name ?: "" },
                 { id -> if (id != null) pickAccount(id) }, Modifier.fillMaxWidth(), key = accent, label = accountLabel,
             )
-            Column {
-                if (!installmentMode && !iou && usesCategory) {
-                    FieldRow("Paid to", payee.ifBlank { "Optional" }, paidOpen) { paidOpen = !paidOpen }
-                    if (paidOpen) PixelField(payee, { setPayee(it) }, Modifier.fillMaxWidth(), label = "Payee or source", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-                }
-                val day = (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date
-                FieldRow("Day", if (day == model.store.today) "Today" else day.short(), dayOpen) { dayOpen = !dayOpen }
-                if (dayOpen) PixelMomentField(payAt ?: model.store.nowMillis, { payAt = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
-            }
             filledFrom?.let { Text("Account and category filled from your last $it entry. Change them above if not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             // An ordinary expense has nothing here, and an empty group would still take its gap.
             if (type != TxType.EXPENSE || from?.type?.liability == true || splitEnabled) FormGroup {
@@ -412,9 +407,18 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 }
             }
             val moreOpen = more || installmentMode || type in otherTypes
-            FieldRow("More", if (usesCategory && !iou) "Note, kind, split" else "Note, kind", moreOpen) { more = !more }
+            Column {
+                if (!installmentMode && !iou && usesCategory) {
+                    FieldRow("Paid to", payee.ifBlank { "Optional" }, paidOpen) { paidOpen = !paidOpen }
+                    if (paidOpen) PixelField(payee, { setPayee(it) }, Modifier.fillMaxWidth(), label = "Payee or source", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                }
+                val day = (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date
+                FieldRow("Day", if (day == model.store.today) "Today" else day.short(), dayOpen) { dayOpen = !dayOpen }
+                if (dayOpen) PixelMomentField(payAt ?: model.store.nowMillis, { payAt = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
+                FieldRow("More", if (usesCategory && !iou) "Note, kind, split" else "Note, kind", moreOpen) { more = !more }
+            }
             if (moreOpen) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                     PixelDropdown(
                         listOf<TxType?>(null) + otherTypes, type.takeIf { it in otherTypes }, { it?.label ?: "Expense, income or transfer" },
                         { t ->
@@ -431,7 +435,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     )
                     if (!installmentMode && !iou && usesCategory) {
                         val recentPayees = remember(newest) { newest.mapNotNull { t -> t.payee.takeIf { p -> p.isNotBlank() } }.distinct().take(5) }
-                        if (recentPayees.isNotEmpty()) {
+                        if (recentPayees.isNotEmpty()) FormGroup {
                             Text("Used before", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 recentPayees.forEach { p -> ChoiceChip(p.take(MintRules.NAME_MAX), payee == p, { setPayee(p) }, key = accent) }
@@ -458,7 +462,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 }
             }
-            if (data.transactions.isNotEmpty()) PixelButton("Cancel", { adding = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
         MintFoot {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

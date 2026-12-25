@@ -74,7 +74,7 @@ The order and the menu are in `FEATURES/DESIGN_SYSTEM.md`, "Moving around". MINT
 - **Overview:** available money, net position, what is coming up, then a few accounts and budgets. The parts Accounts, Budgets and Coming up can each be switched off.
 - **Breakdown:** opens from the Overview and traces each figure to its accounts. Accounts hidden from the total are listed apart as "Not in total". Read only.
 - **To confirm:** everything waiting for a yes, in one box (see "Reminders and alerts").
-- **Quick actions:** **Expense** (the main one), Income, Transfer and **Again**, which copies the latest expense or income into a form. Nothing saves without Save.
+- **Quick actions:** **Expense** (the main one), Income and Transfer. Nothing saves without Save.
 - **An empty MINT** offers one step: add the first account.
 
 **What the Overview counts.** Two choices, and the screen, the breakdown and the widgets always agree:
@@ -205,7 +205,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 - **A refund** can point to its expense: same account, and all refunds together never more than the expense.
 - **An IOU** is money received that someone owed. It uses a spending category, needs the person's name and is saved as posted. A plain income cannot become one later. It is not a who-owes-whom ledger.
 - **Changing the kind** (expense, income, transfer) works on a plain record only, never on one that a plan, refund, bill or statement counts on. It pays nothing again.
-- **Possible duplicates** share account, day, kind and amount. A bank time comes from a captured alert or a statement row with a time. When both sides have one and they are more than 5 minutes apart, neither this list nor the import's "may match" flags them. A typed time is not a bank time. Nothing is merged or deleted by itself.
+- **Possible duplicates** share account, day, kind and amount. Records with two different names, or from different plans, are not duplicates. **Not a duplicate** hides a group for good; a new matching record brings it back. A bank time comes from a captured alert or a statement row with a time. When both sides have one and they are more than 5 minutes apart, neither this list nor the import's "may match" flags them. A typed time is not a bank time. Nothing is merged or deleted by itself.
 - **Several at once:** set one category (never on transfers or adjustments; it replaces a split) or delete, with one Undo. A purchase with a plan is kept.
 - **Duplicate** copies a plain expense, income or transfer with the same date, time and details, with one Undo. The receipt and any import or alert links are not copied.
 - **History** keeps what changed on a record in a few words.
@@ -215,7 +215,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 
 ### Plans: budgets and savings
 
-- **A budget** has an amount, a currency, a period (weekly or monthly) and one category or everything. No second budget with the same category, currency and period.
+- **A budget** has an amount, a currency, a period (weekly or monthly) and one category or everything. An everything budget can **leave categories out**: their spending, split parts included, does not count against it or its rollover. Its amount and left-out list can be edited. No second budget with the same category, currency and period.
 - Its actual figure is worked out from posted records. Going over never changes or blocks a record.
 - **Rollover** is off by default. It carries what was left, or overspent, from the **one** period before, and only if the budget existed for that whole period.
 - A new budget may suggest the usual month, the average of the last three. Pace shows where the period is heading.
@@ -360,8 +360,8 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 Checked against the code, not on a phone.
 
-- **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list), **Import** at the foot of Activity opens Import. Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
-- **Today order now:** scene, Quick fill, available money with net position under it in the one framed box, Expense, Income, Transfer and Again, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
+- **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list). Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
+- **Today order now:** scene, Quick fill, in the one framed box the available amount (no label) with net position under it and an eye key beside Today that hides or shows amounts, Expense, Income and Transfer, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
 - **Page places:** Activity is at Pokémon Square with Kecleon, Accounts at Treasure Sea with Shellder, Plans at Stratos Lookout with Xatu, each with the lead standing in it. The add form and the other pages have none.
 - **Settings** holds no Hide amounts or currency: Hide amounts is in Me under Locks and privacy, the currency under Date, time and units. Turning Hide amounts off or opening the currency asks for the screen lock while MINT is locked. Rewards, bill reminders, export, erase and the lock are in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.

@@ -6,7 +6,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -19,10 +18,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.LocalUiSound
@@ -108,9 +109,11 @@ fun PixelKey(
     role: Role = Role.Button,
     quiet: Boolean = false,
     sound: Sfx? = null,
-    horizontal: Dp = if (compact) 12.dp else 16.dp,
+    vertical: Dp = if (compact) Spacing.S else Spacing.M,
+    horizontal: Dp = vertical * 2,
     preview: KeyPreview? = null,
     main: Boolean = false,
+    yields: Boolean = role == Role.Tab,
     content: @Composable BoxScope.(KeyLook) -> Unit,
 ) {
     val ui = LocalUiSound.current
@@ -145,9 +148,25 @@ fun PixelKey(
                 if (role == Role.Tab || selected) this.selected = selected
                 if (loading) stateDescription = "Working"
             }
-            .padding(PaddingValues(horizontal = horizontal, vertical = Spacing.S)),
+            .let { if (yields) it.yieldingPadding(horizontal, vertical) else it.padding(horizontal = horizontal, vertical = vertical) },
         contentAlignment = Alignment.Center,
     ) { content(look) }
+}
+
+private fun Modifier.yieldingPadding(horizontal: Dp, vertical: Dp): Modifier = layout { measurable, c ->
+    val side = horizontal.roundToPx()
+    val floor = minOf(side, Spacing.Tight.roundToPx())
+    val v = vertical.roundToPx()
+    val placeable = measurable.measure(
+        Constraints(
+            maxWidth = if (c.hasBoundedWidth) (c.maxWidth - 2 * floor).coerceAtLeast(0) else Constraints.Infinity,
+            minHeight = (c.minHeight - 2 * v).coerceAtLeast(0),
+            maxHeight = if (c.hasBoundedHeight) (c.maxHeight - 2 * v).coerceAtLeast(0) else Constraints.Infinity,
+        ),
+    )
+    val width = (placeable.width + 2 * side).coerceIn(c.minWidth, c.maxWidth)
+    val height = (placeable.height + 2 * v).coerceIn(c.minHeight, c.maxHeight)
+    layout(width, height) { placeable.placeRelative((width - placeable.width) / 2, (height - placeable.height) / 2) }
 }
 
 @Composable

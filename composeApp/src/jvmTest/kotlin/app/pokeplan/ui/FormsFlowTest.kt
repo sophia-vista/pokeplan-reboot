@@ -94,15 +94,6 @@ class FormsFlowTest {
     }
 
     @Test
-    fun anImportShowsEveryRowInPages() {
-        val m = model(Module.MINT).also { it.mintSection = app.pokeplan.ui.mint.MintSection.IMPORT }
-        m.mint.addAccount("Wallet", app.pokeplan.mint.AccountType.EWALLET, "PHP", 0)
-        m.mintImportDraft.text = "Date,Amount,Description\n" + (1..70).joinToString("\n") { "2025-09-${(it % 28 + 1).toString().padStart(2, '0')},-$it.00,Shop $it" }
-        m.mintImportDraft.fileName = "s.csv"
-        page(m) { p -> assertTrue(p.has("Page 1 of 3"), p.words().toString()) }
-    }
-
-    @Test
     fun okPutsTheWorldReportAway() {
         var now = 1_760_000_000_000L
         val moving = object : Clock { override fun nowMillis() = now }

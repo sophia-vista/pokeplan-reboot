@@ -324,14 +324,18 @@ object MintRules {
 
     private fun countsForSpending(t: Transaction) = counts(t) || (t.iou && t.status == TxStatus.PENDING)
 
-    fun spent(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String, categoryId: String? = null): Long =
+    fun spent(data: MintData, from: LocalDate, endExclusive: LocalDate, currency: String, categoryId: String? = null, excluded: Collection<String> = emptyList()): Long =
         data.transactions.filter { countsForSpending(it) && it.currency == currency && it.day >= from && it.day < endExclusive }
             .sumOf { tx ->
                 val direction = when (tx.type) { TxType.EXPENSE, TxType.FEE -> 1; TxType.REFUND -> -1; TxType.INCOME -> if (tx.iou) -1 else 0; TxType.TRANSFER -> if (tx.feeMinor > 0) 1 else 0; else -> 0 }
                 if (direction == 0) 0L
                 else {
                     val whole = if (tx.type == TxType.TRANSFER) tx.feeMinor else tx.amountMinor
-                    val amount = if (categoryId == null) whole
+                    val amount = if (categoryId == null) {
+                        if (excluded.isEmpty()) whole
+                        else if (tx.splits.isNotEmpty()) tx.splits.filter { it.categoryId !in excluded }.sumOf { it.amountMinor }
+                        else if (tx.categoryId in excluded) 0L else whole
+                    }
                     else if (tx.splits.isNotEmpty()) tx.splits.filter { it.categoryId == categoryId }.sumOf { it.amountMinor }
                     else if (tx.categoryId == categoryId) whole else 0L
                     direction * amount
@@ -363,7 +367,7 @@ object MintRules {
 
     fun progress(data: MintData, budget: Budget, today: LocalDate, weekStart: DayOfWeek = DayOfWeek.MONDAY): BudgetProgress {
         val (start, end) = periodOf(budget.period, today, weekStart)
-        val spent = spent(data, start, end, budget.currency, budget.categoryId).coerceAtLeast(0)
+        val spent = spent(data, start, end, budget.currency, budget.categoryId, budget.excluded).coerceAtLeast(0)
         val carried = budgetCarry(data, budget, today, weekStart)
         val planned = budget.plannedMinor + carried
         val percent = if (planned <= 0) null else (spent * 100 / planned).coerceAtMost(9_999).toInt()
@@ -375,7 +379,7 @@ object MintRules {
         val anchor = periodOf(budget.period, today, weekStart).first.minus(DatePeriod(days = 1))
         val (start, end) = periodOf(budget.period, anchor, weekStart)
         if (budget.createdDay != null && budget.createdDay > start) return 0
-        val spent = spent(data, start, end, budget.currency, budget.categoryId).coerceAtLeast(0)
+        val spent = spent(data, start, end, budget.currency, budget.categoryId, budget.excluded).coerceAtLeast(0)
         return budget.plannedMinor - spent
     }
 

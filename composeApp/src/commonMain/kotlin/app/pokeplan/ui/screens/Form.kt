@@ -53,7 +53,7 @@ fun FormStack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 fun FormGroup(modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-        content()
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
     }
 }
 
