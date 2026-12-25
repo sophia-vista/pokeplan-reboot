@@ -82,12 +82,31 @@ class TasksPageTest {
         page(m) { p ->
             p.click("Write the report")
             assertEquals(task.id, m.openTaskId)
-            listOf("Planned, Today", "Add, Deadline, Reminder, Repeat, List, Time needed, Difficulty")
-                .forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
+            listOf("Planned, Today", "Deadline, None", "List, No list").forEach { assertTrue(p.has(it), "$it in ${p.words()}") }
+            p.click("Details")
+            assertTrue(p.has("Add, Reminder, Repeat, Time needed, Difficulty"), p.words().toString())
             p.click("Back")
             assertNull(m.openTaskId)
             assertEquals(PlanSection.TASKS, m.planSection)
             assertEquals(TasksView.ALL, m.tasksView)
+        }
+    }
+
+    @Test
+    fun eachTaskTabShowsItsOwnContent() {
+        val m = model()
+        val task = m.store.addTask("Water", planned = m.store.today)
+        m.store.addSubtask(task.id, "Fill the can")
+        page(m) { p ->
+            p.click("Water")
+            assertTrue(p.has("Add a note") && p.has("Planned, Today"), p.words().toString())
+            assertTrue(!p.has("Fill the can") && !p.has("Add a step"), p.words().toString())
+            p.click("Steps 0/1")
+            assertTrue(p.has("Fill the can") && p.has("Add a step"), p.words().toString())
+            assertTrue(!p.has("Add a note") && !p.has("Planned, Today"), p.words().toString())
+            p.click("Details")
+            assertTrue(p.has("Add, Reminder, Repeat, Time needed, Difficulty"), p.words().toString())
+            assertTrue(!p.has("Add a step") && !p.has("Planned, Today"), p.words().toString())
         }
     }
 
@@ -253,7 +272,8 @@ class TasksPageTest {
         m.tasksView = TasksView.ALL
         page(m) { p ->
             p.click("Water the plants")
-            p.click("Add, Deadline, Reminder, Repeat, List, Time needed, Difficulty")
+            p.click("Details")
+            p.click("Add, Reminder, Repeat, Time needed, Difficulty")
             p.click("Repeat")
             assertTrue(p.has("Does not repeat"))
             p.click("Week")
