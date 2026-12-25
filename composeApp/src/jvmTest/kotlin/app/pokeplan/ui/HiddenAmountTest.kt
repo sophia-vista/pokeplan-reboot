@@ -224,7 +224,7 @@ class HiddenAmountTest {
         model.mintSection = MintSection.ACTIVITY
         val screen = Screen(model)
         try {
-            screen.settle(); screen.tap("Shop"); screen.tap("History (1)")
+            screen.settle(); screen.tap("Shop"); screen.tap("More"); screen.tap("History (1)")
             assertTrue("amount ••••" in screen.everything(), screen.everything())
             assertNoFigure(screen.everything(), "12345.67", "76543.21")
         } finally {
@@ -242,7 +242,7 @@ class HiddenAmountTest {
         model.mintSection = MintSection.ACTIVITY
         val screen = Screen(model)
         try {
-            screen.settle(); screen.tap("Shop"); screen.tap("Refund this")
+            screen.settle(); screen.tap("Shop"); screen.tap("More"); screen.tap("Refund this")
             assertNoFigure(screen.everything(), "12345.67")
             screen.tap("Save refund")
         } finally {
@@ -270,25 +270,6 @@ class HiddenAmountTest {
         val after = model.mintData.accounts.single { it.id == card.id }
         assertEquals(1_234_567, after.openingMinor)
         assertEquals(7_654_321, after.limitMinor)
-    }
-
-    @Test
-    fun repeatingARecordWhileHiddenShowsNothingAndSavesTheSameAmount() {
-        val model = model()
-        val mint = model.mint
-        val wallet = mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 10_000_000).record!!.id
-        mint.record(TxType.EXPENSE, 1_234_567, wallet, payee = "Shop")
-        mint.setHideValues(true)
-        model.mintSection = null
-        val screen = Screen(model)
-        try {
-            screen.settle(); screen.tap("Again: Shop " + mint.show(1_234_567, "PHP"))
-            assertNoFigure(screen.everything(), "12345.67")
-            screen.tap("Save")
-        } finally {
-            screen.close()
-        }
-        assertEquals(listOf(1_234_567L, 1_234_567L), model.mintData.transactions.map { it.amountMinor })
     }
 
     @Test

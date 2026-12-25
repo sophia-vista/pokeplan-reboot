@@ -2,20 +2,20 @@ package app.pokeplan.ui
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import app.pokeplan.app.storage.MemoryStorage
-import org.jetbrains.skia.EncodedImageFormat
-import java.io.ByteArrayInputStream
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartupScreenTest {
-    private val paper = 0xF7F5F0
+    private fun words(node: SemanticsNode): String =
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text } + " " + node.children.joinToString(" ") { words(it) }
 
-    private fun corner(bytes: ByteArray): Int =
-        ImageIO.read(ByteArrayInputStream(bytes)).getRGB(4, 4) and 0xFFFFFF
+    private fun starting(scene: ImageComposeScene): Boolean = scene.semanticsOwners.any { "Opening your save" in words(it.rootSemanticsNode) }
 
     @Test
     fun theStartupScreenTurnsIntoTheApp() {
@@ -26,9 +26,9 @@ class StartupScreenTest {
         var nanos = 0L
         var turnedAt = -1
         for (frame in 0 until 120) {
-            val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
-            if (frame == 0) assertTrue(corner(bytes) == paper, "the first frame was not the startup screen (corner ${corner(bytes).toString(16)}, wanted ${paper.toString(16)})")
-            if (corner(bytes) != paper) { turnedAt = frame; break }
+            scene.render(nanos)
+            if (frame == 0) assertTrue(starting(scene), "the first frame was not the startup screen")
+            if (!starting(scene)) { turnedAt = frame; break }
             nanos += 50_000_000
             Thread.sleep(5)
         }

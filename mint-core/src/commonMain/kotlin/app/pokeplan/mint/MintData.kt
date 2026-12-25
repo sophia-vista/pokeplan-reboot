@@ -146,6 +146,7 @@ data class Budget(
     val createdMillis: Long = 0,
     val createdDay: LocalDate? = null,
     val rollover: Boolean = false,
+    val excluded: List<String> = emptyList(),
 )
 
 @Serializable
@@ -283,6 +284,7 @@ data class MintData(
     val settings: MintSettings = MintSettings(),
 
     val recordChanges: List<RecordChange> = emptyList(),
+    val notDuplicates: List<List<String>> = emptyList(),
 
     val reviewSnoozes: List<ReviewSnooze> = emptyList(),
 )

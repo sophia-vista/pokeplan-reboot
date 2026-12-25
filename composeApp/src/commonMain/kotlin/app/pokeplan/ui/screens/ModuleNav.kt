@@ -139,7 +139,7 @@ private fun allJumpTargets(model: AppModel, focus: Boolean): List<JumpTarget> = 
     }
     CareSection.entries.forEach { s -> add(JumpTarget(s.label, "Care", s.icon, ModuleAccent.CARE.accent) { model.open(Place.CARE, focus); model.careSection = s }) }
     HealSection.entries.forEach { s -> add(JumpTarget(s.label, "Heal", s.icon, ModuleAccent.HEAL.accent) { model.open(Place.HEAL, focus); model.healWellnessTab = 0; model.healSection = s }) }
-    MintSection.entries.filter { it != MintSection.IMPORT || model.textFiles != null }.forEach { s ->
+    MintSection.entries.filter { it != MintSection.BREAKDOWN }.forEach { s ->
         add(JumpTarget(s.label, "Mint", s.icon, ModuleAccent.MINT.accent) { model.open(Place.MINT, focus); model.mintSection = s })
     }
     BaseSection.entries.forEach { s -> add(JumpTarget(s.label, "Base", s.icon, ModuleAccent.BASE.accent) { model.open(Place.BASE, focus); model.baseSection = s }) }

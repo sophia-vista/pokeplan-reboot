@@ -48,7 +48,7 @@ fun HoldToConfirm(
         if (calm) {
             PixelKey(
                 { if (armed) { armed = false; onConfirm() } else armed = true }, Modifier.fillMaxWidth().then(explicit),
-                key = color, enabled = enabled, compact = compact,
+                key = color, enabled = enabled, compact = compact, yields = true,
             ) { look -> KeyLabel(if (armed) TAP_AGAIN else text, look) }
         } else {
             PixelKey(

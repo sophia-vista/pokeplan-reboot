@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.ui.theme.PixelShape
@@ -107,7 +108,7 @@ internal fun AccountsView(model: AppModel) {
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(data.accounts.isEmpty()) }
-    if (adding && data.accounts.isNotEmpty()) UpTo { adding = false }
+    if (adding && data.accounts.isNotEmpty()) UpTo { adding = false; message = null }
     var typesInfo by remember { mutableStateOf(false) }
     if (typesInfo) AccountTypesInfo { typesInfo = false }
     fun save() {
@@ -150,7 +151,13 @@ internal fun AccountsView(model: AppModel) {
                 val stale = active.count { a -> mint.accountFreshness(a.id)?.lastChecked?.let { it < since } ?: true }
                 MintLine(
                     onClick = { model.mintSection = MintSection.REVIEW }, onClickLabel = "Check a balance",
-                    trail = { Text((if (stale > 0) "$stale not checked for 30 days " else "") + ">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
+                    trail = {
+                        Text(
+                            if (stale > 0) "$stale stale >" else ">",
+                            if (stale > 0) Modifier.clearAndSetSemantics { contentDescription = "$stale not checked for 30 days" } else Modifier,
+                            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1,
+                        )
+                    },
                 ) { Text("Check a balance", style = MaterialTheme.typography.bodyLarge) }
             }
         }
@@ -191,14 +198,13 @@ internal fun AccountsView(model: AppModel) {
             if (canEarn(type)) MintSetting("Interest earned", if (earn.schedule == EarnSchedule.OFF) "Off" else "On", editing, { editing = it }) { EarnFields(type, earn) }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 CardColorPicker(card) { card = it }
                 PixelField(group, { group = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
             }
         }
         message?.let { (text, tone) -> Report(model, text, tone) }
-        if (data.accounts.isNotEmpty()) PixelButton("Cancel", { adding = false; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
     MintFoot { FormSave("Save", ::save, ModuleAccent.MINT.accent, Modifier.weight(1f), enabled = name.isNotBlank()) }
 }
@@ -275,7 +281,6 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     val accountTypes = AccountType.entries.filter { it.liability == a.type.liability && (!hasPlans || Installments.allowedFor(it)) }
     var asking by remember(a.id) { mutableStateOf(false) }
     var editing by remember(a.id) { mutableStateOf(startEditing) }
-    if (editing && !startEditing) UpTo { editing = false }
     var name by remember(a.id) { mutableStateOf(a.name) }
     var type by remember(a.id) { mutableStateOf(a.type) }
     var currency by remember(a.id) { mutableStateOf(a.currency) }
@@ -293,6 +298,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var hideTotal by remember(a.id) { mutableStateOf(a.hideFromTotal) }
     var appPackage by remember(a.id) { mutableStateOf(a.appPackage) }
     var refused by remember(a.id) { mutableStateOf<String?>(null) }
+    if (editing && !startEditing) UpTo { editing = false; refused = null }
     var removingQr by remember(a.id) { mutableStateOf(false) }
     var moreEdit by remember(a.id) { mutableStateOf(a.institution.isNotEmpty() || a.group.isNotEmpty() || a.suffix.isNotEmpty()) }
     val credit = Installments.allowedFor(a.type)
@@ -340,7 +346,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 }
                 ToggleRow("Hide from total", hideTotal) { hideTotal = it }
                 FormDisclosure("Additional details", moreEdit, { moreEdit = !moreEdit }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                         CardColorPicker(card) { card = it }
                         if (model.images != null) ReceiveMoneyEdit(model, a, removingQr, { removingQr = it }) { refused = it }
                         model.appLauncher?.let { AppPick(it, appPackage) { appPackage = it } }
@@ -349,7 +355,6 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                         PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
                     }
                 }
-                PixelButton("Cancel", { editing = false; refused = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
             MintFoot {
               Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

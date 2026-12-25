@@ -28,9 +28,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.LoadingDots
+import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.SceneImage
+import app.pokeplan.ui.AnimatedSprite
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.fillMaxWidth
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.PixelTitle
@@ -39,6 +44,9 @@ import app.pokeplan.ui.theme.Spacing
 private var startupSeen = false
 
 private const val SLOW_AFTER_MS = 2_500L
+private const val STARTUP_POKEMON = 133
+private val SPRITE_PIXEL = 3.dp
+private val SPRITE_BOX = 160.dp
 
 @Composable
 fun StartupLoading(darkTheme: Boolean = isSystemInDarkTheme(), status: String = "Opening your save…") {
@@ -56,24 +64,26 @@ fun StartupLoading(darkTheme: Boolean = isSystemInDarkTheme(), status: String = 
             while (withFrameNanos { it } - start < SLOW_AFTER_MS * 1_000_000L) Unit
             slow = true
         }
-        Box(Modifier.fillMaxSize().background(Pixel.Paper), contentAlignment = Alignment.Center) {
-            Column(
-                Modifier.widthIn(max = 320.dp).padding(Spacing.Page).alpha(lit.value)
-                    .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.M),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    listOf(Pixel.Red, Pixel.Yellow, Pixel.Green, Pixel.Blue).forEach { Box(Modifier.size(Spacing.S).background(it)) }
+        val pixel = with(LocalDensity.current) { SPRITE_PIXEL.toPx().toInt().coerceAtLeast(1) }
+        Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+            SceneImage("link-today", Modifier.fillMaxSize(), darkness = 0.1f, crisp = true)
+            AnimatedSprite(
+                STARTUP_POKEMON, false, "Eevee", Modifier.align(Alignment.Center).padding(top = Spacing.XXL),
+                size = SPRITE_BOX, fixedScale = pixel,
+            )
+            Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(Spacing.L).widthIn(max = 480.dp).alpha(lit.value)) {
+                TextBox {
+                    Column(
+                        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        PixelTitle("PokéLife")
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                            Text(if (slow) "Still opening. Big saves take longer." else status, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, minLines = 2)
+                            LoadingDots(description = null)
+                        }
+                    }
                 }
-                PixelTitle("PokéLife", large = true)
-                Text("One gentle step at a time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
-                LoadingDots(Modifier.padding(top = Spacing.S), description = null)
-                Text(
-                    if (slow) "Still opening. Big saves take longer." else status,
-                    style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center,
-                    minLines = 2,
-                )
             }
         }
     }

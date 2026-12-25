@@ -33,9 +33,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,22 +89,22 @@ fun PlanPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val opened = store.sees(Feature.PERKS)
     val totals = store.perks
     PartyPanel(
-        model, player.party, player.planLead?.id, lead = "Lead", perksTitle = "Party perks",
+        model, player.party, player.planLead?.id, perksTitle = "Party perks",
         perks = if (opened) PerkBucket.entries.filter { totals[it] > 0 }.map { PerkLine(it.label(), totals[it]) } else emptyList(),
-        onOpen = onOpen, dense = true,
+        onOpen = onOpen,
     )
 }
 
 @Composable
-fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = false, titled: Boolean = !dense) {
+fun CarePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.CARE)
     val opened = model.store.sees(Feature.PERKS)
     val totals = CarePerks.total(player.careLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE), player.buddy)
     PartyPanel(
-        model, party, player.careLead?.id, lead = "Lead", perksTitle = "Care perks",
+        model, party, player.careLead?.id, perksTitle = "Care perks",
         perks = if (opened) CareBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen, dense = dense, titled = titled,
+        onOpen = onOpen,
     )
 }
 
@@ -111,9 +115,9 @@ fun HealPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val opened = model.store.sees(Feature.PERKS)
     val totals = HealPerks.total(player.healLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL), player.buddy)
     PartyPanel(
-        model, party, player.healLead?.id, lead = "Lead", perksTitle = "Heal perks",
+        model, party, player.healLead?.id, perksTitle = "Heal perks",
         perks = if (opened) HealBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen, dense = true,
+        onOpen = onOpen,
     )
 }
 
@@ -124,39 +128,53 @@ fun MintPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val opened = model.store.sees(Feature.PERKS)
     val totals = MintPerks.total(player.mintLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT), player.buddy)
     PartyPanel(
-        model, party, player.mintLead?.id, lead = "Lead", perksTitle = "Mint perks",
+        model, party, player.mintLead?.id, perksTitle = "Mint perks",
         perks = if (opened) MintBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen, dense = true,
+        onOpen = onOpen,
     )
 }
 
-private val COMPACT_SPRITE = 40.dp
+private val COMPACT_SPRITE = 56.dp
+private val PARTY_PIXEL_BOX = 56.dp
+private const val PARTY_PIXELS = 32
 
 @Composable
 private fun PartyPanel(
-    model: AppModel, members: List<OwnedPokemon>, leadId: String?, lead: String,
-    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit, dense: Boolean = false, titled: Boolean = !dense,
+    model: AppModel, members: List<OwnedPokemon>, leadId: String?,
+    perksTitle: String, perks: List<PerkLine>, onOpen: (String) -> Unit,
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
-    val frame: @Composable (@Composable () -> Unit) -> Unit = if (dense) { body -> TextBox(contentPadding = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.S)) { body() } } else { body -> OpenSection { body() } }
-    frame {
+    var showPerks by remember { mutableStateOf(false) }
+    TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (titled) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.PixelTitle("Party") }
-                    Text("${ordered.size} of $PARTY_SIZE", style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+                Text("Party", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    ordered.firstOrNull { it.id == leadId }?.let { "Lead: ${it.nickname}, Lv. ${it.level}" } ?: "${ordered.size} of $PARTY_SIZE",
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End,
+                )
             }
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                (0 until PARTY_SIZE).forEach { i ->
-                    val p = ordered.getOrNull(i)
-                    val slot = Modifier.weight(1f).fillMaxHeight()
-                    if (p == null) EmptySlot(slot, compact = true) else PartySlot(model, p, if (p.id == leadId) lead else null, slot, onOpen, compact = true)
+            (0 until PARTY_SIZE).chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    row.forEach { i ->
+                        val p = ordered.getOrNull(i)
+                        val slot = Modifier.weight(1f).fillMaxHeight()
+                        if (p == null) EmptySlot(slot, compact = true) else PartySlot(model, p, if (p.id == leadId) "Lead" else null, slot, onOpen, compact = true)
+                    }
                 }
             }
             if (perks.isNotEmpty()) {
-                HorizontalDivider(color = Pixel.Border)
-                Accordion(perksTitle) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Spacing.Target).clickable(role = Role.Button, onClickLabel = if (showPerks) "Hide $perksTitle" else "Show $perksTitle") { showPerks = !showPerks },
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        if (showPerks) perksTitle else "Perks: " + perks.joinToString(", ") { "${it.label} ${pct(it.percent)}" },
+                        Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    app.pokeplan.ui.Glyph(if (showPerks) "chevron-up" else "chevron-down", Pixel.InkSoft)
+                }
+                app.pokeplan.ui.theme.Reveal(showPerks) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         perks.forEach { line ->
                             Row {
@@ -207,6 +225,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
         modifier
             .background(if (leads) leadColor.copy(alpha = 0.10f) else Pixel.Shade.copy(alpha = 0.6f), slotShape)
             .let { if (leads) it.border(Sizes.Line, leadColor, slotShape) else it }
+            .clip(slotShape)
             .combinedClickable(
                 role = Role.Button, onClickLabel = if (tapOpens) "Open ${p.nickname}" else "Hear ${p.nickname}", onLongClickLabel = if (tapOpens) "Hear ${p.nickname}" else "Open ${p.nickname}",
                 onLongClick = { model.haptic(); if (tapOpens) hear(model, p, calm) { action = SpriteAction.HOP; hops++ } else onOpen(p.id) },
@@ -223,6 +242,8 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, role: String?, modifier:
             AnimatedSprite(
                 p.form.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
                 size = if (compact) COMPACT_SPRITE else Sizes.SpriteS, animate = !calm, ground = 4.dp,
+                keepHead = true,
+                fixedScale = with(androidx.compose.ui.platform.LocalDensity.current) { (PARTY_PIXEL_BOX.toPx() / PARTY_PIXELS).toInt().coerceAtLeast(1) },
                 action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(p),
             )
             if (!compact) Text(
@@ -262,15 +283,15 @@ private fun EmptySlot(modifier: Modifier, compact: Boolean = false) {
 }
 
 @Composable
-fun BasePartyPanel(model: AppModel, onOpen: (String) -> Unit, dense: Boolean = false) {
+fun BasePartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val player = model.data.player
     val party = player.partyOf(PartyIds.BASE)
     val opened = model.store.sees(Feature.PERKS)
     val totals = BasePerks.total(player.baseLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE), player.buddy)
     PartyPanel(
-        model, party, player.baseLead?.id, lead = "Lead", perksTitle = "Base perks",
+        model, party, player.baseLead?.id, perksTitle = "Base perks",
         perks = if (opened) BaseBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen, dense = dense,
+        onOpen = onOpen,
     )
 }
 
@@ -281,8 +302,8 @@ fun LinkPartyPanel(model: AppModel, onOpen: (String) -> Unit) {
     val opened = model.store.sees(Feature.PERKS)
     val totals = LinkPerks.total(player.linkLead, party, player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK), player.buddy)
     PartyPanel(
-        model, party, player.linkLead?.id, lead = "Lead", perksTitle = "Link perks",
+        model, party, player.linkLead?.id, perksTitle = "Link perks",
         perks = if (opened) LinkBucket.entries.mapNotNull { b -> totals[b]?.takeIf { it > 0 }?.let { PerkLine(b.label, it) } } else emptyList(),
-        onOpen = onOpen, dense = true,
+        onOpen = onOpen,
     )
 }

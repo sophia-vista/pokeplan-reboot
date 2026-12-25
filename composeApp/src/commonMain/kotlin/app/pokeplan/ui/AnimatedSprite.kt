@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import pokeplan.composeapp.generated.resources.Res
+import kotlin.math.max
 import kotlin.math.min
 
 internal class Animation(val dir: String, val art: Int, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean) {
@@ -172,6 +173,7 @@ fun AnimatedSprite(
     cosmetic: String? = null,
     soak: Boolean = false,
     keepScale: Boolean = false,
+    keepHead: Boolean = false,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
@@ -235,6 +237,7 @@ fun AnimatedSprite(
         }
     }
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
+    val headroom = remember(image, a, keepHead) { if (keepHead) headroom(image, a.width, a.height) else 0 }
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
         val scale = fixedScale ?: pixelScale(box, idle)
@@ -242,6 +245,7 @@ fun AnimatedSprite(
         val h = a.height * scale
         val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
         val top = (this.size.height - ground.toPx() - h).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
+            .let { if (keepHead) max(it, -headroom * scale) else it }
         val above = waterline ?: a.height
         val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
         ripple?.invoke(this, IntOffset(((this.size.width / 2).toInt() / scale - RIPPLE_CENTRE_X) * scale, ((this.size.height - ground.toPx()).toInt() / scale - RIPPLE_CENTRE_Y) * scale), scale)
@@ -257,6 +261,12 @@ fun AnimatedSprite(
 }
 
 private const val SOAKED_UNDER = 0.3f
+
+private fun headroom(sheet: ImageBitmap, width: Int, height: Int): Int {
+    val pixels = IntArray(width * height)
+    sheet.readPixels(pixels, width = width, height = height)
+    return (0 until height).firstOrNull { y -> (0 until width).any { x -> pixels[y * width + x] ushr 24 != 0 } } ?: 0
+}
 
 private fun waterline(sheet: ImageBitmap, width: Int, height: Int): Int {
     val pixels = IntArray(width * height)

@@ -20,6 +20,15 @@ class MintRulesTest {
         MintData(accounts = accounts.toList(), categories = MintRules.seedCategories(), transactions = txs, bills = bills, billPayments = payments, budgets = budgets)
 
     @Test
+    fun leftOutCategoriesDoNotCountSplitPartsIncluded() {
+        val split = tx("s", TxType.EXPENSE, 1_000, "a").copy(splits = listOf(TransactionSplit("food", 300), TransactionSplit("bills", 700)))
+        val d0 = data(account("a", AccountType.BANK), txs = listOf(split, tx("f", TxType.EXPENSE, 50, "a", cat = "food"), tx("o", TxType.EXPENSE, 5, "a")))
+        val end = LocalDate(2026, 12, 1)
+        assertEquals(1_055L, MintRules.spent(d0, d, end, "PHP"))
+        assertEquals(705L, MintRules.spent(d0, d, end, "PHP", excluded = listOf("food")))
+    }
+
+    @Test
     fun moneyIsParsedExactlyAndNeverRounded() {
         assertEquals(125050L, Money.parse("1,250.50", "PHP"))
         assertEquals(125000L, Money.parse("1250", "PHP"))

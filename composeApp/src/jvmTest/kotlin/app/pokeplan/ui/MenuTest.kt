@@ -78,10 +78,10 @@ class MenuTest {
 
     @Test
     fun aSectionPageHasTheKeyMarksItsPlaceAndAChoiceOpensItAndCloses() {
-        val m = model().also { it.module = Module.MINT; it.mintSection = MintSection.IMPORT }
+        val m = model().also { it.module = Module.MINT; it.mintSection = MintSection.REVIEW }
         menus(m) { s ->
             s.open()
-            assertEquals(listOf("Activity"), s.selected(), "a view is marked as its domain")
+            assertEquals(listOf("Accounts"), s.selected(), "a view is marked as its domain")
             s.choose("Plans")
             assertEquals(MintSection.PLANS, m.mintSection)
             assertTrue(s.rows().isEmpty(), "choosing closes the menu")

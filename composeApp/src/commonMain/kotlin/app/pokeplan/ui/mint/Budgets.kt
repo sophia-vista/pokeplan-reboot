@@ -67,6 +67,8 @@ internal fun BudgetsView(model: AppModel) {
     var openId by remember { mutableStateOf<String?>(null) }
     var newAmount by remember { mutableStateOf<String?>(null) }
     var newPeriod by remember { mutableStateOf(BudgetPeriod.MONTHLY) }
+    var newExcluded by remember { mutableStateOf(emptyList<String>()) }
+    var leaveOpen by remember { mutableStateOf(false) }
     var editMessage by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     var addingTarget by remember { mutableStateOf(false) }
@@ -96,7 +98,7 @@ internal fun BudgetsView(model: AppModel) {
                                 style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                             )
                         },
-                        onClick = { openId = if (openId == b.id) null else b.id; newAmount = null; newPeriod = b.period; editMessage = null }, onClickLabel = "Show options",
+                        onClick = { openId = if (openId == b.id) null else b.id; newAmount = null; newPeriod = b.period; newExcluded = b.excluded; leaveOpen = false; editMessage = null }, onClickLabel = "Show options",
                     ) { Text(label, style = MaterialTheme.typography.bodyLarge) }
                     PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
                     if (p.carriedMinor != 0L) Text(
@@ -125,12 +127,13 @@ internal fun BudgetsView(model: AppModel) {
                         FormDivider()
                         PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) newPeriod = it }, label = "Period", key = accent)
                         val current = data.budgets.firstOrNull { it.id == b.id } ?: b
+                        if (b.categoryId == null) LeaveOut(data, newExcluded, leaveOpen, { leaveOpen = !leaveOpen }) { newExcluded = it }
                         ToggleRow("Carry what is left into the next period", current.rollover) { mint.setBudgetRollover(b.id, it) }
                         if (current.rollover) Text("A period's leftover, or overspend, moves into the next one.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         editMessage?.let { Report(model, it, NoticeTone.WARNING) }
                         FormSave("Save", {
                             val minor = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues)
-                            val out = minor?.let { mint.updateBudget(b.id, it, newPeriod) }
+                            val out = minor?.let { mint.updateBudget(b.id, it, newPeriod, newExcluded) }
                             editMessage = if (minor == null) "Check the amount." else out?.refused
                             if (out?.record != null) openId = null
                         }, ModuleAccent.MINT.accent, enabled = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues) != null)
@@ -232,10 +235,23 @@ internal fun BudgetsView(model: AppModel) {
 }
 
 @Composable
+private fun LeaveOut(data: app.pokeplan.mint.MintData, excluded: List<String>, open: Boolean, onToggle: () -> Unit, onChange: (List<String>) -> Unit) {
+    val categories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
+    val names = categories.filter { it.id in excluded }.joinToString(", ") { it.name }
+    app.pokeplan.ui.screens.FormDisclosure("Leave out", open, onToggle, detail = names.ifEmpty { "Nothing. Every category counts." }) {
+        Column {
+            categories.forEach { c ->
+                app.pokeplan.ui.theme.CheckRow(c.name, c.id in excluded) { onChange(if (c.id in excluded) excluded - c.id else excluded + c.id) }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
     val draft = model.formDraft("mint:budget")
-    app.pokeplan.ui.screens.UpTo(onClose)
     @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
+    app.pokeplan.ui.screens.UpTo(onClose)
     val mint = model.mint
     val data = model.mintData
     val currency = data.settings.currency
@@ -244,6 +260,8 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
     var period by draft.kept("period") { mutableStateOf(BudgetPeriod.MONTHLY) }
     var amount by draft.kept("amount") { mutableStateOf("") }
     var usualPick by draft.kept("usualPick") { mutableStateOf<Long?>(null) }
+    var excluded by draft.kept("excluded") { mutableStateOf(emptyList<String>()) }
+    var leaveOpen by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     MintTitle("Add budget")
@@ -260,13 +278,13 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
                 PixelChoice(BudgetPeriod.entries.toList(), period, { it?.label ?: "" }, { if (it != null) { period = it; editing = null } }, key = accent)
             }
         }
+        if (categoryId == null) LeaveOut(data, excluded, leaveOpen, { leaveOpen = !leaveOpen }) { excluded = it }
         message?.let { Report(model, it, NoticeTone.WARNING) }
-        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     MintFoot {
         FormSave("Save", {
             val minor = if (amount.isBlank()) usualPick else Money.parse(amount, currency)
-            val out = minor?.let { mint.addBudget(it, currency, period, categoryId) }
+            val out = minor?.let { mint.addBudget(it, currency, period, categoryId, excluded) }
             message = if (minor == null) "Check the amount." else out?.refused
             if (out?.record != null) { model.haptic(); onClose() }
         }, accent, Modifier.weight(1f), enabled = amount.isNotBlank() || usualPick != null)
@@ -276,8 +294,8 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
 @Composable
 internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
     val draft = model.formDraft("mint:target")
-    app.pokeplan.ui.screens.UpTo(onClose)
     @Suppress("NAME_SHADOWING") val onClose = draft.then(onClose)
+    app.pokeplan.ui.screens.UpTo(onClose)
     val mint = model.mint
     val today = model.store.today
     val currency = model.mintData.settings.currency
@@ -306,7 +324,6 @@ internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
             }
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
-        PixelButton("Cancel", onClose, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     MintFoot {
         FormSave("Save", {
