@@ -41,7 +41,7 @@ class TasksPageTest {
 
     private class Page(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = repeat(40) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
@@ -49,7 +49,7 @@ class TasksPageTest {
         fun has(label: String) = label in words()
         fun type(old: String, new: String) {
             nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text == old }.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(new))
-            scene.render(nanos); nanos += 50_000_000
+            scene.render(nanos).close(); nanos += 50_000_000
         }
         fun click(label: String) {
             val found = nodes().first { n -> SemanticsActions.OnClick in n.config && n.words().any { it == label } }

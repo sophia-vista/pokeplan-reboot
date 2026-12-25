@@ -34,7 +34,7 @@ class CarePagesTest {
 
     private class Screen(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle(frames: Int = 30) = repeat(frames) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(5) }
+        fun settle(frames: Int = 30) = repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(5) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.says(): List<String> =

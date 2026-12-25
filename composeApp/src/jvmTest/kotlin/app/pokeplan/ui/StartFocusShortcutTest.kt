@@ -49,7 +49,7 @@ class StartFocusShortcutTest {
         }
         try {
             var nanos = 0L
-            repeat(60) { scene.render(nanos); nanos += 50_000_000 }
+            repeat(60) { scene.render(nanos).close(); nanos += 50_000_000 }
         } finally {
             scene.close()
         }

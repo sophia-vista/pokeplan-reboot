@@ -26,7 +26,7 @@ class SwipeRowTest {
         }
         try {
             var nanos = 0L
-            fun frame() { scene.render(nanos); nanos += 16_000_000 }
+            fun frame() { scene.render(nanos).close(); nanos += 16_000_000 }
             frame()
             var x = 480f
             val y = 48f
