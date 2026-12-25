@@ -1,2 +1,2 @@
 fix
-- **Smaller downloads and updates.** The app leaves out data it never used and names its art folder more briefly, and each update patch no longer re-sends the unchanged file list.
+- **Much smaller downloads.** The app's pictures are packed tighter without changing a pixel, unused data is left out, and update patches no longer re-send the unchanged file list. This first update is a large one.

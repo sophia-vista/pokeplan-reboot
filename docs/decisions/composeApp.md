@@ -6,6 +6,10 @@ already holds the rule and the entry only points to it.
 
 ## `composeApp/build.gradle.kts`
 
+### Art is packaged as lossless WebP
+
+`tools/assets/to_webp.py` rewrites each PNG as lossless WebP under the same `.png` name when that is smaller; Android and Skia read the format from the bytes, so no code names change. Files with colour chunks (gAMA, cHRM, iCCP) stay PNG, because converting would drop them and shift their colours. It is a step after `prepareComposeAssets`, so `AssetManifestTest` still compares the untouched copies with the repository. Building needs Python with Pillow.
+
 ### Short resource package
 
 The resource class lives in package `res` because that name is part of every bundled file's path, which the APK stores twice for each of about 44,000 files (3.3 MB saved). `AndroidCries` and `WidgetArt` read the same path by hand, so it changes there too.
