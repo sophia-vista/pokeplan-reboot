@@ -269,7 +269,6 @@ Checked in the code at 0.389.0.
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 | **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
-| Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
 
 **More activities, wanted (owner, 24 December 2026):**

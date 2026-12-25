@@ -22,7 +22,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
 | `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
-| `plan-types-days` | REP-151 (B, C); A is built, with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
+| `plan-types-days` | Built (A, B, C), with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
 | `plan-more` | Built | `plan/QuickAddBox.kt`, `FromBefore.kt`, `RepeatPage.kt`, `Focus.kt` | - |
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | REP-192, REP-163 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
@@ -44,7 +44,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
 | `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
-| `skipped` | REP-224 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
+| `skipped` | Built except Voltorb Flip, REP-273 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
 | `module-scenes` | REP-163 | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | REP-177, REP-163 | `screens/Home.kt`, every module page | - |
 | `ai-import` | REP-195 | new | The prompt page is built; the third frame is Add to PokéLife instead |
