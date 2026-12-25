@@ -87,7 +87,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random

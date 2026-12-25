@@ -51,6 +51,8 @@ allprojects {
 EOF
 fi
 
+python3 -c 'import PIL' 2> /dev/null || python3 -m pip install --user --break-system-packages pillow==13.0.0 > /dev/null
+
 cd "$REPO" && ./gradlew :composeApp:compileKotlinJvm > /dev/null 2>&1 || echo "Gradle warm-up failed; the first build does that work." >&2
 
 touch "$STATUS.done"

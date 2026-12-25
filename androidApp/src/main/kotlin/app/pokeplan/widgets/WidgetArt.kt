@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 object WidgetArt {
     private val cache = LinkedHashMap<String, Bitmap>()
 
-    private const val RESOURCES = "composeResources/pokeplan.composeapp.generated.resources/files"
+    private const val RESOURCES = "composeResources/res/files"
 
     private const val MAX_BITMAP_BYTES = 512 * 1024
     private const val MAX_CACHE_BYTES = 16L * 1024 * 1024

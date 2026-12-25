@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import app.pokeplan.ui.theme.Pixel
 import kotlin.math.max
 

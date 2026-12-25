@@ -35,6 +35,8 @@ jobs:
         env:
           GRADLE_BUILD_ACTION_CACHE_KEY_PREFIX: pokeplan
           GRADLE_BUILD_ACTION_CACHE_KEY_JOB: gradle
+      - name: Image converter
+        run: python3 -m pip install --user --break-system-packages pillow==13.0.0
       - name: Version
         id: version
         run: |

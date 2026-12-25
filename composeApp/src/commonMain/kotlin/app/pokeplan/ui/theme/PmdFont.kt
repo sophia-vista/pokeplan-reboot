@@ -36,8 +36,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.orNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
-import pokeplan.composeapp.generated.resources.fusion_pixel_12px
+import res.Res
+import res.fusion_pixel_12px
 import kotlin.math.roundToInt
 
 private fun lettersOnly(color: Color) = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
