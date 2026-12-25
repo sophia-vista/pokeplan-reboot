@@ -1,6 +1,7 @@
 package app.pokeplan.app
 
 import kotlinx.datetime.Instant
+import app.pokeplan.app.world.FindColours
 import app.pokeplan.plan.Countdown
 import app.pokeplan.kit.Periods
 import app.pokeplan.core.dex.Dex
@@ -102,6 +103,8 @@ class GameStore(
 
     internal fun update(change: (AppData) -> AppData) = document.update { before ->
         var after = migrations.renameBaseLock(migrations.foldPoke(before, change(before)))
+        if (!after.player.metSeeded) after = after.copy(player = after.player.seedMet())
+        after = FindColours.stamp(before, after)
         val shinyNow = FormDex.ownedSets(after.player.pokemon).shinySpecies
         if (!after.shinySpecies.containsAll(shinyNow)) after = after.copy(shinySpecies = after.shinySpecies + shinyNow)
         FormDex.record(after)
@@ -149,7 +152,7 @@ class GameStore(
         update {
             it.copy(
                 trainerName = trainerName.trim().ifEmpty { "Trainer" }, onboarded = true,
-                player = it.player.copy(pokemon = listOf(starter), buddyId = starter.id, rolesVersion = ROLES_VERSION, caught = setOf(starter.speciesId)),
+                player = it.player.copy(pokemon = listOf(starter), buddyId = starter.id, rolesVersion = ROLES_VERSION, caught = setOf(starter.speciesId)).counted(starter),
                 placesVersion = Places.VERSION, tasks = listOf(first), origins = mapOf(starter.id to Origin(Origin.How.STARTER)),
             )
         }

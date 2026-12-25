@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 58 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 59 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -153,7 +153,7 @@ Each action counts more than once (rules version 53): PLAN tasks 5/3 on the Task
 | BASE | Pokéblocks | 3 cooks, then 10 to 60 minutes | none | |
 | LINK | Pokémon Snap | 2 memories | Delibird mail | 3 |
 
-Each rolls like a 15-minute session, from that module's region. Unown is always Unown.
+Each rolls like a 15-minute session, from that module's region, with the weights and growing shiny chance of "Collecting". Unown is always Unown.
 
 ## Eggs
 
@@ -168,7 +168,11 @@ Each rolls like a 15-minute session, from that module's region. Unown is always 
 
 Deep Focus moves a session down one row. A session is at most 180 minutes, so the code's rows for 240 minutes are never reached by length.
 
-Within a rarity, a species not caught yet is 6 times as likely. For a focus egg, the day's spotlight type is twice as likely, and a Lure's type three times (nothing uses a Lure yet).
+### Collecting
+
+Within a rarity, a species is weighted by its evolution stage (first 1, second 0.5, third 0.35), and 12 times when a copy is still missing. Missing forms and looks come first. A shiny chance is the usual one plus `met since last shiny ÷ G` while a shiny copy is missing: G is Common 26, Uncommon 17, Rare 7, Super Rare 3. This holds for eggs, ways, outbreaks, the Safari, befriending and WORLD finds. The rules are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting".
+
+For a focus egg, the day's spotlight type is twice as likely, and a Lure's type three times (nothing uses a Lure yet).
 
 ## Items
 
@@ -257,6 +261,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 ## Pace
 
 - PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
+- The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.3 years at 3. About 240 shinies a year. 100% of shinies takes more than 8 years.
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
 
 ## Decided, not built

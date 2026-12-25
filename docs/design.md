@@ -69,9 +69,9 @@ One known gap: Hitmontop evolves by level, not by equal Attack and Defense.
 
 - A line's rarity comes from the highest base stat total in it. 580 or more is Super Rare. The rest are ranked: the lowest 30% Common, the next 40% Uncommon, the top 30% Rare *(tune)*. The whole line shares it.
 - Legendary, mythical, Ultra Beast and Paradox Pokémon are in no egg.
-- A species can hatch in a region if what it evolves from is not in that region.
-- The tables by session length and the pull toward uncaught species are in `economy.md`.
-- **Shiny:** 1 in 128, times `1 + 0.5 × minutes ÷ 240` (at most 240), times the Shiny hunter help. A Task Egg counts as 15 minutes. A wild find in WORLD is rolled as 60 minutes when it is met, is drawn in that colour and joins in it.
+- A region holds every one of its species that is not special, at any evolution stage.
+- The tables by session length and the pull toward missing species are in `economy.md`.
+- **Shiny:** 1 in 128, times `1 + 0.5 × minutes ÷ 240` (at most 240), times the Shiny hunter help, plus `met since last shiny ÷ G` while a shiny copy is missing (`economy.md`, "Collecting"). A Task Egg counts as 15 minutes. A wild find in WORLD is rolled as 60 minutes plus the same growth when it is met, is drawn in that colour and joins in it.
 - **Spotlight:** each day has one of the 18 types, in turn.
 
 ## Module regions
@@ -173,6 +173,8 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 | Pokédex | Every species |
 | Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted. A held form shows on the Pokémon. Arceus shows a Plate's look and Silvally a memory's, Burmy takes its cloak from the last WORLD place it was sent to, Mothim has one look |
 | Shiny | A shiny of each species |
+
+The full collection is one ordinary and one shiny copy of each, each a separate Pokémon (`pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting").
 | Cosmetic looks | A side collection of what is owned now |
 
 ## Ideas

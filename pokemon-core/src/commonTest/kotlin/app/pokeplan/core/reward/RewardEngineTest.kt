@@ -187,29 +187,6 @@ class RewardEngineTest {
     }
 
     @Test
-    fun speciesYouHaveNotCaughtAreThreeTimesAsLikely() {
-        val commons = HatchRules.pool(Region.KANTO, Rarity.COMMON).map { it.speciesId }
-        val missing = commons.first()
-        val state = PlayerState(caught = commons.drop(1).toSet())
-        val rng = Random(21)
-        var hits = 0
-        var commonEggs = 0
-        repeat(6000) {
-            val p = RewardEngine.effort(state, effort(10), rng).rewards.filterIsInstance<Reward.Hatched>().single().pokemon
-            if (HatchRules.rarity(p.speciesId) == Rarity.COMMON) {
-                commonEggs++
-                if (p.speciesId == missing) hits++
-            }
-        }
-        val spotlight = Spotlight.typeFor(0)
-        fun weight(id: Int) = (if (spotlight in Dex.defaultForm(id).types) RewardEngine.SPOTLIGHT_WEIGHT else 1.0) *
-            (if (id == missing) RewardEngine.UNCAUGHT_WEIGHT else 1.0)
-        val expected = weight(missing) / commons.sumOf { weight(it) }
-        val share = hits.toDouble() / commonEggs
-        assertTrue(share in expected - 0.03..expected + 0.03, "uncaught share $share, expected about $expected")
-    }
-
-    @Test
     fun theEggMeterTurnsIntoATaskEgg() {
         var state = PlayerState()
         val first = RewardEngine.achievement(state, achievement(2), Random(1))

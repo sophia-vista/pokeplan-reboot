@@ -20,7 +20,7 @@ fun RewardEngine.befriend(state: PlayerState, e: BefriendEvent, rng: Random): Ou
     val luck = CarePerks.total(state.careLead, state.partyOf(PartyIds.CARE), state.guardianOf(PartyIds.CARE), state.buddy)[CareBucket.VISITOR_LUCK] ?: 0.0
     val joins = rng.nextDouble() * 100 < BEFRIEND_DIRECT_JOIN_PERCENT + luck * BEFRIEND_LUCK_JOIN_SHARE
     if (!joins) return Outcome(state.copy(trainerPoints = state.trainerPoints + BEFRIEND_POINTS), emptyList())
-    var p = Hatching.create(e.newPokemonId, HatchOption(e.speciesId, e.formIdentifier), state.partyOf(PartyIds.CARE).size, e.nowMillis, TASK_EGG_MINUTES, rng)
+    var p = Hatching.create(e.newPokemonId, HatchOption(e.speciesId, e.formIdentifier), state.partyOf(PartyIds.CARE).size, e.nowMillis, TASK_EGG_MINUTES, rng, needs = state.needs())
     val floor = BEFRIEND_IV_FLOOR + (luck / Perks.BUCKET_CAP * BEFRIEND_LUCK_IV_BONUS).toInt()
     p = p.copy(
         partyId = PartyIds.CARE, ivs = Stat.entries.fold(p.ivs) { ivs, stat -> ivs.with(stat, maxOf(ivs[stat], floor)) },
@@ -32,7 +32,7 @@ fun RewardEngine.befriend(state: PlayerState, e: BefriendEvent, rng: Random): Ou
         state.copy(
             pokemon = state.pokemon + p, careLeadId = lead, inventory = bag, coins = state.coins + overflow,
             trainerPoints = state.trainerPoints + BEFRIEND_POINTS, caught = state.caught + p.speciesId,
-        ),
+        ).counted(p),
         listOf(Reward.Hatched(p, fromTask = false)) + newRewards,
     )
 }
@@ -41,11 +41,12 @@ fun RewardEngine.tutorialEgg(state: PlayerState, region: Region, partyId: String
     val known = state.caught + state.pokemon.map { it.speciesId }
     var rarity = app.pokeplan.core.dex.Rarity.COMMON
     while (rarity.ordinal > 0 && HatchRules.pool(region, rarity).isEmpty()) rarity = app.pokeplan.core.dex.Rarity.entries[rarity.ordinal - 1]
-    val option = HatchRules.rollWeighted(region, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
+    val needs = state.needs()
+    val option = HatchRules.roll(region, rarity, rng, needs)
     val size = state.partyOf(partyId).size
-    val p = Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = partyId)
+    val p = Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng, needs = needs).copy(partyId = partyId)
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
-    var next = state.copy(pokemon = state.pokemon + p, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId)
+    var next = state.copy(pokemon = state.pokemon + p, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId).counted(p)
     if (p.inParty) {
         next = when (partyId) {
             PartyIds.CARE -> if (state.careLead == null) next.copy(careLeadId = p.id) else next
@@ -65,16 +66,16 @@ fun RewardEngine.join(state: PlayerState, p: OwnedPokemon, fromTask: Boolean): O
     val lead = state.lead(p.partyId)?.id ?: p.id.takeIf { p.inParty }
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
     return Outcome(
-        state.copy(pokemon = state.pokemon + p, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId).withLead(p.partyId, lead),
+        state.copy(pokemon = state.pokemon + p, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId).counted(p).withLead(p.partyId, lead),
         listOf(Reward.Hatched(p, fromTask)) + newRewards,
     )
 }
 
 fun RewardEngine.moduleEgg(state: PlayerState, module: LifeModule, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
-    val known = state.caught + state.pokemon.map { it.speciesId }
     var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
     while (rarity.ordinal > 0 && HatchRules.pool(module.region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-    val option = HatchRules.rollWeighted(module.region, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
+    val needs = state.needs()
+    val option = HatchRules.roll(module.region, rarity, rng, needs)
     val size = state.partyOf(module.partyId).size
-    return join(state, Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng).copy(partyId = module.partyId), fromTask = true)
+    return join(state, Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng, needs = needs).copy(partyId = module.partyId), fromTask = true)
 }

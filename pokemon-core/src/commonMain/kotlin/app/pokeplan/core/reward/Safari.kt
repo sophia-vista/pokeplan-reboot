@@ -50,7 +50,7 @@ object SafariRules {
             while (options.isEmpty() && rarity.ordinal > 0) { rarity = Rarity.entries[rarity.ordinal - 1]; options = HatchRules.pool(Region.LINK, rarity) }
             val fresh = options.filter { it.speciesId !in chosen }.ifEmpty { options }
             if (fresh.isEmpty()) continue
-            val pick = fresh[rng.nextInt(fresh.size)]
+            val pick = HatchRules.choose(fresh, rng)
             if (pick.speciesId !in chosen) chosen[pick.speciesId] = OutbreakOption(pick.speciesId, pick.formIdentifier)
         }
         return chosen.values.toList()

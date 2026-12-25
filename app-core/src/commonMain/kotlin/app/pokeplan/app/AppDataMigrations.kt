@@ -40,7 +40,7 @@ internal class AppDataMigrations(private val nowMillis: () -> Long, private val 
         )
     }
 
-    fun tidy(d: AppData): AppData = d.copy(settings = d.settings.clamped(), player = migrateRoles(d.player)).let(::migratePoke).let(Places::resolve).let(Places::guardiansToModules).let(::mergeHabits).let(::convertTargets)
+    fun tidy(d: AppData): AppData = d.copy(settings = d.settings.clamped(), player = migrateRoles(d.player).seedMet()).let(::migratePoke).let(Places::resolve).let(Places::guardiansToModules).let(::mergeHabits).let(::convertTargets)
 
     private fun migrateRoles(p: PlayerState): PlayerState {
         if (p.rolesVersion >= GameStore.ROLES_VERSION) return p
