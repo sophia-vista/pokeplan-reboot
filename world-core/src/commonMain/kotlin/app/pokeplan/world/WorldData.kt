@@ -119,6 +119,7 @@ data class WorldData(
     val offerSerial: Int = 0,
     val redrawDay: Long = 0,
     val raidWins: Map<String, Int> = emptyMap(),
+    val growth: Map<String, Growing> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 
@@ -162,7 +163,8 @@ data class WorldData(
         return copy(honours = honours + (id to own.copy(title = title)))
     }
 
-    fun boost(members: List<OwnedPokemon>): Double = Honours.boost(honours, members.map { it.id })
+    fun boost(members: List<OwnedPokemon>): Double = Honours.boost(honours, members.map { it.id }) +
+        if (members.isEmpty()) 0.0 else members.sumOf { Growth.percent(growth[it.id], it) } / 100.0 / members.size
 
     fun power(members: List<OwnedPokemon>, dungeon: DungeonDef): Double = WorldSim.power(members, dungeon) * boost(members)
 

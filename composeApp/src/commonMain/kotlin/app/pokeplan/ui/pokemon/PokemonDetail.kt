@@ -1,5 +1,8 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.world.FactRow
+import app.pokeplan.world.SpeciesResearch
+import app.pokeplan.world.Growth
 import app.pokeplan.app.rename
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.Emotion
@@ -265,11 +268,17 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                         Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
                     }
                 }
-                DetailTab.MOVES -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it) } } }
+                DetailTab.MOVES -> TextBox {
+                    val mastered = Growth.mastered(model.data.world.growth[p.id], p)
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it, it.identifier in mastered) } }
+                }
                 DetailTab.ABOUT -> {
                     TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
                     if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
                         PokemonPerks(p, eggs = listOf(PartyIds.CARE, PartyIds.HEAL, PartyIds.MINT, PartyIds.BASE, PartyIds.LINK).none { id -> model.data.player.partyOf(id).any { it.id == p.id } })
+                    }
+                    if (!Guardians.canBe(p) && model.data.world.discovered.isNotEmpty()) DetailBox("Research") {
+                        Column { SpeciesResearch.of(p.speciesId, model.data.world, model.data.player.pokemon).forEach { FactRow(it.label, if (it.done) "Done" else "Not yet") } }
                     }
                 }
             }
@@ -372,7 +381,7 @@ private fun StatTable(p: OwnedPokemon) {
 }
 
 @Composable
-private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo) {
+private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo, mastered: Boolean) {
     Row(
         Modifier.fillMaxWidth().background(typeWash(m.type), PixelShape).heightIn(min = Spacing.Target).padding(horizontal = Spacing.M, vertical = Spacing.S)
             .semantics(mergeDescendants = true) {},
@@ -383,6 +392,7 @@ private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo) {
             Text(m.name, style = MaterialTheme.typography.bodyLarge, color = Pixel.PickInk)
             Text(m.category.titleCased + (m.power?.let { ", power $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
         }
+        if (mastered) app.pokeplan.ui.Glyph("star", Pixel.PickInk, size = 20.dp, description = "Mastered")
     }
 }
 

@@ -155,11 +155,15 @@ fun GameStore.worldSettle(): WorldReport? {
     }.joinToString("+")
     worldPay("World: exploring", id, "expedition", "expedition") { d ->
         val partner = d.player.pokemon.filter { it.inParty && !app.pokeplan.core.pokemon.PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level }
-        d.copy(world = report.data, player = d.player.copy(pokemon = d.player.pokemon.map { p ->
+        var world = report.data
+        val pokemon = d.player.pokemon.map { p ->
             val floors = report.memberFloors[p.id] ?: return@map p
             val meal = (report.mealFloors[p.id] ?: 0) * CandyRules.XP_PER_FLOOR * app.pokeplan.world.Cooking.XP_BONUS_PERCENT / 100
-            p.gainXp(floors * CandyRules.XP_PER_FLOOR + meal, partner ?: p.level)
-        }))
+            val (next, trained) = app.pokeplan.world.Growth.climbed(world, p, floors)
+            world = next
+            trained.gainXp(floors * CandyRules.XP_PER_FLOOR + meal, partner ?: p.level)
+        }
+        d.copy(world = world, player = d.player.copy(pokemon = pokemon))
     }
     worldSummary = (worldSummary ?: ReportSummary()) + ReportSummary.of(report, report.data.xp - before.xp, CandyRules.XP_PER_FLOOR)
     worldGuardian()

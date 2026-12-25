@@ -46,7 +46,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 7. REP-171.
 8. REP-172: the table first, then three PRs.
 9. REP-175: the simulation first.
-10. REP-263.
+10. REP-263 (built).
 11. REP-264, in three PRs.
 
 ## Open work
@@ -69,7 +69,6 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`. Marks at 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region, one fixed item each; past progress pays once. Built together with REP-044 | The owner picked 10 candy a day, at most 100 a week | B6 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-136 | **Cosmetic forms.** A record of past catches does not exist (it needs its own table, ask first). Plates and memories come from WORLD and the Kecleon Shop, and owned ones keep their look; Burmy's cloak follows the last WORLD terrain; Mothim has one look | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
-| REP-263 | **More ways to grow:** feathers and power items, move mastery, optional research. Limits in `FEATURES/POKEMON_ECOSYSTEM.md` | Rules and numbers first | - |
 | REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice. Three PRs | Rules first; one battle transformation in a fight | - |
 
 ### PLAN
