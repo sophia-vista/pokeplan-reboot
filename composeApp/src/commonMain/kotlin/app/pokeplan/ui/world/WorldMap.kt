@@ -47,7 +47,6 @@ import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
@@ -210,7 +209,7 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
             }
             val free = world.slots().any { it.expedition == null }
             val canSend = locks.isEmpty() && free
-            val sent = { ok: Boolean -> if (ok) { model.effect(Sfx.STAIRS_DOWN); model.worldSection = null } else model.effect(Sfx.CONFIRM) }
+            val sent = { ok: Boolean -> if (ok) { model.confirmFeel(Sfx.STAIRS_DOWN); model.worldSection = null } else model.effect(Sfx.CONFIRM) }
             val jobs = heldJobs(model)[d.id].orEmpty()
             val trials = openTrials(model)[d.id].orEmpty()
             if (jobs.isNotEmpty() || trials.isNotEmpty()) {
@@ -273,11 +272,6 @@ internal fun PlaceFinds(model: AppModel, d: DungeonDef) {
             }
         }
     }
-}
-
-@Composable
-internal fun WorldLayerSwitch(model: AppModel, layers: List<WorldLayer> = WorldLayer.entries, selected: WorldLayer = model.worldLayer, onChange: () -> Unit = {}) {
-    PixelDropdown(layers, selected, { it?.label ?: "" }, { l -> if (l != null) { model.worldLayer = l; onChange() } }, Modifier.fillMaxWidth(), label = "Region", key = Module.WORLD.look.accent)
 }
 
 private val mapSpots = mapOf(

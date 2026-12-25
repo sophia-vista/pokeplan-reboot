@@ -131,7 +131,13 @@ private fun bestStats(p: OwnedPokemon): String {
 
 private fun originText(origin: Origin): String {
     val egg = origin.how == Origin.How.FOCUS_EGG || origin.how == Origin.How.TASK_EGG
-    return origin.how.label + (origin.region?.takeIf { egg }?.let { " in the ${it.label}" } ?: "")
+    val how = when (origin.how) {
+        Origin.How.FIELD_EGG -> "Found with the Poké Radar"
+        Origin.How.LEDGER_EGG -> "Drawn by Gimmighoul coins"
+        Origin.How.HABITAT_EGG -> "Visited your Secret Base"
+        else -> origin.how.label
+    }
+    return how + (origin.region?.takeIf { egg }?.let { " in the ${it.label}" } ?: "")
 }
 
 @Composable
@@ -261,7 +267,9 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                 DetailTab.MOVES -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it) } } }
                 DetailTab.ABOUT -> {
                     TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
-                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") { PokemonPerks(p) }
+                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
+                        PokemonPerks(p, eggs = listOf(PartyIds.CARE, PartyIds.HEAL, PartyIds.MINT, PartyIds.BASE, PartyIds.LINK).none { id -> model.data.player.partyOf(id).any { it.id == p.id } })
+                    }
                 }
             }
         }

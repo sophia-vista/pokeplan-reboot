@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -113,7 +114,10 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
                         busy = true; saved = null; onUse()
                         val name = source.name.substringBeforeLast('.').ifBlank { "photo" }.take(60) + "-edited." + source.name.substringAfterLast('.', "jpg").lowercase().let { x -> if (x == "jpeg") "jpg" else x }
                         scope.launch {
-                            try { saved = withContext(Dispatchers.Default) { exif.save(source.handle, e, name) } } finally { busy = false }
+                            try {
+                                saved = withContext(Dispatchers.Default) { exif.save(source.handle, e, name) }
+                                if (saved?.problem == null) model.confirmFeel(Sfx.SELECT)
+                            } finally { busy = false }
                         }
                     }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = anything && !dateWrong && !busy, main = true)
                     if (!anything) Text("Turn something on or change a detail to save a copy.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

@@ -25,12 +25,19 @@ object TaskViews {
     data class OutstandingGroup(val listId: String?, val tasks: List<Task>)
 
     fun outstanding(tasks: List<Task>, listOrder: List<String>, filter: TaskFilter = TaskFilter()): List<OutstandingGroup> {
-        val found = filter.copy(status = TaskFilter.Status.OPEN).apply(tasks)
+        val found = onePerSeries(filter.copy(status = TaskFilter.Status.OPEN).apply(tasks))
         val known = listOrder.toSet()
         val byList = found.groupBy { t -> t.listId?.takeIf { it in known } }
         return (listOf<String?>(null) + listOrder).mapNotNull { id -> byList[id]?.let { OutstandingGroup(id, manualSorted(it)) } }
     }
 
+
+    fun onePerSeries(tasks: List<Task>): List<Task> {
+        val next = open(tasks).filter { it.seriesId != null }.groupBy { it.seriesId }.values.mapTo(HashSet()) { series ->
+            series.minWith(compareBy<Task>({ it.planned ?: it.due?.date }, { it.plannedTime ?: it.due?.time }, { it.id })).id
+        }
+        return tasks.filter { !it.isOpen || it.seriesId == null || it.id in next }
+    }
 
     /** Past due, or planned for an earlier day and not finished. */
     fun overdue(tasks: List<Task>, now: LocalDateTime): List<Task> = open(tasks).filter { isOverdue(it, now) }

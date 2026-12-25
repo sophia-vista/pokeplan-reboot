@@ -263,14 +263,15 @@ fun LinkPerksCard(model: AppModel) {
 }
 
 @Composable
-internal fun PokemonPerks(p: OwnedPokemon) {
-    val type = Perks.typePerks(p)
+internal fun PokemonPerks(p: OwnedPokemon, eggs: Boolean = true) {
+    fun applies(bucket: PerkBucket) = eggs || bucket != PerkBucket.EGG_LUCK && bucket != PerkBucket.EGG_WARMTH
+    val type = Perks.typePerks(p).filterKeys(::applies)
     val ability = AbilityPerks.table[p.ability]
     val own = buildList {
         type.forEach { (b, v) -> if (v > 0) add(b.label() to pct(v)) }
-        ability?.bucket?.let { if (ability.percent > 0) add("${it.label()}, ${p.ability}${ability.condition.label()?.let { c -> ", on $c" } ?: ""}" to pct(ability.percent)) }
-        if (ability?.keepsFailedEgg == true) add("Magic Guard" to "Keeps a failed egg once a week")
-        p.heldItem?.let { HeldItems.perks[it] }?.let { if (it.percent > 0) add("${it.bucket.label()}, ${Items.name(p.heldItem!!)}" to pct(it.percent)) }
+        ability?.bucket?.takeIf(::applies)?.let { if (ability.percent > 0) add("${it.label()}, ${p.ability}${ability.condition.label()?.let { c -> ", on $c" } ?: ""}" to pct(ability.percent)) }
+        if (eggs && ability?.keepsFailedEgg == true) add("Magic Guard" to "Keeps a failed egg once a week")
+        p.heldItem?.let { HeldItems.perks[it] }?.takeIf { applies(it.bucket) }?.let { if (it.percent > 0) add("${it.bucket.label()}, ${Items.name(p.heldItem!!)}" to pct(it.percent)) }
     }
     val assist = buildList { type.forEach { (b, v) -> if (v * Perks.ASSIST_SHARE > 0) add(b.label() to pct(v * Perks.ASSIST_SHARE)) } }
     @Composable

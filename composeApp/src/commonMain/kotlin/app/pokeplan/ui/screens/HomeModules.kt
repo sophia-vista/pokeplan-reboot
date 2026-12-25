@@ -160,7 +160,7 @@ private fun planConcern(model: AppModel, go: (Place) -> Unit): ModuleConcern {
     val open = store.openTodayTasks()
     val overdue = TaskViews.overdue(data.tasks, store.now).size
     return when {
-        data.focus != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, "An egg is incubating") { go(Place.FOCUS) }
+        data.focus != null -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, "A focus session is running") { go(Place.FOCUS) }
         open.isNotEmpty() -> ModuleConcern(Module.PLAN, if (overdue > 0) 3 else 2, countOf(open.size, "task", "tasks") + " to do") { go(Place.PLAN) }
         store.doneToday() > 0 -> ModuleConcern(Module.PLAN, 0, "All done for today") { go(Place.PLAN) }
         else -> ModuleConcern(Module.PLAN, 0, "Nothing planned for today") { go(Place.PLAN) }

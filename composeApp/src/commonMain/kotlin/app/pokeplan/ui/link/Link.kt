@@ -94,7 +94,6 @@ import kotlinx.datetime.plus
 import app.pokeplan.ui.pokemon.LinkPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.Actions
-import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.DateField
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.MenuEntry
@@ -254,7 +253,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true, found = false)
                 },
-                party = { LinkPartyPanel(model, openPokemon) },
+                party = { if (data.people.isNotEmpty() || data.followUps.isNotEmpty() || model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.LINK).isNotEmpty()) LinkPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, found = true) },
             )
         }
@@ -409,16 +408,16 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                 }
             }
         }
+        if (adding) app.pokeplan.ui.screens.UpTo { adding = false; name = ""; message = null }
         if (adding) FormBox {
             FormStack {
                 FormGroup {
                     PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Person", placeholder = "Add a person", singleLine = true, keyboardOptions = wordKeys)
                     FormSave("Add", {
                         val out = link.addPerson(name)
-                        if (out.record == null) message = out.refused else { name = ""; message = null; adding = false; model.haptic(); openPerson(model, out.record!!.id) }
+                        if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { name = ""; message = null; adding = false; model.saved(); openPerson(model, out.record!!.id) }
                     }, accent, enabled = name.isNotBlank())
                 }
-                PixelButton("Cancel", { adding = false; name = ""; message = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 message?.let { Report(model, it, NoticeTone.WARNING) }
                 val similar = if (name.isBlank()) emptyList() else link.possibleDuplicates(name)
                 if (similar.isNotEmpty()) Text("Already in your list: ${similar.joinToString { LinkRules.displayName(it) }}. You can still add another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
@@ -432,8 +431,6 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         }
         if (data.people.isEmpty() && !adding) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                val search: (() -> Unit)? = if (reveal.open) null else { -> reveal.show() }
-                if (data.people.isNotEmpty() && sort != Sort.GROUP && search != null) SearchHeading("", search)
                 if (data.people.isNotEmpty()) {
                     if (people.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     val upTo = shown
@@ -445,7 +442,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                             if (sort == Sort.GROUP) {
                                 val heading = if (p.isMe) null else LinkRules.groupOf(data, p) ?: NO_GROUP
                                 if (heading != null && heading != lastHeading) {
-                                    SearchHeading(heading, search.takeIf { lastHeading == null })
+                                    Heading(heading)
                                     lastHeading = heading
                                 }
                             }
@@ -498,19 +495,17 @@ private fun GroupsManager(model: AppModel) {
     val data = model.linkData
     var renaming by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
-    var deleting by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         data.settings.groups.forEach { g ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (deleting == g.id) Confirm("Delete ${g.name}? Nobody is deleted.", "Delete", "Keep it", { link.deleteGroup(g.id); deleting = null }, { deleting = null })
-                else if (renaming == g.id) {
+                if (renaming == g.id) {
                     PixelField(text, { text = it.take(LinkRules.TAG_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = wordKeys)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         PixelButton("Save", {
                             val out = link.renameGroup(g.id, text)
-                            if (out.record == null) message = out.refused else { renaming = null; message = null }
+                            if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { renaming = null; message = null; model.saved() }
                         }, Modifier.weight(1f), accent, compact = true, enabled = text.isNotBlank(), main = true)
                         PixelButton("Cancel", { renaming = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
@@ -520,8 +515,8 @@ private fun GroupsManager(model: AppModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton("Up", { link.moveGroup(g.id, -1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0, compact = true)
                         PixelButton("Down", { link.moveGroup(g.id, 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at < data.settings.groups.lastIndex, compact = true)
-                        PixelButton("Rename", { renaming = g.id; text = g.name; deleting = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Delete", { deleting = g.id; renaming = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Rename", { renaming = g.id; text = g.name; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Delete", { val before = model.linkData; link.deleteGroup(g.id); renaming = null; model.offerUndo("Deleted: ${g.name}", link.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }
@@ -534,7 +529,7 @@ private fun GroupsManager(model: AppModel) {
             PixelField(newName, { newName = it.take(LinkRules.TAG_MAX) }, Modifier.weight(1f), label = "New group", singleLine = true, keyboardOptions = wordKeys)
             PixelButton("Add group", {
                 val out = link.addGroup(newName)
-                if (out.record == null) message = out.refused else { newName = ""; message = null }
+                if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { newName = ""; message = null; model.saved() }
             }, color = accent, enabled = newName.isNotBlank())
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -552,7 +547,7 @@ internal fun PersonNotes(model: AppModel, p: Person) {
         PixelField(text, { text = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", placeholder = "Add a note", keyboardOptions = sentenceKeys)
         FormSave("Add", {
             val out = link.addNote(p.id, text)
-            if (out.record == null) message = out.refused else { text = ""; message = null; model.haptic() }
+            if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { text = ""; message = null; model.saved() }
         }, accent, enabled = text.isNotBlank())
     }
     message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -567,7 +562,7 @@ internal fun PersonNotes(model: AppModel, p: Person) {
         if (editing == n.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
             PixelField(draft, { draft = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 4, keyboardOptions = sentenceKeys, long = true)
             Actions {
-                PixelButton("Save", { if (link.updateNote(n.id, draft).record != null) editing = null }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true, main = true)
+                PixelButton("Save", { val out = link.updateNote(n.id, draft); if (out.record != null) { editing = null; model.saved() } else out.refused?.let(model::refused) }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true, main = true)
                 PixelButton("Cancel", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note", link.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
@@ -587,7 +582,7 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     FormGroup {
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, keyboardOptions = sentenceKeys)
         DateField("Day", due, { due = it }, today, accent, optional = true)
-        FormSave("Add", { if (link.addFollowUp(title, p.id, due).record != null) { title = ""; due = null; model.haptic() } }, accent, enabled = title.isNotBlank())
+        FormSave("Add", { val out = link.addFollowUp(title, p.id, due); if (out.record != null) { title = ""; due = null; model.saved() } else out.refused?.let(model::refused) }, accent, enabled = title.isNotBlank())
     }
     val open = link.openFollowUps(p.id)
     var historyPages by remember(p.id) { mutableStateOf(1) }
@@ -655,7 +650,7 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
                 PixelButton("Add", {
                     val out = link.addGroup(newGroup)
                     val made = out.record
-                    if (made == null) message = out.refused else { groupIds = groupIds + made.id; newGroup = ""; message = null }
+                    if (made == null) { message = out.refused; out.refused?.let(model::refused) } else { groupIds = groupIds + made.id; newGroup = ""; message = null; model.saved() }
                 }, color = accent, enabled = newGroup.isNotBlank())
             }
         }
@@ -674,9 +669,8 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
         FormSave("Save", {
             val typed = newGroup.trim().takeIf { it.isNotEmpty() }?.let { name -> link.addGroup(name).record?.id ?: model.linkData.settings.groups.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id }
             val out = link.updatePerson(p.copy(name = name, preferred = preferred, phone = phone, email = email, morePhones = morePhones, moreEmails = moreEmails, organization = organization, role = role, address = address, category = category, groupIds = (groupIds + listOfNotNull(typed)).distinct(), tags = LinkRules.tags(tags)))
-            if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
+            if (out.record == null) (out.refused ?: "Not saved. Check the fields and try again.").let { message = it; model.refused(it) } else { model.saved(); onDone() }
         }, accent, enabled = name.isNotBlank())
-        PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -718,14 +712,9 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
     var partnerId by draft.kept("partnerId") { mutableStateOf(initial?.partnerId) }
     var note by draft.saved("note") { mutableStateOf(initial?.note.orEmpty()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
-    var asking by remember(key) { mutableStateOf(false) }
     var remind by draft.kept("remind") { mutableStateOf<Int?>(null) }
     var more by draft.saved("more") { mutableStateOf(initial != null) }
     FormStack {
-        if (asking && initial != null) {
-            Confirm("Delete this date?", "Delete", onConfirm = { link.deleteDate(initial.id); onDone() }, onKeep = { asking = false })
-            return@FormStack
-        }
         if (initial == null) PixelTitle("Add a date")
         FormGroup {
             PixelChoice(DateKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; if (title.isBlank() || DateKind.entries.any { it.label == title }) title = k.label } }, label = "Kind", key = accent)
@@ -754,22 +743,25 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
         }
         FormSave(if (initial == null) "Add" else "Save", {
             val m = month.toIntOrNull(); val d = day.toIntOrNull()
-            if (m == null || d == null) message = "Write the day and the month as numbers." // copy-ok: result
+            if (m == null || d == null) { message = "Write the day and the month as numbers."; model.refused("Write the day and the month as numbers.") } // copy-ok: result
             else {
                 val out = if (initial == null) link.addDate(kind, title, m, d, year.toIntOrNull(), annual, personId, note, remind, partnerId)
                 else link.updateDate(initial.copy(kind = kind, title = title, month = m, day = d, year = year.toIntOrNull(), annual = annual, personId = personId, note = note, partnerId = partnerId))
-                if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again."
+                if (out.record == null) (out.refused ?: "Not saved. Check the fields and try again.").let { message = it; model.refused(it) }
                 else {
-                    message = null; model.haptic()
+                    message = null; model.saved()
                     onDone()
                 }
             }
         }, accent, enabled = title.isNotBlank() && month.isNotBlank() && day.isNotBlank())
         if (title.isBlank() || month.isBlank() || day.isBlank()) Text("A title, a month and a day are needed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        if (initial != null) Actions {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        } else if (presetPerson != null) PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (initial != null) PixelButton("Delete", {
+            val before = model.linkData
+            val label = LinkRules.dateTitle(before, initial)
+            link.deleteDate(initial.id)
+            onDone()
+            model.offerUndo("Deleted: $label", link.undoTo(before))
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -805,14 +797,9 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
     var due by remember(f.id) { mutableStateOf(f.due) }
     var note by remember(f.id) { mutableStateOf(f.note) }
     var personId by remember(f.id) { mutableStateOf(f.personId) }
-    var asking by remember(f.id) { mutableStateOf(false) }
     var message by remember(f.id) { mutableStateOf<String?>(null) }
     var more by remember(f.id) { mutableStateOf(f.note.isNotBlank() || f.personId != null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
-        if (asking) {
-            Confirm("Delete this to do?", "Delete", onConfirm = { link.deleteFollowUp(f.id); onDone() }, onKeep = { asking = false })
-            return@FormStack
-        }
         FormGroup {
             PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
             DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
@@ -825,11 +812,16 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
         }
         FormSave("Save", {
             val out = link.updateFollowUp(f.copy(title = title, due = due, note = note, personId = personId))
-            if (out.record == null) message = out.refused ?: "Not saved. Check the fields and try again." else onDone()
+            if (out.record == null) (out.refused ?: "Not saved. Check the fields and try again.").let { message = it; model.refused(it) } else { model.saved(); onDone() }
         }, accent, enabled = title.isNotBlank())
         Actions {
             if (f.status == FollowUpStatus.OPEN && planTask(model, f) == null) PixelButton("Cancel it", { link.cancel(f.id); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", {
+                val before = model.linkData
+                link.deleteFollowUp(f.id)
+                onDone()
+                model.offerUndo("Deleted: ${f.title}", link.undoTo(before))
+            }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         val task = planTask(model, f)
         if (data.settings.reminders && f.status == FollowUpStatus.OPEN && f.due != null && !f.converted) {
@@ -862,7 +854,6 @@ private fun LinkSettingsView(model: AppModel, onQuestions: () -> Unit) {
 
 internal fun completeFollowUp(model: AppModel, id: String, title: String) {
     val undo = model.link.undoTo(model.linkData)
-    model.link.complete(id)
-    model.haptic()
-    model.offerUndo("Done: $title", undo)
+    val out = model.link.complete(id)
+    if (out.record == null) out.refused?.let(model::refused) else model.done("Done: $title", undo)
 }

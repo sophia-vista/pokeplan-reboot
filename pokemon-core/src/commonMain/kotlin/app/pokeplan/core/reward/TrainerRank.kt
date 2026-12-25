@@ -3,7 +3,7 @@ package app.pokeplan.core.reward
 import app.pokeplan.core.dex.Region
 
 enum class Feature(val step: Int, val label: String) {
-    TASKS(0, "Tasks and habits"), FOCUS(0, "Focus and eggs"), BUDDY(0, "Your buddy"), PARTY(0, "Party and PC"),
+    TASKS(0, "Tasks and habits"), FOCUS(0, "Focus"), BUDDY(0, "Your buddy"), PARTY(0, "Party and PC"),
     POKEDEX(0, "Pokédex"), RARE_CANDY(0, "Exp. Candy"),
     BAG(0, "The Bag"), GOALS(0, "Goals"), COINS(0, "Poké"),
     EVOLUTION(1, "Evolution with Super Candy"),

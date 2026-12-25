@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
@@ -51,17 +52,13 @@ import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.Confirm
-import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.app.gear.changeGear
 import app.pokeplan.app.gear.setPickerOptions
 
 @Composable
 internal fun PickerTool(model: AppModel, onUse: () -> Unit) {
     var coin by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ChoiceChip("Pick", !coin, { coin = false }, Modifier.weight(1f), key = Pixel.Tone)
-        ChoiceChip("Coin and dice", coin, { coin = true }, Modifier.weight(1f), key = Pixel.Tone)
-    }
+    app.pokeplan.ui.screens.PageTabs(listOf(false, true), coin, { if (it) "Coin and dice" else "Pick" }) { coin = it }
     if (coin) CoinTool(model, onUse) else PickFromList(model, onUse)
 }
 
@@ -111,7 +108,7 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         PixelIconButton("check", "Save", {
                             val new = editText.trim()
-                            if (new.isNotEmpty() && (new == option || new !in options)) { store.setPickerOptions(options.toMutableList().also { it[i] = new }); if (new != option) moveWeights(option, new) }
+                            if (new.isNotEmpty() && (new == option || new !in options)) { store.setPickerOptions(options.toMutableList().also { it[i] = new }); if (new != option) moveWeights(option, new); model.confirmFeel(Sfx.SELECT) }
                             editing = null
                         }, Pixel.Tone)
                         PixelIconButton("close", "Cancel", { editing = null }, Pixel.InkSoft)

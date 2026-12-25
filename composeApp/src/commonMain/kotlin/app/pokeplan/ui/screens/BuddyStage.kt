@@ -90,6 +90,7 @@ class StageStride(
     val tucked: Boolean,
     val veil: () -> Float,
     val place: Density.(feet: Dp) -> IntOffset,
+    val under: () -> Int,
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -236,7 +237,8 @@ fun BuddyStage(
             reaction?.let { ReactionMark(it, Modifier.semantics { contentDescription = "reaction" }, size = 40.dp, animate = !calm) }
         }
         // On the short stage the name plate fills the left side, so the face goes to the right and never covers it.
-        AnimatedVisibility(face != null && stride?.tucked != true, Modifier.align(if (compact) Alignment.TopEnd else Alignment.TopStart).padding(Spacing.S), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
+        AnimatedVisibility(face != null && stride?.tucked != true, Modifier.align(if (compact && stride == null) Alignment.TopEnd else Alignment.TopStart)
+            .then(if (stride == null) Modifier.padding(Spacing.S) else Modifier.offset { IntOffset(0, stride.under()) }.padding(horizontal = Spacing.Page, vertical = Spacing.S)), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
             Box {
                 Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp, cosmetic = CosmeticForms.artKey(buddy))
                 reaction?.let { ReactionMark(it, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp), size = 28.dp, animate = !calm) }

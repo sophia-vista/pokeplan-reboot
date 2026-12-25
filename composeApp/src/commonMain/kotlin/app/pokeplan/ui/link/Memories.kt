@@ -102,12 +102,11 @@ import app.pokeplan.link.PartialDate
 import app.pokeplan.link.TimelineFilter
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
-import app.pokeplan.ui.screens.Actions
 import app.pokeplan.ui.screens.FormBox
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.FormStack
-import app.pokeplan.ui.screens.ModuleTabs
+import app.pokeplan.ui.screens.PageTabs
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.ChoiceChip
@@ -152,7 +151,7 @@ private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit
     SectionScaffold(
         era.title, null, onBack = onBack, icon = LinkSection.MEMORIES.icon, color = Module.LINK.look.header,
         trailing = { LinkMenuKey(model) },
-        foot = if (adding || editing) null else { { PixelButton("Add a memory", { adding = true }, Modifier.weight(1f), accent, main = true) } },
+        foot = if (adding || editing) null else { { PixelButton("Add memory", { adding = true }, Modifier.weight(1f), accent, main = true) } },
     ) {
         if (adding) {
             UpTo { adding = false }
@@ -317,7 +316,7 @@ private fun memoryDayLine(data: LinkData, memory: Memory): String {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, years: Boolean, search: (() -> Unit)?, onOpen: (String) -> Unit) {
+private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, years: Boolean, onOpen: (String) -> Unit) {
     val groups = remember(shown) { LinkRules.monthGroups(shown) }
     val scope = rememberCoroutineScope()
     val allYears = groups.map { it.first.first }.distinct()
@@ -332,9 +331,8 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, y
         groups.forEachIndexed { i, (month, group) ->
             val (year, m) = month
             val first = i == 0 || groups[i - 1].first.first != year
-            SearchHeading(
+            Heading(
                 if (year == null) NO_YEAR else if (m == null) "$year" else "${Calendars.monthName(m)} $year",
-                search.takeIf { i == 0 },
                 if (first) Modifier.bringIntoViewRequester(jumps.getValue(year)) else Modifier,
             )
             group.forEach { memory ->
@@ -541,7 +539,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
         scrollState = scroll, bodyModifier = if (pullOn) Modifier.pullReveal(reveal) else Modifier,
         trailing = { LinkMenuKey(model) },
         foot = if (detail != null || adding || tab == MEMORIES_GALLERY) null else { {
-            PixelButton(if (tab == 0) "Add memory" else "Add a chapter", { adding = true }, Modifier.weight(1f), accent, main = true)
+            PixelButton(if (tab == 0) "Add memory" else "Add chapter", { adding = true }, Modifier.weight(1f), accent, main = true)
         } },
     ) {
         if (detail != null) {
@@ -571,7 +569,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             return@SectionScaffold
         }
         if (!reveal.open) LinkScene(model, LinkPlaceArt.MEMORIES, openPokemon)
-        ModuleTabs(listOf("Timeline", "Chapters", "Gallery"), tab, accent) { tab = it; openEraId = null; adding = false }
+        PageTabs(listOf(0, MEMORIES_CHAPTERS, MEMORIES_GALLERY), tab, { listOf("Timeline", "Chapters", "Gallery")[it] }) { tab = it; openEraId = null; adding = false }
         if (tab == 0) {
             val filtered = remember(memories, filter, data) { LinkRules.filterTimeline(memories, filter, data) }
             val shown = remember(filtered, timelinePages) { filtered.take(timelinePages * TIMELINE_PAGE) }
@@ -582,7 +580,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             if (memories.isEmpty()) EmptyState("No memories yet")
             else if (filtered.isEmpty()) Text("No memory matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             else {
-                TimelineList(model, data, shown, years = reveal.open, search = if (reveal.open || memories.size < 2) null else { -> reveal.show() }) { detailId = it }
+                TimelineList(model, data, shown, years = reveal.open) { detailId = it }
                 if (filtered.size > shown.size) PixelButton("Show more (${filtered.size - shown.size} left)", { timelinePages++ }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         } else if (tab == 1) {
@@ -776,20 +774,16 @@ internal fun MemoryForm(
                 addPhotos = staged.map { LinkStore.NewPhoto(it.data, it.mime, it.caption, it.people, it.cover) },
                 removePhotoIds = removed, captions = captions.toMap(), photoPeople = photoPeople.toMap(), coverPhotoId = coverId.orEmpty(),
             )
-            if (out.record == null) { message = out.refused; return@FormSave }
-            message = null; photoProblem = null; model.haptic(); onSaved?.invoke(out.record!!); onDone()
+            if (out.record == null) { message = out.refused; out.refused?.let(model::refused); return@FormSave }
+            message = null; photoProblem = null; model.saved(); onSaved?.invoke(out.record!!); onDone()
         }, accent, enabled = title.isNotBlank() || note.isNotBlank() || date.value().year != null || photoCount > 0)
-        if (existing == null) PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        else Actions {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", {
-                val before = model.linkData
-                val label = link.memoryLabel(existing)
-                link.deleteMemory(existing.id)
-                onDone()
-                model.offerUndo("Deleted: $label", link.undoTo(before))
-            }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        }
+        if (existing != null) PixelButton("Delete", {
+            val before = model.linkData
+            val label = link.memoryLabel(existing)
+            link.deleteMemory(existing.id)
+            onDone()
+            model.offerUndo("Deleted: $label", link.undoTo(before))
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }
@@ -836,18 +830,14 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
         FormSave("Save", {
             val out = if (existing == null) link.addEra(title, start.value(), end.value(), note)
             else link.updateEra(existing.copy(title = title, note = note, start = start.value(), end = end.value()))
-            if (out.record == null) message = out.refused else { message = null; model.haptic(); onDone() }
+            if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { message = null; model.saved(); onDone() }
         }, accent, enabled = title.isNotBlank())
-        if (existing == null) PixelButton("Cancel", onDone, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        else Actions {
-            PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton("Delete", {
-                val before = model.linkData
-                link.deleteEra(existing.id)
-                onDone()
-                model.offerUndo("Deleted: ${existing.title}", link.undoTo(before))
-            }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-        }
+        if (existing != null) PixelButton("Delete", {
+            val before = model.linkData
+            link.deleteEra(existing.id)
+            onDone()
+            model.offerUndo("Deleted: ${existing.title}", link.undoTo(before))
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
 }

@@ -36,7 +36,6 @@ import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Pixel
@@ -75,9 +74,7 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
     val day = model.store.shopDay
     Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxSize()) }
     ShopVoice(Dex.defaultForm(Keepers.KECLEON).id, "Kecleon", state.says)
-    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ShopTab.entries.forEach { t -> TabButton(t.label, state.tab == t, { state.tab = t; state.picked = null }) }
-    }
+    app.pokeplan.ui.screens.PageTabs(ShopTab.entries, state.tab, { it.label }) { state.tab = it; state.picked = null }
     val offers = state.offers(day)
     val chosen = state.chosen(day)
     BoxWithConstraints(Modifier.fillMaxWidth()) {

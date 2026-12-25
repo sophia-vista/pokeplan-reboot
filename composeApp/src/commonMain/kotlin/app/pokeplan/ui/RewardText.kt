@@ -23,7 +23,33 @@ fun acquisitionOf(how: app.pokeplan.app.Origin.How?): Acquisition = when (how) {
     else -> Acquisition.MET
 }
 
-fun acquisitionOfSource(source: String): Acquisition = when {
+private fun logPrefixes(module: LifeModule): List<String> {
+    val store = app.pokeplan.app.GameStore
+    return when (module) {
+        LifeModule.PLAN -> listOf("")
+        LifeModule.CARE -> listOf(store.CARE_LOG_PREFIX)
+        LifeModule.HEAL -> listOf(store.HEAL_LOG_PREFIX)
+        LifeModule.MINT -> listOf(store.MINT_LOG_PREFIX)
+        LifeModule.BASE -> listOf(store.BASE_LOG_PREFIX, store.OLD_BASE_LOG_PREFIX)
+        LifeModule.LINK -> listOf(store.LINK_LOG_PREFIX)
+    }
+}
+
+private fun methodOfSource(source: String): PokemonMethod? =
+    PokemonMethod.entries.firstOrNull { m -> logPrefixes(m.module).any { source == it + m.label } }
+
+fun acquisitionOfSource(source: String): Acquisition {
+    val method = methodOfSource(source)
+    return when {
+        method == PokemonMethod.POKEMON_CENTER -> Acquisition.EGG
+        method == PokemonMethod.POKE_RADAR -> Acquisition.FIELD
+        method != null && method.module != LifeModule.CARE -> Acquisition.MET
+        source.startsWith("Quest: ") || isWorldSource(source) -> Acquisition.MET
+        else -> moduleAcquisition(source)
+    }
+}
+
+private fun moduleAcquisition(source: String): Acquisition = when {
     source.startsWith(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX) -> Acquisition.FIELD
     source.startsWith(app.pokeplan.app.GameStore.MINT_LOG_PREFIX) -> Acquisition.LEDGER
     source.startsWith(app.pokeplan.app.GameStore.BASE_LOG_PREFIX) || source.startsWith(app.pokeplan.app.GameStore.OLD_BASE_LOG_PREFIX) -> Acquisition.HABITAT
@@ -36,7 +62,7 @@ fun acquisitionOfSource(source: String): Acquisition = when {
 fun rewardWhy(source: String): String {
     val gameStore = app.pokeplan.app.GameStore
     return when {
-        source.startsWith("Task: ") -> "For finishing " + source.removePrefix("Task: ")
+        source.startsWith("Task: ") -> "Done: " + source.removePrefix("Task: ")
         source.startsWith("Step: ") -> "For a step: " + source.removePrefix("Step: ")
         source.startsWith("Event: ") -> "For the event: " + source.removePrefix("Event: ")
         source.startsWith("Goal: ") -> "For reaching the goal: " + source.removePrefix("Goal: ")
@@ -69,11 +95,12 @@ fun Reward.describe(source: String = ""): String = when (this) {
         when {
             isWorldSource(source) -> if (pokemon.isShiny) "A shiny $name joined you!" else "$name joined you!"
             acquisitionOfSource(source) == Acquisition.ARRIVAL -> if (pokemon.isShiny) "A shiny $name wandered over!" else "A new friend wandered over: $name!"
-            acquisitionOfSource(source) == Acquisition.FIELD -> "Field Research found ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.HABITAT -> "Habitat Discovery found ${if (pokemon.isShiny) "a shiny " else ""}$name!"
+            acquisitionOfSource(source) == Acquisition.FIELD -> "Poké Radar found ${if (pokemon.isShiny) "a shiny " else ""}$name!"
+            acquisitionOfSource(source) == Acquisition.HABITAT -> if (pokemon.isShiny) "A shiny $name dropped into your Secret Base!" else "$name dropped into your Secret Base!"
             acquisitionOfSource(source) == Acquisition.POSTCARD -> "Delibird mail brought ${if (pokemon.isShiny) "a shiny " else ""}$name!"
             acquisitionOfSource(source) == Acquisition.SAFARI -> "A Friend Safari had ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.LEDGER -> "Ledger Research catalogued ${if (pokemon.isShiny) "a shiny " else ""}$name!"
+            acquisitionOfSource(source) == Acquisition.LEDGER -> "Gimmighoul coins drew ${if (pokemon.isShiny) "a shiny " else ""}$name!"
+            acquisitionOfSource(source) == Acquisition.MET -> if (pokemon.isShiny) "A shiny $name joined you!" else "$name joined you!"
             pokemon.isShiny -> "A shiny $name hatched!"
             fromTask -> "A Task Egg hatched: $name!"
             else -> "Your egg hatched: $name!"

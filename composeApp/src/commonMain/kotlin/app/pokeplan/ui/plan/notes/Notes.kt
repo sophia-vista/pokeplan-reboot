@@ -63,6 +63,12 @@ import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.screens.FormLabel
 import app.pokeplan.ui.screens.PageFoot
 import app.pokeplan.ui.screens.PlanMenuKey
+import app.pokeplan.ui.screens.PullRevealSlot
+import app.pokeplan.ui.screens.UpTo
+import app.pokeplan.ui.screens.pullReveal
+import app.pokeplan.ui.screens.rememberPullReveal
+import app.pokeplan.ui.screens.stillMotion
+import androidx.compose.foundation.lazy.rememberLazyListState
 import app.pokeplan.ui.theme.KeyLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.DialogueShape
@@ -135,10 +141,15 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
     val type = list.type
     val shown = data.listed(list.query, folder, archived = shelf == NotesShelf.ARCHIVE, trashed = shelf == NotesShelf.TRASH).filter { type == null || it.shownType == type }
     val checklists = model.data.lists.filter { it.kind == ListKind.CHECKLIST && !it.archived }
+    val scroll = rememberLazyListState()
+    val reveal = rememberPullReveal(scroll, keepOpen = { list.query.isNotBlank() }, onClose = { list.query = "" })
+    LaunchedEffect(Unit) { if (list.query.isNotBlank()) reveal.show() }
+    val reduce = model.stillMotion()
     NotePage(
         shelf.label, back,
         actions = {
             PlanMenuKey(model) { close ->
+                MenuLine("Search") { close(); reveal.show() }
                 MenuLine("New from a type") { close(); choosingType = true }
                 FormLabel("Show")
                 NotesShelf.entries.forEach { s -> MenuLine(if (s == NotesShelf.NOTES) "All notes" else s.label, selected = shelf == s) { close(); list.shelf = s; list.folder = null } }
@@ -166,7 +177,10 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
             else if (shelf == NotesShelf.TRASH && data.notes.any { it.trashed }) PageFoot { PixelButton("Empty the Trash", { emptying = true }, Modifier.weight(1f), Pixel.Danger) }
         },
     ) {
-        PixelField(list.query, { list.query = it }, Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L), placeholder = "Search notes", singleLine = true)
+        if (reveal.open) UpTo { reveal.close() }
+        PullRevealSlot(reveal, reduce) {
+            PixelField(list.query, { list.query = it }, Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L), placeholder = "Search notes", singleLine = true)
+        }
         if (shelf == NotesShelf.NOTES && folders.isNotEmpty()) Row(
             Modifier.fillMaxWidth().padding(top = Spacing.M).horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.Page),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S),
@@ -177,7 +191,7 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
         if (shown.isEmpty()) Text(
             if (list.query.isNotBlank()) "Nothing matches" else if (shelf == NotesShelf.NOTES && folder == null && type == null) "No notes yet" else "Nothing here",
             Modifier.padding(horizontal = Spacing.Page, vertical = Spacing.Section), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft,
-        ) else LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = Spacing.S), contentPadding = PaddingValues(horizontal = Spacing.Page)) {
+        ) else LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(top = Spacing.S).pullReveal(reveal), state = scroll, contentPadding = PaddingValues(horizontal = Spacing.Page)) {
             val pinned = if (shelf == NotesShelf.TRASH) emptyList() else shown.filter { it.pinned }
             val rest = shown - pinned.toSet()
             val groups = listOf("Pinned" to pinned, (if (data.settings.sort == NoteSort.EDITED) "Recent" else "Notes") to rest)
@@ -195,10 +209,8 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
         }
     }
     if (exporting) NavSheet("Export all", { exporting = false }) {
-        app.pokeplan.ui.screens.Confirm(
-            "Exported files are not encrypted. Anyone who gets them can read them.", "Export", "Cancel",
-            { exporting = false; model.say(model.noteFiles?.export(noteExport(model, store.export())).orEmpty()) }, { exporting = false },
-        )
+        Text("Exported files are not encrypted. Anyone who gets them can read them.", style = MaterialTheme.typography.bodyLarge)
+        PixelButton("Export", { exporting = false; model.say(model.noteFiles?.export(noteExport(model, store.export())).orEmpty()) }, Modifier.fillMaxWidth(), Pixel.Danger)
     }
     if (emptying) NavSheet("Trash", { emptying = false }) {
         app.pokeplan.ui.screens.Confirm("Delete these notes for good? This cannot be undone.", "Delete", "Keep them", { store.emptyTrash(); emptying = false }, { emptying = false })

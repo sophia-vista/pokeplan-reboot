@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import app.pokeplan.ui.theme.PixelShape
-import app.pokeplan.ui.ItemIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -124,7 +123,10 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     val groups = BaseRules.choresPage(data, model.store.today, app.pokeplan.ui.AppFormats.weekStart)
     if (groups.isEmpty()) {
         PixelTitle(if (data.chores.isEmpty()) "No chores yet" else "Nothing on the list")
-        if (data.chores.isEmpty()) ExampleChips(BaseRules.STARTER_CHORES) { t -> if (model.base.addChore(t).record != null) model.haptic() }
+        if (data.chores.isEmpty()) ExampleChips(BaseRules.STARTER_CHORES) { t ->
+            val out = model.base.addChore(t)
+            if (out.record != null) model.saved() else model.refused(out.refused ?: "Could not save. Try again.")
+        }
     }
     val today = model.store.today
     @Composable
@@ -156,7 +158,10 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     if (done.isNotEmpty()) Accordion("Done", count = done.size) {
         SectionGroup { areas { isFinished(it) } }
     }
-    PixelButton("Done before", { model.baseSection = BaseSection.HISTORY }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    RecordRow(
+        "Done before", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) },
+        onClick = { model.baseSection = BaseSection.HISTORY },
+    )
 }
 
 @Composable
@@ -171,7 +176,7 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, onOpen: () ->
     CountRow(
         s.name, if (low) (if (onList) "Low, on the list" else "Low") else s.unit, warn = low, amount = quantity,
         onLess = { step(-BaseStore.ONE) }, onMore = { step(BaseStore.ONE) },
-        onClick = onOpen, onClickLabel = "Open", icon = "seal-bag",
+        onClick = onOpen, onClickLabel = "Open",
     ) { PixelButton("Count", onOpen, color = Pixel.InkSoft, compact = true) }
 }
 
@@ -179,10 +184,9 @@ private fun SupplyRow(model: AppModel, s: Supply, onList: Boolean, onOpen: () ->
 @Composable
 private fun CountRow(
     name: String, detail: String, amount: Long?, onLess: () -> Unit, onMore: () -> Unit, warn: Boolean = false,
-    onClick: (() -> Unit)? = null, onClickLabel: String? = null, icon: String? = null, uncounted: @Composable () -> Unit = {},
+    onClick: (() -> Unit)? = null, onClickLabel: String? = null, uncounted: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) ItemIcon(icon, size = 32.dp, description = null)
         val tap = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick)
         Column(Modifier.weight(1f).heightIn(min = Spacing.Target).then(tap).padding(vertical = Spacing.S)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
@@ -242,7 +246,7 @@ private fun putAway(model: AppModel, state: ShoppingState) {
     val before = model.baseData
     val count = before.basket.size
     val refusal = model.base.putAway(state.amounts.toMap())
-    if (refusal != null) { model.showFeedback(refusal, app.pokeplan.ui.FeedbackKind.SAVED, sticky = false); return }
+    if (refusal != null) { model.refused(refusal); return }
     state.asking = false
     state.amounts.clear()
     model.haptic()
@@ -256,19 +260,18 @@ internal fun RowScope.ShoppingFoot(model: AppModel, state: ShoppingState) {
     val share = LocalShareText.current
     if (state.asking) app.pokeplan.ui.screens.UpTo { state.asking = false; state.amounts.clear() }
     if (state.asking) {
-        PixelButton("Cancel", { state.asking = false; state.amounts.clear() }, Modifier.weight(1f), Pixel.InkSoft)
         PixelButton("Save", { putAway(model, state) }, Modifier.weight(1f), accent, main = true)
     } else {
         val count = data.basket.size
+        PixelButton(if (share != null) "Share list" else "Copy list", {
+            val text = BaseRules.restockText(data)
+            if (share != null) share(text) else { clipboard.setText(AnnotatedString(text)); model.say("Copied the shopping list.") }
+        }, Modifier.weight(1f), Pixel.InkSoft, enabled = BaseRules.restockList(data).isNotEmpty())
         PixelButton(if (count > 0) "Put away $count" else "Put away", {
             val ticked = BaseRules.restockList(data).filter { BaseRules.basketKey(it) in data.basket }
             // With no supply to count there is nothing to ask.
             if (ticked.any { it.supply != null }) state.asking = true else putAway(model, state)
         }, Modifier.weight(1f), accent, enabled = count > 0, main = true)
-        PixelButton(if (share != null) "Share list" else "Copy list", {
-            val text = BaseRules.restockText(data)
-            if (share != null) share(text) else { clipboard.setText(AnnotatedString(text)); model.say("Copied the shopping list.") }
-        }, Modifier.weight(1f), Pixel.InkSoft, enabled = BaseRules.restockList(data).isNotEmpty())
     }
 }
 
@@ -304,8 +307,8 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
     var refused by remember { mutableStateOf<String?>(null) }
     fun add() {
         if (name.isBlank()) return
-        if (home.addRestock(name, supplyId) == null) refused = "That supply is already on the list."
-        else { name = ""; supplyId = null; refused = null }
+        if (home.addRestock(name, supplyId) == null) refused = model.warned("That supply is already on the list.")
+        else { name = ""; supplyId = null; refused = null; model.saved() }
     }
     FormGroup {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {

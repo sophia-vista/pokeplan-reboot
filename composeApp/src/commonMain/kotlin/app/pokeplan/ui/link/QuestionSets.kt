@@ -110,6 +110,7 @@ private fun NewSet(model: AppModel, sets: List<String>, onDone: (String?) -> Uni
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Save", {
             model.link.setQuestions(name.trim(), ProfileKit.questionsOfSet(model.linkData.settings, from))
+            model.saved()
             onDone(name.trim())
         }, Modifier.weight(1f), accent, enabled = name.isNotBlank() && !taken, compact = true)
         PixelButton("Cancel", { onDone(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
