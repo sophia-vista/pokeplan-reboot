@@ -893,7 +893,7 @@ private fun BodyView(model: AppModel) {
             MetricPage(model, TrendView.WEIGHT)
             HealInsights.forView(InsightView.WEIGHT, data, model.store.today, model.data.settings.weekStart) ?: trend
         } else {
-            own.firstOrNull()?.let { Headline(HealUnits.show(it, it.unit), dayName(it.day, model.store.today), large = true) }
+            MeasureCharts(model, showing, own.firstOrNull())
             trend
         }
         sentence?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
@@ -908,6 +908,17 @@ private fun BodyView(model: AppModel) {
             }
         }
     }
+}
+
+@Composable
+private fun MeasureCharts(model: AppModel, type: MeasureType, latest: Measurement?) {
+    val data = model.healData
+    val today = model.store.today
+    val range = model.healChartRange ?: TrendView.MEASURE.defaultDays
+    val charts = remember(data, today, type, range) { HealTrends.measures(type, data, today, range) }
+    val charted = latest != null && charts.any { type != MeasureType.OTHER || it.name.equals(latest.label.trim().ifEmpty { type.label }, ignoreCase = true) }
+    if (latest != null && !charted) Headline(HealUnits.show(latest, latest.unit), dayName(latest.day, today), large = true)
+    charts.forEach { TrendChart(model, it, range, bare = type != MeasureType.OTHER && charts.size == 1) }
 }
 
 /** One reading's own page, or the period calendar, opened from a Body line. Readings are history only: values as read, never judged and never edited. */

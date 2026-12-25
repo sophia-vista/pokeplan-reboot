@@ -23,6 +23,7 @@ enum class TrendView(val title: String, val unit: String, val kind: TrendKind, v
     SPO2("Blood oxygen", "%", TrendKind.RANGE),
     SKIN_TEMPERATURE("Skin temperature", "°C", TrendKind.RANGE),
     STRESS("Stress", "", TrendKind.LINE),
+    MEASURE("Measurement", "", TrendKind.LINE, defaultDays = 28),
 }
 
 enum class TrendKind { BARS, LINE, RANGE }
@@ -53,6 +54,7 @@ data class Trend(
     val moving: List<Double?>? = null,
     val baseline: Double? = null,
     val sources: TrendSources = TrendSources(),
+    val name: String = view.title,
 ) {
     val logged: List<TrendDay> get() = values.filterNotNull()
     val lowest: Double get() = logged.minOf { it.low }
@@ -111,8 +113,8 @@ data class Trend(
     }
 
     val summary: String
-        get() = if (logged.isEmpty()) "${view.title}, last ${days.size} days: nothing logged"
-        else "${view.title}, last ${days.size} days: ${logged.size} logged, from ${label(lowest)} to ${label(highest)}"
+        get() = if (logged.isEmpty()) "$name, last ${days.size} days: nothing logged"
+        else "$name, last ${days.size} days: ${logged.size} logged, from ${label(lowest)} to ${label(highest)}"
 
     fun label(v: Double): String {
         val n = numberLabel(v)
@@ -140,7 +142,7 @@ object HealTrends {
             else -> view.unit
         }
         val span = shown.coerceIn(1, LONG)
-        val from = today.minus(DatePeriod(days = maxOf(WINDOW, span * 2, span + MOVING)))
+        val from = earliest(today, span)
         val stored: Map<LocalDate, TrendDay> = when (view) {
             TrendView.HYDRATION -> data.hydration.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.ml } / 1000.0, l.sumOf { it.ml } / 1000.0, l.map { it.ml / 1000.0 }) }
             TrendView.ACTIVITY -> data.activities.filter { it.day >= from }.groupBy { it.day }.mapValues { (d, l) -> TrendDay(d, l.sumOf { it.minutes }.toDouble(), l.sumOf { it.minutes }.toDouble(), l.map { it.minutes.toDouble() }) }
@@ -152,6 +154,7 @@ object HealTrends {
             TrendView.SPO2 -> range(data, from, VitalType.SPO2, VitalType.SPO2_LOW, VitalType.SPO2_HIGH)
             TrendView.SKIN_TEMPERATURE -> range(data, from, VitalType.SKIN_TEMPERATURE, VitalType.SKIN_TEMPERATURE_LOW, VitalType.SKIN_TEMPERATURE_HIGH)
             TrendView.STRESS -> data.vitals.filter { it.day >= from && it.type == VitalType.STRESS }.groupBy { it.day }.mapValues { (d, l) -> one(d, l.maxByOrNull { it.atMillis }!!.value) }
+            TrendView.MEASURE -> return null
         }
         val byDay = if (!inFahrenheit) stored else stored.mapValues { (d, v) -> TrendDay(d, HealUnits.fahrenheit(v.low), HealUnits.fahrenheit(v.high), v.parts.map { HealUnits.fahrenheit(it) }) }
         fun back(n: Int) = today.minus(DatePeriod(days = n))
@@ -184,7 +187,12 @@ object HealTrends {
                 }
                 data.vitals.filter { it.type in types }.map { Triple(it.day, it.source, it.provenance) }
             }
+            TrendView.MEASURE -> emptyList()
         }
+        return counted(all, from, to)
+    }
+
+    private fun counted(all: List<Triple<LocalDate, SourceKind, Provenance?>>, from: LocalDate, to: LocalDate): TrendSources {
         val inside = all.filter { it.first in from..to }
         return TrendSources(
             manual = inside.count { it.second == SourceKind.MANUAL },
@@ -192,6 +200,38 @@ object HealTrends {
             huawei = inside.count { it.second == SourceKind.IMPORTED && it.third?.provider == HealImport.PROVIDER_HUAWEI_SCREEN },
         )
     }
+
+    fun measures(type: MeasureType, data: HealData, today: LocalDate, shown: Int = WINDOW): List<Trend> {
+        if (type == MeasureType.WEIGHT) return listOfNotNull(of(TrendView.WEIGHT, data, today, shown))
+        val span = shown.coerceIn(1, LONG)
+        val from = earliest(today, span)
+        fun back(n: Int) = today.minus(DatePeriod(days = n))
+        val newestFirst = data.measurements.filter { it.type == type && it.day >= from }.sortedByDescending { it.atMillis }
+        return newestFirst.groupBy { if (type == MeasureType.OTHER) it.label.trim().lowercase() else "" }.values.flatMap { sameThing ->
+            var left = sameThing
+            val out = ArrayList<Trend>()
+            while (left.isNotEmpty()) {
+                val latest = left.first()
+                val (fits, rest) = left.partition { HealUnits.convert(it.value, it.unit, latest.unit) != null }
+                left = rest
+                val byDay = fits.groupBy { it.day }.mapValues { (d, l) -> one(d, HealUnits.convert(l.first().value, l.first().unit, latest.unit)!!) }
+                if ((0 until WINDOW).count { back(it) in byDay } < MIN_DAYS) continue
+                val days = (span - 1 downTo 0).map { back(it) }
+                out += Trend(
+                    view = TrendView.MEASURE,
+                    unit = latest.unit,
+                    days = days,
+                    values = days.map { byDay[it] },
+                    before = (span until span * 2).mapNotNull { byDay[back(it)] }.reversed(),
+                    sources = counted(fits.map { Triple(it.day, it.source, it.provenance) }, days.first(), today),
+                    name = if (type == MeasureType.OTHER) latest.label.trim().ifEmpty { type.label } else type.label,
+                )
+            }
+            out
+        }
+    }
+
+    private fun earliest(today: LocalDate, span: Int): LocalDate = today.minus(DatePeriod(days = maxOf(WINDOW, span * 2, span + MOVING)))
 
     data class Cycle(val start: LocalDate, val days: Int)
 

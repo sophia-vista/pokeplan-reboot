@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,7 +47,6 @@ import app.pokeplan.core.pokemon.GearTool
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
-import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ChoiceRow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
@@ -81,7 +79,6 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
     val gear = model.data.gear
     var history by remember(tool) { mutableStateOf(false) }
     var sheet by remember(tool) { mutableStateOf(false) }
-    val folds = remember { mutableStateMapOf<String, Boolean>() }
     if (tool == null) {
         var query by remember { mutableStateOf("") }
         val gone = gear.removed.toSet()
@@ -103,7 +100,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 val shown = (top + latest).map { it.tool }.toSet()
                 ToolCatalog.groups().forEach { group ->
                     val tools = group.tools.filter { it.tool !in shown && it.tool.name !in gone }
-                    if (tools.isNotEmpty()) Accordion(group.category.label, count = tools.size, memory = folds) { ToolGrid(null, tools) { open = it } }
+                    ToolGrid(group.category.label, tools) { open = it }
                 }
                 RemovedTools(model, ToolCatalog.all.filter { it.tool.name in gone })
             }
@@ -160,10 +157,10 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
 }
 
 @Composable
-private fun ToolGrid(title: String?, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
+private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
     if (tools.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (title != null) Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         tools.chunked(TOOLS_PER_ROW).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 row.forEach { t ->
