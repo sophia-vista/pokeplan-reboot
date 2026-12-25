@@ -336,7 +336,7 @@ fun GameStore.worldSendAgain(team: Int): Boolean {
     if (!worldFill(slot)) return false
     val last = data.world.team(team)?.last.orEmpty()
     if (last.isNotEmpty() && worldStartPursuit(team, last)) return true
-    val best = data.world.bestPlace(slot.pursuit, worldMembers(team), data.world.transforms[app.pokeplan.world.WorldData.teamKey(team.id)]) ?: return false
+    val best = data.world.bestPlace(slot.pursuit, worldMembers(team), data.world.transforms[app.pokeplan.world.WorldData.teamKey(slot.id)]) ?: return false
     return worldStartPursuit(team, best)
 }
 
