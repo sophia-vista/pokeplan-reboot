@@ -128,6 +128,11 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **The evolution scene** plays full screen in a Mystery Dungeon Friend Area that fits the first type of the Pokémon before evolving, zoomed in on open ground, the words in a plain band below. Only one Pokémon is on screen: the old and new shapes flicker, then the new one stands there (owner: not side by side). An egg sits in the hatchling's place from the start (owner).
 - **Moves:** four at a time, chosen freely from what the Pokémon could know. WORLD's team power is the only thing that reads them.
 - No breeding, no player-versus-player battles, and no EV training plans.
+- **Feathers:** Health, Muscle, Resist, Genius, Clever and Swift Feather give 1 EV in one stat when used. They are found in WORLD, on 4% of cleared Exploration floors *(tune)*.
+- **Power items:** the six power items are held. A holder gains 1 EV in the item's stat for every 5 floors climbed in WORLD *(tune)*, inside the usual EV limits. The Kecleon Shop always sells them.
+- **Move mastery:** a move known while 100 floors are climbed in WORLD *(tune)* gets a star. Each starred move a Pokémon knows adds 1% to its WORLD team power, 3% at most. The count is kept if the move is changed.
+- **Research:** a few tasks for each species, shown for display only and never paid: meet one in WORLD, raise one to level 50, master a move with one, have a shiny one. They are worked out from what is already kept.
+- Floors climbed means the trips that give experience, so Gather hauls and Battle fights count too. Floors climbed before this rule count for nothing.
 
 - **Weekly bonus:** a task repeating on fixed days (weekly on two or more days, or every day) pays 10 Exp. Candy for each of those days once all of one week's are done in that week. At most 100 a week over all tasks, once per task per week. A skipped date is not asked for. Repeats counted from the day finished pay nothing. Nothing is said about a week missed, and nothing is taken back.
 
@@ -274,7 +279,6 @@ Checked in the code at 0.389.0.
 
 **More activities, wanted (owner, 24 December 2026):**
 
-- Growing: feathers and power items, move mastery, optional research (REP-263). Ribbons and marks are built.
 - Activities: crafting (Apricorn Balls, berry meals), picnics, photo missions, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), Dynamax as a battle choice (REP-264). Contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves and Terastal are built.
 - Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine.
 

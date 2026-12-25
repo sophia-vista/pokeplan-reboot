@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 55 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 56 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -200,6 +200,9 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 | Super Candy | 1 for an evolution by level, friendship, time, chance, or gender, move, party, stats and the like. A trial that spends something else takes none |
 | Stone, Link Cord, evolution item | 1 for the evolution that needs it |
 | Vitamin | 10 EVs in one stat |
+| Feather | 1 EV in one stat. Found on 4% of cleared Exploration floors |
+| Power item | 500 Poké, always sold at the Kecleon Shop. Held: 1 EV in its stat for every 5 floors climbed |
+| Mastered move | After 100 floors. 1% World team power each, 3% at most for a Pokémon |
 | Berry | 1 friendship |
 | Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back |
 
