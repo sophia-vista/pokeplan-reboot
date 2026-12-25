@@ -188,7 +188,7 @@ internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit,
             val lead = places[p.id] == PcPlace.LEAD
             val where = Places.short(store.data, p.id, lead) ?: "PC"
             ListRow(
-                lead = { Sprite(p.form.id, p.isShiny, p.nickname, size = Sizes.SpriteS, cosmetic = CosmeticForms.artKey(p)) },
+                lead = { Sprite(p.shownForm.id, p.isShiny, p.nickname, size = Sizes.SpriteS, cosmetic = CosmeticForms.artKey(p)) },
                 trail = { Trail(model, id, kind, p) },
                 onClick = {
                     when (kind) {

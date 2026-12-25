@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
@@ -228,7 +229,7 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
                 trials.forEach { (p, site) ->
                     val available = model.store.worldCanJoin(p.id)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize())
+                        Portrait(p.shownForm.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                             Text("Trial: ${site.title}", style = MaterialTheme.typography.bodyLarge)
                             Text("${p.nickname} must reach floor ${site.floor}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

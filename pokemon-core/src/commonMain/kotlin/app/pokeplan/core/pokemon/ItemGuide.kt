@@ -41,7 +41,7 @@ object ItemGuides {
         id == Items.EVERSTONE -> "Held, it stops a Pokémon evolving."
         id == Items.TERA_ORB -> "Held, its Tera type counts in World fights."
         id in Items.zCrystals -> "Held, it powers a Z-Move in World fights."
-        id == Items.DYNAMAX_BAND || id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) -> "Held, it changes a Pokémon's form."
+        id == Items.DYNAMAX_BAND || id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) || CosmeticForms.isTypeItem(id) -> "Held, it changes a Pokémon's form."
         id in Items.tradeItems || id in Items.heldEvolutionItems -> "Held, it lets a Pokémon evolve."
         else -> "Held, it boosts a Pokémon."
     }

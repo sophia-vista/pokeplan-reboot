@@ -1,6 +1,7 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.FormRoutes
 import app.pokeplan.core.pokemon.HeldItems
 import app.pokeplan.core.pokemon.Items
@@ -41,7 +42,7 @@ object KecleonShop {
 
     val megaStones: List<ShopOffer> by lazy { Items.megaStones.map { ShopOffer(it, MEGA_STONE_PRICE) } }
 
-    val formItems: List<ShopOffer> by lazy { FormRoutes.formItems.map { ShopOffer(it.id, FORM_ITEM_PRICE) } }
+    val formItems: List<ShopOffer> by lazy { (FormRoutes.formItems.map { it.id } + CosmeticForms.items).map { ShopOffer(it, FORM_ITEM_PRICE) } }
 
     fun shelf(day: Long): List<ShopOffer> = catalogue.shuffled(Random(day * 2_654_435_761L + 17)).take(SHELF_SIZE)
 

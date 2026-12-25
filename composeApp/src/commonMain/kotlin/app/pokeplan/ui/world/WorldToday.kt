@@ -61,13 +61,13 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         val left = floorMillis?.let { each -> app.pokeplan.world.Pursuits.position(world, trip)?.let { (_, of) -> (each * (of - trip.floorsClimbed) - (model.store.nowMillis - trip.settledTo) - trip.creditMillis).coerceAtLeast(0L) } }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val change = if (away.job == Pursuit.BATTLE) Pursuits.place(world, away.dungeonId)?.let { app.pokeplan.world.BattleIdentity.transformation(members, it.favored) } else null
-            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.form.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it).takeIf { _ -> change?.takeIf { c -> c.member.id == it.id }?.formId == null }) }, animate = !model.stillMotion(), framed = false, cropped = true)
+            TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.shownForm.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it).takeIf { _ -> change?.takeIf { c -> c.member.id == it.id }?.formId == null }) }, animate = !model.stillMotion(), framed = false, cropped = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge)
                 Text(away.progress.replaceFirstChar { it.uppercase() } + (left?.let { ", ${duration(it)}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             PixelBar((away.floor - 1).toFloat() / away.floors, Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${away.title}, ${away.progress}")
-            change?.takeIf { it.formId != null }?.let { FactRow(it.title, "${it.detail}, this fight", lead = { Portrait(it.formId ?: it.member.form.id, it.member.isShiny, it.member.nickname, size = pagePortraitSize()) }) }
+            change?.takeIf { it.formId != null }?.let { FactRow(it.title, "${it.detail}, this fight", lead = { Portrait(it.formId ?: it.member.shownForm.id, it.member.isShiny, it.member.nickname, size = pagePortraitSize(), cosmetic = if (it.formId == null) CosmeticForms.artKey(it.member) else null) }) }
         }
     } else {
         val lead = world.teams.firstOrNull { it.members.isNotEmpty() }?.members?.firstNotNullOfOrNull { id -> roster.firstOrNull { it.id == id } }

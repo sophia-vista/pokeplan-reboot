@@ -208,12 +208,12 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
     var shownLevel by remember(p.id) { mutableIntStateOf(p.level) }
     val still = model.stillMotion()
     var mood by remember(p.id) { mutableStateOf(Emotion.NORMAL) }
-    var seen by remember(p.id) { mutableStateOf(Triple(p.level, p.candyProgress, p.form.id)) }
-    LaunchedEffect(p.level, p.candyProgress, p.form.id) {
+    var seen by remember(p.id) { mutableStateOf(Triple(p.level, p.candyProgress, p.shownForm.id)) }
+    LaunchedEffect(p.level, p.candyProgress, p.shownForm.id) {
         val (level, candy, form) = seen
-        seen = Triple(p.level, p.candyProgress, p.form.id)
+        seen = Triple(p.level, p.candyProgress, p.shownForm.id)
         mood = when {
-            p.level > level || p.form.id != form -> Emotion.JOYOUS
+            p.level > level || p.shownForm.id != form -> Emotion.JOYOUS
             p.candyProgress > candy -> Emotion.HAPPY
             else -> return@LaunchedEffect
         }
@@ -240,10 +240,10 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                     Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val portrait by produceState(false, p.form.id, p.isShiny, p.cosmeticForm) { value = hasPortrait(p.form.id, p.isShiny, CosmeticForms.artKey(p)) }
-                    if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", emotion = mood, size = 96.dp, cosmetic = CosmeticForms.artKey(p))
+                    val portrait by produceState(false, p.shownForm.id, p.isShiny, p.heldItem, p.cosmeticForm) { value = hasPortrait(p.shownForm.id, p.isShiny, CosmeticForms.artKey(p)) }
+                    if (portrait) Portrait(p.shownForm.id, p.isShiny, "${p.nickname}'s portrait", emotion = mood, size = 96.dp, cosmetic = CosmeticForms.artKey(p))
                     AnimatedSprite(
-                        p.form.id, p.isShiny, p.nickname,
+                        p.shownForm.id, p.isShiny, p.nickname,
                         Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
                         size = 96.dp, animate = !model.stillMotion(),
                         action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
@@ -274,7 +274,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                 }
                 DetailTab.ABOUT -> {
                     TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
-                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
+                    if ((!Guardians.canBe(p) || p.heldItem != null) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
                         PokemonPerks(p, eggs = listOf(PartyIds.CARE, PartyIds.HEAL, PartyIds.MINT, PartyIds.BASE, PartyIds.LINK).none { id -> model.data.player.partyOf(id).any { it.id == p.id } })
                     }
                     if (!Guardians.canBe(p) && model.data.world.discovered.isNotEmpty()) DetailBox("Research") {
@@ -406,7 +406,7 @@ private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
         HorizontalDivider(color = Pixel.Border)
         HonoursBox(model, p)
     }
-    if (!isGuardian && model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
+    if (model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
     TransferBox(model, p, back)
 }
 
@@ -542,7 +542,7 @@ private fun FedResult(model: AppModel, p: OwnedPokemon, fed: Fed) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         AnimatedSprite(
-            p.form.id, p.isShiny, p.nickname, size = 96.dp, animate = !still,
+            p.shownForm.id, p.isShiny, p.nickname, size = 96.dp, animate = !still,
             action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = fed.presses, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
         )
         val bold = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
@@ -632,7 +632,7 @@ private fun EvolutionLine(p: OwnedPokemon, options: List<app.pokeplan.core.pokem
                         Row {
                             row.forEach { id ->
                                 val here = id == p.speciesId
-                                Sprite(if (here) p.form.id else id, p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
+                                Sprite(if (here) p.shownForm.id else id, p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
                             }
                         }
                     }

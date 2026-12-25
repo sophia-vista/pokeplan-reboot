@@ -252,7 +252,7 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
             )
         } else {
             AnimatedSprite(
-                p.form.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
+                p.shownForm.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
                 action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false }, cosmetic = CosmeticForms.artKey(p),
             )
             Row(Modifier.align(Alignment.TopCenter).offset(y = ground + Spacing.XL), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -371,11 +371,11 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
                     Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(if (arrived) Modifier.offset(x = -DELIBIRD_SIDE) else enter), size = DELIBIRD_SIZE, animate = !still,
                     action = if (arrived) SpriteAction.IDLE else SpriteAction.WALK_SIDE,
                 )
-                if (arrived) AnimatedSprite(p.form.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).offset(x = DELIBIRD_SIDE), size = DELIBIRD_SIZE, animate = !still, cosmetic = CosmeticForms.artKey(p))
+                if (arrived) AnimatedSprite(p.shownForm.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).offset(x = DELIBIRD_SIDE), size = DELIBIRD_SIZE, animate = !still, cosmetic = CosmeticForms.artKey(p))
             } else if (arrived || kind != Acquisition.LEDGER || t > 0f) {
                 val walking = !arrived && t < 1f && kind != Acquisition.LEDGER
                 AnimatedSprite(
-                    p.form.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(enter), size = 176.dp, animate = !still,
+                    p.shownForm.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(enter), size = 176.dp, animate = !still,
                     action = if (walking) SpriteAction.WALK_SIDE else SpriteAction.IDLE, mirror = walking && kind == Acquisition.FIELD, cosmetic = CosmeticForms.artKey(p),
                 )
             }
@@ -458,7 +458,7 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
     val place = EvolutionPlace.of(before.form.types.firstOrNull())
     if (stopped) {
         PlaceFrame(place, close, 0f, FlashWhite, band = { SceneText(text = "Huh? ${before.nickname} stopped evolving!", detail = null, done = true, skip = close, close = close) }) { ground ->
-            Sprite(before.form.id, before.isShiny, before.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(before))
+            Sprite(before.shownForm.id, before.isShiny, before.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(before))
         }
         return
     }
@@ -474,14 +474,14 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
     ) { ground ->
         if (done) {
             AnimatedSprite(
-                after.form.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
+                after.shownForm.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
                 action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
             )
         } else {
             val shown = if (showNew) after else before
             val at = Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE)
-            Sprite(shown.form.id, shown.isShiny, before.nickname, at.alpha(1f - white.value), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(shown))
-            Sprite(shown.form.id, shown.isShiny, before.nickname, at.alpha(white.value), size = SOLO_SIZE, silhouette = Color.White, cosmetic = CosmeticForms.artKey(shown))
+            Sprite(shown.shownForm.id, shown.isShiny, before.nickname, at.alpha(1f - white.value), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(shown))
+            Sprite(shown.shownForm.id, shown.isShiny, before.nickname, at.alpha(white.value), size = SOLO_SIZE, silhouette = Color.White, cosmetic = CosmeticForms.artKey(shown))
         }
     }
 }

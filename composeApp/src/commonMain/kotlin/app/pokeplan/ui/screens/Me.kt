@@ -120,7 +120,7 @@ private fun TrainerCard(model: AppModel, openStats: () -> Unit) {
     val rank = TrainerRank.nameFor(data.player.trainerPoints)
     TextBox { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (buddy != null) Portrait(buddy.form.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL, cosmetic = CosmeticForms.artKey(buddy))
+            if (buddy != null) Portrait(buddy.shownForm.id, buddy.isShiny, buddy.nickname, size = Sizes.SpriteL, cosmetic = CosmeticForms.artKey(buddy))
             Column {
                 Text(data.trainerName, style = MaterialTheme.typography.titleMedium)
                 Text(rank + (buddy?.let { ", buddy ${it.nickname}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

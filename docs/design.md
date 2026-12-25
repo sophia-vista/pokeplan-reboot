@@ -103,7 +103,7 @@ Six lists hold all 1,025 species once each. A test fails if one is missing or do
 
 - **A lead's type** gives up to 15%, by half its level and half the matching stat (250 is full), times up to 1.2 for friendship, and 1.1 or 0.9 for nature. A second type gives half.
 - **A quarter** of that comes from each of the other five and from the buddy.
-- **Held items** give the lead 4% (Amulet Coin 10%). **Abilities** give 3% to 10%, times the friendship factor. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
+- **Held items** give the lead 4% (Amulet Coin 10%). Legendaries and mythicals hold items too. **Abilities** give 3% to 10%, times the friendship factor. Guts works on A tasks, Technician on sessions of 5 to 20 minutes.
 - **Magic Guard** on the lead saves the egg of one failed session a week, if 5 minutes or more were done. It pays as a session of the minutes done.
 - A Quick fill card that gives a task its time pays 1 candy, 10 Poké, 2 points and lead friendship, once for each task.
 - A session cut short after 5 minutes or more pays candy for the minutes done, at the finished rate. No egg, Poké, points, berry or friendship.
@@ -169,7 +169,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 | Collection | Complete with |
 |---|---|
 | Pokédex | Every species |
-| Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted |
+| Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted. A held form shows on the Pokémon. Arceus shows a Plate's look and Silvally a memory's, Burmy takes its cloak from the last WORLD place it was sent to, Mothim has one look |
 | Shiny | A shiny of each species |
 | Cosmetic looks | A side collection of what is owned now |
 

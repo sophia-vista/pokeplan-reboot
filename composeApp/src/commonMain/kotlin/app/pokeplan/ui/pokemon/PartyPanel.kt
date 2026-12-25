@@ -199,7 +199,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, leads: Boolean, modifier
     var action by remember(p.id) { mutableStateOf(SpriteAction.IDLE) }
     val lift = remember(p.id) { Animatable(0f) }
     LaunchedEffect(hops) {
-        if (hops == 0 || calm || hasAction(p.form.id, p.isShiny, SpriteAction.HOP, cosmetic = CosmeticForms.artKey(p))) return@LaunchedEffect
+        if (hops == 0 || calm || hasAction(p.shownForm.id, p.isShiny, SpriteAction.HOP, cosmetic = CosmeticForms.artKey(p))) return@LaunchedEffect
         lift.animateTo(-10f, tween(110))
         lift.animateTo(0f, tween(150))
     }
@@ -223,7 +223,7 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, leads: Boolean, modifier
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedSprite(
-                p.form.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
+                p.shownForm.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
                 size = COMPACT_SPRITE, animate = !calm, ground = 4.dp,
                 keepHead = true,
                 fixedScale = with(androidx.compose.ui.platform.LocalDensity.current) { (PARTY_PIXEL_BOX.toPx() / PARTY_PIXELS).toInt().coerceAtLeast(1) },
