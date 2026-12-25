@@ -163,6 +163,7 @@ enum class WorldSection(val label: String, val icon: String) {
     SHOP("Kecleon", "rare-candy"),
     RAID("Raid den", "exp-share"),
     ALL_TEAMS("All teams", "exp-share"),
+    RESCUE("Rescue Base", "oran-berry"),
 }
 
 @Composable
@@ -245,6 +246,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             WorldRaidView(model, app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == model.worldRaidLayer } ?: app.pokeplan.world.WorldLayer.RESCUE)
         }
         WorldSection.ALL_TEAMS -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TEAMS }, color = color, trailing = { WorldMenuKey(model) }) { WorldAllTeamsView(model) }
+        WorldSection.RESCUE -> RescueBaseView(model, onBack = toToday) { WorldMenuKey(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
@@ -265,7 +267,7 @@ private fun WorldMenuKey(model: AppModel) {
     fun entry(s: WorldSection, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint)
     val sections = listOf(
         entry(WorldSection.EXPLORE), entry(WorldSection.TEAMS), entry(WorldSection.TOWN),
-        entry(WorldSection.ARCHIVE), entry(WorldSection.GAMES), entry(WorldSection.SETTINGS, Pixel.InkSoft),
+        entry(WorldSection.ARCHIVE), entry(WorldSection.GAMES), entry(WorldSection.RESCUE), entry(WorldSection.SETTINGS, Pixel.InkSoft),
     )
     val here = model.worldSection
     val extras: (@Composable (close: () -> Unit) -> Unit)? = when (here) {

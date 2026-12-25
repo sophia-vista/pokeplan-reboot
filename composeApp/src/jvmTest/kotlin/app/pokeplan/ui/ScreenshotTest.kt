@@ -103,6 +103,7 @@ import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.sendToPc
 import app.pokeplan.app.setCareLead
 import app.pokeplan.app.setInParty
+import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.slotGuardian
 
@@ -707,6 +708,28 @@ class ScreenshotTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun worldRescueBase() {
+        fun shot(name: String, dark: Boolean, tap: Boolean) {
+            val store = started()
+            store.rescueSave(app.pokeplan.world.RescueState(apples = 940.0, stones = 320.0, floor = 12, stage = if (tap) 1 else 0, lastAt = clock.millis, helpers = listOf(
+                app.pokeplan.world.RescueHelper(9), app.pokeplan.world.RescueHelper(6, app.pokeplan.world.RescueJob.BATTLE),
+                app.pokeplan.world.RescueHelper(3), app.pokeplan.world.RescueHelper(2, app.pokeplan.world.RescueJob.BATTLE),
+            )))
+            val model = AppModel(store)
+            render(name, height = 1100, frames = 60, interact = { scene ->
+                if (tap) {
+                    val at = androidx.compose.ui.geometry.Offset(270f, 615f)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+                }
+            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(model, {}) {} } } }
+        }
+        shot("rescue-gather-light", false, false)
+        shot("rescue-battle-light", false, true)
+        shot("rescue-gather-dark", true, false)
     }
 
     @Test

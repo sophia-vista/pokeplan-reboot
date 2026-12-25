@@ -1,0 +1,134 @@
+package app.pokeplan.world
+
+import kotlinx.serialization.Serializable
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.pow
+
+@Serializable
+enum class RescueJob { GATHER, BATTLE }
+
+@Serializable
+data class RescueHelper(val level: Int = 1, val job: RescueJob = RescueJob.GATHER)
+
+@Serializable
+data class RescueState(
+    val apples: Double = 0.0,
+    val stones: Double = 0.0,
+    val helpers: List<RescueHelper> = emptyList(),
+    val stage: Int = 0,
+    val floor: Int = 1,
+    val damage: Double = 0.0,
+    val lastAt: Long = 0,
+    val points: Int = 0,
+    val teams: Int = 0,
+)
+
+object RescueBase {
+    data class Kind(val species: Int, val hire: Double, val rate: Double)
+
+    val roster = listOf(
+        Kind(25, 10.0, 0.6), Kind(1, 120.0, 3.0), Kind(4, 1_200.0, 14.0),
+        Kind(7, 12_000.0, 70.0), Kind(133, 120_000.0, 340.0), Kind(66, 1_200_000.0, 1_700.0),
+    )
+    const val FLOORS = 30
+    const val BOSS_EVERY = 10
+    const val STAGES = 3
+    val stageCost = listOf(150.0, 700.0)
+    const val LEVEL_GROWTH = 1.15
+    const val DOUBLE_EVERY = 25
+    const val FIGHT = 1.5
+    const val FOE_HEALTH = 12.0
+    const val FOE_GROWTH = 1.55
+    const val BOSS_HEALTH = 8.0
+    const val TAP_SHARE = 0.1
+    const val AWAY_AFTER = 60_000L
+    const val AWAY_MOST = 8L * 60 * 60 * 1000
+    const val AWAY_RATE = 0.5
+    const val RESTART_AFTER = 20
+    const val POINT_FLOORS = 10.0
+    const val POINT_BONUS = 0.2
+
+    fun multiplier(stage: Int): Double = 1.5.pow(stage)
+    fun multiplier(state: RescueState): Double = multiplier(state.stage) * (1 + state.points * POINT_BONUS)
+    fun output(index: Int, level: Int): Double = roster[index].rate * level * 2.0.pow(level / DOUBLE_EVERY)
+    fun levelCost(index: Int, level: Int): Double = ceil(roster[index].hire * LEVEL_GROWTH.pow(level))
+    fun hireCost(state: RescueState): Double? = roster.getOrNull(state.helpers.size)?.hire
+
+    private fun total(state: RescueState, job: RescueJob): Double =
+        state.helpers.indices.filter { state.helpers[it].job == job }.sumOf { output(it, state.helpers[it].level) } * multiplier(state)
+
+    fun applesPerSecond(state: RescueState): Double = total(state, RescueJob.GATHER)
+    fun damagePerSecond(state: RescueState): Double = total(state, RescueJob.BATTLE) * FIGHT
+    fun applesPerTap(state: RescueState): Double = max(1.0, applesPerSecond(state) * TAP_SHARE) * multiplier(state)
+    fun damagePerTap(state: RescueState): Double = max(3.0, damagePerSecond(state) * TAP_SHARE) * multiplier(state)
+
+    fun cleared(state: RescueState): Boolean = state.floor > FLOORS
+    fun isBoss(floor: Int): Boolean = floor % BOSS_EVERY == 0
+    private fun fought(floor: Int): Int = if (floor > FLOORS) FLOORS - 1 else floor
+    fun health(floor: Int): Double = FOE_HEALTH * FOE_GROWTH.pow(fought(floor) - 1) * if (isBoss(fought(floor))) BOSS_HEALTH else 1.0
+    fun reward(floor: Int): Double = ceil(fought(floor).toDouble().pow(1.2)) * if (isBoss(fought(floor))) 10 else 1
+
+    fun tapTree(state: RescueState): RescueState = state.copy(apples = state.apples + applesPerTap(state))
+
+    fun hit(state: RescueState, amount: Double = damagePerTap(state)): RescueState {
+        var floorNow = state.floor
+        var stones = state.stones
+        var done = state.damage + amount
+        var steps = 0
+        while (done >= health(floorNow) && floorNow <= FLOORS && steps++ < FLOORS) {
+            done -= health(floorNow)
+            stones += reward(floorNow)
+            floorNow++
+        }
+        if (floorNow > FLOORS) {
+            val kills = floor(done / health(floorNow))
+            stones += kills * reward(floorNow)
+            done -= kills * health(floorNow)
+        }
+        return state.copy(floor = floorNow, stones = stones, damage = done)
+    }
+
+    fun hire(state: RescueState): RescueState {
+        val cost = hireCost(state) ?: return state
+        return if (state.apples < cost) state else state.copy(apples = state.apples - cost, helpers = state.helpers + RescueHelper())
+    }
+
+    fun level(state: RescueState, index: Int): RescueState {
+        val helper = state.helpers.getOrNull(index) ?: return state
+        val cost = levelCost(index, helper.level)
+        if (state.apples < cost) return state
+        return state.copy(apples = state.apples - cost, helpers = state.helpers.mapIndexed { i, h -> if (i == index) h.copy(level = h.level + 1) else h })
+    }
+
+    fun assign(state: RescueState, index: Int, job: RescueJob): RescueState =
+        state.copy(helpers = state.helpers.mapIndexed { i, h -> if (i == index) h.copy(job = job) else h }, damage = state.damage)
+
+    fun buildCost(state: RescueState): Double? = stageCost.getOrNull(state.stage)
+    fun canBuild(state: RescueState): Boolean = buildCost(state)?.let { state.stones >= it && state.floor > (state.stage + 1) * BOSS_EVERY } == true
+    fun build(state: RescueState): RescueState =
+        if (!canBuild(state)) state else state.copy(stones = state.stones - stageCost[state.stage], stage = state.stage + 1)
+
+    fun restartGain(state: RescueState): Int =
+        if (state.floor <= RESTART_AFTER) 0 else ((state.floor - 1) / POINT_FLOORS).pow(2).toInt()
+
+    fun restart(state: RescueState): RescueState {
+        val gain = restartGain(state)
+        return if (gain == 0) state else RescueState(lastAt = state.lastAt, points = state.points + gain, teams = state.teams + 1)
+    }
+
+    fun tick(state: RescueState, now: Long): RescueState {
+        if (state.lastAt == 0L) return state.copy(lastAt = now)
+        val elapsed = now - state.lastAt
+        if (elapsed <= 0) return state
+        if (elapsed < AWAY_AFTER) {
+            val seconds = elapsed / 1000.0
+            return hit(state.copy(apples = state.apples + applesPerSecond(state) * seconds, lastAt = now), damagePerSecond(state) * seconds)
+        }
+        val seconds = elapsed.coerceAtMost(AWAY_MOST) / 1000.0 * AWAY_RATE
+        val farmed = if (isBoss(fought(state.floor))) state.floor - 1 else state.floor
+        val kills = floor(damagePerSecond(state) * seconds / health(farmed))
+        return state.copy(apples = state.apples + applesPerSecond(state) * seconds, stones = state.stones + kills * reward(farmed), lastAt = now)
+    }
+}

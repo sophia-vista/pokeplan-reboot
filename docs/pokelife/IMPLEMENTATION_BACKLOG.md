@@ -32,6 +32,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the Game Corner games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | Evolution: show one place per type with pictures, the owner confirms |
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
 | REP-278 | **Two more Game Corner games:** Level Tower and Flow Shooter. Logic built and tested, screens not (Gate Run is built). Rules in `MODULES/WORLD.md` | New looks the owner likes |
+| REP-279 | **Rescue Base:** first version built (Gather, Battle, base stages, New Rescue Team). Left: Explore, skill tree. `MODULES/RESCUE_BASE.md` | The owner tries it on the phone |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | - |
 
 ## Pokémon batch, order of work

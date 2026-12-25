@@ -266,6 +266,10 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
+### Rescue Base
+
+A standalone incremental game in World's menu. Its rules are in `RESCUE_BASE.md`; the Game Corner rules do not apply to it.
+
 ### Extras
 
 Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All are built (REP-204), optional, never expire and cannot be missed. A first-time prize is paid once. Numbers are *(tune)*.

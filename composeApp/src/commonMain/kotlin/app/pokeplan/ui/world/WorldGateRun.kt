@@ -80,7 +80,7 @@ private val FRIENDS = listOf(25, 133, 1, 4, 7, 39)
 private val BOSSES = listOf(143, 149, 130, 248, 68, 376)
 private const val SPINNER = 35
 
-private class Strip(val animation: Animation, val sheet: ImageBitmap) {
+internal class Strip(val animation: Animation, val sheet: ImageBitmap) {
     private val total = animation.times.sum().coerceAtLeast(1)
 
     fun frame(seconds: Float): Int {
@@ -95,12 +95,12 @@ private class Strip(val animation: Animation, val sheet: ImageBitmap) {
 
 private class Cast(val walk: Map<Int, Strip>, val wild: Map<Int, Strip>, val spin: Strip?, val boss: Strip?, val hurt: Strip?)
 
-private suspend fun strip(id: Int, action: SpriteAction): Strip? {
+internal suspend fun strip(id: Int, action: SpriteAction): Strip? {
     val animation = actionAnimation(id, false, action) ?: animations()[id] ?: return null
     return sheet(animation.sheetName(false))?.let { Strip(animation, it) }
 }
 
-private fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale: Int, alpha: Float = 1f) {
+internal fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale: Int, alpha: Float = 1f) {
     val a = s.animation
     val w = a.width * scale
     val h = a.height * scale
@@ -111,7 +111,7 @@ private fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale:
     )
 }
 
-private fun DrawScope.label(measure: TextMeasurer, text: String, style: TextStyle, x: Float, y: Float, fill: Color, alpha: Float = 1f) {
+internal fun DrawScope.label(measure: TextMeasurer, text: String, style: TextStyle, x: Float, y: Float, fill: Color, alpha: Float = 1f) {
     val out = measure.measure(text, style)
     val pad = 8.dp.toPx()
     val w = out.size.width + pad * 2

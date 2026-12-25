@@ -16,12 +16,13 @@ Nothing leaves the game: no Poké, items, candy, XP, Finds, Pokédex entries, tr
 - **Helpers:** six, met one after another with Apples. Each is set to **Gather** or **Battle**.
 - **Helper level:** the cost grows 15% a level. Output grows with the level and doubles every 25 levels.
 - **Gather:** tapping the tree gives Apples. Gatherers give Apples every second.
-- **Battle:** fighters and taps lower the foe's health. Health grows 16% a floor. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones. 30 floors, three bosses.
+- **Battle:** fighters and taps lower the foe's health. Health grows 55% a floor. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones. 30 floors, three bosses.
 - **Holding a finger down** taps at a steady rate.
 - **Base:** Basic, then Construction (after boss 1), then Final (after boss 2). Each stage costs Stones and multiplies all output by 1.5.
 - **Away:** half output for up to 8 hours. Gatherers bring Apples, fighters farm the current floor without climbing. A clock set back pays nothing and never pays twice.
+- **New Rescue Team:** once floor 20 is beaten, start again. Apples, Stones, helpers, floors and the base reset. Rescue Points stay: (floors beaten ÷ 10) squared, rounded down, each making everything 20% faster. Each new team gets the next of the 16 base designs. Asked twice before it happens.
 - **Saved:** one `rescue` block in the World save, with a default, so no schema migration.
 
 ## Later
 
-Explore with Friend Areas, automation, the reset ("New Rescue Team") with a skill tree, the other 15 base designs, challenge runs.
+Explore with Friend Areas, automation, a skill tree for Rescue Points, challenge runs.

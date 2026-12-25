@@ -1,5 +1,6 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.world.RescueState
 import app.pokeplan.world.TeamPreset
 import app.pokeplan.app.quest.Quest
 import app.pokeplan.app.quest.Quests
@@ -165,6 +166,10 @@ fun GameStore.worldSettle(): WorldReport? {
     worldGuardian()
     worldLegends()
     return report
+}
+
+fun GameStore.rescueSave(state: RescueState) {
+    update { d -> d.copy(world = d.world.copy(rescue = state)) }
 }
 
 /** Credits a finished Game Corner round (WORLD 3.8) to [teamId]'s expedition once per [roundId]; returns the minutes credited, or null if nothing was. */

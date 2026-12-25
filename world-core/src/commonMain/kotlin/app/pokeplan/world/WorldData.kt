@@ -119,6 +119,7 @@ data class WorldData(
     val offerSerial: Int = 0,
     val redrawDay: Long = 0,
     val raidWins: Map<String, Int> = emptyMap(),
+    val rescue: RescueState = RescueState(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 
