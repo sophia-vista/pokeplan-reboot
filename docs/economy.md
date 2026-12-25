@@ -116,7 +116,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Any paid action in CARE, HEAL, MINT, BASE or LINK** (not steps, records read in, a visitor befriended or the flat reward) | A 10% chance of an item from that module's table |
 | **The same, or a PLAN task, with a buddy** | A 3% chance of 1 berry |
 
-**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room.
+**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room. A great outbreak (the CARE weekly rhythm, a HEAL goal, the MINT weekly review) also gives 1 Rare Candy when its Pokémon is caught.
 
 | Module | Brings one | Once for each | Rarity and shiny rolls |
 |---|---|---|---|
@@ -190,7 +190,7 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 
 | Shop | Prices in Poké |
 |---|---|
-| Poké Mart | Exp. Candy 5 · Super Candy 100 · berry 20 |
+| Poké Mart | Exp. Candy 5 · Rare Candy 400 · Super Candy 100 · berry 20 |
 | Kecleon Shop, always | Evolution stone 400 · Link Cord 500 · Everstone 300 · 50 Gimmighoul Coins 150 · form item 1,500 · Mega Stone 2,000 |
 | Kecleon Shop, five a day | Trade and held evolution items 500 · vitamin 100 · helpful held item 500 · Shiny Charm 1,500 · Tera Shard 1,000 · Nature Mint 400 · Ability Capsule 600 · Bottle Cap 800 · Ability Patch 2,000 |
 
@@ -233,7 +233,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
-| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
+| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
 | First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
 | Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Rare Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and a Rare Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
@@ -256,4 +256,4 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Decided, not built
 
-The rebalance that belongs to a true Rare Candy and candy prices by growth rate (REP-048), and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.
+Rare Candy from milestones, and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

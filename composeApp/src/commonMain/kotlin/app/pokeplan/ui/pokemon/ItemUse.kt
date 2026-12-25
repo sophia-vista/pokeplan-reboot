@@ -65,11 +65,12 @@ internal fun feedCandy(model: AppModel, p: OwnedPokemon, count: Int, offerUndo: 
     return used
 }
 
-internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = ItemUse.Plain(id)): Boolean {
+internal fun useOn(model: AppModel, id: String, p: OwnedPokemon, use: ItemUse = ItemUse.Plain(id), offerUndo: Boolean = true): Boolean {
     val before = model.store.data.player.pokemon.firstOrNull { it.id == p.id }
     val ok = model.store.useItem(use, p.id)
     if (ok) {
-        model.effect(Sfx.HEAL)
+        model.effect(if (id == Items.LEVEL_CANDY) Sfx.LEVEL_UP else Sfx.HEAL)
+        if (!offerUndo) return true
         if (before != null) model.offerUndo("${Items.name(id)} used on ${p.nickname}") { if (!model.store.undoItemUse(use.itemId, before)) model.say("${p.nickname} has changed since, so that cannot be undone.") }
         else model.say("${Items.name(id)} used on ${p.nickname}")
     }

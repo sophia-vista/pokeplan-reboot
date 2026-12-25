@@ -32,7 +32,7 @@ class HatchingTest {
             assertTrue(p.ivs.values.all { it in 0..31 })
             assertEquals(StatSpread.ZERO, p.evs)
             assertEquals(1, p.level)
-            assertEquals(FriendshipRules.START, p.friendship)
+            assertEquals(p.species.baseFriendship, p.friendship)
             val form = p.form
             assertTrue(p.ability in form.abilities || p.ability == form.hiddenAbility, "${p.ability} for ${form.identifier}")
             assertEquals(p.species.name, p.nickname)

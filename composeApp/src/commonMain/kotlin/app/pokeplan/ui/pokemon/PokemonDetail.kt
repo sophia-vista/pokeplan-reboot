@@ -91,6 +91,7 @@ import app.pokeplan.ui.screens.Cutscene
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.candiesNeeded
+import app.pokeplan.app.undoItemUse
 import app.pokeplan.app.evolutionOptions
 import app.pokeplan.app.isFavorite
 import app.pokeplan.app.placeOf
@@ -475,7 +476,7 @@ private fun CandyFacts(model: AppModel, p: OwnedPokemon) {
     }
 }
 
-private class Fed(val before: OwnedPokemon, val candies: Int, val presses: Int)
+private class Fed(val before: OwnedPokemon, val candies: Int, val presses: Int, val rare: Boolean = false)
 
 @Composable
 private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.core.pokemon.EvolutionOption>, evolve: () -> Unit, close: () -> Unit) {
@@ -497,6 +498,14 @@ private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.c
         }
     }
     if (remaining > 1) PixelButton(if (last == null) "Level up ($remaining)" else "Level up again ($remaining)", { feed(remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = ready.isEmpty())
+    val rare = model.data.player.inventory[Items.LEVEL_CANDY]
+    if (p.canFeed && rare > 0) PixelButton("Use a Rare Candy ($rare)", {
+        if (useOn(model, Items.LEVEL_CANDY, p, offerUndo = false)) {
+            presses++
+            fed = Fed(p, 1, presses, rare = true)
+            refused = false
+        }
+    }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
     if (p.canFeed) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
         PixelButton("Feed 1", { feed(1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
@@ -505,7 +514,7 @@ private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.c
     if (last == null) return
     if (ready.isNotEmpty()) PixelButton(evolveLabel(ready), evolve, Modifier.fillMaxWidth(), Pixel.Gold, compact = true, main = true, maxLines = 2)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("Undo", { if (model.store.undoFeed(p.id)) fed = null else refused = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Undo", { if (if (last.rare) model.store.undoItemUse(Items.LEVEL_CANDY, last.before) else model.store.undoFeed(p.id)) fed = null else refused = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelButton("Done", close, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }

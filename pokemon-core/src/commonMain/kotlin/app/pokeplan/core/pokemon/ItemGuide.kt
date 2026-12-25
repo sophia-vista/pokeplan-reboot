@@ -17,6 +17,7 @@ data class ItemGuide(val kind: ItemUseKind, val how: String)
 object ItemGuides {
     fun of(id: String): ItemGuide = when {
         id == Items.RARE_CANDY -> ItemGuide(ItemUseKind.FEED, "Feed it to a Pokémon to level up.")
+        id == Items.LEVEL_CANDY -> ItemGuide(ItemUseKind.USE, "Raises a Pokémon one full level.")
         id == Items.SUPER_CANDY -> ItemGuide(ItemUseKind.EVOLVE, "Spent on level, friendship or time evolutions.")
         id == Items.LINK_CORD -> ItemGuide(ItemUseKind.EVOLVE, "Spent when a Pokémon evolves by trade.")
         id == Items.GIMMIGHOUL_COIN -> ItemGuide(ItemUseKind.EVOLVE, "Spent when Gimmighoul evolves.")

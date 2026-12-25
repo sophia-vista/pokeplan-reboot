@@ -516,6 +516,9 @@ fun GameStore.worldTrain(skill: app.pokeplan.world.WorldSkill): Boolean {
     return true
 }
 
+private const val BOX_LEVEL_CANDY_SILVER = 2
+private const val BOX_LEVEL_CANDY_GOLD = 6
+
 fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
     if ((data.world.treasure[tier] ?: 0) <= 0) return emptyMap()
     val random = Random(nowMillis xor (tier.toLong() shl 40) xor data.world.xp.toLong())
@@ -528,6 +531,7 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
         add((missing.ifEmpty { Items.megaStones }).random(random), 1)
     }
     app.pokeplan.world.Fossils.fromBox(tier, { data.player.inventory[it] }, random).forEach { add(it, 1) }
+    if (tier >= 2 && random.nextInt(100) < (if (tier >= 3) BOX_LEVEL_CANDY_GOLD else BOX_LEVEL_CANDY_SILVER)) add(Items.LEVEL_CANDY, 1)
     worldPay("World: treasure", "world:treasure:$tier:$nowMillis", "treasure:$tier", "treasure") { d ->
         d.copy(world = d.world.copy(
             treasure = d.world.treasure + (tier to d.world.treasure.getValue(tier) - 1),
