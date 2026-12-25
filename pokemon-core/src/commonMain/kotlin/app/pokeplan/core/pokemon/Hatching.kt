@@ -19,9 +19,10 @@ object Hatching {
         nowMillis: Long,
         rng: Random = Random,
         shinyMultiplier: Double = 1.0,
+        needs: CollectionNeeds? = null,
     ): OwnedPokemon {
         val rarity = Egg.rates(effortMinutes, deepFocus).roll(rng)
-        return hatchAtRarity(id, rarity, region, partySize, nowMillis, effortMinutes, rng, shinyMultiplier)
+        return hatchAtRarity(id, rarity, region, partySize, nowMillis, effortMinutes, rng, shinyMultiplier, needs)
     }
 
     fun hatchAtRarity(
@@ -33,7 +34,8 @@ object Hatching {
         sessionMinutes: Int,
         rng: Random = Random,
         shinyMultiplier: Double = 1.0,
-    ): OwnedPokemon = create(id, HatchRules.roll(region, rarity, rng), partySize, nowMillis, sessionMinutes, rng, shinyMultiplier)
+        needs: CollectionNeeds? = null,
+    ): OwnedPokemon = create(id, HatchRules.roll(region, rarity, rng, needs), partySize, nowMillis, sessionMinutes, rng, shinyMultiplier, needs)
 
     fun create(
         id: String,
@@ -43,12 +45,17 @@ object Hatching {
         sessionMinutes: Int,
         rng: Random,
         shinyMultiplier: Double = 1.0,
+        needs: CollectionNeeds? = null,
     ): OwnedPokemon {
         val species = Dex.species(option.speciesId)
         val form = checkNotNull(Dex.form(option.formIdentifier)) { "unknown form ${option.formIdentifier}" }
         val abilities = form.abilities.ifEmpty { listOfNotNull(form.hiddenAbility) }
         val cosmetic = CosmeticForms.rolled(species.id).let { forms ->
-            if (forms.isEmpty()) null else (listOf<String?>(null) + forms).let { it[rng.nextInt(it.size)] }
+            if (forms.isEmpty()) null else {
+                val all = listOf<String?>(null) + forms
+                val open = needs?.missingFirst(species.id, all) { listOf(CollectionSlots.key(species.id, form.identifier, it, false)) } ?: all
+                open[rng.nextInt(open.size)]
+            }
         }
         return OwnedPokemon(
             id = id,
@@ -57,9 +64,13 @@ object Hatching {
             nickname = species.name,
             nature = Nature.random(rng),
             ability = abilities[rng.nextInt(abilities.size)],
-            gender = species.femaleEighths?.let { if (rng.nextInt(8) < it) Gender.FEMALE else Gender.MALE },
+            gender = species.femaleEighths?.let { eighths ->
+                val rolled = if (rng.nextInt(8) < eighths) Gender.FEMALE else Gender.MALE
+                if (needs == null || !CollectionSlots.gendered(species.id)) rolled
+                else needs.missingFirst(species.id, listOf(Gender.MALE, Gender.FEMALE)) { listOf(CollectionSlots.key(species.id, form.identifier, null, it == Gender.FEMALE)) }.singleOrNull() ?: rolled
+            },
             ivs = StatSpread.random(StatCalculator.MAX_IV, rng),
-            isShiny = Shiny.roll(rng, sessionMinutes, shinyMultiplier),
+            isShiny = Shiny.roll(rng, sessionMinutes, shinyMultiplier, needs?.growth(species.id) ?: 0.0),
             friendship = species.baseFriendship,
             cosmeticForm = cosmetic,
             personality = rng.nextInt(PERSONALITY_RANGE),

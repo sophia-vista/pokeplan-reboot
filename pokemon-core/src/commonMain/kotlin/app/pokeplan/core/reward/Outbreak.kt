@@ -5,6 +5,7 @@ import app.pokeplan.core.dex.HatchRules
 import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.pokemon.CollectionNeeds
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.PerkBucket
@@ -33,8 +34,12 @@ enum class OutbreakTier(val rarity: List<Pair<Rarity, Int>>, val shinyRolls: Int
 data class OutbreakOption(val speciesId: Int, val formIdentifier: String)
 
 fun RewardEngine.outbreak(state: PlayerState, module: LifeModule, tier: OutbreakTier, id: String, nowMillis: Long, rng: Random): Outbreak? {
-    val region = module.region
-    val known = state.caught + state.pokemon.map { it.speciesId }
+    val options = outbreakOptions(state.needs(), module.region, tier, rng)
+    if (options.isEmpty()) return null
+    return Outbreak(id, module.region, options, tier.shinyRolls, nowMillis)
+}
+
+fun RewardEngine.outbreakOptions(needs: CollectionNeeds, region: Region, tier: OutbreakTier, rng: Random): List<OutbreakOption> {
     val chosen = LinkedHashMap<Int, OutbreakOption>()
     var tries = 0
     while (chosen.size < OUTBREAK_OPTIONS && tries++ < 60) {
@@ -42,11 +47,10 @@ fun RewardEngine.outbreak(state: PlayerState, module: LifeModule, tier: Outbreak
         var rarity = tier.rarity.last().first
         for ((r, percent) in tier.rarity) { if (pick < percent) { rarity = r; break }; pick -= percent }
         while (rarity.ordinal > 0 && HatchRules.pool(region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.rollWeighted(region, rarity, rng) { o -> if (o.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
+        val option = HatchRules.roll(region, rarity, rng, needs)
         if (option.speciesId !in chosen) chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
     }
-    if (chosen.isEmpty()) return null
-    return Outbreak(id, region, chosen.values.toList(), tier.shinyRolls, nowMillis)
+    return chosen.values.toList()
 }
 
 fun RewardEngine.outbreakShinyMultiplier(state: PlayerState, partyId: String): Double {
@@ -62,13 +66,13 @@ fun RewardEngine.claimOutbreak(state: PlayerState, outbreak: Outbreak, speciesId
     val known = state.caught + state.pokemon.map { it.speciesId }
     val size = state.partyOf(partyId).size
     val shiny = outbreak.shinyRolls * outbreakShinyMultiplier(state, partyId)
-    val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny).copy(partyId = partyId)
+    val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny, state.needs()).copy(partyId = partyId)
     val lead = state.lead(partyId)?.id ?: p.id.takeIf { p.inParty }
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
     val candies = if (outbreak.shinyRolls >= OutbreakTier.GREAT.shinyRolls) OUTBREAK_LEVEL_CANDIES else 0
     val (stocked, spare) = bag.addCapped(Items.LEVEL_CANDY, candies)
     return Outcome(
-        state.copy(pokemon = state.pokemon + p, inventory = stocked, coins = state.coins + overflow + spare, caught = known + p.speciesId).withLead(partyId, lead),
+        state.copy(pokemon = state.pokemon + p, inventory = stocked, coins = state.coins + overflow + spare, caught = known + p.speciesId).counted(p).withLead(partyId, lead),
         listOf(Reward.Hatched(p, fromTask = true)) + newRewards + listOfNotNull(Reward.ItemDrop(Items.LEVEL_CANDY, candies).takeIf { candies > 0 }),
     )
 }

@@ -23,7 +23,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures". Starts at 10 finds; a common Lure triples the match, a rare one guarantees it | Where rare and special ones come from, and their odds: a simulation first
 | REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A table of one way per special Pokémon, approved by the owner before code; then three PRs. Started quests simply stop
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
-| REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years, shown to the owner first. A stored count for each species met (ask first)
+| REP-175 | **The full collection, what is left:** the odds, met count and simulator are built (95% of shinies in 2.0 years). Left: the simulator plays the special ways and Lures from their real rules once REP-171 and 172 are built, and the odds are checked again. Plan in `FEATURES/SPECIAL_AND_COLLECTION.md` | REP-171, REP-172 |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes, Berry plots text off its frame. Fewer frames (HEAL's Today still frames Poké Radar; BASE, CARE, LINK and WORLD not done). One form style (only MINT's add forms are built). Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" and "Forms and typed values" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
@@ -45,7 +45,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 6. REP-136 (built).
 7. REP-171.
 8. REP-172: the table first, then three PRs.
-9. REP-175: the simulation first.
+9. REP-175: the simulation first (built; the odds are checked again after 171 and 172).
 10. REP-263 (built).
 11. REP-264, in three PRs.
 

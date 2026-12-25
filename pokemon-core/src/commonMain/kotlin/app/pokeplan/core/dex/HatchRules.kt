@@ -1,5 +1,6 @@
 package app.pokeplan.core.dex
 
+import app.pokeplan.core.pokemon.CollectionNeeds
 import app.pokeplan.core.pokemon.FormRoutes
 import kotlin.random.Random
 
@@ -30,12 +31,19 @@ object HatchRules {
     }
 
     private val entryPoints: Map<Region, List<SpeciesInfo>> by lazy {
-        Region.entries.associateWith { region ->
-            val dex = Dex.regionDex(region)
-            val ids = dex.map { it.id }.toSet()
-            dex.filter { !it.isSpecial && (it.evolvesFrom == null || it.evolvesFrom !in ids) }
+        Region.entries.associateWith { region -> Dex.regionDex(region).filter { !it.isSpecial } }
+    }
+
+    private val stageWeights = listOf(1.0, 0.5, 0.35)
+
+    private val stages: Map<Int, Double> by lazy {
+        Dex.species.associate { s ->
+            val depth = generateSequence(s.evolvesFrom) { Dex.species(it).evolvesFrom }.count()
+            s.id to stageWeights[minOf(depth, stageWeights.lastIndex)]
         }
     }
+
+    fun stageWeight(speciesId: Int): Double = stages.getValue(speciesId)
 
     private fun formFor(species: SpeciesInfo, region: Region): FormInfo {
         val variant = Dex.formsOf(species.id).firstOrNull { Dex.regionOfForm(it) == region }
@@ -52,25 +60,27 @@ object HatchRules {
 
     fun pool(region: Region, rarity: Rarity): List<HatchOption> = pools.getValue(region).value.getValue(rarity)
 
-    fun roll(region: Region, rarity: Rarity, rng: Random = Random): HatchOption {
-        val options = pool(region, rarity)
-        return withVariant(options[rng.nextInt(options.size)], rng)
+    fun roll(region: Region, rarity: Rarity, rng: Random = Random, needs: CollectionNeeds? = null): HatchOption =
+        rollWeighted(region, rarity, rng, needs) { 1.0 }
+
+    fun rollWeighted(region: Region, rarity: Rarity, rng: Random, needs: CollectionNeeds? = null, weight: (HatchOption) -> Double): HatchOption {
+        val picked = choose(pool(region, rarity), rng) { weight(it) * (needs?.weight(it.speciesId) ?: 1.0) }
+        return withVariant(picked, rng, needs)
     }
 
-    fun rollWeighted(region: Region, rarity: Rarity, rng: Random, weight: (HatchOption) -> Double): HatchOption {
-        val options = pool(region, rarity)
-        val weights = options.map { weight(it).coerceAtLeast(0.0) }
+    fun choose(options: List<HatchOption>, rng: Random, weight: (HatchOption) -> Double = { 1.0 }): HatchOption {
+        val weights = options.map { (weight(it) * stageWeight(it.speciesId)).coerceAtLeast(0.0) }
         var pick = rng.nextDouble() * weights.sum()
         for ((i, w) in weights.withIndex()) {
             pick -= w
-            if (pick < 0) return withVariant(options[i], rng)
+            if (pick < 0) return options[i]
         }
-        return withVariant(options.last(), rng)
+        return options.last()
     }
 
-    private fun withVariant(option: HatchOption, rng: Random): HatchOption {
+    private fun withVariant(option: HatchOption, rng: Random, needs: CollectionNeeds?): HatchOption {
         val base = Dex.form(option.formIdentifier) ?: return option
-        val variant = FormRoutes.rollVariant(option.speciesId, base, rng)
+        val variant = FormRoutes.rollVariant(option.speciesId, base, rng, needs)
         return if (variant.identifier == base.identifier) option else HatchOption(option.speciesId, variant.identifier)
     }
 }

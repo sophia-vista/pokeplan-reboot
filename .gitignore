@@ -17,5 +17,6 @@ __pycache__/
 
 # Generated on demand by Gradle (simulateEconomy, simulateWorldEconomy, storyScript); not committed
 /docs/economy-report.md
+/docs/collection-report.md
 /docs/world-economy-report.md
 /docs/world-story-script.md
