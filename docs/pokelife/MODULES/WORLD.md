@@ -412,7 +412,6 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
-| A line after a level-up when a team became ready for a dungeon. Wanted (owner, 24 December 2026) | REP-159 |
 | The trainer rank and WORLD's rank with different names and places | REP-048 |
 | Settlements and routes on the maps | REP-037 |
 | Alerts for Finds and story moments | REP-037 |

@@ -20,10 +20,10 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it | - |
 | REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders | Built; not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |
 | REP-170 | **Safety copy, everything encrypted.** The daily copy to a chosen folder stays (the owner points it at a cloud app's folder); the app uploads nothing itself. Today it seals only HEAL, MINT, CARE, LINK, PLAN's notes and places; seal the rest with the same passphrase | Ask first: sealed data |
-| REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures" | How many finds, where rare and special ones come from, and the odds: a simulation first |
-| REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A list giving each one its way, agreed with the owner. Started quests simply stop |
+| REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures". Starts at 10 finds; a common Lure triples the match, a rare one guarantees it | Where rare and special ones come from, and their odds: a simulation first
+| REP-172 | **Special Pokémon get ways of their own** in place of the general quests. About 125 of them. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon" | A table of one way per special Pokémon, approved by the owner before code; then three PRs. Started quests simply stop
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
-| REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years. A stored count for each species met (ask first) |
+| REP-175 | **The full collection within reach:** one ordinary and one shiny of every unique form, each a separate Pokémon | A simulation for a pace of about 5 years, shown to the owner first. A stored count for each species met (ask first)
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes, Berry plots text off its frame. Fewer frames (HEAL's Today still frames Poké Radar; BASE, CARE, LINK and WORLD not done). One form style (only MINT's add forms are built). Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout" and "Forms and typed values" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
@@ -32,6 +32,23 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-224 | **The screens the review had skipped:** photo viewer, evolution and hatching, Quick fill, one frame for the ten games with Voltorb Flip as in the original. Looks in `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md` and `MODULES/WORLD.md` | Evolution: show one place per type with pictures, the owner confirms |
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
 | REP-231 | **Trim `FEATURES/DESIGN_SYSTEM.md` and `MODULES/MINT.md`,** about 6,000 words each, toward the 2,500 of the other files | - |
+
+## Pokémon batch, order of work
+
+Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" section plus REP-171, 172 and 175. REP-255 is dropped, because REP-172 replaces quests. Details are in each row. One PR each, in this order:
+
+1. REP-265 and REP-159 (built).
+2. REP-156, the bill trade.
+3. REP-069, outbreaks.
+4. REP-048.
+5. REP-044 and REP-063.
+6. REP-136.
+7. REP-171.
+8. REP-172: the table first, then three PRs.
+9. REP-175: the simulation first.
+10. REP-263.
+11. REP-264, in three PRs.
+12. REP-053, one PR for each place.
 
 ## Open work
 
@@ -50,18 +67,15 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships. HEAL's four are built, on their own pages | A design note per method, agreed with the owner | - |
-| REP-159 | **Left from the equal-modules work, all four wanted:** an offer to mute a module's reminders when it is hidden, a reward receipt with a next step, a line saying where a Pokémon was met, and a line saying a team is ready | - | - |
-| REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md` | The owner picked 10 candy a day, at most 100 a week | B6 |
-| REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, one shared pick screen, and the Shiny Charm and shiny-helper party Pokémon raising the odds there too | - | - |
+| REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships. HEAL's four are built, on their own pages. A bill's trade is a free offer to accept or decline: each paid bill, card payment or instalment brings one, at most 5 wait, and the Ledger Egg meter is retired | A design note per method, agreed with the owner | - |
+| REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`. Marks at 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region, one fixed item each; past progress pays once. Built together with REP-044 | The owner picked 10 candy a day, at most 100 a week | B6 |
+| REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, one shared pick screen, and the Shiny Charm and shiny-helper party Pokémon raising the odds there too. CARE's weekly rhythm, BASE upkeep, a PLAN task of tier 4 or higher, HEAL's weekly goal reached, a LINK follow-up planned a week or more ahead. Waiting ones are never dropped | - | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
-| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too, one at a time. | The owner approves each place | T2.21 |
-| REP-136 | **Cosmetic forms.** A record of past catches does not exist (it needs its own table, ask first) | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
-| REP-255 | **Quest goals count every module equally** until REP-172 replaces quests. `app/quest/Quests.kt`, then the table in `docs/economy.md` or `docs/design.md` that states them | New targets; progress already made is kept | - |
+| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too. All are wanted, one PR each, the Day Care first. | The owner picks each place by picture first | T2.21 |
+| REP-136 | **Cosmetic forms.** A record of past catches does not exist (it needs its own table, ask first). Plates and memories come from WORLD and the Kecleon Shop, and owned ones keep their look; Burmy's cloak follows the last WORLD terrain; Mothim has one look | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 | REP-263 | **More ways to grow:** feathers and power items, move mastery, optional research. Limits in `FEATURES/POKEMON_ECOSYSTEM.md` | Rules and numbers first | - |
-| REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice | Rules first; one battle transformation in a fight | - |
-| REP-265 | **Pokédex polish:** PC boxes and summary pages, a cry key, form entries, portraits with emotions | - | - |
+| REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice. Three PRs | Rules first; one battle transformation in a fight | - |
 
 ### PLAN
 
@@ -183,7 +197,7 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 
 | Id | Decision |
 |---|---|
-| REP-048 | **Pokémon growth closer to the games:** candy prices by growth rate, and base friendship by species. Exp. Candy is the wage and a true Rare Candy the prize, rebalanced. Super Candy stays |
+| REP-048 | **Pokémon growth closer to the games:** candy prices by growth rate, and base friendship by species. Exp. Candy is the wage and a true Rare Candy the prize, rebalanced. Super Candy stays. A new growth speed changes only future levels; Pokémon keep their level |
 | REP-048 | **Numbers in the Mystery Dungeon dialogue font,** tried on focus minutes, money, quantities and the calculator. Look at the code first: titles already use that font |
 | REP-048 | **Professor Oak's portrait** in the introduction. No such art is in the app yet |
 

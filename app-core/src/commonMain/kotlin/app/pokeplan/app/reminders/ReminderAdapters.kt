@@ -210,7 +210,11 @@ sealed interface FireDecision {
     data object Drop : FireDecision
 }
 
-class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val restDays: () -> Set<LocalDate> = { emptySet() }) {
+class ReminderCoordinator(
+    adapters: List<ReminderSourceAdapter>,
+    private val restDays: () -> Set<LocalDate> = { emptySet() },
+    private val muted: () -> Set<String> = { emptySet() },
+) {
     private val byModule = adapters.associateBy { it.module }
     val router = ReminderRouter(adapters)
 
@@ -220,7 +224,7 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val res
     ): List<Pair<ReminderRequest, Long>> {
         val kept = held.filter { byModule[it.module]?.isStillWanted(it) == true }
         return ReminderPolicy.plan(router.rebuild(nowMillis, zone) + kept, nowMillis, quiet, zone, focus, horizonMillis)
-            .filterNot { (request, at) -> rests(request, at, zone) }
+            .filterNot { (request, at) -> isMuted(request) || rests(request, at, zone) }
     }
 
     fun missed(
@@ -229,11 +233,13 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val res
         if (sinceMillis >= nowMillis) return emptyList()
         val upcoming = router.rebuild(nowMillis, zone).map { it.id }.toSet()
         return ReminderPolicy.plan(router.rebuild(sinceMillis, zone), sinceMillis, quiet, zone, focus, horizonMillis = nowMillis)
-            .filterNot { (request, at) -> rests(request, at, zone) }
+            .filterNot { (request, at) -> isMuted(request) || rests(request, at, zone) }
             .map { it.first }
             .filter { deliveredKey(it) !in delivered && it.id !in upcoming && byModule[it.module]?.isStillWanted(it) == true }
             .groupBy { Triple(it.module, it.sourceRef, it.kind) }.values.map { it.last() }
     }
+
+    private fun isMuted(request: ReminderRequest) = request.module.name in muted()
 
     private fun rests(request: ReminderRequest, atMillis: Long, zone: TimeZone): Boolean =
         request.kind != MedicationReminder.KIND_DOSE && request.kind != MedicationReminder.KIND_LOW && atMillis.toLocalDateTime(zone).date in restDays()
@@ -242,7 +248,7 @@ class ReminderCoordinator(adapters: List<ReminderSourceAdapter>, private val res
 
     fun onFire(request: ReminderRequest, nowMillis: Long, zone: TimeZone, quiet: app.pokeplan.plan.QuietHours, focus: FocusWindow?): FireDecision {
         val adapter = byModule[request.module] ?: return FireDecision.Drop
-        if (!adapter.isStillWanted(request)) return FireDecision.Drop
+        if (isMuted(request) || !adapter.isStillWanted(request)) return FireDecision.Drop
         val at = ReminderPolicy.deliverAt(request.copy(atMillis = nowMillis), quiet, zone, focus)
         if (at > nowMillis) return FireDecision.Defer(at)
         if (rests(request, nowMillis, zone)) return FireDecision.Drop

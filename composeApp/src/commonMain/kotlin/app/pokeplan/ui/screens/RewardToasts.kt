@@ -6,6 +6,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.FeedbackKind
 import app.pokeplan.ui.describe
 import app.pokeplan.ui.rewardWhy
+import app.pokeplan.ui.nextPokemonStep
 
 @Composable
 internal fun RewardToasts(model: AppModel) {
@@ -16,7 +17,8 @@ internal fun RewardToasts(model: AppModel) {
         val last = fresh.last()
         val got = last.rewards.joinToString(", ") { it.describe(last.source) }
         val earlier = if (fresh.size > 1) " And ${fresh.size - 1} more." else ""
-        model.say("${rewardWhy(last.source)}: $got.$earlier", FeedbackKind.REWARD)
+        val next = nextPokemonStep(last.source, model.data.methodProgress)?.let { " $it" }.orEmpty()
+        model.say("${rewardWhy(last.source)}: $got.$earlier$next", FeedbackKind.REWARD)
         model.haptic()
         model.store.markSeen(fresh)
     }

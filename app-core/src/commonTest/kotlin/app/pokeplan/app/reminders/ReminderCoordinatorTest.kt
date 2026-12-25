@@ -55,6 +55,14 @@ class ReminderCoordinatorTest {
     }
 
     @Test
+    fun aMutedModuleSchedulesAndShowsNothing() {
+        val muted = ReminderCoordinator(listOf(CareReminderAdapter({ care }, { AppData() }, { _, _ -> true })), muted = { setOf("CARE") })
+        assertTrue(muted.schedule(at(9), utc, quiet, null, emptyList()).isEmpty())
+        val r = coordinator.schedule(at(9), utc, quiet, null, emptyList()).first().first
+        assertEquals(FireDecision.Drop, muted.onFire(r, at(10), utc, quiet, null))
+    }
+
+    @Test
     fun aRestDayIsQuietAndNotMadeUpLater() {
         val rested = ReminderCoordinator(listOf(CareReminderAdapter({ care }, { AppData() }, { _, _ -> true })), restDays = { setOf(mon) })
         assertTrue(rested.schedule(at(9), utc, quiet, null, emptyList()).none { it.first.occurrence == mon.toString() })
