@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -205,13 +206,15 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
 }
 
 @Composable
-internal fun MenuLine(text: String, selected: Boolean = false, onClick: () -> Unit) {
+internal fun MenuLine(text: String, selected: Boolean = false, glyph: String? = null, tint: Color = Pixel.Ink, enabled: Boolean = true, onClick: () -> Unit) {
+    val shown = if (enabled) tint else Pixel.InkSoft.copy(alpha = 0.55f)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).focusRing(DialogueShape).clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).focusRing(DialogueShape).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { this.selected = selected }.padding(horizontal = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (glyph != null) app.pokeplan.ui.Glyph(glyph, shown, size = 20.dp)
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = shown)
         if (selected) Box(Modifier.size(Spacing.S).background(Pixel.Ink))
     }
 }

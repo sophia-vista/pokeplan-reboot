@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -167,7 +168,7 @@ internal fun QuestionPage(model: AppModel, store: NotesStore, id: String, at: In
 
     NotePage(
         "Question", back, subtitle = "${at + 1} of ${maxOf(questions.size, at + 1)}",
-        actions = { PixelButton("Done", { if (save()) model.notesAt = NotesAt.Questions(id) }, color = Pixel.InkSoft, compact = true) },
+        actions = { GlyphKey("check", "Done", { if (save()) model.notesAt = NotesAt.Questions(id) }) },
         bottom = {
             PageFoot {
                 PixelButton("Delete", ::delete, Modifier.weight(1f), Pixel.InkSoft)

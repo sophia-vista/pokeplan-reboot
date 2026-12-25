@@ -85,7 +85,7 @@ internal fun segmentWeight(label: String, count: Int): Float = if (count < 4) 1f
 internal fun segmentInset(count: Int) = if (count < 4) Spacing.M else Spacing.S
 
 @Composable
-fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, detail: String? = null, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
@@ -93,7 +93,11 @@ fun FormDisclosure(title: String, open: Boolean, onToggle: () -> Unit, modifier:
                 .semantics { stateDescription = if (open) "Shown" else "Hidden" },
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+            if (detail == null) Text(title, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+            else Column(Modifier.weight(1f).padding(vertical = Spacing.S)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
             Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)
         }
         app.pokeplan.ui.theme.Reveal(open) { content() }

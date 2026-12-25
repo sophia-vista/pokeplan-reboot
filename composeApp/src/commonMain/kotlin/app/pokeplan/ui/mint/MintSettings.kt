@@ -1,6 +1,9 @@
 package app.pokeplan.ui.mint
 
-import app.pokeplan.ui.heal.OpenSection
+import app.pokeplan.ui.screens.SettingsSection
+import app.pokeplan.ui.screens.SettingSwitch
+import app.pokeplan.ui.screens.SettingBlock
+import app.pokeplan.ui.screens.BoxRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -34,16 +37,13 @@ import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.PermissionBox
-import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.label
 
@@ -52,27 +52,27 @@ import app.pokeplan.ui.screens.label
 internal fun MintSettingsView(model: AppModel) {
     val mint = model.mint
     val settings = model.mintData.settings
-    SectionGroup {
-    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.MINT)
-    }
-    SectionGroup {
-    Accordion("Overview") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            OverviewCountsBox(model)
-            ToggleRow("Accounts on the Overview", settings.overviewAccounts) { mint.setOverviewAccounts(it) }
-            ToggleRow("Budgets on the Overview", settings.overviewBudgets) { mint.setOverviewBudgets(it) }
-            ToggleRow("Coming up on the Overview", settings.overviewUpcoming) { mint.setOverviewUpcoming(it) }
-            val staleChoices = listOf(7, 14, 30, 60, 90)
-            PixelDropdown(staleChoices, settings.reviewStaleDays, { d -> if (d == null) "" else "Ask after $d days" }, { d -> if (d != null) mint.setReviewStaleDays(d) }, Modifier.fillMaxWidth(), key = accent, label = "Check a balance")
+    SettingsSection {
+        SettingBlock {
+            Accordion("Overview") {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    OverviewCountsBox(model)
+                    BoxRows {
+                        SettingSwitch("Accounts on the Overview", settings.overviewAccounts) { mint.setOverviewAccounts(it) }
+                        SettingSwitch("Budgets on the Overview", settings.overviewBudgets) { mint.setOverviewBudgets(it) }
+                        SettingSwitch("Coming up on the Overview", settings.overviewUpcoming) { mint.setOverviewUpcoming(it) }
+                    }
+                    val staleChoices = listOf(7, 14, 30, 60, 90)
+                    PixelDropdown(staleChoices, settings.reviewStaleDays, { d -> if (d == null) "" else "Ask after $d days" }, { d -> if (d != null) mint.setReviewStaleDays(d) }, Modifier.fillMaxWidth(), key = accent, label = "Check a balance")
+                }
+            }
         }
+        SettingBlock { Accordion("Days off") { PaydaysAndHolidays(model) } }
+        SettingBlock { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
     }
-    Accordion("Days off") { PaydaysAndHolidays(model) }
-    OpenSection { Accordion("Categories", summary = model.mintData.categories.size.toString()) { CategoriesContent(model) } }
-    }
-    SectionGroup {
     CaptureSettings(model)
-    }
     app.pokeplan.ui.screens.InMe(model, if (settings.billReminders) "On, ${app.pokeplan.ui.AppFormats.hour(settings.billReminderHour)}" else "Off", settings.progression, settings.gate)
+    app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.MINT)
 }
 
 @Composable
@@ -87,44 +87,25 @@ private fun CaptureSettings(model: AppModel) {
     LaunchedEffect(settings.captureNotifications, settings.captureMessages, readScope) {
         capture.watch(settings.captureNotifications, settings.captureMessages, readScope)
     }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Capture from messages")
-            Text(
-                "An alert from your bank or wallet can become a record here without typing it. Reading happens on this phone only and nothing is uploaded. " +
-                    "MINT reads only the banks on its list that you have an account for, and any app you pick on an account (Edit account, Additional details, App), and only the amount, the merchant, the account's last digits and the day: the rest of the message is dropped at once and never kept. " +
-                    "What it reads is never posted by itself; it waits in the \"To confirm\" box, where you confirm, adjust or skip it. " +
-                    "While one waits, a notification says only that a transaction is waiting: never an amount, a bank or a merchant.",
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-            )
-            ToggleRow("Bank notifications", settings.captureNotifications) { on ->
-                mint.setCaptureNotifications(on)
-                if (on && !capture.notificationsGranted()) capture.openNotificationSettings()
+    SettingsSection(
+        "Capture from messages",
+        "An alert from your bank or wallet can become a record here without typing it. Reading happens on this phone only and nothing is uploaded. " +
+            "MINT reads only the banks on its list that you have an account for, and any app you pick on an account (Edit account, Additional details, App), and only the amount, the merchant, the account's last digits and the day: the rest of the message is dropped at once and never kept. " +
+            "What it reads is never posted by itself; it waits in the \"To confirm\" box, where you confirm, adjust or skip it. " +
+            "While one waits, a notification says only that a transaction is waiting: never an amount, a bank or a merchant.",
+    ) {
+        SettingSwitch("Bank notifications", settings.captureNotifications) { on ->
+            mint.setCaptureNotifications(on)
+            if (on && !capture.notificationsGranted()) capture.openNotificationSettings()
+        }
+        SettingSwitch("Bank text messages", settings.captureMessages) { on ->
+            when {
+                !on -> mint.setCaptureMessages(false)
+                capture.messagesGranted() -> mint.setCaptureMessages(true)
+                else -> capture.requestMessages { granted -> mint.setCaptureMessages(granted); if (!granted) note = "Text messages were not allowed." }
             }
-            PermissionBox(
-                "Android shares notification access with every app, so MINT drops all but your banks' alerts.",
-                allowed = !settings.captureNotifications || capture.notificationsGranted(),
-                onAllow = { capture.openNotificationSettings() },
-                onOpenSettings = { capture.openNotificationSettings() },
-                denied = true,
-            )
-            ToggleRow("Bank text messages", settings.captureMessages) { on ->
-                when {
-                    !on -> mint.setCaptureMessages(false)
-                    capture.messagesGranted() -> mint.setCaptureMessages(true)
-                    else -> capture.requestMessages { granted -> mint.setCaptureMessages(granted); if (!granted) note = "Text messages were not allowed." }
-                }
-            }
-            PermissionBox(
-                "Allow reading text messages, then switch this on again.",
-                allowed = !settings.captureMessages || capture.messagesGranted(),
-                onAllow = { capture.requestMessages { granted -> mint.setCaptureMessages(granted); if (!granted) note = "Text messages were not allowed." } },
-            )
-            PermissionBox(
-                "Notifications are off, so MINT cannot tell you when one arrives.",
-                allowed = !(settings.captureNotifications || settings.captureMessages) || capture.alertNotificationsAllowed(),
-                onAllow = { capture.requestAlertNotifications { granted -> if (!granted) note = "Notifications were not allowed." } },
-            )
+        }
+        SettingBlock {
             val waiting = model.mintData.transactions.count { it.status == TxStatus.PENDING && it.captureRef != null }
             if (erasing) Confirm(
                 "Erase the $waiting alerts still waiting? The rest of MINT is untouched.",
@@ -138,6 +119,23 @@ private fun CaptureSettings(model: AppModel) {
             note?.let { Report(model, it, NoticeTone.WARNING) }
         }
     }
+    PermissionBox(
+        "Android shares notification access with every app, so MINT drops all but your banks' alerts.",
+        allowed = !settings.captureNotifications || capture.notificationsGranted(),
+        onAllow = { capture.openNotificationSettings() },
+        onOpenSettings = { capture.openNotificationSettings() },
+        denied = true,
+    )
+    PermissionBox(
+        "Allow reading text messages, then switch this on again.",
+        allowed = !settings.captureMessages || capture.messagesGranted(),
+        onAllow = { capture.requestMessages { granted -> mint.setCaptureMessages(granted); if (!granted) note = "Text messages were not allowed." } },
+    )
+    PermissionBox(
+        "Notifications are off, so MINT cannot tell you when one arrives.",
+        allowed = !(settings.captureNotifications || settings.captureMessages) || capture.alertNotificationsAllowed(),
+        onAllow = { capture.requestAlertNotifications { granted -> if (!granted) note = "Notifications were not allowed." } },
+    )
 }
 
 @Composable

@@ -92,6 +92,16 @@ internal fun HealRead(model: AppModel) {
 
 @Composable
 private fun TodayRow(model: AppModel, line: TodayLine) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        TodayMain(model, line)
+        if (line.metric == TodayMetric.ACTIVITY) weeklyActivity(model)?.let { (done, target) ->
+            Text("$done of $target min this week", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+        }
+    }
+}
+
+@Composable
+private fun TodayMain(model: AppModel, line: TodayLine) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
         app.pokeplan.ui.ItemIcon(line.metric.icon, description = null)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -119,10 +129,15 @@ private fun progressOf(model: AppModel, metric: TodayMetric): Float? {
     val today = model.store.today
     return when (metric) {
         TodayMetric.WATER -> data.settings.hydrationTargetMl?.let { (HealRules.hydrationOn(data, today) ?: 0).toFloat() / it }
-        TodayMetric.ACTIVITY -> data.goals.firstOrNull { it.kind == GoalKind.WEEKLY_ACTIVE_MINUTES && it.status == GoalStatus.ACTIVE }
-            ?.let { (HealRules.progress(it, data, today, model.data.settings.weekStart).done ?: 0).toFloat() / it.target }
+        TodayMetric.ACTIVITY -> weeklyActivity(model)?.let { (done, target) -> done.toFloat() / target }
         else -> null
     }?.coerceIn(0f, 1f)
+}
+
+private fun weeklyActivity(model: AppModel): Pair<Int, Int>? {
+    val data = model.healData
+    return data.goals.firstOrNull { it.kind == GoalKind.WEEKLY_ACTIVE_MINUTES && it.status == GoalStatus.ACTIVE }
+        ?.let { (HealRules.progress(it, data, model.store.today, model.data.settings.weekStart).done ?: 0) to it.target }
 }
 
 @Composable

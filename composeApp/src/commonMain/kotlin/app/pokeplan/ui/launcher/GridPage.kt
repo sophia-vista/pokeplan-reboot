@@ -148,7 +148,7 @@ internal fun GridCanvas(env: WidgetEnv, page: WidgetPage, modifier: Modifier = M
                     }
                 }
             }
-            if (env.editing && onThis.isEmpty()) PmdText("An empty page: Add widget, or drag one here", env.pixel, Modifier.padding(Spacing.Page), alpha = 0.8f)
+            if (env.editing && onThis.isEmpty()) PmdText("An empty page: Add widget, or drag one here", env.pixel, Modifier.padding(Spacing.Page), alpha = 0.8f, maxLines = 3)
         }
     }
 }
@@ -208,20 +208,20 @@ internal fun GridEditBar(env: WidgetEnv, page: WidgetPage, modifier: Modifier = 
     PmdBox(env.pixel, modifier.fillMaxWidth().padding(horizontal = env.prefs.widgetMargin).padding(bottom = Spacing.S), inset = 1) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth()) {
-                PmdMenuLine("Add", env.pixel, Modifier.weight(1f), center = true, onClick = env.onWidgets)
+                PmdMenuLine("Add", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a widget" }, center = true, icon = "pa-plus", onClick = env.onWidgets)
                 if (env.prefs.canDeletePage(page)) {
                     val at = env.prefs.pageOrder.indexOf(page)
-                    PmdMenuLine("Page-", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Delete this page" }, center = true) {
+                    PmdMenuLine("Page", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Delete this page" }, center = true, icon = "pa-trash") {
                         val next = env.prefs.deletePage(page)
                         env.onPrefs(next)
                         env.goToPage(at.coerceAtMost(next.pageOrder.size - 1))
                     }
                 }
-                PmdMenuLine("Done", env.pixel, Modifier.weight(1f), center = true, onClick = env.onDone)
+                PmdMenuLine("Done", env.pixel, Modifier.weight(1f), center = true, icon = "pa-check", onClick = env.onDone)
             }
             if (env.pages < WidgetPage.MAX) Row(Modifier.fillMaxWidth()) {
-                PmdMenuLine("Left+", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a page on the left" }, center = true) { env.onPrefs(env.prefs.addPage(left = true)); env.goToPage(0) }
-                PmdMenuLine("Right+", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a page on the right" }, center = true) { env.onPrefs(env.prefs.addPage(left = false)); env.goToPage(env.pages) }
+                PmdMenuLine("Left", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a page on the left" }, center = true, icon = "pa-chevron-left") { env.onPrefs(env.prefs.addPage(left = true)); env.goToPage(0) }
+                PmdMenuLine("Right", env.pixel, Modifier.weight(1f).semantics { contentDescription = "Add a page on the right" }, center = true, icon = "pa-chevron-right") { env.onPrefs(env.prefs.addPage(left = false)); env.goToPage(env.pages) }
             }
         }
     }

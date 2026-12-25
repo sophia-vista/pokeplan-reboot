@@ -37,6 +37,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.defaultMinSize
+import app.pokeplan.ui.screens.PageTabs
+import app.pokeplan.ui.theme.ToggleRow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -96,15 +100,18 @@ internal data class DexView(val region: Region? = null, val filter: DexFilter = 
         region?.let { r -> Dex.regionDex(r).mapIndexed { i, s -> (i + 1) to s } } ?: Dex.species.map { it.id to it }
 }
 
+private enum class DexTab(val label: String) { ABOUT("About"), STATS("Stats"), EVOLUTION("Evolution") }
+
 private fun dexNumber(n: Int) = "#" + n.toString().padStart(3, '0')
 
 @Composable
-internal fun DexRegionKey(model: AppModel, view: DexView, change: (DexView) -> Unit) {
+internal fun DexRegionKey(model: AppModel, view: DexView, icon: String? = null, change: (DexView) -> Unit) {
     PixelDropdown(
         listOf<Region?>(null) + TrainerRank.unlockedRegions(model.data.player.trainerPoints), view.region,
         { it?.label ?: "Region" },
         { change(view.copy(region = it)) },
-        Modifier.width(Sizes.DexRegionKey),
+        if (icon == null) Modifier.width(Sizes.DexRegionKey) else Modifier,
+        placeholder = "Region", icon = icon,
     )
 }
 
@@ -183,11 +190,20 @@ internal fun PokedexView(model: AppModel, view: DexView, change: (DexView) -> Un
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.fillMaxWidth().padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    if (LocalDensity.current.fontScale > LARGE_TEXT) DexRegionKey(model, view, change)
-                    DexBar("Every Pokémon", counts.species, counts.speciesAll, Pixel.Blue)
-                    DexBar("Every form", counts.forms, counts.formsAll, Pixel.Blue)
-                    DexBar("Every shiny form", counts.shinyForms, counts.formsAll, Pixel.Gold)
-                    VariantsProgress(player.pokemon)
+                    if (LocalDensity.current.fontScale > LARGE_TEXT) DexRegionKey(model, view, change = change)
+                    var totals by rememberSaveable { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).quietClickable(onClickLabel = if (totals) "Hide totals" else "Show totals") { totals = !totals },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        Box(Modifier.weight(1f)) { DexBar("Every Pokémon", counts.species, counts.speciesAll, Pixel.Blue) }
+                        Glyph(if (totals) "chevron-up" else "chevron-down", Pixel.InkSoft, size = 18.dp)
+                    }
+                    if (totals) {
+                        DexBar("Every form", counts.forms, counts.formsAll, Pixel.Blue)
+                        DexBar("Every shiny form", counts.shinyForms, counts.formsAll, Pixel.Gold)
+                        VariantsProgress(player.pokemon)
+                    }
                 }
             }
             if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
@@ -240,6 +256,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
     val s = Dex.species(id)
     var picked by remember(id) { mutableStateOf<Int?>(null) }
     var shinyView by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(DexTab.ABOUT) }
     val form = picked?.let { p -> Dex.formsOf(id).firstOrNull { it.id == p } } ?: Dex.defaultForm(id)
     val shiny = shinyView && FormDex.shiny(model.data, form)
     val state = DexState.of(model.data, id)
@@ -273,9 +290,18 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
             }
 
             if (state.caught) {
-                FormsBox(model, id, form.id, shinyView, { shinyView = it }) { picked = it }
-                VariantsBox(model, id, shinyView)
-                CaughtEntry(model, s, form, dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shinyView), open)
+                val tabs = DexTab.entries.filter { it != DexTab.EVOLUTION || Dex.lineEvolutions(id).isNotEmpty() }
+                val current = tab.takeIf { it in tabs } ?: DexTab.ABOUT
+                PageTabs(tabs, current, { it.label }) { tab = it }
+                when (current) {
+                    DexTab.ABOUT -> {
+                        FormsBox(model, id, form.id, shinyView, { shinyView = it }) { picked = it }
+                        VariantsBox(model, id, shinyView)
+                        CaughtAbout(s, form, dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shinyView))
+                    }
+                    DexTab.STATS -> CaughtStats(form)
+                    DexTab.EVOLUTION -> CaughtLine(model, id, open)
+                }
             } else if (state != DexState.UNKNOWN) LocationBox(id)
         }
     }
@@ -292,9 +318,13 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
     val forms = Dex.formsOf(speciesId)
     val counted = forms.filter { FormDex.counts(it) }
     val owned = remember(model.data.player.pokemon) { FormDex.ownedSets(model.data.player.pokemon) }
+    if (forms.size == 1) {
+        ToggleRow("Shiny", shiny, detail = if (FormDex.shiny(model.data, forms.single(), owned)) null else "Not caught yet", onChange = setShiny)
+        return
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (forms.size == 1) "Form" else "Forms")
+            PixelTitle("Forms")
             if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it, owned) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TabButton("Regular", !shiny, { setShiny(false) }, Modifier)
@@ -374,7 +404,7 @@ private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
 }
 
 @Composable
-private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, cosmetic: String?, open: (Int) -> Unit) {
+private fun CaughtAbout(s: SpeciesInfo, form: FormInfo, cosmetic: String?) {
     val id = s.id
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -384,6 +414,19 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, cosmeti
         }
     }
     LocationBox(id)
+    val credit by produceState<String?>(null, form.id, cosmetic) {
+        val sprite = spriteCredit(form.id, cosmetic)
+        val portrait = portraitCredit(form.id, cosmetic)
+        value = when {
+            sprite != null && sprite == portrait -> "Sprite and portrait by $sprite"
+            else -> listOfNotNull(sprite?.let { "Sprite by $it" }, portrait?.let { "portrait by $it" }).joinToString(", ").ifEmpty { null }?.replaceFirstChar { it.uppercase() }
+        }
+    }
+    credit?.let { CreditLine(it) }
+}
+
+@Composable
+private fun CaughtStats(form: FormInfo) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Abilities")
@@ -403,6 +446,10 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, cosmeti
             Text("Total ${base.total}", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
         }
     }
+}
+
+@Composable
+private fun CaughtLine(model: AppModel, id: Int, open: (Int) -> Unit) {
     val line = Dex.lineEvolutions(id)
     if (line.isNotEmpty()) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -419,15 +466,6 @@ private fun CaughtEntry(model: AppModel, s: SpeciesInfo, form: FormInfo, cosmeti
             }
         }
     }
-    val credit by produceState<String?>(null, form.id, cosmetic) {
-        val sprite = spriteCredit(form.id, cosmetic)
-        val portrait = portraitCredit(form.id, cosmetic)
-        value = when {
-            sprite != null && sprite == portrait -> "Sprite and portrait by $sprite"
-            else -> listOfNotNull(sprite?.let { "Sprite by $it" }, portrait?.let { "portrait by $it" }).joinToString(", ").ifEmpty { null }?.replaceFirstChar { it.uppercase() }
-        }
-    }
-    credit?.let { CreditLine(it) }
 }
 
 @Composable

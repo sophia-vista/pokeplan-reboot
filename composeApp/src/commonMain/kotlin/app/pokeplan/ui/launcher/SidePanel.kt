@@ -282,8 +282,16 @@ private fun DragLine(pe: PanelEnv, name: String, value: String, onMove: (Int) ->
 private fun PartPage(c: PanelComponent, pe: PanelEnv, onRemove: () -> Unit) {
     PanelLine(pe, "Show", c.visibility.label) { pe.edit { it.setVisibility(pe.layoutId, c.id, PanelVisibility.entries[(c.visibility.ordinal + 1) % PanelVisibility.entries.size]) } }
     if (c.kind.sizes.size > 1) PanelLine(pe, "Width", c.size.label) { pe.edit { it.cycleSize(pe.layoutId, c.id) } }
-    PanelLine(pe, "Move up", "") { pe.edit { s -> if (c.kind == PanelKind.ACTION) s.moveBy(pe.layoutId, c.id, -1) else s.moveUnit(pe.layoutId, c.id, -1) } }
-    PanelLine(pe, "Move down", "") { pe.edit { s -> if (c.kind == PanelKind.ACTION) s.moveBy(pe.layoutId, c.id, 1) else s.moveUnit(pe.layoutId, c.id, 1) } }
+    val move = { dir: Int -> pe.edit { s -> if (c.kind == PanelKind.ACTION) s.moveBy(pe.layoutId, c.id, dir) else s.moveUnit(pe.layoutId, c.id, dir) } }
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.BoxX), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Box(Modifier.weight(1f)) { PmdText("Move", pe.pixel) }
+        listOf(Triple("chevron-up", "Move up", -1), Triple("chevron-down", "Move down", 1)).forEach { (glyph, name, dir) ->
+            Box(
+                Modifier.size(Spacing.Target).clickable(role = Role.Button) { move(dir) }.semantics { contentDescription = name },
+                contentAlignment = Alignment.Center,
+            ) { Glyph(glyph, Color.White, size = 24.dp) }
+        }
+    }
     PanelEditor(c, pe)
     PanelLine(pe, "Remove", "", tint = Pixel.Yellow, onClick = onRemove)
 }

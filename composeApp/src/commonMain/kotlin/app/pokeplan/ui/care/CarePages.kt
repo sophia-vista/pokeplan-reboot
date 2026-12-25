@@ -67,6 +67,8 @@ import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.PillFlow
+import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -273,8 +275,12 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
 
     CareScroll {
         DayLine(model, day) { model.carePage = page.copy(day = it) }
-        SectionLabel("Feelings, 0 to 5")
-        Emotion.entries.forEach { e -> Scale(e.label, feelings[e]) { v -> save(f = if (v == null) feelings - e else feelings + (e to v)) } }
+        SectionLabel("Feelings")
+        TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Emotion.entries.forEach { e -> Scale(e.label, feelings[e]) { v -> save(f = if (v == null) feelings - e else feelings + (e to v)) } }
+            }
+        }
         Column {
             HorizontalDivider(color = Pixel.Border)
             val rated = urges.count { it.key in tracked }
@@ -297,7 +303,7 @@ private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
             (0..5).forEach { n ->
                 TabButton(
                     "$n", value == n, { onChange(if (value == n) null else n) },
-                    Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }, key = ModuleAccent.CARE.accent, horizontal = Spacing.XS,
+                    Modifier.weight(1f).semantics { contentDescription = "$label $n of 5" }, key = if (value == n) ModuleAccent.CARE.accent else Pixel.InkSoft, horizontal = Spacing.XS,
                 )
             }
         }
@@ -307,7 +313,7 @@ private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
         keys(Modifier.fillMaxWidth())
     } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        keys(Modifier.width(240.dp))
+        keys(Modifier.width(216.dp))
     }
 }
 

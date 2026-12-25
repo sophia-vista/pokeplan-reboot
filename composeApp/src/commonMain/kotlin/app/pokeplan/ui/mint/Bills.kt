@@ -42,6 +42,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.Sfx
 import androidx.compose.runtime.LaunchedEffect
+import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
@@ -98,6 +99,18 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     var moreEditBill by remember { mutableStateOf(false) }
     var recordKey by remember { mutableStateOf<String?>(null) }
     var recordAccount by remember { mutableStateOf<String?>(null) }
+    val page = LocalMintPage.current
+    val alone = page != null && manage
+    fun startEdit(b: app.pokeplan.mint.Bill) {
+        editId = b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency
+        MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate
+    }
+    fun openAll() {
+        if (page == null) manage = !manage else { page.plansBack = model.mintPlansTab; model.mintPlansTab = 3 }
+    }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (alone) page?.editBill?.let { id -> data.bills.firstOrNull { it.id == id }?.let { startEdit(it) }; page.editBill = null }
+    }
     val wanted = remember { model.openRequest?.takeIf { it.module == RecordRef.BILL }?.id }
     androidx.compose.runtime.LaunchedEffect(wanted) {
         if (wanted == null) return@LaunchedEffect
@@ -108,8 +121,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             openKey = o.bill.id + o.dueDay
             partial = null
         } else if (b != null) {
-            manage = true; editId = b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency
-            MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate
+            if (page == null) { manage = true; startEdit(b) } else { page.editBill = b.id; openAll() }
         }
     }
     fun settle(o: Occurrence, status: SettleStatus, paid: Long, label: String) {
@@ -118,12 +130,12 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
-    val page = LocalMintPage.current
-    SectionGroup {
+    if (!alone) SectionGroup {
     if (upcoming.isNotEmpty()) Column {
             upcoming.forEachIndexed { i, o ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val key = o.bill.id + o.dueDay
+                if (i > 0 && openKey != key && openKey != upcoming[i - 1].let { it.bill.id + it.dueDay }) HorizontalDivider(color = Pixel.Border)
+                BoxedWhen(openKey == key) {
                 OccurrenceRow(model, o, openKey == key) { openKey = if (openKey == key) null else key; partial = null; paidOn = null }
                 if (openKey == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     val full = o.remainingMinor ?: o.bill.expectedMinor
@@ -173,6 +185,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         }
                     }
                 }
+                }
             }
     }
     CardStatementsDueBox(model)
@@ -181,9 +194,10 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     if (settled.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             TextLink(if (showSettled) "Hide settled" else "Settled lately (${settled.size})", { showSettled = !showSettled; openKey = null })
             if (showSettled) settled.forEachIndexed { i, o ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
                 val key = "settled" + o.bill.id + o.dueDay
+                if (i > 0 && openKey != key && openKey != settled[i - 1].let { "settled" + it.bill.id + it.dueDay }) HorizontalDivider(color = Pixel.Border)
                 val p = o.payment
+                BoxedWhen(openKey == key) {
                 OccurrenceRow(model, o, openKey == key, paid = true) {
                     openKey = if (openKey == key) null else key
                     partial = null
@@ -203,6 +217,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton("Undo", { val before = model.mintData; mint.unsettle(o.bill.id, o.dueDay); openKey = null; model.offerUndo("Unsettled: ${o.bill.name}", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
+                }
             }
     }
     }
@@ -211,12 +226,14 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     } else if (adding) MintBillForm(model, startIncome, startFrequency) { adding = false }
     if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            TextLink(if (manage) "Hide bills" else "All bills", { manage = !manage })
+            if (!alone) MintLine(onClick = { openAll() }, onClickLabel = if (manage) "Hide bills" else "Open all bills", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
+                Text(if (manage) "Hide bills" else "All bills", style = MaterialTheme.typography.bodyLarge)
+            }
             if (manage) data.bills.forEachIndexed { i, b ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 MintLine(
                     trail = { Text(b.expectedMinor?.let { (if (b.estimate) "≈ " else "") + mint.show(it, b.currency) } ?: "varies", style = MaterialTheme.typography.titleSmall) },
-                    onClick = { editId = if (editId == b.id) null else b.id; editName = b.name; editAmount = null; editFirst = b.firstDue; editFrequency = b.frequency; MintRules.semiDays(b).let { d -> editDay1 = d.getOrElse(0) { 15 }.toString(); editDay2 = d.getOrElse(1) { 30 }.toString() }; editWorkday = b.workday; editEstimate = b.estimate }, onClickLabel = "Edit",
+                    onClick = { if (editId == b.id) editId = null else startEdit(b) }, onClickLabel = "Edit",
                 ) {
                     Text(b.name, style = MaterialTheme.typography.bodyLarge)
                     Text("${if (b.income) "income, " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) ", ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -271,6 +288,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
 }
 
 private fun defaultReceivedDay(o: Occurrence, today: LocalDate): LocalDate = if (o.bill.income && o.payDay <= today) o.payDay else today
+
+@Composable
+private fun BoxedWhen(boxed: Boolean, content: @Composable () -> Unit) {
+    if (boxed) TextBox { Column { content() } } else content()
+}
 
 @Composable
 private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: Boolean = false, onClick: () -> Unit) {

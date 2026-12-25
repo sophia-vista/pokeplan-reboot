@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -172,7 +173,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             when (page) {
-                null -> if (section == CareSection.DREAM || section == CareSection.HISTORY || section == CareSection.SETTINGS) section.label else Module.CARE.label
+                null -> section?.label ?: Module.CARE.label
                 is CarePage.Edit -> if (page.id == null) "New routine" else "Edit routine"
                 is CarePage.Steps -> "Steps"
                 is CarePage.Skill -> "Skill"
@@ -184,7 +185,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Notebook -> "Notebook"
             },
             mark = { app.pokeplan.ui.screens.ModuleMark(Module.CARE) }, onBack = back, color = Module.CARE.look.header,
-            trailing = { if (page is CarePage.CheckIn) PixelButton("Done", { model.carePage = page.from }, color = Pixel.InkSoft, compact = true) else CareMenuKey(model) },
+            trailing = { if (page is CarePage.CheckIn) GlyphKey("check", "Done", { model.carePage = page.from }) else CareMenuKey(model) },
         )
         UpProvider(up) {
             when (page) {
@@ -280,17 +281,21 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         },
         actions = {
-            MoodRow(model)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
-                PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+            TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    MoodRow(model)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
+                        PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+                    }
+                }
             }
         },
         lines = {
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
-        party = { CarePartyPanel(model, openPokemon) },
+        party = { CarePartyPanel(model, openPokemon, dense = true, titled = true) },
         found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
     )
 }
@@ -370,6 +375,7 @@ private fun RoutinesView(model: AppModel) {
         else PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
 
         val sorted = active.sortedWith(compareBy(nullsLast()) { it.time })
+        val listed = if (yesterday) sorted.filter { it.isDueOn(shownDay) } else sorted
         if (sorted.isNotEmpty()) TextBox {
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -378,7 +384,8 @@ private fun RoutinesView(model: AppModel) {
                 }
                 val (done, planned) = care.routineCount(shownDay)
                 if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
-                sorted.forEachIndexed { i, r ->
+                if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                listed.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
                     if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
@@ -428,17 +435,24 @@ internal fun RoutineOptions(model: AppModel, routine: Routine, framed: Boolean =
 private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
     model.careData
     val practised = model.care.practisedToday()
-    app.pokeplan.care.SkillGroup.entries.forEach { group ->
-        SectionLabel(group.label)
-        TextBox {
-            Column {
-                Skills.inGroup(group).forEachIndexed { i, k ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    Column(
-                        Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
-                    ) {
-                        Text(k.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
+    var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    SectionLabel("Skills")
+    TextBox {
+        Column {
+            app.pokeplan.care.SkillGroup.entries.forEachIndexed { g, group ->
+                if (g > 0) HorizontalDivider(color = Pixel.Border)
+                val shown = openGroup == group.label
+                FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }, detail = group.line) {
+                    Column {
+                        Skills.inGroup(group).forEach { k ->
+                            HorizontalDivider(color = Pixel.Border)
+                            Column(
+                                Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
+                            ) {
+                                Text(k.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
                     }
                 }
             }

@@ -2,7 +2,6 @@ package app.pokeplan.ui.plan
 
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.plan.PlanDays
-import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.DialogueShape
 
 import app.pokeplan.ui.theme.PixelShape
@@ -51,7 +50,9 @@ import app.pokeplan.plan.PlanEvent
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.integrations.EventMemoryDraft
 import app.pokeplan.ui.integrations.peopleOfEvent
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.theme.FieldLabel
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelButton
@@ -186,14 +187,6 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
     val party = model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.PLAN)
     val people = if (model.linkReady) model.integrationData.eventPeople.firstOrNull { it.eventId == series.id }?.personIds.orEmpty()
         .filter { id -> model.linkData.people.any { it.id == id } } else emptyList()
-    fun deleteOne() {
-        val before = model.data.events; store.deleteOccurrence(event.id); close()
-        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
-    }
-    fun deleteAll() {
-        val before = model.data.events; store.deleteEvent(event.id); close()
-        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
-    }
     EventFormPage({ keep(); close() }, canSave = title.isNotBlank()) {
         SourceTag(EntrySource.EVENT, OwnEventColor, synced?.let { "kept in step with ${it.calendarName}" })
         EventTitleField(title) { title = it }
@@ -241,13 +234,24 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
         }
         Column(Modifier.padding(top = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             EventEnrichmentSection(model, series.id, null, EventMemoryDraft(title.ifBlank { event.title }, event.day, peopleOfEvent(model, series.id), location), showPeople = false)
-            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (repeats) {
-                    PixelButton("Delete this one", ::deleteOne, color = Pixel.Red, compact = true)
-                    PixelButton("Delete all", ::deleteAll, color = Pixel.Red, compact = true)
-                } else PixelButton("Delete event", ::deleteAll, color = Pixel.Red, compact = true)
-            }
         }
+    }
+}
+
+@Composable
+internal fun EventDeleteKey(model: AppModel, event: PlanEvent, close: () -> Unit) {
+    val store = model.store
+    var asking by remember(event.id) { mutableStateOf(false) }
+    fun delete(one: Boolean) {
+        val before = model.data.events
+        if (one) store.deleteOccurrence(event.id) else store.deleteEvent(event.id)
+        close()
+        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
+    }
+    GlyphKey("trash", "Delete event", { if (event.repeat != null) asking = true else delete(false) })
+    if (asking) NavSheet("Delete event", { asking = false }) {
+        PixelButton("Delete this one", { delete(true) }, Modifier.fillMaxWidth(), Pixel.Red, compact = true)
+        PixelButton("Delete all", { delete(false) }, Modifier.fillMaxWidth(), Pixel.Red, compact = true)
     }
 }
 

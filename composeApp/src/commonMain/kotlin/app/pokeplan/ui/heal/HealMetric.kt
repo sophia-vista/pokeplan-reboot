@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.Accordion
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
@@ -82,12 +85,15 @@ internal fun PeriodPage(model: AppModel) {
         )
         val first = LocalDate(today.year, today.month, 1)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Weekdays(model)
-            listOf(back + 1, back).forEach { ago -> Month(model, first.minus(DatePeriod(months = ago)), starts, inside, ::toggle) }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Earlier months", { back += 2 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                if (back > 0) PixelButton("Later months", { back -= 2 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            val shown = first.minus(DatePeriod(months = back))
+            val name = shown.month.name.lowercase().replaceFirstChar { it.uppercase() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                GlyphKey("chevron-left", "Earlier month", { back += 1 })
+                Text(if (shown.year == today.year) name else "$name ${shown.year}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                if (back > 0) GlyphKey("chevron-right", "Later month", { back -= 1 }) else Spacer(Modifier.width(Spacing.Target))
             }
+            Weekdays(model)
+            Month(model, first.minus(DatePeriod(months = back)), starts, inside, ::toggle)
         }
         latest?.let { PeriodDaysRow(model, it) }
         CycleChart(model)
@@ -114,9 +120,7 @@ private fun Month(model: AppModel, first: LocalDate, starts: Set<LocalDate>, ins
     val weekStart = model.data.settings.weekStart
     val length = first.plus(DatePeriod(months = 1)).toEpochDays() - first.toEpochDays()
     val blank = (first.dayOfWeek.ordinal - weekStart.ordinal + 7) % 7
-    val name = first.month.name.lowercase().replaceFirstChar { it.uppercase() }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(if (first.year == today.year) name else "$name ${first.year}", style = MaterialTheme.typography.titleMedium)
         val cells = List(blank) { null } + (0 until length.toInt()).map { LocalDate.fromEpochDays(first.toEpochDays() + it) }
         cells.chunked(7).forEach { week ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {

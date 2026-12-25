@@ -26,6 +26,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.pokeplan.ui.screens.PageTabs
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -153,6 +156,8 @@ internal fun GroupLabel(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.InkSoft)
 }
 
+private enum class DetailTab(val label: String) { GROWTH("Growth"), STATS("Stats"), MOVES("Moves"), ABOUT("About") }
+
 private enum class Sheet(val title: String) { MENU("Menu"), LEVEL("Level up"), ITEM("Use item"), EVOLVE("Evolve") }
 
 @Composable
@@ -184,40 +189,46 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
             p.nickname, subtitle = model.data.world.honours[p.id]?.title?.ifEmpty { null }, onBack = back,
             trailing = { GlyphKey("menu", "Menu", { show(Sheet.MENU) }) },
         )
+        TextBox(Modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Row(
+                    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val portrait by produceState(false, p.form.id, p.isShiny, p.cosmeticForm) { value = hasPortrait(p.form.id, p.isShiny, CosmeticForms.artKey(p)) }
+                    if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = 96.dp, cosmetic = CosmeticForms.artKey(p))
+                    AnimatedSprite(
+                        p.form.id, p.isShiny, p.nickname,
+                        Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
+                        size = 96.dp, animate = !model.stillMotion(),
+                        action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
+                    )
+                }
+                Summary(model, p)
+            }
+        }
+        val tabs = DetailTab.entries.filter { it != DetailTab.STATS || store.sees(Feature.STATS_DETAIL) }
+        var picked by rememberSaveable(p.id) { mutableStateOf(DetailTab.GROWTH) }
+        val tab = picked.takeIf { it in tabs } ?: DetailTab.GROWTH
+        PageTabs(tabs, tab, { it.label }) { picked = it }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.L),
+            Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() }).padding(horizontal = Spacing.Page, vertical = Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
-            TextBox {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    Row(
-                        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val portrait by produceState(false, p.form.id, p.isShiny, p.cosmeticForm) { value = hasPortrait(p.form.id, p.isShiny, CosmeticForms.artKey(p)) }
-                        if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = 128.dp, cosmetic = CosmeticForms.artKey(p))
-                        AnimatedSprite(
-                            p.form.id, p.isShiny, p.nickname,
-                            Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
-                            size = 128.dp, animate = !model.stillMotion(),
-                            action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
-                        )
+            when (tab) {
+                DetailTab.GROWTH -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { Growth(model, p, options, evolves) } }
+                DetailTab.STATS -> TextBox {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                        StatTable(p)
+                        Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
                     }
-                    Summary(model, p)
+                }
+                DetailTab.MOVES -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it) } } }
+                DetailTab.ABOUT -> {
+                    TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
+                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") { PokemonPerks(p) }
                 }
             }
-            DetailBox("Growth") { Growth(model, p, options, evolves) }
-            DetailBox("About") { About(model, p) }
-            if (store.sees(Feature.STATS_DETAIL)) DetailBox("Stats") {
-                StatTable(p)
-                Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
-            }
-            DetailBox("Moves") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    p.activeMoves.forEach { MoveStrip(it) }
-                }
-            }
-            if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") { PokemonPerks(p) }
         }
         PageFoot(Modifier.overlayRoom()) {
             PixelButton("Level up", { show(Sheet.LEVEL) }, Modifier.weight(1f), enabled = p.canFeed, main = ready.isEmpty(), maxLines = 2)
@@ -241,10 +252,6 @@ private fun Summary(model: AppModel, p: OwnedPokemon) {
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Lv. ${p.level}", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.titleLarge)
         p.form.types.forEach { TypePlate(it, width = 84.dp) }
-    }
-    if (p.canFeed) {
-        val need = model.store.candiesNeeded(p)
-        PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Blue, label = "${p.candyProgress.coerceAtMost(need - 1)} of $need Exp. Candies to the next level") // copy-ok: confirmation
     }
     Text(app.pokeplan.app.Places.label(model.data, p.id), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
 }
@@ -418,6 +425,7 @@ private fun CandyFacts(model: AppModel, p: OwnedPokemon) {
         Text("Next level", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Text("${p.candyProgress.coerceAtMost(need - 1)} of $need", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
     }
+    PixelBar(p.candyProgress.toFloat() / need, color = Pixel.Blue)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         ItemIcon("rare-candy", size = Sizes.Icon, description = null)
         Text("${model.data.player.inventory[Items.RARE_CANDY]} Exp. Candies", style = MaterialTheme.typography.bodyLarge)

@@ -1,15 +1,17 @@
 package app.pokeplan.ui.pokemon
 
 import app.pokeplan.ui.screens.focusAction
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.background
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.quietClickable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,42 +46,108 @@ import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import app.pokeplan.ui.Glyph
+import app.pokeplan.ui.theme.focusRing
 
 @Composable
 internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     val store = model.store
     val player = model.data.player
     var open by remember { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableStateOf<String?>(null) }
     val items = player.inventory.counts.entries.filter { it.value > 0 }.sortedWith(compareBy({ Items.category(it.key)?.ordinal ?: 99 }, { it.key }))
-    if (items.isEmpty()) EmptyState("The bag is empty", icon = "seal-bag", sleeper = true, action = model.focusAction())
-    items.groupBy { Items.category(it.key) }.forEach { (category, group) ->
-        SectionLabel(category.bagLabel())
-        TextBox {
-            Column {
-                group.forEachIndexed { index, (id, n) ->
-                    val action = bagAction(store, id)
-                    val focus = ItemGuides.of(id).kind == ItemUseKind.FOCUS
-                    val press = { if (focus) model.open(Place.FOCUS, true) else open = if (open == id) null else id }
-                    if (index > 0) HorizontalDivider(color = Pixel.Border)
-                    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
-                        Row(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-                        ) {
-                            ItemIcon(id, size = Sizes.IconL)
-                            Text(Items.name(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                            Text("x$n", style = MaterialTheme.typography.titleMedium)
-                            if (action != null) PixelButton(if (open == id) "Close" else action, press, Modifier.semantics { contentDescription = (if (open == id) "Close " else "$action ") + Items.name(id) }, color = Pixel.InkSoft, compact = true)
-                        }
-                        if (action == null || open == id) Text(ItemGuides.of(id).how, Modifier.padding(start = Sizes.IconL + Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (items.isEmpty()) {
+        EmptyState("The bag is empty", icon = "seal-bag", sleeper = true, action = model.focusAction())
+        return
+    }
+    val groups = items.groupBy { Items.category(it.key) }
+    val categories = groups.keys.toList()
+    val current = categories.firstOrNull { it.bagLabel() == tab } ?: categories.first()
+    if (categories.size > 1) BagTabs(categories, current, { groups.getValue(it).first().key }) { tab = it.bagLabel() }
+    else SectionLabel(current.bagLabel())
+    TextBox {
+        Column {
+            groups.getValue(current).forEachIndexed { index, (id, n) ->
+                val action = bagAction(store, id)
+                val focus = ItemGuides.of(id).kind == ItemUseKind.FOCUS
+                val press = { if (focus) model.open(Place.FOCUS, true) else open = if (open == id) null else id }
+                if (index > 0) HorizontalDivider(color = Pixel.Border)
+                Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
+                    Row(
+                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+                    ) {
+                        ItemIcon(id, size = Sizes.IconL)
+                        Text(Items.name(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Text("x$n", style = MaterialTheme.typography.titleMedium)
+                        if (action != null) PixelButton(if (open == id) "Close" else action, press, Modifier.semantics { contentDescription = (if (open == id) "Close " else "$action ") + Items.name(id) }, color = Pixel.InkSoft, compact = true)
                     }
-                    if (open == id) Column(Modifier.padding(bottom = Spacing.S)) {
-                        WhomBox(model, id, openPokemon) { open = null }
-                    }
+                    if (action == null || open == id) Text(ItemGuides.of(id).how, Modifier.padding(start = Sizes.IconL + Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                if (open == id) Column(Modifier.padding(bottom = Spacing.S)) {
+                    WhomBox(model, id, openPokemon) { open = null }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BagTabs(categories: List<ItemCategory?>, current: ItemCategory?, fallback: (ItemCategory?) -> String, select: (ItemCategory?) -> Unit) {
+    val at = categories.indexOf(current)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        TabArrow("chevron-left", "Previous category", at > 0) { select(categories[at - 1]) }
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+            categories.forEach { category ->
+                key(category) {
+                    BagTab(category.bagLabel(), category.bagIcon() ?: fallback(category), category == current) { select(category) }
+                }
+            }
+        }
+        TabArrow("chevron-right", "Next category", at < categories.lastIndex) { select(categories[at + 1]) }
+    }
+}
+
+@Composable
+private fun BagTab(label: String, icon: String, chosen: Boolean, onClick: () -> Unit) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(chosen) { if (chosen) requester.bringIntoView() }
+    Column(
+        Modifier.bringIntoViewRequester(requester).defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target)
+            .focusRing(PixelShape)
+            .quietClickable(onClickLabel = "Show $label", onClick = onClick)
+            .semantics(mergeDescendants = true) { selected = chosen; role = Role.Tab }
+            .padding(horizontal = Spacing.S, vertical = Spacing.XS),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
+    ) {
+        ItemIcon(icon, size = Sizes.Icon, description = null)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (chosen) Pixel.Ink else Pixel.InkSoft, maxLines = 1, softWrap = false)
+        Box(Modifier.size(width = Sizes.IconS, height = Sizes.Frame).background(if (chosen) Pixel.Ink else Color.Transparent))
+    }
+}
+
+@Composable
+private fun TabArrow(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(Spacing.Target).focusRing(PixelShape).clip(PixelShape).background(Pixel.Ink.copy(alpha = 0.08f))
+            .quietClickable(enabled = enabled, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Glyph(glyph, if (enabled) Pixel.Ink else Pixel.Border) }
 }
 
 private const val SHOWN = 30
@@ -183,4 +251,13 @@ private fun ItemCategory?.bagLabel(): String = when (this) {
     ItemCategory.FORM -> "Forms"
     ItemCategory.KEY -> "Key items"
     null -> "Other"
+}
+
+private fun ItemCategory?.bagIcon(): String? = when (this) {
+    ItemCategory.CANDY -> Items.SUPER_CANDY
+    ItemCategory.VITAMIN -> "protein"
+    ItemCategory.TRAINING -> Items.BOTTLE_CAP
+    ItemCategory.EVOLUTION -> Items.LINK_CORD
+    ItemCategory.HELD -> Items.EVERSTONE
+    else -> null
 }

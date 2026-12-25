@@ -1,6 +1,5 @@
 package app.pokeplan.ui.mint
 
-import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -42,7 +41,7 @@ internal fun PaydaysAndHolidays(model: AppModel) {
     val today = model.store.today
     var year by remember { mutableStateOf(today.year) }
     var newOff by remember { mutableStateOf(today) }
-    OpenSection {
+    Column(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Paydays and holidays")
             ToggleRow("Count Philippine holidays", settings.builtInHolidays) { mint.setBuiltInHolidays(it) }

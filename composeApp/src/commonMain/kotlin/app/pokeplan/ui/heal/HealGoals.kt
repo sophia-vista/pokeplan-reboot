@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.clickable
@@ -62,7 +63,7 @@ internal fun GoalsPage(model: AppModel) {
     val close = { model.healGoalsOpen = false }
     SectionScaffold(
         "Goals", null, onBack = close, color = Module.HEAL.look.header,
-        trailing = { PixelButton("Done", close, color = Pixel.InkSoft, compact = true) },
+        trailing = { GlyphKey("check", "Done", close) },
         foot = if (adding) null else ({ PixelButton("Add goal", { adding = true }, Modifier.weight(1f), Pixel.Tone, main = true) }),
     ) {
         if (adding) {

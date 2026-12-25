@@ -10,7 +10,6 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.app.GameStore
 import androidx.compose.foundation.layout.Spacer
 import app.pokeplan.app.base.addBuyTask
-import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.integrations.choreMemoryPreset
 import app.pokeplan.ui.link.MemoryPreset
 import app.pokeplan.ui.integrations.startMemory
@@ -362,20 +361,24 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     HouseLine(model) { go(model, BaseSection.HOUSE) }
                     app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE, line = true)
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
-                    RockDigging(model)
+                    Rewards(model)
                 },
-                party = { BasePartyPanel(model, openPokemon) },
-                found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, found = true) },
+                party = { BasePartyPanel(model, openPokemon, dense = true) },
+                found = {
+                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, found = true)
+                    RockFind(model)
+                },
             )
         }
     }
 }
 
+private const val TODAY_ROWS = 3
+
 /** Today: what is due with a tick, what runs low, warranties ending, the berry plots as one line, and the two keys. */
 @Composable
 private fun BaseOverview(model: AppModel, o: Overview) {
     val data = model.baseData
-    val home = model.base
     val today = model.store.today
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     val empty = data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()
@@ -383,39 +386,34 @@ private fun BaseOverview(model: AppModel, o: Overview) {
         SectionLabel("Today")
         if (!attention) Text(if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
         if (empty) PixelButton("Add chore", { go(model, BaseSection.CHORES, add = true) }, Modifier.fillMaxWidth(), ModuleAccent.BASE.accent)
-        o.chores.take(5).forEach { v ->
+        val chores = o.chores.take(TODAY_ROWS)
+        val upkeep = o.maintenance.take(TODAY_ROWS - chores.size)
+        val warranties = o.warranties.take(TODAY_ROWS - chores.size - upkeep.size)
+        chores.forEach { v ->
             RecordRow(
                 v.chore.title, listOfNotNull(if (v.state == ChoreState.OVERDUE) "Due since ${v.dueDay?.short()}" else null, areaName(data, v.chore.areaId), repeatText(v.chore.recurrence).takeIf { it.isNotEmpty() }).joinToString(", "),
                 lead = { TickButton("Mark ${v.chore.title} done", { tickChore(model, v) }) },
                 onClick = { go(model, BaseSection.CHORES, v.chore.id) }, onClickLabel = "Open chores",
             )
         }
-        if (o.chores.size > 5) PixelButton("All ${o.chores.size} chores", { go(model, BaseSection.CHORES) }, color = Pixel.InkSoft, compact = true)
-        o.maintenance.take(5).forEach { v ->
+        upkeep.forEach { v ->
             RecordRow(
                 v.schedule.title, listOfNotNull(if (v.state == DueState.OVERDUE) "Due since ${v.schedule.nextDue.short()}" else scheduleLine(data, v), data.assets.firstOrNull { it.id == v.schedule.assetId }?.name?.takeIf { v.state == DueState.OVERDUE }).joinToString(", "),
                 lead = { TickButton("Mark ${v.schedule.title} done", { tickMaintenance(model, v.schedule) }) },
                 onClick = { go(model, BaseSection.CHORES, v.schedule.id) }, onClickLabel = "Open upkeep",
             )
         }
-        val entries = data.restock.mapNotNull { it.supplyId }.toSet()
-        o.low.take(5).forEach { s ->
-            RecordRow(
-                s.name, "${quantityText(s)} left",
-                trail = {
-                    if (s.id in entries) Text("On the list", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    else PixelButton("To list", { home.addRestock(s.name, s.id); model.say("On the shopping list: ${s.name}") }, color = Pixel.InkSoft, compact = true)
-                },
-                onClick = { go(model, BaseSection.STOCK, s.id) }, onClickLabel = "Open stock",
-            )
-        }
-        o.warranties.take(3).forEach { w ->
+        warranties.forEach { w ->
             val asset = data.assets.firstOrNull { it.id == w.assetId }
             RecordRow(
                 asset?.name ?: "Warranty", listOfNotNull("Warranty ends ${w.expiryDay?.short()}", w.provider.takeIf { it.isNotBlank() }).joinToString(", "),
                 onClick = { go(model, BaseSection.BELONGINGS, w.assetId) }, onClickLabel = "Open belongings",
             )
         }
+        val more = o.chores.size + o.maintenance.size + o.warranties.size - chores.size - upkeep.size - warranties.size
+        val onlyWarranties = chores.size == o.chores.size && upkeep.size == o.maintenance.size
+        if (more > 0) app.pokeplan.ui.link.LinkLine("$more more") { go(model, if (onlyWarranties) BaseSection.BELONGINGS else BaseSection.CHORES) }
+        if (o.low.isNotEmpty()) app.pokeplan.ui.link.LinkLine("${o.low.size} running low") { go(model, BaseSection.STOCK) }
         BerryLine(model)
     }
 }
@@ -1125,11 +1123,14 @@ private fun BaseSettingsView(model: AppModel) {
     fun leadWords(leads: List<Pair<Int, String>>, days: Int) = leads.firstOrNull { it.first == days }?.second ?: "$days days before"
     @Composable
     fun lead(label: String, leads: List<Pair<Int, String>>, days: Int, set: (Int) -> Unit) {
-        SettingLine(label, leadWords(leads, days), { choosing = if (choosing == label) null else label })
-        if (choosing == label) PixelChoice(leads.map { it.first }, days, { leadWords(leads, it ?: 0) }, { d -> if (d != null) { set(d); choosing = null } }, label = label, key = accent)
+        Column(Modifier.fillMaxWidth()) {
+            app.pokeplan.ui.screens.MeLine(label, leadWords(leads, days)) { choosing = if (choosing == label) null else label }
+            if (choosing == label) app.pokeplan.ui.screens.SettingBlock {
+                PixelChoice(leads.map { it.first }, days, { leadWords(leads, it ?: 0) }, { d -> if (d != null) { set(d); choosing = null } }, label = label, key = accent)
+            }
+        }
     }
-    SectionLabel("Warn me early")
-    Column(Modifier.fillMaxWidth()) {
+    app.pokeplan.ui.screens.SettingsSection("Warn me early") {
         lead("Upkeep", listOf(0 to "On the day", 1 to "1 day before", 3 to "3 days before", 7 to "A week before"), settings.maintenanceLeadDays, home::setMaintenanceLeadDays)
         lead("Warranties", listOf(7 to "A week before", 14 to "2 weeks before", 30 to "A month before", 60 to "2 months before"), settings.warrantyLeadDays, home::setWarrantyLeadDays)
     }
@@ -1180,7 +1181,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
 }
 
 @Composable
-private fun RockDigging(model: AppModel) {
+private fun RockFind(model: AppModel) {
     model.data
     if (!model.baseData.settings.progression) return
     val store = model.store
@@ -1192,11 +1193,24 @@ private fun RockDigging(model: AppModel) {
             }
         }
     }
-    Column {
-        HorizontalDivider(color = Pixel.Border)
-        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-            Text("Rock digging", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Text("${store.rockDays()} of ${GameStore.ROCK_DIG_DAYS} restock days", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+}
+
+@Composable
+private fun Rewards(model: AppModel) {
+    model.data
+    if (!model.baseData.settings.progression) return
+    val store = model.store
+    val base = app.pokeplan.core.life.LifeModule.BASE
+    val waiting = store.encounters(base).map { it.method }.toSet()
+    val methods = app.pokeplan.core.life.PokemonMethod.entries.count { it.module == base && it.needed > 1 && it !in waiting }
+    Accordion("Rewards", count = methods + 1) {
+        Column {
+            app.pokeplan.ui.pokemon.MethodPanel(model, base, line = true, found = false)
+            HorizontalDivider(color = Pixel.Border)
+            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                Text("Rock digging", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text("${store.rockDays()} of ${GameStore.ROCK_DIG_DAYS} restock days", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
         }
     }
 }

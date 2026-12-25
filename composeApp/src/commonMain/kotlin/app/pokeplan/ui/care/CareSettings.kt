@@ -1,10 +1,12 @@
 package app.pokeplan.ui.care
 
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.screens.SettingsSection
+import app.pokeplan.ui.screens.SettingSwitch
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,10 +23,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
-import app.pokeplan.ui.theme.ToggleRow
 
 @Composable
 internal fun CareSettingsView(model: AppModel) {
@@ -37,27 +36,27 @@ internal fun CareSettingsView(model: AppModel) {
         if (urge.isNotEmpty() && urge !in settings.urges) care.changeSettings { s -> s.copy(urges = s.urges + urge) }
         typed = ""
     }
-    SectionLabel("Calm")
-    ToggleRow("Vibrate on each breath", settings.breathVibrate, detail = "Once to breathe in, twice to breathe out. The screen stays on.") { on ->
-        care.changeSettings { it.copy(breathVibrate = on) }
+    SettingsSection("Calm") {
+        SettingSwitch("Vibrate on each breath", settings.breathVibrate, "Once to breathe in, twice to breathe out. The screen stays on.") { on ->
+            care.changeSettings { it.copy(breathVibrate = on) }
+        }
     }
-    SectionLabel("Urges you track")
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            settings.urges.forEachIndexed { i, urge ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(urge, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    if (stopping == urge) {
-                        PixelButton("Stop tracking", { care.changeSettings { s -> s.copy(urges = s.urges - urge) }; stopping = null }, color = Pixel.Danger, compact = true)
-                        PixelButton("Keep", { stopping = null }, color = Pixel.InkSoft, compact = true)
-                    } else PixelIconButton("close", "Stop tracking $urge", { stopping = urge }, Pixel.InkSoft)
-                }
+    SettingsSection("Urges you track") {
+        settings.urges.forEach { urge ->
+            Row(
+                Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.S),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+            ) {
+                Text(urge, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                if (stopping == urge) {
+                    PixelButton("Stop tracking", { care.changeSettings { s -> s.copy(urges = s.urges - urge) }; stopping = null }, color = Pixel.Danger, compact = true)
+                    PixelButton("Keep", { stopping = null }, color = Pixel.InkSoft, compact = true)
+                } else PixelIconButton("close", "Stop tracking $urge", { stopping = urge }, Pixel.InkSoft)
             }
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(typed, { typed = it.take(40) }, Modifier.weight(1f), singleLine = true, label = "Track an urge")
-                PixelIconButton("plus", "Add", ::add, Pixel.InkSoft, enabled = typed.isNotBlank())
-            }
+        }
+        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelField(typed, { typed = it.take(40) }, Modifier.weight(1f), singleLine = true, label = "Track an urge")
+            PixelIconButton("plus", "Add", ::add, Pixel.InkSoft, enabled = typed.isNotBlank())
         }
     }
     app.pokeplan.ui.screens.InMe(model, if (settings.reminders) "On" else "Off", model.store.earns(app.pokeplan.core.life.LifeModule.CARE), Module.CARE.name in model.data.settings.lockedModules)

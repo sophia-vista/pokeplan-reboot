@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.theme.PixelIconButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -223,13 +224,13 @@ internal fun FileViewer(model: AppModel, store: NotesStore, noteId: String, file
     NotePage(
         block.text.removeSuffix(".pdf").ifBlank { "File" }, back,
         actions = {
-            PixelButton(if (sure) "Remove?" else "Remove", {
+            PixelIconButton("trash", if (sure) "Remove?" else "Remove", {
                 if (!sure) sure = true
                 else {
                     store.write(note.copy(body = note.body.split("\n").filterNot { "note-file:$fileId)" in it }.joinToString("\n")))
                     back()
                 }
-            }, color = if (sure) Pixel.Danger else Pixel.InkSoft, compact = true)
+            }, color = if (sure) Pixel.Danger else Pixel.InkSoft)
         },
         bottom = {
             if (pdf && count > 1) PageFoot {

@@ -66,11 +66,21 @@ internal fun MetricChart(
     val today = model.store.today
     val range = sharedRange ?: model.healChartRange ?: view.defaultDays
     val trend = remember(data, today, view, range, app.pokeplan.ui.AppFormats.fahrenheit) { HealTrends.of(view, data, today, range, app.pokeplan.ui.AppFormats.fahrenheit) } ?: return
+    TrendChart(model, trend, range, sharedRange != null, bare, note, onRange, long)
+}
+
+@Composable
+internal fun TrendChart(
+    model: AppModel, trend: Trend, range: Int, shared: Boolean = false,
+    bare: Boolean = false, note: String = "", onRange: ((Int) -> Unit)? = null, long: Boolean = true,
+) {
+    val view = trend.view
+    val today = model.store.today
     var picked by remember(trend) { mutableStateOf<Int?>(null) }
     val selected = picked ?: trend.lastIndex
     ChartFrame(bare) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (!bare) PixelTitle(view.title)
+            if (!bare) PixelTitle(trend.name)
             val day = selected?.let { trend.values[it] }
             Headline(
                 value = day?.let(trend::valueLabel) ?: "Not logged",
@@ -93,7 +103,7 @@ internal fun MetricChart(
                 if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. This is skin temperature, not core temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             SourceLine(trend, model.healData.settings.huaweiLastReadMillis)
-            if (!bare && sharedRange == null) RangeKeys(range) { model.healChartRange = it }
+            if (!bare && !shared) RangeKeys(range) { model.healChartRange = it }
         }
     }
 }

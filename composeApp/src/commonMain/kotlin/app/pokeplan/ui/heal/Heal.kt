@@ -559,6 +559,7 @@ private fun HydrationView(model: AppModel) {
     var adding by remember { mutableStateOf(false) }
     if (adding) UpTo { adding = false }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
+    val targetFirst = remember { openingWaterTarget.also { openingWaterTarget = false } }
     fun add(v: Int) {
         val at = time?.let { LocalDateTime(day, it).toInstant(zone).toEpochMilliseconds() } ?: if (day == today) model.store.nowMillis else heal.noonOf(day)
         val out = heal.logDrink(v, atMillis = at)
@@ -606,6 +607,7 @@ private fun HydrationView(model: AppModel) {
             }
             return@FootedPage
         }
+        if (targetFirst) WaterTarget(model, startEditing = true)
         HealScene(model, HealPlace.WATER)
         HealMethodRow(model, app.pokeplan.core.life.PokemonMethod.FISHING_ROD)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -630,7 +632,7 @@ private fun HydrationView(model: AppModel) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 MetricPage(model, TrendView.HYDRATION, note = target?.let { ". Target ${ml(it)}" }.orEmpty())
                 InsightLine(model, InsightView.HYDRATION)
-                WaterTarget(model)
+                if (!targetFirst) WaterTarget(model)
                 Column {
                     earlier.forEach { (d, v) -> Box(Modifier.padding(vertical = Spacing.S)) { StatRow(d.short(), ml(v)) } }
                 }
@@ -639,11 +641,13 @@ private fun HydrationView(model: AppModel) {
     }
 }
 
+private var openingWaterTarget = false
+
 /** The one daily target, changed where it is measured (HEAL.md "Water"). HEAL never suggests an amount. */
 @Composable
-private fun WaterTarget(model: AppModel) {
+private fun WaterTarget(model: AppModel, startEditing: Boolean = false) {
     val saved = model.healData.settings.hydrationTargetMl
-    var editing by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(startEditing) }
     if (editing) UpTo { editing = false }
     var target by remember(saved) { mutableStateOf(saved?.toString().orEmpty()) }
     if (!editing) PixelButton(if (saved == null) "Set a daily target" else "Change target", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -733,7 +737,7 @@ private fun SleepView(model: AppModel) {
         val week = (6 downTo 0).map { LocalDate.fromEpochDays(model.store.today.toEpochDays() - it) }
         app.pokeplan.ui.theme.LeadBox {
             PixelTitle("This week")
-            WeekBars(week, week.map { d -> data.sleep.filter { it.day == d }.sumOf { it.minutes }.takeIf { it > 0 } }, model.store.today, "minutes")
+            WeekBars(week, week.map { d -> HealTrends.unionMinutes(data.sleep.filter { it.day == d && it.minutes > 0 }).takeIf { it > 0 } }, model.store.today, "minutes")
         }
         Column {
             if (nights.isEmpty()) Text("No nights logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -826,6 +830,7 @@ private fun BodyView(model: AppModel) {
     if (adding) UpTo { adding = false }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
+    var viewed by remember { mutableStateOf(MeasureType.WEIGHT) }
     fun pick(t: MeasureType) { type = t; unit = if (t == MeasureType.WEIGHT) data.settings.weightUnit else t.units.first() }
     fun save() {
         val v = value.replace(',', '.').toDoubleOrNull()
@@ -835,7 +840,7 @@ private fun BodyView(model: AppModel) {
             out.record == null -> (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
             else -> null
         }
-        if (out?.record != null) { value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
+        if (out?.record != null) { viewed = type; value = ""; label = ""; at = null; adding = false; model.say("Saved.") }
     }
     var shown by remember { mutableStateOf(10) }
     var openMeasure by remember { mutableStateOf<String?>(null) }
@@ -877,25 +882,43 @@ private fun BodyView(model: AppModel) {
             return@FootedPage
         }
         HealScene(model, HealPlace.BODY)
-        MetricPage(model, TrendView.WEIGHT)
-        InsightLine(model, InsightView.WEIGHT)
+        val logged = MeasureType.entries.filter { t -> t == MeasureType.WEIGHT || data.measurements.any { it.type == t } }
+        val showing = viewed.takeIf { it in logged } ?: MeasureType.WEIGHT
+        if (logged.size > 1) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            logged.forEach { t -> TabButton(t.label, t == showing, { viewed = t; openMeasure = null; shown = 10 }) }
+        }
+        val own = data.measurements.filter { it.type == showing }.sortedByDescending { it.atMillis }
+        val trend = own.firstOrNull()?.let { HealRules.trendText(data, showing, it.unit) }
+        val sentence = if (showing == MeasureType.WEIGHT) {
+            MetricPage(model, TrendView.WEIGHT)
+            HealInsights.forView(InsightView.WEIGHT, data, model.store.today, model.data.settings.weekStart) ?: trend
+        } else {
+            MeasureCharts(model, showing, own.firstOrNull())
+            trend
+        }
+        sentence?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         if (data.measurements.isEmpty()) EmptyState("Nothing logged yet.", icon = HealSection.WELLNESS.icon)
-        MeasureType.entries.forEach { t ->
-            val own = data.measurements.filter { it.type == t }
-            if (own.isEmpty()) return@forEach
+        if (own.isNotEmpty()) Accordion("Entries", summary = entries(own.size)) {
             Column {
-                SectionLabel(t.label)
-                own.map { it.unit }.distinct().forEach { u ->
-                    HealRules.trendText(data, t, u)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                }
-                own.sortedByDescending { it.atMillis }.take(shown).forEach { m ->
+                own.take(shown).forEach { m ->
                     MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id }
                     HorizontalDivider(color = Pixel.Border)
                 }
+                if (own.size > shown) ShowOlder { shown += PAGE }
             }
         }
-        if (MeasureType.entries.any { t -> data.measurements.count { it.type == t } > shown }) ShowOlder { shown += PAGE }
     }
+}
+
+@Composable
+private fun MeasureCharts(model: AppModel, type: MeasureType, latest: Measurement?) {
+    val data = model.healData
+    val today = model.store.today
+    val range = model.healChartRange ?: TrendView.MEASURE.defaultDays
+    val charts = remember(data, today, type, range) { HealTrends.measures(type, data, today, range) }
+    val charted = latest != null && charts.any { type != MeasureType.OTHER || it.name.equals(latest.label.trim().ifEmpty { type.label }, ignoreCase = true) }
+    if (latest != null && !charted) Headline(HealUnits.show(latest, latest.unit), dayName(latest.day, today), large = true)
+    charts.forEach { TrendChart(model, it, range, bare = type != MeasureType.OTHER && charts.size == 1) }
 }
 
 /** One reading's own page, or the period calendar, opened from a Body line. Readings are history only: values as read, never judged and never edited. */
@@ -1287,32 +1310,25 @@ internal fun WaterReminderTimes(model: AppModel) {
 private fun HealSettingsView(model: AppModel) {
     val heal = model.heal
     val settings = model.healData.settings
-    var target by remember { mutableStateOf(settings.hydrationTargetMl?.toString().orEmpty()) }
-    SettingLine("Import", "Connections", { model.healSection = HealSection.CONNECTIONS })
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Today")
+    app.pokeplan.ui.screens.SettingsSection {
+        app.pokeplan.ui.screens.MeLine("Import", "Connections") { model.healSection = HealSection.CONNECTIONS }
+        app.pokeplan.ui.screens.MeLine("Water target", settings.hydrationTargetMl?.let { "${litres(it)} L" } ?: "Not set") {
+            openingWaterTarget = true
+            model.healAdd = false
+            model.healWellnessTab = 1
+            model.healSection = HealSection.WELLNESS
+        }
+    }
+    app.pokeplan.ui.screens.SettingsSection("Today") {
+        app.pokeplan.ui.screens.SettingBlock {
             Accordion("Lines on Today", summary = "${TodayMetric.entries.count { HealRules.onToday(settings, it) }} of ${TodayMetric.entries.size}") {
-                Column { TodayMetric.entries.forEach { m -> ToggleRow(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } } }
-            }
-            ToggleRow("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Water")
-            DigitsField(
-                target, { target = it }, 5, Modifier.fillMaxWidth(), label = "Daily target (ml)",
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Save target", { heal.setHydrationTarget(target.toIntOrNull()) }, Modifier.weight(1f), Pixel.Tone, compact = true, main = true)
-                PixelButton("No target", { target = ""; heal.setHydrationTarget(null) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                app.pokeplan.ui.screens.BoxRows { TodayMetric.entries.forEach { m -> app.pokeplan.ui.screens.SettingSwitch(m.label, HealRules.onToday(settings, m)) { heal.setTodayMetric(m, it) } } }
             }
         }
+        app.pokeplan.ui.screens.SettingSwitch("Gentle ideas towards your targets", settings.gentleIdeas) { heal.setGentleIdeas(it) }
     }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Food")
+    app.pokeplan.ui.screens.SettingsSection("Food") {
+        app.pokeplan.ui.screens.SettingBlock {
             Accordion("Names of the meals") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     MealSlot.entries.forEach { m ->
@@ -1321,6 +1337,8 @@ private fun HealSettingsView(model: AppModel) {
                     }
                 }
             }
+        }
+        app.pokeplan.ui.screens.SettingBlock {
             Accordion("Daily targets, if you want them") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Nutrient.entries.forEach { n ->

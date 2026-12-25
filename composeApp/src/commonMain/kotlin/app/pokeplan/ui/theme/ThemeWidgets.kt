@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.defaultMinSize
@@ -140,8 +139,8 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp) { look ->
+fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier, sound: app.pokeplan.ui.Sfx? = null) {
+    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp, sound = sound) { look ->
         app.pokeplan.ui.Glyph(glyph, look.ink, size = 20.dp)
     }
 }
@@ -298,9 +297,10 @@ fun Accordion(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             // The title keeps its full width; the summary is the part that gives way (an ellipsis) when the text is large.
-            PixelTitle(if (count != null) "$title ($count)" else title, maxLines = 1)
-            if (!open && summary != null) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
-            else Spacer(Modifier.weight(1f))
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelTitle(if (count != null) "$title ($count)" else title, maxLines = 2)
+                if (!open && summary != null) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
+            }
             app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)
         }
         Reveal(open) { content() }

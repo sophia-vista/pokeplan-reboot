@@ -55,9 +55,9 @@ import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
@@ -84,23 +84,12 @@ private fun upkeepDue(v: ScheduleView, today: LocalDate): String = when {
     else -> "Due ${v.schedule.nextDue.short()}"
 }
 
-/** The day a row's bar starts filling: the last time it was done, or the day it was added. */
-private fun barStart(model: AppModel, row: BaseRules.PageRow): LocalDate {
-    val data = model.baseData
-    val chore = row.chore?.chore
-    return if (chore != null) BaseRules.lastDone(data, chore.id) ?: model.base.dayOf(chore.createdMillis)
-    else {
-        val s = row.upkeep!!.schedule
-        data.maintenance.filter { it.scheduleId == s.id }.maxOfOrNull { it.day } ?: model.base.dayOf(s.createdMillis)
-    }
-}
-
 @Composable
 private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onClick: () -> Unit) {
     val today = model.store.today
     val view = row.chore
-    val done = view != null && view.state == ChoreState.DONE
-    val finished = done || view?.state == ChoreState.SKIPPED
+    val finished = isFinished(row)
+    val overdue = if (view != null) view.state == ChoreState.OVERDUE else row.upkeep!!.schedule.nextDue < today
     val words = if (view != null) choreDue(view, today) else upkeepDue(row.upkeep!!, today)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         TickButton(
@@ -112,23 +101,20 @@ private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onCli
             },
             done = finished,
         )
-        Column(
+        Row(
             Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (open) "Hide options" else "Show options", onClick = onClick).padding(vertical = Spacing.S),
-            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                Text(row.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
-                Text(words, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
-            }
-            val due = row.due
-            // A record with no due day, or a one-time chore already finished, has nothing left to fill towards.
-            if (due != null && !(finished && due == view?.entry?.dueDay)) {
-                val from = view?.entry?.takeIf { finished }?.day ?: barStart(model, row)
-                PixelBar(BaseRules.dueFraction(from, due, today), color = accent, label = "${row.title}, $words")
-            }
+            Text(row.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+            Text(words, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = if (overdue) Pixel.Warning else Pixel.InkSoft, textAlign = TextAlign.End)
         }
     }
 }
+
+private fun isFinished(row: BaseRules.PageRow): Boolean = row.chore?.state == ChoreState.DONE || row.chore?.state == ChoreState.SKIPPED
+
+private fun isLater(row: BaseRules.PageRow, today: LocalDate): Boolean =
+    row.chore?.state == ChoreState.UPCOMING || row.upkeep?.let { it.schedule.nextDue > today } == true
 
 /** Chores and upkeep in one list by area (`MODULES/BASE.md`, "How the pages look"). */
 @Composable
@@ -140,8 +126,11 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
         PixelTitle(if (data.chores.isEmpty()) "No chores yet" else "Nothing on the list")
         if (data.chores.isEmpty()) ExampleChips(BaseRules.STARTER_CHORES) { t -> if (model.base.addChore(t).record != null) model.haptic() }
     }
-    groups.forEach { (area, rows) ->
-        SectionGroup {
+    val today = model.store.today
+    @Composable
+    fun areas(keep: (BaseRules.PageRow) -> Boolean) = groups.forEach { (area, all) ->
+        val rows = all.filter(keep)
+        if (rows.isNotEmpty()) SectionGroup {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 SectionLabel(area, Modifier.weight(1f))
                 val areaId = data.areas.firstOrNull { it.name == area }?.id
@@ -155,6 +144,17 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
                 }
             }
         }
+    }
+    val every = groups.flatMap { it.second }
+    val later = every.filter { !isFinished(it) && isLater(it, today) }
+    val done = every.filter { isFinished(it) }
+    if (every.isNotEmpty() && later.size + done.size == every.size) PixelTitle("Nothing due")
+    areas { !isFinished(it) && !isLater(it, today) }
+    if (later.isNotEmpty()) Accordion("Not due yet", count = later.size, startOpen = later.any { it.id == focus }) {
+        SectionGroup { areas { !isFinished(it) && isLater(it, today) } }
+    }
+    if (done.isNotEmpty()) Accordion("Done", count = done.size) {
+        SectionGroup { areas { isFinished(it) } }
     }
     PixelButton("Done before", { model.baseSection = BaseSection.HISTORY }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }

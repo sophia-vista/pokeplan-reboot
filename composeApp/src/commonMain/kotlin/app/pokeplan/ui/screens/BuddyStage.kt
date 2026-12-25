@@ -23,9 +23,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +62,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.pokeplan.app.BuddyEvent
@@ -80,6 +83,16 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
+class StageStride(
+    val size: Dp,
+    val walking: SpriteAction?,
+    val mirror: Boolean,
+    val tucked: Boolean,
+    val veil: () -> Float,
+    val place: Density.(feet: Dp) -> IntOffset,
+)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BuddyStage(
     buddy: OwnedPokemon, scene: String, darkness: Float, progress: Float, event: BuddyEventNow?,
@@ -100,9 +113,10 @@ fun BuddyStage(
     /** The name and level in the corner; a page with a scene of its own leaves it off, so the place is seen whole. */
     plate: Boolean = true,
     keep: Float = 1f,
+    stride: StageStride? = null,
 ) {
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
-    val spriteSize = if (compact) 72.dp else 144.dp
+    val spriteSize = stride?.size ?: if (compact) 72.dp else 144.dp
     val low = keep < 1f
     val shop = KEPT_SHOPS[scene]
     val feet = if (shop != null) maxOf(0.dp, with(LocalDensity.current) { ((pixel ?: 1) * shop.leadFeet).toDp() } - SPRITE_GROUND) else if (height != null) (if (scene == "base-today") HOUSE_FEET else if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
@@ -151,12 +165,15 @@ fun BuddyStage(
         0f, 1f, infiniteRepeatable(tween(2_600, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
 
+    val moved = if (stride == null) Modifier else Modifier.offset { stride.place(this, feet) }
+    val walk = stride?.walking?.takeIf { !resting }
     val shape = if (flush) androidx.compose.ui.graphics.RectangleShape else PixelShape
     Box(modifier.fillMaxWidth().height(stageHeight).clip(shape).then(if (flush) Modifier else Modifier.border(Sizes.Hairline, Pixel.Border, shape))) {
         SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
+        if (stride != null) Canvas(Modifier.matchParentSize()) { drawRect(Pixel.Scrim, alpha = stride.veil()) }
         val leadX = shop?.leadX ?: 0.dp
         val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
-        Canvas(Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
+        Canvas(Modifier.align(Alignment.BottomCenter).then(moved).offset(x = leadX).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
             val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
             val rowHeight = size.height / rows.size
             rows.forEachIndexed { i, share ->
@@ -174,30 +191,37 @@ fun BuddyStage(
         shop?.partner?.let {
             NpcStrip(it.art, "Purple ${shop.name}", it.ticks, pixel ?: 1, !calm, Modifier.align(Alignment.BottomCenter).offset(x = scenePixel * it.x).padding(bottom = scenePixel * shop.feet))
         }
+        val pet = {
+            onHaptic()
+            react(onPet(lastReaction))
+        }
+        val press = remember { MutableInteractionSource() }
+        val contentDescriptionWithProgress = "${buddy.nickname}, level ${buddy.level}, ${(progress * 100).toInt()} percent to the next level"
         AnimatedSprite(
-            buddy.form.id, buddy.isShiny, "${buddy.nickname}, level ${buddy.level}",
-            Modifier.align(Alignment.BottomCenter).offset(x = leadX).padding(bottom = feet)
+            buddy.form.id, buddy.isShiny, if (stride == null) "${buddy.nickname}, level ${buddy.level}" else contentDescriptionWithProgress,
+            Modifier.align(Alignment.BottomCenter).then(moved).offset(x = leadX).padding(bottom = feet)
                 .offset {
                     val bob = if (calm || resting) 0f else -3f * (drift?.value ?: 0f)
                     IntOffset(0, (hop.value + bob).dp.roundToPx())
                 }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Pet ${buddy.nickname}", role = Role.Button) {
-                    onHaptic()
-                    react(onPet(lastReaction))
-                },
-            size = spriteSize, animate = !calm, fixedScale = pixel,
-            action = if (resting) SpriteAction.SLEEP else if (action == SpriteAction.IDLE && scene == "base-shopping") SpriteAction.IDLE_UP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
+                .then(
+                    if (stride == null) Modifier.clickable(interactionSource = press, indication = null, onClickLabel = "Pet ${buddy.nickname}", role = Role.Button, onClick = pet)
+                    else Modifier.combinedClickable(interactionSource = press, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onLongClickLabel = "Pet ${buddy.nickname}", onLongClick = pet, onClick = onOpen),
+                ),
+            size = spriteSize, animate = !calm, fixedScale = pixel, keepScale = stride != null,
+            mirror = walk != null && stride?.mirror == true,
+            action = if (resting) SpriteAction.SLEEP else walk ?: if (action == SpriteAction.IDLE && scene == "base-shopping") SpriteAction.IDLE_UP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )
 
-        if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
-        if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).padding(bottom = feet).size(spriteSize))
+        if (resting) StatusIcon(StatusKind.SLEEP, pixel ?: (3 * LocalDensity.current.density).roundToInt(), Modifier.align(Alignment.BottomCenter).then(moved).padding(bottom = feet + spriteSize * 0.72f).offset(x = 40.dp), loop = true, animate = !calm)
+        if (buddy.isShiny && !calm && !resting) ShinyGlints(Modifier.align(Alignment.BottomCenter).then(moved).padding(bottom = feet).size(spriteSize))
 
-        if (plate) Column(
+        if (plate && stride == null) Column(
             Modifier.align(Alignment.BottomStart).then(if (compact) Modifier.fillMaxWidth(PLATE_SHARE).wrapContentWidth(Alignment.Start) else Modifier).padding(Spacing.S).clip(PixelShape).background(Pixel.Scrim.copy(alpha = 0.6f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onClick = onOpen)
                 .defaultMinSize(minHeight = Spacing.Target)
                 .padding(horizontal = Spacing.M, vertical = Spacing.S)
-                .semantics(mergeDescendants = true) { contentDescription = "${buddy.nickname}, level ${buddy.level}, ${(progress * 100).toInt()} percent to the next level" },
+                .semantics(mergeDescendants = true) { contentDescription = contentDescriptionWithProgress },
             verticalArrangement = Arrangement.Center,
         ) {
             // Short stage: the level goes under the name, so a long name stays beside the Pokémon and not over it.
@@ -207,12 +231,12 @@ fun BuddyStage(
             } else Text("${buddy.nickname}  Lv. ${buddy.level}", style = MaterialTheme.typography.labelMedium, color = Color.White)
         }
 
-        val mark = if (height != null) Modifier.align(Alignment.BottomCenter).padding(bottom = minOf(feet + spriteSize, stageHeight - 40.dp)) else Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp)
-        AnimatedVisibility(reaction != null && face == null, mark, enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
+        val mark = if (stride != null) Modifier.align(Alignment.BottomCenter).then(moved).padding(bottom = feet + spriteSize / 2) else if (height != null) Modifier.align(Alignment.BottomCenter).padding(bottom = minOf(feet + spriteSize, stageHeight - 40.dp)) else Modifier.align(Alignment.Center).padding(bottom = if (compact) 64.dp else 150.dp)
+        AnimatedVisibility(reaction != null && (face == null || stride?.tucked == true), mark, enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
             reaction?.let { ReactionMark(it, Modifier.semantics { contentDescription = "reaction" }, size = 40.dp, animate = !calm) }
         }
         // On the short stage the name plate fills the left side, so the face goes to the right and never covers it.
-        AnimatedVisibility(face != null, Modifier.align(if (compact) Alignment.TopEnd else Alignment.TopStart).padding(Spacing.S), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
+        AnimatedVisibility(face != null && stride?.tucked != true, Modifier.align(if (compact) Alignment.TopEnd else Alignment.TopStart).padding(Spacing.S), enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut()) {
             Box {
                 Portrait(buddy.form.id, buddy.isShiny, "${buddy.nickname} is delighted", emotion = face ?: Emotion.HAPPY, size = pixel?.let { with(LocalDensity.current) { (40 * it).toDp() + 4.dp } } ?: 64.dp, cosmetic = CosmeticForms.artKey(buddy))
                 reaction?.let { ReactionMark(it, Modifier.align(Alignment.BottomEnd).offset(8.dp, 6.dp), size = 28.dp, animate = !calm) }

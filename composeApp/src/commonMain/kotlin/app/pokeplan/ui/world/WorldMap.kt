@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.PixelShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.Glyph
@@ -27,9 +30,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.HorizontalDivider
+import app.pokeplan.app.Places
+import app.pokeplan.app.world.worldCanJoin
 import app.pokeplan.app.world.worldIdle
 import app.pokeplan.app.world.worldQuickSend
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.theme.PixelBar
@@ -40,10 +48,16 @@ import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.screens.PixelDropdown
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.DungeonDef
 import app.pokeplan.world.Dungeons
+import app.pokeplan.world.EvolutionTrialSites
+import app.pokeplan.world.MissionDef
+import app.pokeplan.world.MissionProgress
+import app.pokeplan.world.Missions
+import app.pokeplan.world.TrialSite
 import app.pokeplan.world.Pursuit
 import app.pokeplan.world.Story
 import app.pokeplan.world.WorldGuide
@@ -62,6 +76,9 @@ internal fun WorldMapView(model: AppModel) {
         ?: dungeons.firstOrNull { WorldGuide.lockReasons(world, it).isEmpty() && (world.clears[it.id] ?: 0) == 0 }
         ?: dungeons.first()
 
+    val jobs = heldJobs(model)
+    val trials = openTrials(model)
+
     var regions by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
     Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { regions = true }.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -79,7 +96,7 @@ internal fun WorldMapView(model: AppModel) {
             spots[d.id]?.let { (x, y) ->
                 val open = world.rank >= d.needs && Story.opened(world, layer) >= d.chapter && !(d.postStory && !world.layerDone(layer))
                 val exploring = world.teams.any { it.expedition?.dungeonId == d.id && it.expedition?.job == Pursuit.EXPLORE }
-                MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian)
+                MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian, forYou = d.id in jobs || d.id in trials)
             }
         },
         selected = chosen.id, onSelect = { selected = it },
@@ -88,27 +105,59 @@ internal fun WorldMapView(model: AppModel) {
     StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
     }
     ChosenPlace(model, chosen)
-    Column {
-        dungeons.filter { it.id != chosen.id }.forEach { d ->
-            val lock = WorldGuide.lockReasons(world, d)
-            val state = when {
-                world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
-                lock.isNotEmpty() -> lock.first()
-                (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
-                else -> "${d.floors} floors, ${d.needs.label} rank"
+    var picked by remember { mutableStateOf(MapTab.PLACES) }
+    val tabs = MapTab.entries.filter { it != MapTab.LEGENDS || app.pokeplan.world.Legends.of(layer).isNotEmpty() }
+    val tab = picked.takeIf { it in tabs } ?: MapTab.PLACES
+    app.pokeplan.ui.screens.PageTabs(tabs, tab, { it.label }) { picked = it }
+    when (tab) {
+        MapTab.PLACES -> Column {
+            dungeons.forEach { d ->
+                val lock = WorldGuide.lockReasons(world, d)
+                val job = d.id in jobs
+                val trial = d.id in trials
+                val mine = if (job && trial) "job and trial" else if (job) "job" else if (trial) "trial" else ""
+                val plain = when {
+                    world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
+                    lock.isNotEmpty() -> lock.first()
+                    (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
+                    mine.isNotEmpty() -> "${d.floors} floors"
+                    else -> "${d.floors} floors, ${d.needs.label} rank"
+                }
+                val state = if (mine.isEmpty()) plain else "$plain, $mine"
+                Box(if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
+                    FactRow(d.name, state, chevron = true, trail = if (mine.isEmpty()) null else ({
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            if (job) ItemIcon("town-map", size = Sizes.Icon, description = null)
+                            if (trial) ItemIcon("rare-candy", size = Sizes.Icon, description = null)
+                        }
+                    })) { selected = d.id }
+                }
             }
-            FactRow(d.name, state, chevron = true) { selected = d.id }
         }
-    }
-    Column {
-        val den = app.pokeplan.world.Raids.of(layer)
-        FactRow("Raid den", app.pokeplan.core.dex.Dex.species(den.speciesId).name + if (layer.id in world.raidsWon) ", beaten" else "", chevron = true) {
-            model.worldRaidLayer = layer.id
-            model.worldSection = WorldSection.RAID
+        MapTab.RAID -> Column {
+            val den = app.pokeplan.world.Raids.of(layer)
+            FactRow("Raid den", app.pokeplan.core.dex.Dex.species(den.speciesId).name + if (layer.id in world.raidsWon) ", beaten" else "", chevron = true) {
+                model.worldRaidLayer = layer.id
+                model.worldSection = WorldSection.RAID
+            }
         }
+        MapTab.LEGENDS -> LegendsCard(model, layer)
     }
-    LegendsCard(model, layer)
 }
+
+private fun heldJobs(model: AppModel): Map<String, List<Pair<MissionDef, MissionProgress>>> =
+    model.data.world.missions.filter { !it.done }
+        .mapNotNull { p -> Missions.byId(p.id)?.let { it to p } }
+        .mapNotNull { job -> job.first.dungeonId?.let { it to job } }
+        .groupBy({ it.first }, { it.second })
+
+private fun openTrials(model: AppModel): Map<String, List<Pair<OwnedPokemon, TrialSite>>> =
+    model.data.player.pokemon.filter { it.heldItem != Items.EVERSTONE }
+        .flatMap { p -> EvolutionTrialSites.open(p, model.data.world.evolutionTrials).map { (_, site) -> p to site } }
+        .distinct()
+        .groupBy { it.second.dungeonId }
+
+private enum class MapTab(val label: String) { PLACES("Places"), RAID("Raid"), LEGENDS("Legends") }
 
 @Composable
 private fun StoryLine(model: AppModel, layer: WorldLayer, cleared: String) {
@@ -159,13 +208,47 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
                 Text("$caught of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (showFinds) PlaceFinds(model, d)
             }
+            val free = world.slots().any { it.expedition == null }
+            val canSend = locks.isEmpty() && free
+            val sent = { ok: Boolean -> if (ok) { model.effect(Sfx.STAIRS_DOWN); model.worldSection = null } else model.effect(Sfx.CONFIRM) }
+            val jobs = heldJobs(model)[d.id].orEmpty()
+            val trials = openTrials(model)[d.id].orEmpty()
+            if (jobs.isNotEmpty() || trials.isNotEmpty()) {
+                HorizontalDivider(color = Pixel.Border)
+                Text("For you here", style = MaterialTheme.typography.titleSmall)
+                jobs.forEach { (job, progress) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        ItemIcon("town-map", size = Sizes.Icon, description = null)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            Text("Job: ${job.title}", style = MaterialTheme.typography.bodyLarge)
+                            Text(missionGoal(model, job, progress), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        }
+                    }
+                    PixelButton("Send best team", { sent(model.store.worldQuickSend(d.id)) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, enabled = canSend && best.isNotEmpty())
+                }
+                trials.forEach { (p, site) ->
+                    val available = model.store.worldCanJoin(p.id)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize())
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            Text("Trial: ${site.title}", style = MaterialTheme.typography.bodyLarge)
+                            Text("${p.nickname} must reach floor ${site.floor}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        }
+                    }
+                    PixelButton("Send best team with ${p.nickname}", { sent(model.store.worldQuickSend(d.id, required = p.id)) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, enabled = canSend && available)
+                    if (!available) Text(
+                        if (Places.movable(model.data, p.id)) "${p.nickname} is busy: ${Places.label(model.data, p.id)}." else "${p.nickname} is out on a trip.",
+                        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                    )
+                }
+                HorizontalDivider(color = Pixel.Border)
+            }
             if (locks.isNotEmpty()) locks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
             else {
-                val free = world.slots().any { it.expedition == null }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton("Pick team", { model.worldPursuit = Pursuit.EXPLORE; model.openSend(d.id, WorldSection.EXPLORE) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     PixelButton("Send best", {
-                        if (model.store.worldQuickSend(d.id)) { model.effect(Sfx.STAIRS_DOWN); model.worldSection = null } else model.effect(Sfx.CONFIRM)
+                        sent(model.store.worldQuickSend(d.id))
                     }, Modifier.weight(1f), Module.WORLD.look.accent, compact = true, main = true, enabled = free && best.isNotEmpty())
                 }
                 if (!free) Text("Every team is out. Recall one in Teams.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game

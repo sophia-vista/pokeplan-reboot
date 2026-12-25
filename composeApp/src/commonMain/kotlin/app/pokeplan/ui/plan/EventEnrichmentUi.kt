@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import app.pokeplan.ui.integrations.EventMemoryDraft
 import app.pokeplan.ui.integrations.EventMemoryLinks
 import app.pokeplan.integrations.SourceSnapshot
 import app.pokeplan.app.integrations.enrichmentOf
+import app.pokeplan.app.integrations.linksOf
 import app.pokeplan.plan.TaskState
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.integrations.EventPeoplePicker
@@ -41,6 +43,7 @@ import app.pokeplan.ui.integrations.linkPeopleAvailable
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.Pixel
@@ -77,7 +80,7 @@ internal fun SourceTag(source: EntrySource, color: androidx.compose.ui.graphics.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null, showPeople: Boolean = true) {
+internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: SourceSnapshot?, memoryDraft: EventMemoryDraft? = null, showPeople: Boolean = true, folds: Boolean = true) {
     app.pokeplan.ui.integrations.OpenLinkForCalendar(model)
     if (!model.linkReady) {
         Text("Opening…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -90,7 +93,10 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         delay(600)
         if (notes.trim() != (store.enrichmentOf(key)?.notes ?: "")) store.setNotes(key, notes.trim(), snapshot)
     }
-    FormGroup(title = "Your additions") {
+    val named = if (showPeople) model.integrationData.eventPeople.firstOrNull { it.eventId == key }?.personIds.orEmpty().size else 0
+    val added = named + saved?.taskIds.orEmpty().size + saved?.checklist.orEmpty().size + saved?.records.orEmpty().size +
+        model.integrationData.linksOf(RecordRef(RecordRef.EVENT, key)).size + if (saved?.notes.isNullOrBlank()) 0 else 1
+    val body: @Composable () -> Unit = { FormGroup(Modifier.padding(top = Spacing.S)) {
         // People: the LINK picker, keyed like everything else here.
         val live = model.linkData.people.map { it.id }.toSet()
         val people = model.integrationData.eventPeople.firstOrNull { it.eventId == key }?.personIds.orEmpty().filter { it in live }
@@ -157,7 +163,8 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
             notes, { notes = it.take(IntegrationStore.MAX_NOTES) }, Modifier.fillMaxWidth(), label = "Private notes", minLines = 2, maxLines = 6,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
-    }
+    } }
+    if (folds) Accordion("Your additions", count = added, content = body) else body()
 }
 
 
@@ -187,7 +194,7 @@ internal fun KeptNotesBox(model: AppModel, startOpen: Boolean = false) {
                         PixelButton(if (open == e.key) "Close" else "Open", { open = if (open == e.key) null else e.key }, color = Pixel.Tone, compact = true)
                     }
                     if (open == e.key) {
-                        EventEnrichmentSection(model, e.key, null)
+                        EventEnrichmentSection(model, e.key, null, folds = false)
                         if (confirming == e.key) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             Text("Delete these notes for good?", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             PixelButton("Delete", { model.integrations.discard(e.key); confirming = null; open = null }, color = Pixel.Red, compact = true)

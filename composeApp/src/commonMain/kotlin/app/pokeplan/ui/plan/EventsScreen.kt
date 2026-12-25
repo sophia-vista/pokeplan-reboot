@@ -229,6 +229,9 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
         picked = null
     }
 
+    val deviceDelete = remember(device) { mutableStateOf(false) }
+    val deviceDeletable = opened != null && opened.id.substringBefore('@').toLongOrNull()?.let { model.planSync?.canEdit(opened.calendarId, it) } == true
+
     SectionScaffold(
         when { countdowns -> "Countdowns"; trackers -> "Tracked days"; places -> if (place == NEW_PLACE) "New place" else "Places"; draft != null -> "New event"; form -> "Event"; else -> PlanSection.CALENDAR.label }, null,
         onBack = when {
@@ -239,6 +242,8 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
         },
         icon = null, color = ModuleAccent.PLAN.header, scroll = false,
         trailing = {
+            if (draft == null && edited != null && !countdowns && !trackers && !places) EventDeleteKey(model, edited) { editing = null }
+            if (draft == null && edited == null && deviceDeletable && !countdowns && !trackers && !places) app.pokeplan.ui.theme.GlyphKey("trash", "Delete event", { deviceDelete.value = true })
             if (!form && countdown == null && tracker == null && place == null) PlanMenuKey(model, if (countdowns || trackers || places) null else ({ close ->
                 MenuLine("Countdowns") { close(); picked = null; planOpen = false; countdowns = true }
                 MenuLine("Tracked days") { close(); picked = null; planOpen = false; trackers = true }
@@ -282,7 +287,7 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
             }
             opened != null -> {
                 UpTo { device = null }
-                DeviceEventPanel(model, opened) { device = null }
+                DeviceEventPanel(model, opened, deviceDelete) { device = null }
             }
             else -> {
                 if (planOpen) UpTo { planOpen = false; suggesting = false } else if (chosen != null) UpTo { picked = null }
@@ -313,13 +318,13 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                                         }
                                         EventsView.MONTH -> MonthView(
                                             model, month, tasks, shownEvents, monthOffset, { monthOffset = it; monthDay = null },
-                                            chosenDay = monthDay, choose = { monthDay = it }, open = ::openEntry, openEvent = ::openEvent,
+                                            chosenDay = monthDay, choose = { monthDay = it }, open = ::openEntry,
                                             openDay = { day -> show(EventsView.DAY); offset = today.daysUntil(day) },
                                         )
                                         else -> Column {
                                             AllDayRow(model, plans, null) { openEvent(it) }
                                             Hours(
-                                                model, plans, firstHour, endHour, compact = view == EventsView.WEEK && !narrow, picked,
+                                                model, plans, firstHour, endHour, compact = view == EventsView.WEEK, picked,
                                                 { id -> if (tasks.any { it.id == id }) { picked = if (picked == id) null else id; planOpen = false } else openEvent(id) },
                                                 ownShown.associateBy { it.id }, grid, ::drop, addAt = view == EventsView.DAY,
                                             ) { day, hour ->

@@ -276,12 +276,17 @@ fun GameStore.worldStart(team: Int, dungeonId: String): Boolean {
 }
 
 /** Sends the first free team of [pursuit] (Exploring by default) to [dungeonId], a dungeon, site or ladder, with the strongest Pokémon for it. */
-fun GameStore.worldQuickSend(dungeonId: String, pursuit: Pursuit = Pursuit.EXPLORE): Boolean {
+fun GameStore.worldQuickSend(dungeonId: String, pursuit: Pursuit = Pursuit.EXPLORE, required: String? = null): Boolean {
     worldSettle()
     val dungeon = Pursuits.place(data.world, dungeonId) ?: return false
     val slot = data.world.slots(pursuit).firstOrNull { it.expedition == null } ?: return false
     val own = slot.members.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
-    val best = WorldSim.bestTeam(dungeon, (own + worldIdle()).distinctBy { it.id })
+    val pool = (own + worldIdle()).distinctBy { it.id }
+    val best = if (required == null) WorldSim.bestTeam(dungeon, pool) else {
+        if (!worldCanJoin(required)) return false
+        val wanted = data.player.pokemon.firstOrNull { it.id == required } ?: return false
+        listOf(wanted) + WorldSim.bestTeam(dungeon, pool.filter { it.id != required }, app.pokeplan.world.WorldTeam.MAX_MEMBERS - 1)
+    }
     if (best.isEmpty()) return false
     if (best.map { it.id }.toSet() != slot.members.toSet() && !worldAssign(slot.id, best.map { it.id })) return false
     return worldStartPursuit(slot.id, dungeonId)
@@ -325,6 +330,12 @@ fun GameStore.worldRecallAll(): Int {
     val out = data.world.teams.filter { it.expedition != null }.map { it.id }
     update { d -> d.copy(world = out.fold(d.world) { w, id -> w.recall(id) ?: w }) }
     return out.size
+}
+
+fun GameStore.worldCanJoin(id: String): Boolean = when (Places.of(data, id)) {
+    Place.Pc -> data.player.pokemon.any { it.id == id }
+    is Place.WorldTeam -> Places.movable(data, id)
+    else -> false
 }
 
 fun GameStore.worldIdle(): List<OwnedPokemon> = data.player.pokemon
