@@ -120,14 +120,19 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Growing a Pokémon
 
 - Each Pokémon has its own species, form, level (1 to 100), nature, ability, gender, IVs, EVs, moves, held item, friendship, shininess, nickname and origin.
-- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, milestones, and shops at a high price (not built, REP-048). **Super Candy** evolves. A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
+- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, milestones (not built), and shops at a high price: one with each Pokémon caught from a great outbreak, 2% of silver and 6% of gold treasure boxes, and 400 Poké at the Poké Mart *(tune)*. It keeps the candy already fed towards the next level. **Super Candy** evolves. The price of a level follows the species' growth rate in the games, against medium-fast (fast 80%, medium-slow 106%, slow 125%, and so on). A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
 - **Levelling up shows what it gave.** The level-up sheet stays open with the new level, the stats that rose and any new move, and offers the next level, Undo and, when a form is ready, Evolve. Undo takes back the last feed only, and no bar covers the page's keys.
 - **WORLD trips** give experience to each Pokémon on the team, in full and not shared out. One that joins later gets none for floors already climbed. This is separate from WORLD's own rank.
-- **Friendship** never falls.
+- **Friendship** never falls. A new Pokémon starts at its species' base friendship in the games; one already owned keeps what it has.
 - **Evolution** keeps the same Pokémon, with its level, name and history. When a form is ready, Evolve is the page's gold main key; with only one form it asks straight away. It asks first and can be stopped with nothing used. An Everstone prevents it. Every evolution can be reached alone and offline: trades use a Link Cord, and special conditions are met with the phone, the party, an item or a trial in WORLD.
 - **The evolution scene** plays full screen in a Mystery Dungeon Friend Area that fits the first type of the Pokémon before evolving, zoomed in on open ground, the words in a plain band below. Only one Pokémon is on screen: the old and new shapes flicker, then the new one stands there (owner: not side by side). An egg sits in the hatchling's place from the start (owner).
 - **Moves:** four at a time, chosen freely from what the Pokémon could know. WORLD's team power is the only thing that reads them.
 - No breeding, no player-versus-player battles, and no EV training plans.
+- **Feathers:** Health, Muscle, Resist, Genius, Clever and Swift Feather give 1 EV in one stat when used. They are found in WORLD, on 4% of cleared Exploration floors *(tune)*.
+- **Power items:** the six power items are held. A holder gains 1 EV in the item's stat for every 5 floors climbed in WORLD *(tune)*, inside the usual EV limits. The Kecleon Shop always sells them.
+- **Move mastery:** a move known while 100 floors are climbed in WORLD *(tune)* gets a star. Each starred move a Pokémon knows adds 1% to its WORLD team power, 3% at most. The count is kept if the move is changed.
+- **Research:** a few tasks for each species, shown for display only and never paid: meet one in WORLD, raise one to level 50, master a move with one, have a shiny one. They are worked out from what is already kept.
+- Floors climbed means the trips that give experience, so Gather hauls and Battle fights count too. Floors climbed before this rule count for nothing.
 
 - **Weekly bonus:** a task repeating on fixed days (weekly on two or more days, or every day) pays 10 Exp. Candy for each of those days once all of one week's are done in that week. At most 100 a week over all tasks, once per task per week. A skipped date is not asked for. Repeats counted from the day finished pay nothing. Nothing is said about a week missed, and nothing is taken back.
 
@@ -143,7 +148,9 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - **Regional forms** come from their own region in WORLD. A find keeps its form when it joins.
 - **Forms that need an item** show while the Pokémon holds it. **Mega** forms use their stone. **Gigantamax** forms use the Dynamax Band, found once in Galar.
-- **Arceus and Silvally change form with a held item, and Burmy and Mothim by surroundings,** as in the games. Not built: the app gives those forms at random (REP-136).
+- **Arceus and Silvally change their look with a held item:** a Plate for Arceus, a memory for Silvally. Taking it away brings back the look the Pokémon had. Both come from WORLD treasure boxes and the Kecleon Shop.
+- **Burmy takes its cloak from the last WORLD place it was sent to:** Sandy in mountains, caves and deserts, Trash in buildings (battle teams count), Plant anywhere else. **Mothim has one look.**
+- Pokémon already owned keep the look they have.
 - **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms are 1 in 20 *(tune)*.
 - **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
@@ -171,7 +178,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 ### Bag, items and Poké
 
-- **A held item is equipment.** It is never used up, broken or lost, whatever it does. A Pokémon holds one. An item used for an evolution, a candy, a berry or a vitamin is used up once.
+- **A held item is equipment.** It is never used up, broken or lost, whatever it does. A Pokémon holds one, legendaries and mythicals included, and a Guardian too. Its effect counts as for any Pokémon, under the same caps. An item used for an evolution, a candy, a berry or a vitamin is used up once.
 - **Every item says where it comes from.** Anything needed to progress or evolve has a sure way to get it, not only luck.
 - **Two shops:** the **Poké Mart** in Pokémon sells candy and berries. The **Kecleon Shop** in WORLD sells what makes one Pokémon special. Nothing runs out for good, and there is no countdown.
 - What grows a single Pokémon is cheap, because a player keeps many. Permanent WORLD upgrades keep their price.
@@ -250,7 +257,8 @@ Checked in the code at 0.389.0.
 - One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak (all six modules) and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
 - Each module's Today lists its waiting outbreaks, and the same popup handles them all.
 - Upkeep logged without a schedule pays at most one outbreak a day. A follow-up handed to Plan counts as a Plan task there.
-- A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds no items.
+- A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds items like any other Pokémon.
+- A held form changes the picture, not the types or stats. Mega Zygarde has no art and keeps its own look.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
 - A Pokémon's Ball, original nature and later history are not kept.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
@@ -269,12 +277,10 @@ Checked in the code at 0.389.0.
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 | **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
-| Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |
 
 **More activities, wanted (owner, 24 December 2026):**
 
-- Growing: feathers and power items, move mastery, optional research (REP-263). Ribbons and marks are built.
 - Activities: crafting (Apricorn Balls, berry meals), picnics, photo missions, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), Dynamax as a battle choice (REP-264). Contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves and Terastal are built.
 - Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine.
 

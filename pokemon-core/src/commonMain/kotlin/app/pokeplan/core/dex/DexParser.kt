@@ -33,6 +33,8 @@ internal object DexParser {
             genus = f.textOrNull(10) ?: "",
             heightDm = f.number(11),
             weightHg = f.number(12),
+            growthPercent = f.number(13),
+            baseFriendship = f.number(14),
         )
     }
 

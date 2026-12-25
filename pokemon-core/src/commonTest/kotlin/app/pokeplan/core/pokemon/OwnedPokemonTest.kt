@@ -14,7 +14,7 @@ class OwnedPokemonTest {
 
     @Test
     fun enoughCandiesMakeOneLevelAndAddFriendship() {
-        val p = feed(pokemon(Ids.BULBASAUR, level = 30, nature = Nature.ADAMANT), 4)
+        val p = feed(pokemon(Ids.PIKACHU, level = 30, nature = Nature.ADAMANT), 4)
         assertEquals(30, p.level)
         assertEquals(4, p.candyProgress)
         val up = p.feedRareCandy()
@@ -39,9 +39,9 @@ class OwnedPokemonTest {
     @Test
     fun aLaggingPokemonNeedsHalfTheCandies() {
         assertEquals(4, CandyRules.candiesNeeded(45, 60), "8 halved")
-        val p = feed(pokemon(Ids.BULBASAUR, level = 45), 4, partner = 60)
+        val p = feed(pokemon(Ids.PIKACHU, level = 45), 4, partner = 60)
         assertEquals(46, p.level)
-        val close = feed(pokemon(Ids.BULBASAUR, level = 45), 4, partner = 50)
+        val close = feed(pokemon(Ids.PIKACHU, level = 45), 4, partner = 50)
         assertEquals(45, close.level, "within 5 levels: no discount")
     }
 
@@ -82,7 +82,7 @@ class OwnedPokemonTest {
 
     @Test
     fun expeditionExperienceIsCandyProgressOnTheSameCurve() {
-        val p = pokemon(Ids.BULBASAUR, level = 30, nature = Nature.ADAMANT)
+        val p = pokemon(Ids.PIKACHU, level = 30, nature = Nature.ADAMANT)
         val some = p.gainXp(CandyRules.XP_PER_CANDY - 1)
         assertEquals(CandyRules.XP_PER_CANDY - 1, some.xp)
         assertEquals(0, some.candyProgress)

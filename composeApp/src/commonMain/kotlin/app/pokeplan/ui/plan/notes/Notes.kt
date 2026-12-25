@@ -93,7 +93,7 @@ sealed interface NotesAt {
 private enum class NotesShelf(val label: String) { NOTES("Notes"), ARCHIVE("Archive"), TRASH("Trash") }
 
 internal fun AppModel.rewarded(rewards: List<Reward>) {
-    if (rewards.isNotEmpty()) say("1 Rare Candy and 5 Poké", FeedbackKind.REWARD)
+    if (rewards.isNotEmpty()) say("1 Exp. Candy and 5 Poké", FeedbackKind.REWARD)
 }
 
 @Composable

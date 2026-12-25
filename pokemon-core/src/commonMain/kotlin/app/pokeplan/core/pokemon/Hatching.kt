@@ -47,7 +47,7 @@ object Hatching {
         val species = Dex.species(option.speciesId)
         val form = checkNotNull(Dex.form(option.formIdentifier)) { "unknown form ${option.formIdentifier}" }
         val abilities = form.abilities.ifEmpty { listOfNotNull(form.hiddenAbility) }
-        val cosmetic = CosmeticForms.variants(species.id).let { forms ->
+        val cosmetic = CosmeticForms.rolled(species.id).let { forms ->
             if (forms.isEmpty()) null else (listOf<String?>(null) + forms).let { it[rng.nextInt(it.size)] }
         }
         return OwnedPokemon(
@@ -60,6 +60,7 @@ object Hatching {
             gender = species.femaleEighths?.let { if (rng.nextInt(8) < it) Gender.FEMALE else Gender.MALE },
             ivs = StatSpread.random(StatCalculator.MAX_IV, rng),
             isShiny = Shiny.roll(rng, sessionMinutes, shinyMultiplier),
+            friendship = species.baseFriendship,
             cosmeticForm = cosmetic,
             personality = rng.nextInt(PERSONALITY_RANGE),
             inParty = partySize < OwnedPokemon.PARTY_SIZE,

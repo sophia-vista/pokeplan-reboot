@@ -70,7 +70,7 @@ internal fun WorldHead(text: String) = Text(text, Modifier.semantics { heading()
 private fun Soft(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 
 @Composable
-internal fun OwnedFace(p: OwnedPokemon) = Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
+internal fun OwnedFace(p: OwnedPokemon) = Portrait(p.shownForm.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
 
 @Composable
 private fun Theirs(species: Int) = Portrait(Dex.defaultForm(species).id, false, Dex.species(species).name, size = pagePortraitSize())
@@ -144,7 +144,7 @@ internal fun WorldContestView(model: AppModel) {
         val won = prize
         Text(
             when {
-                won != null -> "${p.nickname} won the ${Contests.RANKS[playing.rank]} ribbon and ${won.poke} Poké" + if (won.candy) " and a Rare Candy." else "."
+                won != null -> "${p.nickname} won the ${Contests.RANKS[playing.rank]} ribbon and ${won.poke} Poké" + if (won.candy) " and an Exp. Candy." else "."
                 playing.won -> "${p.nickname} won."
                 else -> "Not this time. Try another order of moves."
             },
@@ -278,7 +278,7 @@ private fun ticker(): Float {
 
 @Composable
 private fun Runner(p: OwnedPokemon, moving: Boolean, size: Int = 56) =
-    AnimatedSprite(p.form.id, p.isShiny, p.nickname, size = size.dp, animate = moving, mirror = true, cosmetic = CosmeticForms.artKey(p))
+    AnimatedSprite(p.shownForm.id, p.isShiny, p.nickname, size = size.dp, animate = moving, mirror = true, cosmetic = CosmeticForms.artKey(p))
 
 private const val HURDLES = 8
 private val RIVAL_RUNNERS = listOf(128, 85, 53)

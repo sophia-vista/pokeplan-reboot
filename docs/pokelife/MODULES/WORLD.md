@@ -220,7 +220,7 @@ Everything here is a small help. Nothing locks core progress, and there is no ci
 | **Camp** (5 levels) | 1 point more treasure chance a level. Recruited Pokémon walk in its yard |
 | **Research Lab** (5 levels) | 10% more Exploration XP a level |
 | **Spinda's Café** | Three berries make a 3-hour brew: 30% more Exploration XP, treasure 5 points and finds 1 point likelier. One at a time |
-| **Kecleon** | Evolution stones and a few items always, and five others that change each day. No candy |
+| **Kecleon** | Evolution stones and a few items always, and five others that change each day, plus Mega Stones and form items, Plates and memories among them. No candy. Silver and gold treasure boxes can also hold a Plate or a memory |
 | **Mega Stones, Form Items** | Every one, always for sale |
 | **Swap Shop** | Three berries of one flavour for one of another |
 | **Dojo** | Poké for 60 XP in a chosen skill |
@@ -254,7 +254,7 @@ Each place says in one line what it does and what the next step costs. A silver 
 | **Berry Sort**, four flavours, six tubes | By moves |
 | **Sudoku**, one solution, three hearts | 5, less one for each mistake or hint, at least 1 if solved. Unsolved with over half filled: 1 |
 
-**Look** (not built, REP-224): all ten games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
+**Look** (not built for Voltorb Flip, REP-273): all ten games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
@@ -412,7 +412,6 @@ Checked in the code at 0.389.0.
 
 | Item | Backlog |
 |---|---|
-| The trainer rank and WORLD's rank with different names and places | REP-048 |
 | Settlements and routes on the maps | REP-037 |
 | Alerts for Finds and story moments | REP-037 |
 | Something to do in a region after its story | REP-037 |

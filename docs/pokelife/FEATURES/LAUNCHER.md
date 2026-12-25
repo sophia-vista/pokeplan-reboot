@@ -200,7 +200,7 @@ Checked against the code at 0.389.0, with later changes added as they shipped. N
 
 | What | Backlog |
 |---|---|
-| Upcoming birthdays and dates from LINK (opt-in, first names only, plain text when locked) | REP-022 |
+| One **Buddy** widget in place of Companion and Buddy | REP-313 |
 
 ## Ideas
 

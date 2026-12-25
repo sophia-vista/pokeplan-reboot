@@ -25,7 +25,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 ### Moving around
 
 - **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. A module page has no module switcher: tapping Modules again returns to the list.
-- **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, one framed box titled Today with what is due from each domain, the Quick action keys, the one-line rows (Quick fill, next visit, progress to a Pokémon), the party, then the box for a found Pokémon. In BASE the decorated room is that scene, and tapping it opens the full room.
+- **A module opens on its today screen** in one tap from its Home card or from Modules. Every today screen has the same order: the lead Pokémon scene, one framed box titled Today with what is due from each domain, the Quick action keys, the one-line rows (Quick fill, next visit, progress to a Pokémon), the party, then the box for a found Pokémon. In BASE the house is that scene, and tapping it opens the inside.
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
 - **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-163).
 - **Two scene heights** in the six life modules (owner, 23 December 2026): 208 dp on a today screen, 128 dp on every other page, the hot spring, Dream and Visitors with its play box included. Views the player is inside, the breathing break and a focus session, keep their own size.
@@ -40,7 +40,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 | CARE, Dream | Mist Rise Forest |
 | HEAL | Mt. Discipline. Shown in the mockup and accepted: Activity in Safari, Body at Waterfall Lake, Records at Turtleshell Pond |
 | MINT | Boulder Cave |
-| BASE | The team base. How it goes together with the decorated room is an open question |
+| BASE | The house (`../MODULES/BASE.md`) |
 | LINK | Beau Plains |
 | LINK, People | The Pokémon square |
 | LINK, Memories | A sunset at the summit |
@@ -59,7 +59,7 @@ A module may change its layout and density. It may not change type, spacing, bor
 | CARE | Routines, Calm, Dream |
 | HEAL | Activity, Body, Records (a goal sits next to what it measures) |
 | MINT | Accounts, Activity, Plans |
-| BASE | Chores, Things, Recipes |
+| BASE | Chores, Stock, Things, Recipes |
 | LINK | People, Memories, Reminders |
 | WORLD | Map, Teams, Town, Journal, Game Corner |
 
@@ -346,7 +346,7 @@ A deck of cards that asks for what records are missing, one question about one r
 - Home shows one card with a count and module names, never a record's name or an amount. PLAN, MINT, BASE and LINK each show a card for their own deck. With nothing missing there is no card.
 - Nothing is guessed from a name. A card shows the record's title and one detail line only. A locked, sealed or still-opening module gives none.
 - An answer saves exactly as a hand edit would.
-- **Every module pays the same small reward for a finished card,** once for each record. MINT, PLAN and BASE pay; LINK is not built (REP-119).
+- **Every module pays the same small reward for a finished card,** once for each record. MINT, PLAN, BASE and LINK pay.
 - At most 30 cards a module, 20 for PLAN.
 
 | Module | What it asks |
@@ -398,12 +398,11 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **REP-177:** the faults the owner confirmed on real screens (uneven gaps between boxes and keys, uneven key heights and widths, Berry plots text against its frame), fewer frames as under "Frames and page layout", one style for every form, empty modules with their scene and one key, and ready examples (chores, supplies, upkeep, lists) only while a page is empty.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-221:** choosing the drinks to add in HEAL, and one line for each setting on the module Settings pages that still use fields.
-- **REP-163:** one order for every today screen, BASE's room as its scene, GEAR as a row in the Modules list.
+- **REP-163:** one order for every today screen, GEAR as a row in the Modules list.
 
 ## Ideas
 
 Undecided:
 
-- **Quick fill pay:** should LINK, BASE and PLAN cards pay (REP-119)? They have no flat reward for logging a record.
 
 A new feature most often meets these rules: four tabs, domains in the menu and not features, one main key, one frame per group, one accent per module. An idea may bend one if it names it.

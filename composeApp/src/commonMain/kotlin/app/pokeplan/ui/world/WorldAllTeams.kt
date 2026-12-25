@@ -64,7 +64,7 @@ private fun TeamRow(model: AppModel, team: WorldTeam, members: List<app.pokeplan
     val roster = model.data.player.pokemon
     val trip = team.expedition
     val place = Pursuits.place(world, trip?.dungeonId ?: team.last)
-    val lead: (@Composable () -> Unit)? = members.firstOrNull()?.let { p -> @Composable { Portrait(p.form.id, p.isShiny, Dex.species(p.speciesId).name, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) } }
+    val lead: (@Composable () -> Unit)? = members.firstOrNull()?.let { p -> @Composable { Portrait(p.shownForm.id, p.isShiny, Dex.species(p.speciesId).name, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) } }
     val name = team.name.ifBlank { "${if (team.pursuit == Pursuit.EXPLORE) "Team" else team.pursuit.pill} ${team.id - team.pursuit.base}" }
     if (trip == null) {
         val state = if (members.isEmpty()) "empty" else "idle"

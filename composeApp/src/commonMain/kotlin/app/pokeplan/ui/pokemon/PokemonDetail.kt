@@ -1,5 +1,8 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.world.FactRow
+import app.pokeplan.world.SpeciesResearch
+import app.pokeplan.world.Growth
 import app.pokeplan.app.rename
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.Emotion
@@ -91,6 +94,7 @@ import app.pokeplan.ui.screens.Cutscene
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.candiesNeeded
+import app.pokeplan.app.undoItemUse
 import app.pokeplan.app.evolutionOptions
 import app.pokeplan.app.isFavorite
 import app.pokeplan.app.placeOf
@@ -204,12 +208,12 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
     var shownLevel by remember(p.id) { mutableIntStateOf(p.level) }
     val still = model.stillMotion()
     var mood by remember(p.id) { mutableStateOf(Emotion.NORMAL) }
-    var seen by remember(p.id) { mutableStateOf(Triple(p.level, p.candyProgress, p.form.id)) }
-    LaunchedEffect(p.level, p.candyProgress, p.form.id) {
+    var seen by remember(p.id) { mutableStateOf(Triple(p.level, p.candyProgress, p.shownForm.id)) }
+    LaunchedEffect(p.level, p.candyProgress, p.shownForm.id) {
         val (level, candy, form) = seen
-        seen = Triple(p.level, p.candyProgress, p.form.id)
+        seen = Triple(p.level, p.candyProgress, p.shownForm.id)
         mood = when {
-            p.level > level || p.form.id != form -> Emotion.JOYOUS
+            p.level > level || p.shownForm.id != form -> Emotion.JOYOUS
             p.candyProgress > candy -> Emotion.HAPPY
             else -> return@LaunchedEffect
         }
@@ -236,10 +240,10 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                     Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.L, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val portrait by produceState(false, p.form.id, p.isShiny, p.cosmeticForm) { value = hasPortrait(p.form.id, p.isShiny, CosmeticForms.artKey(p)) }
-                    if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", emotion = mood, size = 96.dp, cosmetic = CosmeticForms.artKey(p))
+                    val portrait by produceState(false, p.shownForm.id, p.isShiny, p.heldItem, p.cosmeticForm) { value = hasPortrait(p.shownForm.id, p.isShiny, CosmeticForms.artKey(p)) }
+                    if (portrait) Portrait(p.shownForm.id, p.isShiny, "${p.nickname}'s portrait", emotion = mood, size = 96.dp, cosmetic = CosmeticForms.artKey(p))
                     AnimatedSprite(
-                        p.form.id, p.isShiny, p.nickname,
+                        p.shownForm.id, p.isShiny, p.nickname,
                         Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
                         size = 96.dp, animate = !model.stillMotion(),
                         action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = spinKey, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
@@ -264,11 +268,17 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                         Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
                     }
                 }
-                DetailTab.MOVES -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it) } } }
+                DetailTab.MOVES -> TextBox {
+                    val mastered = Growth.mastered(model.data.world.growth[p.id], p)
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it, it.identifier in mastered) } }
+                }
                 DetailTab.ABOUT -> {
                     TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
-                    if (!Guardians.canBe(p) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
+                    if ((!Guardians.canBe(p) || p.heldItem != null) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
                         PokemonPerks(p, eggs = listOf(PartyIds.CARE, PartyIds.HEAL, PartyIds.MINT, PartyIds.BASE, PartyIds.LINK).none { id -> model.data.player.partyOf(id).any { it.id == p.id } })
+                    }
+                    if (!Guardians.canBe(p) && model.data.world.discovered.isNotEmpty()) DetailBox("Research") {
+                        Column { SpeciesResearch.of(p.speciesId, model.data.world, model.data.player.pokemon).forEach { FactRow(it.label, if (it.done) "Done" else "Not yet") } }
                     }
                 }
             }
@@ -371,7 +381,7 @@ private fun StatTable(p: OwnedPokemon) {
 }
 
 @Composable
-private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo) {
+private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo, mastered: Boolean) {
     Row(
         Modifier.fillMaxWidth().background(typeWash(m.type), PixelShape).heightIn(min = Spacing.Target).padding(horizontal = Spacing.M, vertical = Spacing.S)
             .semantics(mergeDescendants = true) {},
@@ -382,6 +392,7 @@ private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo) {
             Text(m.name, style = MaterialTheme.typography.bodyLarge, color = Pixel.PickInk)
             Text(m.category.titleCased + (m.power?.let { ", power $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
         }
+        if (mastered) app.pokeplan.ui.Glyph("star", Pixel.PickInk, size = 20.dp, description = "Mastered")
     }
 }
 
@@ -395,7 +406,7 @@ private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
         HorizontalDivider(color = Pixel.Border)
         HonoursBox(model, p)
     }
-    if (!isGuardian && model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
+    if (model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
     TransferBox(model, p, back)
 }
 
@@ -475,7 +486,7 @@ private fun CandyFacts(model: AppModel, p: OwnedPokemon) {
     }
 }
 
-private class Fed(val before: OwnedPokemon, val candies: Int, val presses: Int)
+private class Fed(val before: OwnedPokemon, val candies: Int, val presses: Int, val rare: Boolean = false)
 
 @Composable
 private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.core.pokemon.EvolutionOption>, evolve: () -> Unit, close: () -> Unit) {
@@ -497,6 +508,14 @@ private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.c
         }
     }
     if (remaining > 1) PixelButton(if (last == null) "Level up ($remaining)" else "Level up again ($remaining)", { feed(remaining) }, Modifier.fillMaxWidth(), enabled = have >= remaining, compact = true, main = ready.isEmpty())
+    val rare = model.data.player.inventory[Items.LEVEL_CANDY]
+    if (p.canFeed && rare > 0) PixelButton("Use a Rare Candy ($rare)", {
+        if (useOn(model, Items.LEVEL_CANDY, p, offerUndo = false)) {
+            presses++
+            fed = Fed(p, 1, presses, rare = true)
+            refused = false
+        }
+    }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
     if (p.canFeed) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         val quiet = if (remaining > 1) Pixel.InkSoft else Pixel.Blue
         PixelButton("Feed 1", { feed(1) }, Modifier.weight(1f), quiet, enabled = have >= 1, compact = true)
@@ -505,7 +524,7 @@ private fun LevelUp(model: AppModel, p: OwnedPokemon, ready: List<app.pokeplan.c
     if (last == null) return
     if (ready.isNotEmpty()) PixelButton(evolveLabel(ready), evolve, Modifier.fillMaxWidth(), Pixel.Gold, compact = true, main = true, maxLines = 2)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("Undo", { if (model.store.undoFeed(p.id)) fed = null else refused = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        PixelButton("Undo", { if (if (last.rare) model.store.undoItemUse(Items.LEVEL_CANDY, last.before) else model.store.undoFeed(p.id)) fed = null else refused = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelButton("Done", close, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }
@@ -523,7 +542,7 @@ private fun FedResult(model: AppModel, p: OwnedPokemon, fed: Fed) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         AnimatedSprite(
-            p.form.id, p.isShiny, p.nickname, size = 96.dp, animate = !still,
+            p.shownForm.id, p.isShiny, p.nickname, size = 96.dp, animate = !still,
             action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, actionKey = fed.presses, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(p),
         )
         val bold = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
@@ -613,7 +632,7 @@ private fun EvolutionLine(p: OwnedPokemon, options: List<app.pokeplan.core.pokem
                         Row {
                             row.forEach { id ->
                                 val here = id == p.speciesId
-                                Sprite(if (here) p.form.id else id, p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
+                                Sprite(if (here) p.shownForm.id else id, p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
                             }
                         }
                     }

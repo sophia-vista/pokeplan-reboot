@@ -13,6 +13,7 @@ data class Item(val id: String, val name: String, val category: ItemCategory)
 
 object Items {
     const val RARE_CANDY = "rare-candy"
+    const val LEVEL_CANDY = "true-rare-candy"
     const val SUPER_CANDY = EvolutionRules.SUPER_CANDY
     const val LINK_CORD = EvolutionRules.LINK_CORD
     const val NATURE_MINT = "nature-mint"
@@ -26,6 +27,16 @@ object Items {
     val vitamins: Map<String, Stat> = mapOf(
         "hp-up" to Stat.HP, "protein" to Stat.ATTACK, "iron" to Stat.DEFENSE,
         "calcium" to Stat.SP_ATTACK, "zinc" to Stat.SP_DEFENSE, "carbos" to Stat.SPEED,
+    )
+
+    val feathers: Map<String, Stat> = mapOf(
+        "health-wing" to Stat.HP, "muscle-wing" to Stat.ATTACK, "resist-wing" to Stat.DEFENSE,
+        "genius-wing" to Stat.SP_ATTACK, "clever-wing" to Stat.SP_DEFENSE, "swift-wing" to Stat.SPEED,
+    )
+
+    val powerItems: Map<String, Stat> = mapOf(
+        "power-weight" to Stat.HP, "power-bracer" to Stat.ATTACK, "power-belt" to Stat.DEFENSE,
+        "power-lens" to Stat.SP_ATTACK, "power-band" to Stat.SP_DEFENSE, "power-anklet" to Stat.SPEED,
     )
 
     val flavors: Map<Stat, String> = mapOf(
@@ -70,6 +81,7 @@ object Items {
 
     private val special = mapOf(
         RARE_CANDY to ("Exp. Candy" to ItemCategory.CANDY),
+        LEVEL_CANDY to ("Rare Candy" to ItemCategory.CANDY),
         SUPER_CANDY to ("Super Candy" to ItemCategory.CANDY),
         LINK_CORD to ("Link Cord" to ItemCategory.EVOLUTION),
         NATURE_MINT to ("Nature Mint" to ItemCategory.TRAINING),
@@ -84,6 +96,12 @@ object Items {
         "hp-up" to ("HP Up" to ItemCategory.VITAMIN), "protein" to ("Protein" to ItemCategory.VITAMIN),
         "iron" to ("Iron" to ItemCategory.VITAMIN), "calcium" to ("Calcium" to ItemCategory.VITAMIN),
         "zinc" to ("Zinc" to ItemCategory.VITAMIN), "carbos" to ("Carbos" to ItemCategory.VITAMIN),
+        "health-wing" to ("Health Feather" to ItemCategory.VITAMIN), "muscle-wing" to ("Muscle Feather" to ItemCategory.VITAMIN),
+        "resist-wing" to ("Resist Feather" to ItemCategory.VITAMIN), "genius-wing" to ("Genius Feather" to ItemCategory.VITAMIN),
+        "clever-wing" to ("Clever Feather" to ItemCategory.VITAMIN), "swift-wing" to ("Swift Feather" to ItemCategory.VITAMIN),
+        "power-weight" to ("Power Weight" to ItemCategory.HELD), "power-bracer" to ("Power Bracer" to ItemCategory.HELD),
+        "power-belt" to ("Power Belt" to ItemCategory.HELD), "power-lens" to ("Power Lens" to ItemCategory.HELD),
+        "power-band" to ("Power Band" to ItemCategory.HELD), "power-anklet" to ("Power Anklet" to ItemCategory.HELD),
     )
 
     private fun pretty(id: String): String {
@@ -109,14 +127,14 @@ object Items {
         Dex.evolutions.filter { it.kind == EvolutionKind.TRIAL }.mapNotNull { it.heldItem }.distinct().sorted()
     }
 
-    fun holdable(id: String): Boolean = id in HeldItems.perks || id.startsWith("mega-stone-") || id == DYNAMAX_BAND || FormRoutes.isFormItem(id) || id in tradeItems || id in heldEvolutionItems || id == EVERSTONE || id == TERA_ORB || id in zCrystals
+    fun holdable(id: String): Boolean = id in HeldItems.perks || id in powerItems || id.startsWith("mega-stone-") || id == DYNAMAX_BAND || FormRoutes.isFormItem(id) || id in tradeItems || id in heldEvolutionItems || id == EVERSTONE || id == TERA_ORB || id in zCrystals || CosmeticForms.isTypeItem(id)
 
     fun category(id: String): ItemCategory? = when {
         id in special -> special.getValue(id).second
         id.startsWith("berry-") -> ItemCategory.BERRY
         id.startsWith("lure-") -> ItemCategory.LURE
         id.startsWith("tera-shard-") -> ItemCategory.TERA
-        id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) -> ItemCategory.FORM
+        id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) || CosmeticForms.isTypeItem(id) -> ItemCategory.FORM
         id in HeldItems.perks || id == TERA_ORB || id in zCrystals -> ItemCategory.HELD
         id in fossils -> ItemCategory.KEY
         id in evolutionItems || id in tradeItems || id in heldEvolutionItems -> ItemCategory.EVOLUTION
@@ -182,6 +200,11 @@ object ItemEffects {
     fun useVitamin(p: OwnedPokemon, itemId: String): OwnedPokemon =
         p.gainEv(requireNotNull(Items.vitamins[itemId]) { "$itemId is not a vitamin" }, VITAMIN_EVS)
 
+    const val FEATHER_EVS = 1
+
+    fun useFeather(p: OwnedPokemon, itemId: String): OwnedPokemon =
+        p.gainEv(requireNotNull(Items.feathers[itemId]) { "$itemId is not a feather" }, FEATHER_EVS)
+
     fun useBottleCap(p: OwnedPokemon, stat: Stat): OwnedPokemon {
         check(p.ivs[stat] < StatCalculator.MAX_IV) { "${stat.label} is already perfect" }
         return p.withIv(stat, StatCalculator.MAX_IV)
@@ -222,7 +245,9 @@ object ItemEffects {
     }
 
     private fun applyPlain(p: OwnedPokemon, itemId: String): OwnedPokemon? = when {
+        itemId == Items.LEVEL_CANDY -> if (p.canFeed) p.raisedOneLevel() else null
         itemId in Items.vitamins -> useVitamin(p, itemId)
+        itemId in Items.feathers -> useFeather(p, itemId)
         Items.category(itemId) == ItemCategory.BERRY -> feedBerry(p)
         itemId == Items.ABILITY_CAPSULE -> if (p.form.abilities.size == 2 && p.ability in p.form.abilities) useAbilityCapsule(p) else null
         itemId == Items.ABILITY_PATCH -> if (p.form.hiddenAbility.let { it != null && it != p.ability }) useAbilityPatch(p) else null

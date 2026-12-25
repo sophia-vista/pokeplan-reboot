@@ -47,6 +47,8 @@ data class OwnedPokemon(
 
     val form: FormInfo get() = checkNotNull(Dex.form(formIdentifier)) { "unknown form $formIdentifier" }
 
+    val shownForm: FormInfo get() = FormRoutes.shownForm(this)
+
     val stats: StatSpread get() = StatCalculator.compute(form.stats, ivs, evs, level, nature)
 
     val activeMoves: List<MoveInfo> get() = Moveset.active(this)
@@ -57,11 +59,20 @@ data class OwnedPokemon(
 
     val canFeed: Boolean get() = level < CandyRules.MAX_LEVEL
 
+    fun candiesNeeded(partnerLevel: Int = level): Int = CandyRules.candiesNeeded(level, partnerLevel, species.growthPercent)
+
+    fun raisedOneLevel(): OwnedPokemon {
+        check(canFeed) { "$nickname is already level ${CandyRules.MAX_LEVEL}" }
+        val max = level + 1 == CandyRules.MAX_LEVEL
+        return copy(level = level + 1, candyProgress = if (max) 0 else candyProgress, xp = if (max) 0 else xp)
+            .gainFriendship(FriendshipRules.Source.LEVEL_UP)
+    }
+
     fun feedRareCandy(partnerLevel: Int = level): OwnedPokemon {
         check(canFeed) { "$nickname is already level ${CandyRules.MAX_LEVEL}" }
         val progress = candyProgress + 1
         val fed = copy(totalCandies = totalCandies + 1)
-        return if (progress >= CandyRules.candiesNeeded(level, partnerLevel)) {
+        return if (progress >= candiesNeeded(partnerLevel)) {
             fed.copy(level = level + 1, candyProgress = 0)
                 .gainFriendship(FriendshipRules.Source.LEVEL_UP)
         } else {
@@ -76,7 +87,7 @@ data class OwnedPokemon(
         while (pending >= CandyRules.XP_PER_CANDY && p.canFeed) {
             pending -= CandyRules.XP_PER_CANDY
             val progress = p.candyProgress + 1
-            p = if (progress >= CandyRules.candiesNeeded(p.level, partnerLevel)) p.copy(level = p.level + 1, candyProgress = 0).gainFriendship(FriendshipRules.Source.LEVEL_UP)
+            p = if (progress >= p.candiesNeeded(partnerLevel)) p.copy(level = p.level + 1, candyProgress = 0).gainFriendship(FriendshipRules.Source.LEVEL_UP)
             else p.copy(candyProgress = progress)
         }
         return p.copy(xp = if (p.canFeed) pending else 0)

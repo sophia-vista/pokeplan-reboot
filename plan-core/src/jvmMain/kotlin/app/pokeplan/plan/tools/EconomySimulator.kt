@@ -98,8 +98,8 @@ fun evolutionDemand(region: Region): Demand {
         val root = Dex.lineRoot(s.id)
         maxLevelByLine[root] = maxOf(maxLevelByLine[root] ?: 0, level)
     }
-    val low = maxLevelByLine.values.sumOf { CandyRules.candiesBetween(1, maxOf(it, 1), catchUp = true) }
-    val high = maxLevelByLine.values.sumOf { CandyRules.candiesBetween(1, maxOf(it, 1)) }
+    val low = maxLevelByLine.entries.sumOf { (root, level) -> CandyRules.candiesBetween(1, maxOf(level, 1), catchUp = true, growthPercent = Dex.species(root).growthPercent) }
+    val high = maxLevelByLine.entries.sumOf { (root, level) -> CandyRules.candiesBetween(1, maxOf(level, 1), growthPercent = Dex.species(root).growthPercent) }
     return Demand(evolutions, supers, low, high, stones, cords, trials)
 }
 

@@ -491,6 +491,16 @@ class WorldStoreTest {
     }
 
     @Test
+    fun aGoldTreasureBoxCanHoldARareCandy() {
+        val clock = Clock()
+        val store = storeWith(clock, app.pokeplan.world.WorldData(xp = 1, treasure = mapOf(3 to 200)))
+        var found = 0
+        repeat(200) { clock.millis += 1_000; found += store.worldOpenTreasure(3)[app.pokeplan.core.pokemon.Items.LEVEL_CANDY] ?: 0 }
+        assertTrue(found in 1..40, "$found of 200")
+        assertEquals(found, store.data.player.inventory[app.pokeplan.core.pokemon.Items.LEVEL_CANDY])
+    }
+
+    @Test
     fun aRegionalFindRecruitsTheRegionsForm() {
         val store = storeWith(Clock(), app.pokeplan.world.WorldData(
             finds = listOf(app.pokeplan.world.Find(19, "verdant-cavern", 1, 0L, "rattata-alola")),
