@@ -133,9 +133,10 @@ internal fun PanelButton(pe: PanelEnv, half: Boolean, s: Shortcut, modifier: Mod
 
 @Composable
 internal fun IconRow(items: List<Shortcut>, pe: PanelEnv, top: androidx.compose.ui.unit.Dp = Spacing.BoxY) {
+    val tight = LocalTightRows.current
     val sound = app.pokeplan.ui.LocalUiSound.current
     val labelHeight = (PmdFont.LINE * 2 * pe.pixel / LocalDensity.current.density).dp
-    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = top, bottom = Spacing.BoxY), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    Column(Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = if (tight) Spacing.XS else top, bottom = if (tight) Spacing.XS else Spacing.BoxY), verticalArrangement = Arrangement.spacedBy(if (tight) Spacing.XS else Spacing.M)) {
         items.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { s ->
@@ -218,7 +219,7 @@ internal fun panelHasContent(c: PanelComponent, pe: PanelEnv): Boolean = when (c
 
 @Composable
 private fun TileHeading(pe: PanelEnv, text: String) =
-    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = Spacing.BoxY), alpha = 0.7f)
+    PmdText(text, pe.pixel, Modifier.padding(start = Spacing.BoxX, end = Spacing.BoxX, top = if (LocalTightRows.current) Spacing.S else Spacing.BoxY), alpha = 0.7f)
 
 @Composable
 private fun GroupTile(c: PanelComponent, pe: PanelEnv) {

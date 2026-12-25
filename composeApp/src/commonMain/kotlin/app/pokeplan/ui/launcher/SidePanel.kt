@@ -140,7 +140,7 @@ private fun PanelSurface(w: WidgetEnv, onClose: () -> Unit, start: PanelStart) {
         if (query.isNotEmpty()) query = "" else if (part != null) partId = null else if (adding) adding = false else if (actionsOpen) actionsOpen = false else if (layoutsOpen) layoutsOpen = false else editing = false
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides Color.Transparent) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides Color.Transparent, LocalTightRows provides (pe.layout.density == PanelDensity.COMPACT)) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = Spacing.BoxX, end = Spacing.M, top = Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                 if (part != null || actionsOpen) {
