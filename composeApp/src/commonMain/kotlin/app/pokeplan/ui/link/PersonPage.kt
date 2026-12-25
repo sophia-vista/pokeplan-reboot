@@ -151,18 +151,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
 
     val lastMet = link.memoriesOf(p.id).firstOrNull { it.date.year != null && it.date.month != null && it.date.day != null }
     val toDos = LinkRules.open(data, today, p.id)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PersonHeading(p, LinkRules.groupNames(data, p), onPicture)
-            if (lastMet != null || toDos.isNotEmpty()) Column {
-                if (lastMet != null) {
-                    Rule()
-                    LinkLine("Last met", "${link.memoryLabel(lastMet)}, ${LinkRules.metShort(data, p.id, today).orEmpty().removePrefix("Met ")}", chevron = false) { openMemory(model, lastMet.id) }
-                }
-                toDos.firstOrNull()?.let { f -> Rule(); LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) } }
-            }
-        }
-    }
+    TextBox { PersonHeading(p, LinkRules.groupNames(data, p), onPicture) }
     val contact = model.phone?.takeIf { it.canContact }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton("Memory", { addingMemory = true }, Modifier.weight(1f), accent, main = true)
@@ -173,6 +162,10 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     }
 
     Column(Modifier.fillMaxWidth()) {
+        if (lastMet != null) {
+            LinkLine("Last met", "${link.memoryLabel(lastMet)}, ${LinkRules.metShort(data, p.id, today).orEmpty().removePrefix("Met ")}", chevron = false) { openMemory(model, lastMet.id) }
+            Rule()
+        }
         dates.forEach { d ->
             val u = LinkRules.next(d, today)
             val value = if (u == null) d.year?.let { y -> app.pokeplan.ui.AppFormats.dayMonthYear(kotlinx.datetime.LocalDate(y, d.month, d.day)) } ?: app.pokeplan.ui.AppFormats.dayMonth(d.month, d.day) else {
@@ -181,7 +174,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
             }
             LinkLine(d.title, value); Rule()
         }
-        toDos.drop(1).forEach { f -> LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) }; Rule() }
+        toDos.forEach { f -> LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) }; Rule() }
     }
 
     Column(Modifier.fillMaxWidth()) {

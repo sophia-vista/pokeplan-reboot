@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.PixelShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.Glyph
@@ -94,7 +97,7 @@ internal fun WorldMapView(model: AppModel) {
     app.pokeplan.ui.screens.PageTabs(tabs, tab, { it.label }) { picked = it }
     when (tab) {
         MapTab.PLACES -> Column {
-            dungeons.filter { it.id != chosen.id }.forEach { d ->
+            dungeons.forEach { d ->
                 val lock = WorldGuide.lockReasons(world, d)
                 val state = when {
                     world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
@@ -102,7 +105,9 @@ internal fun WorldMapView(model: AppModel) {
                     (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
                     else -> "${d.floors} floors, ${d.needs.label} rank"
                 }
-                FactRow(d.name, state, chevron = true) { selected = d.id }
+                Box(if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
+                    FactRow(d.name, state, chevron = true) { selected = d.id }
+                }
             }
         }
         MapTab.RAID -> Column {

@@ -313,24 +313,18 @@ internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
 }
 
 @Composable
-private fun JobRow(title: String, icon: (@Composable () -> Unit)?, reward: app.pokeplan.world.MissionDef, value: String, open: Boolean, toggle: () -> Unit, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Close $title" else "Open $title", onClick = toggle)
-                .semantics(mergeDescendants = true) {}
-                .padding(vertical = Spacing.S),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-        ) {
-            icon?.invoke()
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge)
-                MissionReward(reward)
+private fun JobCard(title: String, icon: (@Composable () -> Unit)?, reward: app.pokeplan.world.MissionDef, value: String, about: @Composable () -> Unit, actions: @Composable () -> Unit) {
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                icon?.invoke()
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
             }
-            if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Glyph(if (open) "chevron-up" else "chevron-down", Pixel.InkSoft, size = 16.dp)
+            about()
+            MissionReward(reward)
+            actions()
         }
-        if (open) content()
     }
 }
 
@@ -340,50 +334,33 @@ private fun DailyOffers(model: AppModel) {
     val world = model.data.world
     val day = (store.nowMillis + store.utcOffsetMillis).floorDiv(86_400_000L)
     val room = world.missions.size < Missions.MAX_ACTIVE
-    var open by remember { mutableStateOf<String?>(null) }
-    fun toggle(id: String) { open = if (open == id) null else id }
     FieldLabel("Today's board")
     val offers = world.offers.mapNotNull { id -> Missions.byId(id)?.let { id to it } }
-    if (offers.isNotEmpty()) TextBox {
-        Column {
-            offers.forEachIndexed { i, (id, m) ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                OfferRow(m, room, open == m.id, { toggle(m.id) }) { store.worldAcceptMission(id) }
-            }
-        }
-    }
+    offers.forEach { (id, m) -> OfferRow(m, room) { store.worldAcceptMission(id) } }
     if (world.offers.isEmpty()) Text("Every offer is taken. New ones come tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     else PixelButton("New offer for one", { store.worldRedrawOffer() }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = day > world.redrawDay)
     val chains = app.pokeplan.world.Chains.next(world)
     if (chains.isNotEmpty()) {
         FieldLabel("Chains")
-        TextBox {
-            Column {
-                chains.forEachIndexed { i, m ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
-                    OfferRow(m, room, open == m.id, { toggle(m.id) }) { store.worldAcceptMission(m.id) }
-                }
-            }
-        }
+        chains.forEach { m -> OfferRow(m, room) { store.worldAcceptMission(m.id) } }
     }
     Text("${world.missions.size} of ${Missions.MAX_ACTIVE} jobs held", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable
-private fun OfferRow(m: app.pokeplan.world.MissionDef, room: Boolean, open: Boolean, toggle: () -> Unit, take: () -> Unit) {
+private fun OfferRow(m: app.pokeplan.world.MissionDef, room: Boolean, take: () -> Unit) {
     val asker = m.asker?.let { app.pokeplan.core.dex.Dex.species(it) }
     val reward = listOfNotNull(
         "${m.poke} Poké", m.itemId?.let { Items.name(it) }, "a gold box".takeIf { m.box > 0 }, m.pokemon?.let { app.pokeplan.core.dex.Dex.species(it).name },
     ).joinToString(", ")
     val where = m.dungeonId?.let { id -> Dungeons.byId(id)?.let { "${it.name}, floor ${m.floor}" } } ?: "Find ${m.count} berries"
     val wants = m.wants?.let { " A ${it.name.lowercase().replaceFirstChar(Char::uppercase)} type pays half as much again." }.orEmpty()
-    JobRow(
+    JobCard(
         m.title, asker?.let { s -> @Composable { app.pokeplan.ui.Portrait(app.pokeplan.core.dex.Dex.defaultForm(s.id).id, false, s.name, size = app.pokeplan.ui.pagePortraitSize()) } },
-        m, "", open, toggle,
-    ) {
-        Text("${asker?.let { "${it.name} asks. " }.orEmpty()}$where. $reward.$wants", style = MaterialTheme.typography.bodyMedium)
-        if (room) PixelButton("Take", take, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
-    }
+        m, "",
+        about = { Text("${asker?.let { "${it.name} asks. " }.orEmpty()}$where. $reward.$wants", style = MaterialTheme.typography.bodyMedium) },
+        actions = { if (room) PixelButton("Take", take, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true) },
+    )
 }
 
 @Composable
@@ -427,19 +404,16 @@ private fun WorldMissionsView(model: AppModel) {
     val day = (store.nowMillis + store.utcOffsetMillis).floorDiv(86_400_000L)
     LaunchedEffect(day, world.offerDay) { store.worldRefillOffers() }
     var tab by rememberSaveable { mutableStateOf(if (world.missions.isEmpty()) BoardTab.TODAY else BoardTab.MINE) }
-    var openJob by remember { mutableStateOf<String?>(null) }
-    fun toggle(id: String) { openJob = if (openJob == id) null else id }
     WorldBanner("map:sky-g01p02a", "The mission board", "${world.missions.count { it.done }} ready to report, ${world.missions.size} of ${Missions.MAX_ACTIVE} taken", sky = Color(0xFF101038), height = BOARD_BANNER, top = true)
-    app.pokeplan.ui.screens.PageTabs(BoardTab.entries, tab, { it.label }) { tab = it; openJob = null }
+    app.pokeplan.ui.screens.PageTabs(BoardTab.entries, tab, { it.label }) { tab = it }
     if (tab == BoardTab.MINE) SectionGroup {
         val ready = world.missions.count { it.done }
         if (ready > 0) PixelButton("Claim all $ready finished", { if (store.worldClaimAll() > 0) model.effect(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
         if (world.missions.isEmpty()) Text("No job taken.", style = MaterialTheme.typography.bodyMedium)
-        if (world.missions.isNotEmpty()) TextBox {
-        Column {
-            world.missions.mapNotNull { p -> Missions.byId(p.id)?.let { p to it } }.forEachIndexed { i, (p, m) ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
-                JobRow(m.title, { ItemIcon(missionIcon(m.kind), size = Sizes.Icon, description = null) }, m, if (p.done) "Done" else "", openJob == p.id, { toggle(p.id) }) {
+        world.missions.mapNotNull { p -> Missions.byId(p.id)?.let { p to it } }.forEach { (p, m) ->
+            JobCard(
+                m.title, { ItemIcon(missionIcon(m.kind), size = Sizes.Icon, description = null) }, m, if (p.done) "Done" else "",
+                about = {
                 val where = m.dungeonId?.let { "floor ${m.floor} of ${Dungeons.byId(it)?.name}" }
                 Text(
                     when (m.kind) {
@@ -459,15 +433,16 @@ private fun WorldMissionsView(model: AppModel) {
                     },
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                },
+                actions = {
                 val needed = m.give?.let { it to m.giveCount }
                 val haveIt = needed == null || model.data.player.inventory.has(needed.first, needed.second)
                 if (p.done && !haveIt) Text("Needs ${needed!!.second} x ${Items.name(needed.first)} in your Bag.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red)
                 if (p.done) PixelButton("Report back", { if (store.worldClaimMission(p.id)) model.effect(Sfx.MISSION_SUCCESS) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, enabled = haveIt, compact = true)
                 else if (givingUp == p.id) Confirm("Give up ${m.title}?", "Give up", "Keep it", { givingUp = null; store.worldAbandonMission(p.id) }, { givingUp = null })
                 else PixelButton("Give up", { givingUp = p.id }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                }
-            }
-        }
+                },
+            )
         }
     }
     if (tab == BoardTab.TODAY) SectionGroup { DailyOffers(model) }
@@ -479,20 +454,20 @@ private fun WorldMissionsView(model: AppModel) {
     if (regions.size > 1) PixelDropdown(listOf<app.pokeplan.world.WorldLayer?>(null) + regions, region, { it?.label ?: "All" }, { region = it }, Modifier.fillMaxWidth())
     val offered = available.filter { region == null || Missions.layerOf(it.mission) == region }
     if (offered.isEmpty()) Text("Nothing new for your rank right now.", style = MaterialTheme.typography.bodyMedium)
-    if (offered.isNotEmpty()) TextBox {
-    Column {
-    offered.forEachIndexed { i, entry ->
+    offered.forEach { entry ->
         val m = entry.mission
-        if (i > 0) HorizontalDivider(color = Pixel.Border)
-        JobRow("${m.kind.label}: ${m.title}", { ItemIcon(missionIcon(m.kind), size = Sizes.Icon, description = null) }, m, "", openJob == m.id, { toggle(m.id) }) {
+        JobCard(
+            "${m.kind.label}: ${m.title}", { ItemIcon(missionIcon(m.kind), size = Sizes.Icon, description = null) }, m, "",
+            about = {
                 if (m.kind == MissionKind.RESCUE && m.rescued != null) RescueCall(m) else Text(m.story, style = MaterialTheme.typography.bodyMedium)
                 val place = m.dungeonId?.let { id -> Dungeons.byId(id)?.let { "${it.name}, ${it.layer.label}, floor ${m.floor}" } } ?: "Any dungeon"
                 Text("$place, ${entry.repeats}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            },
+            actions = {
                 if (world.missions.size >= Missions.MAX_ACTIVE) Text("You hold ${Missions.MAX_ACTIVE} jobs: finish or give one up first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Red) // copy-ok: game
                 PixelButton("Take the job", { store.worldAcceptMission(m.id) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true, enabled = world.missions.size < Missions.MAX_ACTIVE)
-        }
-    }
-    }
+            },
+        )
     }
     val others = board.filter { it.state == Missions.BoardState.UNAVAILABLE }
     var showOthers by remember { mutableStateOf(false) }
@@ -951,16 +926,26 @@ private fun ChoicesCard(model: AppModel) {
     val world = model.data.world
     if (world.choices.isEmpty()) return
     val now = model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis
+    val waiting = world.choices.filter { it.choice != null }.sortedBy { it.expiresAt }
+    var picked by remember { mutableStateOf<String?>(null) }
+    val shown = waiting.firstOrNull { it.id == picked } ?: waiting.firstOrNull() ?: return
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Your team is waiting for you", style = MaterialTheme.typography.titleSmall)
-            world.choices.forEach { p ->
-                val kind = p.choice ?: return@forEach
+            waiting.forEachIndexed { i, p ->
+                val kind = p.choice ?: return@forEachIndexed
                 val place = Dungeons.byId(p.dungeonId)?.name ?: p.dungeonId
                 val left = ((p.expiresAt - now) / 60_000).coerceAtLeast(0)
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                val time = "${left / 60} h ${left % 60} min"
+                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (p.id != shown.id) {
+                    Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "Show floor ${p.floor} of $place") { picked = p.id }, verticalArrangement = Arrangement.Center) {
+                        Text("Floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
+                        Text("$time left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    }
+                } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${kind.title}, floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
-                    Text("${kind.story} The first way is taken in ${left / 60} h ${left % 60} min.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
+                    Text("${kind.story} The first way is taken in $time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
                     PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
                     PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
                 }

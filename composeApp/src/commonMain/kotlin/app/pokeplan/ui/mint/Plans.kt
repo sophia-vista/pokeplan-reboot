@@ -798,7 +798,7 @@ internal fun InstallmentsDueBox(model: AppModel, startOpenFirst: Boolean = false
     fun keyOf(d: DueBill) = d.account.id + d.bill.month
     var open by remember { mutableStateOf<String?>(if (startOpenFirst) keyOf(due.first()) else null) }
     var refused by remember { mutableStateOf<String?>(null) }
-    OpenSection {
+    TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Credit bills due")
             due.forEachIndexed { i, d ->

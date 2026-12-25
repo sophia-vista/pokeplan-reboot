@@ -436,13 +436,13 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
     model.careData
     val practised = model.care.practisedToday()
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
+    SectionLabel("Skills")
     TextBox {
         Column {
-            SectionLabel("Skills")
             app.pokeplan.care.SkillGroup.entries.forEachIndexed { g, group ->
                 if (g > 0) HorizontalDivider(color = Pixel.Border)
                 val shown = openGroup == group.label
-                FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }) {
+                FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }, detail = group.line) {
                     Column {
                         Skills.inGroup(group).forEach { k ->
                             HorizontalDivider(color = Pixel.Border)

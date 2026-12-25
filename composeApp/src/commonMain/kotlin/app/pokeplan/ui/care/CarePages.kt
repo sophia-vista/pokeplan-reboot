@@ -270,20 +270,15 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
         care.saveDiary(f, u, s, card?.note, day, t)
     }
     var open by remember { mutableStateOf<String?>(null) }
-    var added by remember(day) { mutableStateOf(emptySet<Emotion>()) }
     fun toggle(name: String) { open = if (open == name) null else name }
     val tracked = data.settings.urges
 
     CareScroll {
         DayLine(model, day) { model.carePage = page.copy(day = it) }
+        SectionLabel("Feelings")
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                SectionLabel("Feelings, 0 to 5")
-                Emotion.entries.filter { it in feelings || it in added }.forEach { e -> Scale(e.label, feelings[e]) { v -> added = added + e; save(f = if (v == null) feelings - e else feelings + (e to v)) } }
-                val rest = Emotion.entries.filter { it !in feelings && it !in added }
-                if (rest.isNotEmpty()) PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    rest.forEach { e -> PixelButton(e.label, { added = added + e }, color = Pixel.InkSoft, compact = true) }
-                }
+                Emotion.entries.forEach { e -> Scale(e.label, feelings[e]) { v -> save(f = if (v == null) feelings - e else feelings + (e to v)) } }
             }
         }
         Column {
