@@ -232,7 +232,7 @@ Web pages, sheets and pop up menus may draw in their own windows and draw late, 
 
 ### Taps by screen position
 
-The Heart and Emotional wellbeing pages can be invisible to accessibility, so their toolbar button and pills are tapped at fixed fractions of the screen taken from the owner's phone.
+The Heart and Emotional wellbeing pages can be invisible to accessibility, so their toolbar button and pills are tapped at fixed fractions of the screen taken from the owner's phone. When a pill is not found, the read log lists what is on screen with each element's place in percent and its numbers hidden, so the next report shows whether the pill can be found another way (REP-249).
 
 ### Diagnostics hold ids only
 
