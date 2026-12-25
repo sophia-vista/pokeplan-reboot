@@ -84,6 +84,9 @@ internal fun LayoutsPage(pe: PanelEnv, onShown: (String) -> Unit) {
             PmdText("In this window the panel opens on this layout unless you pick another.", pe.pixel, alpha = 0.6f, maxLines = 3)
         }
     }
+    PanelLine(pe, "Spacing", layout.density.label, chevron = false) {
+        pe.edit { it.setDensity(layout.id, PanelDensity.entries[(layout.density.ordinal + 1) % PanelDensity.entries.size]) }
+    }
     PanelLine(pe, "Copy", "", chevron = false) { pe.edit { it.duplicate(layout.id) }; onShown("") }
     if (pe.state.layouts.size > 1) PanelLine(pe, if (confirmDelete) "Delete ${layout.name}?" else "Delete", "", tint = Pixel.Yellow) {
         if (confirmDelete) { pe.edit { it.deleteLayout(layout.id) }; onShown("") } else confirmDelete = true

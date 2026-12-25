@@ -121,6 +121,7 @@ A shelf that slides over the home page from the left. It holds shortcuts and sma
 - **Search** sits under the layout's name: typing shows matching apps in place of the parts. **Holding an app** opens the same options as in All apps, and from the grid also Remove from panel.
 - **Parts to choose from.** Shortcuts: a quick action, an app, the apps grid, a module, favorite apps, often used apps, a group, a link. Tools: world clock (up to 4 places), currency, calculator, timer, stopwatch, dice and coin, units. Cards: date and time, next up, agenda, calendar, weather, today so far, checklist, buddy, battery, Focus now, trip.
 - **The trip card** counts the days ("Starts in 3 days", "Day 2 of 10"). The currency and world clock parts can follow the trip.
+- **Spacing:** each layout is Comfortable (the default) or Compact, set on the Layouts page. Compact only narrows the room above and below parts.
 - Up to 8 layouts of up to 24 parts. Ready ones are copied, never edited in place. **Kept: Daily life (the default), Work, Travel, and an empty one.** Study and Gaming are dropped; a layout the player already made from them stays. The last layout cannot be deleted.
 - A layout can be tied to weekdays and hours, past midnight too. A layout picked by hand holds until that window ends. Nothing switches by location, calendar or usage.
 - A part shows always, only when it has something to say, or never. Removing one can be undone until the panel closes.
