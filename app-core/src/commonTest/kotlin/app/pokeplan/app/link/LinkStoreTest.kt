@@ -41,6 +41,11 @@ import app.pokeplan.app.plan.completeTask
 import app.pokeplan.app.plan.convertFollowUp
 import app.pokeplan.app.plan.deleteTask
 import app.pokeplan.app.plan.linkedTask
+import app.pokeplan.app.completeTutorial
+import app.pokeplan.app.linkEggMeter
+import app.pokeplan.app.pokemon
+import app.pokeplan.app.plan.reopen
+import app.pokeplan.app.tutorialOffered
 
 class LinkStoreTest {
 

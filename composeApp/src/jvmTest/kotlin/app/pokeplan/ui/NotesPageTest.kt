@@ -31,6 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.pokeplan.app.plan.addTask
+import app.pokeplan.app.markRewardsSeen
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class NotesPageTest {

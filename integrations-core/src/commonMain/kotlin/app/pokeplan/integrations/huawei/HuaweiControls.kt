@@ -39,10 +39,19 @@ object HuaweiControls {
         if (missing.isNotEmpty()) add("Not seen on any page: ${missing.joinToString()}")
     }
 
+    fun placed(node: ScreenNode, left: Int, top: Int, right: Int, bottom: Int, width: Int, height: Int): String {
+        fun across(x: Int) = if (width > 0) x * 100 / width else 0
+        fun down(y: Int) = if (height > 0) y * 100 / height else 0
+        val words = listOf(node.text, node.description).filter { it.isNotBlank() }.distinct().joinToString(" | ").take(MAX_WORDS)
+        val tap = if (node.clickable) " tap" else ""
+        return "  at ${across(left)}-${across(right)}% across, ${down(top)}-${down(bottom)}% down$tap  ${name(node)}  ${HuaweiHealth.hideNumbers(words)}".trimEnd()
+    }
+
     fun summary(seen: HuaweiSeen): String = buildString {
         append("== Controls ==\n")
         lines(seen).forEach { append(HuaweiHealth.hideNumbers(it)).append('\n') }
     }
 
     private const val MAX_LISTED = 25
+    private const val MAX_WORDS = 40
 }

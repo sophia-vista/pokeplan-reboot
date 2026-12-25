@@ -69,6 +69,8 @@ import app.pokeplan.ui.plan.planTasks
 import app.pokeplan.ui.pokemon.PlanPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.world.WorldScreen
+import app.pokeplan.app.moduleEvent
+import app.pokeplan.app.plan.todayTasks
 
 enum class Module(val label: String, val icon: String, val look: RegionLook) {
     PLAN("Plan", "journal", RegionLook.PLAN), CARE("Care", "soothe-bell", RegionLook.CARE), HEAL("Heal", "potion", RegionLook.HEAL), MINT("Mint", "amulet-coin", RegionLook.MINT), BASE("Base", "chipped-pot", RegionLook.BASE), LINK("Link", "link-cord", RegionLook.LINK), WORLD("World", "town-map", RegionLook.WORLD),

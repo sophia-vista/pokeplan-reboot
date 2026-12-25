@@ -14,6 +14,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.chooseHouse
+import app.pokeplan.app.grantHouse
+import app.pokeplan.app.housePoints
 
 class BaseHouseTest {
     private val utc = TimeZone.UTC

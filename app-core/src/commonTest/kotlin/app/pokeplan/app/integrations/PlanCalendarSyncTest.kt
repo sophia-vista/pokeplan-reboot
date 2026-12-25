@@ -24,6 +24,7 @@ import app.pokeplan.app.plan.deleteEvent
 import app.pokeplan.app.plan.restoreEvents
 import app.pokeplan.app.plan.setEventCompanion
 import app.pokeplan.app.plan.updateEvent
+import app.pokeplan.app.setInParty
 
 class PlanCalendarSyncTest {
     private val zone = TimeZone.UTC

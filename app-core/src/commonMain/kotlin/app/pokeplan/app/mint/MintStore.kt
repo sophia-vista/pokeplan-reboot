@@ -344,6 +344,14 @@ class MintStore(
         )
     }
 
+    private fun clockKnownAfterEdit(old: Transaction, atMillis: Long): Boolean? = when {
+        old.importBatch == null -> old.clockKnown
+        timeOfDay(atMillis) == timeOfDay(old.atMillis) -> MintRules.hasClockTime(old)
+        else -> true
+    }
+
+    private fun timeOfDay(millis: Long): LocalTime = millis.toLocalDateTime(zone).time
+
     fun kindCanChange(id: String): Boolean {
         val tx = data.transactions.firstOrNull { it.id == id } ?: return false
         return tx.type in RETYPABLE && tx.planId == null && tx.planAllocations.isEmpty() && !tx.iou && tx.creditStatementId == null && tx.feeKind == null &&
@@ -360,6 +368,7 @@ class MintStore(
             creditStatementId = old.creditStatementId, interestThrough = old.interestThrough, paid = old.paid, source = old.source, createdMillis = old.createdMillis, iou = old.iou,
             capturedFrom = old.capturedFrom, captureRef = old.captureRef,
             importBatch = old.importBatch, importLabel = old.importLabel, fingerprint = old.fingerprint,
+            clockKnown = clockKnownAfterEdit(old, t.atMillis),
             day = dayOf(t.atMillis), payee = Names.tidy(keptPayee, MintRules.NAME_MAX * 2), note = Names.tidy(t.note, MintRules.NOTE_MAX),
         )
         val retyped = t.type != old.type
@@ -634,7 +643,7 @@ class MintStore(
             val noon = r.secondOfDay?.let { start + it * 1000L + (i % 999) + 1 } ?: (start + 12 * 3_600_000L + i * 1000L)
             val tx = Transaction(
                 newId(), r.type, r.amountMinor, account.currency, noon, day, account.id, null, r.categoryId, r.description, "", TxStatus.POSTED, TxSource.IMPORTED,
-                createdMillis = nowMillis, importBatch = batch, importLabel = name, fingerprint = r.fingerprint, unreviewed = true,
+                createdMillis = nowMillis, importBatch = batch, importLabel = name, fingerprint = r.fingerprint, unreviewed = true, clockKnown = r.secondOfDay != null,
             )
             tx.takeIf { MintRules.checkTransaction(data, it) is Check.Ok }
         }

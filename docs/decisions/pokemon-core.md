@@ -124,6 +124,40 @@ A legend's bonus doubles linearly from level 1 to level 100, rounded down (owner
 
 `Outbreak.shinyRolls` is a multiplier of the ordinary shiny chance applied to the caught Pokémon, not a probability: 1 means the ordinary odds.
 
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/BefriendRewards.kt`
+
+### egg lead assignment
+
+When a hatched or recruited Pokémon joins a module's party, the lead the party already has (chosen, or implicitly its first member) keeps leading; a newcomer becomes lead only of an empty party. This fixed a reported bug where each new Pokémon took over the lead. The same rule applies to every module's egg and outbreak catch.
+
+### RewardEngine module eggs
+
+Care, Field, Ledger, Habitat and Postcard Eggs are rolled like a Task Egg from the module's region with the ordinary shiny odds and IVs: a module egg fills the Pokédex, it does not make a better Pokémon.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/CareRewards.kt`
+
+### Playing with a Pokémon
+
+Playing is not a life action, so it keeps a single point.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/FillRewards.kt`
+
+### Kept record events
+
+A module record that earns nothing else still pays a small flat reward (owner, 12 December 2026). The event carries only the module and an opaque id, never a figure, name or word.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/HealRewards.kt`
+
+### RewardEngine.heal item drops
+
+Only deliberate Heal moments (an activity, the first drink) can drop an item. Step payments (up to five a day) and imports (up to three a day) would otherwise drop one most days.
+
+## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/MintRewards.kt`
+
+### Mint shiny rolls
+
+Shiny rolls are a fixed property of the rare action. A streak or how often the player showed up never changes a reward.
+
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/RewardEngine.kt`
 
 ### PlayerState.caught
@@ -194,22 +228,6 @@ A `CareKind` event is a Care moment of participation only. Diary cards, journal 
 
 `RewardEngine.MODULE_POKE` pays 10 Poké for each deliberate paid moment of a life module (rules version 26, owner 14 November 2026: the economy was stingy outside World). Care Play, Heal's step and import payments and a befriended visitor pay none, as they drop no item either.
 
-### egg lead assignment
-
-When a hatched or recruited Pokémon joins a module's party, the lead the party already has (chosen, or implicitly its first member) keeps leading; a newcomer becomes lead only of an empty party. This fixed a reported bug where each new Pokémon took over the lead. The same rule applies to every module's egg and outbreak catch.
-
-### RewardEngine module eggs
-
-Care, Field, Ledger, Habitat and Postcard Eggs are rolled like a Task Egg from the module's region with the ordinary shiny odds and IVs: a module egg fills the Pokédex, it does not make a better Pokémon.
-
-### RewardEngine.heal item drops
-
-Only deliberate Heal moments (an activity, the first drink) can drop an item. Step payments (up to five a day) and imports (up to three a day) would otherwise drop one most days.
-
-### Kept record events
-
-A module record that earns nothing else still pays a small flat reward (owner, 12 December 2026). The event carries only the module and an opaque id, never a figure, name or word.
-
 ### Buddy find
 
 The buddy's small find is a chance of one extra berry on a paid event, with no daily limit and nothing stored.
@@ -217,14 +235,6 @@ The buddy's small find is a chance of one extra berry on a paid event, with no d
 ### Trainer point floor
 
 Every paid module action gives at least 1 trainer point (owner, 12 December 2026).
-
-### Playing with a Pokémon
-
-Playing is not a life action, so it keeps a single point.
-
-### Mint shiny rolls
-
-Shiny rolls are a fixed property of the rare action. A streak or how often the player showed up never changes a reward.
 
 ## `pokemon-core/src/commonMain/kotlin/app/pokeplan/core/reward/Safari.kt`
 

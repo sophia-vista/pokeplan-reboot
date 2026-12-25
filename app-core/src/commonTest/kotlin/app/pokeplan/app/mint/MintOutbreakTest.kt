@@ -18,6 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import app.pokeplan.app.claimOutbreak
+import app.pokeplan.app.pokemon
 
 class MintOutbreakTest {
 

@@ -37,6 +37,9 @@ import app.pokeplan.app.plan.completeTask
 import app.pokeplan.app.plan.deleteTask
 import app.pokeplan.app.plan.makeEvent
 import app.pokeplan.app.plan.undoMakeEvent
+import app.pokeplan.app.plan.reopen
+import app.pokeplan.app.plan.saveCountdown
+import app.pokeplan.app.plan.welcomeBackDue
 
 class EqualModulesTest {
     private val utc = TimeZone.UTC

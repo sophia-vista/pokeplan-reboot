@@ -4,6 +4,7 @@ import app.pokeplan.app.storage.Storage
 import app.pokeplan.plan.PlacesData
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
+import app.pokeplan.app.plan.markPlaced
 
 class PlacesStore(private val storage: Storage) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }

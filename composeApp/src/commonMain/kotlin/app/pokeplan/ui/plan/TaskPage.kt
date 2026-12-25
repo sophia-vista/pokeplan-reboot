@@ -95,6 +95,8 @@ import app.pokeplan.app.plan.unarchiveTasks
 import app.pokeplan.app.plan.undoMakeEvent
 import app.pokeplan.app.plan.updateTask
 import app.pokeplan.app.plan.wontDo
+import app.pokeplan.app.plan.activeLists
+import app.pokeplan.app.plan.reopen
 
 internal enum class TaskSetting(val label: String) {
     PLANNED("Planned"), DEADLINE("Deadline"), REMINDER("Reminder"), REPEAT("Repeat"), LIST("List"),

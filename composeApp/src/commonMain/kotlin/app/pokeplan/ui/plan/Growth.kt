@@ -38,6 +38,8 @@ import app.pokeplan.ui.pokemon.pct
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.label
+import app.pokeplan.app.plan.trend
+import app.pokeplan.app.plan.wheel
 
 private val growthRanges = listOf(7, 30, 90)
 

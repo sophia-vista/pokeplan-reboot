@@ -90,7 +90,7 @@ No simulation covers CARE, HEAL, MINT, BASE or LINK. The steps for a rule change
 
 ### Limits today
 
-- **No reference images are committed, so no screenshot is compared.** 12 screens are named for comparison. A missing image is reported and passes. The comparison allows 8 of 255 per colour channel and 0.2% of pixels. `UPDATE_SCREENSHOTS=1` writes the images, on a computer whose fonts match later runs.
+- **12 screens are compared with committed images** in `composeApp/src/jvmTest/resources/screenshots`. A missing image fails. The comparison allows 8 of 255 per colour channel and 0.2% of pixels. Those screens are drawn on a fixed day with a fixed random seed, after a first throwaway drawing that loads the pictures. `UPDATE_SCREENSHOTS=1` writes the images again, on a computer whose fonts match later runs; look at them before committing. The gate skips screenshots, so run them with `-Pscreenshots` when screens change.
 - There is no test suite that runs on a phone or emulator, and no lint, static analysis or dependency check in the gate.
 - Robolectric only imitates alarms, battery saving, the Keystore and permissions.
 - No phone acceptance pass is recorded.

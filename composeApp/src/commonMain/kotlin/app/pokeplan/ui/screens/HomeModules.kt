@@ -50,6 +50,9 @@ import app.pokeplan.world.WorldSim
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toInstant
+import app.pokeplan.app.plan.doneToday
+import app.pokeplan.app.plan.openTodayTasks
+import app.pokeplan.app.readyEncounters
 
 @Composable
 internal fun OpenRow(

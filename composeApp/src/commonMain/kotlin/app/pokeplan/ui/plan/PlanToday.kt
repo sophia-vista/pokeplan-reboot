@@ -28,6 +28,8 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.app.plan.doneToday
+import app.pokeplan.app.plan.openTodayTasks
 
 private const val TODAY_ROWS = 3
 

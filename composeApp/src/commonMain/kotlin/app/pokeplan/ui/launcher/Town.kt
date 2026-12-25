@@ -94,6 +94,8 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import app.pokeplan.app.collectTownFind
+import app.pokeplan.app.townFinds
 
 private const val SCENE_TOP = 0.14f
 private const val SCENE_BOTTOM = 0.74f

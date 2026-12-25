@@ -122,6 +122,7 @@ import app.pokeplan.app.GearHelper
 import app.pokeplan.app.GearRates
 import app.pokeplan.app.GearTimer
 import app.pokeplan.app.Places
+import app.pokeplan.app.moveTo
 
 fun GameStore.gearCandidates(tool: GearTool): List<OwnedPokemon> =
     data.player.pokemon.filter { tool.helps(it.speciesId) && Places.movable(data, it.id) }.sortedWith(compareByDescending<OwnedPokemon> { it.friendship }.thenByDescending { it.level }.thenBy { it.id })

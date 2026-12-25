@@ -113,6 +113,7 @@ data class Transaction(
     val paid: Boolean = false,
     val interestThrough: LocalDate? = null,
     val receiptImage: String = "",
+    val clockKnown: Boolean? = null,
 
 
 

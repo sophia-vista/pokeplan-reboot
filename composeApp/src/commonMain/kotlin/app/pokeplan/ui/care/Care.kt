@@ -149,6 +149,8 @@ import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
+import app.pokeplan.app.buddyEvent
+import app.pokeplan.app.careBuddy
 
 enum class CareSection(val label: String, val icon: String) {
     ROUTINES("Routines", "oaks-parcel"), CALM("Calm", "soothe-bell"), DREAM("Dream", "town-map"), HISTORY("History", "vs-recorder"),

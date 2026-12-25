@@ -9,3 +9,6 @@
 # FFmpegKit calls back from native code into these classes (its own rules keep the callbacks; keep the whole small
 # package so a callback added in a later FFmpegKit release is not stripped).
 -keep class com.arthenica.ffmpegkit.** { *; }
+
+# PdfBox-Android decodes JPEG 2000 images only when the separate JP2 library is added, and PokéLife does not add it.
+-dontwarn com.gemalto.jp2.**

@@ -9,6 +9,8 @@ import app.pokeplan.app.BuddyScene
 import app.pokeplan.app.BuddyEventNow
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
+import app.pokeplan.app.levelProgress
+import app.pokeplan.app.pet
 
 @Composable
 internal fun ModuleLeadStage(model: AppModel, module: Module, lead: OwnedPokemon?, event: BuddyEventNow?, resting: Boolean = false,

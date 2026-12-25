@@ -17,6 +17,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import app.pokeplan.app.candiesNeeded
+import app.pokeplan.app.grant
+import app.pokeplan.app.isFavorite
+import app.pokeplan.app.markRewardsSeen
+import app.pokeplan.app.setMoves
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PokemonDetailTest {

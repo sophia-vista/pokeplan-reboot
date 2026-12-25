@@ -5,6 +5,10 @@ import app.pokeplan.core.reward.MintEvent
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.mint.AccountType
 import app.pokeplan.mint.MintRules
+import app.pokeplan.mint.Transaction
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import app.pokeplan.mint.StatementImport
 import kotlinx.datetime.atStartOfDayIn
 import app.pokeplan.mint.TxSource
@@ -192,5 +196,29 @@ class MintImportTest {
         assertTrue((salary.atMillis - salary.day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()) / 1000 in 12 * 3600L..12 * 3600L + 60, "noon")
         assertFalse(MintRules.hasClockTime(salary), "no time in the file, so none is shown")
         assertTrue(MintRules.hasClockTime(assertNotNull(mint.record(TxType.EXPENSE, 100, account, payee = "Typed").record)), "a typed record always has its time")
+    }
+
+    @Test fun aChosenTimeOnAnImportedRecordIsShownAndAnotherEditDoesNotInventOne() {
+        val (mint, _, account) = setup()
+        val preview = assertNotNull(mint.previewStatement("Date,Description,Amount\n2026-11-01,Salary,100.00\n2026-11-01,Rent,-50.00\n", account, order = StatementImport.DateOrder.YEAR_FIRST).preview)
+        mint.importStatement(preview, preview.rows.map { it.line }.toSet(), "untimed.csv")
+        val saved = mint.data.transactions.associateBy { it.payee }
+        assertEquals(false, saved.getValue("Salary").clockKnown)
+        val renamed = assertNotNull(mint.updateTransaction(saved.getValue("Salary").copy(payee = "Pay")).record)
+        assertFalse(MintRules.hasClockTime(renamed))
+        val nine = saved.getValue("Rent").day.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() + 9 * 3_600_000L
+        val timed = assertNotNull(mint.updateTransaction(saved.getValue("Rent").copy(atMillis = nine)).record)
+        assertTrue(MintRules.hasClockTime(timed), "a time on a whole second is still a time")
+    }
+
+    @Test fun aRecordSavedBeforeTheClockFlagKeepsItsOldReading() {
+        val (mint, _, account) = setup()
+        val typed = assertNotNull(mint.record(TxType.EXPENSE, 100, account, payee = "Typed").record)
+        val noon = typed.copy(atMillis = 43_200_000L, importBatch = "csv:1", clockKnown = null)
+        assertFalse(MintRules.hasClockTime(noon))
+        assertTrue(MintRules.hasClockTime(noon.copy(atMillis = 43_200_001L)))
+        val json = Json { encodeDefaults = true }
+        val old = JsonObject(json.encodeToJsonElement(Transaction.serializer(), noon).jsonObject - "clockKnown")
+        assertEquals(noon, json.decodeFromJsonElement(Transaction.serializer(), old))
     }
 }
