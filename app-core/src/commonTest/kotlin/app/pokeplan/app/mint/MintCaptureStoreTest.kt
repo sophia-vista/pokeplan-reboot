@@ -124,18 +124,16 @@ class MintCaptureStoreTest {
     }
 
     @Test
-    fun deletingAndErasingRemoveOnlyWaitingCapturedRecords() {
+    fun erasingRemovesOnlyWaitingCapturedRecords() {
         val (m, _) = store()
         assertNotNull(m.addAccount("GCash", AccountType.EWALLET, "PHP", 100_000).record)
-        val deleted = assertNotNull(m.capture(alert(ref = "deleted", payee = "One")).record)
+        assertNotNull(m.capture(alert(ref = "first", payee = "One")).record)
         assertNotNull(m.capture(alert(ref = "erased", payee = "Two")).record)
         val kept = assertNotNull(m.capture(alert(ref = "kept", payee = "Three")).record)
         assertNotNull(m.confirmPending(kept.id).record)
-        assertTrue(m.deleteCaptured(deleted.id), "a captured record that is still waiting can be deleted")
-        assertEquals(1, m.eraseCaptured(), "and erasing takes the rest of the waiting ones")
+        assertEquals(2, m.eraseCaptured(), "erasing takes the waiting ones")
         assertEquals(kept.id, m.data.transactions.single().id, "a record the player had already confirmed stays")
         assertEquals(0, m.eraseCaptured())
-        assertTrue(!m.deleteCaptured(kept.id), "a posted record is not a waiting capture any more")
     }
 
     @Test
@@ -146,7 +144,7 @@ class MintCaptureStoreTest {
         assertEquals(0, m.accrueInterest(), "nothing is estimated for the day it was switched on")
         clock.millis += 3 * 86_400_000L
         assertTrue(m.accrueInterest() > 0)
-        val estimate = m.interestToReview().single()
+        val estimate = m.toReview().single()
         val later = LocalDate(2026, 11, 29)
         val captured = assertNotNull(m.capture(alert(day = later, atMillis = start + 4 * 86_400_000L, ref = "later")).record)
         val box = m.toReview()

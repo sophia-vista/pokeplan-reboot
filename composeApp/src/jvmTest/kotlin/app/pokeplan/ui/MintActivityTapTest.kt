@@ -32,9 +32,7 @@ class MintActivityTapTest {
         val mint = model.mint
         val account = mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 1_000_000).record!!.id
         repeat(60) { i -> mint.record(TxType.EXPENSE, 10_000L + i, account, payee = "Shop $i", atMillis = clock.nowMillis() - i * 86_400_000L) }
-        val csv = buildString { append("Date,Description,Amount\n"); repeat(40) { i -> append("2026-10-${(i % 28) + 1},Imported $i,-${100 + i}.00\n") } }
-        val preview = mint.previewStatement(csv, account, order = app.pokeplan.mint.StatementImport.DateOrder.YEAR_FIRST).preview!!
-        mint.importStatement(preview, preview.rows.filter { it.keptByDefault }.map { it.line }.toSet(), "wallet.csv")
+        repeat(40) { i -> mint.record(TxType.EXPENSE, 10_000L + 100 * i, account, payee = "Older $i", atMillis = clock.nowMillis() - (60 + i) * 86_400_000L) }
         model.module = Module.MINT
         model.mintSection = MintSection.ACTIVITY
         val scene = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f)) {
@@ -52,8 +50,8 @@ class MintActivityTapTest {
         kotlin.test.assertEquals(start, bytes(), "the page holds still, so a changed picture is the tap's doing")
         tap(200f, 819f); val opened = bytes(); shot("mintact-manual")
         kotlin.test.assertNotEquals(start, opened, "a manual row opens")
-        tap(200f, 1975f); val importedOpen = bytes(); shot("mintact-imported")
-        kotlin.test.assertNotEquals(start, importedOpen, "an imported row opens")
+        tap(200f, 1975f); val olderOpen = bytes(); shot("mintact-older")
+        kotlin.test.assertNotEquals(start, olderOpen, "a row further down opens")
         tap(420f, 705f); val second = bytes(); shot("mintact-page2")
         kotlin.test.assertNotEquals(start, second, "Next shows the next page")
         tap(200f, 819f)

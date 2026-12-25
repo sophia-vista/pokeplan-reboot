@@ -70,7 +70,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | Action | Pays |
 |---|---|
 | **Expense, transfer or bill paid,** typed and dated today | 1 candy · 10 Poké · 2 pts · lead +1 · Gimmighoul coins +1 |
-| **Each imported row,** income and old dates too | The same, but one import brings at most one Gimmighoul-coin Pokémon |
+| **Each imported row,** income and old dates too (nothing imports today) | The same, but one import brings at most one Gimmighoul-coin Pokémon |
 | **Quick fill card** that gives a record its category | The same, once for each record filled. A record that already paid when typed or imported pays nothing here |
 | **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · an outbreak |
 | **Bill, card payment or instalment paid,** dated today | Also a free trade offer of one Pokémon, once for each paid occurrence, at most one for each import |

@@ -67,7 +67,7 @@ class MintFeesAndInterestTest {
         m.accrueInterest()
         clock.advanceDays(1)
         assertEquals(1, m.accrueInterest())
-        assertEquals(16_438L, m.interestToReview().single().amountMinor)
+        assertEquals(16_438L, m.toReview().single().amountMinor)
     }
 
     @Test
@@ -78,13 +78,13 @@ class MintFeesAndInterestTest {
         clock.advanceDays(3)
         assertEquals(1, m.accrueInterest())
         assertEquals(0, m.accrueInterest(), "the same days are never estimated twice")
-        val pending = m.interestToReview().single()
+        val pending = m.toReview().single()
         assertEquals(3 * 80L, pending.amountMinor)
         assertEquals(TxStatus.PENDING, pending.status)
         assertEquals(1_000_000L, MintRules.balance(m.data, acct).postedMinor, "an estimate waiting for review is not in the balance")
-        assertEquals(250L, m.confirmInterest(pending.id, 250L).record?.amountMinor, "adjusting to the bank's figure")
+        assertEquals(250L, m.confirmPending(pending.id, 250L).record?.amountMinor, "adjusting to the bank's figure")
         assertEquals(1_000_250L, MintRules.balance(m.data, acct).postedMinor)
-        assertTrue(m.interestToReview().isEmpty())
+        assertTrue(m.toReview().isEmpty())
         assertTrue(m.data.categories.any { it.id == MintRules.INTEREST_CATEGORY })
     }
 

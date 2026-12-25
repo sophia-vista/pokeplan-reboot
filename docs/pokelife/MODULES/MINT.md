@@ -270,24 +270,14 @@ Each item stands alone: open it, put it off a week, or dismiss it for a month. T
 
 | Source | What MINT can do today |
 |---|---|
-| GCash, Maya, MariBank, GoTyme | No documented way for a personal app to read an account. Statement file, screenshots, and alerts if switched on |
+| GCash, Maya, MariBank, GoTyme | No documented way for a personal app to read an account. Alerts if switched on |
 | UnionBank | Has a business developer portal; personal access is unconfirmed. Same routes as above |
-| BDO, BPI, Metrobank, LandBank, CIMB, SeaBank | Alerts if switched on, and any statement file the reader understands |
+| BDO, BPI, Metrobank, LandBank, CIMB, SeaBank | Alerts if switched on |
 | MariBank and SeaBank | MariBank's app still carries an old SeaBank app id, which counts as MariBank |
 | An app the player ties to an account | Alerts from that one app |
 | BSP Open Finance | No confirmed provider an individual can use |
 
-**Statement file (CSV)**
-
-- One account at a time, from Android's file picker or pasted. At most 2 million characters and 5,000 rows, refused whole rather than cut.
-- The player checks the columns: date, description, one signed amount or money out and in; optionally time, reference and category; and "charges are plus" for card files.
-- If the day and month order is unclear, the player is told. A time in the file is kept; a row without one shows none.
-- An unreadable amount, a zero, another currency or too many decimals makes a problem row. Nothing is rounded or converted.
-- A category is matched by name to an open one of the right kind. An import never creates one.
-- **Preview first:** new, already imported, may match a record the player wrote and unreadable. Already imported and may match rows are a warning, not a block: they are left out unless tapped. A row is not "already imported" when both bank times are more than 5 minutes apart. Then one write, all or nothing.
-- **Importing the same file again adds nothing.** Rows are recognised by account, day, signed amount, description, reference and how many are identical.
-- On a card, a payment arrives as income on that account, not a transfer, and no row is linked to a plan. MINT never guesses a transfer from two imported accounts. Money in from an imported row on a card or pay-later account is left out of every income total: it pays the card down, it is not money earned. An imported cashback or credit on a card is left out the same way.
-- Each import keeps its label. It can be marked reviewed or deleted by itself with Undo, and only its own records go.
+**Statement files.** MINT reads none today: the CSV import was removed (owner, 25 December 2026) and may return with REP-267. Records imported before stay, keep their label and can be marked reviewed. On a card or pay-later account, money in from an imported record is still left out of every income total.
 
 **Bank alerts** can become proposals. Two switches, bank notifications and bank text messages, both off. While one is off, Android does not even start that reader.
 
@@ -332,7 +322,7 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 | Action | Pokémon |
 |---|---|
 | Logging an expense or a transfer typed by the player and dated today | A step toward **Gimmighoul coins** |
-| An imported row, income and old dates included | A step too, but one import brings at most one Pokémon |
+| An imported row, income and old dates included (nothing imports today) | A step too, but one import brings at most one Pokémon |
 | Paying a bill, a card payment or an instalment, dated today | A trader's free **in-game trade** offer of one Pokémon from MINT's region, to accept or decline. Nothing of the player's is taken. One offer for each paid occurrence, at most one for each import, at most 5 wait, and they never expire |
 | Checking an account's balance and saving it (once a day each), or finishing the week's review (once a week) | **Mass outbreak:** choose one of three Pokémon from MINT's region, caught at once. At most 5 wait |
 
@@ -355,7 +345,6 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 **Small parts the rules above do not name**
 
-- **A bank CSV:** a key copies a prompt for a chat assistant that puts the file into MINT's format.
 - **A savings plan** can have a target date.
 - **Accounts and groups** can be moved up and down.
 
