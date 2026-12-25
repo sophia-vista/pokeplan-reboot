@@ -40,7 +40,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 1. REP-265 and REP-159 (built).
 2. REP-156, the bill trade (built).
 3. REP-069, outbreaks (built).
-4. REP-048 (growth built; the font question is left).
+4. REP-048, done.
 5. REP-044 and REP-063.
 6. REP-136.
 7. REP-171.
@@ -67,7 +67,6 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`. Marks at 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region, one fixed item each; past progress pays once. Built together with REP-044 | The owner picked 10 candy a day, at most 100 a week | B6 |
-| REP-048 | **Numbers in the Mystery Dungeon dialogue font,** tried on focus minutes, money, quantities and the calculator. Left: the owner picks from the trial picture | The owner | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-136 | **Cosmetic forms.** A record of past catches does not exist (it needs its own table, ask first). Plates and memories come from WORLD and the Kecleon Shop, and owned ones keep their look; Burmy's cloak follows the last WORLD terrain; Mothim has one look | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 | REP-263 | **More ways to grow:** feathers and power items, move mastery, optional research. Limits in `FEATURES/POKEMON_ECOSYSTEM.md` | Rules and numbers first | - |
@@ -186,7 +185,6 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 
 | Id | Decision |
 |---|---|
-| REP-048 | **Numbers in the Mystery Dungeon dialogue font,** tried on focus minutes, money, quantities and the calculator. Look at the code first: titles already use that font |
 
 **Accepted on 22 December, then reopened as a starting point for the review.** Do not treat these as settled:
 
@@ -199,4 +197,4 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 
 Decided against, so not to be proposed again:
 
-New places in the modules (REP-053: Day Care, kitchen, museum and the rest; owner, 25 December 2026); Professor Oak's portrait in the introduction (REP-048; owner, 25 December 2026). PLAN goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, longer focus break cycle and more focus app rules; caps on how often an action pays (a record must be real and pays once); public release, store listing or web version; LINK keep-in-touch reminders; CARE's safety plan; MINT card designs; GEAR's Device check and Barometer; a Game Corner for MINT; an empty town map; merging look-alike code (only the PLAN and BASE repeats are open, REP-105); a shared art-fallback lookup; a listen-to-every-sound pass (REP-250 stays); removing the Locket tool; counting only the strongest legendary boost; a round of phone pictures.
+New places in the modules (REP-053: Day Care, kitchen, museum and the rest; owner, 25 December 2026); Professor Oak's portrait in the introduction (REP-048; owner, 25 December 2026).  Numbers in the Mystery Dungeon dialogue font (REP-048; the font has no peso sign). PLAN goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, longer focus break cycle and more focus app rules; caps on how often an action pays (a record must be real and pays once); public release, store listing or web version; LINK keep-in-touch reminders; CARE's safety plan; MINT card designs; GEAR's Device check and Barometer; a Game Corner for MINT; an empty town map; merging look-alike code (only the PLAN and BASE repeats are open, REP-105); a shared art-fallback lookup; a listen-to-every-sound pass (REP-250 stays); removing the Locket tool; counting only the strongest legendary boost; a round of phone pictures.

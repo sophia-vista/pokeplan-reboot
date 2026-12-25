@@ -144,7 +144,7 @@ internal fun WorldContestView(model: AppModel) {
         val won = prize
         Text(
             when {
-                won != null -> "${p.nickname} won the ${Contests.RANKS[playing.rank]} ribbon and ${won.poke} Poké" + if (won.candy) " and a Rare Candy." else "."
+                won != null -> "${p.nickname} won the ${Contests.RANKS[playing.rank]} ribbon and ${won.poke} Poké" + if (won.candy) " and an Exp. Candy." else "."
                 playing.won -> "${p.nickname} won."
                 else -> "Not this time. Try another order of moves."
             },
