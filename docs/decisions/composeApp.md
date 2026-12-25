@@ -2972,3 +2972,7 @@ The Look and feel preview passes `collects = false`, so looking at settings neve
 ## CARE, 22 December 2026
 
 Settings is last in `CareSection`, so a place saved by number still names the same page. The routine export is its own tick, off until set, so routine names never leave with the tasks by accident.
+
+## UI tests close every rendered frame
+
+`ImageComposeScene.render` returns a Skia image held outside the Java heap, so the collector does not see its size. A test that drops frames without `close()` can fill the machine's memory and get the test process killed.

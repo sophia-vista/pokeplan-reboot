@@ -146,16 +146,17 @@ object LiveStore {
         }
     }
 
-    @Synchronized
     internal fun forgetForTests() {
         // A test's "process death" comes after the writer has caught up, as it does when the app is left through onStop.
         app.pokeplan.app.storage.StoreWrites.flush()
-        runCatching { store?.close() }
-        store = null
-        gaveUp = false
-        backupStore = null
-        saveCache = null
-        writeFailed = false
+        synchronized(this) {
+            runCatching { store?.close() }
+            store = null
+            gaveUp = false
+            backupStore = null
+            saveCache = null
+            writeFailed = false
+        }
     }
 
     fun storage(context: Context, name: String, legacyFile: String): Storage {

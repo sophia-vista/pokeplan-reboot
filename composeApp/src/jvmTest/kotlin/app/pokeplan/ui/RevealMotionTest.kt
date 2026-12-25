@@ -31,7 +31,7 @@ class RevealMotionTest {
             }
         }
         var nanos = 0L
-        fun frame() { scene.render(nanos); nanos += 16_666_667L }
+        fun frame() { scene.render(nanos).close(); nanos += 16_666_667L }
         repeat(3) { frame() }
         open = !from
         androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()

@@ -51,6 +51,6 @@ allprojects {
 EOF
 fi
 
-cd "$REPO" && ./gradlew --version > /dev/null 2>&1 || echo "Gradle warm-up skipped; the first build downloads it." >&2
+cd "$REPO" && ./gradlew :composeApp:compileKotlinJvm > /dev/null 2>&1 || echo "Gradle warm-up failed; the first build does that work." >&2
 
 touch "$STATUS.done"

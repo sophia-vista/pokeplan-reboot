@@ -23,7 +23,7 @@ class OverlayRoomTest {
                 Column(Modifier.height(400.dp).fillMaxWidth().verticalScroll(state).overlayRoom()) { Box(Modifier.size(width = 100.dp, height = 600.dp)) }
             }
         }
-        try { scene.render(0); scene.render(16_000_000) } finally { scene.close() }
+        try { scene.render(0).close(); scene.render(16_000_000).close() } finally { scene.close() }
         return state.maxValue
     }
 

@@ -42,7 +42,7 @@ class BackChainTest {
 
     private class Scene(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle(frames: Int = 40) = repeat(frames) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle(frames: Int = 40) = repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(2) }
         fun back() {
             val at = Offset(90f, 58f)
             scene.sendPointerEvent(PointerEventType.Press, at); settle(2)
@@ -50,9 +50,12 @@ class BackChainTest {
             scene.sendPointerEvent(PointerEventType.Exit, at); settle()
         }
         fun header(): List<Int> {
-            val image = org.jetbrains.skia.Image.makeFromEncoded(scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-            val bitmap = org.jetbrains.skia.Bitmap.makeFromImage(image)
-            return (0 until 120).flatMap { y -> (0 until 540 step 6).map { x -> bitmap.getColor(x, y) } }
+            val png = scene.render(nanos).use { frame -> frame.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }
+            return org.jetbrains.skia.Image.makeFromEncoded(png).use { image ->
+                org.jetbrains.skia.Bitmap.makeFromImage(image).use { bitmap ->
+                    (0 until 120).flatMap { y -> (0 until 540 step 6).map { x -> bitmap.getColor(x, y) } }
+                }
+            }
         }
     }
 

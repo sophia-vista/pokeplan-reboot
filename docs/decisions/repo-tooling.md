@@ -20,6 +20,9 @@ The session start hook installs `platforms;android-37.0` and `build-tools;37.0.0
 
 Maven Central rate-limits the shared cloud proxy, so the session start hook writes a Gradle init script (`~/.gradle/init.d/mirror.gradle.kts`) that tries Google's mirror of Maven Central first. It applies only where repositories are already declared, so the settings repositories (Google's Maven among them) stay in use.
 
+### The warm-up compiles the app
+The setup hook compiles `:composeApp:compileKotlinJvm` before it writes `.done`, so a fresh container pays for the daemon and dependency downloads while the session is still reading. It runs before `.done` so that no second Gradle build starts beside it and takes a second daemon's memory.
+
 ## `.github/workflows/release-apk.yml`
 
 ### release-apk

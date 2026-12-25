@@ -41,7 +41,7 @@ class SettingsHomeTest {
 
     private class Screen(val scene: ImageComposeScene) {
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
     }
 
     private fun me(model: AppModel, section: Int, block: (shows: (String) -> Boolean, tap: (String) -> Unit) -> Unit) {
