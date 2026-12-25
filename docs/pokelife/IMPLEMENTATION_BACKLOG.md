@@ -161,9 +161,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again | A check on a phone before it is tried again | - |
 | REP-242 | Screenshot comparison passes when a golden picture is missing, and none is committed, so nothing is compared | `ScreenshotCompare.kt`: commit reviewed pictures and fail on a missing one | - |
-| REP-243 | The bold game font draws a broken degree sign, so bold temperatures need a wrapper | `ui/theme/DegreeSign.kt`: fix or replace the glyph | - |
-| REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
-| REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
+| REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed, and a missing pill lists what is on screen in the read log | Find the control on screen: the owner runs one read and sends the diagnostics report | - |
+| REP-250 | 10 sound mappings were guessed from clip length and never heard. They were sent to the owner to listen to; `drawer-open` is played nowhere | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
 
 ## Waiting on the owner
 
