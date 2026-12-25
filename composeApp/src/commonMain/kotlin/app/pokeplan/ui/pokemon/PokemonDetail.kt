@@ -709,6 +709,11 @@ private fun OriginLine(model: AppModel, p: OwnedPokemon) {
     val line = listOfNotNull(how, "Met ${day.dayMonth()} ${day.year}").joinToString(", ")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        p.evolutions.forEach { e ->
+            val on = model.store.dayOf(e.atMillis)
+            Text("Evolved from ${Dex.species(e.fromSpeciesId).name} into ${Dex.species(e.toSpeciesId).name}, ${on.dayMonth()} ${on.year}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        p.originalNature?.let { Text("Original nature: ${it.label}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         origin?.visitor?.takeIf { v -> v.note.isNotBlank() }?.let { v -> Text(v.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
     }
 }

@@ -155,6 +155,8 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 - The day turns at 4:00.
 - One missed day a week does not break the run of days. A run is history: Home shows active days, which never fall.
 - **Rest days:** up to 14 a month. Every module's reminders are quiet, except medicine reminders. Repeating tasks and routines do not skip.
+- **Lifetime marks** (`LifetimeMarks`): 30, 100, 250, 500 and 1,000 active days, every 100 species caught and each completed module region give one fixed item, once (`AppData.marksPaid`). Checked on each tick, so past progress pays when the app opens. Restore and import never pay again.
+- **Pokémon history:** `originalNature` (set at creation) and `evolutions` (species before and after, with the time) live on the Pokémon.
 - **Weekly bonus:** every fixed repeat day of a task done inside its week pays 10 candy a day, at most 100 a week (`WeeklyBonus`, paid when the last undo window closes).
 - **Mini-quests:** three a day, one reroll. They come first from the player's own records, at most one from each module (a Plan task due, a Care routine, a drink in Heal, a Mint bill or balance check, a Base chore, a Link to do), and tick themselves when that action is done. They are picked once a day. General tips from a pool of about 30 fill the rest and are ticked on trust; the reroll changes only those.
 - **A Pokémon's page:** the portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
