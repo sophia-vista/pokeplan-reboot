@@ -165,7 +165,6 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-246 | Whether an imported MINT record has a real clock time is hidden in the milliseconds of its timestamp | `MintStore.kt`, `MintRules.kt`: a stored flag (ask first, stored data) | - |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed | Find the control on screen, needs a phone to check | - |
 | REP-250 | 10 sound mappings were guessed from clip length and never heard | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them | - |
-| REP-276 | Leaving a bright picture (a Mint QR) also clears the keep-screen-on flag that a focus session uses | `AndroidImageViewer.bright` | - |
 
 ## Waiting on the owner
 
