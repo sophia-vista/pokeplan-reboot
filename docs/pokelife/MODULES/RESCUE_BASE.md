@@ -1,0 +1,27 @@
+# Rescue Base
+
+A standalone incremental game inside WORLD (REP-279). Decided, not built. Every number is *(tune)* until the pacing simulation passes.
+
+## Rules it is allowed to break
+
+The owner said on 25 December 2026 that this game may break WORLD's rules. It has its own currency, a base to manage, real-time play, grinding and optional resets. These stay: no daily visits, streaks, expiring rewards or notifications, no flashing, Reduce motion.
+
+## Sealed economy
+
+Nothing leaves the game: no Poké, items, candy, XP, Finds, Pokédex entries, trip time or ranks. Life events give it nothing.
+
+## First playable version
+
+- **Resources:** Apples (level helpers) and Stones (build the base).
+- **Helpers:** six, met one after another with Apples. Each is set to **Gather** or **Battle**.
+- **Helper level:** the cost grows 15% a level. Output grows with the level and doubles every 25 levels.
+- **Gather:** tapping the tree gives Apples. Gatherers give Apples every second.
+- **Battle:** fighters and taps lower the foe's health. Health grows 16% a floor. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones. 30 floors, three bosses.
+- **Holding a finger down** taps at a steady rate.
+- **Base:** Basic, then Construction (after boss 1), then Final (after boss 2). Each stage costs Stones and multiplies all output by 1.5.
+- **Away:** half output for up to 8 hours. Gatherers bring Apples, fighters farm the current floor without climbing. A clock set back pays nothing and never pays twice.
+- **Saved:** one `rescue` block in the World save, with a default, so no schema migration.
+
+## Later
+
+Explore with Friend Areas, automation, the reset ("New Rescue Team") with a skill tree, the other 15 base designs, challenge runs.

@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +43,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.Animation
 import app.pokeplan.ui.AppModel
@@ -127,9 +127,9 @@ private fun gateText(gate: GateRun.Gate) = when (gate) {
 }
 
 private fun gateColor(gate: GateRun.Gate) = when (gate) {
-    is GateRun.Gate.Add -> Color(0xFF2C6CCC)
-    is GateRun.Gate.Times -> Color(0xFFB07700)
-    is GateRun.Gate.Take -> Color(0xFFC0362B)
+    is GateRun.Gate.Add -> Pixel.GateAdd
+    is GateRun.Gate.Times -> Pixel.GateTimes
+    is GateRun.Gate.Take -> Pixel.GateTake
 }
 
 private fun shown(count: Int): Int = if (count <= 12) count else min(SHOWN_MOST, 12 + (count - 12) / 8)
@@ -202,7 +202,7 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
 
     val x by androidx.compose.animation.core.animateFloatAsState(target.toFloat(), androidx.compose.animation.core.tween(if (reduce) 0 else 180))
     val measure = rememberTextMeasurer()
-    val big = MaterialTheme.typography.titleLarge.copy(fontSize = 30.sp, lineHeight = 34.sp)
+    val big = MaterialTheme.typography.headlineMedium
     val mid = MaterialTheme.typography.titleLarge
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Canvas(
@@ -240,7 +240,7 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
             val shake = if (popping && pop is GateRun.Gate.Take && since < 0.35f) sin(since * 70f) * 4.dp.toPx() else 0f
             val strips = cast
             translate(shake, 0f) {
-                drawRect(Color(0xFFCC9900))
+                drawRect(Pixel.Trail)
                 atlas?.let { image ->
                     fun put(ax: Int, ay: Int, px: Int, py: Int) =
                         drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), IntOffset(px, py), IntSize(tile, tile), filterQuality = FilterQuality.None)
@@ -307,14 +307,15 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
                         val px = (lead + dx).coerceIn(side, w - side)
                         stand(who, if (reduce) 0f else now + i * 0.11f, px + (w / 2 - px) * rush * 0.7f, swarmY + dy + join + (bossY + 40.dp.toPx() - swarmY - dy) * rush, scale)
                     }
-                    if (charge == 0f) label(measure, "${run.count}", big, lead, swarmY - 56.dp.toPx(), Color(0xFF252637))
-                    label(measure, Dex.species(bossSpecies).name, mid, w / 2, bossY + 40.dp.toPx(), Color(0xFF252637))
+                    if (charge == 0f) label(measure, "${run.count}", big, lead, swarmY - 56.dp.toPx(), Pixel.Outline)
+                    label(measure, Dex.species(bossSpecies).name, mid, w / 2, bossY + 40.dp.toPx(), Pixel.Outline)
                 }
                 if (popping) pop?.let { gate ->
-                    label(measure, gateText(gate), big.copy(fontSize = (36 + since * 24).sp, lineHeight = 60.sp), centre(x), swarmY - 90.dp.toPx() - since * 60.dp.toPx(), gateColor(gate), 1f - since / POP_SECONDS)
+                    val popped = Offset(centre(x), swarmY - 90.dp.toPx() - since * 60.dp.toPx())
+                    scale(1.2f + since * 0.8f, popped) { label(measure, gateText(gate), big, popped.x, popped.y, gateColor(gate), 1f - since / POP_SECONDS) }
                 }
             }
-            if (!started && !reduce && !run.over) label(measure, if (strips == null) "Getting ready" else "Touch a lane to run", mid, w / 2, h * 0.9f, Color(0xFF252637))
+            if (!started && !reduce && !run.over) label(measure, if (strips == null) "Getting ready" else "Touch a lane to run", mid, w / 2, h * 0.9f, Pixel.Outline)
         }
         if (finished) {
             val boss = Dex.species(bossSpecies).name
