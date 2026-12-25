@@ -210,7 +210,7 @@ Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop s
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
 - **Mini-quests:** three a day, one reroll, the same rewards for each and for all three. They come first from the player's own records, at most one from each module, the modules picked evenly by the day: a PLAN task due today or overdue, a CARE routine not yet done, HEAL's drink for the day, a MINT bill due or an account to check, a BASE chore due, a LINK follow-up due. A record quest ticks only when that action is done in its module, pays nothing extra to the module's own pay, and keeps its place for the day once picked. Fewer than three records are topped up with general tips, so there are always three. A hidden module gives none. A locked module, HEAL and MINT are named in general words only, never with a record's name.
-- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Every module counts equally: a goal is bigger things or active days from any module, never focus, tasks or notes alone, and the ways under "Special Pokémon" favour no module either. Progress already made on a quest is never lost. New targets are set with the build. The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
+- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Progress already made on a quest is never lost. Their targets are not rebalanced, because the ways under "Special Pokémon" replace them and favour no module (owner, 25 December 2026). The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
 
 ### Privacy
 
@@ -248,12 +248,15 @@ Checked in the code at 0.389.0.
 - The economy has been simulated for PLAN only, and not again since the buddy began to help.
 - A Pokémon's own page is one scrolling page of themed Mystery Dungeon windows. Level up, Use item and Evolve are at the foot; actions and Honours are under Menu.
 - The Pokédex entry shows your Pokémon's special look.
+- A Pokémon's portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
+- The level-up sheet says when a saved WORLD team is now ready to clear every floor of a place already visited.
+- A hidden module offers **Mute <module> reminders**; showing the module again brings them back.
+- The reward message of CARE, HEAL, MINT, BASE and LINK adds the progress to the module's next Pokémon.
 
 ## Decided, not built
 
 | What | Backlog |
 |---|---|
-| Quest goals that count every module equally | REP-255 |
 | The other twelve ways of finding Pokémon | REP-156 |
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |

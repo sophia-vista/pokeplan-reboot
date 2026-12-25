@@ -1,6 +1,8 @@
 package app.pokeplan.ui.pokemon
 
 import app.pokeplan.app.rename
+import kotlinx.coroutines.delay
+import app.pokeplan.ui.Emotion
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.titleCased
@@ -175,6 +177,8 @@ internal fun GroupLabel(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.InkSoft)
 }
 
+private const val MOOD_MILLIS = 2_500L
+
 private enum class DetailTab(val label: String) { GROWTH("Growth"), STATS("Stats"), MOVES("Moves"), ABOUT("About") }
 
 private enum class Sheet(val title: String) { MENU("Menu"), LEVEL("Level up"), ITEM("Use item"), EVOLVE("Evolve") }
@@ -194,6 +198,19 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
     var spinKey by remember(p.id) { mutableIntStateOf(0) }
     var shownLevel by remember(p.id) { mutableIntStateOf(p.level) }
     val still = model.stillMotion()
+    var mood by remember(p.id) { mutableStateOf(Emotion.NORMAL) }
+    var seen by remember(p.id) { mutableStateOf(Triple(p.level, p.candyProgress, p.form.id)) }
+    LaunchedEffect(p.level, p.candyProgress, p.form.id) {
+        val (level, candy, form) = seen
+        seen = Triple(p.level, p.candyProgress, p.form.id)
+        mood = when {
+            p.level > level || p.form.id != form -> Emotion.JOYOUS
+            p.candyProgress > candy -> Emotion.HAPPY
+            else -> return@LaunchedEffect
+        }
+        delay(MOOD_MILLIS)
+        mood = Emotion.NORMAL
+    }
     LaunchedEffect(p.level) {
         if (p.level > shownLevel && !still) { spin = true; spinKey++ }
         shownLevel = p.level
@@ -215,7 +232,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val portrait by produceState(false, p.form.id, p.isShiny, p.cosmeticForm) { value = hasPortrait(p.form.id, p.isShiny, CosmeticForms.artKey(p)) }
-                    if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", size = 96.dp, cosmetic = CosmeticForms.artKey(p))
+                    if (portrait) Portrait(p.form.id, p.isShiny, "${p.nickname}'s portrait", emotion = mood, size = 96.dp, cosmetic = CosmeticForms.artKey(p))
                     AnimatedSprite(
                         p.form.id, p.isShiny, p.nickname,
                         Modifier.quietClickable(onClickLabel = "Hear ${p.nickname}") { model.cry(p) },
@@ -511,6 +528,11 @@ private fun FedResult(model: AppModel, p: OwnedPokemon, fed: Fed) {
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        val ready = remember(fed.presses, p) { model.data.world.nowReady(model.data.player.pokemon, fed.before, p) }
+        ready.firstOrNull()?.let { (team, dungeon) ->
+            val who = team.name.ifBlank { "Team ${team.id}" }
+            Text("$who is ready for all of ${dungeon.name}!", style = bold, color = Pixel.Gold, textAlign = TextAlign.Center)
+        }
         gain.learned.forEach { Text("Learned ${it.name}", style = bold, color = Pixel.Green) }
         if (gain.learnable.isNotEmpty()) Text("Can now learn ${gain.learnable.joinToString { it.name }}", style = bold, color = Pixel.Green, textAlign = TextAlign.Center)
     }
@@ -657,7 +679,8 @@ private fun RoleBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = Det
 private fun OriginLine(model: AppModel, p: OwnedPokemon) {
     val day = model.store.dayOf(p.caughtAtMillis)
     val origin = model.data.origins[p.id]
-    val line = listOfNotNull(origin?.let { originText(it) }, "Met ${day.dayMonth()} ${day.year}").joinToString(", ")
+    val how = origin?.let { o -> listOfNotNull(originText(o), o.how.module?.takeIf { it !in o.how.label }?.let { "($it)" }).joinToString(" ") }
+    val line = listOfNotNull(how, "Met ${day.dayMonth()} ${day.year}").joinToString(", ")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         origin?.visitor?.takeIf { v -> v.note.isNotBlank() }?.let { v -> Text(v.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
