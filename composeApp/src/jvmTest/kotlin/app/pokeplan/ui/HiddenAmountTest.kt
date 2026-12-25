@@ -224,7 +224,7 @@ class HiddenAmountTest {
         model.mintSection = MintSection.ACTIVITY
         val screen = Screen(model)
         try {
-            screen.settle(); screen.tap("Shop"); screen.tap("History (1)")
+            screen.settle(); screen.tap("Shop"); screen.tap("More"); screen.tap("History (1)")
             assertTrue("amount ••••" in screen.everything(), screen.everything())
             assertNoFigure(screen.everything(), "12345.67", "76543.21")
         } finally {
@@ -242,7 +242,7 @@ class HiddenAmountTest {
         model.mintSection = MintSection.ACTIVITY
         val screen = Screen(model)
         try {
-            screen.settle(); screen.tap("Shop"); screen.tap("Refund this")
+            screen.settle(); screen.tap("Shop"); screen.tap("More"); screen.tap("Refund this")
             assertNoFigure(screen.everything(), "12345.67")
             screen.tap("Save refund")
         } finally {

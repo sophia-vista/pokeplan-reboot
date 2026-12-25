@@ -840,7 +840,7 @@ private fun CardFlowInfo(onClose: () -> Unit) {
     )
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            OpenSection {
+            TextBox {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     PixelTitle("How a card works")
                     steps.forEach { (title, note) ->

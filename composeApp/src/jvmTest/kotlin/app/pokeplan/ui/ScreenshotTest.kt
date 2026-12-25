@@ -3057,11 +3057,10 @@ class ScreenshotTest {
             render("mint-bills-installments$suffix", height = 1900, minBytes = 3_000) {
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) { app.pokeplan.ui.mint.BillsView(m, openInstallments = true) } } }
             }
+            m.module = app.pokeplan.ui.screens.Module.MINT
+            m.mintSection = app.pokeplan.ui.mint.MintSection.BREAKDOWN
             render("mint-overview-breakdown$suffix", height = 2300, minBytes = 3_000) {
-                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                    app.pokeplan.ui.mint.OverviewCard(m)
-                    app.pokeplan.ui.mint.OverviewBreakdownBox(m, "PHP") {}
-                } } }
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(m, focusTab = true) {} } }
             }
         }
         mint("mint-account-types-large", app.pokeplan.ui.mint.MintSection.ACCOUNTS, height = 1900, fontScale = 1.3f, empty = true)

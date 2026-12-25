@@ -55,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.ui.theme.Accordion
@@ -65,10 +66,9 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
+import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.DatePeriod
@@ -243,6 +243,15 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         else -> null
     }
     val otherTypes = quickTypes.filter { it !in mainTypes }
+    val toggleSelecting = {
+        selecting = !selecting
+        selected = emptySet(); confirmBulkDelete = false
+        bulkCategory = null
+    }
+    if (data.transactions.isNotEmpty() && !adding) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceChip("Search", reveal.open, { if (reveal.open) reveal.close() else reveal.show() }, Modifier.weight(1f).semantics { contentDescription = "Search and filter" }, key = accent)
+        ChoiceChip("Select", selecting, { toggleSelecting() }, Modifier.weight(1f).semantics { contentDescription = if (selecting) "Done selecting" else "Select several" }, key = accent)
+    }
     PullRevealSlot(reveal, model.stillMotion()) {
         OpenSection {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -472,20 +481,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         }
     }
     if (data.transactions.isNotEmpty() && !adding) {
-    val toggleSelecting = {
-        selecting = !selecting
-        selected = emptySet(); confirmBulkDelete = false
-        bulkCategory = null
-    }
     val pages = maxOf(1, (shown.size + PAGE - 1) / PAGE)
     val current = page.coerceIn(0, pages - 1)
     val goTo = { p: Int -> page = p.coerceIn(0, pages - 1); openId = null; scope.launch { runCatching { listTop.bringIntoView() } }; Unit }
-    val keys = @Composable {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelIconButton("search", "Search and filter", { reveal.show() }, Pixel.InkSoft)
-            PixelIconButton(if (selecting) "close" else "check", if (selecting) "Done selecting" else "Select several", { toggleSelecting() }, Pixel.InkSoft)
-        }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             // Where a page change scrolls back to: a small mark, since a list taller than the screen brings no edge into view.
             androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(listTop))
@@ -514,22 +512,16 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 }, onKeep = { confirmBulkDelete = false })
                 else PixelButton("Delete ${selected.size}", { confirmBulkDelete = true }, Modifier.fillMaxWidth(), Pixel.Danger, enabled = selected.isNotEmpty(), compact = true)
             }
-            if (shown.isEmpty()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { keys() }
-                Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
+            if (shown.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (find.active && shown.isNotEmpty()) Text(if (shown.size == 1) "1 record" else "${shown.size} records", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PageBar(current, pages, goTo)
             Column {
                 val onPage = shown.drop(current * PAGE).take(PAGE)
                 onPage.forEachIndexed { i, t ->
-                    if (i == 0 || onPage[i - 1].day != t.day) Row(Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (t.day == model.store.today) "Today" else t.day.short(),
-                            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
-                        )
-                        if (i == 0) keys()
-                    } else HorizontalDivider(color = Pixel.Border)
+                    if (i == 0 || onPage[i - 1].day != t.day) Text(
+                        if (t.day == model.store.today) "Today" else t.day.short(),
+                        Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Spacing.M).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
+                    ) else HorizontalDivider(color = Pixel.Border)
                     if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (t.id in selected) "Selected" else "Select", {
                             selected = if (t.id in selected) selected - t.id else selected + t.id
@@ -643,6 +635,8 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     var feeError by remember(t.id) { mutableStateOf<String?>(null) }
     var refunding by remember(t.id) { mutableStateOf(false) }
     var refundAmount by remember(t.id) { mutableStateOf<String?>(null) }
+    var actions by remember(t.id) { mutableStateOf(false) }
+    var historyOpen by remember(t.id) { mutableStateOf(false) }
     // The kind can change on a plain record only (MINT.md 5.7): a transfer then also needs its second account.
     val canRetype = !planPurchase && remember(t.id, model.mintData) { mint.kindCanChange(t.id) }
     var kind by remember(t.id) { mutableStateOf(t.type) }
@@ -751,89 +745,94 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                 } else refused = "A purchase with a plan cannot be deleted."
                 asking = false
             }, onKeep = { asking = false })
-        } else {
-            ReceiptAttachment(model, t) { image ->
-                val result = mint.updateTransaction(t.copy(receiptImage = image))
-                if (result.record != null) { model.say(if (image.isEmpty()) "Receipt removed." else "Receipt saved."); onDone() } else refused = result.refused ?: "Could not save the receipt. Try again."
-            }
-            if (planPurchase) {
-                PixelButton("Edit", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    // Stored VOIDED reads as Excluded (D7); Include moves it back to POSTED.
-                    val excluded = t.status == TxStatus.EXCLUDED || t.status == TxStatus.VOIDED
-                    PixelButton(if (excluded) "Include" else "Exclude", {
-                        if (mint.setTransactionStatus(t.id, if (excluded) TxStatus.POSTED else TxStatus.EXCLUDED)) { model.say(if (excluded) "Included." else "Excluded."); onDone() }
-                        else refused = "That record can no longer change status."
-                    }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { asking = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        } else TextBox {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                ReceiptAttachment(model, t) { image ->
+                    val result = mint.updateTransaction(t.copy(receiptImage = image))
+                    if (result.record != null) { model.say(if (image.isEmpty()) "Receipt removed." else "Receipt saved."); onDone() } else refused = result.refused ?: "Could not save the receipt. Try again."
                 }
-                if (canRetype) PixelButton("Duplicate", {
-                    val before = model.mintData
-                    val copy = mint.duplicateTransaction(t.id)
-                    if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record", mint.undoTo(before)) }
-                    else refused = copy.refused ?: "Could not copy the record. Try again."
-                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    when (t.status) {
-                        TxStatus.PENDING -> PixelButton(if (t.iou) "Mark received" else "Mark posted", {
-                            if (mint.setTransactionStatus(t.id, TxStatus.POSTED)) { model.say(if (t.iou) "Marked received." else "Marked posted."); onDone() } else refused = "That record can no longer change status."
-                        }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                        TxStatus.POSTED -> PixelButton("Mark pending", {
-                            if (mint.setTransactionStatus(t.id, TxStatus.PENDING)) { model.say("Marked pending."); onDone() } else refused = "That record can no longer change status."
-                        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        else -> {}
-                    }
+                val hasMore = !planPurchase || history.isNotEmpty()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Edit", { editing = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                    if (hasMore) PixelButton(if (actions) "Less" else "More", { actions = !actions; refunding = false; historyOpen = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
-                if (t.type == TxType.EXPENSE && t.status == TxStatus.POSTED) {
-                    // What is left to refund: the field's figure until one is typed.
-                    val refunded = model.mintData.transactions.filter { it.type == TxType.REFUND && it.refundOf == t.id }.sumOf { it.amountMinor }
-                    val rest = t.amountMinor - refunded
-                    if (refunding) {
-                        DecimalField(
-                            amountShown(refundAmount, rest, t.currency, hide), { refundAmount = it }, 16, Modifier.fillMaxWidth(),
-                            label = "Refund amount", prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else null,
-                        )
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            PixelButton("Save refund", {
-                                val minor = amountEdited(refundAmount, rest, t.currency, hide)
-                                if (minor == null || minor <= 0) refused = "Check the amount."
-                                else {
-                                    val out = mint.record(
-                                        TxType.REFUND, minor, t.accountId, categoryId = t.categoryId, payee = t.payee,
-                                        refundOf = t.id,
-                                    )
-                                    if (out.record == null) refused = out.refused ?: "Could not save the refund. Try again."
-                                    else { refunding = false; model.say("Refund saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); model.haptic(); onDone() }
+                if (actions && hasMore) Column {
+                    if (!planPurchase) {
+                        if (canRetype) ActionRow("Duplicate") {
+                            val before = model.mintData
+                            val copy = mint.duplicateTransaction(t.id)
+                            if (copy.record != null) { onDone(); model.haptic(); model.offerUndo("Duplicated: record", mint.undoTo(before)) }
+                            else refused = copy.refused ?: "Could not copy the record. Try again."
+                        }
+                        when (t.status) {
+                            TxStatus.PENDING -> ActionRow(if (t.iou) "Mark received" else "Mark posted") {
+                                if (mint.setTransactionStatus(t.id, TxStatus.POSTED)) { model.say(if (t.iou) "Marked received." else "Marked posted."); onDone() } else refused = "That record can no longer change status."
+                            }
+                            TxStatus.POSTED -> ActionRow("Mark pending") {
+                                if (mint.setTransactionStatus(t.id, TxStatus.PENDING)) { model.say("Marked pending."); onDone() } else refused = "That record can no longer change status."
+                            }
+                            else -> {}
+                        }
+                        // Stored VOIDED reads as Excluded (D7); Include moves it back to POSTED.
+                        val excluded = t.status == TxStatus.EXCLUDED || t.status == TxStatus.VOIDED
+                        ActionRow(if (excluded) "Include" else "Exclude from totals") {
+                            if (mint.setTransactionStatus(t.id, if (excluded) TxStatus.POSTED else TxStatus.EXCLUDED)) { model.say(if (excluded) "Included." else "Excluded."); onDone() }
+                            else refused = "That record can no longer change status."
+                        }
+                        if (t.type == TxType.EXPENSE && t.status == TxStatus.POSTED) {
+                            // What is left to refund: the field's figure until one is typed.
+                            val refunded = model.mintData.transactions.filter { it.type == TxType.REFUND && it.refundOf == t.id }.sumOf { it.amountMinor }
+                            val rest = t.amountMinor - refunded
+                            if (refunded < t.amountMinor) ActionRow("Refund" + if (refunded > 0) " the rest" else " this") { refunding = !refunding; refundAmount = null }
+                            if (refunding) Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                DecimalField(
+                                    amountShown(refundAmount, rest, t.currency, hide), { refundAmount = it }, 16, Modifier.fillMaxWidth(),
+                                    label = "Refund amount", prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else null,
+                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                                    PixelButton("Save refund", {
+                                        val minor = amountEdited(refundAmount, rest, t.currency, hide)
+                                        if (minor == null || minor <= 0) refused = "Check the amount."
+                                        else {
+                                            val out = mint.record(
+                                                TxType.REFUND, minor, t.accountId, categoryId = t.categoryId, payee = t.payee,
+                                                refundOf = t.id,
+                                            )
+                                            if (out.record == null) refused = out.refused ?: "Could not save the refund. Try again."
+                                            else { refunding = false; model.say("Refund saved."); if (out.rewards.isNotEmpty()) model.effect(Sfx.ITEM_GET); model.haptic(); onDone() }
+                                        }
+                                    }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
+                                    PixelButton("Cancel", { refunding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                                 }
-                            }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                            PixelButton("Cancel", { refunding = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        }
-                    } else {
-                        if (refunded < t.amountMinor) PixelButton(
-                            "Refund" + if (refunded > 0) " the rest" else " this",
-                            { refunding = true; refundAmount = null },
-                            Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-                        )
-                    }
-                }
-            }
-            if (history.isNotEmpty()) {
-                HorizontalDivider(color = Pixel.Border)
-                Accordion("History (${history.size})") {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        history.take(10).forEach { change ->
-                            Text(
-                                change.kind.replaceFirstChar { it.uppercase() } + ", " + historyDetail(change, hide),
-                                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                            )
+                            }
                         }
                     }
+                    if (history.isNotEmpty()) {
+                        ActionRow("History (${history.size})") { historyOpen = !historyOpen }
+                        if (historyOpen) Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            history.take(10).forEach { change ->
+                                Text(
+                                    change.kind.replaceFirstChar { it.uppercase() } + ", " + historyDetail(change, hide),
+                                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                                )
+                            }
+                        }
+                    }
+                    if (!planPurchase) PixelButton("Delete", { asking = true }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
                 }
             }
         }
         refused?.let { Report(model, it, NoticeTone.WARNING) }
+    }
+}
+
+@Composable
+private fun ActionRow(label: String, onClick: () -> Unit) {
+    Column {
+        MintLine(onClick = onClick, trail = { Text(">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+        }
+        HorizontalDivider(color = Pixel.Border)
     }
 }
 
@@ -851,33 +850,38 @@ private fun ReceiptAttachment(model: AppModel, transaction: Transaction, onChang
         )
     }
     var removing by remember(transaction.id) { mutableStateOf(false) }
+    var expanded by remember(transaction.id) { mutableStateOf(false) }
+    val choose = {
+        model.images?.choose { png, problem ->
+            if (png == null) model.say(problem ?: "Could not open that image. Try another.")
+            else onChange(Base64.encode(png))
+        }
+        Unit
+    }
     if (removing) Confirm(
         "Remove the receipt image from this record?", "Remove",
         onConfirm = { onChange(""); removing = false },
         onKeep = { removing = false },
     )
-    if (image.isNotEmpty() || (model.images != null && !hide)) OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Receipt")
+    if (image.isNotEmpty() || (model.images != null && !hide)) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        FieldRow("Receipt", if (image.isEmpty()) "Attach" else if (hide) "Hidden" else "View", expanded) {
+            if (image.isEmpty()) choose() else expanded = !expanded
+        }
+        if (expanded && image.isNotEmpty()) {
             when {
-                hide && image.isNotEmpty() -> Text("Hidden", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                hide -> Text("Hidden", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 bitmap != null -> Image(
                     bitmap, "Receipt image",
                     Modifier.fillMaxWidth(0.45f).aspectRatio(bitmap.width.toFloat() / bitmap.height)
                         .clickable(role = Role.Button, onClickLabel = "Open receipt image") { openFull() },
                     contentScale = ContentScale.Fit, filterQuality = qrFilter(bitmap),
                 )
-                image.isNotEmpty() -> Text("Could not show this receipt image.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                else -> Text("Could not show this receipt image.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             if (!hide && model.images != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton(if (image.isEmpty()) "Attach image" else "Replace", {
-                        model.images?.choose { png, problem ->
-                            if (png == null) model.say(problem ?: "Could not open that image. Try another.")
-                            else onChange(Base64.encode(png))
-                        }
-                    }, Modifier.weight(1f), if (image.isEmpty()) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
-                    if (image.isNotEmpty()) PixelButton("Remove", { removing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Replace", { choose() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Remove", { removing = true }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     if (bitmap != null) PixelButton("Open", openFull, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }

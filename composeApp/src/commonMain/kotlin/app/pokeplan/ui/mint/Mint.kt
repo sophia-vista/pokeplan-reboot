@@ -32,8 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import app.pokeplan.ui.BackHandler
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.app.Tutorials
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.MintRules
@@ -75,7 +73,7 @@ import app.pokeplan.ui.screens.short
 
 enum class MintSection(val label: String, val icon: String) {
     ACCOUNTS("Accounts", "member-card"), ACTIVITY("Activity", "journal"), PLANS("Plans", "heart-scale"),
-    REVIEW("Review", "scope-lens"), SETTINGS("Settings", "storage-key"),
+    REVIEW("Review", "scope-lens"), SETTINGS("Settings", "storage-key"), BREAKDOWN("Breakdown", "scope-lens"),
 }
 
 internal val zone: TimeZone get() = TimeZone.currentSystemDefault()
@@ -167,6 +165,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
             MintSection.ACTIVITY -> ActivityView(model, find, reveal, startAmount = model.mintStartAmount.orEmpty())
             MintSection.PLANS -> PlansPlace(model)
             MintSection.REVIEW -> MintReviewView(model, reports = false)
+            MintSection.BREAKDOWN -> OverviewBreakdownPage(model)
             MintSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.MINT) { MintSettingsView(model) }
         }
     } }
@@ -224,7 +223,7 @@ private fun PlansPlace(model: AppModel) {
 private fun MintMenuKey(model: AppModel) {
     val sections = listOf(MintSection.ACCOUNTS, MintSection.ACTIVITY, MintSection.PLANS, MintSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == MintSection.SETTINGS) Pixel.InkSoft else ModuleAccent.MINT.accent) }
-    val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; else -> s }
+    val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.BREAKDOWN -> null; else -> s }
     ModuleMenuKey(model, Module.MINT, sections, current?.name) { key -> model.mintStartType = null; model.mintSection = key?.let(MintSection::valueOf) }
 }
 
@@ -292,18 +291,13 @@ internal fun OverviewCard(model: AppModel) {
     val available = MintRules.available(data, currency, today, days)
     val upcoming = MintRules.upcoming(data, today, days).filter { !it.bill.income }.distinctBy { it.bill.id }.take(3)
     val leadsWithAvailable = available.liquidMinor != 0L || available.billsCount > 0
-    var breakdown by remember { mutableStateOf(false) }
-    if (breakdown) Dialog({ breakdown = false }, DialogProperties(usePlatformDefaultWidth = false)) {
-        BackHandler(true) { breakdown = false }
-        Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) { OverviewBreakdownBox(model, currency) { breakdown = false } }
-    }
     val hidden = data.settings.hideValues
     app.pokeplan.ui.theme.LeadBox {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { SectionLabel("Today") }
                 app.pokeplan.ui.theme.GlyphKey(if (hidden) "eye" else "eye-off", if (hidden) "Show amounts" else "Hide amounts", { mint.setHideValues(!hidden) })
             }
-            Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { breakdown = true }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { model.mintSection = MintSection.BREAKDOWN }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (leadsWithAvailable) {
                     Text(mint.show(available.availableMinor, currency), style = MaterialTheme.typography.titleLarge)
                     position.forEach { (cur, minor) -> LabelValueRow("Net position", mint.show(minor, cur) + " >", soft = true) }
