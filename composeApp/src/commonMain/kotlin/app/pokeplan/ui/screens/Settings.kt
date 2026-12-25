@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.ModulesInUse
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.layout.Layout
@@ -284,7 +285,7 @@ internal fun ModulesSettings(model: AppModel) {
     var refused by remember { mutableStateOf(false) }
     SettingsSection {
         hideableModules.forEach { m ->
-            val used = m.name !in hiddenInEffect(settings.hiddenModules)
+            val used = m.name !in ModulesInUse.hidden(settings.hiddenModules)
             val locked = if (m == Module.MINT) model.mintData.settings.gate else m.name in settings.lockedModules
             SettingBlock {
                 Accordion(m.label, summary = listOfNotNull(if (used) null else "Off", if (locked) "Locked" else null).joinToString(", ").ifEmpty { null }) {

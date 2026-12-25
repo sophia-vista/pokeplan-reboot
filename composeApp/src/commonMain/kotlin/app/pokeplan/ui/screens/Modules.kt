@@ -78,12 +78,10 @@ enum class Module(val label: String, val icon: String, val look: RegionLook) {
 
 val hideableModules: List<Module> = Module.entries
 
-fun hiddenInEffect(stored: Set<String>): Set<String> = ModulesInUse.hidden(stored)
-
 fun hiddenAfter(stored: Set<String>, module: Module, use: Boolean): Set<String> {
-    val now = hiddenInEffect(stored)
+    val now = ModulesInUse.hidden(stored)
     val next = if (use) now - module.name else now + module.name
-    return if (hiddenInEffect(next) == next) next else now
+    return if (ModulesInUse.hidden(next) == next) next else now
 }
 
 /** Whether the player uses [m]: Home, the Modules menu and its search show only these (9A). */

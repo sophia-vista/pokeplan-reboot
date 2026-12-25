@@ -57,9 +57,6 @@ object TaskViews {
 
     fun isEvening(t: Task): Boolean = t.evening || (timeOf(t)?.let { it >= EVENING_START && !(t.plannedTime == null && it == NO_TIME) } ?: false)
 
-    fun todaySplit(tasks: List<Task>, now: LocalDateTime): Pair<List<Task>, List<Task>> =
-        today(tasks, now).partition { !isEvening(it) }
-
     fun upcoming(tasks: List<Task>, now: LocalDateTime, days: Int? = null): List<Task> {
         val start = now.date
         val end = days?.let { start.plus(DatePeriod(days = it)) } ?: LocalDate(9999, 12, 31)

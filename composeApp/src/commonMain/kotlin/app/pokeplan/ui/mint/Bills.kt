@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import app.pokeplan.ui.AppFormats
@@ -325,7 +326,7 @@ private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: B
     ) {
         val line = if (paid) "$stateLabel, ${o.payDay.short()}" else "$day, ${o.bill.frequency.label.lowercase()}"
         IconRow(if (o.bill.income) "amulet-coin" else "journal", o.bill.name, line)
-        if (o.payDay != o.dueDay) Text("${o.payDay.short()}, for the ${ordinal(o.dueDay.dayOfMonth)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (o.payDay != o.dueDay) Text("${o.payDay.short()}, for the ${Calendars.ordinal(o.dueDay.dayOfMonth)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
