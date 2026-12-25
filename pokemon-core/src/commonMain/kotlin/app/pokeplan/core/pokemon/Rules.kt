@@ -14,13 +14,15 @@ object CandyRules {
 
     const val CATCH_UP_GAP = 5
 
-    fun candiesNeeded(level: Int, partnerLevel: Int): Int {
-        val full = BASE + level * level / CURVE
+    const val MEDIUM_FAST = 100
+
+    fun candiesNeeded(level: Int, partnerLevel: Int, growthPercent: Int = MEDIUM_FAST): Int {
+        val full = maxOf(1, (BASE * CURVE + level * level) * growthPercent / (CURVE * MEDIUM_FAST))
         return if (partnerLevel - level > CATCH_UP_GAP) (full + 1) / 2 else full
     }
 
-    fun candiesBetween(from: Int, to: Int, catchUp: Boolean = false): Int =
-        (from until to).sumOf { level -> candiesNeeded(level, if (catchUp) level + CATCH_UP_GAP + 1 else level) }
+    fun candiesBetween(from: Int, to: Int, catchUp: Boolean = false, growthPercent: Int = MEDIUM_FAST): Int =
+        (from until to).sumOf { level -> candiesNeeded(level, if (catchUp) level + CATCH_UP_GAP + 1 else level, growthPercent) }
 }
 
 object FriendshipRules {

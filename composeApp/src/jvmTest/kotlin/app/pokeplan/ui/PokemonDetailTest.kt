@@ -151,6 +151,22 @@ class PokemonDetailTest {
     }
 
     @Test
+    fun aRareCandyInTheSheetGivesOneLevelAndUndoes() {
+        val m = model().also { it.store.grant("true-rare-candy", 2) }
+        fun own() = m.data.player.pokemon.first { it.id == "extra" }
+        val before = own()
+        page(m, "extra") { p ->
+            p.click("Level up")
+            p.click("Use a Rare Candy (2)")
+            assertEquals(before.level + 1, own().level)
+            assertEquals(1, m.data.player.inventory["true-rare-candy"])
+            p.click("Undo")
+            assertEquals(before, own())
+            assertEquals(2, m.data.player.inventory["true-rare-candy"])
+        }
+    }
+
+    @Test
     fun aReadyPokemonIsAskedStraightAwayAndCancelUsesNothing() {
         val m = model()
         fun own() = m.data.player.pokemon.first { it.id == "ready" }

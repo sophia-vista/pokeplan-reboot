@@ -462,6 +462,7 @@ object RewardEngine {
     const val BASE_FILL_CANDIES = 1
 
     const val OUTBREAK_OPTIONS = 3
+    const val OUTBREAK_LEVEL_CANDIES = 1
     const val MAX_PENDING_OUTBREAKS = 5
 
     const val KEPT_CANDIES = 1

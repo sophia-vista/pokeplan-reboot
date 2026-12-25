@@ -24,13 +24,15 @@ Numbers marked *(tune)* are starting values.
 
 ## Levels
 
-- A level costs `2 + level² ÷ 300` candies, rounded down: 2 at the start, 5 at 30, 10 at 50, 34 at 99. That is 30 to reach level 16, 106 to 36, and 1,249 to 100 *(tune)*.
+- A level costs `2 + level² ÷ 300` candies times the species' growth percentage, rounded down, at least 1 *(tune)*. Medium-fast is 100%: 2 at the start, 5 at 30, 10 at 50, 34 at 99; 30 to reach level 16, 106 to 36, and 1,249 to 100.
+- The growth percentage is the species' experience at level 100 against medium-fast (`dex/species.json`): erratic 60, fast 80, medium-fast 100, medium-slow 106, slow 125, fluctuating 164.
+- A Rare Candy (`true-rare-candy`) is one full level, and keeps the candy already fed. Exp. Candy is `rare-candy` in the code.
 - More than 5 levels behind the party's best, it costs half, rounded up.
 - WORLD experience and event companions move the same bar: 20 points are one candy.
 
 ## Friendship
 
-From 70 to 255. `economy.md` has the amounts. The nature sets what it likes best:
+From 0 to 255. A new Pokémon starts at its species' base friendship from the game data (most start at 70 or 50; a befriended Care visitor at 150). `economy.md` has the amounts. The nature sets what it likes best:
 
 | Style | Natures that raise | Counts double |
 |---|---|---|

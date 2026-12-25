@@ -60,6 +60,7 @@ object Hatching {
             gender = species.femaleEighths?.let { if (rng.nextInt(8) < it) Gender.FEMALE else Gender.MALE },
             ivs = StatSpread.random(StatCalculator.MAX_IV, rng),
             isShiny = Shiny.roll(rng, sessionMinutes, shinyMultiplier),
+            friendship = species.baseFriendship,
             cosmeticForm = cosmetic,
             personality = rng.nextInt(PERSONALITY_RANGE),
             inParty = partySize < OwnedPokemon.PARTY_SIZE,

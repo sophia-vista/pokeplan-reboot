@@ -92,7 +92,7 @@ fun GameStore.levelProgress(p: OwnedPokemon): Float {
     return ((p.candyProgress + p.xp.toFloat() / CandyRules.XP_PER_CANDY) / candiesNeeded(p)).coerceIn(0f, 1f)
 }
 
-fun GameStore.candiesNeeded(p: OwnedPokemon): Int = CandyRules.candiesNeeded(p.level, partnerLevel(p))
+fun GameStore.candiesNeeded(p: OwnedPokemon): Int = p.candiesNeeded(partnerLevel(p))
 
 internal fun GameStore.partnerLevel(p: OwnedPokemon, d: AppData = data): Int =
     d.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level

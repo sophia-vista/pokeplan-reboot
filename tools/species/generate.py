@@ -12,7 +12,7 @@ BASE = f'https://raw.githubusercontent.com/PokeAPI/pokeapi/{POKEAPI_COMMIT}/data
 FILES = ['pokemon', 'pokemon_species', 'pokemon_species_names', 'pokemon_stats', 'pokemon_types', 'types',
          'pokemon_abilities', 'abilities', 'ability_names', 'pokemon_evolution', 'pokemon_forms',
          'pokedexes', 'pokemon_dex_numbers', 'items', 'moves', 'locations', 'pokemon_species_flavor_text',
-         'move_names', 'pokemon_moves', 'version_groups']
+         'move_names', 'pokemon_moves', 'version_groups', 'experience']
 OUT_DIR = os.path.join(ROOT, 'pokemon-core/src/commonMain/resources/dex')
 MODULE_REGIONS = {'PLAN': 'plan', 'CARE': 'care', 'HEAL': 'heal', 'MINT': 'mint', 'BASE': 'base', 'LINK': 'link'}
 REGION_LIST_DIR = os.path.join(ROOT, 'tools/species/regions')
@@ -103,6 +103,9 @@ def main():
     move_ident = {int(r['id']): r['identifier'] for r in R('moves')}
     loc_ident = {int(r['id']): r['identifier'] for r in R('locations')}
 
+    top_experience = {int(r['growth_rate_id']): int(r['experience']) for r in R('experience') if r['level'] == '100'}
+    medium_fast = next(x for x in top_experience.values() if x == 1_000_000)
+
     species_lines = []
     default_pokemon = {}
     for pid, r in pokemon.items():
@@ -117,7 +120,8 @@ def main():
         species_lines.append('|'.join([
             str(sid), r['identifier'], clean(names[sid]), r['generation_id'], r['evolves_from_species_id'] or '-',
             gender, r['is_baby'], r['is_legendary'], r['is_mythical'], ','.join(cosmetic) or '-',
-            clean(genus.get(sid) or '') or '-', pokemon[dp]['height'], pokemon[dp]['weight']]))
+            clean(genus.get(sid) or '') or '-', pokemon[dp]['height'], pokemon[dp]['weight'],
+            str(round(top_experience[int(r['growth_rate_id'])] * 100 / medium_fast)), r['base_happiness'] or '70']))
 
     form_lines = []
     for pid in sorted(pokemon):

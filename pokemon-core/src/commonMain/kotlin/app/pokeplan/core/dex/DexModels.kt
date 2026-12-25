@@ -49,6 +49,8 @@ data class SpeciesInfo(
     val genus: String,
     val heightDm: Int,
     val weightHg: Int,
+    val growthPercent: Int,
+    val baseFriendship: Int,
 ) {
     val isLegendaryClass: Boolean get() = isLegendary || identifier in SpecialSpecies.legendaryClass
 
