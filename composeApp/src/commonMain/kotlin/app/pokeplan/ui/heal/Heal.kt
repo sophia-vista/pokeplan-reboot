@@ -228,6 +228,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     WaitingLine(model)
                 },
                 party = { HealPartyPanel(model, openPokemon) },
+                found = { app.pokeplan.ui.mint.OutbreakPanel(model, app.pokeplan.core.life.LifeModule.HEAL) },
             )
         }
     }

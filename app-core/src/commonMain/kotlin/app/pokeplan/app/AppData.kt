@@ -102,6 +102,7 @@ data class AppData(
     val mintPaid: List<String> = emptyList(),
     val tradePaid: List<String> = emptyList(),
     val outbreaks: List<app.pokeplan.core.reward.Outbreak> = emptyList(),
+    val outbreakPaid: List<String> = emptyList(),
     @SerialName("homePaid") val basePaid: List<String> = emptyList(),
     val linkPaid: List<String> = emptyList(),
     val teamGrowth: Map<String, app.pokeplan.core.pokemon.TeamGrowth> = emptyMap(),

@@ -65,6 +65,11 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | HEAL | Health records and medicines | **Pokémon Center:** every fifth new record or dose (taken or skipped, at most 5 a day) the nurse hands over an egg that hatches 10 to 60 minutes later | Built |
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
 | MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
+| PLAN | A task of tier 4 or more | **Mass outbreak** | Built |
+| CARE | The weekly rhythm | **Mass outbreak** | Built |
+| HEAL | A workout, step or strength goal reached, once a week each | **Mass outbreak** | Built |
+| BASE | Upkeep, on top of the Rotom step | **Mass outbreak** | Built |
+| LINK | A follow-up made a week or more before it is finished | **Mass outbreak** | Built |
 | MINT | Paying a bill, a card payment or an instalment | **In-game trade:** a trader offers one Pokémon of MINT's region, free, to accept or decline. One offer for each paid occurrence, at most one for each import, at most 5 waiting, not multiplied by pace | Built |
 | BASE | Chores | **Secret Base visitor** | Built |
 | BASE | Upkeep | **Rotom:** every third upkeep, Rotom comes out of an appliance, in a form not yet held while one is left | Built |
@@ -75,6 +80,8 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | LINK | Finished follow-ups | **Delibird mail** | Built |
 
 Every way has one of three shapes: *fill* (enough actions and a Pokémon is there), *wait* (it comes a little later) or *pick* (choose one of three). A waiting Pokémon never expires. At most five wait in one module, and progress beyond that is kept. One import brings at most one Pokémon, however many rows it has.
+
+**Outbreaks.** Each action pays one once: undo, edit, restore, repeat and import never give a second. Rewards off give none. Only an opaque id and a kind leave the module. Shiny odds rise with the Shiny Charm and the party's shiny help, within the usual caps. At most 5 wait in each module; then no more is made, and a waiting one is never dropped.
 
 **Pace.** An ordinary active day finds about five Pokémon in each module (owner, 24 December 2026), with no daily limit. So an action counts more than once towards its module's ways and meters *(tune)*: PLAN tasks 5/3, CARE 4, HEAL 5/2, MINT 6, BASE 9, LINK 9. Focus Eggs, Mystery Gift, Unown, rock digging, outbreaks and imports are not multiplied. The thresholds above are counted after it.
 
@@ -240,8 +247,9 @@ If paying for something would need private details, it does not pay. Notificatio
 
 Checked in the code at 0.389.0.
 
-- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
-- The mass outbreak exists only in MINT.
+- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak (all six modules) and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
+- Each module's Today lists its waiting outbreaks, and the same popup handles them all.
+- Upkeep logged without a schedule pays at most one outbreak a day. A follow-up handed to Plan counts as a Plan task there.
 - A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds no items.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
 - A Pokémon's Ball, original nature and later history are not kept.
@@ -260,7 +268,6 @@ Checked in the code at 0.389.0.
 | Lures that work everywhere | REP-171 |
 | A shiny of every form within reach, legendaries included | REP-172, REP-175 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
-| Outbreaks for the rare actions of the other modules, one shared choice screen, and shiny charms and party help counting in an outbreak (owner, 24 December 2026) | REP-069 |
 | **Rewards for long effort,** after the weekly bonus: lifetime marks for display, later one fixed item at each far-apart mark | REP-063 |
 | Candy prices by growth rate, base friendship by species, and a true Rare Candy as a prize | REP-048 |
 | A use for the Dynamax Band, a fuller history for each Pokémon, permanent Pokédex milestones | REP-044 |

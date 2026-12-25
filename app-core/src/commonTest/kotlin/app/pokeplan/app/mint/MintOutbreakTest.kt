@@ -48,7 +48,7 @@ class MintOutbreakTest {
         assertNotNull(s.mint.reconcile(a, 97_500).record)
         val outbreak = s.game.data.outbreaks.single()
         assertEquals(RewardEngine.OUTBREAK_OPTIONS, outbreak.options.map { it.speciesId }.distinct().size)
-        assertEquals(RewardEngine.MINT_OUTBREAK_ROLLS.getValue(app.pokeplan.core.reward.MintKind.RECONCILED), outbreak.shinyRolls)
+        assertEquals(app.pokeplan.core.reward.OutbreakTier.GOOD.shinyRolls, outbreak.shinyRolls)
     }
 
     @Test
@@ -91,7 +91,7 @@ class MintOutbreakTest {
             s.game.claimOutbreak(outbreak.id, outbreak.options.first().speciesId)
             s.clock.advanceDays(7)
         }
-        val expected = RewardEngine.MINT_OUTBREAK_ROLLS.getValue(app.pokeplan.core.reward.MintKind.REVIEW)
+        val expected = app.pokeplan.core.reward.OutbreakTier.GREAT.shinyRolls
         assertEquals(List(3) { expected }, rolls)
     }
 }

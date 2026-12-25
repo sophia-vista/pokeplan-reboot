@@ -30,7 +30,7 @@ Everything here is built and covered by automated tests to some degree. **The on
 | WORLD | Expeditions, jobs, town, two story arcs | More regions and systems |
 | GEAR | 21 tools | Which tools to drop or merge |
 | Launcher | Home screen, widget grid, search, living town | Launcher settings in the backup (REP-045) |
-| Pokémon | One place each, parties, one Bag, one method per life module | Outbreaks outside MINT (REP-069) |
+| Pokémon | One place each, parties, one Bag, one method per life module | - |
 | Shared app shell | Four tabs, Settings, reminders, backups | Side menu, one home per setting, today screens (REP-221, REP-163) |
 
 **Not proven anywhere:** screens on a real phone, TalkBack, battery use, reminders under real power saving, imports against a live Huawei Health or bank app beyond what the owner has reported.

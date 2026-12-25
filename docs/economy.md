@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 54 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 55 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -78,7 +78,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Income, refund, fee, adjustment, older record; a budget, savings target, bill, account or balance set up** | The flat record reward |
 | **A bill, plan or card payment with an older date** | The flat record reward |
 
-**Outbreak:** choose one of three different Pokémon, caught at once. After a balance check: 60% Uncommon, 30% Rare, 10% Super Rare, with 2 shiny rolls. After a review: 70% Rare, 30% Super Rare, with 3. At most five wait; a sixth drops the oldest.
+**Outbreaks** are described under "Everywhere".
 
 ### BASE
 
@@ -115,6 +115,19 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Back after 7 days or more** | 5 candy and 2 berries |
 | **Any paid action in CARE, HEAL, MINT, BASE or LINK** (not steps, records read in, a visitor befriended or the flat reward) | A 10% chance of an item from that module's table |
 | **The same, or a PLAN task, with a buddy** | A 3% chance of 1 berry |
+
+**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room.
+
+| Module | Brings one | Once for each | Rarity and shiny rolls |
+|---|---|---|---|
+| PLAN | A task of rank B or A (tier 4 or more) finished, after its undo time | task | Good |
+| CARE | The weekly rhythm | week | Great |
+| HEAL | A goal for workouts a week, steps a day or strength days a week reached, checked when an activity pays or records are read in | kind of goal a week | Great |
+| MINT | A balance check; a weekly review | the same as its pay | Good; Great |
+| BASE | Upkeep, on top of its Rotom step | scheduled occurrence; upkeep logged without a schedule: one a day | Good |
+| LINK | A follow-up finished 7 days or more after the day it was made (not one handed to Plan) | follow-up | Good |
+
+**Good:** 60% Uncommon, 30% Rare, 10% Super Rare, 2 shiny rolls. **Great:** 70% Rare, 30% Super Rare, 3 shiny rolls. The shiny odds are also raised by the module party's shiny help (Electric and Ice types, Illuminate, Magnet Pull, and a Shiny Charm held by the lead), by at most 25%, plus a Guardian's. A module with rewards off makes none. At most five wait in each module. While five wait, no more is made for that action, and a waiting one is never dropped.
 
 ### Filling a way of finding Pokémon
 
@@ -204,10 +217,10 @@ From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pok�
 | Help from the party and buddy, each kind | 25%. A Guardian adds up to 15% on top |
 | EVs | 252 a stat, 510 in all |
 | Quests at once | 3 |
-| Waiting finds in a module; waiting outbreaks; waiting trade offers | 5 each |
+| Waiting finds in a module; waiting outbreaks in a module; waiting trade offers | 5 each |
 | Task reward undo | 10 seconds |
 
-**What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires, but a sixth waiting outbreak drops the oldest.
+**What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires.
 
 ## WORLD
 
