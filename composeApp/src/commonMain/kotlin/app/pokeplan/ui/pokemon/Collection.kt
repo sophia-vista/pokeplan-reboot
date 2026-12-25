@@ -346,7 +346,15 @@ private fun PcBoxStyle(box: PcBox, change: (PcBox) -> Unit) {
         FormLabel("Wallpaper")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             (listOf<String?>(null) + PcBox.WALLPAPERS).forEachIndexed { i, id ->
-                TabButton(if (id == null) "None" else "$i", box.wallpaper == id, { change(box.copy(wallpaper = id)) })
+                if (id == null) TabButton("None", box.wallpaper == null, { change(box.copy(wallpaper = null)) })
+                else PixelBackground(
+                    id,
+                    Modifier.size(Spacing.Target).clip(PixelShape)
+                        .then(if (box.wallpaper == id) Modifier.border(2.dp, Pixel.Ink, PixelShape) else Modifier)
+                        .clickable(role = Role.Button, onClickLabel = "Wallpaper $i") { change(box.copy(wallpaper = id)) }
+                        .semantics { selected = box.wallpaper == id; contentDescription = "Wallpaper $i" },
+                    scale = 1,
+                ) {}
             }
         }
     }
