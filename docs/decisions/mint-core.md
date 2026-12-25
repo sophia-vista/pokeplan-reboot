@@ -58,6 +58,10 @@ Change notes on a record never contain a private word from another module.
 
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/MintRules.kt`
 
+### Transaction.clockKnown (REP-246)
+
+Whether the time of day in `atMillis` is real. It is null on records saved before the flag and on records typed or captured here. A null one is read the old way: an imported record on a whole second had no time in its file. Those records are not rewritten, and the importer still adds milliseconds so that older reading stays true.
+
 ### MintRules.PNG_BASE64_PREFIX
 
 `PNG_BASE64_PREFIX` ("iVBORw0KGgo") is the base64 text of the 8-byte PNG signature, used to recognise a PNG without decoding the picture.
