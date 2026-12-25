@@ -6,8 +6,8 @@ signed APK byte for byte from the copy installed on the phone, so no signing key
 
 How it is small: an APK is a ZIP whose entries are stored one after another, and an update leaves almost every entry
 (about 30,000 sprites, cries, maps, fonts) unchanged. The patch lists each unchanged entry as a COPY from the old APK
-and ships only the changed entries (mostly the dex files), the APK signing block and the ZIP central directory as
-literal bytes. That is about 4 to 20 MB instead of 116 MB. The stream is gzipped on top.
+and ships only the changed entries (mostly the dex files), the APK signing block and the changed records of the ZIP
+central directory as literal bytes. That is about 4 to 20 MB instead of the whole APK. The stream is gzipped on top.
 
 Patch format (after gunzip), big-endian:
 
@@ -57,6 +57,25 @@ def local_segments(apk: str) -> list[tuple[str, int, int]]:
     return segments
 
 
+def directory_records(apk: str) -> list[tuple[int, bytes]]:
+    """(offset, bytes) for every central-directory record, in file order."""
+    with zipfile.ZipFile(apk) as z:
+        start = z.start_dir
+        count = len(z.infolist())
+    records: list[tuple[int, bytes]] = []
+    with open(apk, "rb") as f:
+        offset = start
+        for _ in range(count):
+            f.seek(offset)
+            header = f.read(46)
+            if header[:4] != b"PK\x01\x02":
+                raise SystemExit(f"{apk}: no central directory record at {offset}")
+            record = header + f.read(sum(struct.unpack("<HHH", header[28:34])))
+            records.append((offset, record))
+            offset += len(record)
+    return records
+
+
 def same_bytes(a: str, a_offset: int, b: str, b_offset: int, length: int) -> bool:
     with open(a, "rb") as fa, open(b, "rb") as fb:
         fa.seek(a_offset)
@@ -103,10 +122,26 @@ def build_ops(old: str, new: str) -> tuple[list[tuple], int, int]:
                 literal += new_bytes
                 flush_literal()
             position = offset + length
-        if new_size > max(position, end_of_entries):
-            fnew.seek(position if position >= end_of_entries else end_of_entries)
-            literal += fnew.read(new_size - (position if position >= end_of_entries else end_of_entries))
-            flush_literal()
+        old_records = {record: offset for offset, record in directory_records(old)}
+        position = end_of_entries
+        for offset, record in directory_records(new):
+            fnew.seek(position)
+            literal += fnew.read(offset - position)
+            source = old_records.get(record)
+            if source is None:
+                literal += record
+            else:
+                flush_literal()
+                previous = ops[-1] if ops else None
+                if previous and previous[0] == COPY and previous[1] + previous[2] == source:
+                    ops[-1] = (COPY, previous[1], previous[2] + len(record))
+                else:
+                    ops.append((COPY, source, len(record)))
+                copied += len(record)
+            position = offset + len(record)
+        fnew.seek(position)
+        literal += fnew.read(new_size - position)
+        flush_literal()
     return ops, sum(len(op[1]) for op in ops if op[0] == LITERAL), copied
 
 

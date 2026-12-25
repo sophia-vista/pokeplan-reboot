@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.SkeletonPanel
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 
 enum class Emotion(val file: String) {
     NORMAL("Normal"), HAPPY("Happy"), JOYOUS("Joyous"), INSPIRED("Inspired"), DETERMINED("Determined"), SURPRISED("Surprised"),

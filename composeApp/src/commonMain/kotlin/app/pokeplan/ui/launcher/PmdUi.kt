@@ -62,7 +62,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.focusRing
 import app.pokeplan.ui.orNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 
 internal object PmdPalette {
     val Edge = DialogueColors.Edge

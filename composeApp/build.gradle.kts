@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.PathSensitivity
+
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKotlinMultiplatformLibrary)
@@ -80,12 +82,25 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/fonts")) { include("pmd-dialogue.*"); into("files/fonts") }
 }
 
+val packedAssets = tasks.register<Exec>("packComposeAssets") {
+    dependsOn(composeAssets)
+    val script = rootProject.file("tools/assets/to_webp.py")
+    val from = layout.buildDirectory.dir("generated/composeAssets")
+    val to = layout.buildDirectory.dir("generated/composeAssetsPacked")
+    inputs.dir(from).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(script).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(to)
+    outputs.cacheIf { true }
+    commandLine("python3", script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
+}
+
 compose.resources {
-    customDirectory("commonMain", composeAssets.map { layout.buildDirectory.dir("generated/composeAssets").get() })
+    packageOfResClass = "res"
+    customDirectory("commonMain", packedAssets.map { layout.buildDirectory.dir("generated/composeAssetsPacked").get() })
 }
 
 tasks.matching { it.name.startsWith("generateResourceAccessors") || it.name.startsWith("prepareComposeResources") || it.name.startsWith("convertXmlValueResources") }
-    .configureEach { dependsOn(composeAssets) }
+    .configureEach { dependsOn(packedAssets) }
 
 val generateAppVersion = tasks.register("generateAppVersion") {
     val name = System.getenv("POKEPLAN_VERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("VERSION").readText().trim()

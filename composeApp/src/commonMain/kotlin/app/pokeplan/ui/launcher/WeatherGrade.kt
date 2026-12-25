@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import app.pokeplan.ui.BitmapCache
 import app.pokeplan.ui.CacheBudget
 import app.pokeplan.ui.orNull
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 
 internal class WeatherRamp(val red: IntArray, val green: IntArray, val blue: IntArray) {
     fun grade(argb: Int): Int {

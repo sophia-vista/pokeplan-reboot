@@ -45,7 +45,7 @@ import app.pokeplan.ui.rememberFadeIn
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PmdText
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

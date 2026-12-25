@@ -6,6 +6,10 @@ already holds the rule and the entry only points to it.
 
 ## `androidApp/build.gradle.kts`
 
+### BouncyCastle post-quantum tables are left out
+
+The PDF library pulls in BouncyCastle, whose `org/bouncycastle/pqc` resource tables (4.1 MB in the APK) serve post-quantum signatures that PDF files do not use.
+
 ### versionCode comes from VERSION, never from a build number
 
 `versionCode` is `MAJOR * 1,000,000 + MINOR * 1,000 + PATCH`, read from `VERSION` alone; `POKEPLAN_BUILD` is only the "build N" label in About and in the release title. A hand build once used 9,001 as its build number to outrank the phone's installed copy, and every later release, numbered in the hundreds, was then refused with `INSTALL_FAILED_VERSION_DOWNGRADE`. Every build of one version deliberately shares its `versionCode`: Android accepts an equal code as an update, and a build that must outrank one already installed bumps `VERSION`.
