@@ -222,6 +222,7 @@ private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
             StatLine("Minutes focused", "${data.focusHistory.filter { it.completed }.sumOf { it.minutes }}")
             StatLine("Active days", plural(data.activeDays.size, "day"))
     }
+    MarksBox(model)
     Column {
         listOf(MeSection.PROGRESS, MeSection.TRENDS).forEach { page ->
             Rule()

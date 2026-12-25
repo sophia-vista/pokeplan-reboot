@@ -109,6 +109,7 @@ data class AppData(
     /** Ids of records that earned the flat "record kept" reward (4A), so each pays once. */
     val keptPaid: List<String> = emptyList(),
     val ledgerNotes: List<LedgerNote> = emptyList(),
+    val marksPaid: List<String> = emptyList(),
     val decorations: List<String> = emptyList(),
     val houses: List<String> = emptyList(),
     val house: String? = null,

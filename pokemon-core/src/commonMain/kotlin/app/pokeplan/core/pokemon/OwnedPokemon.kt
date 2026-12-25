@@ -11,6 +11,9 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class PastEvolution(val fromSpeciesId: Int, val toSpeciesId: Int, val atMillis: Long)
+
+@Serializable
 data class OwnedPokemon(
     val id: String,
     val speciesId: Int,
@@ -35,6 +38,8 @@ data class OwnedPokemon(
     val inParty: Boolean,
     val caughtAtMillis: Long,
     val partyId: String = PartyIds.PLAN,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val originalNature: Nature? = null,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val evolutions: List<PastEvolution> = emptyList(),
 ) {
     init {
         require(level in 1..CandyRules.MAX_LEVEL) { "level $level" }
