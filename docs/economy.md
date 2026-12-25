@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 57 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 58 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -206,6 +206,8 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 | Berry | 1 friendship |
 | Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back |
 
+**Lifetime marks,** once each: 30 active days a Rare Candy, 100 a Lucky Egg, 250 a Nature Mint, 500 an Ability Capsule, 1,000 a Bottle Cap. Every 100 species caught a Rare Candy. Each completed module region a Nature Mint. An item the Bag cannot hold pays Poké.
+
 ## Friendship
 
 From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pokémon's nature doubles one kind of care, or adds half to every kind. See `design.md`.
@@ -259,4 +261,4 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Decided, not built
 
-Rare Candy from milestones, and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.
+Nothing.

@@ -41,7 +41,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 2. REP-156, the bill trade (built).
 3. REP-069, outbreaks (built).
 4. REP-048, done.
-5. REP-044 and REP-063.
+5. REP-044 and REP-063 (built).
 6. REP-136 (built).
 7. REP-171.
 8. REP-172: the table first, then three PRs.
@@ -66,8 +66,6 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`. Marks at 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region, one fixed item each; past progress pays once. Built together with REP-044 | The owner picked 10 candy a day, at most 100 a week | B6 |
-| REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
 | REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice. Three PRs | Rules first; one battle transformation in a fight | - |
 
 ### PLAN

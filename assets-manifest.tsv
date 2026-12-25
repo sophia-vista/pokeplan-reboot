@@ -39946,19 +39946,30 @@ asset	files/rescue-maps/FRIEND_AREA_TURTLESHELL_POND.png	rescue-maps	ground-map	
 asset	files/rescue-maps/FRIEND_AREA_VOLCANIC_PIT.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/FRIEND_AREA_VOLCANIC_PIT.png	9fad3b6b5a62fee67ed18e1900e215b927655a8c15bfb3608e312c8f009b2347	49334
 asset	files/rescue-maps/FRIEND_AREA_WATERFALL_LAKE.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/FRIEND_AREA_WATERFALL_LAKE.png	697237790babb0e08fa475edb1a4848a4d4f5d756906bc35f590ef70b07cb41c	34898
 asset	files/rescue-maps/FRIEND_AREA_WILD_PLAINS.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/FRIEND_AREA_WILD_PLAINS.png	56626a3102690746a026937b3e411620e63fdb2c94ba959d22adf1ec1a086e09	23396
+asset	files/ribbons/alola-champion.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/alola-champion.png	1176aff89c243d0cc8d26438b4be81faa5fce25937d2072e9273a1cf663117d9	477
 asset	files/ribbons/beauty-1.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/beauty-1.png	a5ae7a9533a3d8f393cceaf67808a9a4a4dce99c3655441ef7d48b1438df93fb	304
 asset	files/ribbons/beauty-2.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/beauty-2.png	9d322082829046ecbdb2dbf9afd455ca6126428aaaf7c0b53490d46a51f1710e	326
 asset	files/ribbons/beauty-3.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/beauty-3.png	160a100d21848acd2c7b31c8e9b60712ae186ab2e023c73606cf226c1d4256d0	365
 asset	files/ribbons/beauty-4.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/beauty-4.png	8603eefa5198353a336e5dd5f76cd43160d699e577121a2dc285a781fb489066	400
+asset	files/ribbons/best-friends.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/best-friends.png	b1262ed504a039cb8a1b44cf6b0ef890c94eb51b82631fa90c5d0d45e5051803	392
+asset	files/ribbons/champion.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/champion.png	a8449d490dfc4a830aa1200d8ee1c65bbe9a6effed2a75562f30de7e4b464705	339
 asset	files/ribbons/cool-1.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cool-1.png	d1d2839420a66d1f111bf20bf698aeba084831c7ded93eeb19712809e4885501	303
 asset	files/ribbons/cool-2.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cool-2.png	186b054028db5269b09e4bb445d142d8a17acc51884e587e196b741b3337c9b4	326
 asset	files/ribbons/cool-3.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cool-3.png	c06e8c6887b0535869f955daf79b458f7b4e044367f16d010d4a017586380898	364
 asset	files/ribbons/cool-4.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cool-4.png	9ccf99c79e14b2daed5487b09b8ca0c1c56335b9e69d66927ff5755e24da53cd	398
+asset	files/ribbons/country.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/country.png	5b604c52e9255c541226902614f4719d415da2402a257bbdef984717d20c56b9	405
 asset	files/ribbons/cute-1.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cute-1.png	f8bf0e7e9e62176c69468dd037f715bbbef6f134cff008d5150a0f8cdeb4ebe2	306
 asset	files/ribbons/cute-2.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cute-2.png	82c401514eaf3dd782b8b9c14bfa97ca8fd55643a1d3d93157b5dab9aac287ce	326
 asset	files/ribbons/cute-3.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cute-3.png	322738f067e304260eaff9bba843b1617da92c979a9fc38307e3bf9464ac8126	364
 asset	files/ribbons/cute-4.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/cute-4.png	223f94f13d07af7c8e476633c0fe021b2e494252247ad02685ab4167c10bdf4c	398
+asset	files/ribbons/effort.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/effort.png	036ccb700a15da2336ac3d2e63cdbbfe023fed439557bb6eb2b4b8cccb4733dd	313
 asset	files/ribbons/explorer.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/explorer.png	11cfd724486edfcdf3bd31585a3451d2f5d455d9035de367c83338c0d7025f0c	485
+asset	files/ribbons/footprint.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/footprint.png	11cfd724486edfcdf3bd31585a3451d2f5d455d9035de367c83338c0d7025f0c	485
+asset	files/ribbons/hoenn-champion.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/hoenn-champion.png	ed6e394be37b9ef15f201f8f2dbe787892ea497cf330c6c4132d10bbee87a0ac	357
+asset	files/ribbons/legend.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/legend.png	26baa58466e2e09ddb40c3f0e9fe682cdfa3a346ef7a80741b508e82fc5b5dca	439
+asset	files/ribbons/national.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/national.png	0e0dd4b792cce4a1e728c4091c7c969db7be2dc9ea1806982af9b5ad7f503365	408
+asset	files/ribbons/royal.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/royal.png	4dd9e2b1ad8965e9da7abd6904259c1ba6e51d8623fe229e9a90911b9e877d5e	380
+asset	files/ribbons/sinnoh-champion.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/sinnoh-champion.png	8d6db5c573e508673fc0135ad79311058a75d5dd19a6efbcc2bbd6297a0a28f4	398
 asset	files/ribbons/smart-1.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/smart-1.png	6a77a60d91972ffa0e32283ee043e57c1e6738380862f457419bb911681aaa49	306
 asset	files/ribbons/smart-2.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/smart-2.png	727b811d128b25dc7353c1c2991bd2580a48c1272641841d849a67692aa04271	325
 asset	files/ribbons/smart-3.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/smart-3.png	26d0ca741df85e18544016f7b8203f84873ea67e46641a59052fb6c9568f7f4b	364
@@ -39970,6 +39981,7 @@ asset	files/ribbons/tough-4.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak
 asset	files/ribbons/tower-10.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/tower-10.png	ba7b9e64391db478fb5a0a0d3f4e0fe7346927986875205a2349a7963193b1f4	291
 asset	files/ribbons/tower-25.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/tower-25.png	6ccf682f705b7f075426f11d26f206a276a7d79299f6f3c54b03f860da38d860	330
 asset	files/ribbons/tower-50.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/tower-50.png	26baa58466e2e09ddb40c3f0e9fe682cdfa3a346ef7a80741b508e82fc5b5dca	439
+asset	files/ribbons/world.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/world.png	e5081fd2c5a7706a6e3a732cdaca44857a69014f9d1a8f86e7915d085f63e52e	377
 asset	files/scenes/base-chores.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-chores.png	9c5573c1bc2039d38ac4151f3727535339616ab249cfa8a91c322583fa893c87	38504
 asset	files/scenes/base-recipes.png	scenes	scene	-	sky-rom	Chunsoft, Nintendo	assets/scenes/base-recipes.png	7aaa5aa2938a4db6891ea9e5bc733bf0fbe518d7736580d7c21d6e31c8fbf7fd	38146
 asset	files/scenes/base-shopping.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-shopping.png	0fd1a0e4dce469bddd5f716a6aeab1e307afe5e2639a87b9bf25e4fc2ad8c9df	26486
