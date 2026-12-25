@@ -2232,12 +2232,6 @@ The launcher is also rendered at a real phone's size and density (923 x 1990 px 
 
 The composeApp build bundles assets/sfx and the three Explorers of Sky jingles from assets/sky-sfx together under files/sfx, so a Sfx file may live in either folder; SfxAssetsTest checks both.
 
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/SkyVoiceTest.kt`
-
-### Explorers of Sky map ids
-
-Explorers of Sky story maps are named `map:sky-<code>` (a letter, two digits, p, two digits, optional letter). Rescue Team's `sky-tower-entry` is not one, because its code SKY_TOWER_ENTRY is longer than a map code, so the test treats it as a Rescue Team map.
-
 ## `composeApp/src/androidMain/kotlin/app/pokeplan/ui/screens/MenuWindow.android.kt`
 
 ### Menu window dim follows the panel
