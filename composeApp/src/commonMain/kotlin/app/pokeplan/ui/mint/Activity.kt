@@ -249,7 +249,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         bulkCategory = null
     }
     if (data.transactions.isNotEmpty() && !adding) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ChoiceChip("Search", reveal.open, { if (reveal.open) reveal.close() else reveal.show() }, Modifier.weight(1f).semantics { contentDescription = "Search and filter" }, key = accent)
+        ChoiceChip("Search", reveal.open, { if (reveal.open) reveal.close() else { find.showFilter = true; reveal.show() } }, Modifier.weight(1f).semantics { contentDescription = "Search and filter" }, key = accent)
         ChoiceChip("Select", selecting, { toggleSelecting() }, Modifier.weight(1f).semantics { contentDescription = if (selecting) "Done selecting" else "Select several" }, key = accent)
     }
     PullRevealSlot(reveal, model.stillMotion()) {
@@ -292,13 +292,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         }
     }
     val unreviewed = data.transactions.filter { it.unreviewed }.mapNotNull { it.importBatch }.distinct()
-    if (unreviewed.isNotEmpty() && !adding) PixelButton("Mark imported records reviewed", { unreviewed.forEach { mint.markBatchReviewed(it) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    if (unreviewed.isNotEmpty() && !adding && !selecting) PixelButton("Mark imported records reviewed", { unreviewed.forEach { mint.markBatchReviewed(it) } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     val duplicates = remember(data) { mint.duplicates() }
-    if (duplicates.isNotEmpty()) OpenSection {
+    if (duplicates.isNotEmpty() && !selecting) OpenSection {
         Accordion("Possible duplicates (${duplicates.size})") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(
-                    "Same account, day, kind and amount. Records with bank times more than 5 minutes apart are left out. Tap one to open its record and check before deleting anything.",
+                    "Same account, day, kind and amount. Different names, plans, or bank times more than 5 minutes apart are left out. Tap one to open its record and check before deleting anything.",
                     style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                 )
                 duplicates.take(6).forEach { g ->
@@ -324,8 +324,8 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         MintRules.search(data, find.query, find.filter, find.account, find.category, from = find.range?.second, to = find.range?.third, status = find.status)
     }
     val shown = found
-    if (!adding && !find.active) MintScene(model, MintPlaceScene.ACTIVITY)
-    if (!adding && !find.active && data.transactions.isNotEmpty()) MonthSummary(model)
+    if (!adding && !selecting && !find.active) MintScene(model, MintPlaceScene.ACTIVITY)
+    if (!adding && !selecting && !find.active && data.transactions.isNotEmpty()) MonthSummary(model)
     SectionGroup {
     if (!adding) MintFoot {
         PixelButton("Add", { adding = true }, Modifier.weight(1f), ModuleAccent.MINT.accent, main = true)
