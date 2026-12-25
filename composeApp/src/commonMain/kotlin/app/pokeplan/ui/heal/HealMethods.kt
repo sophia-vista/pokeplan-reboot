@@ -20,10 +20,8 @@ import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.heal.HealRules
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
-import app.pokeplan.ui.pokemon.EncounterScene
 import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.app.encounters
 import app.pokeplan.app.methodProgress
@@ -51,10 +49,7 @@ internal fun HealMethodRow(model: AppModel, method: PokemonMethod) {
     if (waiting.isEmpty() && !counting) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         val next = ready.firstOrNull()
-        if (next != null) {
-            PixelTitle(method.label)
-            EncounterScene(model, next)
-        }
+        if (next != null) app.pokeplan.ui.pokemon.FoundRow(model, next.id, method.ready)
         val coming = waiting.firstOrNull { !it.isReady(store.nowMillis) }
         if (next == null && coming != null) Line(method, coming, store.nowMillis)
         else if (counting) {

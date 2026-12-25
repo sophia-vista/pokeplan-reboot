@@ -19,7 +19,6 @@ import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.app.claimOutbreak
@@ -28,24 +27,22 @@ import app.pokeplan.app.claimOutbreak
 internal fun OutbreakPanel(model: AppModel) {
     val pending = model.data.outbreaks
     if (pending.isEmpty()) return
-    pending.forEach { outbreak ->
-        OpenSection {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelTitle("Outbreak: choose one")
-                if (outbreak.shinyRolls > 1) Text("Shiny chance ×${outbreak.shinyRolls}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
-                    outbreak.options.forEach { option ->
-                        val species = Dex.species(option.speciesId)
-                        val form = Dex.form(option.formIdentifier)
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            if (form != null) AnimatedSprite(form.id, false, species.name, size = Sizes.SpriteM, animate = !model.stillMotion(), ground = 4.dp)
-                            Text(species.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-                            PixelButton("Catch", {
-                                if (model.store.claimOutbreak(outbreak.id, option.speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic() }
-                            }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
-                        }
-                    }
-                }
+    pending.forEach { outbreak -> app.pokeplan.ui.pokemon.FoundRow(model, outbreak.id, "Outbreak: choose one") }
+}
+
+@Composable
+internal fun OutbreakChoice(model: AppModel, outbreak: app.pokeplan.core.reward.Outbreak) {
+    if (outbreak.shinyRolls > 1) Text("Shiny chance ×${outbreak.shinyRolls}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top) {
+        outbreak.options.forEach { option ->
+            val species = Dex.species(option.speciesId)
+            val form = Dex.form(option.formIdentifier)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (form != null) AnimatedSprite(form.id, false, species.name, size = Sizes.SpriteM, animate = !model.stillMotion(), ground = 4.dp)
+                Text(species.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                PixelButton("Catch", {
+                    if (model.store.claimOutbreak(outbreak.id, option.speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic() }
+                }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
             }
         }
     }

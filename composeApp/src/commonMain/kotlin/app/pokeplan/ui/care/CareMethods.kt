@@ -19,12 +19,10 @@ import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
-import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
-import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
@@ -34,8 +32,6 @@ import app.pokeplan.app.methodProgress
 
 internal fun careFound(model: AppModel, method: PokemonMethod): Encounter? =
     model.store.encounters(LifeModule.CARE).firstOrNull { it.method == method && it.isReady(model.store.nowMillis) }
-
-private val PokemonMethod.verb: String get() = if (this == PokemonMethod.DREAM_WORLD) "Befriend" else "Meet"
 
 private fun foundLine(method: PokemonMethod, name: String): String =
     if (method == PokemonMethod.DREAM_WORLD) "$name is dreaming here." else "$name strolled in."
@@ -50,13 +46,7 @@ internal fun CareMethodBox(model: AppModel, method: PokemonMethod) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle(method.label)
-            if (found != null) {
-                val speciesId = found.options.first().speciesId
-                Text(foundLine(method, Dex.species(speciesId).name), style = MaterialTheme.typography.bodyLarge)
-                PixelButton(method.verb, {
-                    if (store.meet(found.id, speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(speciesId) }
-                }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent, main = true)
-            }
+            if (found != null) app.pokeplan.ui.pokemon.FoundRow(model, found.id, foundLine(method, Dex.species(found.options.first().speciesId).name))
             if (counting) {
                 val progress = store.methodProgress(method).coerceAtMost(method.needed)
                 val line = "$progress of ${method.needed} ${method.action}"
