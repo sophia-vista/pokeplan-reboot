@@ -448,8 +448,6 @@ fun GameStore.worldRedrawOffer(): Boolean {
     return true
 }
 
-fun GameStore.worldDismissOffer(id: String) = update { it.copy(world = it.world.dismissOffer(id)) }
-
 fun GameStore.worldClaimAll(): Int = data.world.missions.filter { it.done }.count { worldClaimMission(it.id) }
 
 fun GameStore.worldUpgrade(facility: app.pokeplan.world.Facility): Boolean {

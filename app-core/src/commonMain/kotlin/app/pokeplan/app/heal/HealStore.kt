@@ -501,14 +501,11 @@ class HealStore(
 
     fun setFieldResearch(on: Boolean) = settings { it.copy(fieldResearch = on) }
 
-
     fun setReminders(on: Boolean) = settings { it.copy(reminders = on) }
 
     fun setGentleIdeas(on: Boolean) = settings { it.copy(gentleIdeas = on) }
 
     fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in WATER_TARGET_ML }) }
-
-    fun setShowMeasurementsOnToday(on: Boolean) = settings { it.copy(showMeasurementsOnToday = on) }
 
     fun setTodayMetric(metric: TodayMetric, on: Boolean) = settings {
         if (metric == TodayMetric.WEIGHT) it.copy(showMeasurementsOnToday = on)
@@ -518,17 +515,12 @@ class HealStore(
     fun repeatActivity(source: ActivityRecord? = HealRules.lastActivity(data)): Logged<ActivityRecord> =
         source?.let { logActivity(it.type, it.minutes, distanceMeters = it.distanceMeters, exercises = it.exercises, templateId = it.templateId) } ?: Logged(null, "Nothing to repeat.")
 
-    fun repeatDrink(): Logged<HydrationEntry> =
-        HealRules.lastDrink(data)?.let { logDrink(it.ml, it.drink) } ?: Logged(null, "Nothing to repeat.")
-
     fun repeatWeight(today: LocalDate): Logged<Measurement> =
         HealRules.lastWeightToRepeat(data, today)?.let { logMeasurement(it.type, it.value, it.unit, it.label) } ?: Logged(null, "Nothing to repeat.")
 
     fun setWeightUnit(unit: String) = settings { it.copy(weightUnit = if (unit == "lb") "lb" else "kg") }
 
     fun setHydrationReminders(times: List<LocalTime>) = settings { it.copy(hydrationReminders = times.distinct().sorted().take(HealSettings.MAX_REMINDERS)) }
-
-    fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
 
     fun previewImport(read: ProviderRead): HealImportPlan = HealImport.plan(data, read.records, nowMillis)
 

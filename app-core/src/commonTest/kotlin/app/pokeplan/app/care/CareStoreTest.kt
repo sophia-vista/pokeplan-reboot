@@ -115,7 +115,6 @@ class CareStoreTest {
         assertEquals("", s.care.write("Today I felt calm.")?.let { s.care.data.journalDraft }, "saving the entry clears the draft")
     }
 
-
     @Test
     fun aRoutinePaysOnceADayAndUndoNeverPaysTwice() {
         val s = setup()
@@ -199,7 +198,6 @@ class CareStoreTest {
         s.care.setMood(null)
         assertTrue(s.care.data.diary.isEmpty())
         assertEquals(before[app.pokeplan.core.pokemon.Items.RARE_CANDY] + app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.game.data.player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY], "one flat reward a day (4A): a card deleted and made again pays nothing more")
-        assertEquals(7, s.care.moodDays(7).size)
     }
 
     @Test

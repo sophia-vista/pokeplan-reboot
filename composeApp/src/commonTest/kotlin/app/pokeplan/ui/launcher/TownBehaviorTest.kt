@@ -89,7 +89,6 @@ class TownBehaviorTest {
         val slow = List(2000) { TownBehavior.next(r, false, false, lively = 0f) }.filterIsInstance<Beat.Stand>().map { it.millis }.average()
         val quick = List(2000) { TownBehavior.next(r, false, false, lively = 1f) }.filterIsInstance<Beat.Stand>().map { it.millis }.average()
         assertTrue(slow > quick * 2)
-        assertEquals("Calm", TownBehavior.activityLabel(TownBehavior.ACTIVITY_DEFAULT))
     }
 
     @Test

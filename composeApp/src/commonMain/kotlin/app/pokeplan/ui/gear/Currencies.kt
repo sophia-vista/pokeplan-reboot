@@ -39,23 +39,12 @@ object Currencies {
                     n == q -> 100
                     n.startsWith(q) -> 60
                     q.length >= 2 && n.contains(q) -> 40
-                    q.length >= 4 && n.split(' ').any { w -> w.length >= 4 && closeTo(q, w) } -> 20
+                    q.length >= 4 && n.split(' ').any { w -> w.length >= 4 && ToolCatalog.withinOne(q, w) } -> 20
                     else -> 0
                 }
             }
             score to c
         }.filter { it.first > 0 }.sortedByDescending { it.first }.map { it.second }
-    }
-
-    private fun closeTo(a: String, b: String): Boolean {
-        if (abs(a.length - b.length) > 1) return false
-        var i = 0; var j = 0; var edits = 0
-        while (i < a.length && j < b.length) {
-            if (a[i] == b[j]) { i++; j++; continue }
-            if (++edits > 1) return false
-            when { a.length > b.length -> i++; a.length < b.length -> j++; else -> { i++; j++ } }
-        }
-        return edits + (a.length - i) + (b.length - j) <= 1
     }
 
     fun format(amount: Double, code: String): String {

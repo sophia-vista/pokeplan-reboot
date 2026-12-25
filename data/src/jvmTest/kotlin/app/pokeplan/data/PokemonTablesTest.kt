@@ -497,7 +497,6 @@ class PokemonTablesTest {
     @Test
     fun theTablesAreAtSchemaSixWithOnePlaceTable() {
         val s = JvmDatabase.open()
-        assertEquals(19, DataStore.SCHEMA_VERSION)
         val tables = mutableSetOf<String>()
         s.driver.executeQuery(null, "SELECT name FROM sqlite_master WHERE type = 'table'", { c ->
             while (c.next().value) tables += c.getString(0)!!

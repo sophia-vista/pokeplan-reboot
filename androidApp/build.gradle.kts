@@ -72,6 +72,11 @@ android {
             matchingFallbacks += "release"
         }
     }
+    packaging {
+        resources {
+            excludes += "org/bouncycastle/pqc/**"
+        }
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {

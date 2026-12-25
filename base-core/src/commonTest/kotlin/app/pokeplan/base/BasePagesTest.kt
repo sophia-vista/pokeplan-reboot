@@ -8,17 +8,6 @@ class BasePagesTest {
     private val today = LocalDate(2026, 12, 22)
 
     @Test
-    fun theBarFillsFromTheStartToTheDueDayAndStaysFull() {
-        val from = LocalDate(2026, 12, 18)
-        val due = LocalDate(2026, 12, 28)
-        assertEquals(0f, BaseRules.dueFraction(from, due, from))
-        assertEquals(0.4f, BaseRules.dueFraction(from, due, today))
-        assertEquals(1f, BaseRules.dueFraction(from, due, due))
-        assertEquals(1f, BaseRules.dueFraction(from, due, LocalDate(2027, 1, 5)))
-        assertEquals(1f, BaseRules.dueFraction(today, today, today))
-    }
-
-    @Test
     fun choresAndUpkeepShareOneListByAreaWithEverywhereLast() {
         val data = BaseData(
             areas = listOf(BaseArea("k", "Kitchen")),

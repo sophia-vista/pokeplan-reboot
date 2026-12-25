@@ -53,9 +53,9 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
-import pokeplan.composeapp.generated.resources.Res
-import pokeplan.composeapp.generated.resources.pokemon_dp
-import pokeplan.composeapp.generated.resources.pokemon_dp_bold
+import res.Res
+import res.pokemon_dp
+import res.pokemon_dp_bold
 
 object Pixel {
     internal var dark by mutableStateOf(false)

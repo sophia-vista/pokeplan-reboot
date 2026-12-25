@@ -64,7 +64,7 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
     }
 
     private fun load(file: String): Int = try {
-        val path = "composeResources/pokeplan.composeapp.generated.resources/files/sfx/$file.ogg"
+        val path = "composeResources/res/files/sfx/$file.ogg"
         try {
             context.assets.openFd(path).use { pool.load(it, 1) }
         } catch (e: java.io.FileNotFoundException) {
@@ -78,7 +78,7 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
 
     private fun start(file: String, cacheName: String, volume: Float, pitch: Float = 1f, speed: Float = 1f): MediaPlayer? {
         return try {
-            val path = "composeResources/pokeplan.composeapp.generated.resources/files/$file"
+            val path = "composeResources/res/files/$file"
             MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                 try {

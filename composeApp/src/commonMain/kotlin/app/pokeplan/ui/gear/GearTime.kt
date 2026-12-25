@@ -50,7 +50,6 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
-import app.pokeplan.ui.plan.duration
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.TypedValueField
 import app.pokeplan.ui.screens.label

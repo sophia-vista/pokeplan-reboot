@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

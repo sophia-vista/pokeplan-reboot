@@ -1082,14 +1082,11 @@ private fun ExpeditionLogPage(world: WorldData) {
 private val GUARDIAN_FACES = mapOf("sky-tower" to 384, "temporal-tower" to 483)
 
 @Composable
-private fun RecordHead(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-
-@Composable
 private fun RecordsPage(model: AppModel) {
     val world = model.data.world
     fun times(n: Int) = if (n == 1) "1 time" else "$n times"
     Column {
-        RecordHead("Guardians")
+        WorldHead("Guardians")
         Dungeons.all.filter { it.guardian }.forEach { d ->
             val cleared = world.clears[d.id] ?: 0
             FactRow(
@@ -1097,7 +1094,7 @@ private fun RecordsPage(model: AppModel) {
                 lead = { (Legends.of(d.layer).firstOrNull { it.dungeonId == d.id }?.speciesId ?: GUARDIAN_FACES[d.id])?.let { Portrait(app.pokeplan.core.dex.Dex.defaultForm(it).id, false, d.name, size = pagePortraitSize()) } },
             )
         }
-        RecordHead("Raids")
+        WorldHead("Raids")
         val raided = WorldLayer.entries.filter { it.id in world.raidsWon }
         if (raided.isEmpty()) FactRow("No raid won yet", "Raid dens are in Town.")
         raided.forEach { layer ->
@@ -1106,14 +1103,14 @@ private fun RecordsPage(model: AppModel) {
             val wins = world.raidWins[layer.id] ?: 1
             FactRow(name, "${layer.label} den", value = if (wins == 1) "1 win" else "$wins wins", lead = { Portrait(app.pokeplan.core.dex.Dex.defaultForm(den.speciesId).id, false, name, size = pagePortraitSize()) })
         }
-        RecordHead("Shows and games")
+        WorldHead("Shows and games")
         val ribbons = ContestKind.entries.filter { Contests.rank(world, it) > 0 }
         FactRow(
             "Contest ribbons", if (ribbons.isEmpty()) "None yet" else ribbons.joinToString(". ") { "${it.label}: ${Contests.RANKS[Contests.rank(world, it) - 1]}" },
             value = "${ContestKind.entries.sumOf { Contests.rank(world, it) }} of ${ContestKind.entries.size * Contests.RANKS.size}",
         )
         FactRow("Pokéathlon", "Courses with a medal", value = "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size}")
-        RecordHead("Jobs and dungeons")
+        WorldHead("Jobs and dungeons")
         FactRow("Jobs done", "Claimed on the mission board", value = "${maxOf(world.jobsDone, world.missionsDone.size)}")
         val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }
         FactRow("Dungeons cleared", if (entered.isEmpty()) "No dungeon entered yet" else "Times each one was cleared", value = "${world.clears.values.sum()}")

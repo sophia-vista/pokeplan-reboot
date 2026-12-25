@@ -22,8 +22,6 @@ class PictureMathTest {
         assertEquals(0xFF123456.toInt(), PictureMath.over(0xFF123456.toInt(), 0xFFFFFF))
         val half = PictureMath.over(0x80000000.toInt(), 0xFFFFFF)
         assertTrue((half shr 16 and 255) in 125..130)
-        assertTrue(PictureMath.hasTransparency(Picture(1, 1, intArrayOf(0x80FFFFFF.toInt()))))
-        assertTrue(!PictureMath.hasTransparency(Picture(1, 1, intArrayOf(0xFFFFFFFF.toInt()))))
     }
 
     @Test

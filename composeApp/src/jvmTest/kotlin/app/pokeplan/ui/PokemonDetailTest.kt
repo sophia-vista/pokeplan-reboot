@@ -41,7 +41,7 @@ class PokemonDetailTest {
 
     private class Page(private val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = repeat(40) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

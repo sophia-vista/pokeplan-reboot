@@ -444,7 +444,6 @@ class LinkStoreTest {
         val s = setup()
         val p = assertNotNull(s.link.addPerson("Ana", tags = listOf("choir")).record)
         s.link.addFollowUp("Call", personId = p.id)
-        s.link.markTutorialSeen()
         val before = s.link.data
         s.reopen()
         assertEquals(before, s.link.data)
@@ -697,7 +696,7 @@ class LinkStoreTest {
         assertEquals(listOf(college.id), m.eraIds, "unknown eras are dropped")
         assertNull(s.link.addMemory(" ", PartialDate()).record, "a memory needs a word")
         assertNotNull(s.link.addMemory("", note = "Only a note", date = PartialDate(2023)).record)
-        val dinner = assertNotNull(s.link.updateMemory(m.copy(title = "Dinner", date = PartialDate(2024, 6), personIds = listOf(ana.id))).record)
+        val dinner = assertNotNull(s.link.saveMemory(m.id, "Dinner", PartialDate(2024, 6), personIds = listOf(ana.id), eraIds = m.eraIds).record)
         assertEquals("Dinner", dinner.title)
         assertEquals(PartialDate(2024, 6), s.link.memories().first { it.id == m.id }.date)
         s.link.deleteEra(college.id)
@@ -810,7 +809,7 @@ class LinkStoreTest {
         s.link.addMemory("Dinner", PartialDate(2025, 11, 7), personIds = listOf(ana.id))
         s.link.addMemory("Year only", PartialDate(2022), personIds = listOf(ana.id))
         assertEquals(listOf("Dinner", "Older lunch"), s.link.onThisDay(LocalDate(2026, 11, 7)).map { it.title }, "earlier years on this day, newest first")
-        assertEquals(LocalDate(2025, 11, 7), s.link.metUp(ana.id), "only a fully known date counts as a meetup")
+        assertEquals(LocalDate(2025, 11, 7), LinkRules.metUpOf(s.link.data, ana.id), "only a fully known date counts as a meetup")
         assertEquals(listOf("Dinner", "Older lunch", "Year only"), s.link.memoriesOf(ana.id).map { it.title })
     }
     @Test
@@ -822,7 +821,7 @@ class LinkStoreTest {
         val photo = assertNotNull(s.link.addPhoto(m.id, image = "AQID").record)
         assertEquals(1, s.link.photosOf(m.id).size)
         assertEquals(1, s.link.photosOfPerson(ana.id).size)
-        assertNotNull(s.link.updatePhotoCaption(photo.id, "The choir room").record)
+        assertNotNull(s.link.saveMemory(m.id, m.title, m.date, personIds = m.personIds, captions = mapOf(photo.id to "The choir room")).record)
         s.reopen()
         assertEquals("The choir room", s.link.photosOf(m.id).single().caption, "photos survive a reopen")
         assertTrue("AQID" in s.link.export(setOf(LinkKinds.MEMORIES)), "the memories export carries the picture")
@@ -839,7 +838,7 @@ class LinkStoreTest {
         assertEquals(3, assertNotNull(s.link.setPhotoRotation(photo.id, 3).record).rotation)
         assertEquals(3, assertNotNull(s.link.setPhotoRotation(photo.id, -1).record).rotation, "any integer is stored as 0 to 3")
         assertEquals(2, assertNotNull(s.link.setPhotoRotation(photo.id, 6).record).rotation)
-        assertNotNull(s.link.updatePhotoCaption(photo.id, "Upside down").record)
+        assertNotNull(s.link.saveMemory(m.id, m.title, m.date, captions = mapOf(photo.id to "Upside down")).record)
         s.reopen()
         val kept = s.link.photosOf(m.id).single()
         assertEquals(2, kept.rotation, "the turn survives a caption edit and a reopen")

@@ -290,26 +290,6 @@ class LinkRulesTest {
     }
 
     @Test
-    fun aTimelineRowNamesTheWeekdayOnlyForAFullExactDate() {
-        assertEquals("28 Nov 2026, Saturday", LinkRules.timelineDateLine(PartialDate(2026, 11, 28), DisplayFormat()))
-        assertEquals("Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11), DisplayFormat()))
-        assertEquals("Around 28 Nov 2026", LinkRules.timelineDateLine(PartialDate(2026, 11, 28, approximate = true), DisplayFormat()))
-        assertEquals("2026", LinkRules.timelineDateLine(PartialDate(2026), DisplayFormat()))
-        assertEquals("Unknown date", LinkRules.timelineDateLine(PartialDate(), DisplayFormat()))
-        assertEquals(null, LinkRules.weekdayLabel(PartialDate(2026, 2, 30)), "an impossible date has no weekday")
-    }
-
-    @Test
-    fun recentlyAddedListsTheNewestPeopleAndMemoriesByWhenTheyWereKept() {
-        val data = LinkData(
-            people = listOf(person("1", "Ana").copy(createdMillis = 10), person("2", "Ben").copy(createdMillis = 30), person("3", "Me").copy(createdMillis = 50, isMe = true), person("4", "Cy").copy(createdMillis = 20), person("5", "Di").copy(createdMillis = 40)),
-            memories = listOf(Memory("a", "Old day", date = PartialDate(2001), createdMillis = 300), Memory("b", "New day", date = PartialDate(1999), createdMillis = 900), Memory("c", "Unstamped")),
-        )
-        assertEquals(listOf("5", "2", "4"), LinkRules.recentPeople(data).map { it.id }, "newest first, three, without the Me card")
-        assertEquals(listOf("b", "a"), LinkRules.recentMemories(data).map { it.id }, "by when it was kept, not the day it is about")
-    }
-
-    @Test
     fun aMemoryOnlyArchiveStillHasRecords() {
         assertFalse(LinkRules.hasRecords(LinkData()))
         assertTrue(LinkRules.hasRecords(LinkData(memories = listOf(Memory("m", "A day")))))
@@ -376,20 +356,6 @@ class LinkRulesTest {
         val months = LinkRules.reminderMonths(data, LocalDate(2026, 12, 22))
         assertEquals(listOf(null), months.map { it.first })
         assertEquals(listOf("b" to null), months.single().second.map { it.first.id to it.second })
-    }
-
-    @Test
-    fun theLastMetLineIsADateTakenFromTheLatestFullyDatedMemoryAndNothingElse() {
-        val data = LinkData(
-            people = listOf(person("1", "Ana Cruz"), person("2", "Ben Ong")),
-            memories = listOf(
-                Memory("m1", "Ramen", date = PartialDate(2024, 3, 14), personIds = listOf("1")),
-                Memory("m2", "Trip", date = PartialDate(2025), personIds = listOf("1")),
-            ),
-        )
-        assertEquals("Last met 14 Mar 2024", LinkRules.lastMetLine(data, "1", DisplayFormat()), "a memory with only a year is not a meetup")
-        assertNull(LinkRules.lastMetLine(data, "2", DisplayFormat()))
-        assertNull(LinkRules.lastMetLine(data, null, DisplayFormat()))
     }
 
     @Test

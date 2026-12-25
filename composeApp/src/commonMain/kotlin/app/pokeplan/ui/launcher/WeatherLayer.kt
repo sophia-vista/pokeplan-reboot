@@ -22,7 +22,7 @@ import app.pokeplan.ui.orNull
 import app.pokeplan.ui.CacheBudget
 import app.pokeplan.ui.BitmapCache
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import kotlin.math.ceil
 
 private val sheets = BitmapCache(CacheBudget.SMALL)

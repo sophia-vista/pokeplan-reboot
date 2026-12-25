@@ -64,13 +64,13 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 @Composable
-private fun Head(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+internal fun WorldHead(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
 
 @Composable
 private fun Soft(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 
 @Composable
-private fun Mine(p: OwnedPokemon) = Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
+internal fun OwnedFace(p: OwnedPokemon) = Portrait(p.form.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
 
 @Composable
 private fun Theirs(species: Int) = Portrait(Dex.defaultForm(species).id, false, Dex.species(species).name, size = pagePortraitSize())
@@ -95,7 +95,7 @@ internal fun WorldContestView(model: AppModel) {
     val world = model.data.world
     if (open == null) {
         Column {
-            Head("Five contests")
+            WorldHead("Five contests")
             ContestKind.entries.forEach { k ->
                 val best = Contests.rank(world, k)
                 FactRow(k.label, if (best == 0) "No ribbon yet" else "Best ribbon: ${Contests.RANKS[best - 1]}", lead = { Theirs(mascot(k)) }, chevron = true, onClick = { kind = k })
@@ -109,11 +109,11 @@ internal fun WorldContestView(model: AppModel) {
     if (p == null || playing == null) {
         UpTo { if (show != null) show = null else kind = null }
         Column {
-            Head("${open.label} contest")
+            WorldHead("${open.label} contest")
             candidates(model).forEach { c ->
                 val rank = Contests.rank(world, open, c.id).coerceAtMost(Contests.RANKS.lastIndex)
                 val fits = c.activeMoves.count { it.type in open.types }
-                FactRow(c.nickname, "${Contests.RANKS[rank]} rank, level ${c.level}, $fits ${if (fits == 1) "move suits" else "moves suit"}", lead = { Mine(c) }, chevron = true, onClick = {
+                FactRow(c.nickname, "${Contests.RANKS[rank]} rank, level ${c.level}, $fits ${if (fits == 1) "move suits" else "moves suit"}", lead = { OwnedFace(c) }, chevron = true, onClick = {
                     entrant = c
                     prize = null
                     show = model.store.worldContestStart(open, c.id)
@@ -123,7 +123,7 @@ internal fun WorldContestView(model: AppModel) {
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-        Mine(p)
+        OwnedFace(p)
         Column {
             Text(if (playing.over) "${p.nickname}, finished" else "${p.nickname}, turn ${playing.turns.size + 1} of ${Contests.TURNS}", style = MaterialTheme.typography.bodyLarge)
             Soft("${Contests.RANKS[playing.rank]} rank")
@@ -154,7 +154,7 @@ internal fun WorldContestView(model: AppModel) {
         PixelButton("Done", { show = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         return
     }
-    Head("Choose a move")
+    WorldHead("Choose a move")
     fun choose(index: Int) {
         val next = Contests.play(playing, open, p, index)
         show = next
@@ -187,7 +187,7 @@ internal fun WorldAthlonView(model: AppModel) {
     val world = model.data.world
     if (open == null) {
         Column {
-            Head("Five courses")
+            WorldHead("Five courses")
             Course.entries.forEach { c ->
                 val best = Pokeathlon.best(world, c)
                 FactRow("${c.label} course", "${c.event}. " + if (best == 0) "No medal yet" else "Best: ${Pokeathlon.MEDALS[best - 1]}", chevron = true, onClick = { course = c; result = null })
@@ -207,20 +207,20 @@ internal fun WorldAthlonView(model: AppModel) {
         model.confirmFeel(Sfx.CONFIRM)
     }
     if (playing && team.size == Pokeathlon.ENTRANTS) {
-        Head(open.event)
+        WorldHead(open.event)
         Soft(open.help)
         CourseGame(open, team, team.map { Pokeathlon.stars(open, it, it.id in fed) }, !model.stillMotion(), ::finish)
         PixelButton("Let them do it", { finish(Pokeathlon.ON_THEIR_OWN) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         return
     }
     UpTo { course = null }
-    Head("${open.event}, pick ${Pokeathlon.ENTRANTS}")
+    WorldHead("${open.event}, pick ${Pokeathlon.ENTRANTS}")
     Soft("Performance comes from ${open.stat} and level. A berry adds one star for this course.")
     Column {
         (team + candidates(model).filterNot { it.id in picked }).forEach { p ->
             val on = p.id in picked
             val stars = "★".repeat(Pokeathlon.stars(open, p, p.id in fed))
-            FactRow(p.nickname, stars + if (p.id in fed) " fed" else "", lead = { Mine(p) }, value = if (on) "Picked" else "", onClick = {
+            FactRow(p.nickname, stars + if (p.id in fed) " fed" else "", lead = { OwnedFace(p) }, value = if (on) "Picked" else "", onClick = {
                 if (on) picked.remove(p.id) else if (picked.size < Pokeathlon.ENTRANTS) picked.add(p.id)
             })
             if (on && p.id !in fed && model.data.player.inventory.counts.any { it.key.startsWith("berry-") && it.value > 0 }) {
@@ -237,18 +237,18 @@ private val PLACES = listOf("1st", "2nd", "3rd", "4th")
 @Composable
 private fun CourseResults(course: Course, team: List<OwnedPokemon>, done: Pair<CourseResult, Int>, again: () -> Unit, leave: () -> Unit) {
     val (result, prize) = done
-    Head("Results")
+    WorldHead("Results")
     val names = remember(result) { Pokeathlon.rivalNames(result.total.toLong()) }
     val rows = (listOf("Your team" to result.total) + names.zip(result.rivals)).sortedByDescending { it.second }
     Column {
         rows.forEachIndexed { i, (name, score) -> FactRow(name, if (name == "Your team") team.joinToString { it.nickname } else "", value = "${PLACES[i]}, $score points") }
     }
     if (prize > 0) Text("New team medal on the ${course.label} course, $prize Poké.", style = MaterialTheme.typography.bodyLarge)
-    Head("Medals")
+    WorldHead("Medals")
     Column {
         team.forEachIndexed { i, p ->
             val medal = result.medals.getOrElse(i) { 0 }
-            FactRow(p.nickname, if (medal == 0) "No medal, ${result.scores[i]} points" else "${Pokeathlon.MEDALS[medal - 1]}, ${result.scores[i]} points", lead = { Mine(p) })
+            FactRow(p.nickname, if (medal == 0) "No medal, ${result.scores[i]} points" else "${Pokeathlon.MEDALS[medal - 1]}, ${result.scores[i]} points", lead = { OwnedFace(p) })
         }
     }
     PixelButton("Play again", again, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
@@ -323,7 +323,7 @@ private fun Swap(team: List<OwnedPokemon>, energy: List<Float>, active: Int, pic
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
         team.forEachIndexed { i, p ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Box(Modifier.border(if (i == active) 3.dp else Sizes.Line, if (i == active) Module.WORLD.look.accent else Pixel.Border).pointerInput(i) { detectTapGestures { pick(i) } }) { Mine(p) }
+                Box(Modifier.border(if (i == active) 3.dp else Sizes.Line, if (i == active) Module.WORLD.look.accent else Pixel.Border).pointerInput(i) { detectTapGestures { pick(i) } }) { OwnedFace(p) }
                 PixelBar(energy[i], Modifier.width(pagePortraitSize()), if (energy[i] > 0.25f) Pixel.Green else Pixel.Red)
             }
         }

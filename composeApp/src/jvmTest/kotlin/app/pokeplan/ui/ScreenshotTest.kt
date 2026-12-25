@@ -116,14 +116,14 @@ class ScreenshotTest {
         val scene = ImageComposeScene(width = width, height = height, density = Density(density, fontScale)) { content() }
         var nanos = 0L
         repeat(frames) {
-            scene.render(nanos)
+            scene.render(nanos).close()
             nanos += 50_000_000
             Thread.sleep(20)
         }
         frameNanos = nanos
         interact(scene)
         nanos = maxOf(nanos, frameNanos)
-        repeat(10) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+        repeat(10) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
         val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
         File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
         // Golden gate: compare with the committed baseline (or write it under UPDATE_SCREENSHOTS=1). See
@@ -135,7 +135,7 @@ class ScreenshotTest {
 
     private fun warmImages(width: Int, height: Int, density: Density, frames: Int, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(width = width, height = height, density = density) { content() }
-        repeat(frames) { scene.render(it * 50_000_000L); Thread.sleep(20) }
+        repeat(frames) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
         scene.close()
     }
 
@@ -417,7 +417,7 @@ class ScreenshotTest {
                             n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(label) })
                 }
                 node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
-                repeat(20) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(15) }
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
             }
             frameNanos = nanos
         }
@@ -1311,7 +1311,7 @@ class ScreenshotTest {
         val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { app.pokeplan.ui.AnimatedSprite(form, false, "x", size = 200.dp, animate = false) } }
         var nanos = 0L
         fun draw(frames: Int, name: String): Int {
-            repeat(frames) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+            repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
             val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
             File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
             return bytes.size
@@ -1328,7 +1328,7 @@ class ScreenshotTest {
         fun frames(content: @Composable () -> Unit, change: (() -> Unit)?): ByteArray {
             val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { content() } }
             var nanos = 0L
-            fun draw(n: Int): ByteArray { repeat(n) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }; return scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes }
+            fun draw(n: Int): ByteArray { repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }; return scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes }
             draw(60)
             change?.invoke()
             val out = draw(60)
@@ -1797,7 +1797,7 @@ class ScreenshotTest {
                     scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.first { n ->
                         androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && (n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text }).contains(word)
                     }.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
-                    repeat(6) { scene.render(beat); beat += 50_000_000; Thread.sleep(8) }
+                    repeat(6) { scene.render(beat).close(); beat += 50_000_000; Thread.sleep(8) }
                 }
                 if (state == "quiz") { tap("The customer"); tap("Next"); tap("AWS") }
                 if (state == "overview" || state == "score") {
@@ -3334,7 +3334,7 @@ class ScreenshotTest {
         val model = AppModel(rich)
         render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = { scene ->
             if (scale > 1f) tap(scene, 460f, 440f) else tap(scene, 438f, 378f)
-            repeat(6) { scene.render(frameNanos); frameNanos += 50_000_000; Thread.sleep(15) }
+            repeat(6) { scene.render(frameNanos).close(); frameNanos += 50_000_000; Thread.sleep(15) }
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
     }
 
@@ -3677,14 +3677,14 @@ class ScreenshotTest {
         render("launcher-panel-town", height = 1170) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
         // The handle opens it with a tap too.
         render("launcher-panel-town-tap", height = 1170, interact = { scene ->
-            fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
+            fun frames(n: Int) = repeat(n) { scene.render(frameNanos).close(); frameNanos += 20_000_000; Thread.sleep(10) }
             val at = androidx.compose.ui.geometry.Offset(12f, 585f)
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at); frames(2)
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at); frames(60)
         }) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
         // Half-way through the drag.
         render("launcher-panel-town-half", height = 1170, interact = { scene ->
-            fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
+            fun frames(n: Int) = repeat(n) { scene.render(frameNanos).close(); frameNanos += 20_000_000; Thread.sleep(10) }
             val to = androidx.compose.ui.input.pointer.PointerType.Touch
             var x = 8f
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, 600f), type = to); frames(2)
@@ -3692,7 +3692,7 @@ class ScreenshotTest {
         }) { app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, prefs, {}, isDefault = true, phone = fakeHost) }
         // A drag in from the left edge opens the panel over the town; the page behind is dimmed and does not move.
         render("launcher-panel-town-open", height = 1170, interact = { scene ->
-            fun frames(n: Int) = repeat(n) { scene.render(frameNanos); frameNanos += 20_000_000; Thread.sleep(10) }
+            fun frames(n: Int) = repeat(n) { scene.render(frameNanos).close(); frameNanos += 20_000_000; Thread.sleep(10) }
             val touch = androidx.compose.ui.input.pointer.PointerType.Touch
             var ms = 1_000_000L
             fun send(kind: androidx.compose.ui.input.pointer.PointerEventType, x: Float) { scene.sendPointerEvent(kind, androidx.compose.ui.geometry.Offset(x, 600f), timeMillis = ms, type = touch) }
@@ -3815,7 +3815,7 @@ class ScreenshotTest {
             val scene = ImageComposeScene(width = 540, height = 330, density = Density(1.5f, 1f)) {
                 PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night).padding(12.dp)) { app.pokeplan.ui.launcher.WidgetBody(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.TODAY, app.pokeplan.ui.launcher.WidgetKind.DATES), env) } }
             }
-            repeat(30) { scene.render(it * 50_000_000L); Thread.sleep(20) }
+            repeat(30) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
             File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
             scene.close()
         }
@@ -3839,7 +3839,7 @@ class ScreenshotTest {
         val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.GridHomePage(env(), null) } }
         }
-        fun frames(n: Int = 20) = repeat(n) { scene.render(it * 50_000_000L); Thread.sleep(10) }
+        fun frames(n: Int = 20) = repeat(n) { scene.render(it * 50_000_000L).close(); Thread.sleep(10) }
         frames()
         File("build/screenshots/launcher-grid-edit.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
         val before = prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }
@@ -3947,7 +3947,7 @@ class ScreenshotTest {
                 }
             }
         }
-        fun frames(n: Int = 10, pause: Long = 10) = repeat(n) { scene.render(it * 50_000_000L); Thread.sleep(pause) }
+        fun frames(n: Int = 10, pause: Long = 10) = repeat(n) { scene.render(it * 50_000_000L).close(); Thread.sleep(pause) }
         frames()
         val nav = prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }
         val ptr = androidx.compose.ui.input.pointer.PointerEventType
@@ -4098,7 +4098,7 @@ class ScreenshotTest {
         val model = AppModel(storeWithTeam(), files = app.pokeplan.app.platform.FileSaver { _, _ -> "Saved." })
         val scene = ImageComposeScene(width = 540, height = 1900, density = Density(1.5f, 1f)) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 8) } } }
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
         fun words(n: androidx.compose.ui.semantics.SemanticsNode) = allNodes(n).flatMap { c ->
             c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
         }
@@ -4122,7 +4122,7 @@ class ScreenshotTest {
             })
             val scene = ImageComposeScene(width = 540, height = 700, density = Density(1.5f, 1f)) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 8) } } }
             var nanos = 0L
-            fun settle() = repeat(30) { scene.render(nanos); nanos += 50_000_000; Thread.sleep(20) }
+            fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
             settle()
             scene.semanticsOwners.flatMap { it.rootSemanticsNode.let(::allNodes) }
                 .first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && allNodes(n).any { c -> c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { "Go back to a backup" in it.text } } }
@@ -4348,7 +4348,7 @@ class ScreenshotTest {
         val at = androidx.compose.ui.geometry.Offset(x, y)
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
         scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
-        repeat(6) { tapClock += 50_000_000; scene.render(tapClock) }
+        repeat(6) { tapClock += 50_000_000; scene.render(tapClock).close() }
     }
 
     @Test
@@ -4356,13 +4356,13 @@ class ScreenshotTest {
         val prepare = { m: AppModel -> m.link.addPerson("Cy Dela Cruz", organization = "Gym"); Unit }
         link("link-people-order", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1500, prepare = prepare, interact = { scene ->
             pullToSearch(scene)
-            repeat(10) { tapClock += 50_000_000; scene.render(tapClock) }
+            repeat(10) { tapClock += 50_000_000; scene.render(tapClock).close() }
             tapAt(scene, 85f, 342f)
             tapAt(scene, 85f, 342f)
         })
         link("link-people-order-xl", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 2400, fontScale = 1.3f, prepare = prepare, interact = { scene ->
             pullToSearch(scene)
-            repeat(10) { tapClock += 50_000_000; scene.render(tapClock) }
+            repeat(10) { tapClock += 50_000_000; scene.render(tapClock).close() }
             tapAt(scene, 85f, 342f)
             tapAt(scene, 85f, 342f)
         })

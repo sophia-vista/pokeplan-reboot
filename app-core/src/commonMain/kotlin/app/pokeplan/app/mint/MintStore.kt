@@ -1325,8 +1325,6 @@ class MintStore(
 
     fun setCurrency(code: String) = settings { if (MintRules.checkCurrency(code.trim().uppercase()) is Check.Ok) it.copy(currency = code.trim().uppercase()) else it }
 
-    fun markTutorialSeen() = settings { it.copy(tutorialSeen = true) }
-
     fun export(kinds: Set<MintKinds> = MintKinds.entries.toSet()): String = MintExport.json(data, kinds)
 
     fun erase(kind: MintKinds) = update { MintExport.without(it, kind) }
