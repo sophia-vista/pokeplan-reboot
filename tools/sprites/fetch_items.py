@@ -21,6 +21,7 @@ TYPES = ['normal', 'fighting', 'flying', 'poison', 'ground', 'rock', 'bug', 'gho
 MAPPED = {
     'super-candy': 'exp-candy-xl',
     'rare-candy': 'exp-candy-m',
+    'true-rare-candy': 'rare-candy',
     'link-cord': 'linking-cord',
     'nature-mint': 'adamant-mint',
     'berry-spicy': 'figy-berry', 'berry-dry': 'wiki-berry', 'berry-sweet': 'mago-berry',

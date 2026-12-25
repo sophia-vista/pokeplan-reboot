@@ -6,6 +6,7 @@ import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.pokemon.Hatching
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.PerkBucket
 import app.pokeplan.core.pokemon.PerkContext
 import app.pokeplan.core.pokemon.Perks
@@ -64,8 +65,10 @@ fun RewardEngine.claimOutbreak(state: PlayerState, outbreak: Outbreak, speciesId
     val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny).copy(partyId = partyId)
     val lead = state.lead(partyId)?.id ?: p.id.takeIf { p.inParty }
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
+    val candies = if (outbreak.shinyRolls >= OutbreakTier.GREAT.shinyRolls) OUTBREAK_LEVEL_CANDIES else 0
+    val (stocked, spare) = bag.addCapped(Items.LEVEL_CANDY, candies)
     return Outcome(
-        state.copy(pokemon = state.pokemon + p, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId).withLead(partyId, lead),
-        listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
+        state.copy(pokemon = state.pokemon + p, inventory = stocked, coins = state.coins + overflow + spare, caught = known + p.speciesId).withLead(partyId, lead),
+        listOf(Reward.Hatched(p, fromTask = true)) + newRewards + listOfNotNull(Reward.ItemDrop(Items.LEVEL_CANDY, candies).takeIf { candies > 0 }),
     )
 }

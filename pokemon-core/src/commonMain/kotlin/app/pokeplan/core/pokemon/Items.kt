@@ -13,6 +13,7 @@ data class Item(val id: String, val name: String, val category: ItemCategory)
 
 object Items {
     const val RARE_CANDY = "rare-candy"
+    const val LEVEL_CANDY = "true-rare-candy"
     const val SUPER_CANDY = EvolutionRules.SUPER_CANDY
     const val LINK_CORD = EvolutionRules.LINK_CORD
     const val NATURE_MINT = "nature-mint"
@@ -70,6 +71,7 @@ object Items {
 
     private val special = mapOf(
         RARE_CANDY to ("Exp. Candy" to ItemCategory.CANDY),
+        LEVEL_CANDY to ("Rare Candy" to ItemCategory.CANDY),
         SUPER_CANDY to ("Super Candy" to ItemCategory.CANDY),
         LINK_CORD to ("Link Cord" to ItemCategory.EVOLUTION),
         NATURE_MINT to ("Nature Mint" to ItemCategory.TRAINING),
@@ -222,6 +224,7 @@ object ItemEffects {
     }
 
     private fun applyPlain(p: OwnedPokemon, itemId: String): OwnedPokemon? = when {
+        itemId == Items.LEVEL_CANDY -> if (p.canFeed) p.raisedOneLevel() else null
         itemId in Items.vitamins -> useVitamin(p, itemId)
         Items.category(itemId) == ItemCategory.BERRY -> feedBerry(p)
         itemId == Items.ABILITY_CAPSULE -> if (p.form.abilities.size == 2 && p.ability in p.form.abilities) useAbilityCapsule(p) else null

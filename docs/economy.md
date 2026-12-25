@@ -116,7 +116,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Any paid action in CARE, HEAL, MINT, BASE or LINK** (not steps, records read in, a visitor befriended or the flat reward) | A 10% chance of an item from that module's table |
 | **The same, or a PLAN task, with a buddy** | A 3% chance of 1 berry |
 
-**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room.
+**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room. A great outbreak (the CARE weekly rhythm, a HEAL goal, the MINT weekly review) also gives 1 Rare Candy when its Pokémon is caught.
 
 | Module | Brings one | Once for each | Rarity and shiny rolls |
 |---|---|---|---|
@@ -190,7 +190,7 @@ Within a rarity, a species not caught yet is 6 times as likely. For a focus egg,
 
 | Shop | Prices in Poké |
 |---|---|
-| Poké Mart | Exp. Candy 5 · Super Candy 100 · berry 20 |
+| Poké Mart | Exp. Candy 5 · Rare Candy 400 · Super Candy 100 · berry 20 |
 | Kecleon Shop, always | Evolution stone 400 · Link Cord 500 · Everstone 300 · 50 Gimmighoul Coins 150 · form item 1,500 · Mega Stone 2,000 |
 | Kecleon Shop, five a day | Trade and held evolution items 500 · vitamin 100 · helpful held item 500 · Shiny Charm 1,500 · Tera Shard 1,000 · Nature Mint 400 · Ability Capsule 600 · Bottle Cap 800 · Ability Patch 2,000 |
 
@@ -233,14 +233,14 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
-| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
+| A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold |
 | First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
-| Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Rare Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
-| A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and a Rare Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
-| A chain | Three steps. Steps 1 and 2 add a Rare Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
-| A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Rare Candy, Z-Crystal, Bottle Cap, Nugget or vitamin |
+| Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
+| A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and an Exp. Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
+| A chain | Three steps. Steps 1 and 2 add an Exp. Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
+| A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
-| A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master a Rare Candy |
+| A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |
 | A Pokéathlon course | The team's first 600, 900 and 1,140 points pay 400, 800 and 1,600 |
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
@@ -256,4 +256,4 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Decided, not built
 
-The rebalance that belongs to a true Rare Candy and candy prices by growth rate (REP-048), and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.
+Rare Candy from milestones, and weekly rewards for long effort (REP-063) are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

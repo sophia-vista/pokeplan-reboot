@@ -47,7 +47,6 @@ import app.pokeplan.ui.BackHandler
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppVersion
 import app.pokeplan.ui.ItemIcon
-import app.pokeplan.ui.NpcPortrait
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.theme.GameBox
 import app.pokeplan.ui.theme.Pixel
@@ -89,9 +88,7 @@ fun OnboardingScreen(store: GameStore, startStep: Int = 0) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.Page, vertical = Spacing.M), verticalArrangement = Arrangement.SpaceBetween) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            NpcPortrait("oak", size = 280.dp)
-        }
+        Spacer(Modifier.weight(1f))
 
         when (step) {
             Step.GREETING -> Dialogue(greeting[line]) {
