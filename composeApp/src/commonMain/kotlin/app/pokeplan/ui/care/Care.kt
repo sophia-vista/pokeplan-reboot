@@ -295,7 +295,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
-        party = { CarePartyPanel(model, openPokemon, dense = true, titled = true) },
+        party = { CarePartyPanel(model, openPokemon) },
         found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
     )
 }
