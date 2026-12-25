@@ -388,11 +388,11 @@ private fun OfferRow(m: app.pokeplan.world.MissionDef, room: Boolean, open: Bool
 
 @Composable
 private fun MissionReward(m: app.pokeplan.world.MissionDef) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), itemVerticalAlignment = Alignment.CenterVertically) {
         ItemIcon(app.pokeplan.world.PmdArt.POKE_COIN, size = Sizes.IconS, description = "Poké")
         Text("${m.poke}", style = MaterialTheme.typography.bodyMedium)
         Text("${m.xp} XP", style = MaterialTheme.typography.bodyMedium)
-        m.itemId?.let { ItemIcon(it, size = Sizes.IconS, description = Items.name(it)); Text("x${m.itemCount}", style = MaterialTheme.typography.bodyMedium) }
+        m.itemId?.let { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { ItemIcon(it, size = Sizes.IconS, description = Items.name(it)); Text("x${m.itemCount}", style = MaterialTheme.typography.bodyMedium) } }
         if (m.box > 0) Text("Gold box", style = MaterialTheme.typography.bodyMedium)
         m.pokemon?.let { Text(app.pokeplan.core.dex.Dex.species(it).name, style = MaterialTheme.typography.bodyMedium) }
     }
