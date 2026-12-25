@@ -59,9 +59,18 @@ class MintPagesTest {
         assertTrue(!p.shows("Payee or source"))
         p.tap("Paid to")
         assertTrue(p.shows("Payee or source"))
-        assertTrue(!p.shows("Split across categories"))
-        p.tap("Note, kind")
-        assertTrue(p.shows("Split across categories"))
+    }
+
+    @Test
+    fun aSecondCategoryKeySplitsTheRecordAndTappingItAgainJoinsIt() = page(MintSection.ACTIVITY) { p ->
+        p.tap("Add")
+        p.tap("Groceries")
+        assertTrue(!p.shows("Amount for"))
+        p.tap("Transport")
+        assertTrue(p.shows("Amount for Groceries"))
+        assertTrue(p.shows("Amount for Transport"))
+        p.tap("Transport")
+        assertTrue(!p.shows("Amount for"))
     }
 
     @Test

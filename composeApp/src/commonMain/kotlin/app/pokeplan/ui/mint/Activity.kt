@@ -95,6 +95,8 @@ import app.pokeplan.ui.screens.short
 private val mainTypes = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER)
 private val quickTypes = listOf(TxType.EXPENSE, TxType.INCOME, TxType.TRANSFER, TxType.REFUND, TxType.FEE, TxType.ADJUSTMENT)
 /** [amount] is what was typed (null until then); [stored] is the part's saved figure, null for a new part. */
+private const val MAX_PARTS = 8
+
 private data class SplitDraft(val categoryId: String? = null, val amount: String? = null, val stored: Long? = null) {
     fun shown(currency: String, hide: Boolean): String = if (stored == null) amount.orEmpty() else amountShown(amount, stored, currency, hide)
     fun minor(currency: String, hide: Boolean): Long? = if (stored == null) Money.parse(amount.orEmpty(), currency) else amountEdited(amount, stored, currency, hide)
@@ -122,10 +124,34 @@ private fun SplitFields(parts: List<SplitDraft>, currency: String, categories: L
             color = Pixel.InkSoft, compact = true,
         )
     }
-    if (parts.size < 8) PixelButton(
+    if (parts.size < MAX_PARTS) PixelButton(
         "Add split", { onChange(parts + SplitDraft()) },
         Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
     )
+}
+
+private fun List<SplitDraft>.withRest(total: Long?, currency: String): List<SplitDraft> {
+    val last = lastOrNull() ?: return this
+    if (last.amount != null || total == null) return this
+    val others = dropLast(1).map { it.minor(currency, false) ?: return this }
+    val rest = total - others.sum()
+    return if (rest > 0) dropLast(1) + last.copy(amount = Money.plain(rest, currency)) else this
+}
+
+@Composable
+private fun PickedParts(parts: List<SplitDraft>, total: Long?, currency: String, name: (String?) -> String, onChange: (List<SplitDraft>) -> Unit) {
+    val shown = parts.withRest(total, currency)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        parts.forEachIndexed { index, part ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+                Text(name(part.categoryId), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                DecimalField(
+                    shown[index].amount.orEmpty(), { value -> onChange(parts.toMutableList().also { it[index] = part.copy(amount = value) }) }, 16,
+                    Modifier.weight(1f).semantics { contentDescription = "Amount for ${name(part.categoryId)}" }, prefix = currency,
+                )
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -201,7 +227,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
         amountError = null
         val canSplitType = type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
         val splits = if (splitEnabled && !installmentMode && canSplitType) {
-            val parsed = splitParts.map { part -> part to part.minor(currency, false) }
+            val parsed = splitParts.withRest(minor, currency).map { part -> part to part.minor(currency, false) }
             if (parsed.any { it.second == null }) { message = "Check each split amount." to NoticeTone.WARNING; return }
             if (parsed.sumOf { it.second!! } != minor) { message = "Split amounts must add up to the transaction." to NoticeTone.WARNING; return }
             parsed.map { (part, amount) -> TransactionSplit(part.categoryId, amount!!) }
@@ -350,19 +376,29 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             val usable = data.categories.filter { it.kind == kind && !it.archived }
             val recent = newest.mapNotNull { t -> usable.firstOrNull { it.id == t.categoryId } }.distinct()
             val ordered = (recent + usable).distinct()
-            if (usesCategory && !splitEnabled) FormGroup {
+            val canPickSeveral = !installmentMode && !iou && type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
+            val picks = if (splitEnabled) splitParts.mapNotNull { it.categoryId } else listOfNotNull(categoryId)
+            fun choose(next: List<String>) {
+                categoryTouched = true
+                splitEnabled = next.size > 1
+                categoryId = next.singleOrNull()
+                splitParts = if (next.size > 1) next.map { id -> splitParts.firstOrNull { it.categoryId == id } ?: SplitDraft(id) } else listOf(SplitDraft(), SplitDraft())
+            }
+            fun toggle(id: String) = choose(if (id in picks) picks - id else if (canPickSeveral) (picks + id).takeLast(MAX_PARTS) else listOf(id))
+            if (usesCategory) FormGroup {
                 // Eight keys and the rest behind More, so a usual record is an amount and two taps.
-                val keys = (ordered.take(8) + listOfNotNull(ordered.firstOrNull { it.id == categoryId })).distinct()
+                val keys = (ordered.take(8) + ordered.filter { it.id in picks }).distinct()
                 Text("Category", style = MaterialTheme.typography.titleSmall)
                 KeyGrid(keys.map { it.id to it.name } + listOfNotNull((null to "More").takeIf { ordered.size > keys.size }), 3) { (id, name), m ->
                     if (id == null) IconKey(name, "oval-stone", allCategories, { allCategories = !allCategories }, m)
-                    else IconKey(name, categoryIcon(id), categoryId == id, { categoryId = if (categoryId == id) null else id; categoryTouched = true }, m)
+                    else IconKey(name, categoryIcon(id), id in picks, { toggle(id) }, m)
                 }
                 if (allCategories && ordered.size > keys.size) PixelDropdown(
                     listOf<String?>(null) + ordered.map { it.id }, categoryId,
-                    { id -> ordered.firstOrNull { it.id == id }?.name ?: "None" }, { id -> categoryId = id; categoryTouched = true },
+                    { id -> ordered.firstOrNull { it.id == id }?.name ?: "None" }, { id -> if (id == null) choose(emptyList()) else if (id !in picks) toggle(id) },
                     Modifier.fillMaxWidth(), key = accent, label = "Category",
                 )
+                if (splitEnabled && canPickSeveral) PickedParts(splitParts, Money.parse(entered, currency), currency, { id -> ordered.firstOrNull { it.id == id }?.name ?: "None" }) { splitParts = it }
             }
             val pickAccount = { id: String -> accountId = id; accountTouched = true; if (toId == id) toId = null }
             val accountLabel = if (type == TxType.TRANSFER) "From" else "Account"
@@ -376,7 +412,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             )
             filledFrom?.let { Text("Account and category filled from your last $it entry. Change them above if not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             // An ordinary expense has nothing here, and an empty group would still take its gap.
-            if (type != TxType.EXPENSE || from?.type?.liability == true || splitEnabled) FormGroup {
+            if (type != TxType.EXPENSE || from?.type?.liability == true) FormGroup {
                 if (type == TxType.TRANSFER) {
                     if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                     if (targets.isNotEmpty()) PixelDropdown(
@@ -411,8 +447,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     if (iou) {
                         PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = "Who paid it back", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                     }
-                    val canSplit = !installmentMode && !iou && type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)
-                    if (splitEnabled && canSplit) SplitFields(splitParts, currency, ordered.map { it.id to it.name }) { splitParts = it }
                 }
             }
             val moreOpen = more || installmentMode || type in otherTypes
@@ -424,7 +458,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 val day = (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date
                 FieldRow("Day", if (day == model.store.today) "Today" else day.short(), dayOpen) { dayOpen = !dayOpen }
                 if (dayOpen) PixelMomentField(payAt ?: model.store.nowMillis, { payAt = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
-                FieldRow("More", if (usesCategory && !iou) "Note, kind, split" else "Note, kind", moreOpen) { more = !more }
+                FieldRow("More", "Note, kind", moreOpen) { more = !more }
             }
             if (moreOpen) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
@@ -464,10 +498,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     InstallmentTerms(model, from, terms, Money.parse(entered, currency), (payAt ?: model.store.nowMillis).toLocalDateTime(zone).date)
                 }
             }
-                    if (!installmentMode && !iou && type in setOf(TxType.EXPENSE, TxType.INCOME, TxType.REFUND, TxType.FEE)) ToggleRow("Split across categories", splitEnabled) {
-                        splitEnabled = it
-                        if (it) categoryId = null
-                    }
                     PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
                 }
             }
