@@ -61,7 +61,7 @@ import app.pokeplan.ui.theme.dialogueBox
 import androidx.compose.ui.draw.clip
 import app.pokeplan.ui.theme.Spacing
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import kotlin.math.max
 import kotlin.math.min
 

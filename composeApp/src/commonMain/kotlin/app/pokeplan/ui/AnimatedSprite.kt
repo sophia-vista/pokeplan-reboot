@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import kotlin.math.max
 import kotlin.math.min
 

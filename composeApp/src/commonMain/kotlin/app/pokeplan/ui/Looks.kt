@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 
 internal data class Look(val formId: Int, val still: String?)
 

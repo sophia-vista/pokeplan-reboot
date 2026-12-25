@@ -3,7 +3,7 @@ package app.pokeplan.ui.base
 import androidx.compose.runtime.produceState
 import app.pokeplan.ui.orNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import pokeplan.composeapp.generated.resources.Res
+import res.Res
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

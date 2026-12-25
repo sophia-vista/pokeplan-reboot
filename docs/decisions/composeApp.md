@@ -6,6 +6,10 @@ already holds the rule and the entry only points to it.
 
 ## `composeApp/build.gradle.kts`
 
+### Short resource package
+
+The resource class lives in package `res` because that name is part of every bundled file's path, which the APK stores twice for each of about 44,000 files (3.3 MB saved). `AndroidCries` and `WidgetArt` read the same path by hand, so it changes there too.
+
 ### Story ground maps bundled as a subset
 
 Only the Mystery Dungeon ground maps that story scenes are set on (the places of Red Rescue Team and Explorers of Sky, `storyRescueMaps`) are bundled into the Compose resources, not all 685, because each is up to a few hundred KB.

@@ -81,6 +81,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
 }
 
 compose.resources {
+    packageOfResClass = "res"
     customDirectory("commonMain", composeAssets.map { layout.buildDirectory.dir("generated/composeAssets").get() })
 }
 
