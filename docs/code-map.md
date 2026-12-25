@@ -263,7 +263,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 |---|---|
 | Any Pokémon, Bag, quest or party action | `GameStore.kt` |
 | Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
-| The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
+| The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`, `PcBox`) |
 | Save migrations | `AppDataMigrations.kt` |
 | AI answer files: parse, preview, apply, export; what each module can take | `ai/AiAnswers.kt`, `ai/AiTarget.kt`, `ai/<Module>Targets.kt` (screen in composeApp `ShareScreen.kt`, results and settings in `plan/AiChangesUi.kt`) |
 | Module stores | `care/CareStore.kt`, `heal/HealStore.kt`, `mint/MintStore.kt`, `base/BaseStore.kt`, `link/LinkStore.kt`, `notes/NotesStore.kt` |
@@ -285,7 +285,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | The storage port, background writing, locks | `storage/Storage.kt`, `storage/StoreWrites.kt`, `storage/StoreLock.kt` |
 | Typed times and durations | `ExactInput.kt` |
 | Performance report, crash loop check | `diag/Diagnostics.kt`, `diag/PerfTally.kt`, `CrashLedger.kt` |
-| Which modules are shown or hidden | `ModulesInUse.kt` (`ModulesInUse`, `uses`) |
+| Which modules are shown or hidden, or muted | `ModulesInUse.kt` (`ModulesInUse`, `uses`, `mutedReminderModules`) |
 
 **Platform ports** (`platform/`) are interfaces that `androidApp` fills in: `BackupAccess`, `CalendarSource`, `ContactSource`, `DeviceGate`, `HealthSource`, `MessageCapture`, `NoteFiles`, `ImageWorkshop`, `MediaWorkshop`, `ExifWorkshop`, `LocketProbe`, `SensorFeed`, `GearServices`, `Torch`. File, picture and app choosers are in `platform/Integrations.kt`.
 
@@ -327,7 +327,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | The launcher's temperature unit and settings page reached from Me | `launcher/LauncherAccess.kt` (composeApp), `launcher/AndroidLauncherAccess.kt` (androidApp) |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
 | Onboarding, tutorials, quests | `screens/Onboarding.kt`, `screens/Tutorials.kt`, `screens/Quests.kt` |
-| New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` |
+| New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` (`nextPokemonStep` for the next Pokémon) |
 | Quick fill | `screens/QuickFill.kt` |
 | Choice after a damaged database | `screens/RecoveryChoice.kt` |
 | Forms, date picker, typed times | `screens/Form.kt`, `screens/DatePicker.kt`, `screens/ExactFields.kt` |
@@ -387,6 +387,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
 | WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contests and Pokéathlon rules in `Extras.kt` |
+| A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
 | WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldShows.kt`, `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |

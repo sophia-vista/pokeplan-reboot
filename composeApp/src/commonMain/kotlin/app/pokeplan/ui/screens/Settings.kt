@@ -294,6 +294,9 @@ internal fun ModulesSettings(model: AppModel) {
                             refused = !use && m.name !in next
                             store.changeSettings { s -> s.copy(hiddenModules = next) }
                         }
+                        if (!used && app.pokeplan.app.reminders.ReminderModule.entries.any { it.name == m.name }) SettingSwitch("Mute ${m.label} reminders", m.name in settings.mutedModules) { mute ->
+                            store.changeSettings { s -> s.copy(mutedModules = if (mute) s.mutedModules + m.name else s.mutedModules - m.name) }
+                        }
                         rewardModules(model).firstOrNull { it.name == m.name }?.let { life ->
                             SettingSwitch("${m.label} rewards", app.pokeplan.ui.pokemon.rewardsOn(model, life)) { setRewards(model, life, it) }
                         }

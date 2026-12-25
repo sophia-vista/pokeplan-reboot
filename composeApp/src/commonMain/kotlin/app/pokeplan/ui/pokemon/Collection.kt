@@ -1,5 +1,8 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import app.pokeplan.ui.PixelBackground
+import app.pokeplan.app.PcBox
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.height
@@ -216,8 +219,11 @@ fun CollectionScreen(
                         if (!pcView.everyone && inBox == 0) EmptyState("The PC is empty", icon = "storage-key", action = "Show all Pokémon" to { pcView = pcView.copy(everyone = true, box = 0) })
                         else if (shown.isEmpty()) EmptyState("Nothing matches", action = "Clear filters" to { pcView = pcView.cleared() })
                         else {
-                            if (boxes > 1) PcBoxBar(at, boxes) { pcView = pcView.copy(box = it) }
-                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            val style = model.data.pcBoxes[at] ?: PcBox()
+                            var styling by remember(at) { mutableStateOf(false) }
+                            PcBoxBar(at, boxes, style.name, { styling = !styling }) { pcView = pcView.copy(box = it) }
+                            if (styling) PcBoxStyle(style) { store.setPcBox(at, it) }
+                            PcBoxFrame(style.wallpaper) { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 pcView.page(shown).forEach { p ->
                                     val where = if (pcView.everyone) Places.short(store.data, p.id, placeOf(p.id) == PcPlace.LEAD) else null
                                     val choosable = pick != null && store.canTransfer(p.id)
@@ -235,8 +241,8 @@ fun CollectionScreen(
                                         },
                                     ) { if (pick != null) toggle() else selected = p.id }
                                 }
-                            }
-                            if (boxes > 1) PcBoxBar(at, boxes) { pcView = pcView.copy(box = it) }
+                            } }
+                            if (boxes > 1) PcBoxBar(at, boxes, style.name, { styling = !styling }) { pcView = pcView.copy(box = it) }
                         }
                     }
                 }
@@ -321,11 +327,35 @@ private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, tot
 }
 
 @Composable
-private fun PcBoxBar(at: Int, boxes: Int, go: (Int) -> Unit) {
+private fun PcBoxBar(at: Int, boxes: Int, name: String, style: () -> Unit, go: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelIconButton("arrow-left", "Previous", { go(at - 1) }, Pixel.InkSoft, enabled = at > 0)
-        Text("Box ${at + 1} of $boxes", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            name.ifBlank { "Box ${at + 1} of $boxes" },
+            Modifier.weight(1f).heightIn(min = Spacing.Target).quietClickable(onClickLabel = "Name and wallpaper", onClick = style).wrapContentHeight(),
+            style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+        )
         PixelIconButton("arrow-right", "Next", { go(at + 1) }, Pixel.InkSoft, enabled = at < boxes - 1)
+    }
+}
+
+@Composable
+private fun PcBoxStyle(box: PcBox, change: (PcBox) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelField(box.name, { change(box.copy(name = it.take(PcBox.NAME_LENGTH))) }, Modifier.fillMaxWidth(), singleLine = true, label = "Box name")
+        FormLabel("Wallpaper")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            (listOf<String?>(null) + PcBox.WALLPAPERS).forEachIndexed { i, id ->
+                TabButton(if (id == null) "None" else "$i", box.wallpaper == id, { change(box.copy(wallpaper = id)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun PcBoxFrame(wallpaper: String?, content: @Composable () -> Unit) {
+    if (wallpaper == null) content() else PixelBackground(wallpaper, Modifier.fillMaxWidth().clip(PixelShape)) {
+        Box(Modifier.fillMaxWidth().padding(Spacing.M)) { content() }
     }
 }
 
