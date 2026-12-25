@@ -161,7 +161,6 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Spares:** the PC can highlight copies beyond the best one, or only where the whole evolution line is owned. The best copy (level, then IVs, then the first caught), a starred, shiny or item-holding one, and the only female of a line that needs one are never spares.
 - Several can be chosen and transferred together, held to confirm, after showing exactly what arrives.
 - The PC shows Pokémon with no other place. **Show all Pokémon** lists every one with its place.
-- A tap on a box title names the box and picks one of six wallpapers. Both belong to the box number; what is in the box follows the sort order.
 
 ### Bag, items and Poké
 

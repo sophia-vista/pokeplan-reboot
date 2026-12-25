@@ -155,7 +155,6 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 - **Mini-quests:** three a day, one reroll. They come first from the player's own records, at most one from each module (a Plan task due, a Care routine, a drink in Heal, a Mint bill or balance check, a Base chore, a Link to do), and tick themselves when that action is done. They are picked once a day. General tips from a pool of about 30 fill the rest and are ticked on trust; the reroll changes only those.
 - **A Pokémon's page:** the portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
 - **Level up** says when a saved WORLD team is now ready to clear every floor of a place already visited.
-- **PC boxes:** a tap on the box title names the box and picks one of six wallpapers. Both are stored by box number; what is in the box follows the sort order.
 - **Hidden modules:** Settings offers "Mute <module> reminders"; showing the module again brings them back.
 - **Reward messages** of CARE, HEAL, MINT, BASE and LINK add the progress to the module's next Pokémon.
 

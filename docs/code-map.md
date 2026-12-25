@@ -263,7 +263,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 |---|---|
 | Any Pokémon, Bag, quest or party action | `GameStore.kt` |
 | Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
-| The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`, `PcBox`) |
+| The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
 | AI answer files: parse, preview, apply, export; what each module can take | `ai/AiAnswers.kt`, `ai/AiTarget.kt`, `ai/<Module>Targets.kt` (screen in composeApp `ShareScreen.kt`, results and settings in `plan/AiChangesUi.kt`) |
 | Module stores | `care/CareStore.kt`, `heal/HealStore.kt`, `mint/MintStore.kt`, `base/BaseStore.kt`, `link/LinkStore.kt`, `notes/NotesStore.kt` |

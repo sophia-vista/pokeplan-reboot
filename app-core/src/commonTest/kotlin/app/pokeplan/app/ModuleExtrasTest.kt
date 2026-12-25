@@ -15,10 +15,9 @@ class ModuleExtrasTest {
     }
 
     @Test
-    fun boxStylesAndMutesSurviveASaveRoundTrip() {
-        val data = AppData(settings = Settings(mutedModules = setOf("BASE")), pcBoxes = mapOf(2 to PcBox("Shinies", "bw07")))
+    fun mutesSurviveASaveRoundTrip() {
+        val data = AppData(settings = Settings(mutedModules = setOf("BASE")))
         val back = Json.decodeFromString(AppData.serializer(), Json.encodeToString(AppData.serializer(), data))
-        assertEquals(data.pcBoxes, back.pcBoxes)
         assertEquals(data.settings.mutedModules, back.settings.mutedModules)
     }
 }

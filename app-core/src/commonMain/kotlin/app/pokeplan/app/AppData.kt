@@ -108,20 +108,11 @@ data class AppData(
     val keptPaid: List<String> = emptyList(),
     val ledgerNotes: List<LedgerNote> = emptyList(),
     val decorations: List<String> = emptyList(),
-    val pcBoxes: Map<Int, PcBox> = emptyMap(),
     val houses: List<String> = emptyList(),
     val house: String? = null,
 ) {
     companion object {
         const val SCHEMA = 1
-    }
-}
-
-@Serializable
-data class PcBox(val name: String = "", val wallpaper: String? = null) {
-    companion object {
-        val WALLPAPERS = listOf("bw01", "bw07", "bw08", "bw11", "bw12", "bw15")
-        const val NAME_LENGTH = 16
     }
 }
 

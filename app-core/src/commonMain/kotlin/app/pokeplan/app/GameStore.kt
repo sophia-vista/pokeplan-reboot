@@ -1121,11 +1121,6 @@ class GameStore(
         return sent
     }
 
-    fun setPcBox(index: Int, box: PcBox) = update { d ->
-        val clean = box.copy(name = box.name.take(PcBox.NAME_LENGTH), wallpaper = box.wallpaper?.takeIf { it in PcBox.WALLPAPERS })
-        d.copy(pcBoxes = if (clean == PcBox()) d.pcBoxes - index else d.pcBoxes + (index to clean))
-    }
-
     fun setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
 
     fun transfer(id: String): Boolean {
