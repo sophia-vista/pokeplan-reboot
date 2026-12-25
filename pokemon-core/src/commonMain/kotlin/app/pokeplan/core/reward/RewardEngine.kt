@@ -4,6 +4,7 @@ import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.Rarity
+import app.pokeplan.core.pokemon.CollectionNeeds
 import app.pokeplan.core.life.LifeWeight
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.Inventory
@@ -34,7 +35,25 @@ data class PlayerState(
     val linkLeadId: String? = null,
     val planLeadId: String? = null,
     val rolesVersion: Int = 0,
+    val met: Map<Int, Int> = emptyMap(),
+    val metSinceShiny: Map<Int, Int> = emptyMap(),
+    val metSeeded: Boolean = false,
 ) {
+    fun needs(owned: List<OwnedPokemon> = pokemon): CollectionNeeds = CollectionNeeds.of(owned, metSinceShiny)
+
+    fun counted(p: OwnedPokemon): PlayerState = copy(
+        met = met + (p.speciesId to (met[p.speciesId] ?: 0) + 1),
+        metSinceShiny = if (p.isShiny) metSinceShiny - p.speciesId else metSinceShiny + (p.speciesId to (metSinceShiny[p.speciesId] ?: 0) + 1),
+    )
+
+    fun seedMet(): PlayerState {
+        if (metSeeded) return this
+        val owned = pokemon.groupingBy { it.speciesId }.eachCount()
+        val counts = (caught + owned.keys + met.keys).associateWith { maxOf(owned[it] ?: 0, met[it] ?: 0, 1) }
+        val shinies = pokemon.filter { it.isShiny }.map { it.speciesId }.toSet()
+        return copy(met = counts, metSinceShiny = counts.filterKeys { it !in shinies }, metSeeded = true)
+    }
+
     val buddy: OwnedPokemon? get() = pokemon.firstOrNull { it.id == buddyId }
     fun guardianOf(partyId: String): OwnedPokemon? = moduleGuardians[partyId]?.let { id -> pokemon.firstOrNull { it.id == id } }
 
@@ -384,7 +403,6 @@ object RewardEngine {
 
     const val LURE_WEIGHT = 3.0
 
-    const val UNCAUGHT_WEIGHT = 6.0
     const val SPOTLIGHT_WEIGHT = 2.0
 
     const val DROP_BASE_PERCENT = 8

@@ -51,9 +51,9 @@ data class WorldTeam(
 }
 
 @Serializable
-data class Find(val speciesId: Int, val dungeonId: String, val floor: Int, val at: Long, val formIdentifier: String? = null) {
+data class Find(val speciesId: Int, val dungeonId: String, val floor: Int, val at: Long, val formIdentifier: String? = null, val shinyChance: Double? = null) {
     val name: String get() = RegionalForms.displayName(speciesId, formIdentifier)
-    val shiny: Boolean get() = Shiny.roll(Random(listOf(speciesId, dungeonId, floor, at, formIdentifier).hashCode()), SHINY_MINUTES)
+    val shiny: Boolean get() = Random(listOf(speciesId, dungeonId, floor, at, formIdentifier).hashCode()).nextDouble() < (shinyChance ?: Shiny.chance(SHINY_MINUTES))
 
     companion object {
         const val SHINY_MINUTES = 60

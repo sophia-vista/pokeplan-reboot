@@ -1,5 +1,6 @@
 package app.pokeplan.core.life
 
+import app.pokeplan.core.pokemon.CollectionNeeds
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Egg
@@ -94,25 +95,29 @@ object Methods {
             return Encounter(id, method, listOf(OutbreakOption(ROTOM_ID, forms.filterNot { it in held }.ifEmpty { forms }.random(rng))), nowMillis, nowMillis)
         }
         if (method == PokemonMethod.UNOWN) return Encounter(id, method, listOf(OutbreakOption(UNOWN_ID, Dex.defaultForm(UNOWN_ID).identifier)), nowMillis, nowMillis)
-        val known = state.caught + state.pokemon.map { it.speciesId }
+        val chosen = options(state.needs(), method, region, rng)
+        if (chosen.isEmpty()) return null
+        val wait = if (method.waitMinutes.last == 0) 0L else rng.nextInt(method.waitMinutes.first, method.waitMinutes.last + 1) * 60_000L
+        return Encounter(id, method, chosen, nowMillis, nowMillis + wait)
+    }
+
+    fun options(needs: CollectionNeeds, method: PokemonMethod, region: Region, rng: Random): List<OutbreakOption> {
         val chosen = LinkedHashMap<Int, OutbreakOption>()
         var tries = 0
         while (chosen.size < method.options && tries++ < 60) {
             var rarity = Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).roll(rng)
             while (rarity.ordinal > 0 && HatchRules.pool(region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-            val option = HatchRules.rollWeighted(region, rarity, rng) { o -> if (o.speciesId !in known) RewardEngine.UNCAUGHT_WEIGHT else 1.0 }
+            val option = HatchRules.roll(region, rarity, rng, needs)
             if (option.speciesId !in chosen) chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
         }
-        if (chosen.isEmpty()) return null
-        val wait = if (method.waitMinutes.last == 0) 0L else rng.nextInt(method.waitMinutes.first, method.waitMinutes.last + 1) * 60_000L
-        return Encounter(id, method, chosen.values.toList(), nowMillis, nowMillis + wait)
+        return chosen.values.toList()
     }
 
     fun claim(state: PlayerState, encounter: Encounter, speciesId: Int, newPokemonId: String, nowMillis: Long, rng: Random): Outcome? {
         if (!encounter.isReady(nowMillis)) return null
         val option = encounter.options.firstOrNull { it.speciesId == speciesId } ?: return null
         val partyId = encounter.method.module.partyId
-        val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng)
+        val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng, needs = state.needs())
             .copy(partyId = partyId)
             .let { if (encounter.method == PokemonMethod.UNOWN) it.copy(cosmeticForm = newLetter(state, rng)) else it }
         return RewardEngine.join(state, p, fromTask = false)

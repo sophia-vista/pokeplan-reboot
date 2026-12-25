@@ -11,12 +11,14 @@ import kotlin.test.assertTrue
 class PcSparesTest {
     private fun started(): GameStore = GameStore(MemoryStorage(), FakeClock(), TimeZone.UTC, Random(3)).also { it.start("Sophia", 25) }
 
+    private fun GameStore.grantOrdinary(speciesId: Int) = commit { grantIn(it, speciesId, "Quest", shiny = false) }
+
     private fun spares(s: GameStore, lines: Boolean = false) = PcSpares.of(s.data, lines, s::canTransfer)
 
     @Test
     fun everyCopyButTheBestIsASpareAndAStarredOneNeverIs() {
         val s = started()
-        val copies = List(3) { s.grantPokemon(1, "Quest: Bulbasaur") }
+        val copies = List(3) { s.grantOrdinary(1) }
         val best = copies.maxWith(compareBy<app.pokeplan.core.pokemon.OwnedPokemon> { it.level }.thenBy { it.ivs.total }.thenByDescending { it.caughtAtMillis })
         assertEquals(copies.map { it.id }.toSet() - best.id, spares(s), "two spares; the best Bulbasaur is kept")
         val starred = (copies - best).first()
@@ -28,12 +30,12 @@ class PcSparesTest {
     @Test
     fun theWholeLineModeWaitsUntilEveryLineMemberIsOwned() {
         val s = started()
-        repeat(2) { s.grantPokemon(1, "Quest: Bulbasaur") }
+        repeat(2) { s.grantOrdinary(1) }
         assertEquals(1, spares(s).size)
         assertTrue(spares(s, lines = true).isEmpty(), "no Ivysaur or Venusaur yet")
-        s.grantPokemon(2, "Quest: Ivysaur")
+        s.grantOrdinary(2)
         assertTrue(spares(s, lines = true).isEmpty(), "still no Venusaur")
-        s.grantPokemon(3, "Quest: Venusaur")
+        s.grantOrdinary(3)
         assertEquals(spares(s), spares(s, lines = true))
         assertEquals(setOf(1, 2, 3), PcSpares.line(2))
     }
@@ -41,7 +43,7 @@ class PcSparesTest {
     @Test
     fun transferringTheSparesLeavesOneOfEachAndSkipsIdsAlreadyGone() {
         val s = started()
-        repeat(4) { s.grantPokemon(4, "Quest: Charmander") }
+        repeat(4) { s.grantOrdinary(4) }
         val gone = spares(s)
         assertEquals(3, s.transferMany(gone + "no-such-id"))
         assertEquals(1, s.data.player.pokemon.count { it.speciesId == 4 })
@@ -52,7 +54,7 @@ class PcSparesTest {
     @Test
     fun aCopyHoldingAnItemOrInAPartyIsNeverASpare() {
         val s = started()
-        val copies = List(4) { s.grantPokemon(7, "Quest: Squirtle") }
+        val copies = List(4) { s.grantOrdinary(7) }
         val spare = spares(s)
         assertEquals(3, spare.size)
         val holder = spare.first()
@@ -67,7 +69,7 @@ class PcSparesTest {
     @Test
     fun aBatchTransferLeavesOneLineInTheLog() {
         val s = started()
-        repeat(3) { s.grantPokemon(1, "Quest: Bulbasaur") }
+        repeat(3) { s.grantOrdinary(1) }
         val before = s.data.rewardLog.size
         assertEquals(2, s.transferMany(spares(s)))
         val line = s.data.rewardLog.last()

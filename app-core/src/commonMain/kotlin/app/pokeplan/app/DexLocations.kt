@@ -32,7 +32,8 @@ object DexLocations {
         val rarity = HatchRules.rarity(speciesId)?.let { " (${it.label})" }.orEmpty()
         val root = Dex.lineRoot(speciesId)
         val method = method(region)
-        val how = if (root == speciesId) method.replaceFirstChar { it.uppercase() } + rarity else "Evolves from ${Dex.species(root).name}, which $method$rarity"
+        val found = method.replaceFirstChar { it.uppercase() } + rarity
+        val how = if (root == speciesId) found else "$found, or evolves from ${Dex.species(root).name}"
         return listOf(Spot(region.label, how))
     }
 

@@ -132,13 +132,7 @@ object Visitors {
         while (tier != null) {
             val options = HatchRules.pool(Region.CARE, tier).filter { it.speciesId !in taken }
             if (options.isNotEmpty()) {
-                val weights = options.map { o -> if (Dex.form(o.formIdentifier)!!.types.any { it in lean }) LEAN_WEIGHT else 1.0 }
-                var pick = rng.nextDouble() * weights.sum()
-                for ((i, w) in weights.withIndex()) {
-                    pick -= w
-                    if (pick < 0) return options[i]
-                }
-                return options.last()
+                return HatchRules.choose(options, rng) { o -> if (Dex.form(o.formIdentifier)!!.types.any { it in lean }) LEAN_WEIGHT else 1.0 }
             }
             tier = if (tier.ordinal == 0) null else Rarity.entries[tier.ordinal - 1]
         }

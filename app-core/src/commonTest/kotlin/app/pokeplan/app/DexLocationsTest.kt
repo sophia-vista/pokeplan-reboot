@@ -43,7 +43,8 @@ class DexLocationsTest {
     @Test fun anEvolutionNamesTheLineItComesFrom() {
         val region = DexLocations.moduleRegion(6)!!
         val spot = DexLocations.of(6).first()
-        assertTrue(spot.how.startsWith("Evolves from Charmander, which ${DexLocations.method(region)}"), spot.how)
+        assertTrue(spot.how.startsWith(DexLocations.method(region).replaceFirstChar { it.uppercase() }), spot.how)
+        assertTrue(spot.how.endsWith("or evolves from Charmander"), spot.how)
     }
 
     @Test fun aPatronIsEarnedByQuestAndNamesItsWorldQuest() {
