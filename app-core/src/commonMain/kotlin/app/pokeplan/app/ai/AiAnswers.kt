@@ -207,7 +207,7 @@ object AiAnswers {
                     target.check(clean)
                     target.textField?.let { clean[it] }?.let { name = it.take(MAX_TITLE) }
                     val detail = target.fields.mapNotNull { f ->
-                        clean[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (f.choices().firstOrNull { it.first == v }?.second ?: v).take(60) }
+                        clean[f.key]?.takeIf { f.key != target.textField }?.let { v -> "${f.label}: " + (f.choices().firstOrNull { it.first == v }?.second ?: v).replace('\n', ' ').take(60) }
                     }.joinToString(", ")
                     AiProposal(name, to, detail, sensitive = target.sensitive, values = clean)
                 }
