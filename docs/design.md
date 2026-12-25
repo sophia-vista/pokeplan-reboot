@@ -157,6 +157,7 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 - **Level up** says when a saved WORLD team is now ready to clear every floor of a place already visited.
 - **Hidden modules:** Settings offers "Mute <module> reminders"; showing the module again brings them back.
 - **Reward messages** of CARE, HEAL, MINT, BASE and LINK add the progress to the module's next Pokémon.
+- **In-game trade:** paying a MINT bill, card payment or instalment, dated today, brings one free trade offer to accept or decline. A bill's occurrence is its due day, an instalment is its number on its plan, and a card without plans is its cycle. Each is claimed once, one import of an AI answer offers at most one, at most 5 offers wait and they never expire. MINT has no egg meter.
 
 ## What there is to collect
 

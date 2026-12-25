@@ -49,6 +49,7 @@ enum class PokemonMethod(
     @SerialName("pokemon-sleep") POKEMON_SLEEP(LifeModule.HEAL, MethodShape.FILL, 3, "Pokémon Sleep", "nights", "Someone came to sleep beside you"),
     @SerialName("fishing-rod") FISHING_ROD(LifeModule.HEAL, MethodShape.WAIT, 3, "Fishing rod", "days", "Something bit", 10..60),
     @SerialName("pokemon-center") POKEMON_CENTER(LifeModule.HEAL, MethodShape.WAIT, 5, "Nurse's egg", "records", "The egg is ready to hatch", 10..60),
+    @SerialName("bill-trade") BILL_TRADE(LifeModule.MINT, MethodShape.FILL, 1, "In-game trade", "payments", "A trader has an offer"),
     ;
 
     val options: Int get() = if (shape == MethodShape.PICK) 3 else 1

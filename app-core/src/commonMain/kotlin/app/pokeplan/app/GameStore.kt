@@ -314,6 +314,27 @@ class GameStore(
         }
     }
 
+    private var importTraded: Boolean? = null
+
+    fun <T> oneImport(block: () -> T): T {
+        importTraded = false
+        return try { block() } finally { importTraded = null }
+    }
+
+    override fun paid(occurrences: List<String>) {
+        if (!earns(LifeModule.MINT)) return
+        val fresh = occurrences.filter { it !in data.tradePaid }.distinct()
+        if (fresh.isEmpty()) return
+        val offer = importTraded != true
+        if (importTraded != null) importTraded = true
+        update { d ->
+            val claimed = d.copy(tradePaid = (d.tradePaid + fresh).takeLast(TRADE_PAID_KEPT))
+            if (offer) LifeLedger.offerTrade(claimed, newId(), nowMillis, rng) else claimed
+        }
+    }
+
+    fun decline(encounterId: String) = update { d -> d.copy(encounters = d.encounters.filterNot { it.id == encounterId && it.method == PokemonMethod.BILL_TRADE }) }
+
     override fun mint(event: MintEvent): List<Reward>? = mintAll(listOf(event))
 
     /**
@@ -1371,6 +1392,7 @@ class GameStore(
         const val LEDGER_NOTES_KEPT = RewardLog.LEDGER_NOTES_KEPT
 
         const val MINT_PAID_KEPT = 1000
+        const val TRADE_PAID_KEPT = 5000
 
         const val HEAL_PAID_KEPT = 1000
 

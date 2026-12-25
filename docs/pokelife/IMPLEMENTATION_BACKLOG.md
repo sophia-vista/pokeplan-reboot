@@ -38,7 +38,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" section plus REP-171, 172 and 175. REP-255 is dropped, because REP-172 replaces quests. Details are in each row. One PR each, in this order:
 
 1. REP-265 and REP-159 (built).
-2. REP-156, the bill trade.
+2. REP-156, the bill trade (built).
 3. REP-069, outbreaks.
 4. REP-048.
 5. REP-044 and REP-063.
@@ -48,7 +48,6 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 9. REP-175: the simulation first.
 10. REP-263.
 11. REP-264, in three PRs.
-12. REP-053, one PR for each place.
 
 ## Open work
 
@@ -67,12 +66,10 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-156 | **The other Pokémon methods.** HEAL: Safari Zone for steps, Pokémon Sleep for nights, fishing rod for water, Pokémon Center for records. MINT: a trade for a paid bill. LINK: Delibird mail for follow-ups. A feature keeps its egg meter until its method ships. HEAL's four are built, on their own pages. A bill's trade is a free offer to accept or decline: each paid bill, card payment or instalment brings one, at most 5 wait, and the Ledger Egg meter is retired | A design note per method, agreed with the owner | - |
 | REP-063 | **Rewards for long-term effort.** The weekly bonus is built. Left: lifetime marks for display, then one fixed item at each far-apart mark. The rules are in `FEATURES/POKEMON_ECOSYSTEM.md`. Marks at 30, 100, 250, 500 and 1,000 active days, every 100 caught and each region, one fixed item each; past progress pays once. Built together with REP-044 | The owner picked 10 candy a day, at most 100 a week | B6 |
 | REP-069 | **Outbreaks for rare actions** (a pick of three better Pokémon) exist only in MINT. Left: the other modules' rare actions, one shared pick screen, and the Shiny Charm and shiny-helper party Pokémon raising the odds there too. CARE's weekly rhythm, BASE upkeep, a PLAN task of tier 4 or higher, HEAL's weekly goal reached, a LINK follow-up planned a week or more ahead. Waiting ones are never dropped | - | - |
 | REP-048 | **Owner decisions of November not yet in the code.** They are listed under "Accepted, not built" | - | T3.31 |
 | REP-044 | A use for the Dynamax Band. A fuller history on each Pokémon: its Ball, original nature and what happened to it (how it was met is already kept; ask first). Pokédex completion milestones, permanent and without streaks | - | T2.22 |
-| REP-053 | **Places and decorations** (`FEATURES/POKEMON_ECOSYSTEM.md`, "Ideas"). The Day Care, CARE's kitchen, the Pokémon Center, the Poké Mart counter, LINK's letters and eight more places are wanted too. All are wanted, one PR each, the Day Care first. | The owner picks each place by picture first | T2.21 |
 | REP-136 | **Cosmetic forms.** A record of past catches does not exist (it needs its own table, ask first). Plates and memories come from WORLD and the Kecleon Shop, and owned ones keep their look; Burmy's cloak follows the last WORLD terrain; Mothim has one look | Arceus, Silvally, Burmy and Mothim follow the games (decided) | - |
 | REP-263 | **More ways to grow:** feathers and power items, move mastery, optional research. Limits in `FEATURES/POKEMON_ECOSYSTEM.md` | Rules and numbers first | - |
 | REP-264 | **More activities:** crafting (Apricorn Balls, berry meals), picnics, photo missions, more Pokémon jobs, Ranger field moves (never the only way through), Dynamax as a battle choice. Three PRs | Rules first; one battle transformation in a fight | - |
@@ -212,4 +209,4 @@ Owner decisions the code does not show yet. They need no new answer, except wher
 
 Decided against, so not to be proposed again:
 
-PLAN goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, longer focus break cycle and more focus app rules; caps on how often an action pays (a record must be real and pays once); public release, store listing or web version; LINK keep-in-touch reminders; CARE's safety plan; MINT card designs; GEAR's Device check and Barometer; a Game Corner for MINT; an empty town map; merging look-alike code (only the PLAN and BASE repeats are open, REP-105); a shared art-fallback lookup; a listen-to-every-sound pass (REP-250 stays); removing the Locket tool; counting only the strongest legendary boost; a round of phone pictures.
+New places in the modules (REP-053: Day Care, kitchen, museum and the rest; owner, 25 December 2026). PLAN goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, longer focus break cycle and more focus app rules; caps on how often an action pays (a record must be real and pays once); public release, store listing or web version; LINK keep-in-touch reminders; CARE's safety plan; MINT card designs; GEAR's Device check and Barometer; a Game Corner for MINT; an empty town map; merging look-alike code (only the PLAN and BASE repeats are open, REP-105); a shared art-fallback lookup; a listen-to-every-sound pass (REP-250 stays); removing the Locket tool; counting only the strongest legendary boost; a round of phone pictures.
