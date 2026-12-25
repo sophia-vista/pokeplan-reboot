@@ -207,7 +207,7 @@ The engine, quiet hours, permissions and delivery are in `ARCHITECTURE/INTEGRATI
 - A finished, archived, deleted or moved record updates or cancels its reminder. A button on a notification checks the record still stands before acting.
 - Focus says when it is running and when it ends, so other reminders can wait. It can alert at the halfway point (sessions of 15 minutes or more) and at the end.
 - All of a task's reminder choices open from its one Reminder line.
-- **Repeat until answered** is a choice for each task, off unless the player turns it on. The **evening reminder** is off by default and never mentions a streak or a count.
+- **Repeat until answered** is a choice for each task, off unless the player turns it on. The **evening reminder** is off by default and never mentions a streak or a count. It fires when something is still due today, streak or not.
 
 ### Pokémon
 
@@ -253,6 +253,8 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 |---|---|
 | Links from a note to records other than tasks and events | follow-ups |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-266 |
+| **PokéLife Calendar** and **PokéLife Notes** each have their own app icon and card in the app switcher, like the camera. Same data and rewards as PLAN (owner, 25 December 2026) | REP-305 |
+| The evening reminder without the streak condition | REP-315 |
 
 ## Ideas
 

@@ -21,7 +21,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 - Each sealed kind of data has its own key, so losing one does not lose another. Keys cannot be exported and ask for no password or screen lock.
 - A sealed text carries a fresh random IV and a context string, so a text sealed for one use never opens as another. The table's day column stays empty, so a row shows no date either.
-- Every CARE row and its saved state are sealed the same way (REP-034). A routine's ticked days are inside its row.
+- Every CARE row and its saved state are sealed the same way. A routine's ticked days are inside its row.
 - PLAN notes are sealed whole. They are never written to a plain file.
 - LINK is sealed the same way (REP-043): every row and state field, its kept copies, and each photo file, with LINK's own key. Photos are sealed before the rows, and a photo file says itself whether it is sealed, so an interrupted run leaves every picture readable.
 - **Without its key, a sealed module is neither read nor written.** The rest of the app works, and the module opens at the next start that has the key.
@@ -206,7 +206,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 
 ### Erase
 
-**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. **Gap:** it does not delete damaged database copies.
+**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. It deletes damaged database copies too.
 
 ### Not proven on a phone
 
@@ -215,15 +215,14 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 ## Decided, not built
 
 - REP-209: a backup right before a database upgrade, the last one kept.
-- REP-008: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole.
+- REP-170: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole, and a notice when the off-phone copy is old.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
 - REP-170: the safety copy to a folder the player picks, with everything in it encrypted (owner, 24 December 2026: the app uploads nothing itself). Today only HEAL, MINT, CARE, LINK, PLAN notes and places are.
-- REP-034: a notice when the off-phone copy is old, and REP-008's archive format for those copies.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.
 
 ## Ideas
 
-- BASE will not be sealed (REP-034).
+- BASE will not be sealed.
 - With REP-104: move WORLD teams and GEAR helpers into the shared Pokémon place table, and keep a history of each Pokémon's evolutions.
 - A new kind of record needs an owner module, a decision on sealing, a table and a place in backup, export and erase. An idea that needs sync, a second process or a shared copy bends **One authority for each kind of data** or **Local and offline** and has to say so.

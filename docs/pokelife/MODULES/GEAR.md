@@ -164,13 +164,15 @@ Checked against the code at 0.389.0. Nothing here is a claim about how a tool be
 |---|---|
 | GEAR opens from a row at the top of the Modules list, set apart from the life modules | REP-163 |
 | Unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |
-| Currency rate history, `pokelife://gear/<tool>` links | REP-275 |
-| QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites | REP-274 |
+| QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites; currency rate history and `pokelife://gear/<tool>` links | REP-274 |
+| **Gallery:** the phone's photos and videos, with its own app icon, good enough to replace the phone's gallery (owner, 25 December 2026) | REP-310 |
+| **Clock and alarms:** alarms a Pokémon wakes you with, plus the timers, stopwatch and world clock, with its own app icon (owner, 25 December 2026) | REP-311 |
+| **Document scanner:** paper to PDF and text, into MINT receipts and HEAL records (owner, 25 December 2026) | REP-312 |
 | A fuller video engine, installed only when needed and removable (owner, 24 December 2026) | REP-111 |
 
 ## Ideas
 
-- **More tools:** ruler, magnifier, tally counter, colour picker, metronome, document scanner with text reading, password generator, pictures to PDF and back, alarm clock.
+- **More tools:** ruler, magnifier, tally counter, colour picker, metronome, password generator, pictures to PDF and back.
 - **Follow-ons:** interval rounds in Timer, rate alerts, sharing from the converters, a delay per GIF frame, a sound spectrum.
 - **Camera:** video, self-timer, burst, RAW, a strip of last photos, checking a gallery photo against a guide, guides the player makes.
 - **Capture minigame:** Ranger-style loops drawn round moving Pokémon, for fun only, with no reward and nothing locked behind it.

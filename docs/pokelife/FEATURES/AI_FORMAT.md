@@ -17,8 +17,7 @@ The one format for adding and changing records through an AI app. The rules are 
 - Edit routines (CARE)
 - Edit shopping lines and chores (BASE, REP-232)
 
-**Planned**
-- Add meals (HEAL, after meal storage exists, REP-234)
+- Add meals (HEAL)
 
 **Never through an AI file:** deleting anything, journal entries, Diary Cards and medicines.
 
