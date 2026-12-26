@@ -806,7 +806,7 @@ A Pokemon blown by a Gust Trap flies in a straight line until the next square is
 
 ### Ponds kept off room edges
 
-Ponds are only put in big rooms and kept off the room's edge so the room stays one connected piece; only a tileset with the full autotile set also gets lakes inside walls.
+Only a tileset with the full autotile set gets rivers and lakes inside walls and ragged rooms.
 
 ### Autotile neighbourhood bit layout
 
@@ -1293,10 +1293,6 @@ TownLayout.WALK_TOP and WALK_BOTTOM are fractions of the screen height between w
 ### TownLayout areas keep a square of ground apart
 
 When TownLayout places a wall or water area it must not come within one square of an existing one, so a square of ground always stays between areas.
-
-### DungeonFloorLayout
-
-DungeonFloorLayout builds a dungeon floor for a walk or a team strip from the same atlas as the town: one row of wall on top, floorRows rows of ground, then wall below with bays of ground cut into it. The floor rows are always clear so nobody walks through a wall; bays and ground alternates only break the repetition. There are no ponds because not every tileset's water is fit to show. The same seed (from the dungeon and floor) always gives the same floor, and nothing is drawn by the layout.
 
 ### alternatesFit
 

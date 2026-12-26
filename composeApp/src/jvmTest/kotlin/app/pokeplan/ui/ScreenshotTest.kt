@@ -794,7 +794,7 @@ class ScreenshotTest {
             val model = AppModel(store)
             render(name, height = 1100, frames = 60, interact = { scene ->
                 if (tap) {
-                    val at = androidx.compose.ui.geometry.Offset(203f, 425f)
+                    val at = androidx.compose.ui.geometry.Offset(203f, 534f)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                 }

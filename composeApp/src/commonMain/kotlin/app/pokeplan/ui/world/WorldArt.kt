@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.FilterQuality
 import app.pokeplan.ui.launcher.drawInnerCorners
+import app.pokeplan.ui.launcher.townMap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -61,6 +62,7 @@ import app.pokeplan.ui.theme.dialogueBox
 import androidx.compose.ui.draw.clip
 import app.pokeplan.ui.theme.Spacing
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import app.pokeplan.ui.launcher.floorImage
 import res.Res
 import kotlin.math.max
 import kotlin.math.min
@@ -107,7 +109,6 @@ internal fun WorldBanner(name: String, title: String, subtitle: String? = null, 
     }
 }
 
-private val tileAtlases = BitmapCache(CacheBudget.TILES)
 private val layouts = mutableMapOf<Pair<Int, Int>, app.pokeplan.ui.launcher.TownMap>()
 
 internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
@@ -195,7 +196,7 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
 @Composable
 internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, cropped: Boolean = false, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
-    val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
+    val atlas = floorImage(tiles)
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
     var onScreen by remember { mutableStateOf(true) }
     val foreground = rememberInForeground()
@@ -220,7 +221,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                         drawImage(image, IntOffset(ax * TILE_PX, ay * TILE_PX), IntSize(TILE_PX, TILE_PX), IntOffset(x, y), IntSize(tilePx, tilePx), filterQuality = FilterQuality.None)
                     val seed = dungeonId.hashCode()
                     val fit = alternates
-                    val map = layouts.getOrPut(seed to rows) { app.pokeplan.ui.launcher.DungeonFloorLayout.build(40, rows, seed, STRIP_ROWS) }
+                    val map = layouts.getOrPut(seed to rows) { app.pokeplan.world.floor.FloorGenerator.band(40, rows, seed.toLong(), 1, STRIP_ROWS).townMap() }
                     for (r in 0 until rows) for (c in -1..cols) {
                         val x = c * tilePx - scroll
                         val scrolled = (((c + scrollTiles) % 40) + 40) % 40
@@ -277,7 +278,7 @@ internal fun campTiles(level: Int): String = when {
 @Composable
 internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean) {
     val tiles = campTiles(level)
-    val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
+    val atlas = floorImage(tiles)
     var onScreen by remember { mutableStateOf(true) }
     val foreground = rememberInForeground()
     val seconds = rememberRunningSeconds(animate && onScreen && foreground)

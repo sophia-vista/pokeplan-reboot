@@ -1,6 +1,7 @@
 package app.pokeplan.ui.world
 
-import app.pokeplan.ui.launcher.DungeonFloorLayout
+import app.pokeplan.ui.launcher.townMap
+import app.pokeplan.world.floor.FloorGenerator
 import app.pokeplan.ui.launcher.TownCell
 import app.pokeplan.world.story.SceneEvent
 import app.pokeplan.world.story.SceneType
@@ -22,7 +23,7 @@ class StoryFloorTest {
             val cols = width / tile + 2
             val rows = height / tile + 2
             val floor = storyFloor(width.toFloat(), height.toFloat(), tile)
-            val map = DungeonFloorLayout.build(cols, rows, 7, floor.last - floor.first + 1, floor.first)
+            val map = FloorGenerator.band(cols, rows, 7L, floor.first, floor.last - floor.first + 1).townMap()
             val shift = (cols * tile - width) / 2
             val cell = width / 10f
             val top = (height - cell * 6) / 2
