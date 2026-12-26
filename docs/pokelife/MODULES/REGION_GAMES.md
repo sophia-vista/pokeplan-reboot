@@ -66,14 +66,20 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 - **Guests:** 4 + the residents' draw (2 to 7 each, × (2 + mood) ÷ 6, +10% per home level) ÷ 4 + 2 for the photo spot, the lookout and each shiny resident; at most 20.
 - **Gates open** for 60 seconds. 5 + half the filled plots + the stars things come up: a meal break or a long queue (Chansey), litter (Machop), or a resident on a long break whom Growlithe politely walks home. Each waits 12 seconds and keeps its worker busy for 5. Unhappy residents take the long breaks first.
 - **A missed one only lowers that day's rating.** The resident comes back alone and the takings stay the same.
+- **Helpers grow** with the jobs they do, at 40 and 150 *(tune)*. Machop becomes Machoke, then Machamp; Growlithe becomes Arcanine and Chansey becomes Blissey at 40. A job takes 5 seconds, then 4, then 3.2.
+- **Residents grow up:** after 5 days happy *(tune)*, counted in all, the player may let a resident evolve one stage from its home. It draws 1 more. Friend, avoided place and egg stay. Tangela, Pinsir, Tauros, Scyther and Kangaskhan do not grow.
+- **Park events,** each about 1 day in 12, fixed by park and day and said before opening. Rain: pond residents +1 mood, 2 fewer guests. Festival: 4 more guests and 2 more things come up. Picnic day: more meal breaks, stall takings half as much again.
+- **Rare visitors,** each about 1 day in 20: Mew at the tree line, Ditto disguised as a resident, Snorlax on the path. A tap shows them off. No reward, no catch, no penalty.
+- **Friends' buddies:** about 1 day in 3, a Pokémon from one LINK person's Friend Safari visits, only while Friend Safari is on. A tap says whose it is, the one place a name shows here. Never written to the World save.
+- **While the day runs** it can be paused or played at double speed; nothing can be sent while paused. While planning, each home carries a mood mark and every choice for a plot says the mood it would have there.
 - **Books:** a ticket is 6 + 2 per star; a stall adds 2 per guest; a wish granted pays 20 + 10 per star. Meals and pay cost each resident's draw, upkeep 2 + 2 per level for a home and 4 for another place. Costs never exceed the day's takings, so nobody goes broke.
 - **Rating,** 1 to 3: mood counts 40%, help 40%, filled plots 20%; 55 points give two, 80 three. Ratings add up and are never lost: 6, 24 and 60 give the park its three stars. Stars open more residents and places.
 - **Shiny residents** (owner): a new resident is shiny at the 60-minute egg odds (about 1 in 114), plus 0.5 percentage points for each resident invited since the last shiny one. A shiny one brings 2 more guests, who prefer its home, and raises tickets and stall takings by 10%, at most 30% together. It wears its shiny colours and a star. The roll is fixed per park, so reloading changes nothing.
 - **Eggs** (owner): a resident happy for 3 park days in a row can leave an egg on the map. The player takes it home and it hatches at once, as every egg does, into the first stage of its line. At most one a calendar week: none is laid while one waits or until 7 days after the start of the week of the last one. A waiting egg never goes away. Shiny odds are those of a 60-minute egg.
 - **Kept apart:** park money buys only park things. No Bag items, no Poké and no PC Pokémon in the park.
 - **The park moves only when a day is played.** An open day pauses when the app is left. A day pays once.
-- **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 56 (two shiny residents) and 82, earns about 60 a day at first and 200 to 310 at the end, and reaches the stars on days 2, 8 and 20. A careless one invites 16 to 20 residents, reaches three stars around day 35 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
-- **Next slices:** more zones, park events, rides and training for the workers; then the perfect park and Mew.
+- **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 62 and 73, earns about 60 a day at first and 200 to 280 at the end, and reaches the stars on days 2, 8 and 20. A careless one invites 16 to 20 residents, reaches three stars around day 32 to 42 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
+- **Next slices:** more zones and rides; then the perfect park and Mew.
 
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:

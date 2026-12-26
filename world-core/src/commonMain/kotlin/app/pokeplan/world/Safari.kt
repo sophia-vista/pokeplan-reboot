@@ -20,33 +20,49 @@ enum class SafariPlace(val label: String, val home: Boolean, val price: Int, val
 }
 
 enum class SafariResident(
-    val species: Int, val home: SafariPlace, val stars: Int, val price: Int, val draw: Int, private val friendSpecies: Int, val foe: SafariPlace,
+    val species: Int, val home: SafariPlace, val stars: Int, val price: Int, val draw: Int, private val friendSpecies: Int, val foe: SafariPlace, val grows: Int? = null,
 ) {
-    NIDORAN_M(32, SafariPlace.TALL_GRASS, 0, 40, 2, 29, SafariPlace.POND),
-    NIDORAN_F(29, SafariPlace.TALL_GRASS, 0, 40, 2, 32, SafariPlace.ROCKS),
-    DODUO(84, SafariPlace.MEADOW, 0, 50, 2, 32, SafariPlace.WOODS),
-    MAGIKARP(129, SafariPlace.POND, 0, 50, 2, 118, SafariPlace.WOODS),
-    PARAS(46, SafariPlace.WOODS, 0, 60, 2, 48, SafariPlace.MEADOW),
-    CUBONE(104, SafariPlace.ROCKS, 0, 80, 3, 84, SafariPlace.STALL),
-    GOLDEEN(118, SafariPlace.POND, 1, 130, 3, 129, SafariPlace.ROCKS),
-    VENONAT(48, SafariPlace.WOODS, 1, 140, 3, 46, SafariPlace.PHOTO),
-    PSYDUCK(54, SafariPlace.POND, 1, 180, 3, 79, SafariPlace.STALL),
-    NIDORINO(33, SafariPlace.TALL_GRASS, 1, 200, 3, 30, SafariPlace.WOODS),
-    NIDORINA(30, SafariPlace.MEADOW, 1, 200, 3, 33, SafariPlace.WOODS),
-    RHYHORN(111, SafariPlace.ROCKS, 1, 260, 4, 104, SafariPlace.POND),
-    EXEGGCUTE(102, SafariPlace.WOODS, 2, 340, 4, 114, SafariPlace.MEADOW),
-    SLOWPOKE(79, SafariPlace.POND, 2, 360, 4, 54, SafariPlace.LOOKOUT),
+    NIDORAN_M(32, SafariPlace.TALL_GRASS, 0, 40, 2, 29, SafariPlace.POND, 33),
+    NIDORAN_F(29, SafariPlace.TALL_GRASS, 0, 40, 2, 32, SafariPlace.ROCKS, 30),
+    DODUO(84, SafariPlace.MEADOW, 0, 50, 2, 32, SafariPlace.WOODS, 85),
+    MAGIKARP(129, SafariPlace.POND, 0, 50, 2, 118, SafariPlace.WOODS, 130),
+    PARAS(46, SafariPlace.WOODS, 0, 60, 2, 48, SafariPlace.MEADOW, 47),
+    CUBONE(104, SafariPlace.ROCKS, 0, 80, 3, 84, SafariPlace.STALL, 105),
+    GOLDEEN(118, SafariPlace.POND, 1, 130, 3, 129, SafariPlace.ROCKS, 119),
+    VENONAT(48, SafariPlace.WOODS, 1, 140, 3, 46, SafariPlace.PHOTO, 49),
+    PSYDUCK(54, SafariPlace.POND, 1, 180, 3, 79, SafariPlace.STALL, 55),
+    NIDORINO(33, SafariPlace.TALL_GRASS, 1, 200, 3, 30, SafariPlace.WOODS, 34),
+    NIDORINA(30, SafariPlace.MEADOW, 1, 200, 3, 33, SafariPlace.WOODS, 31),
+    RHYHORN(111, SafariPlace.ROCKS, 1, 260, 4, 104, SafariPlace.POND, 112),
+    EXEGGCUTE(102, SafariPlace.WOODS, 2, 340, 4, 114, SafariPlace.MEADOW, 103),
+    SLOWPOKE(79, SafariPlace.POND, 2, 360, 4, 54, SafariPlace.LOOKOUT, 80),
     TANGELA(114, SafariPlace.TALL_GRASS, 2, 380, 4, 102, SafariPlace.ROCKS),
     PINSIR(127, SafariPlace.WOODS, 2, 520, 5, 111, SafariPlace.POND),
     TAUROS(128, SafariPlace.ROCKS, 2, 560, 5, 115, SafariPlace.STALL),
     SCYTHER(123, SafariPlace.WOODS, 3, 800, 6, 127, SafariPlace.POND),
     KANGASKHAN(115, SafariPlace.MEADOW, 3, 900, 6, 29, SafariPlace.POND),
-    DRATINI(147, SafariPlace.POND, 3, 1_200, 7, 115, SafariPlace.ROCKS);
+    DRATINI(147, SafariPlace.POND, 3, 1_200, 7, 115, SafariPlace.ROCKS, 148);
 
     val friend: SafariResident get() = entries.first { it.species == friendSpecies }
 }
 
-enum class SafariWorker(val species: Int, val job: String) { CHANSEY(113, "Serve"), MACHOP(66, "Tidy"), GROWLITHE(58, "Fetch") }
+enum class SafariWorker(val stages: List<Int>, val job: String) {
+    CHANSEY(listOf(113, 242, 242), "Serve"),
+    MACHOP(listOf(66, 67, 68), "Tidy"),
+    GROWLITHE(listOf(58, 59, 59), "Fetch"),
+}
+
+enum class ParkEvent(val line: String) {
+    RAIN("Rain today: pond homes are happier, fewer guests"),
+    FESTIVAL("Festival today: more guests, a busier park"),
+    PICNIC("Picnic day: more meal breaks, better stall takings"),
+}
+
+enum class ParkVisitor(val species: Int, val line: String) {
+    MEW(151, "Mew was watching from the trees"),
+    DITTO(132, "That was Ditto all along"),
+    SNORLAX(143, "Snorlax woke up and ambled off"),
+}
 
 enum class SafariJob(val label: String, val worker: SafariWorker) {
     MEAL("Meal break", SafariWorker.CHANSEY),
@@ -82,6 +98,9 @@ data class SafariPark(
     val wish: SafariWish = SafariWish(SafariWishKind.HAPPY, count = 1),
     val egg: SafariEgg? = null,
     val eggWeek: Long = 0,
+    val jobs: Map<SafariWorker, Int> = emptyMap(),
+    val grown: Set<SafariResident> = emptySet(),
+    val happyDays: Map<SafariResident, Int> = emptyMap(),
 ) {
     val stars: Int get() = Safari.STAR_FAME.count { fame >= it }
     fun level(place: SafariPlace): Int = levels[place] ?: 0
@@ -94,15 +113,18 @@ data class SafariTrouble(val job: SafariJob, val plot: Int, val spot: Int, val a
 data class SafariBooks(
     val tickets: Int, val stalls: Int, val wish: Int, val shiny: Int, val pay: Int, val upkeep: Int, val net: Int,
     val helped: Int, val troubles: Int, val rating: Int, val star: Int? = null, val egg: SafariResident? = null,
+    val evolved: List<SafariWorker> = emptyList(),
 )
 
 @Serializable
 data class SafariDay(
     val seed: Long, val day: Int, val guests: Int, val troubles: List<SafariTrouble>, val millis: Int = 0, val books: SafariBooks? = null,
+    val work: Map<SafariWorker, Int> = emptyMap(),
 ) {
     val over: Boolean get() = millis >= Safari.OPEN_MILLIS
     fun waits(t: SafariTrouble): Boolean = t.sentAt == null && millis in t.at until t.at + Safari.PATIENCE_MILLIS
-    fun helping(t: SafariTrouble): Boolean = t.sentAt != null && millis < t.sentAt + Safari.WORK_MILLIS
+    fun workMillis(worker: SafariWorker): Int = work[worker] ?: Safari.WORK_MILLIS
+    fun helping(t: SafariTrouble): Boolean = t.sentAt != null && millis < t.sentAt + workMillis(t.job.worker)
     fun busy(worker: SafariWorker): Boolean = troubles.any { it.job.worker == worker && helping(it) }
 }
 
@@ -124,6 +146,11 @@ object Safari {
     const val SHINY_GUESTS = 2
     const val SHINY_TAKINGS_PERCENT = 10
     const val SHINY_TAKINGS_MOST = 30
+    const val GROW_DAYS = 5
+    const val EVENT_ODDS = 12
+    const val VISITOR_ODDS = 20
+    val STAGE_JOBS = listOf(40, 150)
+    private val STAGE_MILLIS = listOf(WORK_MILLIS, 4_000, 3_200)
     val STAR_FAME = listOf(6, 24, 60)
     private val LEVEL_PRICES = listOf(150, 450)
     private const val FIRST_TROUBLE = 4_000
@@ -141,10 +168,33 @@ object Safari {
 
     fun hasFoe(park: SafariPark, plot: Int): Boolean = park.plots[plot]?.resident?.let { r -> around(park, plot).any { it.place == r.foe } } ?: false
 
+    fun stage(park: SafariPark, worker: SafariWorker): Int = STAGE_JOBS.count { (park.jobs[worker] ?: 0) >= it }
+
+    fun species(park: SafariPark, worker: SafariWorker): Int = worker.stages[stage(park, worker)]
+
+    fun species(park: SafariPark, resident: SafariResident): Int = resident.grows?.takeIf { resident in park.grown } ?: resident.species
+
+    fun draw(park: SafariPark, resident: SafariResident): Int = resident.draw + if (resident in park.grown) 1 else 0
+
+    fun canGrow(park: SafariPark, resident: SafariResident): Boolean =
+        resident.grows != null && resident !in park.grown && resident in park.team && (park.happyDays[resident] ?: 0) >= GROW_DAYS
+
+    fun grow(park: SafariPark, resident: SafariResident): SafariPark = if (canGrow(park, resident)) park.copy(grown = park.grown + resident) else park
+
+    fun event(park: SafariPark): ParkEvent? =
+        if (park.seed == 0L || park.day <= 1) null else ParkEvent.entries.getOrNull(Random(park.seed * 53 + park.day * 7_919L).nextInt(EVENT_ODDS))
+
+    fun visitor(park: SafariPark): ParkVisitor? =
+        if (park.seed == 0L || park.day <= 1) null else ParkVisitor.entries.getOrNull(Random(park.seed * 97 + park.day * 6_151L).nextInt(VISITOR_ODDS))
+
+    fun moodAt(park: SafariPark, resident: SafariResident, plot: Int): Int =
+        mood(park.copy(plots = park.plots.filterValues { it.resident != resident } + (plot to SafariPlot(resident.home, resident))), plot)
+
     fun mood(park: SafariPark, plot: Int): Int {
         val here = park.plots[plot] ?: return 0
         if (here.resident == null) return 0
-        val mood = MOOD_START + (if (hasFriend(park, plot)) 1 else 0) - (if (hasFoe(park, plot)) 1 else 0) + (if (park.level(here.place) > 0) 1 else 0)
+        val rain = if (here.place == SafariPlace.POND && event(park) == ParkEvent.RAIN) 1 else 0
+        val mood = MOOD_START + rain + (if (hasFriend(park, plot)) 1 else 0) - (if (hasFoe(park, plot)) 1 else 0) + (if (park.level(here.place) > 0) 1 else 0)
         return mood.coerceIn(0, MOOD_MOST)
     }
 
@@ -156,10 +206,15 @@ object Safari {
         val draw = homes(park).sumOf { plot ->
             val here = park.plots.getValue(plot)
             val resident = here.resident ?: return@sumOf 0.0
-            resident.draw * (2 + mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(here.place))
+            draw(park, resident) * (2 + mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(here.place))
         }
         val shows = park.plots.values.count { it.place == SafariPlace.PHOTO || it.place == SafariPlace.LOOKOUT }
-        return (GUESTS_LEAST + draw / 4 + shows * 2 + shinies(park) * SHINY_GUESTS).roundToInt().coerceIn(GUESTS_LEAST, GUESTS_MOST)
+        val weather = when (event(park)) {
+            ParkEvent.RAIN -> -2
+            ParkEvent.FESTIVAL -> 4
+            else -> 0
+        }
+        return (GUESTS_LEAST + draw / 4 + shows * 2 + shinies(park) * SHINY_GUESTS + weather).roundToInt().coerceIn(GUESTS_LEAST, GUESTS_MOST)
     }
 
     fun shinies(park: SafariPark): Int = homes(park).count { park.plots.getValue(it).resident in park.shiny }
@@ -168,7 +223,7 @@ object Safari {
 
     fun wishPays(park: SafariPark): Int = 20 + 10 * park.stars
 
-    fun pay(park: SafariPark): Int = homes(park).sumOf { park.plots.getValue(it).resident?.draw ?: 0 }
+    fun pay(park: SafariPark): Int = homes(park).sumOf { plot -> park.plots.getValue(plot).resident?.let { draw(park, it) } ?: 0 }
 
     fun upkeep(park: SafariPark): Int = park.plots.values.sumOf { if (it.place.home) 2 + 2 * park.level(it.place) else 4 }
 
@@ -253,12 +308,14 @@ object Safari {
         val random = Random(seed)
         val homes = homes(park)
         val stalls = park.plots.filterValues { it.place == SafariPlace.STALL }.keys.toList()
-        val count = 5 + park.plots.size / 2 + park.stars
+        val event = event(park)
+        val count = 5 + park.plots.size / 2 + park.stars + if (event == ParkEvent.FESTIVAL) 2 else 0
         val gap = (LAST_TROUBLE - FIRST_TROUBLE) / count
         val troubles = List(count) { i ->
             val kinds = buildList {
                 add(SafariJob.TIDY)
                 if (homes.isNotEmpty()) { add(SafariJob.MEAL); add(SafariJob.WANDER) }
+                if (homes.isNotEmpty() && event == ParkEvent.PICNIC) { add(SafariJob.MEAL); add(SafariJob.MEAL) }
                 if (stalls.isNotEmpty()) add(SafariJob.QUEUE)
             }
             val job = kinds.random(random)
@@ -274,7 +331,7 @@ object Safari {
         val apart = troubles.fold(emptyList<SafariTrouble>()) { kept, t ->
             if (kept.any { it.job == t.job && it.plot == t.plot && t.at < it.at + PATIENCE_MILLIS + WORK_MILLIS }) kept + t.copy(job = SafariJob.TIDY, plot = (t.plot + kept.size) % PLOTS) else kept + t
         }
-        return SafariDay(seed, park.day, guests(park), apart)
+        return SafariDay(seed, park.day, guests(park), apart, work = SafariWorker.entries.associateWith { STAGE_MILLIS[stage(park, it)] })
     }
 
     fun tick(day: SafariDay, millis: Int): SafariDay = if (day.over || millis <= 0) day else day.copy(millis = (day.millis + millis).coerceAtMost(OPEN_MILLIS))
@@ -299,7 +356,8 @@ object Safari {
     fun close(park: SafariPark, day: SafariDay, week: Long): Pair<SafariPark, SafariDay> {
         if (!day.over || day.books != null || day.day != park.day) return park to day
         val door = day.guests * ticket(park)
-        val stalls = park.plots.values.count { it.place == SafariPlace.STALL } * day.guests * 2
+        val lunches = park.plots.values.count { it.place == SafariPlace.STALL } * day.guests * 2
+        val stalls = if (event(park) == ParkEvent.PICNIC) lunches * 3 / 2 else lunches
         val sparkle = (shinies(park) * SHINY_TAKINGS_PERCENT).coerceAtMost(SHINY_TAKINGS_MOST)
         val shiny = ((door + stalls) * sparkle / 100.0).roundToInt()
         val wish = if (met(park)) wishPays(park) else 0
@@ -309,7 +367,10 @@ object Safari {
         val rating = rating(score(park, day))
         val streaks = homes(park).mapNotNull { plot -> park.plots.getValue(plot).resident?.takeIf { mood(park, plot) >= HAPPY }?.let { it to (park.streaks[it] ?: 0) + 1 } }.toMap()
         val layer = if (park.egg == null && week >= park.eggWeek + WEEK_DAYS) streaks.filterValues { it >= EGG_DAYS }.maxByOrNull { it.value }?.key else null
-        val grown = park.copy(
+        val happy = homes(park).filter { mood(park, it) >= HAPPY }.mapNotNull { park.plots.getValue(it).resident }
+        val jobs = SafariWorker.entries.associateWith { worker -> (park.jobs[worker] ?: 0) + day.troubles.count { it.job.worker == worker && it.sentAt != null } }
+        val after = park.copy(
+            jobs = jobs, happyDays = park.happyDays + happy.associateWith { (park.happyDays[it] ?: 0) + 1 },
             day = park.day + 1, money = park.money + taken - pay - upkeep, fame = park.fame + rating,
             streaks = if (layer != null) streaks - layer else streaks,
             egg = layer?.let { r -> SafariEgg(r, homes(park).first { park.plots.getValue(it).resident == r }, week) } ?: park.egg,
@@ -317,9 +378,10 @@ object Safari {
         val books = SafariBooks(
             tickets = door, stalls = stalls, wish = wish, shiny = shiny, pay = pay, upkeep = upkeep, net = taken - pay - upkeep,
             helped = day.troubles.count { it.sentAt != null }, troubles = day.troubles.size, rating = rating,
-            star = grown.stars.takeIf { it > park.stars }, egg = layer,
+            star = after.stars.takeIf { it > park.stars }, egg = layer,
+            evolved = SafariWorker.entries.filter { species(after, it) != species(park, it) },
         )
-        return grown.copy(wish = nextWish(grown)) to day.copy(books = books)
+        return after.copy(wish = nextWish(after)) to day.copy(books = books)
     }
 
     fun takeEgg(park: SafariPark, week: Long): SafariPark = park.egg?.let { park.copy(egg = null, eggWeek = maxOf(it.week, week, park.eggWeek)) } ?: park

@@ -48,6 +48,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.core.dex.Dex
+import kotlinx.coroutines.delay
+import app.pokeplan.world.ParkVisitor
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.BitmapCache
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.SpriteAction
@@ -88,6 +94,11 @@ private const val FILE_SECONDS = 0.45f
 private const val WADE = 6f
 private const val EMOTE_SECONDS = 2.5f
 private const val BUDDY_KEY = 7919L
+private const val FRIEND_KEY = 3571L
+private const val SAID_MILLIS = 3_000L
+private const val LEAVE_SPEED = 60f
+
+internal class SafariGuestFriend(val species: Int, val from: String)
 private const val ARRIVE_SECONDS = 24f
 private const val STAY_SECONDS = 6f
 private const val BUBBLE_SECONDS = 3f
@@ -251,15 +262,16 @@ private fun baseOf(worker: SafariWorker, park: SafariPark): Offset {
 }
 
 private fun workerPose(worker: SafariWorker, park: SafariPark, day: SafariDay, seconds: Float, still: Boolean): Pose {
+    val pace = day.workMillis(worker) / Safari.WORK_MILLIS.toFloat()
     val base = baseOf(worker, park)
     val job = day.troubles.firstOrNull { it.job.worker == worker && day.helping(it) } ?: return Pose(base.x, base.y)
     val spent = seconds - (job.sentAt ?: 0) / 1000f
     val target = spotOf(job)
     return when {
         still -> Pose(target.x, target.y)
-        spent < GO_SECONDS -> along(base, target, spent / GO_SECONDS)
-        spent < DONE_SECONDS -> Pose(target.x, target.y)
-        else -> along(target, base, (spent - DONE_SECONDS) / (Safari.WORK_MILLIS / 1000f - DONE_SECONDS))
+        spent < GO_SECONDS * pace -> along(base, target, spent / (GO_SECONDS * pace))
+        spent < DONE_SECONDS * pace -> Pose(target.x, target.y)
+        else -> along(target, base, (spent - DONE_SECONDS * pace) / (day.workMillis(worker) / 1000f - DONE_SECONDS * pace))
     }
 }
 
@@ -290,6 +302,31 @@ private fun stroll(plot: Int, who: Int, of: Int, seconds: Float, still: Boolean)
 
 private fun crowd(draw: Int): Int = if (draw <= 3) 3 else 2
 
+private fun formOf(park: SafariPark, resident: SafariResident): Int = Dex.defaultForm(Safari.species(park, resident)).id
+
+private fun formOf(park: SafariPark, worker: SafariWorker): Int = Dex.defaultForm(Safari.species(park, worker)).id
+
+private val MEW_SPOT = Offset(AISLE, 74f)
+
+private fun visitorSpot(park: SafariPark, visitor: ParkVisitor): Offset? = when (visitor) {
+    ParkVisitor.MEW -> MEW_SPOT
+    ParkVisitor.SNORLAX -> Offset(AISLE, lane(2) + 4f)
+    ParkVisitor.DITTO -> Safari.homes(park).firstOrNull()?.let { Offset((left(it) + 1.5f) * CELL, (top(it) + HOME_HEIGHT - 1) * CELL - 2f) }
+}
+
+private fun visitorPose(park: SafariPark, visitor: ParkVisitor, leaving: Float?): Pose? {
+    val spot = visitorSpot(park, visitor) ?: return null
+    if (leaving == null) return Pose(spot.x, spot.y)
+    val gone = leaving * LEAVE_SPEED
+    return when (visitor) {
+        ParkVisitor.MEW -> if (spot.y - gone > 0f) Pose(spot.x, spot.y - gone, 0f, -1f) else null
+        ParkVisitor.SNORLAX -> if (spot.y + gone < GATE) Pose(spot.x, spot.y + gone, 0f, 1f) else null
+        ParkVisitor.DITTO -> Pose(spot.x, spot.y)
+    }
+}
+
+private class Sight(val park: SafariPark, val visitor: ParkVisitor?, val foundAt: Float?)
+
 private fun homeArt(park: SafariPark, plot: Int): String = park.plots[plot]?.place?.let { place ->
     if (place.home) "${place.name.lowercase()}_${park.level(place)}" else place.name.lowercase()
 } ?: "empty"
@@ -310,10 +347,10 @@ private fun rememberSafariArt(park: SafariPark): Map<String, ImageBitmap> {
 }
 
 @Composable
-private fun rememberMons(park: SafariPark, buddy: Pair<Int, Boolean>?): Map<MonKey, Strip> {
-    val wanted = remember(park.plots, park.shiny, buddy) {
-        (park.plots.values.mapNotNull { it.resident }.map { Dex.defaultForm(it.species).id to (it in park.shiny) } +
-            SafariWorker.entries.map { Dex.defaultForm(it.species).id to false } + listOfNotNull(buddy)).distinct()
+private fun rememberMons(park: SafariPark, buddy: Pair<Int, Boolean>?, extras: List<Int>): Map<MonKey, Strip> {
+    val wanted = remember(park.plots, park.shiny, park.grown, park.jobs, buddy, extras) {
+        (park.plots.values.mapNotNull { it.resident }.map { formOf(park, it) to (it in park.shiny) } +
+            SafariWorker.entries.map { formOf(park, it) to false } + extras.map { Dex.defaultForm(it).id to false } + listOfNotNull(buddy)).distinct()
     }
     val strips by produceState(emptyMap<MonKey, Strip>(), wanted) {
         value = wanted.flatMap { (id, shiny) -> FACINGS.mapNotNull { facing -> strip(id, facing, shiny)?.let { MonKey(id, shiny, facing) to it } } }.toMap()
@@ -382,6 +419,7 @@ private fun DrawScope.bubble(x: Float, y: Float, width: Float, height: Float, pi
 private fun DrawScope.park(
     park: SafariPark, day: SafariDay?, art: Map<String, ImageBitmap>, mons: Map<MonKey, Strip>, routes: List<Route>,
     buddy: Pair<Int, Boolean>?, visit: Route, walks: Map<SafariResident, Walk>, greeted: Float, clock: Float, seconds: Float, still: Boolean,
+    friend: SafariGuestFriend?, friendTour: Route, sight: Sight,
 ) {
     val moving = if (still) 0f else clock
     art["safari/park"]?.let { pixels(it, 0f, 0f) }
@@ -405,8 +443,8 @@ private fun DrawScope.park(
     park.plots.forEach { (plot, here) ->
         val resident = here.resident
         if (resident != null) {
-            val form = Dex.defaultForm(resident.species).id
-            val many = crowd(resident.draw)
+            val form = formOf(park, resident)
+            val many = crowd(Safari.draw(park, resident))
             val out = away.firstOrNull { it.plot == plot }
             repeat(many) { who -> if (who > 0 || out == null) resting(plot, who, many, walks[resident], clock, still)?.let { mon(form, resident in park.shiny, it, who * 0.4f) } }
             if (out != null) {
@@ -425,9 +463,9 @@ private fun DrawScope.park(
             val stop = visit.stops.firstOrNull { clock % visit.ends in it.from..it.from + EMOTE_SECONDS }
             if (clock - greeted in 0f..EMOTE_SECONDS) emote = pose to "smile" else if (stop != null && !still) emote = pose to buddyMood(park, stop.plot)
         }
-        if (park.plots.values.any { it.place == SafariPlace.STALL }) baseOf(SafariWorker.CHANSEY, park).let { mon(Dex.defaultForm(SafariWorker.CHANSEY.species).id, false, Pose(it.x, it.y), 0f) }
+        if (park.plots.values.any { it.place == SafariPlace.STALL }) baseOf(SafariWorker.CHANSEY, park).let { mon(formOf(park, SafariWorker.CHANSEY), false, Pose(it.x, it.y), 0f) }
     } else {
-        SafariWorker.entries.forEach { mon(Dex.defaultForm(it.species).id, false, workerPose(it, park, day, seconds, still), 0f) }
+        SafariWorker.entries.forEach { mon(formOf(park, it), false, workerPose(it, park, day, seconds, still), 0f) }
         day.troubles.filter { day.waits(it) || day.helping(it) && seconds - (it.sentAt ?: 0) / 1000f < DONE_SECONDS }.forEach { t ->
             if (t.job == SafariJob.TIDY) spotOf(t).let { item("leftovers", it.x + 10f, it.y) }
             if (t.job == SafariJob.QUEUE) repeat(3) { i ->
@@ -450,6 +488,13 @@ private fun DrawScope.park(
             art["safari/guest_${LOOKS[(day.seed % LOOKS.size).toInt().let { abs(it) + i } % LOOKS.size]}"]?.let { image -> layers += pose.y to { guest(image, pose, seconds + i * 0.1f) } }
         }
     }
+    friend?.let { guest -> buddyPose(friendTour, clock, still)?.let { mon(Dex.defaultForm(guest.species).id, false, it, 0.2f) } }
+    sight.visitor?.let { visitor ->
+        visitorPose(park, visitor, sight.foundAt?.let { clock - it })?.let { pose ->
+            val disguise = if (visitor == ParkVisitor.DITTO && sight.foundAt == null) Safari.homes(park).firstOrNull()?.let { park.plots.getValue(it).resident } else null
+            mon(disguise?.let { formOf(park, it) } ?: Dex.defaultForm(visitor.species).id, false, pose, 0.6f)
+        }
+    }
     layers.sortedBy { it.first }.forEach { it.second() }
     emote?.let { (pose, mood) -> art["safari/emote_$mood"]?.let { pixels(it, pose.x - it.width / 2f, pose.y - 40f) } }
     if (day != null) routes.dropLast(1).forEach { route ->
@@ -457,7 +502,7 @@ private fun DrawScope.park(
         val here = park.plots[stop.plot] ?: return@forEach
         val y = stop.y - 25f
         val resident = here.resident
-        if (resident != null) mons[MonKey(Dex.defaultForm(resident.species).id, resident in park.shiny, SpriteAction.IDLE)]?.let { s ->
+        if (resident != null) mons[MonKey(formOf(park, resident), resident in park.shiny, SpriteAction.IDLE)]?.let { s ->
             bubble(stop.x, y, s.animation.width.toFloat(), s.animation.height.toFloat()) { x, foot -> onFoot(s, 0f, x, foot, false) }
         } else if (here.place == SafariPlace.STALL) art["items/moomoo-milk"]?.let { milk ->
             bubble(stop.x, y, 16f, 24f) { x, foot -> pixels(milk, x - milk.width / 2f, foot - milk.height + 3) }
@@ -468,10 +513,15 @@ private fun DrawScope.park(
 @Composable
 internal fun SafariMap(
     park: SafariPark, day: SafariDay?, clock: State<Float>, dayTime: () -> Float, still: Boolean, buddy: Pair<Int, Boolean>?,
-    selected: Int?, moving: Boolean, scroll: ScrollState, modifier: Modifier, onPlot: (Int) -> Unit, onBuddy: () -> Unit, onTrouble: (Int) -> Unit,
+    friend: SafariGuestFriend?, selected: Int?, moving: Boolean, scroll: ScrollState, modifier: Modifier, onPlot: (Int) -> Unit, onBuddy: () -> Unit, onTrouble: (Int) -> Unit,
 ) {
     val art = rememberSafariArt(park)
-    val mons = rememberMons(park, buddy)
+    val visitor = remember(park.day, park.seed) { Safari.visitor(park) }
+    var found by remember(park.day) { mutableStateOf<Float?>(null) }
+    var said by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(said) { if (said != null) { delay(SAID_MILLIS); said = null } }
+    val mons = rememberMons(park, buddy, listOfNotNull(friend?.species, visitor?.species))
+    val friendTour = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + FRIEND_KEY), 0f) }
     val tours = remember(day?.seed) { day?.let { routes(park, it) }.orEmpty() }
     val visit = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + BUDDY_KEY), 0f) }
     val arrivals = remember { Arrivals() }
@@ -490,7 +540,7 @@ internal fun SafariMap(
             Canvas(Modifier.size(unit * MAP_WIDTH, unit * MAP_HEIGHT)) {
                 val seconds = dayTime()
                 withTransform({ scale(unitPx, unitPx, Offset.Zero); translate(-MAP_EDGE.toFloat(), 0f) }) {
-                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still)
+                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found))
                     for (plot in 0 until Safari.PLOTS) if (plot == selected || moving) drawRect(
                         accent, Offset(left(plot) * CELL.toFloat(), top(plot) * CELL.toFloat()), Size(HOME_WIDTH * CELL.toFloat(), HOME_HEIGHT * CELL.toFloat()),
                         alpha = if (plot == selected) 1f else DIM, style = Stroke(if (plot == selected) 2f else 1f),
@@ -499,11 +549,17 @@ internal fun SafariMap(
             }
             if (day == null) for (plot in 0 until Safari.PLOTS) PlotKey(park, plot, unit) { onPlot(plot) }
             else day.troubles.forEachIndexed { i, t -> if (day.waits(t)) TroubleMark(park, t, unit, day.busy(t.job.worker)) { onTrouble(i) } }
-            if (buddy != null && park.plots.isNotEmpty()) BuddyKey(unit, { if (day == null) buddyPose(visit, clock.value, still) else tours.lastOrNull()?.let { if (still) it.still(dayTime()) else { clock.value; it.at(dayTime()) } } }) {
+            if (friend != null && park.plots.isNotEmpty()) WalkerKey("A visitor", unit, { buddyPose(friendTour, clock.value, still) }) { said = "Visiting from ${friend.from}" }
+            if (visitor != null && found == null) visitorSpot(park, visitor)?.let { spot ->
+                val name = if (visitor == ParkVisitor.DITTO) "Someone odd" else Dex.species(visitor.species).name
+                WalkerKey(name, unit, { Pose(spot.x, spot.y) }) { found = clock.value; said = visitor.line }
+            }
+            if (buddy != null && park.plots.isNotEmpty()) WalkerKey("Your buddy", unit, { if (day == null) buddyPose(visit, clock.value, still) else tours.lastOrNull()?.let { if (still) it.still(dayTime()) else { clock.value; it.at(dayTime()) } } }) {
                 greeted = clock.value
                 onBuddy()
             }
             park.plots.forEach { (plot, here) ->
+                if (day == null && here.resident != null) MoodMark(Safari.mood(park, plot), plot, unit)
                 if (here.resident in park.shiny) Box(
                     Modifier.offset(unit * ((left(plot) + HOME_WIDTH) * CELL - MAP_EDGE) - Sizes.IconS, unit * (top(plot) * CELL)).size(Sizes.IconS)
                         .background(Pixel.Outline).border(Sizes.Hairline, Pixel.Yellow).clearAndSetSemantics {},
@@ -511,8 +567,21 @@ internal fun SafariMap(
                 ) { SafariStar(Pixel.Yellow, Spacing.L) }
             }
         }
+        said?.let {
+            Text(
+                it, Modifier.align(Alignment.TopCenter).padding(Spacing.M).background(Pixel.Outline).border(Sizes.Line, Color.White).padding(Spacing.M),
+                style = MaterialTheme.typography.bodyMedium, color = Color.White,
+            )
+        }
     }
 }
+
+@Composable
+private fun BoxScope.MoodMark(mood: Int, plot: Int, unit: Dp) = Box(
+    Modifier.offset(unit * (left(plot) * CELL - MAP_EDGE), unit * (top(plot) * CELL)).size(Sizes.IconS)
+        .background(Pixel.Outline).border(Sizes.Hairline, Color.White).clearAndSetSemantics {},
+    contentAlignment = Alignment.Center,
+) { Box(Modifier.size(Spacing.M).background(if (mood >= Safari.HAPPY) Pixel.Green else Pixel.Warning)) }
 
 @Composable
 internal fun SafariStar(color: Color, size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.size(size)) {
@@ -530,12 +599,12 @@ internal fun SafariStar(color: Color, size: Dp, modifier: Modifier = Modifier) =
 }
 
 @Composable
-private fun BuddyKey(unit: Dp, pose: () -> Pose?, onClick: () -> Unit) {
+private fun WalkerKey(label: String, unit: Dp, pose: () -> Pose?, onClick: () -> Unit) {
     Box(
         Modifier.offset {
             pose()?.let { IntOffset((unit * (it.x - MAP_EDGE) - Spacing.Target / 2).roundToPx(), (unit * it.y - Spacing.Target * 0.75f).roundToPx()) }
                 ?: IntOffset(-Spacing.Target.roundToPx() * 2, 0)
-        }.size(Spacing.Target).semantics { contentDescription = "Your buddy" }
+        }.size(Spacing.Target).semantics { contentDescription = label }
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
     )
 }

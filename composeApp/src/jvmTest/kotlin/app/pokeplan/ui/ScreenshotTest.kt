@@ -820,6 +820,14 @@ class ScreenshotTest {
         shot("safari-books-dark", true, dressed.copy(egg = null, streaks = mapOf(app.pokeplan.world.SafariResident.NIDORAN_M to 5)), seconds = 60)
         shot("safari-books-light", false, dressed, seconds = 60)
         shot("safari-books-large-dark", true, dressed, 1.5f, seconds = 60)
+        val seasoned = built.copy(
+            jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 39 }, happyDays = app.pokeplan.world.SafariResident.entries.associateWith { 5 },
+            day = (2..99).first { app.pokeplan.world.Safari.event(built.copy(day = it)) != null && app.pokeplan.world.Safari.visitor(built.copy(day = it)) != null },
+        )
+        shot("safari-seasoned-dark", true, seasoned)
+        shot("safari-grow-dark", true, seasoned, taps = listOf(120f to 200f))
+        shot("safari-evolved-dark", true, seasoned, seconds = 24, taps = emptyList())
+        shot("safari-veterans-dark", true, seasoned.copy(jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 150 }, grown = app.pokeplan.world.SafariResident.entries.filter { it.grows != null }.toSet()), seconds = 24)
     }
 
     @Test
