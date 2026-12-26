@@ -13,6 +13,10 @@ WHAT="${*:-}"
 git fetch -q --prune origin || echo "claim: could not reach origin; the check below may be out of date." >&2
 ME="$(git rev-parse --abbrev-ref HEAD)"
 case "$ME" in main|HEAD) echo "claim: switch to a session branch first; a claim on $ME would push to main." >&2; exit 1 ;; esac
+if [ "$(git rev-parse --is-shallow-repository)" = "true" ] && [ "$(git rev-list --count origin/main)" -lt 1000 ]; then
+  git fetch -q --deepen=1000 origin main 2>/dev/null
+fi
+IDS="$(printf '%s' "$WHAT" | grep -oiE 'REP-[0-9]+' | sort -u)"
 SINCE=$(( $(date +%s) - ${IN_FLIGHT_DAYS:-3} * 86400 ))
 
 clash=""
@@ -22,8 +26,10 @@ for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin); do
   [ "$(git log -1 --format=%ct "$ref")" -ge "$SINCE" ] || continue
   [ "$(git rev-list --count "origin/main..$ref")" -gt 0 ] || continue
   [ "$(git log --no-merges -1 --format=%s "$ref" | cut -c1-8)" = "release:" ] && continue
+  git merge-base origin/main "$ref" >/dev/null || continue
   hay="$b $(git log --no-merges --format=%s "origin/main..$ref")"
   hits=0
+  for id in $IDS; do printf '%s' "$hay" | grep -qiwF -- "$id" && hits=2; done
   for w in $(printf '%s' "$WHAT" | tr -c 'A-Za-z0-9-' ' '); do
     [ "${#w}" -ge 4 ] || continue
     printf '%s' "$hay" | grep -qiF -- "$w" && hits=$((hits + 1))

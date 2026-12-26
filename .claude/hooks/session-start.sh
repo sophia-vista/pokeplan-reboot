@@ -7,11 +7,16 @@ fi
 
 echo '{"async": true, "asyncTimeout": 600000}'
 STATUS="$HOME/.pokeplan-setup"
-rm -f "$STATUS.done" "$STATUS.failed"
+exec 9> "$STATUS.lock"
+flock -w 5 9 || exit 0
 trap 'echo "failed at line $LINENO" > "$STATUS.failed"' ERR
 
 SDK="$HOME/android-sdk"
 REPO="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+if [ -f "$STATUS.done" ] && [ ! -s "$STATUS.done" ] && [ -d "$SDK/platforms/android-37.0" ] && [ -d "$SDK/build-tools/37.0.0" ] && [ -f "$REPO/local.properties" ]; then
+  exit 0
+fi
+rm -f "$STATUS.done" "$STATUS.failed"
 
 if [ ! -d "$SDK/platforms/android-37.0" ] || [ ! -d "$SDK/build-tools/37.0.0" ]; then
   mkdir -p "$SDK/cmdline-tools"
@@ -53,6 +58,7 @@ fi
 
 python3 -c 'import PIL' 2> /dev/null || python3 -m pip install --user --break-system-packages pillow==13.0.0 > /dev/null
 
-cd "$REPO" && ./gradlew :composeApp:compileKotlinJvm > /dev/null 2>&1 || echo "Gradle warm-up failed; the first build does that work." >&2
+WARM=""
+(cd "$REPO" && ./gradlew :composeApp:compileKotlinJvm --console=plain > "$STATUS.log" 2>&1 9>&-) || WARM="The Gradle warm-up failed, see $STATUS.log"
 
-touch "$STATUS.done"
+printf '%s' "$WARM" > "$STATUS.done"

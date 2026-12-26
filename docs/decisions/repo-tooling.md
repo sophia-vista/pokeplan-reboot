@@ -10,6 +10,10 @@ already holds the rule and the entry only points to it.
 
 `claim.sh` looks for every word of four or more letters of the claim (the backlog id counts too) in the other unmerged branches. Two hits of different words, or a hit on the id, is a clash: exit 2 and nothing is claimed, unless FORCE=1.
 
+### History is deepened before branches are compared
+
+A cloud session starts from a shallow clone. Where `main`'s history is cut off, every old merged branch counts as unmerged, so false branches were listed and unrelated claims were refused (26 December 2026). Both hooks fetch 1,000 more commits of `main` when fewer are present: about 5 seconds, once per container. A branch that still shares no history with `main` is counted as not comparable instead of being shown as in flight.
+
 ## `.claude/hooks/session-start.sh`
 
 ### Android SDK level in session-start.sh
@@ -22,6 +26,10 @@ Maven Central rate-limits the shared cloud proxy, so the session start hook writ
 
 ### The warm-up compiles the app
 The setup hook compiles `:composeApp:compileKotlinJvm` before it writes `.done`, so a fresh container pays for the daemon and dependency downloads while the session is still reading. It runs before `.done` so that no second Gradle build starts beside it and takes a second daemon's memory.
+
+### The setup runs once, under a lock
+
+Session start also fires when a session or a sub-agent compacts its context. Each run used to delete `.done` and start another Gradle build in the same folder, which removed class files under a running gate (26 December 2026). The hook now ignores compaction, holds a lock while it works and stops when the setup is already done. The lock is not handed to Gradle, because its daemon would hold it after the hook ends. A failed warm-up writes its reason into `.done`, so the next session retries it and the wait script says so.
 
 ## `.github/workflows/release-apk.yml`
 
