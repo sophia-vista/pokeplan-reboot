@@ -2,7 +2,8 @@
 """Version numbers and changelog fragments.
 
 `next` prints the version the release workflow publishes for HEAD. `collect` turns the fragments in `changes/` into
-`CHANGELOG.md` sections, one per published version, and deletes them.
+`CHANGELOG.md` sections, one per published version, and deletes them. `notes` prints the newest versions from both, the
+one being built included, for the app's "What's new".
 
 A fragment is `changes/<name>.md`: a first line `feature` or `fix`, then the changelog bullets.
 """
@@ -60,6 +61,23 @@ def next_version(root: Path) -> str:
     return text((major, minor, patch + 1))
 
 
+def notes(root: Path, limit: int) -> str:
+    sections: dict[tuple[int, int, int], list[str]] = {}
+    for part in re.split(r"(?m)^(?=## )", (root / "CHANGELOG.md").read_text(encoding="utf-8")):
+        head, _, body = part.partition("\n")
+        match = PLAIN.match(head.removeprefix("## ").strip())
+        if head.startswith("## ") and match:
+            sections[tuple(map(int, match.groups()))] = [body.strip()]
+    upcoming = tuple(map(int, next_version(root).split(".")))
+    for path in fragments(root):
+        kind(path)
+        added = git(root, "log", "--diff-filter=A", "--format=%H", "--", str(path.relative_to(root))).split()
+        published = versions(git(root, "tag", "--contains", added[-1])) if added else []
+        body = path.read_text(encoding="utf-8").split("\n", 1)[1].strip()
+        sections.setdefault(published[0] if published else upcoming, []).append(body)
+    return "".join(f"## {text(v)}\n\n" + "\n".join(sections[v]) + "\n\n" for v in sorted(sections, reverse=True)[:limit])
+
+
 def collect(root: Path, write: bool) -> str:
     sections: dict[tuple[int, int, int], list[str]] = {}
     used = []
@@ -85,11 +103,15 @@ def collect(root: Path, write: bool) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["next", "collect"])
+    parser.add_argument("command", choices=["next", "collect", "notes"])
     parser.add_argument("--write", action="store_true", help="collect: update CHANGELOG.md and delete the fragments")
+    parser.add_argument("--limit", default=10, type=int, help="notes: how many versions")
     parser.add_argument("--root", default=Path(__file__).resolve().parents[2], type=Path)
     args = parser.parse_args()
-    print(next_version(args.root) if args.command == "next" else collect(args.root, args.write), end="\n" if args.command == "next" else "")
+    if args.command == "next":
+        print(next_version(args.root))
+    else:
+        print(notes(args.root, args.limit) if args.command == "notes" else collect(args.root, args.write), end="")
     return 0
 
 

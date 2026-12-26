@@ -95,6 +95,8 @@ import app.pokeplan.ui.screens.ModulesScreen
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.OnboardingScreen
 import app.pokeplan.ui.screens.StartupLoading
+import app.pokeplan.ui.screens.StartupCurtain
+import app.pokeplan.ui.screens.startupEvolved
 import app.pokeplan.ui.screens.PlanSection
 import app.pokeplan.ui.screens.NavButton
 import app.pokeplan.ui.screens.UndoBar
@@ -912,6 +914,8 @@ fun App(
     // screen stays up and keeps its pixels moving while `asyncModel` does that off the UI thread, instead of the first
     // real frame blocking the last drawn one. Every other entry point builds it here, as before.
     var built by remember { mutableStateOf<AppModel?>(null) }
+    var settled by remember { mutableStateOf(startupEvolved) }
+    var curtain by remember { mutableStateOf(asyncModel && !startupEvolved) }
     val model = if (asyncModel) {
         val ready = built
         if (ready == null) {
@@ -925,7 +929,13 @@ fun App(
                 androidx.compose.runtime.withFrameNanos { }
                 built = started
             }
-            StartupLoading(darkTheme = startupDark ?: isSystemInDarkTheme())
+        }
+        if (ready == null || !settled) {
+            StartupLoading(
+                darkTheme = startupDark ?: isSystemInDarkTheme(), evolve = ready != null,
+                still = phone?.systemReduceMotion == true || ready?.data?.settings?.reduceMotion == true,
+                onSettled = { settled = true },
+            )
             return
         }
         ready
@@ -1032,6 +1042,7 @@ fun App(
                     CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap, LocalUiHaptic provides model::haptic, app.pokeplan.ui.link.LocalPhotoBytes provides model::linkPhotoBytes) { MainShell(model, focusTab, start, launches) }
                 }
             }
+            if (curtain) StartupCurtain(startupDark ?: dark) { curtain = false }
         }
     }
 }
