@@ -84,6 +84,8 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/weather")) { include("*.png", "ramps.tsv"); into("files/weather") }
     from(rootProject.file("assets/fonts")) { include("*.ttf"); into("font") }
     from(rootProject.file("assets/fonts")) { include("pmd-dialogue.*"); into("files/fonts") }
+    val notes = rootProject.file("release-notes.md").takeIf { it.isFile } ?: rootProject.file("CHANGELOG.md")
+    from(notes) { rename { "changelog.md" }; into("files") }
 }
 
 val packedAssets = tasks.register<Exec>("packComposeAssets") {

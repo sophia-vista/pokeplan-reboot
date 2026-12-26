@@ -4,6 +4,7 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.core.dex.TypeChart
 import kotlinx.serialization.Serializable
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -17,13 +18,19 @@ enum class RescueJob { GATHER, BATTLE }
 @Serializable
 data class RescueHelper(val level: Int = 1, val job: RescueJob = RescueJob.GATHER)
 
-enum class RescueSkill(val title: String, val does: String, val most: Int) {
+enum class RescueSkill(val title: String, val does: String, val most: Int, val tier: Int = 1) {
     GREEN_THUMB("Green Thumb", "Gathering is 50% faster", 5),
     LONG_NAP("Long Nap", "Earns for 4 more hours while away", 4),
     NIGHT_WATCH("Night Watch", "Earns 10% more while away", 5),
     STRONG_TEAM("Strong Team", "Battling is 50% stronger", 5),
     HEAVY_TAP("Heavy Tap", "Taps are twice as strong", 3),
     AUTO_TAP("Auto Tap", "Taps twice a second by itself", 3),
+    GUMMI_NOSE("Gummi Nose", "Gummis drop more", 5, 2),
+    FAST_SCOUTS("Fast Scouts", "Scouts are 10% quicker", 5, 2),
+    LONG_BOOST("Long Boost", "Power-ups last 5 s longer", 6, 2),
+    TEAM_SPIRIT("Team Spirit", "Everything is 5% faster", Int.MAX_VALUE, 3),
+    DEEP_POCKETS("Deep Pockets", "10% more Stones", Int.MAX_VALUE, 3),
+    BOSS_HUNTER("Boss Hunter", "25% stronger against bosses", 10, 3),
 }
 
 @Serializable
@@ -33,13 +40,31 @@ enum class RescueChallenge(val title: String, val does: String) {
     NO_TAP("Hands Off", "Taps do nothing"),
     SOLO("Lone Ranger", "One helper, six times stronger"),
     HUNGRY("Lean Season", "Gathering is halved"),
+    ROOKIES("Rookies", "Evolving adds no strength"),
+    CAMP("Camp Out", "No base, no building"),
+    BARE("Bare Paws", "IQ does nothing"),
 }
 
-enum class RescueIq(val title: String, val iq: Int) {
-    HARD_WORKER("Hard Worker", 3),
-    DUNGEON_SENSE("Dungeon Sense", 6),
-    LEADER("Leader", 10),
+enum class RescueIq(val title: String, val does: String, val iq: Int, val second: Boolean = false) {
+    HARD_WORKER("Hard Worker", "20% stronger", 3),
+    ALL_ROUNDER("All-Rounder", "20% stronger without advantage", 3, true),
+    DUNGEON_SENSE("Dungeon Sense", "Advantage hits harder", 6),
+    LONE_WOLF("Lone Wolf", "25% stronger", 6, true),
+    LEADER("Leader", "Team 5% stronger", 10),
+    GATHERER("Gatherer", "Gathers 50% more", 10, true),
+    BRAWLER("Brawler", "Battles 50% harder", 20),
+    GOURMET("Gourmet", "Favourite Gummi gives 5", 20, true),
+    LUCKY_FIND("Lucky Find", "More Gummi drops", 35),
+    BOSS_BREAKER("Boss Breaker", "50% stronger against bosses", 35, true),
+    LONG_POWER("Long Power", "Power-up lasts 15 s longer", 50),
+    QUICK_CHARGE("Quick Charge", "Power-up recharges faster", 50, true),
+    MENTOR("Mentor", "Team 3% stronger", 75),
+    STAR_PUPIL("Star Pupil", "50% stronger", 75, true),
+    LEGEND("Legend", "50% stronger", 100),
+    CAPTAIN("Captain", "Team 5% stronger", 100, true),
 }
+
+enum class RescueMatch { STRONG, EVEN, WEAK }
 
 @Serializable
 data class RescueBoost(val form: Int, val until: Long, val ready: Long)
@@ -77,6 +102,10 @@ data class RescueState(
     val forms: Map<Int, Int> = emptyMap(),
     val jobs: Map<Int, RescueJob> = emptyMap(),
     val boosts: Map<Int, RescueBoost> = emptyMap(),
+    val treats: Map<PokemonType, Int> = emptyMap(),
+    val picks: Map<Int, Set<RescueIq>> = emptyMap(),
+    val levels: Map<RescueChallenge, Int> = emptyMap(),
+    val veterans: Set<Int> = emptySet(),
 )
 
 object RescueBase {
@@ -100,8 +129,19 @@ object RescueBase {
     const val BOSS_GUMMIS = 3
     const val EVOLVE_EVERY = 25
     const val EVOLVE_BONUS = 1.5
-    const val FAVOURED_BONUS = 1.5
-    const val SENSE_BONUS = 2.0
+    const val STRONG_HIT = 1.5
+    const val BOSS_STRONG_HIT = 3.0
+    const val WEAK_HIT = 0.75
+    const val BOSS_WEAK_HIT = 0.5
+    const val SENSE_EXTRA = 4.0 / 3
+    const val MIXED_BONUS = 0.04
+    const val FRESH_BONUS = 1.25
+    const val IQ_STEP = 0.003
+    const val GUMMI_MATCH = 3
+    const val GOURMET_MATCH = 5
+    const val GUMMI_THEMED = 0.75
+    const val DEPTH_GUMMI_EVERY = 50
+    const val CHALLENGE_MOST = 5
     const val AREA_BONUS = 0.03
     const val CHALLENGE_BONUS = 0.25
     const val STAR_POWER = 3.0
@@ -136,13 +176,6 @@ object RescueBase {
         "TRANSFORM_FOREST", "TREASURE_SEA", "TURTLESHELL_POND", "VOLCANIC_PIT",
         "WATERFALL_LAKE",
     )
-    val favoured = listOf(
-        listOf(PokemonType.GRASS, PokemonType.NORMAL),
-        listOf(PokemonType.WATER, PokemonType.ICE),
-        listOf(PokemonType.FIRE, PokemonType.ROCK),
-        listOf(PokemonType.ELECTRIC, PokemonType.PSYCHIC),
-        listOf(PokemonType.FIGHTING, PokemonType.GROUND),
-    )
     val milestones: List<RescueMilestone> = listOf(10, 20, 30, 50, 75, 100).map { floor -> RescueMilestone("Reach floor $floor") { maxOf(it.best, it.floor) > floor } } +
         listOf(10, 25, 57).map { n -> RescueMilestone("Open $n areas") { it.areas >= n } } +
         listOf(10, 38).map { n -> RescueMilestone("Recruit $n friends") { it.recruited.size >= n } } +
@@ -156,7 +189,7 @@ object RescueBase {
     const val FOE_HEALTH = 12.0
     const val FOE_GROWTH = 1.55
     const val LATE_FLOOR = 31
-    const val LATE_GROWTH = 1.25
+    const val LATE_GROWTH = 1.29
     const val BOSS_HEALTH = 8.0
     const val TAP_SHARE = 0.1
     const val AWAY_AFTER = 60_000L
@@ -171,16 +204,18 @@ object RescueBase {
     const val AUTO_TAPS = 2
 
     fun multiplier(stage: Int): Double = 1.5.pow(stage)
-    fun multiplier(state: RescueState): Double = multiplier(state.stage) * (1 + state.points * POINT_BONUS) * (1 + state.areas * AREA_BONUS) *
-        (1 + state.won.size * CHALLENGE_BONUS) * STAR_POWER.pow(state.stars) * (1 + milestones.count { it.reached(state) } * MILESTONE_BONUS)
+    fun multiplier(state: RescueState): Double = multiplier(if (state.challenge == RescueChallenge.CAMP) 0 else state.stage) * (1 + state.points * POINT_BONUS) * (1 + state.areas * AREA_BONUS) *
+        (1 + RescueChallenge.entries.sumOf { won(state, it) } * CHALLENGE_BONUS) * (1 + mixed(state) * MIXED_BONUS) * (1 + skill(state, RescueSkill.TEAM_SPIRIT) * 0.05) * STAR_POWER.pow(state.stars) * (1 + milestones.count { it.reached(state) } * MILESTONE_BONUS)
     fun skill(state: RescueState, skill: RescueSkill): Int = state.skills[skill] ?: 0
-    fun spent(state: RescueState): Int = state.skills.values.sumOf { it * (it + 1) / 2 }
+    private fun factor(skill: RescueSkill): Int = when (skill.tier) { 1 -> 1; 2 -> 3; else -> 10 }
+    fun starsFor(skill: RescueSkill): Int = when (skill.tier) { 1 -> 0; 2 -> 1; else -> 3 }
+    fun spent(state: RescueState): Int = state.skills.entries.sumOf { (skill, level) -> factor(skill) * level * (level + 1) / 2 }
     fun free(state: RescueState): Int = state.points - spent(state)
-    fun skillCost(state: RescueState, skill: RescueSkill): Int? = skill(state, skill).let { if (it >= skill.most) null else it + 1 }
+    fun skillCost(state: RescueState, skill: RescueSkill): Int? = skill(state, skill).let { if (it >= skill.most) null else (it + 1) * factor(skill) }
 
     fun learn(state: RescueState, skill: RescueSkill): RescueState {
         val cost = skillCost(state, skill) ?: return state
-        return if (free(state) < cost) state else state.copy(skills = state.skills + (skill to skill(state, skill) + 1))
+        return if (state.stars < starsFor(skill) || free(state) < cost) state else state.copy(skills = state.skills + (skill to skill(state, skill) + 1))
     }
 
     fun awayMost(state: RescueState): Long = AWAY_MOST + skill(state, RescueSkill.LONG_NAP) * NAP_HOURS * 60L * 60 * 1000
@@ -193,7 +228,23 @@ object RescueBase {
 
     fun band(floor: Int): Int = (floor - 1) / BOSS_EVERY
 
-    fun favouredNow(state: RescueState): List<PokemonType> = favoured[band(state.floor).mod(favoured.size)]
+    fun theme(state: RescueState, floor: Int = state.floor): RescueTheme = RescueFoes.theme(state.seed, state.teams, band(floor))
+    fun foe(state: RescueState, floor: Int = state.floor): Int = RescueFoes.foe(state.seed, state.teams, floor)
+    fun foeTypes(state: RescueState): List<PokemonType> = Dex.defaultForm(foe(state)).types
+
+    fun match(state: RescueState, form: Int): RescueMatch {
+        val foe = foeTypes(state)
+        val best = form(form).types.maxOf { TypeChart.multiplier(it, foe) }
+        return if (best > 1.0) RescueMatch.STRONG else if (best < 1.0) RescueMatch.WEAK else RescueMatch.EVEN
+    }
+
+    fun mixed(state: RescueState): Int = (state.helpers.indices.map { form(shown(state, it)).types.first() }.distinct().size - 1).coerceAtLeast(0)
+
+    fun fresh(state: RescueState, slot: Int): Boolean = state.veterans.isNotEmpty() && species(state, slot) !in state.veterans
+
+    fun won(state: RescueState, challenge: RescueChallenge): Int = state.levels[challenge] ?: if (challenge in state.won) 1 else 0
+
+    fun goal(state: RescueState, challenge: RescueChallenge): Int = CHALLENGE_FLOOR * (won(state, challenge) + 1).coerceAtMost(CHALLENGE_MOST)
 
     private val formsById: Map<Int, FormInfo> by lazy { Dex.forms.associateBy { it.id } }
 
@@ -257,8 +308,9 @@ object RescueBase {
 
     fun power(state: RescueState, slot: Int, to: Int): RescueState {
         if (to !in powers(state, slot) || waiting(state, slot) > 0) return state
-        val until = state.lastAt + BOOST_MILLIS
-        val wait = if (form(to).kind == FormKind.GMAX) GMAX_WAIT else MEGA_WAIT
+        val until = state.lastAt + BOOST_MILLIS + skill(state, RescueSkill.LONG_BOOST) * 5_000L + if (has(state, slot, RescueIq.LONG_POWER)) 15_000L else 0L
+        val full = if (form(to).kind == FormKind.GMAX) GMAX_WAIT else MEGA_WAIT
+        val wait = if (has(state, slot, RescueIq.QUICK_CHARGE)) full * 7 / 10 else full
         return state.copy(boosts = state.boosts + (slot to RescueBoost(to, until, until + wait)))
     }
 
@@ -266,21 +318,66 @@ object RescueBase {
 
     fun iq(state: RescueState, slot: Int): Int = state.iq[slot] ?: 0
 
-    fun has(state: RescueState, slot: Int, skill: RescueIq): Boolean = iq(state, slot) >= skill.iq
+    fun has(state: RescueState, slot: Int, skill: RescueIq): Boolean {
+        if (state.challenge == RescueChallenge.BARE || iq(state, slot) < skill.iq) return false
+        val chosen = state.picks[slot].orEmpty()
+        return if (skill.second) skill in chosen else chosen.none { it.iq == skill.iq }
+    }
 
-    fun feed(state: RescueState, slot: Int): RescueState =
-        if (state.gummis <= 0 || slot !in state.helpers.indices) state else state.copy(gummis = state.gummis - 1, iq = state.iq + (slot to iq(state, slot) + 1))
+    fun pick(state: RescueState, slot: Int, skill: RescueIq): RescueState {
+        if (slot !in state.helpers.indices || iq(state, slot) < skill.iq) return state
+        val others = state.picks[slot].orEmpty().filter { it.iq != skill.iq }.toSet()
+        return state.copy(picks = state.picks + (slot to if (skill.second) others + skill else others))
+    }
 
-    private fun leaders(state: RescueState): Double = 1 + state.helpers.indices.count { has(state, it, RescueIq.LEADER) } * 0.05
+    fun gummiType(type: PokemonType): PokemonType = if (type == PokemonType.FAIRY) PokemonType.NORMAL else type
+
+    fun gummiTotal(state: RescueState): Int = state.gummis + state.treats.values.sum()
+
+    fun favourite(state: RescueState, slot: Int, type: PokemonType): Boolean = form(look(state, slot)).types.any { gummiType(it) == type }
+
+    fun gummiGain(state: RescueState, slot: Int, type: PokemonType?): Int =
+        if (type == null || !favourite(state, slot, type)) 1 else if (has(state, slot, RescueIq.GOURMET)) GOURMET_MATCH else GUMMI_MATCH
+
+    fun feed(state: RescueState, slot: Int, type: PokemonType? = null): RescueState {
+        val held = if (type == null) state.gummis else state.treats[type] ?: 0
+        if (held <= 0 || slot !in state.helpers.indices) return state
+        val fed = state.copy(iq = state.iq + (slot to iq(state, slot) + gummiGain(state, slot, type)))
+        return if (type == null) fed.copy(gummis = held - 1) else fed.copy(treats = state.treats + (type to held - 1))
+    }
+
+    private fun leaders(state: RescueState): Double = 1 + state.helpers.indices.sumOf {
+        (if (has(state, it, RescueIq.LEADER)) 0.05 else 0.0) + (if (has(state, it, RescueIq.MENTOR)) 0.03 else 0.0) + (if (has(state, it, RescueIq.CAPTAIN)) 0.05 else 0.0)
+    }
+
+    private fun hitBonus(state: RescueState, slot: Int): Double {
+        val boss = isBoss(state.floor)
+        return when (match(state, shown(state, slot))) {
+            RescueMatch.STRONG -> (if (boss) BOSS_STRONG_HIT else STRONG_HIT) * if (has(state, slot, RescueIq.DUNGEON_SENSE)) SENSE_EXTRA else 1.0
+            RescueMatch.WEAK -> if (boss) BOSS_WEAK_HIT else WEAK_HIT
+            RescueMatch.EVEN -> 1.0
+        }
+    }
 
     fun strength(state: RescueState, slot: Int, level: Int = state.helpers.getOrNull(slot)?.level ?: 1): Double {
         val helper = state.helpers.getOrNull(slot) ?: return 0.0
-        var value = output(slot, level) * EVOLVE_BONUS.pow(stages(state, slot, level))
+        val battling = helper.job == RescueJob.BATTLE
+        var value = output(slot, level)
+        if (state.challenge != RescueChallenge.ROOKIES) value *= EVOLVE_BONUS.pow(stages(state, slot, level))
+        if (state.challenge != RescueChallenge.BARE) value *= 1 + iq(state, slot) * IQ_STEP
         if (has(state, slot, RescueIq.HARD_WORKER)) value *= 1.2
+        if (has(state, slot, RescueIq.ALL_ROUNDER) && !(battling && match(state, shown(state, slot)) == RescueMatch.STRONG)) value *= 1.2
+        if (has(state, slot, RescueIq.LONE_WOLF)) value *= 1.25
+        if (has(state, slot, RescueIq.STAR_PUPIL)) value *= 1.5
+        if (has(state, slot, RescueIq.LEGEND)) value *= 1.5
+        if (!battling && has(state, slot, RescueIq.GATHERER)) value *= 1.5
         boost(state, slot)?.let { value *= if (form(it.form).kind == FormKind.GMAX) GMAX_BOOST else MEGA_BOOST }
-        if (helper.job == RescueJob.BATTLE && form(shown(state, slot)).types.any { it in favouredNow(state) }) {
-            value *= if (has(state, slot, RescueIq.DUNGEON_SENSE)) SENSE_BONUS else FAVOURED_BONUS
+        if (battling) {
+            value *= hitBonus(state, slot)
+            if (has(state, slot, RescueIq.BRAWLER)) value *= 1.5
+            if (isBoss(state.floor) && has(state, slot, RescueIq.BOSS_BREAKER)) value *= 1.5
         }
+        if (fresh(state, slot)) value *= FRESH_BONUS
         if (state.challenge == RescueChallenge.SOLO) value *= SOLO_BONUS
         return value * leaders(state)
     }
@@ -290,7 +387,8 @@ object RescueBase {
 
     fun applesPerSecond(state: RescueState): Double = total(state, RescueJob.GATHER) * (1 + skill(state, RescueSkill.GREEN_THUMB) * SKILL_BONUS) *
         if (state.challenge == RescueChallenge.HUNGRY) 0.5 else 1.0
-    fun damagePerSecond(state: RescueState): Double = total(state, RescueJob.BATTLE) * FIGHT * (1 + skill(state, RescueSkill.STRONG_TEAM) * SKILL_BONUS)
+    fun damagePerSecond(state: RescueState): Double = total(state, RescueJob.BATTLE) * FIGHT * (1 + skill(state, RescueSkill.STRONG_TEAM) * SKILL_BONUS) *
+        if (isBoss(state.floor)) 1 + skill(state, RescueSkill.BOSS_HUNTER) * 0.25 else 1.0
     fun applesPerTap(state: RescueState): Double =
         if (state.challenge == RescueChallenge.NO_TAP) 0.0 else max(multiplier(state), applesPerSecond(state) * TAP_SHARE) * tapBoost(state)
     fun damagePerTap(state: RescueState): Double =
@@ -312,10 +410,14 @@ object RescueBase {
         var next = state.copy(draws = state.draws + 1, best = max(state.best, state.floor))
         if (first && floorBeaten % RECRUIT_EVERY == 0) recruits.filter { it !in next.recruited }.takeIf { it.isNotEmpty() }?.let { next = join(next, it.random(random)) }
         if (first && random.nextDouble() < LUCK) next = join(next, recruits.random(random))
-        val gummis = (if (isBoss(floorBeaten)) BOSS_GUMMIS else 0) + if (random.nextDouble() < GUMMI_LUCK) 1 else 0
-        next = next.copy(gummis = next.gummis + gummis)
+        val luck = GUMMI_LUCK + skill(next, RescueSkill.GUMMI_NOSE) * 0.01 + next.helpers.indices.count { has(next, it, RescueIq.LUCKY_FIND) } * 0.02
+        val drops = (if (isBoss(floorBeaten)) BOSS_GUMMIS + floorBeaten / DEPTH_GUMMI_EVERY else 0) + if (random.nextDouble() < luck) 1 else 0
+        repeat(drops) {
+            val type = gummiType(if (random.nextDouble() < GUMMI_THEMED) theme(next, floorBeaten).types.random(random) else PokemonType.entries.random(random))
+            next = next.copy(treats = next.treats + (type to (next.treats[type] ?: 0) + 1))
+        }
         val challenge = next.challenge
-        return if (challenge != null && floorBeaten >= CHALLENGE_FLOOR) next.copy(challenge = null, won = next.won + challenge) else next
+        return if (challenge != null && floorBeaten >= goal(next, challenge)) next.copy(challenge = null, won = next.won + challenge, levels = next.levels + (challenge to won(next, challenge) + 1)) else next
     }
 
     fun rollCost(state: RescueState): Double = ceil(ROLL_COST * (1 + state.stars) * ROLL_GROWTH.pow(state.rolls))
@@ -353,10 +455,12 @@ object RescueBase {
         while (done >= health(next.floor)) {
             val beaten = next.floor
             done -= health(beaten)
-            next = climbed(next.copy(floor = beaten + 1, stones = next.stones + reward(beaten)), beaten)
+            next = climbed(next.copy(floor = beaten + 1, stones = next.stones + reward(beaten) * pockets(next)), beaten)
         }
         return next.copy(damage = done)
     }
+
+    private fun pockets(state: RescueState): Double = 1 + skill(state, RescueSkill.DEEP_POCKETS) * 0.1
 
     fun toNext(level: Int): Int = EVOLVE_EVERY - level % EVOLVE_EVERY
 
@@ -396,7 +500,7 @@ object RescueBase {
 
     fun scoutCost(state: RescueState): Double = ceil(SCOUT_COST * SCOUT_GROWTH.pow(state.areas))
 
-    fun scoutMinutes(state: RescueState): Int = (SCOUT_MINUTES + state.areas * SCOUT_STEP).coerceAtMost(SCOUT_MOST)
+    fun scoutMinutes(state: RescueState): Int = (SCOUT_MINUTES + state.areas * SCOUT_STEP).coerceAtMost(SCOUT_MOST) * (10 - skill(state, RescueSkill.FAST_SCOUTS)) / 10
 
     fun scout(state: RescueState, now: Long): RescueState {
         val cost = scoutCost(state)
@@ -414,9 +518,11 @@ object RescueBase {
         lastAt = state.lastAt, points = state.points, teams = state.teams, skills = state.skills, recruited = state.recruited,
         lineup = state.lineup, arrivals = state.arrivals, draws = state.draws, seed = state.seed, gummis = state.gummis, iq = state.iq,
         scout = state.scout, areas = state.areas, won = state.won, stars = state.stars, best = max(state.best, state.floor), rolls = state.rolls, forms = state.forms, jobs = remembered(state),
+        treats = state.treats, picks = state.picks, levels = state.levels,
+        veterans = if (state.helpers.isEmpty()) state.veterans else state.helpers.indices.map { species(state, it) }.toSet(),
     )
 
-    fun canChallenge(state: RescueState, challenge: RescueChallenge): Boolean = state.teams > 0 && challenge !in state.won && state.challenge != challenge
+    fun canChallenge(state: RescueState, challenge: RescueChallenge): Boolean = state.teams > 0 && won(state, challenge) < CHALLENGE_MOST && state.challenge != challenge
 
     fun take(state: RescueState, challenge: RescueChallenge): RescueState =
         if (!canChallenge(state, challenge)) state else newRun(state).copy(challenge = challenge)
@@ -454,7 +560,7 @@ object RescueBase {
         else state.copy(helpers = state.helpers.mapIndexed { i, h -> if (i == index) h.copy(job = job) else h }, jobs = state.jobs + (species(state, index) to job))
 
     fun buildCost(state: RescueState): Double? = stageCost.getOrNull(state.stage)
-    fun canBuild(state: RescueState): Boolean = buildCost(state)?.let { state.stones >= it && state.floor > (state.stage + 1) * BOSS_EVERY } == true
+    fun canBuild(state: RescueState): Boolean = state.challenge != RescueChallenge.CAMP && buildCost(state)?.let { state.stones >= it && state.floor > (state.stage + 1) * BOSS_EVERY } == true
     fun build(state: RescueState): RescueState =
         if (!canBuild(state)) state else state.copy(stones = state.stones - stageCost[state.stage], stage = state.stage + 1)
 
@@ -482,8 +588,8 @@ object RescueBase {
         }
         val seconds = elapsed.coerceAtMost(awayMost(state)) / 1000.0 * awayRate(state)
         val farmed = if (isBoss(state.floor)) state.floor - 1 else state.floor
-        val calm = state.copy(boosts = emptyMap())
+        val calm = state.copy(boosts = emptyMap(), floor = farmed)
         val kills = floor(damagePerSecond(calm) * seconds / health(farmed))
-        return state.copy(apples = state.apples + applesPerSecond(calm) * seconds, stones = state.stones + kills * reward(farmed), lastAt = now)
+        return state.copy(apples = state.apples + applesPerSecond(calm) * seconds, stones = state.stones + kills * reward(farmed) * pockets(state), lastAt = now)
     }
 }
