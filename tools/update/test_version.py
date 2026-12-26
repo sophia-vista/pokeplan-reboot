@@ -54,6 +54,14 @@ class VersionTest(unittest.TestCase):
         self.commit("a.txt", "a")
         self.assertEqual("0.429.1", version.next_version(self.root))
 
+    def test_notes_cover_published_and_upcoming_versions_newest_first(self):
+        self.commit("CHANGELOG.md", "# Changelog\n\n## 0.429.0\n\n- old\n")
+        self.commit("changes/a.md", "fix\n- a\n")
+        self.git("tag", "v0.429.1")
+        self.commit("changes/b.md", "feature\n- b\n")
+        self.assertEqual("## 0.430.0\n\n- b\n\n## 0.429.1\n\n- a\n\n", version.notes(self.root, 2))
+        self.assertTrue((self.root / "changes" / "a.md").exists())
+
     def test_collect_groups_fragments_by_the_version_that_shipped_them(self):
         self.commit("CHANGELOG.md", "# Changelog\n\n## 0.429.0\n\n- old\n")
         self.commit("changes/a.md", "fix\n- a\n")
