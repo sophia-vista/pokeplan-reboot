@@ -46,6 +46,10 @@ Some tests read files Gradle does not see: Android source and pictures, `assets/
 
 A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`).
 
+### DashCopyTest exceptions
+
+App text uses no en or em dash. The unit converter's lone em dash for "no value" stays (owner, 26 December 2026), and `RecipeImport.kt` names both dashes to read web pages. The test skips lines with `Regex(` or `.replace(`, which read text and do not show it, and does not see text joined from single characters or raw strings over several lines.
+
 ### TrapReelTest run only by name
 
 The trap reel renders about 80 seconds of frames, so `jvmTest` leaves it out unless it is named with `--tests app.pokeplan.ui.launcher.TrapReelTest`.
