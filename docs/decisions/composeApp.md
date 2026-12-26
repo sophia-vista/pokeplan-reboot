@@ -34,9 +34,9 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 `ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. GitHub runs no tests. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
 
-### The UI tests run in three processes
+### The UI tests run in one process
 
-One process took 329 seconds and three took 174 on four cores (26 December 2026). The count follows the machine: one less than its cores, between 1 and 3.
+Three processes took 174 seconds against 329 for one (26 December 2026), but in 2 of 8 suite runs with three a page test failed with Compose's "LayoutNode not found in RectList" (`CarePagesTest`, then `MintActivityTapTest`). The same tests alone passed 240 times each under full load, and keeping every scene's coroutines on the test thread did not stop it, so the cause is not known. Do not raise `maxParallelForks` until it is (REP-317).
 
 ### Files the guards read are test inputs
 

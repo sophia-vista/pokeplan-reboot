@@ -174,7 +174,6 @@ tasks.withType<Test>().configureEach {
     if (name == "jvmTest" && !allScreenshots && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
     if (name == "jvmTest" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
     if (name == "jvmTest") {
-        maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
         inputs.files(guardedFiles).withPropertyName("guardedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     }
     systemProperty("trapReel.only", providers.gradleProperty("trapReel.only").getOrElse(""))
