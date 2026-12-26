@@ -68,9 +68,9 @@ class RescueBaseTest {
     fun aNewTeamKeepsItsPointsAndStartsAgainStronger() {
         assertEquals(start.copy(floor = 20), RescueBase.restart(start.copy(floor = 20)))
         val done = RescueBase.restart(start.copy(floor = 31, apples = 50.0, stage = 2))
-        assertEquals(RescueState(points = 9, teams = 1, best = 31), done)
+        assertEquals(RescueState(points = 9, teams = 1, best = 31, jobs = mapOf(25 to RescueJob.GATHER, 1 to RescueJob.BATTLE)), done)
         val helped = start.copy(points = 9)
-        assertEquals(RescueBase.applesPerSecond(start) * 2.8, RescueBase.applesPerSecond(helped), 0.001)
+        assertEquals(RescueBase.applesPerSecond(start) * 1.9, RescueBase.applesPerSecond(helped), 0.001)
     }
 
     @Test
@@ -87,14 +87,14 @@ class RescueBaseTest {
 
     @Test
     fun bossesBringANewRecruitAndFarmingBringsNone() {
-        var s = RescueState(floor = 10, seed = 7)
-        s = RescueBase.hit(s, RescueBase.health(10))
+        var s = RescueState(floor = 30, seed = 7)
+        s = RescueBase.hit(s, RescueBase.health(30))
         assertTrue(s.arrivals.isNotEmpty())
         assertTrue(s.recruited.all { it in RescueBase.recruits })
         assertEquals(s, RescueBase.hit(s.copy(damage = 0.0), 0.0).copy(damage = s.damage))
-        val all = RescueState(floor = 10, seed = 7, recruited = RescueBase.recruits.toSet() - 912)
-        assertTrue(912 in RescueBase.hit(all, RescueBase.health(10)).arrivals)
-        assertEquals(38, RescueBase.recruits.toSet().size)
+        val all = RescueState(floor = 30, seed = 7, recruited = RescueBase.recruits.toSet() - 912)
+        assertTrue(912 in RescueBase.hit(all, RescueBase.health(30)).arrivals)
+        assertEquals(51, RescueBase.recruits.toSet().size)
     }
 
     @Test
@@ -148,6 +148,7 @@ class RescueBaseTest {
         assertEquals(100.0, sent.apples)
         assertEquals(sent, RescueBase.scout(sent, 1_000))
         val home = RescueBase.tick(sent, 1_000 + 5 * 60_000L)
+        assertEquals(35, RescueBase.scoutMinutes(home))
         assertEquals(1, home.areas)
         assertEquals(null, home.scout)
         assertEquals(1, RescueBase.restart(home.copy(floor = 31)).areas)
@@ -163,7 +164,7 @@ class RescueBaseTest {
         val won = RescueBase.hit(trying.copy(floor = 30, seed = 2), RescueBase.health(30))
         assertEquals(setOf(RescueChallenge.SOLO), won.won)
         assertEquals(null, won.challenge)
-        val starred = RescueBase.ascend(team)
+        val starred = RescueBase.ascend(team.copy(points = 300))
         assertEquals(2, starred.stars)
         assertEquals(0, starred.points)
         assertEquals(0.0, RescueBase.damagePerTap(RescueState(challenge = RescueChallenge.NO_TAP)))
@@ -177,19 +178,65 @@ class RescueBaseTest {
         repeat(40) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
         assertEquals(41, next.floor)
         assertTrue(next.arrivals.isEmpty())
-        repeat(10) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
+        repeat(20) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
         assertTrue(next.arrivals.isNotEmpty())
     }
 
     @Test
     fun tradingForStarsStartsTheRollPriceOverAndDearerPerStar() {
-        val team = RescueState(points = 200, stars = 1, rolls = 5, recruited = setOf(912))
+        val team = RescueState(points = 300, stars = 1, rolls = 5, recruited = setOf(912))
         val starred = RescueBase.ascend(team)
         assertEquals(0, starred.rolls)
-        assertEquals(500.0, RescueBase.rollCost(starred))
+        assertEquals(RescueBase.ROLL_COST * (1 + starred.stars), RescueBase.rollCost(starred))
         assertEquals(team.recruited, starred.recruited)
-        assertEquals(750.0, RescueBase.rollCost(starred.copy(rolls = 1)))
+        assertEquals(RescueBase.ROLL_COST * (1 + starred.stars) * 1.5, RescueBase.rollCost(starred.copy(rolls = 1)))
         assertEquals(5, RescueBase.ascend(team.copy(points = 99)).rolls)
+    }
+
+    @Test
+    fun eachPokemonRemembersItsJob() {
+        val s = RescueState(apples = 1e9, helpers = listOf(RescueHelper(), RescueHelper()), recruited = setOf(912))
+        val sent = RescueBase.assign(s, 1, RescueJob.BATTLE)
+        val swapped = RescueBase.choose(sent, 0, 1)
+        assertEquals(listOf(RescueJob.BATTLE, RescueJob.GATHER), swapped.helpers.map { it.job })
+        val again = RescueBase.restart(swapped.copy(floor = 31))
+        val first = RescueBase.hire(again.copy(apples = 1e9))
+        assertEquals(RescueJob.BATTLE, first.helpers[0].job)
+        assertEquals(RescueJob.GATHER, RescueBase.hire(first).helpers[1].job)
+    }
+
+    @Test
+    fun regionalFormsAreAChoiceAtEvolution() {
+        val s = RescueState(helpers = listOf(RescueHelper(50)), lineup = mapOf(0 to 155))
+        assertEquals(156, RescueBase.look(s, 0))
+        assertEquals(listOf(157, 10233), RescueBase.choices(s, 0))
+        assertEquals(10233, RescueBase.look(RescueBase.evolve(s, 0, 10233), 0))
+        val zorua = RescueState(helpers = listOf(RescueHelper(25)), lineup = mapOf(0 to 570))
+        assertEquals(listOf(571, 10239), RescueBase.choices(zorua, 0))
+        val goomy = RescueState(helpers = listOf(RescueHelper(25)), lineup = mapOf(0 to 704))
+        val normal = RescueBase.evolve(goomy, 0, 705).copy(helpers = listOf(RescueHelper(50)))
+        assertEquals(706, RescueBase.look(normal, 0))
+        val hisui = RescueBase.evolve(goomy, 0, RescueBase.choices(goomy, 0).last()).copy(helpers = listOf(RescueHelper(50)))
+        assertEquals("goodra-hisui", RescueBase.form(RescueBase.look(hisui, 0)).identifier)
+    }
+
+    @Test
+    fun megaAndGmaxBoostForAWhileThenRecharge() {
+        val s = RescueState(helpers = listOf(RescueHelper(50)), lineup = mapOf(0 to 4), lastAt = 1_000, seed = 1)
+        assertEquals(listOf(10034, 10035, 10196), RescueBase.powers(s, 0))
+        val mega = RescueBase.power(s, 0, 10034)
+        assertEquals(10034, RescueBase.shown(mega, 0))
+        assertEquals(RescueBase.strength(s, 0) * 2, RescueBase.strength(mega, 0), 1e-9)
+        assertEquals(RescueBase.strength(s, 0) * 3, RescueBase.strength(RescueBase.power(s, 0, 10196), 0), 1e-9)
+        assertEquals(mega, RescueBase.power(mega, 0, 10196))
+        val later = RescueBase.tick(mega, 41_000)
+        assertEquals(6, RescueBase.shown(later, 0))
+        assertEquals(RescueBase.applesPerSecond(s) * 40 + RescueBase.applesPerSecond(s) * 30, later.apples, 0.001)
+        assertEquals(later, RescueBase.power(later, 0, 10034))
+        val away = RescueBase.tick(mega, 3_601_000)
+        assertEquals(RescueBase.applesPerSecond(s) * 1800, away.apples, 0.001)
+        assertEquals(mega, RescueBase.power(mega, 0, 10100))
+        assertTrue(RescueBase.powers(s.copy(lineup = mapOf(0 to 155)), 0).isEmpty())
     }
 
     @Test
