@@ -106,6 +106,9 @@ data class WorldData(
     val storyResume: Map<String, Int> = emptyMap(),
     val gameBest: Map<String, Int> = emptyMap(),
     val meals: Set<Int> = emptySet(),
+    val bigMeals: Set<Int> = emptySet(),
+    val photos: Set<Int> = emptySet(),
+    val transforms: Map<String, String> = emptyMap(),
     val raid: RaidRun? = null,
     val lair: RaidRun? = null,
     val lairAt: Long = 0,
@@ -142,7 +145,11 @@ data class WorldData(
     fun legendTreasurePercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).sumOf { LegendPower.scaled(it.treasurePercent, it.levelIn(roster)) }
 
-    companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 12 }
+    companion object { const val JOURNAL_SIZE = 40; const val MAX_PRESETS = 12; const val RAID_KEY = "raid"; fun teamKey(id: Int): String = "team:$id" }
+
+    fun pickFor(trip: Expedition): String? = teams.firstOrNull { it.expedition == trip }?.let { transforms[teamKey(it.id)] }
+
+    fun pickTransformation(slot: String, key: String): WorldData = copy(transforms = transforms + (slot to key))
 
     fun renameTeam(id: Int, name: String): WorldData? {
         if (id !in slotIds(Pursuit.ofTeam(id))) return null
@@ -221,13 +228,13 @@ data class WorldData(
 
     fun raiding(id: Int): Boolean = raid?.teams?.contains(id) == true || lair?.teams?.contains(id) == true
 
-    private fun served(id: Int, trip: Expedition): Expedition = if (id in meals) trip.copy(mealFloors = Cooking.MEAL_FLOORS) else trip
+    private fun served(id: Int, trip: Expedition): Expedition = if (id in meals) trip.copy(mealFloors = if (id in bigMeals) Cooking.BIG_MEAL_FLOORS else Cooking.MEAL_FLOORS) else trip
 
     fun start(id: Int, dungeonId: String, now: Long): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val dungeon = Dungeons.byId(dungeonId) ?: return null
         if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
-        return replace(team.copy(last = dungeonId, expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id)
+        return replace(team.copy(last = dungeonId, expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id, bigMeals = bigMeals - id)
     }
 
     fun mastery(style: GatherStyle): Int = Gathering.mastery(gatherHauls[style.name] ?: 0)
@@ -236,14 +243,14 @@ data class WorldData(
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         if (team.pursuit != Pursuit.GATHER || team.members.isEmpty() || team.expedition != null || !Pursuits.gatherOpen(this) || Gathering.sites(this).none { it.id == siteId }) return null
         val chosen = style ?: GatherStyle.of(team.style)
-        return replace(team.copy(last = siteId, style = chosen.name, expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp), style = chosen.name, mastery = mastery(chosen))))).copy(meals = meals - id)
+        return replace(team.copy(last = siteId, style = chosen.name, expedition = served(id, Expedition(siteId, now, now, job = Pursuit.GATHER, rank = PursuitRank.level(gatherXp), style = chosen.name, mastery = mastery(chosen))))).copy(meals = meals - id, bigMeals = bigMeals - id)
     }
 
     fun startBattle(id: Int, ladderId: String, now: Long): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val ladder = Ladders.byId(ladderId) ?: return null
         if (team.pursuit != Pursuit.BATTLE || team.members.isEmpty() || team.expedition != null || !Pursuits.battleOpen(this) || Battling.lockReason(this, ladder) != null) return null
-        return replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id)
+        return replace(team.copy(last = ladderId, expedition = served(id, Expedition(ladderId, now, now, job = Pursuit.BATTLE)))).copy(meals = meals - id, bigMeals = bigMeals - id)
     }
 
     fun startPursuit(id: Int, placeId: String, now: Long, style: GatherStyle? = null): WorldData? = when (Pursuit.ofTeam(id)) {
@@ -252,7 +259,7 @@ data class WorldData(
         Pursuit.BATTLE -> startBattle(id, placeId, now)
     }
 
-    fun bestPlace(pursuit: Pursuit, members: List<OwnedPokemon>): String? = when (pursuit) {
+    fun bestPlace(pursuit: Pursuit, members: List<OwnedPokemon>, pick: String? = null): String? = when (pursuit) {
         Pursuit.EXPLORE -> {
             val open = Dungeons.all.filter { rank >= it.needs && Story.opened(this, it.layer) >= it.chapter && (!it.postStory || layerDone(it.layer)) }
             val power = power(members, open.firstOrNull() ?: Dungeons.all.first())
@@ -261,7 +268,7 @@ data class WorldData(
         Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
         Pursuit.BATTLE -> {
             val open = (Ladders.all + Tower.ladder).filter { Battling.lockReason(this, it) == null }
-            open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured) * boost(members), it) } == true }
+            open.filter { l -> Battling.next(this, l)?.let { Battling.win(Pursuits.power(members, it.favoured, pick) * boost(members), it) } == true }
                 .maxByOrNull { Battling.next(this, it)?.strength ?: 0.0 }?.id ?: open.firstOrNull()?.id
         }
     }
@@ -298,7 +305,7 @@ data class WorldData(
         return copy(
             treasure = if (m.box > 0) treasure + (m.box to (treasure[m.box] ?: 0) + 1) else treasure,
             finds = finds + listOfNotNull(newcomer), discovered = discovered + listOfNotNull(m.pokemon),
-            missions = missions - p, pokeEarned = pokeEarned + poke, xp = xp + m.xp, items = bag,
+            missions = missions - p, pokeEarned = pokeEarned + poke, xp = xp + m.xp, items = bag, photos = photos + listOfNotNull(m.subject),
             missionsDone = if (m.once) missionsDone + m.id else missionsDone,
             jobsDone = maxOf(jobsDone, missionsDone.size) + 1,
             missionClaimedDay = if (m.period > 0) missionClaimedDay + (m.id to Missions.day(lastSeenAt, utcOffsetMillis)) else missionClaimedDay,

@@ -2,6 +2,7 @@ package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.core.pokemon.ApricornBall
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlin.random.Random
@@ -13,7 +14,7 @@ enum class FieldMove(val identifier: String, val label: String) {
     val moveId: Int? get() = Dex.move(identifier)?.id
 }
 
-enum class EventReward { BERRIES, POKE, XP, TREASURE }
+enum class EventReward { BERRIES, POKE, XP, TREASURE, APRICORN }
 
 enum class FloorEventKind(val title: String, val blocked: String, val opened: String, val move: FieldMove?, val reward: EventReward, val types: Set<PokemonType> = emptySet()) {
     THICKET("Overgrown path", "A thicket covers a side path.", "cleared the thicket and found berries", FieldMove.CUT, EventReward.BERRIES),
@@ -27,6 +28,10 @@ enum class FloorEventKind(val title: String, val blocked: String, val opened: St
     VENT("A heat vent", "A vent blasts hot air across the path.", "stood the heat and gathered warm stones", null, EventReward.XP, setOf(PokemonType.FIRE, PokemonType.WATER)),
     ICE_PATCH("A slick of ice", "The floor is a sheet of ice.", "crossed the ice and found a cache", null, EventReward.BERRIES, setOf(PokemonType.ICE, PokemonType.FLYING)),
     STATIC("A crackling field", "The air crackles with static.", "shrugged off the static and found a spark stone", null, EventReward.POKE, setOf(PokemonType.GROUND, PokemonType.ELECTRIC)),
+    BRUSH("Dry brush", "Dry brush chokes a side path.", "used Burn on the brush and found berries", null, EventReward.BERRIES, setOf(PokemonType.FIRE)),
+    EMBERS("Glowing embers", "Embers are still glowing across the path.", "used Soak on the embers and learned from it", null, EventReward.XP, setOf(PokemonType.WATER)),
+    STOPPED_LIFT("A stopped lift", "An old lift has no power.", "used Recharge on the lift and rode to a stash", null, EventReward.POKE, setOf(PokemonType.ELECTRIC)),
+    APRICORN_TREE("An apricorn tree", "An apricorn hangs out of reach.", "used Tackle on the tree and shook one down", null, EventReward.APRICORN, setOf(PokemonType.NORMAL, PokemonType.FIGHTING)),
     TRAVELLER("A traveller", "A traveller passes by.", "was given berries by a traveller", null, EventReward.BERRIES),
 }
 
@@ -73,6 +78,11 @@ internal fun grantEventReward(data: WorldData, reward: EventReward, dungeon: Dun
         EventReward.POKE -> { val p = FloorEvents.poke(floor); events?.add(WorldEvent.Poke(p)); d = d.copy(pokeEarned = d.pokeEarned + p); gave = "$p Poké" }
         EventReward.XP -> { val x = FloorEvents.xp(floor); d = d.copy(xp = d.xp + x); gave = "$x XP" }
         EventReward.TREASURE -> { val t = FloorEvents.treasureTier(dungeon, floor); events?.add(WorldEvent.Treasure(t)); d = d.copy(treasure = d.treasure + (t to (d.treasure[t] ?: 0) + 1)); gave = "a treasure box" }
+        EventReward.APRICORN -> {
+            val apricorn = ApricornBall.apricorns.random(random)
+            events?.add(WorldEvent.Item(apricorn, 1))
+            d = d.copy(items = d.items + (apricorn to (d.items[apricorn] ?: 0) + 1)); gave = "a ${Items.name(apricorn)}"
+        }
     }
     return d to gave
 }
