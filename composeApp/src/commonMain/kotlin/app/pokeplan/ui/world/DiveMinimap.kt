@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import app.pokeplan.ui.theme.Pixel
@@ -45,9 +46,30 @@ internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize) {
     val line = max(1f, dot / 4)
     fun known(spot: DiveSpot) = spot.x in 0 until wide && spot.y in state.map.indices && spot.y * wide + spot.x in state.seen
     fun at(spot: DiveSpot) = Offset(bounds.left + spot.x * dot, bounds.top + spot.y * dot)
-    fun mark(spot: DiveSpot, color: Color) {
-        drawRect(Pixel.Outline, at(spot) - Offset(line, line), Size(dot + line * 2, dot + line * 2))
-        drawRect(color, at(spot), Size(dot, dot))
+    fun middle(spot: DiveSpot) = at(spot) + Offset(dot / 2, dot / 2)
+    fun square(spot: DiveSpot, color: Color, side: Float) {
+        drawRect(Pixel.Outline, middle(spot) - Offset(side / 2 + line, side / 2 + line), Size(side + line * 2, side + line * 2))
+        drawRect(color, middle(spot) - Offset(side / 2, side / 2), Size(side, side))
+    }
+    fun round(spot: DiveSpot, color: Color) {
+        drawCircle(Pixel.Outline, dot * 0.7f + line, middle(spot))
+        drawCircle(color, dot * 0.7f, middle(spot))
+    }
+    fun diamond(spot: DiveSpot, color: Color) {
+        fun shape(reach: Float) = Path().apply {
+            val c = middle(spot)
+            moveTo(c.x, c.y - reach)
+            lineTo(c.x + reach, c.y)
+            lineTo(c.x, c.y + reach)
+            lineTo(c.x - reach, c.y)
+            close()
+        }
+        drawPath(shape(dot * 0.9f + line), Pixel.Outline)
+        drawPath(shape(dot * 0.9f), color)
+    }
+    fun stairs(spot: DiveSpot) {
+        square(spot, Color.White, dot * 1.6f)
+        square(spot, Pixel.Outline, dot * 0.5f)
     }
     drawRect(Pixel.Outline, bounds.topLeft, bounds.size, alpha = SHADE)
     state.seen.forEach { cell ->
@@ -61,9 +83,9 @@ internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize) {
         if (wall(-1, 0)) drawRect(Color.White, corner, Size(line, dot))
         if (wall(1, 0)) drawRect(Color.White, corner + Offset(dot - line, 0f), Size(line, dot))
     }
-    state.items.filter { known(it.spot) }.forEach { mark(it.spot, Pixel.Amber) }
-    if (known(state.stairs)) mark(state.stairs, Color.White)
-    state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { mark(it.spot, Pixel.GateTake) }
-    state.partner?.takeIf { it.hp > 0 }?.let { mark(it.spot, Pixel.Meadow) }
-    mark(state.hero.spot, Pixel.Yellow)
+    state.items.filter { known(it.spot) }.forEach { square(it.spot, Pixel.Amber, dot * 0.7f) }
+    if (known(state.stairs)) stairs(state.stairs)
+    state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { diamond(it.spot, Pixel.GateTake) }
+    state.partner?.takeIf { it.hp > 0 }?.let { round(it.spot, Pixel.Meadow) }
+    round(state.hero.spot, Pixel.Yellow)
 }
