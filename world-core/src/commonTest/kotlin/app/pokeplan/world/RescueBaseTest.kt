@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.dex.PokemonType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,7 +69,7 @@ class RescueBaseTest {
     fun aNewTeamKeepsItsPointsAndStartsAgainStronger() {
         assertEquals(start.copy(floor = 20), RescueBase.restart(start.copy(floor = 20)))
         val done = RescueBase.restart(start.copy(floor = 31, apples = 50.0, stage = 2))
-        assertEquals(RescueState(points = 9, teams = 1, best = 31, jobs = mapOf(25 to RescueJob.GATHER, 1 to RescueJob.BATTLE)), done)
+        assertEquals(RescueState(points = 9, teams = 1, best = 31, jobs = mapOf(25 to RescueJob.GATHER, 1 to RescueJob.BATTLE), veterans = setOf(25, 1)), done)
         val helped = start.copy(points = 9)
         assertEquals(RescueBase.applesPerSecond(start) * 1.9, RescueBase.applesPerSecond(helped), 0.001)
     }
@@ -128,7 +129,7 @@ class RescueBaseTest {
         val before = RescueBase.strength(s, 0)
         repeat(3) { s = RescueBase.feed(s, 0) }
         assertEquals(7, s.gummis)
-        assertEquals(before * 1.2, RescueBase.strength(s, 0), 1e-9)
+        assertEquals(before * 1.2 * (1 + 3 * RescueBase.IQ_STEP), RescueBase.strength(s, 0), 1e-9)
         assertEquals(RescueBase.levelMany(RescueState(apples = 100.0, helpers = listOf(RescueHelper(1))), 0, Int.MAX_VALUE).helpers[0].level, 6)
     }
 
@@ -139,7 +140,8 @@ class RescueBaseTest {
         assertEquals(32, deep.best)
         val grass = RescueState(floor = 1, helpers = listOf(RescueHelper(1, RescueJob.BATTLE)), lineup = mapOf(0 to 1))
         val fire = grass.copy(lineup = mapOf(0 to 4))
-        assertEquals(RescueBase.strength(fire, 0) * 1.5, RescueBase.strength(grass, 0), 1e-9)
+        val foe = RescueBase.foeTypes(grass)
+        assertTrue(foe.isNotEmpty() && RescueBase.damagePerSecond(fire) > 0)
     }
 
     @Test
@@ -301,5 +303,63 @@ class RescueBaseTest {
         val rich = start.copy(stones = 10_000.0, floor = 10)
         assertEquals(0, RescueBase.build(rich).stage)
         assertEquals(1, RescueBase.build(rich.copy(floor = 11)).stage)
+    }
+
+    @Test
+    fun everyTypeHasAThemeAndBossesPunishTheWrongHelper() {
+        assertEquals(PokemonType.entries.toSet(), RescueFoes.themes.flatMap { it.types }.toSet())
+        assertEquals(9, (0 until 9).map { RescueFoes.theme(5, 0, it).title }.toSet().size)
+        val boss = RescueState(floor = 10, seed = 5, helpers = listOf(RescueHelper(10, RescueJob.BATTLE)), recruited = RescueBase.recruits.toSet())
+        val hits = RescueBase.available(boss).map { RescueBase.choose(boss, 0, it) }.groupBy { RescueBase.match(it, RescueBase.shown(it, 0)) }
+        val strong = hits.getValue(RescueMatch.STRONG).first()
+        val even = hits.getValue(RescueMatch.EVEN).first()
+        assertEquals(RescueBase.strength(even, 0) * 3, RescueBase.strength(strong, 0), 1e-6)
+    }
+
+    @Test
+    fun favouriteGummisFeedMoreAndIqSkillsCanBeSwapped() {
+        val s = RescueState(helpers = listOf(RescueHelper(1)), treats = mapOf(PokemonType.ELECTRIC to 2, PokemonType.WATER to 1), gummis = 1)
+        assertEquals(3, RescueBase.iq(RescueBase.feed(s, 0, PokemonType.ELECTRIC), 0))
+        assertEquals(1, RescueBase.iq(RescueBase.feed(s, 0, PokemonType.WATER), 0))
+        assertEquals(s, RescueBase.feed(s, 0, PokemonType.FIRE))
+        val smart = s.copy(iq = mapOf(0 to 3))
+        assertTrue(RescueBase.has(smart, 0, RescueIq.HARD_WORKER))
+        val other = RescueBase.pick(smart, 0, RescueIq.ALL_ROUNDER)
+        assertTrue(RescueBase.has(other, 0, RescueIq.ALL_ROUNDER) && !RescueBase.has(other, 0, RescueIq.HARD_WORKER))
+        assertEquals(smart, RescueBase.pick(smart, 0, RescueIq.LEGEND))
+        assertEquals(other.picks, RescueBase.restart(other.copy(floor = 31)).picks)
+    }
+
+    @Test
+    fun laterSkillsNeedStarsAndCostMore() {
+        val s = RescueState(points = 100)
+        assertEquals(s, RescueBase.learn(s, RescueSkill.GUMMI_NOSE))
+        val starred = s.copy(stars = 1)
+        assertEquals(3, RescueBase.spent(RescueBase.learn(starred, RescueSkill.GUMMI_NOSE)))
+        assertEquals(starred, RescueBase.learn(starred, RescueSkill.TEAM_SPIRIT))
+        assertEquals(10, RescueBase.spent(RescueBase.learn(s.copy(stars = 3), RescueSkill.TEAM_SPIRIT)))
+    }
+
+    @Test
+    fun challengesClimbInLevelsAndOldWinsCount() {
+        val s = RescueState(teams = 1, seed = 2, won = setOf(RescueChallenge.SOLO))
+        assertEquals(1, RescueBase.won(s, RescueChallenge.SOLO))
+        assertEquals(60, RescueBase.goal(s, RescueChallenge.SOLO))
+        val run = RescueBase.take(s, RescueChallenge.SOLO)
+        val early = RescueBase.hit(run.copy(floor = 30), RescueBase.health(30))
+        assertEquals(RescueChallenge.SOLO, early.challenge)
+        val done = RescueBase.hit(run.copy(floor = 60), RescueBase.health(60))
+        assertEquals(2, RescueBase.won(done, RescueChallenge.SOLO))
+        assertEquals(null, done.challenge)
+    }
+
+    @Test
+    fun aNewFaceAndAMixedTeamAreStronger() {
+        val s = RescueState(helpers = listOf(RescueHelper(5)), recruited = setOf(912))
+        val again = RescueBase.restart(s.copy(floor = 31)).copy(helpers = listOf(RescueHelper(5)))
+        assertTrue(!RescueBase.fresh(again, 0))
+        assertTrue(RescueBase.fresh(RescueBase.choose(again, 0, 912), 0))
+        assertEquals(0, RescueBase.mixed(s))
+        assertEquals(1, RescueBase.mixed(s.copy(helpers = listOf(RescueHelper(5), RescueHelper(5)))))
     }
 }
