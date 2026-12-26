@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.CompositionLocalProvider
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Region
+import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.pokemon.BondStyle
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.PartyIds
@@ -607,32 +608,22 @@ private fun UseItems(model: AppModel, p: OwnedPokemon, ids: List<String>, close:
 @Composable
 private fun LineageArrow() = app.pokeplan.ui.Glyph("arrow-right", Pixel.InkSoft, Modifier.padding(horizontal = Spacing.XS), size = 20.dp)
 
-internal fun lineageStages(speciesId: Int): List<List<Int>> {
-    val root = Dex.lineRoot(speciesId)
-    val stages = mutableListOf<List<Int>>()
-    var stage = listOf(root)
-    val seen = HashSet<Int>()
-    while (stage.isNotEmpty() && seen.addAll(stage)) {
-        stages += stage
-        stage = stage.flatMap { id -> Dex.evolutionsFrom(id).map { it.to } }.distinct().filter { it !in seen }
-    }
-    return stages
-}
-
 @Composable
 private fun EvolutionLine(p: OwnedPokemon, options: List<app.pokeplan.core.pokemon.EvolutionOption>) {
     if (options.isEmpty() && Dex.evolutionsInto(p.speciesId).isEmpty()) return
     val ready = options.filter { it.available }
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            lineageStages(p.speciesId).forEachIndexed { i, ids ->
+            val line = EvolutionRules.line(p.form)
+            val listed = line.any { p.form in it }
+            line.forEachIndexed { i, forms ->
                 if (i > 0) LineageArrow()
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ids.chunked(if (ids.size > 3) 2 else 1).forEach { row ->
+                    forms.chunked(if (forms.size > 3) 2 else 1).forEach { row ->
                         Row {
-                            row.forEach { id ->
-                                val here = id == p.speciesId
-                                Sprite(if (here) p.shownForm.id else id, p.isShiny, Dex.species(id).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
+                            row.forEach { form ->
+                                val here = if (listed) form == p.form else form.speciesId == p.speciesId
+                                Sprite(if (here) p.shownForm.id else form.id, p.isShiny, form.name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
                             }
                         }
                     }

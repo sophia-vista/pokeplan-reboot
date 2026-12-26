@@ -56,7 +56,7 @@ def form_kind(ident, is_default, battle_only, mega):
         return 'MEGA'
     if ident.endswith('-gmax') or ident.endswith('-eternamax'):
         return 'GMAX'
-    if battle_only:
+    if battle_only or '-totem' in ident:
         return 'ALTERNATE'
     if re.search(r'-(alola|galar|hisui|paldea)$', ident) or ident.startswith('tauros-paldea-'):
         return 'REGIONAL'

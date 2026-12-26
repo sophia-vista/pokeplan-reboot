@@ -116,7 +116,7 @@ Checked in the code at 0.389.0, not on a phone.
 - PMD sprites cover 983 of 1,025 species and 115 other forms. 13 of the 42 uncovered species show Black/White animated sheets; the others show the still from PokeAPI.
 - Actions: idle, sleep, eat, hop, walk in eight directions, hurt, turn, wake, pose and deep breath. Eat, wake, pose and deep breath exist for about a fifth of forms. Most actions without art play the hop instead.
 - Portraits have up to fourteen faces: Normal, Happy, Joyous, Inspired, Determined, Surprised, Sad, Angry, Worried, Teary-Eyed, Pain, Sigh, Dizzy, Stunned. A missing face uses the shared near-face map, then the strip's first face. A form with no portrait shows its sprite.
-- 282 forms without a real shiny in SpriteCollab have one recoloured from the real regular and shiny stills of the same form. No pixel is drawn, and a real shiny replaces it on the next fetch. If neither exists, the normal colours show.
+- 293 forms without a real shiny in SpriteCollab have one recoloured from the real regular and shiny stills of the same form. No pixel is drawn, and a real shiny replaces it on the next fetch. If neither exists, the normal colours show.
 - A cosmetic variant (an Unown letter, a Vivillon pattern) is a still. Variants without art show the species' sprite.
 - Black/White sheets are fitted to the box, PMD sheets to a shared scale, so the two look different in size and style side by side.
 

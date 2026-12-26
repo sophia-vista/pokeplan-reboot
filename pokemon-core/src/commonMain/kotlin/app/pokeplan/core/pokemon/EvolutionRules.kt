@@ -34,16 +34,35 @@ object EvolutionRules {
 
     fun trialId(e: Evolution): String = "${e.from}-${e.to}-${e.requiredForm ?: "any"}" + (e.evolvedForm?.let { "-$it" } ?: "")
 
-    fun applicable(p: OwnedPokemon): List<Evolution> {
-        val all = Dex.evolutionsFrom(p.speciesId)
-        val default = Dex.defaultForm(p.speciesId).identifier
-        val exact = if (p.formIdentifier == default) all.filter { it.requiredForm == null || it.requiredForm == default }
-        else all.filter { it.requiredForm == p.formIdentifier }
+    fun applicable(p: OwnedPokemon): List<Evolution> = applicable(p.speciesId, p.formIdentifier)
+
+    private fun applicable(speciesId: Int, formIdentifier: String): List<Evolution> {
+        val all = Dex.evolutionsFrom(speciesId)
+        val default = Dex.defaultForm(speciesId).identifier
+        val exact = if (formIdentifier == default) all.filter { it.requiredForm == null || it.requiredForm == default }
+        else all.filter { it.requiredForm == formIdentifier }
         return exact.ifEmpty { all.filter { it.requiredForm == null } }
     }
 
-    private fun targetForm(e: Evolution, from: OwnedPokemon): FormInfo =
-        e.evolvedForm?.let { Dex.form(it) } ?: FormRoutes.carryOver(from.form, e.to) ?: Dex.defaultForm(e.to)
+    private fun targetForm(e: Evolution, from: FormInfo): FormInfo =
+        e.evolvedForm?.let { Dex.form(it) } ?: FormRoutes.carryOver(from, e.to) ?: Dex.defaultForm(e.to)
+
+    fun line(form: FormInfo): List<List<FormInfo>> {
+        val root = Dex.lineRoot(form.speciesId)
+        val roots = listOf(Dex.defaultForm(root)) + Dex.forms.filter { it.speciesId == root }
+        return roots.asSequence().map(::stagesFrom).firstOrNull { line -> line.any { form in it } } ?: stagesFrom(Dex.defaultForm(root))
+    }
+
+    private fun stagesFrom(root: FormInfo): List<List<FormInfo>> {
+        val stages = mutableListOf<List<FormInfo>>()
+        var stage = listOf(root)
+        val seen = HashSet<FormInfo>()
+        while (stage.isNotEmpty() && seen.addAll(stage)) {
+            stages += stage
+            stage = stage.flatMap { from -> applicable(from.speciesId, from.identifier).map { targetForm(it, from) } }.distinct().filter { it !in seen }
+        }
+        return stages
+    }
 
     private fun randomBranch(p: OwnedPokemon, rows: List<Evolution>): Evolution? {
         val branches = rows.filter { it.kind == EvolutionKind.RANDOM }.sortedBy { it.to }
@@ -61,7 +80,7 @@ object EvolutionRules {
         val branch = randomBranch(p, rows)
         val held = p.heldItem == EvolutionTrials.EVERSTONE
         return rows.filter { it.kind != EvolutionKind.RANDOM || it == branch }.map { e ->
-            EvolutionOption(e, targetForm(e, p), (if (held) listOf(EVERSTONE_HELD) else emptyList()) + missing(p, e, ctx))
+            EvolutionOption(e, targetForm(e, p.form), (if (held) listOf(EVERSTONE_HELD) else emptyList()) + missing(p, e, ctx))
         }
     }
 

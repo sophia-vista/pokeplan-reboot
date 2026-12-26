@@ -8,6 +8,7 @@
 123	portraits
 125	portraits
 126	portraits
+132	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
 143	portraits
 147	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake
 161	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
@@ -15,7 +16,7 @@
 171	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
 191	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath
 203	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
-215	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
+215	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose,hurt,hurt-side
 223	portraits
 225	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
 232	portraits
@@ -76,7 +77,7 @@
 818	portraits
 820	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate
 821	portraits
-837	idle,sleep,hop,walk-down,walk-side,walk-up
+837	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate
 854	portraits
 857	portraits
 868	idle,sleep,hop,walk-down,walk-side,walk-up
@@ -89,7 +90,7 @@
 916	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate
 933	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate
 958	portraits
-962	idle,sleep,hop,walk-down,walk-side,walk-up
+962	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate
 990	portraits
 1007	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate
 1024	portraits
@@ -103,8 +104,9 @@
 10015	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10022	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10023	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
+10025	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side
 10033	portraits
-10034	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
+10034	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
 10035	portraits
 10036	portraits
 10037	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
@@ -154,8 +156,8 @@
 10081	portraits
 10082	portraits
 10083	portraits
-10084	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose,portraits
-10085	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose
+10084	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose,hurt,hurt-side,portraits
+10085	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose,hurt,hurt-side
 10086	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10087	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10088	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,pose,portraits
@@ -186,6 +188,13 @@
 10114	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10115	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10117	portraits
+10136	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
+10137	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
+10138	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
+10139	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
+10140	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
+10141	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
+10142	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,hurt,hurt-side,portraits
 10147	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10148	portraits
 10157	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
@@ -228,7 +237,9 @@
 10244	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10245	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10246	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
+10249	portraits
 10253	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose,portraits
+10256	portraits
 10263	idle,sleep,eat,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,wake,deep-breath,pose,portraits
 10272	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits
 10273	idle,sleep,hop,walk-down,walk-side,walk-up,idle-side,idle-up,rotate,portraits

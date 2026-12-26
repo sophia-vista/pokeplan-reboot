@@ -1116,7 +1116,7 @@
 [10090,"beedrill-mega",15,"MEGA","Mega Beedrill",["bug","poison"],[65,150,40,15,80,145],["Adaptability"],null],
 [10091,"rattata-alola",19,"REGIONAL","Alolan Rattata",["dark","normal"],[30,56,35,25,35,72],["Gluttony","Hustle"],"Thick Fat"],
 [10092,"raticate-alola",20,"REGIONAL","Alolan Raticate",["dark","normal"],[75,71,70,40,80,77],["Gluttony","Hustle"],"Thick Fat"],
-[10093,"raticate-totem-alola",20,"REGIONAL","Raticate (Totem Alola)",["dark","normal"],[75,71,70,40,80,77],["Gluttony","Hustle"],"Thick Fat"],
+[10093,"raticate-totem-alola",20,"ALTERNATE","Raticate (Totem Alola)",["dark","normal"],[75,71,70,40,80,77],["Gluttony","Hustle"],"Thick Fat"],
 [10094,"pikachu-original-cap",25,"ALTERNATE","Pikachu (Original Cap)",["electric"],[35,55,40,50,50,90],["Static"],"Lightning Rod"],
 [10095,"pikachu-hoenn-cap",25,"ALTERNATE","Pikachu (Hoenn Cap)",["electric"],[35,55,40,50,50,90],["Static"],"Lightning Rod"],
 [10096,"pikachu-sinnoh-cap",25,"ALTERNATE","Pikachu (Sinnoh Cap)",["electric"],[35,55,40,50,50,90],["Static"],"Lightning Rod"],

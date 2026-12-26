@@ -232,33 +232,33 @@ The rain sheet is 13 rows of 5 frames starting at (8, 8), 248 px apart horizonta
 
 FOLDERS in derive_shiny.py lists the sheet folders under assets/pmd, mapped to table names; the idle sheets are the folder itself (the empty name).
 
-### Derived shiny NEAREST
-
-NEAREST (110.0) is the largest redmean colour distance at which a sheet pixel still takes the change of the nearest colour of the regular still sprite.
-
 ### Derived shiny CHANGED
 
-A colour of the regular still counts as changed in its shiny when it moves by at least CHANGED (48.0) in colour distance or HUE_CHANGED (12.0) degrees round the hue circle.
-
-### Derived shiny greys
-
-Below GREY_SATURATION (0.18) saturation or DARK_VALUE (0.2) value a colour is a grey, white or near-black; its hue means nothing, so it is matched by lightness alone.
-
-### Derived shiny HUE_REACH
-
-HUE_REACH (32 degrees) is the furthest round the hue circle a pixel may be from the regular still's colour it takes its change from.
-
-### Derived shiny colour table
-
-The colour table of a form is a list of (h, s, v, change) of the regular still's colours, with change None when the shiny keeps the colour, else (hue turn, saturation difference, value ratio); None for the whole form when there is no usable pair or the shiny looks the same.
+A form is derived only if some colour of its regular still moves by more than CHANGED (48.0) in its shiny still; otherwise the shiny looks the same and none is made.
 
 ### Derived shiny colour matching
 
-Chromatic colours are matched first by hue, then by how pale and how light; greys by lightness and a little by tint. The weights are in derive_shiny.py's distance expression.
+Each colour of a sheet takes a blend of the changes of the still's colours, weighted by closeness in CIELAB and balanced by area: `area_pull` rescales the still's colours over AREA_ROUNDS rounds until each is used about as much as it covers in the still (AREA_PULL 1 would force it, 0 ignores it). Matching one nearest colour let small accents claim large areas: Alolan Meowth's pale body highlight took the purple of its white paws. DECISIVE raises the weights to a power, so one or two source colours win; a softer blend mixed colours that change with colours that do not and gave muddy shadows (Alolan Geodude). Colours darker than DARKEST_KEPT are outlines and stay.
 
-### Derived shiny grey tint
+### Derived shiny weights
 
-A grey the shiny tints (a white that goes lilac) takes the shiny's hue and as much saturation as it gained.
+SHEET and PORTRAIT are (lightness reach, colour reach, lightness strength, colour strength, lightness kept, colour kept, vivid). "Kept" is how much of a colour's own difference from the still's colour survives where the shiny really changes (by more than MOVED); lower lands nearer the official colour. Mean redmean distance to the real SpriteCollab shinies, on a quarter of the forms that have one: sheets 42.59, portraits 43.1; the first version scored 53.9 and 63.7 over all of them. Softer settings score up to 3 better but look washed out: the owner judges a shiny against the official still, not against SpriteCollab.
+
+### Derived shiny foreign colours
+
+A portrait colour at least `vivid` in CIELAB chroma whose match in the still is grey, or more than HUE_REACH degrees away round the hue circle, is not in the still at all, so it stays as drawn. Without this Furfrou's red eyes took the grey of its fur in every face but the first. It made sheets slightly worse, so SHEET turns it off.
+
+### Derived shiny source
+
+Portraits take their colours from the official stills even where a real shiny sheet exists. The sheet scored better, but it brings the sheet artist's reading of the shiny: Fearow came out gold instead of green.
+
+### Derived shiny backgrounds
+
+Painted background is never recoloured. A portrait colour counts as background within BACKGROUND_NEAR of a colour that at least BACKGROUND_FORMS of all portraits have in a face's corners (CORNER pixels of each FACE square), or of a sky colour found by its dither: SpriteCollab skies fade between bands with a checkerboard row, so two `skylike` colours alternating for DITHER_RUN pixels are sky, in that portrait when DITHER_FACES of its faces show it and in every portrait when DITHER_FORMS forms do.
+
+### Derived shiny patches
+
+`assets/pmd/shiny-patches.tsv` corrects what no colour rule can, because one colour does two jobs (Alolan Meowth's eye whites and toes) or the still has no such colour (Fearow's pink beak). Columns: form, sprite or portrait, colours, partner, size, result. Each connected patch of the colours whose pixel count is within size (`least-most`, most may be empty) becomes the result, or stays as drawn for `keep`. A partner of `-` takes any patch, a colour list takes patches that do not touch those colours, and `+` before the list takes only patches that do (Furfrou's eye whites share the fur's colour but touch the red iris).
 
 ### Derived shiny scope
 
@@ -266,7 +266,7 @@ Only a form whose idle sheet has no real shiny gets its other sheets derived. A 
 
 ### derived-shiny.tsv rerun
 
-A form derived by an earlier run keeps its line in assets/pmd/derived-shiny.tsv: its flags are set by then, so a rerun would not see it as missing a shiny.
+A form derived by an earlier run keeps its line in assets/pmd/derived-shiny.tsv and is recoloured again: its flags are set by then, so a rerun would not otherwise see it as missing a shiny.
 
 ## `tools/sprites/extract_rescue_audio.py`
 
