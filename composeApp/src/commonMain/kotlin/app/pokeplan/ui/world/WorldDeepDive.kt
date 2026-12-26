@@ -52,11 +52,6 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
-import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.launcher.DungeonFloor
@@ -80,7 +75,7 @@ import app.pokeplan.world.DiveKind
 import app.pokeplan.world.DiveUpgrade
 import app.pokeplan.world.DiveSkill
 import app.pokeplan.world.DiveProgress
-import app.pokeplan.world.DiveAttack
+import app.pokeplan.world.DiveMove
 import app.pokeplan.world.DiveNote
 import app.pokeplan.world.DiveSpot
 import app.pokeplan.world.DiveState
@@ -97,7 +92,6 @@ private const val ROWS = 22
 private const val STAIRS_AT = 27
 private const val TILES_ACROSS = 10
 private const val GROUND_DIM = 0.22f
-private const val MAP_BACK = 0.6f
 private const val STEP_MILLIS = 140
 private const val REPEAT_MILLIS = 220L
 private const val SAVE_TURNS = 5
@@ -125,6 +119,30 @@ private val DiveSnare.tile: Int get() = when (this) {
     DiveSnare.TRIP -> FloorTrap.TRIP.tile
 }
 
+private fun moveName(hero: Int, move: DiveMove): String {
+    if (move == DiveMove.BURST) return "Swift"
+    return when (Dex.defaultForm(hero).types.first().name) {
+        "FIRE" -> "Ember"
+        "WATER" -> "Bubble"
+        "GRASS" -> "Razor Leaf"
+        "ELECTRIC" -> "Thunder Shock"
+        "PSYCHIC" -> "Confusion"
+        "ICE" -> "Powder Snow"
+        "FIGHTING" -> "Force Palm"
+        "ROCK" -> "Rock Throw"
+        "GROUND" -> "Mud Shot"
+        "FLYING" -> "Gust"
+        "BUG" -> "String Shot"
+        "POISON" -> "Acid"
+        "GHOST" -> "Lick"
+        "DARK" -> "Bite"
+        "DRAGON" -> "Twister"
+        "STEEL" -> "Metal Claw"
+        "FAIRY" -> "Fairy Wind"
+        else -> "Quick Attack"
+    }
+}
+
 internal fun diveFloor(seed: Long, floor: Int): Pair<List<String>, DiveSpot> {
     val made = DungeonFloor.build(2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0)
     val map = (0 until made.rows).map { y -> (0 until made.cols).joinToString("") { x -> if (made.map.at(x, y) == TownCell.GROUND) "." else "#" } }
@@ -148,7 +166,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         val (map, stairs) = diveFloor(seed, 1)
         return DeepDive.start(map, stairs, seed, hero(), dungeon, model.data.world.diveProgress)
     }
-    var state by remember { mutableStateOf(model.data.world.dive?.let { DeepDive.prepared(it) }) }
+    var state by remember { mutableStateOf(model.data.world.dive) }
     var before by remember { mutableStateOf(state) }
     var camp by remember { mutableStateOf(state?.let { it.status != DiveStatus.PLAYING } ?: true) }
     fun keep(run: DiveState) {
@@ -218,42 +236,20 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                     PixelButton("Go deeper", ::deeper, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
                     PixelButton("Leave with the bag", { state?.let { take(DeepDive.leave(it)) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
                 }
-                else -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    DeepDive.attacks(now).chunked(2).forEachIndexed { row, pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                            pair.forEachIndexed { at, attack ->
-                                val slot = row * 2 + at
-                                MoveKey(attack, now.pp.getOrElse(slot) { 0 }, DeepDive.targets(now, slot).isNotEmpty(), Modifier.weight(1f)) { state?.let { take(DeepDive.cast(it, slot)) } }
-                            }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     now.bag.forEachIndexed { slot, kind ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                             ItemIcon(kind.icon, size = Sizes.IconL, description = null)
                             PixelButton(if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble", { state?.let { take(DeepDive.use(it, slot)) } }, compact = true)
                         }
                     }
-                    PixelButton("Wait a turn", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
+                    DiveMove.entries.forEach { move ->
+                        val left = now.pp[move.ordinal]
+                        PixelButton("${moveName(now.hero.species, move)} $left", { state?.let { take(DeepDive.cast(it, move)) } }, color = if (left > 0) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
                     }
+                    PixelButton("Wait a turn", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MoveKey(attack: DiveAttack, left: Int, inReach: Boolean, modifier: Modifier, use: () -> Unit) {
-    val ready = left > 0 && inReach
-    Column(
-        modifier.border(Sizes.Line, if (ready) Module.WORLD.look.accent else Pixel.Border).background(Pixel.Panel)
-            .clickable(enabled = left > 0, onClickLabel = "Use ${attack.name}", role = Role.Button, onClick = use).padding(horizontal = Spacing.S, vertical = Spacing.XS),
-    ) {
-        Text(attack.name, style = MaterialTheme.typography.bodyMedium, color = if (ready) Pixel.Ink else Pixel.InkSoft, maxLines = 1)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-            TypePlate(attack.type, width = Sizes.SpriteM)
-            Text("${attack.range.title}  $left", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)
         }
     }
 }
@@ -288,9 +284,6 @@ private fun message(state: DiveState): String {
         DiveNote.LEVEL -> "You grew a level!"
         DiveNote.SURVIVED -> "You held on!"
         DiveNote.NO_PP -> "That move is used up."
-        DiveNote.SUPER -> "Super effective on $who!"
-        DiveNote.RESISTED -> "$who barely felt it."
-        DiveNote.AILMENT -> "$who is suffering."
     }
 }
 
@@ -363,10 +356,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val reachX = (size.width / tile / 2).toInt() + 2
         val reachY = (size.height / tile / 2).toInt() + 2
         val seed = state.stairs.x * 31 + state.stairs.y
-        val wide = state.map.first().length
-        fun known(x: Int, y: Int) = x in 0 until wide && y in state.map.indices && y * wide + x in state.seen
         for (y in (state.hero.spot.y - reachY)..(state.hero.spot.y + reachY)) for (x in (state.hero.spot.x - reachX)..(state.hero.spot.x + reachX)) {
-            if (!known(x, y)) continue
             val corner = at(Offset(x - 0.5f, y - 0.5f))
             val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
             val (ax, ay) = map.atlas(x, y, seed)
@@ -378,11 +368,11 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             }
         }
         drawRect(Pixel.Outline, alpha = GROUND_DIM)
-        state.traps.filter { it.seen && known(it.spot.x, it.spot.y) }.forEach { trap ->
+        state.traps.filter { it.seen }.forEach { trap ->
             val corner = at(Offset(trap.spot.x - 0.5f, trap.spot.y - 0.5f))
             things?.let { drawImage(it, IntOffset(trap.kind.tile * TILE, 0), IntSize(TILE, TILE), IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), IntSize(tile, tile), filterQuality = FilterQuality.None) }
         }
-        state.items.filter { known(it.spot.x, it.spot.y) }.forEach { item ->
+        state.items.forEach { item ->
             val middle = at(Offset(item.spot.x.toFloat(), item.spot.y.toFloat()))
             icons[item.kind]?.let {
                 val wide = it.width * pixel * 2 / 3
@@ -395,7 +385,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val units = buildList {
             add(state.hero to old?.hero)
             if (state.partner.hp > 0) add(state.partner to old?.partner)
-            state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { foe -> add(foe to old?.foes?.firstOrNull { it.id == foe.id }) }
+            state.foes.forEach { foe -> add(foe to old?.foes?.firstOrNull { it.id == foe.id }) }
         }
         units.sortedBy { it.first.spot.y }.forEach { (unit, was) ->
             val moved = was?.let { unit.spot.x - it.spot.x to unit.spot.y - it.spot.y } ?: (0 to 0)
@@ -407,26 +397,12 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             (strips[unit.species to facing] ?: strips[unit.species to SpriteAction.WALK_DOWN])?.let {
                 stand(it, now + unit.id * 0.3f, point.x, point.y, if (unit.boss) pixel * 2 else pixel, mirror = facing == SpriteAction.WALK_SIDE && way.first < 0)
             }
-            val mark = if (unit.asleep) "Zz" else unit.ailment?.title
-            if (mark != null) label(measure, mark, small, point.x, point.y - tile * 0.95f, Pixel.Outline)
             if (ownFoe && unit.hp < unit.maxHp) {
                 val width = tile * 0.8f
                 drawRect(Pixel.Outline, Offset(point.x - width / 2, point.y - tile * 0.7f), Size(width, 6.dp.toPx()))
                 drawRect(Pixel.GateTake, Offset(point.x - width / 2 + 1, point.y - tile * 0.7f + 1), Size((width - 2) * unit.hp / unit.maxHp, 6.dp.toPx() - 2))
             }
         }
-        val dot = 3.dp.toPx()
-        val left = size.width - wide * dot - Spacing.S.toPx()
-        val top = Spacing.S.toPx()
-        drawRect(Pixel.Outline, Offset(left - dot, top - dot), Size((wide + 2) * dot, (state.map.size + 2) * dot), alpha = MAP_BACK)
-        fun mapDot(spot: DiveSpot, color: androidx.compose.ui.graphics.Color) = drawRect(color, Offset(left + spot.x * dot, top + spot.y * dot), Size(dot, dot))
-        state.seen.forEach { cell ->
-            val spot = DiveSpot(cell % wide, cell / wide)
-            if (DeepDive.open(state.map, spot)) mapDot(spot, Pixel.InkSoft)
-        }
-        if (known(state.stairs.x, state.stairs.y)) mapDot(state.stairs, Pixel.GateAdd)
-        state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { mapDot(it.spot, Pixel.GateTake) }
-        mapDot(state.hero.spot, Pixel.Blue)
         if (state.floor == 1 && state.turn == 0) label(measure, "Tap where you want to go", small, size.width / 2, 20.dp.toPx(), Pixel.Outline)
     }
 }
