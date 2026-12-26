@@ -61,7 +61,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 |---|---|---|---|
 | REP-038 | **Search across every module.** No private text may leave its module's screen. The today part, the share sheet and the Add task, Focus and Camera tiles are built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: a card put off stays put off until tomorrow (a small stored field, approved), and more card types (MINT imports to confirm). CARE and HEAL have no cards | - | - |
-| REP-260 | **Sound controls:** one mute, audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - | - |
+| REP-260 | **Sound controls:** audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - | - |
 | REP-261 | **Smarter updates:** a background check, and art kept apart from the app download (was REP-075, REP-077). Small patch updates are built | - | - |
 | REP-304 | **Swipe left to delete in every list,** as `FEATURES/DESIGN_SYSTEM.md`, "Lists", says. Only CARE's journal and BASE's recipes have it | - | - |
 | REP-305 | **PokéLife Calendar and PokéLife Notes,** each with its own app icon and card in the app switcher, like the camera. Same data and rewards as PLAN | - | - |

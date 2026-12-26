@@ -104,7 +104,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         }
         prefs = LauncherPrefs.decode(getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREFS_KEY, null))
         if (intent.getBooleanExtra(AndroidLauncherAccess.SETTINGS, false)) settingsRequests = 1
-        val cries = AndroidCryPlayer(this)
+        val cries = AndroidCryPlayer.shared(this)
         val haptics = AndroidHaptics(this)
         val calendars = app.pokeplan.platform.AndroidCalendars(this)
         launcherApps.registerCallback(packageChanges)
@@ -116,7 +116,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         }
         excludeLeftEdge()
         lifecycleScope.launch {
-            val made = withContext(Dispatchers.IO) { runCatching { AppModel(store, cries = cries, haptics = haptics, calendars = calendars) } }
+            val made = withContext(Dispatchers.IO) { runCatching { AppModel(store, cries = cries, haptics = haptics, calendars = calendars, phone = app.pokeplan.platform.AndroidPhoneState(this@LauncherActivity)) } }
             made.onSuccess { model = it; keepFocusScreen() }.onFailure { e ->
                 if (!withContext(Dispatchers.IO) { app.pokeplan.LiveStore.unavailable(this@LauncherActivity) }) throw e
                 showCannotOpen()
