@@ -45,20 +45,3 @@ class PixelMotionTest {
         assertTrue(PixelMotion.threshold(0, 0, 7, 9, PixelMotion.WIPE_BACK) < PixelMotion.threshold(6, 0, 7, 9, PixelMotion.WIPE_BACK))
     }
 }
-
-class PixelMotionLookTest {
-    @Test fun halfWayStills() {
-        for ((name, mode) in listOf("dissolve" to PixelMotion.DISSOLVE, "circle" to PixelMotion.CIRCLE, "wipe-back" to PixelMotion.WIPE_BACK)) {
-            val scene = androidx.compose.ui.ImageComposeScene(width = 360, height = 640, density = androidx.compose.ui.unit.Density(1f, 1f)) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFF4F1EA))) {
-                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().pixelDissolve({ 0.5f }, mode)) {
-                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF2E5AA8)))
-                    }
-                }
-            }
-            val bytes = scene.render(1_000_000_000L).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes
-            java.io.File("build/screenshots/pixel-motion-$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
-            scene.close()
-        }
-    }
-}

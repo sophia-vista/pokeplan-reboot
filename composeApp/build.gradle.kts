@@ -113,7 +113,7 @@ val generateAppVersion = tasks.register("generateAppVersion") {
         val file = out.get().file("app/pokeplan/ui/AppVersion.kt").asFile
         file.parentFile.mkdirs()
         file.writeText(
-            "package app.pokeplan.ui\n\n/** Generated from the VERSION file by Gradle. */\nobject AppVersion {\n" +
+            "package app.pokeplan.ui\n\nobject AppVersion {\n" +
                 "    const val NAME = \"$name\"\n    const val BUILD = $build\n}\n",
         )
     }
@@ -165,8 +165,17 @@ compose.desktop {
 
 val allScreenshots = providers.gradleProperty("screenshots").isPresent
 val namedTests = gradle.startParameter.taskRequests.flatMap { it.args }.any { it == "--tests" || it.startsWith("--tests=") }
+val guardedFiles = files(
+    "src/commonMain/kotlin", "build.gradle.kts",
+    rootProject.file("androidApp/src/main/kotlin"), rootProject.file("androidApp/src/main/res"), rootProject.file("assets-manifest.tsv"),
+    rootProject.file("assets"), rootProject.file("rip/sky/text/strings.tsv"),
+)
 tasks.withType<Test>().configureEach {
     if (name == "jvmTest" && !allScreenshots && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
     if (name == "jvmTest" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
+    if (name == "jvmTest") {
+        maxParallelForks = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3)
+        inputs.files(guardedFiles).withPropertyName("guardedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    }
     systemProperty("trapReel.only", providers.gradleProperty("trapReel.only").getOrElse(""))
 }

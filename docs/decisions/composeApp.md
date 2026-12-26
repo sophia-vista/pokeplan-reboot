@@ -32,7 +32,19 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 ### ScreenshotTest skipped by jvmTest
 
-`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed (CI does). Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
+`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. GitHub runs no tests. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
+
+### The UI tests run in three processes
+
+One process took 329 seconds and three took 174 on four cores (26 December 2026). The count follows the machine: one less than its cores, between 1 and 3.
+
+### Files the guards read are test inputs
+
+Some tests read files Gradle does not see: Android source and pictures, `assets/`, the asset list. Until they were declared, a banned date format added to `androidApp` left `:composeApp:jvmTest` up to date and the gate passed without running the guard. A new test that reads a file from disk adds it to `guardedFiles`.
+
+### Budgets fail when they are too high
+
+A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`).
 
 ### TrapReelTest run only by name
 

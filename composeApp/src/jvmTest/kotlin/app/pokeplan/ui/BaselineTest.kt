@@ -55,6 +55,7 @@ class BaselineTest {
         for ((l, r) in pairs) {
             val (a, b) = ends(l, r, aligned = true)
             println("aligned: left ink ends at $a, right at $b (px at 2x)")
+            assertTrue(a >= 0 && b >= 0, "no text was drawn: left $a, right $b")
             assertTrue(Math.abs(a - b) / 2.0 <= 1.0, "baseline: left ink ends at $a, right at $b (px at 2x)")
         }
     }

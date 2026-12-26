@@ -23,6 +23,14 @@ val commentRatchet by tasks.registering(Exec::class) {
     commandLine("python3", "tools/comments/comments.py", if (providers.gradleProperty("updateCommentBaseline").isPresent) "update" else "check")
 }
 
+val toolTests = listOf("versionToolTest" to "tools/update/test_version.py", "commentToolTest" to "tools/comments/test_comments.py").map { (name, script) ->
+    tasks.register<Exec>(name) {
+        group = "verification"
+        description = "Runs $script."
+        commandLine("python3", script)
+    }
+}
+
 subprojects {
-    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet) }
+    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet); dependsOn(toolTests) }
 }
