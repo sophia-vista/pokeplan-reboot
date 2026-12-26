@@ -1,0 +1,64 @@
+# Region games (WORLD)
+
+One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCUE_BASE.md`, Explorers' is Guild Expedition (`DEEP_DIVE.md`). The ten below are planned. A game gets its own file here when it is built, and that file then wins.
+
+## What always holds
+
+- Opened from its region on the WORLD map, never from the WORLD menu or Town.
+- Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
+- No human appears. Paldea's teams carry their owner's name only ("Cynthia's team").
+- The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
+- Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
+- A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
+- Real art only: the region's own 2D art first, then other regions' and Mystery Dungeon art.
+
+## What makes each one deep
+Every game gets the same three layers, so none feels like a demo:
+
+1. **A session** (3 to 12 minutes) with real choices, saved at every step.
+2. **A campaign** that opens new rules, not only bigger numbers.
+3. **A long goal** for weeks: a collection, a hard mode with modifiers, and one legendary.
+
+Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one upgrade tree, records, and the PC limits already in the spec. No energy timers, nothing lost by staying away.
+
+## The ten games
+
+| Region | A session | The campaign opens | The long goal | Legend |
+|---|---|---|---|---|
+| **Sinnoh: Underground** | Pick or hammer a wall before it falls; after each wall, bank the haul or dig a harder one | Six biomes with their own rules (ice hides, lava rushes, crystal reflects), new tools, helpers with dig skills, a secret base you furnish with finds | Complete fossil skeletons and a museum; daily-free "deep seam" runs with modifiers | Regigigas |
+| **Hoenn: Contests** | Appeal round, then five turns of combos, jams and a crowd meter against three rivals with habits you learn | Pokéblock blending, condition, more move effects, themed halls, rivals who return stronger | Every ribbon, a Grand Festival season, a hall of your winners | Meloetta (as now) |
+| **Johto: Pokéathlon** | A festival: three of the events back to back with one team of three, swapping tired athletes | All five courses, then new events; Aprijuice training; live rivals with fixed strengths; weather and crowd rules | Medals for every species, course records, a champion's relay | Celebi |
+| **Paldea: Ace Tournament** | One cup: three to five full battles, choosing every move | Cups by generation, by type, Leaders, Champions; single and double battles; rules such as Tera, Mega, Z-Moves and Dynamax by era | Beat every team at its hardest level, a rental draft mode, a streak ladder | Ogerpon |
+| **Galar: Stadium League** | One career (see below) | New scenarios, more trainees and supporters, rarer skills | Build bloodlines of graduates and a club that wins the Champion Cup | Kubfu, raised into Urshifu |
+| **Kalos: Lumiose Café** | A shift: read orders, assemble in order, time the oven, keep the streak | Recipes you discover, regulars with tastes and small stories, staff with skills, a second counter, food critics | Five stars, a full recipe book, festival shifts with odd rules | Diancie |
+| **Hisui: Village Defence** | Ten waves on a map with fixed posts; pick one of three boosts between waves | Maps with new paths, strong and agile style, crafting, walls, Nobles with their own patterns | Survey tasks for each species, hard modifiers, an endless night | Enamorus |
+| **Kanto: Safari Zone** | A park day: build and arrange, open the gates, watch and fix, close the books | Six zones to unlock, habitat needs, breeding, rides, staff, guest wishes, park events | A five-star park with every habitat perfect and rare Pokémon thriving | Mew |
+| **Alola: Poké Pelago** | An island day: place Pokémon, then watch beans, berries, ore and visitors pass from isle to isle | Five islands to grow, chains between them, bonds and hobbies, expeditions, decorating | All islands complete, every resident's story, rare visitors | Manaphy |
+| **Unova: Join Avenue** | A trading day: buy stock, arrange shelves, set prices, then work the rush | Eight kinds of shop, suppliers, trends you can read ahead, rival streets, staff, a loyalty club | A rank 100 avenue, exclusive goods, a second street | Victini |
+
+**How the similar ones stay different:** Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all. In Paldea you choose every move; in Galar you raise the fighter and watch.
+
+### Galar in detail
+[Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
+
+- **Set-up:** one trainee, two mentors (your past graduates) and six supporter Pokémon.
+- **A season, about 36 turns:** train one of five skills (Attack, Defence, Speed, Special, Focus), rest, go out to lift the mood, or enter a cup. Training costs stamina and can fail. Supporters gather at a training spot; a close bond gives a big boost.
+- **Events** with choices, and hints that teach moves, abilities and tactics.
+- **Goals:** the eight Gym challenges, then the Champion Cup. The type of the next Gym is shown early, so you can prepare.
+- **Battles** play out on their own from the build and tactics you chose, with one call per battle: Dynamax now or hold.
+- **After:** the graduate gets a rank, passes traits on as a mentor, and joins your club for three-against-three club cups.
+- No gacha: supporters come from play.
+
+### Paldea in detail
+- **Engine:** [Pokémon Showdown's simulator](https://github.com/smogon/pokemon-showdown/blob/master/sim/SIMULATOR.md), run offline inside the app by a small JavaScript engine ([quickjs-kt](https://github.com/dokar3/quickjs-kt), Apache 2.0).
+- **First release:** champions and Gym Leaders of all nine generations, using their real teams, levelled to the cup. Generations 1 to 4 come from the game data; later ones are entered by hand and checked.
+- **Opponent skill** in three levels, from simple to one that predicts switches.
+- **Your team:** Pokémon from your PC, scaled to the cup's level so a new collection can compete, with abilities, natures and moves kept. Rentals fill gaps.
+- **Picture:** the face-off view from Rescue Base with Mystery Dungeon sprites, in a room that matches the owner's type.
+- **Fallback:** if the engine fails the test below, I stop and ask before writing our own.
+
+## Build order
+
+Doors on the map, engine test, Sinnoh, Guild Expedition's next slice, Hoenn, Johto, Paldea, Galar, Kalos, Hisui, Kanto, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
+
+**Engine test pass marks:** a turn in under half a second, start in under three, under 15 MB added, no network, licences confirmed. If it fails, ask the owner before writing another engine.

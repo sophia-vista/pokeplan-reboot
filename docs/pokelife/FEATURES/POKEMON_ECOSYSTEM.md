@@ -55,7 +55,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | Module | Feature | Way | State |
 |---|---|---|---|
 | WORLD | Rescue Base | **Recruits:** starters and Mystery Dungeon partners, met by playing that game, with no real-life event. Rules in `../MODULES/RESCUE_BASE.md` | Built |
-| WORLD | Deep Dive | **Recruits:** an Explorers partner for the first clear of each dungeon. Rules in `../MODULES/DEEP_DIVE.md` | Built |
+| WORLD | Guild Expedition | **Recruits:** an Explorers partner for the first clear of each dungeon. Rules in `../MODULES/DEEP_DIVE.md` | Built |
 | PLAN | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
 | PLAN | One-off events and countdowns | **Mystery Gift**, waiting until opened. Repeating ones, days since and phone-calendar events give none | Built |
@@ -331,7 +331,7 @@ Checked in the code at 0.389.0.
 
 **More activities, wanted (owner, 24 December 2026):**
 
-- Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine.
+- Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine (the owner excepted Paldea's and Galar's games on 26 December 2026, `../MODULES/REGION_GAMES.md`).
 
 ## Ideas
 
