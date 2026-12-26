@@ -73,7 +73,7 @@ There are eight modules today. The set is open: a new one may be added when the 
 - There is one Bag and one currency, Poké. Held items are never used up.
 - The player is a **trainer** in life modules. WORLD has its own rank with its own name, and one screen never shows both as "Rank".
 - Trainer rank opens game extras only, never a useful feature.
-- WORLD has no humans, and all its regions are open from the first day at an entry level.
+- WORLD has no humans (but for the guests of Kanto's Safari Zone, `MODULES/REGION_GAMES.md`), and all its regions are open from the first day at an entry level.
 
 ### When something is done
 

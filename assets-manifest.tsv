@@ -40145,6 +40145,36 @@ asset	files/ribbons/tower-10.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Frea
 asset	files/ribbons/tower-25.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/tower-25.png	6ccf682f705b7f075426f11d26f206a276a7d79299f6f3c54b03f860da38d860	330
 asset	files/ribbons/tower-50.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/tower-50.png	26baa58466e2e09ddb40c3f0e9fe682cdfa3a346ef7a80741b508e82fc5b5dca	439
 asset	files/ribbons/world.png	ribbons	ribbon	-	pokesprite	Nintendo, Game Freak, Creatures	assets/ribbons/world.png	e5081fd2c5a7706a6e3a732cdaca44857a69014f9d1a8f86e7915d085f63e52e	377
+asset	files/safari/empty.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/empty.png	298c5c2fe5280deb2e9611d7e311c590a73c3c98abad12c5c00753d63b013a5d	720
+asset	files/safari/guest_beauty.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_beauty.png	a386f92ca2c09d2747c6ead8904d13dcb7ef38eeea379c7bc66d454d1eb6a89b	672
+asset	files/safari/guest_bug_catcher.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_bug_catcher.png	1d99cf45ed2f3f3c5f4dacd8ec3fa5516dc2262a428f67eeea6b867cb60b2641	896
+asset	files/safari/guest_camper.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_camper.png	cfdcd57ccff949857b0c97fa58911672f8d361a0361d91bc2c87f620860e7829	771
+asset	files/safari/guest_hiker.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_hiker.png	8dde9bfc768d95000d4368804bfa1dd9a853b19890562b996dde85db2065ba66	857
+asset	files/safari/guest_lass.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_lass.png	33e4e2206831d608554728fcf8f02a376d15bb3262b0e5a6d3a1cb32a0756dda	732
+asset	files/safari/guest_little_girl.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_little_girl.png	f9b4c6cbf24ab26921b92106d18d9b631b6978d395ca6fbacdf5951a22effae2	567
+asset	files/safari/guest_old_man_1.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_old_man_1.png	cf4d8e6716f25bbb60b5c9550e752d4bced68567e9b16ed66b0d08f9322cbd49	648
+asset	files/safari/guest_picnicker.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_picnicker.png	6bb962285b57d9a3a01de908737218b1edcb528807466a223c676bf4e6e62cec	690
+asset	files/safari/guest_rich_boy.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_rich_boy.png	5af77a78ac080b2f6dbfb433d4b09a070fb223acf5cd0d0acfceedafe8985349	779
+asset	files/safari/guest_youngster.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/guest_youngster.png	f39553c25668a2aded9abd475c41d83a84b4875f06fc3090a2a7d0e45f7448a0	837
+asset	files/safari/lookout.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/lookout.png	73156dd3722a3084b1821eb7c7b24305dbc7f6c25cecbe40e9a65d6425bf7abb	3261
+asset	files/safari/meadow_0.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/meadow_0.png	e157a9d985f09404146492aa1ac30a0bb44e302bf2292bb7e73ab7195b7f4a83	1788
+asset	files/safari/meadow_1.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/meadow_1.png	ee20f19bff41ad026c9e676cb87f37f3d941edc78f1a5cef54d267ed0445a96b	1816
+asset	files/safari/meadow_2.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/meadow_2.png	65ebdab3a828379396deab33313856c133f7e4e96af7d96c6490762d6f4310e8	2088
+asset	files/safari/park.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/park.png	6649c2239c9f371c7166e60be5898842911775e217d0e6d936c6d5e61f7e1528	27308
+asset	files/safari/photo.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/photo.png	b738ff3ebc2d260f50c8a713bb645615bdf50674b65deeba8fff12cefc49cb64	2159
+asset	files/safari/pond_0.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/pond_0.png	0c22906950ef2f25096b53d57eeec68c33f9fed84788032b38cc5062564d43e7	1437
+asset	files/safari/pond_1.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/pond_1.png	fa0f1b35c94189ba28ad324b8caac75d92b2850cbf15ea06cf9bdf3e0168da89	1723
+asset	files/safari/pond_2.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/pond_2.png	5c836d15b42206968ac164b7cb9f4496354bc5e73cf78f2cc343ab3574d048df	2294
+asset	files/safari/rocks_0.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/rocks_0.png	3c65f8f125b9e5d972dd879a5b0d5a0925e5490abb86c78486215ac652d3e1b7	1871
+asset	files/safari/rocks_1.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/rocks_1.png	f684ca68264ab5769c23b34e0d434b37a374a039776141989d5f3a1d4efb19cd	1910
+asset	files/safari/rocks_2.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/rocks_2.png	76ee7128f1e8094b648127b56851ff074e4e64fbccdc4e149d22ad2b6b8c76a8	2321
+asset	files/safari/stall.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/stall.png	ea5cd910dd476fdd2934f812401ab34f82c95f42928bea50a2bf27657ed4078e	1651
+asset	files/safari/tall_grass_0.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/tall_grass_0.png	0fabe1a539ef658c3d48876903af348ab9d260ebd63765a7c514d6655b1951fb	1931
+asset	files/safari/tall_grass_1.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/tall_grass_1.png	c96b80e07711ab4b699e0e615b65c996b16cd2510b84180bd16932e322fb1f55	2237
+asset	files/safari/tall_grass_2.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/tall_grass_2.png	eafe84cea2272c800a932c6a3c874fda45dcd1d5303d6446596e13ce998e32bd	2446
+asset	files/safari/woods_0.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/woods_0.png	7804fbbc728cd1a0f411c7e070acc232e2d33e01a9edaaac309e92efe0bbe771	2077
+asset	files/safari/woods_1.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/woods_1.png	d9ccf4c15b82e0af045f4cbe641706cf03886dc5fd64b113adeb4d0c555a4b44	2125
+asset	files/safari/woods_2.png	safari	park	-	map-kanto	Nintendo, Game Freak, Creatures	assets/safari/woods_2.png	3fd866b835d4b64f7aa38aa3abc4f2bfe9d91da5a9d46fe4582dd33201ed83e3	2454
 asset	files/scenes/base-chores.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-chores.png	9c5573c1bc2039d38ac4151f3727535339616ab249cfa8a91c322583fa893c87	38504
 asset	files/scenes/base-recipes.png	scenes	scene	-	sky-rom	Chunsoft, Nintendo	assets/scenes/base-recipes.png	7aaa5aa2938a4db6891ea9e5bc733bf0fbe518d7736580d7c21d6e31c8fbf7fd	38146
 asset	files/scenes/base-shopping.png	scenes	scene	-	pmd-red	Chunsoft, Nintendo	assets/scenes/base-shopping.png	0fd1a0e4dce469bddd5f716a6aeab1e307afe5e2639a87b9bf25e4fc2ad8c9df	26486
