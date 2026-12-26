@@ -11,7 +11,7 @@ class RescueBaseTest {
         val reached = mutableMapOf<String, Long>()
         var s = RescueState()
         var second = 0L
-        while (second < 6 * 3600 && !RescueBase.cleared(s)) {
+        while (second < 6 * 3600 && s.floor <= 30) {
             second++
             repeat(taps) { i -> s = if (s.helpers.size < 2 || i % 2 == 0) RescueBase.tapTree(s) else RescueBase.hit(s) }
             s = RescueBase.tick(s.copy(lastAt = second * 1000 - 1000), second * 1000)
@@ -31,7 +31,7 @@ class RescueBaseTest {
             if (s.floor > 20) reached.getOrPut("boss 2") { second }
             if (s.stage == 2) reached.getOrPut("final base") { second }
         }
-        if (RescueBase.cleared(s)) reached["floor 30"] = second
+        if (s.floor > 30) reached["floor 30"] = second
         return reached
     }
 
@@ -92,8 +92,6 @@ class RescueBaseTest {
         assertTrue(s.arrivals.isNotEmpty())
         assertTrue(s.recruited.all { it in RescueBase.recruits })
         assertEquals(s, RescueBase.hit(s.copy(damage = 0.0), 0.0).copy(damage = s.damage))
-        val farming = RescueState(floor = 31, seed = 7)
-        assertTrue(RescueBase.hit(farming, RescueBase.health(31) * 500).arrivals.isEmpty())
         val all = RescueState(floor = 10, seed = 7, recruited = RescueBase.recruits.toSet() - 912)
         assertTrue(912 in RescueBase.hit(all, RescueBase.health(10)).arrivals)
         assertEquals(38, RescueBase.recruits.toSet().size)
@@ -119,6 +117,56 @@ class RescueBaseTest {
         assertEquals(s, RescueBase.choose(s, 0, 393))
         val swapped = RescueBase.choose(s, 0, 1)
         assertEquals(listOf(1, 25), listOf(RescueBase.species(swapped, 0), RescueBase.species(swapped, 1)))
+    }
+
+    @Test
+    fun helpersEvolveAndGainIqFromGummis() {
+        assertEquals(1, RescueBase.evolved(1, 24))
+        assertEquals(2, RescueBase.evolved(1, 25))
+        assertEquals(3, RescueBase.evolved(1, 50))
+        var s = RescueState(helpers = listOf(RescueHelper(1)), gummis = 10)
+        val before = RescueBase.strength(s, 0)
+        repeat(3) { s = RescueBase.feed(s, 0) }
+        assertEquals(7, s.gummis)
+        assertEquals(before * 1.2, RescueBase.strength(s, 0), 1e-9)
+        assertEquals(RescueBase.levelMany(RescueState(apples = 100.0, helpers = listOf(RescueHelper(1))), 0, Int.MAX_VALUE).helpers[0].level, 6)
+    }
+
+    @Test
+    fun floorsGoOnAndTheRightTypeHitsHarder() {
+        val deep = RescueBase.hit(RescueState(floor = 30, seed = 1), RescueBase.health(30) + RescueBase.health(31))
+        assertEquals(32, deep.floor)
+        assertEquals(32, deep.best)
+        val grass = RescueState(floor = 1, helpers = listOf(RescueHelper(1, RescueJob.BATTLE)), lineup = mapOf(0 to 1))
+        val fire = grass.copy(lineup = mapOf(0 to 4))
+        assertEquals(RescueBase.strength(fire, 0) * 1.5, RescueBase.strength(grass, 0), 1e-9)
+    }
+
+    @Test
+    fun scoutsOpenAreasThatLastThroughANewTeam() {
+        val sent = RescueBase.scout(RescueState(apples = 600.0, lastAt = 1_000, seed = 1), 1_000)
+        assertEquals(100.0, sent.apples)
+        assertEquals(sent, RescueBase.scout(sent, 1_000))
+        val home = RescueBase.tick(sent, 1_000 + 5 * 60_000L)
+        assertEquals(1, home.areas)
+        assertEquals(null, home.scout)
+        assertEquals(1, RescueBase.restart(home.copy(floor = 31)).areas)
+    }
+
+    @Test
+    fun challengesAndStarsRestartTheRunAndPayForGood() {
+        val team = RescueState(teams = 1, apples = 50.0, floor = 12, points = 250, gummis = 4)
+        val trying = RescueBase.take(team, RescueChallenge.SOLO)
+        assertEquals(1, trying.floor)
+        assertEquals(4, trying.gummis)
+        assertEquals(null, RescueBase.hireCost(trying.copy(helpers = listOf(RescueHelper()))))
+        val won = RescueBase.hit(trying.copy(floor = 30, seed = 2), RescueBase.health(30))
+        assertEquals(setOf(RescueChallenge.SOLO), won.won)
+        assertEquals(null, won.challenge)
+        val starred = RescueBase.ascend(team)
+        assertEquals(2, starred.stars)
+        assertEquals(0, starred.points)
+        assertEquals(0.0, RescueBase.damagePerTap(RescueState(challenge = RescueChallenge.NO_TAP)))
     }
 
     @Test

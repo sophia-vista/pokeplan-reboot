@@ -65,6 +65,8 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.RescueBase
+import app.pokeplan.world.RescueIq
+import app.pokeplan.world.RescueChallenge
 import app.pokeplan.world.RescueJob
 import app.pokeplan.world.RescueSkill
 import app.pokeplan.world.RescueState
@@ -75,7 +77,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private enum class Place(val label: String) { GATHER("Gather"), BATTLE("Battle"), BASE("Base") }
+private enum class Place(val label: String) { GATHER("Gather"), BATTLE("Battle"), BASE("Base"), EXPLORE("Explore") }
 
 private const val TICK_MILLIS = 200L
 private const val SAVE_TICKS = 25
@@ -83,7 +85,8 @@ private const val REPEAT_MILLIS = 160L
 private const val TILE = 24
 private val STAGE_PICTURES = listOf("basic", "construction", "final")
 private val BASES = listOf("pikachu", "bulbasaur", "charmander", "squirtle", "eevee", "machop", "chikorita", "cyndaquil", "totodile", "treecko", "torchic", "mudkip", "psyduck", "meowth", "cubone", "skitty")
-private val FLOOR_TILES = listOf("apple-woods", "tiny-woods", "lush-prairie")
+private val FLOOR_TILES = listOf("apple-woods", "tiny-woods", "lush-prairie", "drenched-bluff", "crystal-cave")
+private const val GUMMI = "pmd2-045"
 private val FOES = listOf(19, 41, 23, 27, 74, 92, 66, 104, 111, 95)
 private val BOSS_FOES = listOf(143, 130, 149)
 
@@ -145,6 +148,8 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
     var place by remember { mutableStateOf(Place.GATHER) }
     var joined by remember { mutableStateOf(emptyList<Int>()) }
     var swapping by remember { mutableStateOf<Int?>(null) }
+    var amount by remember { mutableStateOf(1) }
+    var visiting by remember { mutableStateOf<Int?>(null) }
     fun save() {
         if (state.arrivals.isNotEmpty()) {
             joined = joined + state.arrivals
@@ -191,8 +196,8 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
                 WithIcon(APPLE, Modifier.weight(1f)) { Text("${short(state.apples)} Apples  +${short(RescueBase.applesPerSecond(state))}/s", it, style = MaterialTheme.typography.titleMedium) }
                 WithIcon(STONE) { Text("${short(state.stones)} Stones", it, style = MaterialTheme.typography.titleMedium) }
             }
-            RescueScene(state, place) {
-                if (place == Place.BATTLE) act(Sfx.SELECT) { RescueBase.hit(it) } else act(Sfx.CURSOR) { RescueBase.tapTree(it) }
+            RescueScene(state, place, visiting) {
+                if (place == Place.BATTLE) act(Sfx.SELECT) { RescueBase.hit(it) } else if (place != Place.EXPLORE) act(Sfx.CURSOR) { RescueBase.tapTree(it) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Place.entries.forEach { p -> PixelButton(p.label, { place = p }, Modifier.weight(1f), color = if (p == place) Pixel.Blue else Pixel.InkSoft, compact = true) }
@@ -208,15 +213,80 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
                     }
                 }
                 if (joined.isNotEmpty()) JoinedCard(joined) { joined = emptyList() }
-                if (place == Place.BASE) {
-                    RecruitCard(state) { act(Sfx.RECRUIT) { RescueBase.roll(it) } }
-                    BuildCard(state) { act(Sfx.UNLOCK) { RescueBase.build(it) } }
-                    RestartCard(state) { act(Sfx.EVOLUTION) { RescueBase.restart(it) }; save(); place = Place.GATHER }
-                    if (state.points > 0) Skills(state) { skill -> act(Sfx.LEARN) { RescueBase.learn(it, skill) } }
+                when (place) {
+                    Place.BASE -> {
+                        RecruitCard(state) { act(Sfx.RECRUIT) { RescueBase.roll(it) } }
+                        BuildCard(state) { act(Sfx.UNLOCK) { RescueBase.build(it) } }
+                        RestartCard(state) { act(Sfx.EVOLUTION) { RescueBase.restart(it) }; save(); place = Place.GATHER }
+                        if (state.points > 0) Skills(state) { skill -> act(Sfx.LEARN) { RescueBase.learn(it, skill) } }
+                        if (state.teams > 0) Challenges(state) { challenge -> act(Sfx.EVOLUTION) { RescueBase.take(it, challenge) }; save(); place = Place.GATHER }
+                        if (state.stars > 0 || RescueBase.starGain(state) > 0) Ascend(state) { act(Sfx.EVOLUTION) { RescueBase.ascend(it) }; save(); place = Place.GATHER }
+                        Milestones(state)
+                    }
+                    Place.EXPLORE -> Explore(state, model.store.nowMillis, visiting, { visiting = it }) { act(Sfx.DOOR_ENTER) { RescueBase.scout(it, model.store.nowMillis) } }
+                    else -> Helpers(state, amount, { amount = it }, swapping, { swapping = if (swapping == it) null else it }, ::act)
                 }
-                else Helpers(state, swapping, { swapping = if (swapping == it) null else it }, ::act)
             }
         }
+    }
+}
+
+private fun areaTitle(name: String): String = name.split('_').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Explore(state: RescueState, now: Long, visiting: Int?, visit: (Int) -> Unit, send: () -> Unit) {
+    Text("Friend Areas, ${state.areas} of ${RescueBase.areaNames.size}", style = MaterialTheme.typography.titleMedium)
+    Text("Each one adds 3% speed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    val scout = state.scout
+    val cost = RescueBase.scoutCost(state)
+    if (scout != null) Text("Scouts are back in ${((scout.until - now) / 60_000 + 1).coerceAtLeast(1)} min.", style = MaterialTheme.typography.titleMedium)
+    else if (cost != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        ItemIcon(APPLE, size = Sizes.IconL, description = null)
+        PixelButton("Send scouts, ${short(cost)} Apples", send, Modifier.weight(1f), color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        RescueBase.areaNames.take(state.areas).forEachIndexed { i, name ->
+            PixelButton(areaTitle(name), { visit(i) }, color = if (i == (visiting ?: state.areas - 1)) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+        }
+    }
+}
+
+@Composable
+private fun Challenges(state: RescueState, take: (RescueChallenge) -> Unit) {
+    var sure by remember { mutableStateOf<RescueChallenge?>(null) }
+    Text("Challenges", style = MaterialTheme.typography.titleMedium)
+    Text("Restarts the run. Beat floor ${RescueBase.CHALLENGE_FLOOR}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    RescueChallenge.entries.forEach { challenge ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(challenge.title, style = MaterialTheme.typography.bodyLarge)
+                Text(challenge.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            }
+            when {
+                challenge in state.won -> Text("Won", style = MaterialTheme.typography.bodyMedium)
+                challenge == state.challenge -> Text("Running", style = MaterialTheme.typography.bodyMedium)
+                else -> PixelButton(if (sure == challenge) "Sure?" else "Start", { if (sure == challenge) { sure = null; take(challenge) } else sure = challenge }, color = Module.WORLD.look.accent, compact = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Ascend(state: RescueState, ascend: () -> Unit) {
+    var sure by remember { mutableStateOf(false) }
+    val gain = RescueBase.starGain(state)
+    Text("Guild Stars ${state.stars}", style = MaterialTheme.typography.titleMedium)
+    Text("Each star adds 50% speed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (gain > 0) PixelButton(if (sure) "Yes, spend every point" else "Trade points for $gain stars", { if (sure) { sure = false; ascend() } else sure = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
+}
+
+@Composable
+private fun Milestones(state: RescueState) {
+    Text("Milestones, ${RescueBase.milestones.count { it.reached(state) }} of ${RescueBase.milestones.size}", style = MaterialTheme.typography.titleMedium)
+    RescueBase.milestones.forEach { milestone ->
+        val done = milestone.reached(state)
+        Text((if (done) "Done: " else "") + milestone.title, style = MaterialTheme.typography.bodyMedium, color = if (done) Pixel.Ink else Pixel.InkSoft)
     }
 }
 
@@ -290,25 +360,35 @@ private fun RecruitCard(state: RescueState, roll: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Helpers(state: RescueState, swapping: Int?, swap: (Int) -> Unit, act: (Sfx?, (RescueState) -> RescueState) -> Unit) {
+private fun Helpers(state: RescueState, amount: Int, pick: (Int) -> Unit, swapping: Int?, swap: (Int) -> Unit, act: (Sfx?, (RescueState) -> RescueState) -> Unit) {
+    if (state.helpers.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+        listOf(1 to "x1", 10 to "x10", Int.MAX_VALUE to "Max").forEach { (n, label) -> PixelButton(label, { pick(n) }, color = if (amount == n) Pixel.Blue else Pixel.InkSoft, compact = true) }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            ItemIcon(GUMMI, size = Sizes.Icon, description = "Gummis")
+            Text("${state.gummis}", style = MaterialTheme.typography.titleMedium)
+        }
+    }
     state.helpers.forEachIndexed { i, helper ->
-        val species = RescueBase.species(state, i)
+        val species = RescueBase.look(state, i)
         val cost = RescueBase.levelCost(i, helper.level)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Portrait(Dex.defaultForm(species).id, false, Dex.species(species).name, size = pagePortraitSize())
             Column(Modifier.weight(1f)) {
                 Text("${Dex.species(species).name}, level ${helper.level}", style = MaterialTheme.typography.bodyLarge)
-                val each = RescueBase.output(i, helper.level) * RescueBase.multiplier(state)
-                val next = RescueBase.output(i, helper.level + 1) * RescueBase.multiplier(state)
+                val each = RescueBase.strength(state, i) * RescueBase.multiplier(state)
+                val next = RescueBase.strength(state, i, helper.level + 1) * RescueBase.multiplier(state)
                 val rate = if (helper.job == RescueJob.GATHER) 1.0 else RescueBase.FIGHT
                 Text("${short(each * rate)} ${if (helper.job == RescueJob.GATHER) "Apples" else "damage"} a second, next ${short(next * rate)}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                PixelButton("Level up", { act(Sfx.LEVEL_UP) { RescueBase.level(it, i) } }, color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+                PixelButton(if (amount == 1) "Level up" else if (amount == 10) "Level up x10" else "Level up max", { act(Sfx.LEVEL_UP) { RescueBase.levelMany(it, i, amount) } }, color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
                 WithIcon(APPLE) { Text("${short(cost)} Apples", it, style = MaterialTheme.typography.bodySmall) }
             }
         }
+        val skills = RescueIq.entries.filter { RescueBase.has(state, i, it) }.joinToString { it.title }
+        Text("IQ ${RescueBase.iq(state, i)}" + if (skills.isEmpty()) "" else ": $skills", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            if (state.gummis > 0) PixelButton("Give Gummi", { act(Sfx.LEARN) { RescueBase.feed(it, i) } }, compact = true)
             PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {
                 act(Sfx.SELECT) { RescueBase.assign(it, i, if (helper.job == RescueJob.GATHER) RescueJob.BATTLE else RescueJob.GATHER) }
             }, compact = true, color = Pixel.InkSoft)
@@ -327,15 +407,17 @@ private fun Helpers(state: RescueState, swapping: Int?, swap: (Int) -> Unit, act
 }
 
 @Composable
-private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
+private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: () -> Unit) {
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(!reduce && foreground)
     val design = BASES[state.teams % BASES.size]
     val pictures by produceState<List<ImageBitmap?>>(emptyList(), design) { value = STAGE_PICTURES.map { decodeAsset("files/world/team-base-$design-$it.png") } }
-    val tiles = FLOOR_TILES[((state.floor - 1) / RescueBase.BOSS_EVERY).coerceIn(0, FLOOR_TILES.lastIndex)]
+    val tiles = FLOOR_TILES[RescueBase.band(state.floor).mod(FLOOR_TILES.size)]
+    val shownArea = RescueBase.areaNames.getOrNull(visiting ?: (state.areas - 1))?.takeIf { state.areas > 0 }
+    val area by produceState<ImageBitmap?>(null, shownArea) { value = shownArea?.let { decodeAsset("files/rescue-maps/FRIEND_AREA_$it.png") } }
     val atlas by produceState<ImageBitmap?>(null, tiles) { value = decodeAsset("files/tiles/$tiles.png") }
-    val team = RescueBase.roster.indices.map { RescueBase.species(state, it) }
+    val team = RescueBase.roster.indices.map { RescueBase.look(state, it) }
     val cast by produceState<Scene?>(null, team) {
         suspend fun all(species: List<Int>, action: SpriteAction) = species.mapNotNull { n -> strip(Dex.defaultForm(n).id, action)?.let { n to it } }.toMap()
         val walk = Heading.entries.flatMap { heading -> all(team, heading.action).map { (it.key to heading) to it.value } }.toMap()
@@ -372,7 +454,14 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
         val since = now - tappedAt
         val fresh = !reduce && since in 0f..0.5f
         val strips = cast
-        if (place == Place.BATTLE) {
+        if (place == Place.EXPLORE) {
+            drawRect(Pixel.Outline)
+            area?.let { image ->
+                val zoom = kotlin.math.ceil(maxOf(w / image.width, h / image.height)).toInt()
+                drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(((w - image.width * zoom) / 2).roundToInt(), ((h - image.height * zoom) / 2).roundToInt()), IntSize(image.width * zoom, image.height * zoom), filterQuality = FilterQuality.None)
+            }
+            label(measure, shownArea?.let(::areaTitle) ?: "No areas yet", title, w / 2, 20.dp.toPx(), Pixel.Outline)
+        } else if (place == Place.BATTLE) {
             val pixel = (w / (TILE * 9)).roundToInt().coerceAtLeast(1)
             val tile = TILE * pixel
             atlas?.let { image ->
@@ -382,9 +471,9 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
                 }
             }
             if (strips != null) {
-                val floor = state.floor.coerceAtMost(RescueBase.FLOORS)
-                val boss = RescueBase.isBoss(floor) && !RescueBase.cleared(state)
-                val foe = if (boss) BOSS_FOES[(floor / RescueBase.BOSS_EVERY - 1).coerceIn(0, BOSS_FOES.lastIndex)] else FOES[floor % FOES.size]
+                val floor = state.floor
+                val boss = RescueBase.isBoss(floor)
+                val foe = if (boss) BOSS_FOES[RescueBase.band(floor).mod(BOSS_FOES.size)] else FOES[floor % FOES.size]
                 val struck = fresh && since < 0.15f
                 (if (struck) strips.hurt[foe] ?: strips.foes[foe] else strips.foes[foe])?.let {
                     stand(it, now, w / 2 + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, h * 0.42f, if (boss) scale * 3 else scale * 2)
@@ -394,10 +483,11 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
                 drawRect(Pixel.GateTake, Offset(w * 0.2f + 2, h * 0.52f + 2), Size((w * 0.6f - 4) * left, 12.dp.toPx() - 4))
                 val fighters = state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }
                 fighters.forEachIndexed { at, i ->
-                    val species = RescueBase.species(state, i)
+                    val species = RescueBase.look(state, i)
                     strips.hop[species]?.let { stand(it, now + at * 0.25f, w * (at + 1) / (fighters.size + 1), h * 0.84f, scale * 3 / 2) }
                 }
-                label(measure, if (RescueBase.cleared(state)) "All floors cleared" else if (boss) "Boss, floor $floor" else "Floor $floor of ${RescueBase.FLOORS}", title, w / 2, 20.dp.toPx(), Pixel.Outline)
+                label(measure, if (boss) "Boss, floor $floor" else "Floor $floor", title, w / 2, 20.dp.toPx(), Pixel.Outline)
+                label(measure, "Likes " + RescueBase.favouredNow(state).joinToString(" and ") { it.name.lowercase() }, title, w / 2, h - 14.dp.toPx(), Pixel.Outline)
                 if (fighters.isEmpty()) label(measure, "Send a helper to battle", title, w / 2, h * 0.75f, Pixel.Outline)
             }
         } else {
@@ -418,7 +508,7 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
                         Offset(228f + rx * cos(angle), 224f + ry * sin(angle)) to Offset(-rx * sin(angle) * turn, ry * cos(angle) * turn)
                     } else onRoute(now * WALK_SPEED + i * ROUTE_LENGTH / RescueBase.roster.size)
                     val heading = headingOf(way)
-                    strips.walk[RescueBase.species(state, i) to heading]?.let {
+                    strips.walk[RescueBase.look(state, i) to heading]?.let {
                         val point = at(spot)
                         stand(it, now + i * 0.3f, point.x, point.y, zoom + 1, mirror = way.x < 0 && heading != Heading.DOWN && heading != Heading.UP)
                     }
