@@ -13,6 +13,7 @@ import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.kit.newId
 import app.pokeplan.core.reward.achievement
 import app.pokeplan.core.reward.care
+import app.pokeplan.core.reward.lureMilestones
 import app.pokeplan.app.GameStore.Companion.BASE_PLOTS_SOURCE
 import app.pokeplan.app.GameStore.Companion.CARE_LOG_PREFIX
 import app.pokeplan.app.GameStore.Companion.EVENT_MILLIS
@@ -20,8 +21,10 @@ import app.pokeplan.app.GameStore.Companion.MINI_QUEST_SOURCE
 import app.pokeplan.app.GameStore.Companion.MODULE_LOG_PREFIXES
 import app.pokeplan.app.GameStore.Companion.WORLD_SOURCE
 
-internal fun GameStore.log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null, help: String? = null): AppData =
-    RewardLog.add(d, nowMillis, source, rewards, seen, origin, help)
+internal fun GameStore.log(source: String, rewards: List<Reward>, d: AppData, seen: Boolean = false, origin: Origin? = null, help: String? = null): AppData {
+    val marks = RewardEngine.lureMilestones(d.player)
+    return RewardLog.add(d.copy(player = marks.state), nowMillis, source, rewards + marks.rewards, seen, origin, help)
+}
 
 internal fun GameStore.noted(before: AppData, after: AppData, id: String, module: String, ref: String, kind: String, at: Long, extraPoke: Int = 0): AppData =
     RewardLog.noted(before, after, id, module, ref, kind, at, extraPoke)

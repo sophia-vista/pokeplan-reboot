@@ -80,6 +80,7 @@ internal fun rewardsOn(model: AppModel, module: LifeModule): Boolean = when (mod
 @Composable
 internal fun MethodPanel(model: AppModel, module: LifeModule, line: Boolean = false, found: Boolean? = null) {
     if (found == true) app.pokeplan.ui.mint.OutbreakPanel(model, module)
+    if (found != true) LuresAtWork(model, module)
     PokemonMethod.entries.filter { it.module == module && it !in ON_THEIR_OWN_PAGE }.forEach { MethodPanel(model, it, line, found) }
 }
 
