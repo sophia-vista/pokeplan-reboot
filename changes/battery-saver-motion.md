@@ -1,2 +1,2 @@
-fix
-- **Teams and Rescue Base keep moving** on battery saver. A new setting, **Still on battery saver**, stops them if you prefer.
+feature
+- **Stop animations on battery saver** is now a setting, on by default. Turn it off to keep teams and Rescue Base moving.

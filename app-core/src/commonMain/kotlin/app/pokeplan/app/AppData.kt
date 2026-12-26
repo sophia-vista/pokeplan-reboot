@@ -265,7 +265,7 @@ data class Settings(
     val criesVolume: Int = -1,
     val townCalls: Boolean = true,
     val reduceMotion: Boolean = false,
-    val stillOnBatterySaver: Boolean = false,
+    val stillOnBatterySaver: Boolean = true,
     val storyAutoAdvance: Boolean = false,
     val plainLongText: Boolean = false,
     val haptics: Boolean = true,
