@@ -18,7 +18,7 @@ data class Honours(
     val bonus: Double get() = minOf(sets * SET_BONUS, MAX_BONUS)
 
     fun titles(): List<String> = ContestKind.entries.mapNotNull { k -> (ribbons[k.name] ?: 0).takeIf { it > 0 }?.let { "${k.label} ${Contests.RANKS[it - 1]}" } } +
-        Course.entries.mapNotNull { c -> (medals[c.name] ?: 0).takeIf { it > 0 }?.let { "${c.event} ${Pokeathlon.MEDALS[it - 1]}" } } +
+        Course.entries.mapNotNull { c -> (medals[c.name] ?: 0).takeIf { it > 0 }?.let { "${c.label} course ${Pokeathlon.MEDALS[it - 1]}" } } +
         listOfNotNull(TOWER_MARKS.getOrNull(towerMark - 1)?.let { "Tower $it" }, "Explorer".takeIf { explorer })
 
     companion object {

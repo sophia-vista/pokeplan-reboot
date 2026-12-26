@@ -19,6 +19,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
+| `pokeathlon` | REP-323, festival and five events built | `world/WorldPokeathlon.kt` | Courts are the HeartGold ones; Snow Throw is tapped, not dragged |
 | `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
 | `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
