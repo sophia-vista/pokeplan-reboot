@@ -47,7 +47,7 @@ First slice, the session (26 December 2026). Rules in `world-core` `Underground.
 - **Tunnels:** after a cleared wall, choose one of two, each named for what it mostly holds. A rocky one holds one more find. Walls get weaker the deeper you go; the first is easy.
 - **Helpers:** Cranidos, Shieldon, Bronzor, Bidoof and Gible, two per run, each once per wall. Bidoof joins after wall 4 and Gible after wall 7.
 - **Spheres** buy four upgrades: props, light pick, soft hammer, radar.
-- **Finds** stay in the game's own collection for now. They give no items to the Bag and no Pokémon to the PC.
+- **Finds** stay in the game's own collection for now. They give no items to the Bag and no Pokémon to the PC; the owner decides that when the museum is built (26 December 2026).
 - **Next slices:** the six biomes, tools and secret base; then the museum, deep seams and Regigigas.
 
 ### Galar in detail
