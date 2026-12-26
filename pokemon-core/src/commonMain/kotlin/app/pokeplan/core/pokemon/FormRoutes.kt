@@ -83,7 +83,7 @@ object FormRoutes {
     private val boss = setOf(
         "eternatus-eternamax", "dialga-primal", "gumshoos-totem", "vikavolt-totem", "lurantis-totem", "salazzle-totem",
         "mimikyu-totem-disguised", "mimikyu-totem-busted", "kommo-o-totem", "marowak-totem", "ribombee-totem",
-        "araquanid-totem", "togedemaru-totem",
+        "araquanid-totem", "togedemaru-totem", "raticate-totem-alola",
         "floette-eternal", "magearna-original", "zarude-dada", "ursaluna-bloodmoon",
     )
 
