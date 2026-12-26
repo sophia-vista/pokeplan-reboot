@@ -44,7 +44,7 @@ class DeepDiveTest {
         val s = DeepDive.start(hall, stairs, 5, 393, shop = carpet)
         val ware = s.items.first { it.price > 0 }
         val beside = listOf(-1, 1).map { DiveSpot(ware.spot.x + it, ware.spot.y) }.first { it in carpet && it != s.keeper }
-        val ready = s.copy(foes = emptyList(), traps = emptyList(), treasure = treasure, hero = s.hero.copy(spot = beside), partner = s.partner.copy(hp = 0))
+        val ready = s.copy(foes = emptyList(), traps = emptyList(), treasure = treasure, hero = s.hero.copy(spot = beside))
         return DeepDive.step(ready, ware.spot)
     }
 
@@ -85,7 +85,7 @@ class DeepDiveTest {
     fun anUnpaidGummiIsNotKeptByFainting() {
         val s = DeepDive.start(hall, stairs, 1, 393)
         val doomed = s.copy(
-            hero = s.hero.copy(hp = 1), partner = s.partner.copy(hp = 0), foes = listOf(DiveUnit(98, beside(s), 50, 50, 1)),
+            hero = s.hero.copy(hp = 1), foes = listOf(DiveUnit(98, beside(s), 50, 50, 1)),
             gummis = 2, owed = listOf(DiveItem(DiveKind.GUMMI, s.hero.spot, price = DeepDive.GUMMI_PRICE)),
         )
         val fainted = DeepDive.wait(doomed)
@@ -116,11 +116,30 @@ class DeepDiveTest {
     @Test
     fun aMonsterHouseWakesOnceOnEntering() {
         val s = DeepDive.start(hall, stairs, 5, 393, house = carpet)
-        val inside = s.copy(foes = emptyList(), traps = emptyList(), hero = s.hero.copy(spot = DiveSpot(6, 5)), partner = s.partner.copy(hp = 0))
+        val inside = s.copy(foes = emptyList(), traps = emptyList(), hero = s.hero.copy(spot = DiveSpot(6, 5)))
         val woke = DeepDive.wait(inside)
         assertEquals(DiveNote.HOUSE, woke.note)
         assertTrue(woke.foes.size >= 6 && woke.foes.all { it.spot in carpet })
         assertTrue(woke.house == null)
+    }
+
+    @Test
+    fun enteringARoomShowsAllOfItAndAHallwayShowsTwoSquares() {
+        val rooms = listOf(DiveRoom(1, 1, 8, 6))
+        val s = DeepDive.start(hall, stairs, 1, 393, rooms = rooms).copy(foes = emptyList(), traps = emptyList(), items = emptyList())
+        val inRoom = s.copy(hero = s.hero.copy(spot = DiveSpot(2, 2)))
+        assertTrue(DeepDive.visible(inRoom, DiveSpot(8, 6)) && DeepDive.visible(inRoom, DiveSpot(9, 7)) && !DeepDive.visible(inRoom, DiveSpot(11, 2)))
+        val walked = DeepDive.step(inRoom, DiveSpot(3, 2))
+        assertTrue(6 * 20 + 8 in walked.seen && 8 * 20 + 3 !in walked.seen - s.seen)
+        val outside = s.copy(hero = s.hero.copy(spot = DiveSpot(13, 10)))
+        assertTrue(DeepDive.visible(outside, DiveSpot(15, 12)) && !DeepDive.visible(outside, DiveSpot(16, 10)))
+    }
+
+    @Test
+    fun aRunStartsAlone() {
+        val s = DeepDive.start(hall, stairs, 1, 393)
+        assertEquals(null, s.partner)
+        assertEquals(null, DeepDive.descend(s.copy(atStairs = true), hall, stairs).partner)
     }
 
     @Test
@@ -157,7 +176,7 @@ class DeepDiveTest {
     fun aFoeBesideTheLeaderIsHitNotWalkedThrough() {
         val s = DeepDive.start(hall, stairs, 1, 393)
         val to = beside(s)
-        val set = s.copy(foes = listOf(DiveUnit(98, to, 50, 50, 1)), partner = s.partner.copy(hp = 0))
+        val set = s.copy(foes = listOf(DiveUnit(98, to, 50, 50, 1)))
         val after = DeepDive.step(set, to)
         assertEquals(set.hero.spot, after.hero.spot)
         assertTrue(after.foes.single().hp < 50)
@@ -169,7 +188,7 @@ class DeepDiveTest {
     fun movesSpendTheirUsesAndRefillOnANewFloor() {
         val s = DeepDive.start(hall, stairs, 1, 393)
         assertTrue(s.moves.isNotEmpty() && s.moves.size <= DiveMoves.MOST)
-        val set = s.copy(foes = listOf(DiveUnit(98, beside(s), 99, 99, 1)), partner = s.partner.copy(hp = 0))
+        val set = s.copy(foes = listOf(DiveUnit(98, beside(s), 99, 99, 1)))
         val slot = s.moves.indices.first { DeepDive.targets(set, it).isNotEmpty() }
         val after = DeepDive.cast(set, slot)
         assertEquals(s.pp[slot] - 1, after.pp[slot])
@@ -203,7 +222,7 @@ class DeepDiveTest {
         assertEquals(emptySet(), DeepDive.active(DeepDive.toggle(progress, DiveSkill.TRAP_SEER)))
         val bought = DeepDive.buy(progress, DiveUpgrade.HEALTH)
         assertEquals(61, bought.treasure)
-        assertEquals(45, DeepDive.start(hall, stairs, 1, 393, progress = bought).hero.maxHp)
+        assertEquals(55, DeepDive.start(hall, stairs, 1, 393, progress = bought).hero.maxHp)
     }
 
     @Test
@@ -222,7 +241,7 @@ class DeepDiveTest {
     fun aDroppedRunKeepsHalfWhenFainting() {
         val s = DeepDive.start(hall, stairs, 1, 393).copy(treasure = 41)
         assertEquals(41, DeepDive.leave(s.copy(atStairs = true)).treasure)
-        val doomed = s.copy(hero = s.hero.copy(hp = 1), foes = listOf(DiveUnit(98, beside(s), 50, 50, 1)), partner = s.partner.copy(hp = 0))
+        val doomed = s.copy(hero = s.hero.copy(hp = 1), foes = listOf(DiveUnit(98, beside(s), 50, 50, 1)))
         val fainted = DeepDive.wait(doomed)
         assertEquals(DiveStatus.FAINTED, fainted.status)
         assertEquals(20, fainted.treasure)
@@ -248,10 +267,10 @@ class DeepDiveTest {
     @Test
     fun eachFloorStartsWellAwayFromFoes() {
         (1L..50L).forEach { seed ->
-            val s = DeepDive.start(hall, stairs, seed, 390)
+            val s = DeepDive.start(hall, stairs, seed, 390, ally = 393)
             val far = DeepDive.distances(hall, s.hero.spot)
             assertTrue(s.foes.all { far.getValue(it.spot) >= DeepDive.SAFE_DISTANCE })
-            assertTrue(s.hero.spot != s.stairs && s.partner.spot != s.hero.spot)
+            assertTrue(s.hero.spot != s.stairs && s.partner!!.spot != s.hero.spot)
         }
     }
 }

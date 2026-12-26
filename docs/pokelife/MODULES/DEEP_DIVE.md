@@ -2,7 +2,7 @@
 
 Explorers' own small game (owner's choice, 26 December 2026): turn-based Mystery Dungeon runs as a roguelike. Rescue Team's is `RESCUE_BASE.md`.
 
-The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter, **2** the run, **3** rooms and growth, **4** base. A rule marked with a slice number is not built until that slice ships; until then the game keeps its four dungeons (`## Dungeons until slice 2`).
+The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter (built), **2** the run, **3** rooms and growth, **4** base. A rule marked with slice 2, 3 or 4 is not built until that slice ships; until then the game keeps its four dungeons (`## Dungeons until slice 2`).
 
 ## Start
 
