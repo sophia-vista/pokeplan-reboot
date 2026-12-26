@@ -18,9 +18,9 @@ interface MessageCapture {
 
     fun watch(notifications: Boolean, messages: Boolean, scope: CaptureScope)
 
-    suspend fun take(): List<CaptureCandidate>
+    suspend fun waiting(): List<CaptureCandidate>
 
-    suspend fun keep(found: List<CaptureCandidate>)
+    suspend fun done(refs: Set<String>)
 
     suspend fun erase()
 }
