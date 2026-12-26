@@ -386,11 +386,9 @@ object BaseRules {
         warranties = data.warranties.filter { warrantyState(it, today) == WarrantyState.ENDING },
     )
 
-    @Suppress("UNUSED_PARAMETER")
-    fun chorePays(data: BaseData, day: LocalDate): Boolean = data.settings.progression
+    fun chorePays(data: BaseData): Boolean = data.settings.progression
 
-    @Suppress("UNUSED_PARAMETER")
-    fun maintenancePays(data: BaseData, day: LocalDate): Boolean = data.settings.progression
+    fun maintenancePays(data: BaseData): Boolean = data.settings.progression
 
     /** The day this chore was last marked done, if it ever was: a fact, never a streak or a count of days (REP-041). Skips and put-offs are not "done". */
 

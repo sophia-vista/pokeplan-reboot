@@ -62,6 +62,7 @@ import kotlinx.datetime.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
+import app.pokeplan.app.plan.doneToday
 import app.pokeplan.app.plan.todayTasks
 
 internal class Shortcut(val label: String, val dim: Boolean, val icon: @Composable () -> Unit, val hint: String = "", val onHold: (() -> Unit)? = null, val showLabel: Boolean = true, val onClick: () -> Unit)
@@ -457,9 +458,8 @@ private fun WeatherTile(c: PanelComponent, pe: PanelEnv) {
 @Composable
 private fun ActivityTile(c: PanelComponent, pe: PanelEnv) {
     val store = pe.model.store
-    val today = store.today
-    val zone = TimeZone.currentSystemDefault()
-    val done = pe.model.data.tasks.count { t -> t.completedAtMillis?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).date == today } == true }
+    pe.model.data
+    val done = store.doneToday()
     val open = store.todayTasks().count { it.state == TaskState.OPEN }
     PanelCard(pe, half = c.size == PanelSize.HALF) {
         PmdText(c.label.ifBlank { "Today so far" }, pe.pixel, alpha = 0.7f)

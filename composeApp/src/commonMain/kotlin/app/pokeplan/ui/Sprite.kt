@@ -233,15 +233,6 @@ internal fun NpcStrip(name: String, description: String, ticks: List<Int>, pixel
 }
 
 @Composable
-fun NpcPortrait(name: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {
-    val path = "files/npc/$name.png"
-    val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
-    val image = bitmap
-    if (image != null) Image(image, name, modifier.size(size), contentScale = ContentScale.Fit, filterQuality = FilterQuality.None)
-    else ItemIcon("poke-ball", modifier, size = size / 2)
-}
-
-@Composable
 fun TypePlate(type: app.pokeplan.core.dex.PokemonType, modifier: Modifier = Modifier, width: Dp = 72.dp) {
     val path = "files/types/${type.name.lowercase()}.png"
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }

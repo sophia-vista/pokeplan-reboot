@@ -42,6 +42,7 @@ class TextCentreTest {
             val dr = Math.abs(((c shr 16) and 255) - ((faceInt shr 16) and 255)); val dg = Math.abs(((c shr 8) and 255) - ((faceInt shr 8) and 255)); val db = Math.abs((c and 255) - (faceInt and 255))
             if (dr + dg + db > 90) { tx0 = minOf(tx0, x); tx1 = maxOf(tx1, x); ty0 = minOf(ty0, y); ty1 = maxOf(ty1, y) }
         }
+        kotlin.test.assertTrue(tx1 >= tx0 && ty1 >= ty0, "$name: no text was drawn")
         val topGap = ty0 - y0; val bottomGap = y1 - ty1
         kotlin.test.assertTrue(Math.abs(topGap - bottomGap) / 2.0 <= 2.0, "$name: top=$topGap bottom=$bottomGap (px at 2x); text is not centred")
     }

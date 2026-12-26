@@ -13,7 +13,6 @@ data class RewardEventInput(
     val poke: Long = 0,
     val items: Map<String, Long> = emptyMap(),
     val metadataJson: String? = null,
-    val outboxJson: String? = null,
 )
 
 data class LedgerEntry(val entryId: Long, val eventId: String, val asset: String, val delta: Long, val reversesEntryId: Long?)
@@ -49,7 +48,6 @@ class EconomyRepository internal constructor(private val store: DataStore) {
             event.items.filterValues { it != 0L }.forEach { (id, n) -> put(Assets.item(id), n) }
         }
         apply(event.eventId, event.sourceModule, event.sourceRecordId, event.eventKind, event.policyVersion, event.occurredAt, event.metadataJson, deltas.mapValues { it.value to null })
-        event.outboxJson?.let { q.insertOutbox("out:${event.eventId}", event.eventKind, 1, it, event.occurredAt) }
         Settlement.Applied(event.eventId, ledgerOf(event.eventId))
     }
 

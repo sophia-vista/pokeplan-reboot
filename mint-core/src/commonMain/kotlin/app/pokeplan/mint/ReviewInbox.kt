@@ -6,8 +6,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.DatePeriod
 
 object ReviewInbox {
-    const val STALE_DAYS = 30
-
     const val RECENT_DAYS = 30
 
     enum class Kind(val label: String) {

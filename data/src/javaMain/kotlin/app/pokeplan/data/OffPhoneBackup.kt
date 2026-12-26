@@ -79,7 +79,6 @@ class OffPhoneBackup(
     companion object {
         const val KEEP = 7
         const val EVERY = 20 * 60 * 60 * 1000L
-        const val STALE = 3 * 24 * 60 * 60 * 1000L
 
         private const val PREFIX = "pokelife-backup-"
         private const val SUFFIX = ".zip"

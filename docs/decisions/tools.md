@@ -118,20 +118,6 @@ In pret/pmd-red the constant STOP_SOUND_EFFECT (997, in include/constants/bg_mus
 
 Sound ids that the decompilation picks with a ternary or a small array cannot be scraped by pattern, so tools/sprites/build_sfx_catalog.py lists them by hand, read from the code, as call-site rows.
 
-## `tools/sprites/compose_secret_base.py`
-
-### Secret Base looks table
-
-The LOOKS table in tools/sprites/compose_secret_base.py (look to layout and secondary tileset) must match RoomLook in base-core, which names the same six looks.
-
-### Secret Base top layer transparency
-
-In the Secret Base room composer, colour 0 of a top-layer tile is see-through, as on the GBA.
-
-### Decoration sprite transparency
-
-In decoration sprites, palette colour 0 is the see-through colour, so compose_secret_base.py turns it transparent.
-
 ## `tools/sprites/convert_pmd_sfx.py`
 
 ### Sfx cursor

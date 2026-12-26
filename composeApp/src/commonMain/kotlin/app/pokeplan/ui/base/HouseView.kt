@@ -60,7 +60,7 @@ private val designs: Map<String, String> get() = House.DESIGNS.associateWith { i
 private fun art(design: String, stage: HouseStage, inside: Boolean): String =
     "world:team-base-${if (inside) "inside-" else ""}$design-${stage.art}"
 
-internal fun houseStageOf(model: AppModel, design: String): HouseStage =
+internal fun houseStageOf(model: AppModel): HouseStage =
     if (model.data.houses.size > 1) HouseStage.FINISHED else House.stage(model.store.housePoints())
 
 @Composable
@@ -101,7 +101,7 @@ internal fun HouseOutside(model: AppModel, openPokemon: (String) -> Unit, onOpen
         app.pokeplan.ui.screens.ModuleLeadStage(model, app.pokeplan.ui.screens.Module.BASE, model.data.player.baseLead, model.store.moduleEvent(app.pokeplan.app.GameStore.BASE_LOG_PREFIX), openPokemon = openPokemon)
         return
     }
-    val stage = houseStageOf(model, design)
+    val stage = houseStageOf(model)
     val lead = model.data.player.baseLead
     HousePicture(
         art(design, stage, false), OUTSIDE, listOfNotNull(lead), FRONT,
@@ -129,7 +129,7 @@ internal fun HouseView(model: AppModel) {
     val owned = model.data.houses
     val standing = model.data.house
     if (standing != null) {
-        val stage = houseStageOf(model, standing)
+        val stage = houseStageOf(model)
         val party = model.data.player.partyOf(PartyIds.BASE)
         HousePicture(
             art(standing, stage, true), INSIDE, party, FLOOR,

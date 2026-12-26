@@ -32,7 +32,19 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 ### ScreenshotTest skipped by jvmTest
 
-`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed (CI does). Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
+`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. GitHub runs no tests. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
+
+### The UI tests run in one process
+
+Three processes took 174 seconds against 329 for one (26 December 2026), but in 2 of 8 suite runs with three a page test failed with Compose's "LayoutNode not found in RectList" (`CarePagesTest`, then `MintActivityTapTest`). The same tests alone passed 240 times each under full load, and keeping every scene's coroutines on the test thread did not stop it, so the cause is not known. Do not raise `maxParallelForks` until it is (REP-317).
+
+### Files the guards read are test inputs
+
+Some tests read files Gradle does not see: Android source and pictures, `assets/`, the asset list. Until they were declared, a banned date format added to `androidApp` left `:composeApp:jvmTest` up to date and the gate passed without running the guard. A new test that reads a file from disk adds it to `guardedFiles`.
+
+### Budgets fail when they are too high
+
+A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`).
 
 ### TrapReelTest run only by name
 
@@ -484,11 +496,11 @@ The Due tab lists what waits plus chores done or skipped today, so a tick can be
 
 In the asset detail screen the `warranty` state holds the id of the warranty being edited, the empty string for a new one, and null when none is being edited.
 
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/BaseRoom.kt`
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/HouseView.kt`
 
 ### SPRITE_BOX_PX
 
-SPRITE_BOX_PX is the box a Pokémon is drawn in inside the Secret Base room: a frame of up to 48 art pixels, and the Pokémon stands on the bottom edge of the box.
+SPRITE_BOX_PX is the box a Pokémon is drawn in inside the house: a frame of up to 48 art pixels, and the Pokémon stands on the bottom edge of the box.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/care/Care.kt`
 
@@ -773,8 +785,6 @@ The buddy's face is 40 art pixels drawn at twice the town's pixel scale so it st
 ### Buddy name box height
 
 The name box is given the frame's height (face plus 3 art pixels of room above and below) explicitly instead of using intrinsic sizes, because the text is measured lazily and intrinsic measurement would fail.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/DateText.kt`
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/launcher/DungeonFloor.kt`
 
@@ -1696,7 +1706,7 @@ A deleted task can be brought back for as long as a finished one can be undone (
 
 ### Decoration reward has no Bag icon
 
-Reward.Decoration has no Bag icon (iconItem returns null): it is drawn with its own sprite in BaseRoom.kt.
+Reward.Decoration has no Bag icon (iconItem returns null): an old reward of this kind only shows as text.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Cutscenes.kt`
 
@@ -1843,16 +1853,6 @@ A composable reads a module's Compose state (such as `model.careData`, `model.he
 ### Focus handles Back inside its own screens
 
 Focus has its own header, and the screens it opens handle Back themselves before the module-level handler does.
-
-## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Quests.kt`
-
-### A quest shows its Pokémon so the Pokédex counts it seen
-
-Showing a quest displays its Pokémon, so the Pokédex counts the species as seen; locked ones stay grey shapes.
-
-### World owns its jobs
-
-World's jobs belong to World (a module owns its quests and its story); the shared quest list only says where they stand.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/Settings.kt`
 
@@ -2179,16 +2179,6 @@ Two texts of different sizes on one row (a title and its count, a name and its v
 ### DayPlanTapTest tap coordinates
 
 In DayPlanTapTest, once a task is picked its panel sits above 'To plan' (with its how-to line, shown until a task has a time) and the hours start under both. 8:00 is at about y 1046 px and every hour is 96 px, so 14:00 starts at about 1622 px; the tap at y 1640 relies on this layout.
-
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/HoennRoom.kt`
-
-### HoennRoom pokeemerald data format
-
-HoennRoom is a test-only composer for the REP-053 scale test (POKEMON_PLACES_IDEAS.md section 7) and ships nothing. A room layout is `secret-base/layouts/<name>/map.bin` with 16-bit cells (metatile id in bits 0..9); each metatile is two layers of four 8x8 tiles in `metatiles.bin` (tile id bits 0..9, flip x bit 10, flip y bit 11, palette bits 12..15). The primary tileset owns tile and metatile ids below 512 and palettes 0..5, the room's secondary tileset owns the rest, and `tiles.png` files are indexed PNGs whose index is the palette entry, so they must be read as indices, not as the grey they show.
-
-### Hoenn decoration transparency
-
-In the Hoenn decoration PNGs (assets/hoenn/decorations) palette colour 0 is the see-through colour, so the index, not the displayed grey, decides transparency.
 
 ## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/NavigationTest.kt`
 

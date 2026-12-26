@@ -20,12 +20,10 @@ internal object ShopLines {
     const val KECLEON_WELCOME = "Welcome to the Kecleon Shop! ♪"
     const val KECLEON_BOUGHT = "Thank you! All yours! ♪"
     const val KECLEON_BROKE = "What? You don't seem to have the money." // copy-ok: game
-    const val KECLEON_FAREWELL = "Thanks! Please come again! ♪"
 
     const val SPINDA_WELCOME = "Welcome to the fresh and friendly Spinda's Juice Bar!" // copy-ok: game
     const val SPINDA_BREWED = "I've got a good feeling about this drink!" // copy-ok: game
     const val SPINDA_NO_FOOD = "I'm sorry to say this, but in this café you must provide your own ingredients. You don't appear to have any food items." // copy-ok: game
-    const val SPINDA_FAREWELL = "Have a great day."
 
     const val SWAP_WELCOME = "Hello! Welcome to the Swap Shop, where everyone is happy! Hey, why not?" // copy-ok: game
     const val SWAP_DONE = "Thanks for swapping! Come back anytime!"

@@ -338,7 +338,6 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                     goToPage = { i -> scope.launch { if (stillMotion) page.snapTo((i - left).toFloat()) else page.animateTo((i - left).toFloat(), androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } },
                 )
                 val widthPx0 = maxWidth.value * LocalDensity.current.density
-                val topDensity = LocalDensity.current.density
                 val topInset = with(LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.Companion.safeDrawing.getTop(this).toDp() }
                 var clockHeight by remember { mutableStateOf(0.dp) }
                 var appHeight by remember { mutableStateOf(0.dp) }

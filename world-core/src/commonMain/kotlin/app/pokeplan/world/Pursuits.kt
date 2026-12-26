@@ -23,7 +23,6 @@ object PursuitRank {
 data class PursuitResult(val data: WorldData, val units: Int, val wins: Int = 0, val events: List<WorldEvent> = emptyList())
 
 object Pursuits {
-    const val GATHER_BASE_SECONDS = 1800
     const val BATTLE_BASE_SECONDS = 1800
     const val REMATCH_DIVISOR = 6
     const val GATHER_XP = 3

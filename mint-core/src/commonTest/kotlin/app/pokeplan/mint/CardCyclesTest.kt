@@ -229,4 +229,66 @@ class CardCyclesTest {
         assertEquals(CardCycles.State.PAID, after.state(today))
         assertTrue(CardCycles.dueWithin(told, today, 7).isEmpty())
     }
+
+    private fun payLaterWithAPlan(vararg payments: Transaction) = MintData(
+        accounts = listOf(payLater()),
+        transactions = listOf(
+            tx("p1", TxType.EXPENSE, 90_000, "spl", LocalDate(2026, 12, 2)),
+            tx("plain", TxType.EXPENSE, 5_000, "spl", LocalDate(2026, 12, 3)),
+        ) + payments,
+        plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000))),
+    )
+
+    @Test
+    fun theForecastCountsAnInstallmentInsideTheCardsBillOnce() {
+        val today = LocalDate(2026, 12, 10)
+        assertEquals(35_000L, MintInsights.forecast(payLaterWithAPlan(), today, 10).comingOutMinor)
+        assertEquals(65_000L, MintInsights.forecast(payLaterWithAPlan(), today, 40).comingOutMinor, "January's installment is not in December's bill")
+    }
+
+    @Test
+    fun aPaidCardBillLeavesNoInstallmentBehindInTheForecast() {
+        val data = payLaterWithAPlan(tx("pay", TxType.TRANSFER, 35_000, "bank", LocalDate(2026, 12, 9), to = "spl"))
+        assertEquals(0L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 10).comingOutMinor)
+    }
+
+    @Test
+    fun aCardBillDueAfterTheWindowDoesNotHideAnInstallmentDueInsideIt() {
+        val data = payLaterWithAPlan().let { d -> d.copy(plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000).map { it.copy(dueDay = Installments.dueOn(LocalDate(2026, 12, 12), PlanEvery.MONTH, it.no - 1)) }))) }
+        assertEquals(30_000L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 3).comingOutMinor)
+    }
+
+    @Test
+    fun anInstallmentWithoutACardCycleStaysInTheForecast() {
+        val data = payLaterWithAPlan().let { d -> d.copy(accounts = d.accounts.map { it.copy(statementDay = 0, dueDay = 0) }) }
+        assertEquals(30_000L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 10).comingOutMinor)
+    }
+
+    @Test
+    fun aBillLinkedToTheCardNeverHidesWhatTheCardOwes() {
+        val today = LocalDate(2026, 12, 10)
+        val card = payLaterWithAPlan()
+        fun out(bill: Bill, vararg paid: BillPayment) = MintInsights.forecast(card.copy(bills = listOf(bill), billPayments = paid.toList()), today, 10).comingOutMinor
+        val netflix = Bill("n", "Netflix", "PHP", Frequency.MONTHLY, LocalDate(2026, 12, 18), expectedMinor = 549, accountId = "spl")
+        assertEquals(35_549L, out(netflix))
+        val repair = Bill("r", "Repair", "PHP", Frequency.ONCE, LocalDate(2026, 10, 1), expectedMinor = 2_000, accountId = "spl")
+        assertEquals(35_000L, out(repair, BillPayment("p", "r", LocalDate(2026, 10, 1), SettleStatus.PAID, 2_000, LocalDate(2026, 10, 1))))
+        val own = Bill("o", "SPayLater", "PHP", Frequency.MONTHLY, LocalDate(2026, 12, 15), accountId = "spl")
+        assertEquals(35_000L, out(own), "a bill without an amount does not stand in for the card's")
+        assertEquals(35_000L, out(own.copy(expectedMinor = 35_000)))
+    }
+
+    @Test
+    fun anInstallmentsUnbilledFeeStaysInTheForecast() {
+        val data = payLaterWithAPlan().copy(plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000, fee = 500))))
+        assertEquals(35_500L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 10).comingOutMinor)
+    }
+
+    @Test
+    fun anOlderPlanCountsOnceWhetherOrNotItIsInTheStartingBalance() {
+        val today = LocalDate(2026, 12, 10)
+        fun out(opening: Long) = MintInsights.forecast(MintData(accounts = listOf(payLater(opening)), plans = listOf(plan("owed", null, rows(30_000, 30_000)))), today, 10).comingOutMinor
+        assertEquals(30_000L, out(0))
+        assertEquals(30_000L, out(60_000))
+    }
 }

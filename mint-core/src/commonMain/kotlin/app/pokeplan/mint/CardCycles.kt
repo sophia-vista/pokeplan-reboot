@@ -72,9 +72,7 @@ object CardCycles {
         val posted = atClose.transactions.filter { it.status == TxStatus.POSTED }.mapTo(HashSet()) { it.id }
         val plans = atClose.plans.filter { it.accountId == account.id && (it.purchaseTxId == null || it.purchaseTxId in posted) }
         return Installments.views(atClose, close, plans).sumOf { view ->
-            view.installments.filter { it.dueDay > due }.sumOf { i ->
-                minOf(i.remainingMinor, i.principalMinor + i.lateMinor + if (i.feeRecorded) i.feeMinor else 0L)
-            }
+            view.installments.filter { it.dueDay > due }.sumOf { it.postedRemainingMinor }
         }
     }
 
@@ -113,6 +111,35 @@ object CardCycles {
             }
             .sortedBy { (_, c) -> c.dueDay }
     }
+
+    private fun forecastCycles(data: MintData, today: LocalDate, days: Int): List<Pair<FinancialAccount, Cycle>> {
+        val until = today.plus(DatePeriod(days = days))
+        return data.accounts.filter { it.status == AccountStatus.ACTIVE }
+            .mapNotNull { account -> current(data, account, today)?.takeIf { it.dueDay <= until }?.let { account to it } }
+    }
+
+    fun forecastDue(data: MintData, today: LocalDate, days: Int, currency: String): Long =
+        forecastCycles(data, today, days).filter { (account, c) -> account.currency == currency && !countedAsABill(data, account, c.dueDay, today) }.sumOf { (_, c) -> c.remainingMinor }
+
+    fun billedInstallments(data: MintData, today: LocalDate, days: Int): (InstallmentPlan, InstallmentView) -> Long {
+        val cycles = forecastCycles(data, today, days).associate { (account, c) -> account.id to (account to c) }
+        val boughtOn = data.transactions.filter { it.status == TxStatus.POSTED }.associate { it.id to it.day }
+        return { plan, i ->
+            val (account, cycle) = cycles[plan.accountId] ?: (null to null)
+            val inTheBalance = when {
+                cycle == null || account == null || i.dueDay > cycle.dueDay -> false
+                plan.purchaseTxId == null -> account.openingMinor > 0
+                else -> boughtOn[plan.purchaseTxId]?.let { it <= cycle.statementDay } == true
+            }
+            if (inTheBalance) i.postedRemainingMinor else 0L
+        }
+    }
+
+    private fun countedAsABill(data: MintData, account: FinancialAccount, due: LocalDate, today: LocalDate): Boolean =
+        data.bills.any { bill ->
+            bill.accountId == account.id && !bill.income && bill.expectedMinor != null &&
+                MintRules.occurrences(data, bill, due, due, today).any { it.dueDay == due && it.state != OccurrenceState.PAID && it.state != OccurrenceState.SKIPPED }
+        }
 
     private fun alreadyABill(data: MintData, account: FinancialAccount, due: LocalDate, today: LocalDate): Boolean =
         data.bills.any { bill ->

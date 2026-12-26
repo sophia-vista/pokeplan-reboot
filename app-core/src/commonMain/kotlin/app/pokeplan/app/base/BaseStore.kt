@@ -193,7 +193,7 @@ class BaseStore(
         val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis)
         putEntry(entry)
         val early = chore.countsFromDone && occurrence > today
-        val rewards = if (!early && BaseRules.chorePays(before, today)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
+        val rewards = if (!early && BaseRules.chorePays(before)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
         if (rewards != null) update { d -> d.copy(entries = d.entries.map { if (it.id == entry.id) it.copy(paid = true) else it }) }
         return Logged(data.entries.first { it.id == entry.id }, rewards = rewards.orEmpty())
     }
@@ -456,7 +456,7 @@ class BaseStore(
         val before = data
         val r = MaintenanceRecord(newId(), s.title, s.assetId, s.id, day, Names.tidy(notes, BaseRules.NOTE_MAX), Names.tidy(cost, BaseRules.TITLE_MAX), nowMillis)
         update { d -> d.copy(maintenance = d.maintenance + r, schedules = d.schedules.map { if (it.id == s.id) BaseRules.advance(s, day, weekStart) else it }) }
-        val rewards = if (BaseRules.maintenancePays(before, day)) pay(BaseKind.MAINTENANCE, "${s.id}:${s.nextDue}", r.id) else null
+        val rewards = if (BaseRules.maintenancePays(before)) pay(BaseKind.MAINTENANCE, "${s.id}:${s.nextDue}", r.id) else null
         if (rewards != null) update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) it.copy(paid = true) else it }) }
         return Logged(data.maintenance.first { it.id == r.id }, rewards = rewards.orEmpty())
     }
@@ -467,7 +467,7 @@ class BaseStore(
         val before = data
         val r = MaintenanceRecord(newId(), title.trim(), assetId, null, day, Names.tidy(notes, BaseRules.NOTE_MAX), Names.tidy(cost, BaseRules.TITLE_MAX), nowMillis)
         update { it.copy(maintenance = it.maintenance + r) }
-        val rewards = if (BaseRules.maintenancePays(before, day)) pay(BaseKind.MAINTENANCE, r.id, r.id) else null
+        val rewards = if (BaseRules.maintenancePays(before)) pay(BaseKind.MAINTENANCE, r.id, r.id) else null
         if (rewards != null) update { d -> d.copy(maintenance = d.maintenance.map { if (it.id == r.id) it.copy(paid = true) else it }) }
         return Logged(data.maintenance.first { it.id == r.id }, rewards = rewards ?: keep("maintenance", r.id))
     }

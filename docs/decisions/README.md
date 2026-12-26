@@ -6,19 +6,19 @@ Game rules stay owned by `docs/pokelife/` (it wins on any disagreement); these p
 
 | Area | Entries |
 |---|---|
-| [androidApp](androidApp.md) | 179 |
-| [app-core](app-core.md) | 246 |
+| [androidApp](androidApp.md) | 183 |
+| [app-core](app-core.md) | 272 |
 | [base-core](base-core.md) | 16 |
 | [care-core](care-core.md) | 19 |
-| [composeApp](composeApp.md) | 631 |
-| [data](data.md) | 62 |
-| [heal-core](heal-core.md) | 31 |
-| [integrations-core](integrations-core.md) | 36 |
+| [composeApp](composeApp.md) | 628 |
+| [data](data.md) | 64 |
+| [heal-core](heal-core.md) | 34 |
+| [integrations-core](integrations-core.md) | 37 |
 | [kit-core](kit-core.md) | 4 |
 | [link-core](link-core.md) | 61 |
-| [mint-core](mint-core.md) | 46 |
+| [mint-core](mint-core.md) | 43 |
 | [plan-core](plan-core.md) | 36 |
-| [pokemon-core](pokemon-core.md) | 63 |
-| [repo-tooling](repo-tooling.md) | 15 |
+| [pokemon-core](pokemon-core.md) | 65 |
+| [repo-tooling](repo-tooling.md) | 11 |
 | [tools](tools.md) | 173 |
-| [world-core](world-core.md) | 68 |
+| [world-core](world-core.md) | 70 |

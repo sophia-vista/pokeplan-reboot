@@ -73,7 +73,7 @@ object TaskRules {
         return task.copy(state = TaskState.OPEN, deletedAtMillis = null)
     }
 
-    fun completeSubtask(task: Task, subtaskId: String, nowMillis: Long): Pair<Task, Boolean> {
+    fun completeSubtask(task: Task, subtaskId: String): Pair<Task, Boolean> {
         val sub = task.subtasks.first { it.id == subtaskId }
         check(!sub.done) { "already done" }
         val pays = !task.ownedElsewhere && !sub.paid
