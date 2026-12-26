@@ -130,6 +130,8 @@ data class WorldData(
     val rescue: RescueState = RescueState(),
     val dive: DiveState? = null,
     val diveProgress: DiveProgress = DiveProgress(),
+    val dig: DigState? = null,
+    val digProgress: DigProgress = DigProgress(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 

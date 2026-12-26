@@ -63,6 +63,7 @@ SOURCES = {
     'map-johto': ('https://github.com/pret/pokecrystal @ 3c813b0', *PRIVATE),
     'map-hoenn': ('https://github.com/pret/pokeemerald @ 731ad5b', *PRIVATE),
     'map-sinnoh': ('https://github.com/pret/pokeplatinum @ c668969', *PRIVATE),
+    'platinum-mining': ('https://github.com/pret/pokeplatinum @ fe02bc64', *PRIVATE),
     'pmd-red': ('https://github.com/pret/pmd-red @ 013475a', *PRIVATE),
     'rescue-rom': ('Red Rescue Team (USA), owner\'s ROM', *PRIVATE),
     'sky-rom': ('Explorers of Sky (USA), owner\'s ROM', *PRIVATE),
@@ -114,6 +115,7 @@ def packaged():
         ('world/fx', ['*.png', '*.tsv'], 'files/world/fx'),
         ('pmd-items', ['*.png'], 'files/pmditems'),
         ('tiles', ['*.png'], 'files/tiles'),
+        ('underground', ['*.png'], 'files/underground'),
         ('cries', ['*.ogg'], 'files/cries'),
         ('water', ['*.png'], 'files/water'),
         ('weather', ['*.png', 'ramps.tsv'], 'files/weather'),
@@ -257,6 +259,8 @@ class Classifier:
             return 'picture', '-', 'owner-rips', f'{MYSTERY}; ripped by redblueyellow'
         if folder == 'pmd-items':
             return 'item', '-', 'item-sheet', f'{MYSTERY}; sheet by Null, ripped by redblueyellow'
+        if folder == 'underground':
+            return 'mining', '-', 'platinum-mining', GAME
         if folder == 'tiles':
             if re.match(r'rr-\d', stem):
                 return 'tileset', '-', 'rescue-rom', MYSTERY

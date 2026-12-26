@@ -98,6 +98,7 @@ class UndergroundTest {
                     s = Underground.hit(s.copy(tool = DigTool.PICK), progress, left.maxBy { at -> left.count { kotlin.math.abs(it.x - at.x) + kotlin.math.abs(it.y - at.y) <= 1 } })
                 } else {
                     val spots = (1 until Underground.HEIGHT - 1).flatMap { y -> (1 until Underground.WIDTH - 1).map { DigSpot(it, y) } }
+                        .filterNot { at -> Underground.layer(s, at) == 0 && s.rocks.any { at in Underground.cells(it.rock.rows, it.at) } }
                     fun open(at: DigSpot) = (-1..1).sumOf { dy -> (-1..1).count { dx -> val l = Underground.layer(s, DigSpot(at.x + dx, at.y + dy)); l in 1..2 } * 2 + (-1..1).count { dx -> Underground.layer(s, DigSpot(at.x + dx, at.y + dy)) > 2 } }
                     s = Underground.hit(s.copy(tool = DigTool.HAMMER), progress, spots.shuffled(random).maxBy(::open))
                 }
@@ -114,13 +115,13 @@ class UndergroundTest {
         fun report(name: String, p: DigProgress): Double {
             val runs = (1L..150L).map { play(p, it) }
             val walls = runs.map { it.first.wall }.sorted()
-            println("DIG $name mean ${walls.average()} median ${walls[75]} low ${walls[15]} high ${walls[135]} taps ${runs.map { it.second }.average()} spheres ${runs.map { r -> r.first.haul.sumOf { it.worth } }.average()} finds ${runs.map { it.first.haul.size }.average()}")
+            println("DIG $name firstWall ${runs.count { it.first.wall == 1 }} mean ${walls.average()} median ${walls[75]} low ${walls[15]} high ${walls[135]} taps ${runs.map { it.second }.average()} spheres ${runs.map { r -> r.first.haul.sumOf { it.worth } }.average()} finds ${runs.map { it.first.haul.size }.average()}")
             return walls.average()
         }
         val first = report("fresh", fresh)
         val mid = report("mid", DigProgress(upgrades = mapOf(DigUpgrade.WALL to 3, DigUpgrade.HAMMER to 1, DigUpgrade.RADAR to 1)))
         val full = report("full", DigProgress(upgrades = DigUpgrade.entries.associateWith { it.max }, crew = listOf(DigHelper.BRONZOR, DigHelper.GIBLE)))
-        assertTrue(first in 2.0..6.0, "fresh $first")
+        assertTrue(first in 4.0..8.0, "fresh $first")
         assertTrue(mid > first && full > mid)
         assertTrue(full < 30, "full $full")
     }
