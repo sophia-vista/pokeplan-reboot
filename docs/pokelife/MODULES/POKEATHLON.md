@@ -1,6 +1,6 @@
 # Pokéathlon (WORLD, Johto)
 
-The Johto region game (owner, 26 December 2026), after HeartGold and SoulSilver. Opened from the map. This file wins over the Pokéathlon rows in `REGION_GAMES.md` and `WORLD.md`. Numbers are *(tune)*. Built in slices: the logic (done), festival screens with the five first events, five more events, the campaign, the long goal. Until the screens slice, the app plays one event at a time as `WORLD.md` says.
+The Johto region game (owner, 26 December 2026), after HeartGold and SoulSilver. Opened from the map. This file wins over the Pokéathlon rows in `REGION_GAMES.md` and `WORLD.md`. Numbers are *(tune)*. Built in slices: festival screens with the five first events (built), five more events, the campaign, the long goal. Screens approved by picture: `../DRAWINGS/pokeathlon.png`; courts are the HeartGold ones.
 
 ## Festival (a session, 3 to 5 minutes)
 
@@ -22,7 +22,15 @@ The Johto region game (owner, 26 December 2026), after HeartGold and SoulSilver.
 | Stamina (HP) | Ring Drop, Relay Run, Block Smash | Snow Throw, Relay Run, Block Smash |
 | Jump (Special Defense) | Lamp Jump, Disc Catch, Hurdle Dash | Lamp Jump, Snow Throw, Hurdle Dash |
 
-Every event starts with 3, 2, 1, lasts 30 to 40 seconds, gets harder as it goes, asks for one real choice and shows the rivals. How each plays is written here with its screens.
+Every event starts with 3, 2, 1, lasts 30 to 40 seconds, gets harder as it goes, asks for one real choice and shows the rivals and your place. A tired athlete plays worse. Rules in `world-core` `AthlonGames.kt`.
+
+| Event | How it plays | The choice |
+|---|---|---|
+| Hurdle Dash (32 s) | Jump just before each hurdle; a trip slows you | Sprint reaches more hurdles and costs energy; who runs |
+| Relay Run (36 s) | The runner tires while the others rest | Pass inside the marked stretch for a burst, outside it you stumble; who is next |
+| Block Smash (30 s) | A steady beat raises the multiplier to 3; every eighth block is gold and counts double | Who holds the hammer |
+| Snow Throw (32 s) | Tap a rival to throw; the ball takes a moment to land | Step aside from incoming snowballs: a hit dazes and takes a point |
+| Lamp Jump (30 s) | Hold to crouch, let go to jump to one of three heights | Which lamps to take; two lit at one height score four |
 
 ## Rivals
 

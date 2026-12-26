@@ -271,7 +271,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
 | A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |
-| A Pokéathlon course | The team's first 600, 900 and 1,140 points pay 400, 800 and 1,600 |
+| A Pokéathlon course | The team's first 600, 900 and 1,140 festival points (the average of three events) pay 400, 800 and 1,600 |
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 

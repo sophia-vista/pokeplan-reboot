@@ -134,7 +134,7 @@ private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
         Course.entries.forEach { c ->
             FactRow("${c.label} course", eventNames(Pokeathlon.lineup(c)), lead = { Theirs(courseHosts.getValue(c)) }, value = medalName(Pokeathlon.best(world, c)), onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
-        Soft("Three events in a row with one team of three.")
+        Soft("Three events with one team.")
     }
     PixelButton("Practice one event", { go(Athlon.Practice(null)) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Records", { go(Athlon.Records) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
@@ -446,7 +446,7 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
             repeat(7 - game.hits % 7) { i ->
                 val golden = game.gold && i == 6 - game.hits % 7
                 val top = Offset(w * 0.54f, h * 0.84f - (i + 1) * height)
-                drawRect(if (golden) Pixel.Yellow else androidx.compose.ui.graphics.Color(0xFFB9BCCB), top, Size(w * 0.18f, height))
+                drawRect(if (golden) Pixel.Yellow else Pixel.Gray, top, Size(w * 0.18f, height))
                 drawRect(Pixel.Outline, top, Size(w * 0.18f, height), style = Stroke(w / 200f))
             }
             run(cast.hop.getOrNull(active), seconds * 2, w * 0.4f, h * 0.8f, scale + 1)
