@@ -1662,6 +1662,7 @@ asset	files/items/master-ball.png	items	item	-	pokeapi-sprites	Nintendo, Game Fr
 asset	files/items/masterpiece-teacup.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/masterpiece-teacup.png	8ff4c8d0fe36d82e526dd8da150e77f12d330f11bbddfedcdeaf2328233cc4b9	16352
 asset	files/items/max-lure.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/max-lure.png	f884fefc451aeade828bee1bfb8f6f6f4c96d6f284eb84e3dec849cb6640725b	557
 asset	files/items/meadow-plate.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/meadow-plate.png	6be2fe1bbb8e6893cf6ab9bc7237143e3181cfda7443449346ed1dfcf98d1b48	241
+asset	files/items/medal-box.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/medal-box.png	d172a291beb9e656d0045f8ce77c6c08400c6405aece5034584ea5e28d698662	271
 asset	files/items/member-card.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/member-card.png	0c26c6ab65d9728d44a29198cc100aeeed0b789a9fc785edf30ec18dcc75f3b1	239
 asset	files/items/mental-herb.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/mental-herb.png	7b6aca24bfc6537348931accf7eb06d9e45a836a93758eeade5e8faf76573c06	247
 asset	files/items/metal-alloy.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/metal-alloy.png	8b689610c16045c3a6bf2ff74e83226a5623a7e1ec81320cf51564ea72efdf49	11674
@@ -1696,6 +1697,7 @@ asset	files/items/poison-memory.png	items-all	item	-	pokeapi-sprites	Nintendo, G
 asset	files/items/poisonium-z.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/poisonium-z.png	a0e266946bb59fa0622343b3004179947c2618c595b75dac8f24ccb3fddb7e58	168
 asset	files/items/poke-ball.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/poke-ball.png	a4c7b9e8ff5727d10e6f679bcf16a963a95b2a36480d3bd9156d9808bdf54dff	256
 asset	files/items/poke-radar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/poke-radar.png	ef0cdd3b214228b9cae8d8a98259d5799b5ec10c66374e1e09fd86e2cee5b051	325
+asset	files/items/pokeblock-case.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/pokeblock-case.png	8b49c2bf3437aee278bba3916e6baabce0ed85ea45fa2768dfadebd36661ab12	320
 asset	files/items/potion.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/potion.png	db5a0fa2343c5761599d9efd4514a30125164ced094b55f760a763ed0c9c64d5	300
 asset	files/items/power-anklet.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/power-anklet.png	872418b1ac10e0e582e6e9e968da6a0fd7fde4dd8d77680dd083864ad0944d11	311
 asset	files/items/power-band.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/power-band.png	a5f57ef7466130fdbd124d5f4bcf702c903a015687eaf59eac3ae71d0bbf9c59	311
