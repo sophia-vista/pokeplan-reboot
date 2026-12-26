@@ -151,6 +151,11 @@ class RescueBaseTest {
         assertEquals(35, RescueBase.scoutMinutes(home))
         assertEquals(1, home.areas)
         assertEquals(null, home.scout)
+        assertEquals(1, home.arrivals.size)
+        assertTrue(home.arrivals.single() in RescueBase.recruits)
+        val full = RescueBase.tick(sent.copy(areas = 57, scout = RescueScout(57, 2_000)), 2_000)
+        assertEquals(57, full.areas)
+        assertEquals(1, full.arrivals.size)
         assertEquals(1, RescueBase.restart(home.copy(floor = 31)).areas)
     }
 

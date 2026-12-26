@@ -52,7 +52,7 @@ Simulated by `RescueSimTest` at four five-minute sessions a day: about floor 50 
 
 ## Explore
 
-Scouts cost 500 Apples, 1.35 times more per area, and take 5 minutes plus 30 per area, at most 8 hours. Each opens one of the 57 Friend Areas, to look at, worth 3% speed for good.
+Scouts cost 500 Apples, 1.35 times more per area, and take 5 minutes plus 30 per area, at most 8 hours. Each opens one of the 57 Friend Areas, to look at, worth 3% speed for good. Every return also brings one recruit of the pool, repeats allowed, who joins the PC. Once all 57 are open, scouts can still go out at the last price and time, for the recruit only.
 
 ## Challenges, stars, milestones
 
