@@ -72,7 +72,7 @@ private enum class Game(val title: String, val face: Int, val short: String, val
     GUESS("Guess the Pokémon", 65, "One of sixteen", "Ask about types and evolution, then name the hidden one."),
     SLIDE("Slide Puzzle", 479, "3 by 3", "Slide the pieces back into a Pokémon's picture."),
     BERRY("Berry Sort", 143, "Six tubes", "Pour berries between tubes until every tube holds one kind."),
-    GATE("Gate Run", 25, "Steer your swarm", "Touch a lane to steer. You can move one lane between gates."),
+    GATE("Gate Run", 25, "Steer your swarm", "Touch to steer, one lane at once."),
     SUDOKU("Sudoku", 54, "Three hearts", "Every row, column and box holds 1 to 9 once. A wrong number costs a heart."),
 }
 

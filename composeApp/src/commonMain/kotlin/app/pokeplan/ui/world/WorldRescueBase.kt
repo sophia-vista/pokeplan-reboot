@@ -225,7 +225,7 @@ private fun BuildCard(state: RescueState, build: () -> Unit) {
     val cost = RescueBase.buildCost(state)
     val boss = (state.stage + 1) * RescueBase.BOSS_EVERY
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Stage ${state.stage + 1} of ${RescueBase.STAGES}. The base makes everything ${listOf("1", "1.5", "2.25")[state.stage.coerceIn(0, 2)]} times as fast.", style = MaterialTheme.typography.bodyMedium)
+        Text("Stage ${state.stage + 1} of ${RescueBase.STAGES}. Speed x${listOf("1", "1.5", "2.25")[state.stage.coerceIn(0, 2)]}.", style = MaterialTheme.typography.bodyMedium)
         if (cost == null) Text("The base is finished.", style = MaterialTheme.typography.titleMedium)
         else {
             Text(if (state.floor > boss) "Building it makes everything 1.5 times faster." else "Beat the boss on floor $boss first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -240,10 +240,10 @@ private fun RestartCard(state: RescueState, restart: () -> Unit) {
     val gain = RescueBase.restartGain(state)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Prestige", style = MaterialTheme.typography.titleMedium)
-        WithIcon(POINT) { Text("Rescue Points ${state.points}. Each one makes everything 20% faster, for good.", it, style = MaterialTheme.typography.bodyMedium) }
-        if (gain == 0) Text("Beat the boss on floor ${RescueBase.RESTART_AFTER} to start a new team.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        WithIcon(POINT) { Text("Rescue Points ${state.points}. Each adds 20% speed.", it, style = MaterialTheme.typography.bodyMedium) }
+        if (gain == 0) Text("Beat floor ${RescueBase.RESTART_AFTER} to start anew.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         else {
-            Text("Start again for $gain points. Apples, Stones, helpers, floors and the base start over.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("Gain $gain points. Progress starts over.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (sure) "Yes, start a new team" else "Prestige: new Rescue Team", { if (sure) { sure = false; restart() } else sure = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
             if (sure) PixelButton("Keep this team", { sure = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
         }
@@ -283,7 +283,7 @@ private fun RecruitCard(state: RescueState, roll: () -> Unit) {
     val cost = RescueBase.rollCost(state)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Recruits, ${state.recruited.size} of ${RescueBase.recruits.size}", style = MaterialTheme.typography.titleMedium)
-        Text("Each boss brings a new one. A roll can repeat.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text("Bosses bring new ones. Rolls repeat.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(STONE, size = Sizes.IconL, description = null); PixelButton("Roll for ${short(cost)} Stones", roll, Modifier.weight(1f), color = if (state.stones >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
     }
 }
