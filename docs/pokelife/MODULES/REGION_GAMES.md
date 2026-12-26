@@ -6,7 +6,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
 - Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
-- No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans visit Kanto's Safari Zone as guests, always seen from behind and never speaking (owner, 26 December 2026).
+- No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans visit Kanto's Safari Zone as silent guests who face the way they walk and turn their back whenever they stop (owner, 26 December 2026).
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
@@ -56,7 +56,10 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 
 - **Framing** (owner): the Pokémon are residents who work here, and being the attraction is their job. They are invited, never bought or caught. They have a home, likes, a mood and breaks. No words that treat them as animals on display: no pens, feeding or escapes in what the player reads.
 - **Park:** a map in FireRed's own tiles with eight fixed plots. A plot holds one home with one resident, a food stall, a photo spot, a lookout, or nothing. Pokémon are drawn at the map's own pixel size.
-- **Humans are the guests.** They always show their back, also when walking, and never speak. A wish of theirs is only a small picture. Pokémon hold every job. The player's buddy walks along as a guest.
+- **Humans are the guests.** They face the way they walk, turn their back whenever they stop (also in a queue), and never speak. A wish of theirs is only a small picture. Pokémon hold every job.
+- **The buddy visits** as a guest, while planning and while the gates are open. It shows a small reaction where it stops, and smiles when tapped. Looks only.
+- **Walking in:** a home is entered by the opening in its front fence. A newly invited resident walks in from the park entrance, a moved one walks over from its old home, and nothing crosses a fence.
+- **Life on the map:** water and flowers move with the game's own frames, tall grass covers the feet of whoever stands in it, and a resident in the pond stands in the water. Reduce motion holds all of it still.
 - **Residents:** 20 species of Kanto's Safari Zone, each with a home (tall grass, woods, meadow, pond, rocks), one friend and one kind of place it avoids. Neighbours are the plots beside, above and below.
 - **Mood,** 0 to 4: starts at 2, +1 with the friend next door, -1 beside the avoided place, +1 for a nicer home. 3 or more is happy.
 - **Money:** a new park has 120, Nidoran♂ and Doduo. Invitations cost 40 to 1,200. A home kind improves twice (150 at one star, 450 at two). A stall costs 60 and a second 480, the photo spot 250, the lookout 700. What was invited or built stays for good and moves freely.
