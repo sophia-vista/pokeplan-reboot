@@ -18,7 +18,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 - **Every region is open from the first day**, with places at entry level. A dungeon, chapter or Guardian may need a rank or progress. A region never does.
 - Regions can be played in any order. No region needs another one finished.
-- **No humans** and no human institutions. Every role is held by Pokémon.
+- **No humans** and no human institutions. Every role is held by Pokémon. One exception: a team in Paldea's tournament is labelled with its owner's name (`REGION_GAMES.md`).
 - **Nothing is lost.** No stamina, streaks, expiring rewards, injury, recovery time, item loss, durability or Pokémon loss. Nothing can be missed because of time, weather or season.
 - No location, account or network is ever needed.
 - **Life activity never moves a trip or a WORLD rank**, and WORLD receives no private record from another module. GEAR may only open WORLD.
@@ -461,4 +461,4 @@ The wider list of optional Pokémon activities behind "Extras" is in `../FEATURE
 - A cry that bends over its length, or follows voice acting. The cries would have to be made again outside the app.
 - **Open:** which module features which side legendary, and which Guardian helps which module?
 - **Open:** do spin-off settings each become a region of their own? Assumed yes.
-- **One small game per region** (owner's idea, 26 December 2026): Rescue Base is Rescue Team's (`RESCUE_BASE.md`); every other region gets its own, different game. Decided 26 December 2026: they pay recruits and small items; a Pokémon from a game transfers for a quarter; Explorers comes first, as **Deep Dive** (turn-based Mystery Dungeon, go deeper or leave with the bag); Gummis and IQ work the same way in every game, with separate progress.
+- **One small game per region** (owner's idea, 26 December 2026): Rescue Base is Rescue Team's (`RESCUE_BASE.md`); every other region gets its own, different game, planned in `REGION_GAMES.md`. Decided 26 December 2026: they pay recruits and small items; a Pokémon from a game transfers for a quarter; Explorers comes first, as **Guild Expedition** (turn-based Mystery Dungeon, go deeper or leave with the bag); Gummis and IQ work the same way in every game, with separate progress.
