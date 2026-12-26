@@ -202,6 +202,8 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | **Mine** | Berries, stones of the place's types | Fossils, Pearls, Stardust | Z-Crystals, Bottle Cap, Nugget |
 | **Fish** | Berries, Pearls | Big Pearls, Stardust, a water Pokémon now and then | Nuggets, Vitamins |
 
+Kecleon's daily shelf can hold a type Lure (400 Poké), a Super Lure or a region Lure (600). A Gold treasure box can hold a rare Lure. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
+
 Anything besides a berry is a rare draw: one in 24 for the level 1 and level 2 items, one in 60 for the level 3 items. **Pearls, Big Pearls, Stardust and Nuggets** are sold to Kecleon for Poké (60, 200, 120, 500).
 
 **Battling.**

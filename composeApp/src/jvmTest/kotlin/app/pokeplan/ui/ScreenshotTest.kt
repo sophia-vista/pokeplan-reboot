@@ -1532,6 +1532,35 @@ class ScreenshotTest {
     @Test
     fun collectionBagItemsDark() = collection("collection-bag-items-dark", 3, hatched = 6, height = 2600, dark = true, rank = true, setup = ::bagStocked)
 
+    @Test
+    fun lures() {
+        val base = storeWithTeam(6)
+        app.pokeplan.core.pokemon.Lures.all.forEach { base.grant(it, 2) }
+        val data = base.data.copy(player = base.data.player.copy(lures = listOf(
+            app.pokeplan.core.pokemon.ActiveLure(app.pokeplan.core.pokemon.LureKind.TYPE, "FIRE", sure = true, scope = "care", left = 7),
+            app.pokeplan.core.pokemon.ActiveLure(app.pokeplan.core.pokemon.LureKind.REGION, "LINK", scope = "all"),
+        )))
+        val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), data)), clock)
+        val model = AppModel(store)
+        render("lures", height = 1500) {
+            PixelTheme {
+                Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(Spacing.M), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S)) {
+                    app.pokeplan.ui.pokemon.ActiveLures(model, store.data.player.lures)
+                    app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.pokemon.LureSetup(model, "max-lure-ghost") {} }
+                    app.pokeplan.ui.theme.TextBox {
+                        Column {
+                            listOf("lure-fire", "max-lure-water", "super-lure", "max-lure-rarity", "region-lure-care", "max-region-lure-link", "shiny-lure", "special-lure").chunked(4).forEach { row ->
+                                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.M)) {
+                                    row.forEach { app.pokeplan.ui.ItemIcon(it, size = app.pokeplan.ui.theme.Sizes.IconL) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun whom(name: String, item: String, dark: Boolean = false, hatched: Int = 12) {
         val base = storeWithTeam(hatched).also(::bagStocked)
         val text = GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(player = base.data.player.copy(trainerPoints = 700)))

@@ -68,10 +68,32 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
             return
         }
     }
+    val lure = app.pokeplan.core.pokemon.Lures.specOf(itemId)
+    if (lure != null && !(lure.kind == app.pokeplan.core.pokemon.LureKind.TYPE && !lure.sure)) {
+        LureIcon(lure, description, modifier, size)
+        return
+    }
     val path = if (itemId.startsWith("pmd2-")) "files/pmditems/$itemId.png" else "files/items/$itemId.png"
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
     Box(modifier.size(size)) {
         bitmap?.let { WholePixelImage(it, description, size) }
+    }
+}
+
+@Composable
+private fun LureIcon(lure: app.pokeplan.core.pokemon.LureSpec, description: String?, modifier: Modifier, size: Dp) {
+    val art = when (lure.kind) {
+        app.pokeplan.core.pokemon.LureKind.TYPE -> "max-lure"
+        app.pokeplan.core.pokemon.LureKind.REGION -> if (lure.sure) "max-lure" else "lure"
+        app.pokeplan.core.pokemon.LureKind.RARITY -> if (lure.sure) "max-lure" else "super-lure"
+        app.pokeplan.core.pokemon.LureKind.SHINY -> "sparkling-stone"
+        app.pokeplan.core.pokemon.LureKind.SPECIAL -> "enigmatic-card"
+    }
+    val path = "files/items/$art.png"
+    val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
+    Box(modifier.size(size), contentAlignment = androidx.compose.ui.Alignment.BottomEnd) {
+        bitmap?.let { WholePixelImage(it, description, size) }
+        if (lure.kind == app.pokeplan.core.pokemon.LureKind.TYPE) TypePlate(app.pokeplan.core.dex.PokemonType.valueOf(lure.value), width = size)
     }
 }
 

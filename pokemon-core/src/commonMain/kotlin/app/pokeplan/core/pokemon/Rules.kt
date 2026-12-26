@@ -66,9 +66,9 @@ object FriendshipRules {
 object Shiny {
     const val BASE_ODDS = 128
 
-    fun chance(sessionMinutes: Int, perkMultiplier: Double = 1.0, growth: Double = 0.0): Double =
-        ((1.0 / BASE_ODDS) * (1.0 + 0.5 * sessionMinutes.coerceIn(0, 240) / 240.0) * perkMultiplier + growth).coerceAtMost(1.0)
+    fun chance(sessionMinutes: Int, perkMultiplier: Double = 1.0, growth: Double = 0.0, boost: Double = 1.0): Double =
+        (((1.0 / BASE_ODDS) * (1.0 + 0.5 * sessionMinutes.coerceIn(0, 240) / 240.0) * perkMultiplier + growth) * boost).coerceAtMost(1.0)
 
-    fun roll(rng: Random, sessionMinutes: Int, perkMultiplier: Double = 1.0, growth: Double = 0.0): Boolean =
-        rng.nextDouble() < chance(sessionMinutes, perkMultiplier, growth)
+    fun roll(rng: Random, sessionMinutes: Int, perkMultiplier: Double = 1.0, growth: Double = 0.0, boost: Double = 1.0): Boolean =
+        rng.nextDouble() < chance(sessionMinutes, perkMultiplier, growth, boost)
 }

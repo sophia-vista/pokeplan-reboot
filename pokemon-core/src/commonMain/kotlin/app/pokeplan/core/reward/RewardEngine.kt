@@ -4,11 +4,14 @@ import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.Rarity
+import app.pokeplan.core.pokemon.ActiveLure
 import app.pokeplan.core.pokemon.CollectionNeeds
+import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.LifeWeight
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.Inventory
 import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.pokemon.Lures
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.PartyIds
 import kotlin.math.roundToInt
@@ -38,6 +41,8 @@ data class PlayerState(
     val met: Map<Int, Int> = emptyMap(),
     val metSinceShiny: Map<Int, Int> = emptyMap(),
     val metSeeded: Boolean = false,
+    val lures: List<ActiveLure> = emptyList(),
+    val lureMarks: Set<String> = emptySet(),
 ) {
     fun needs(owned: List<OwnedPokemon> = pokemon): CollectionNeeds = CollectionNeeds.of(owned, metSinceShiny)
 
@@ -305,6 +310,8 @@ object DropTable {
             Items.vitamins.keys.forEach { put(it, 8.0) }
             Items.flavors.values.forEach { put(Items.berry(it), 4.0) }
             PokemonType.entries.forEach { put(Items.lure(it), 1.0) }
+            put(Lures.SUPER_LURE, 1.0)
+            Lures.commonRegionLures.forEach { put(it, 0.25) }
             Items.evolutionItems.forEach { put(it, 1.0) }
             Items.tradeItems.forEach { put(it, 1.0) }
             put(Items.LINK_CORD, 2.0)
@@ -345,7 +352,7 @@ object ModuleDrops {
 
     private fun stones(vararg ids: String) = ids.filter { it in Items.evolutionItems }
 
-    val tables: Map<Module, Map<String, Double>> by lazy {
+    private val itemTables: Map<Module, Map<String, Double>> by lazy {
         mapOf(
             Module.CARE to buildMap {
                 put("strawberry-sweet", 4.0); put("oval-stone", 2.0); put(Items.EVERSTONE, 2.0); put("leftovers", 0.5)
@@ -364,6 +371,10 @@ object ModuleDrops {
             },
             Module.LINK to buildMap { put(Items.LINK_CORD, 4.0); Items.tradeItems.forEach { put(it, 1.0) } },
         )
+    }
+
+    val tables: Map<Module, Map<String, Double>> by lazy {
+        itemTables.mapValues { (module, table) -> table + listOfNotNull(Lures.moduleDrop(LifeModule.valueOf(module.name))).associateWith { 1.0 } }
     }
 
     fun roll(module: Module, rng: Random): String? {
