@@ -14,15 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import res.Res
+import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -89,12 +87,13 @@ internal fun ChangelogList() {
         }
     }
     val shown = list ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+    Column(Modifier.padding(top = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (shown.isEmpty()) Text("No changes to show.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         shown.forEach { release ->
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelTitle("Version ${release.version}", Modifier.semantics { heading() })
-                release.notes.forEach { Bullet(it) }
+            Accordion("Version ${release.version}", summary = if (release.notes.size == 1) "1 change" else "${release.notes.size} changes") {
+                Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    release.notes.forEach { Bullet(it) }
+                }
             }
         }
     }
