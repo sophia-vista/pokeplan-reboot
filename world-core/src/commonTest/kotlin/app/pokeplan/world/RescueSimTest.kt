@@ -14,6 +14,7 @@ class RescueSimTest {
             if (s.helpers[i].job != job) s = RescueBase.assign(s, i, job)
             RescueBase.choices(s, i).firstOrNull()?.let { s = RescueBase.evolve(s, i, it) }
             if (s.gummis > 0) s = RescueBase.feed(s, i)
+            s.treats.entries.firstOrNull { it.value > 0 && RescueBase.favourite(s, i, it.key) }?.let { s = RescueBase.feed(s, i, it.key) }
         }
         val next = RescueBase.hireCost(s)
         var bought = 0
@@ -23,7 +24,7 @@ class RescueSimTest {
             if (s.apples < cost || (next != null && cost > next / 4)) break
             s = RescueBase.level(s, i)
         }
-        listOf(RescueSkill.STRONG_TEAM, RescueSkill.GREEN_THUMB, RescueSkill.NIGHT_WATCH, RescueSkill.LONG_NAP, RescueSkill.AUTO_TAP).forEach { s = RescueBase.learn(s, it) }
+        listOf(RescueSkill.STRONG_TEAM, RescueSkill.GREEN_THUMB, RescueSkill.NIGHT_WATCH, RescueSkill.LONG_NAP, RescueSkill.AUTO_TAP, RescueSkill.TEAM_SPIRIT, RescueSkill.BOSS_HUNTER, RescueSkill.LONG_BOOST).forEach { s = RescueBase.learn(s, it) }
         return RescueBase.scout(RescueBase.build(s), now)
     }
 

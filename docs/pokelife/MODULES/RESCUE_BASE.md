@@ -26,19 +26,20 @@ Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items,
 - **Helpers:** six, met one after another with Apples. Each is set to **Gather** or **Battle**.
 - **Helper level:** the cost grows 15% a level. Output grows with the level and doubles every 25 levels.
 - **Gather:** tapping the tree gives Apples. Gatherers give Apples every second.
-- **Battle:** fighters and taps lower the foe's health. Health grows 55% a floor up to floor 31, then 25%. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones.
+- **Battle:** fighters and taps lower the foe's health. Health grows 55% a floor up to floor 31, then 27%. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones.
 - **Holding a finger down** taps at a steady rate.
 - **Base:** Basic, then Construction (after boss 1), then Final (after boss 2). Each stage costs Stones and multiplies all output by 1.5.
 - **Away:** half output for up to 8 hours. Gatherers bring Apples, fighters farm the current floor (the one before, at a boss) without climbing. A clock set back pays nothing and never pays twice.
 - **New Rescue Team:** once floor 20 is beaten, start again. Apples, Stones, helpers, floors and the base reset. Rescue Points stay: (floors beaten ÷ 10) squared, rounded down, each making everything 10% faster. Each new team gets the next of the 16 base designs. Asked twice before it happens.
+- **Later skills:** tier 2 needs 1 Guild Star and costs three times as much: Gummi Nose (+1% drops, 5), Fast Scouts (10% quicker, 5), Long Boost (boost +5 s, 6). Tier 3 needs 3 stars and costs ten times: Team Spirit (+5% all, no limit), Deep Pockets (+10% Stones, no limit), Boss Hunter (+25% on bosses, 10).
 - **Skills:** bought with Rescue Points and kept through a prestige. Spending never lowers the 10% bonus, which counts all points earned. Level n costs n points: Green Thumb (gathering +50%, 5 levels), Long Nap (away 4 hours longer, 4), Night Watch (away rate +10 points, 5), Strong Team (battle +50%, 5), Heavy Tap (tap ×2, 3), Auto Tap (2 taps a second, 3).
 - **Saved:** one `rescue` block in the World save, with a default, so no schema migration.
 
 ## Growth *(all numbers tune)*
 
 - **Evolving:** a helper evolves at level 25 and 50. Where a species has more than one evolution (Eevee), including a regional or other form (Hisuian Typhlosion, Alolan Raichu, Lycanroc's three), the player picks one, can change it for free, and it stays unevolved until then, with 1.5 times the output each time.
-- **Gummis:** 3 from each boss, and 1 on 5% of floors. Giving one adds 1 IQ to that place. IQ 3 Hard Worker (+20%), IQ 6 Dungeon Sense (favoured type hits double), IQ 10 Leader (+5% for everyone). Gummis and IQ last through a new team.
-- **Favoured types**, a band of 10 floors each, in turn: Grass and Normal, Water and Ice, Fire and Rock, Electric and Psychic, Fighting and Ground. A battler of one hits 1.5 times as hard.
+- **Gummis** have a type. A boss drops 3, plus 1 more every 50 floors, and 5% of floors drop 1; three in four match the area's types (Fairy drops as Normal). One matching the helper's type gives 3 IQ, others 1. Gummis saved before types give 1. Gummis and IQ last through a new team.
+- **IQ** has no cap: each point adds 0.3%. At 3, 6, 10, 20, 35, 50, 75 and 100 the helper has one of two skills, changed for free; the first is chosen until the player picks. 3: Hard Worker (+20%) or All-Rounder (+20% without advantage). 6: Dungeon Sense (advantage a third stronger) or Lone Wolf (+25%). 10: Leader (team +5%) or Gatherer (+50% gathering). 20: Brawler (+50% battling) or Gourmet (matching Gummi gives 5). 35: Lucky Find (+2% drops) or Boss Breaker (+50% on bosses). 50: Long Power (boost 15 s longer) or Quick Charge (recharge 30% shorter). 75: Mentor (team +3%) or Star Pupil (+50%). 100: Legend (+50%) or Captain (team +5%).
 - **Buying levels:** x1, x10, Next (up to the next multiple of 25) or Max, each showing its total; holding the key repeats it. **Level all** spends on the cheapest helper until nothing is affordable.
 - **Floors have no end.** Bosses every 10th.
 
@@ -50,12 +51,19 @@ A helper whose Pokémon has a Mega or Gigantamax form (not a regional one) can u
 
 Simulated by `RescueSimTest` at four five-minute sessions a day: about floor 50 on day 2, 110 on day 14, 160 on day 28 and 180 on day 56, still climbing. One session a day reaches floor 50 in a week and about 120 in eight weeks.
 
+## Areas and teams
+
+- **Areas:** each 10 floors is one of nine themes (Meadow, Shore, Volcano, Power Plant, Dojo, Swamp, Ruins, Sky Peak, Forge) covering all 18 types, in a random order that changes with each new team. All nine appear before any repeats. Each has its own foes, three bosses and floor tiles. Foes are evolved once from floor 51 and twice from floor 101.
+- **Type advantage:** a battler with a type strong against the foe hits 1.5 times as hard (3 times on a boss); one whose best type is resisted hits 0.75 (0.5 on a boss).
+- **Mixed team:** everything is 4% faster for each different first type beyond the first.
+- **New face:** a Pokémon that was not in the team when the last run ended is 25% stronger.
+
 ## Explore
 
 Scouts cost 500 Apples, 1.35 times more per area, and take 5 minutes plus 30 per area, at most 8 hours. Each opens one of the 57 Friend Areas, to look at, worth 3% speed for good. Every return also brings one recruit of the pool, repeats allowed, who joins the PC. Once all 57 are open, scouts can still go out at the last price and time, for the recruit only.
 
 ## Challenges, stars, milestones
 
-- **Challenges** (after the first new team): Hands Off (taps do nothing), Lone Ranger (one helper, six times as strong), Lean Season (gathering halved). In Hands Off the first helper is free, since taps cannot earn it. A running challenge can be stopped, which restarts the run without it. Starting one restarts the run without points. Beating floor 30 in it gives 25% speed for good.
+- **Challenges** (after the first new team): Hands Off (taps do nothing), Lone Ranger (one helper, six times as strong), Lean Season (gathering halved), Rookies (evolving adds no strength), Camp Out (no base bonus or building), Bare Paws (IQ does nothing). In Hands Off the first helper is free, since taps cannot earn it. A running challenge can be stopped, which restarts the run without it. Starting one restarts the run without points. Each has five levels, won at floor 30, 60, 90, 120 and 150, each 25% speed for good.
 - **Guild Stars:** the first star costs 100 Rescue Points, each next one 100 more. Trading spends all points and skills and restarts the run. Each star triples speed, on top of the last. The roll price starts over, at 200 Stones plus 200 for each star held.
 - **Milestones:** 13 goals (floors, areas, recruits, new teams), each 2% speed.
