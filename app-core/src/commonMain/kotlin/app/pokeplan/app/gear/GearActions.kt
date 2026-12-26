@@ -1,8 +1,5 @@
 package app.pokeplan.app.gear
 
-import app.pokeplan.app.quest.Quest
-import app.pokeplan.app.quest.Quests
-import app.pokeplan.app.quest.Requirement
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.dex.Egg

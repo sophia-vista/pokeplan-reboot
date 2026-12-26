@@ -3,9 +3,11 @@ package app.pokeplan.app.world
 import app.pokeplan.world.Picnic
 import app.pokeplan.core.pokemon.ApricornBall
 import app.pokeplan.world.TeamPreset
-import app.pokeplan.app.quest.Quest
-import app.pokeplan.app.quest.Quests
-import app.pokeplan.app.quest.Requirement
+import app.pokeplan.app.special.SpecialFinds
+import app.pokeplan.app.special.meetSpecial
+import app.pokeplan.core.special.SpecialMeetings
+import app.pokeplan.core.special.SpecialWay
+import app.pokeplan.core.special.SpecialWays
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.dex.Egg
@@ -138,6 +140,7 @@ fun GameStore.worldReportDismiss() { worldSummary = null }
 
 fun GameStore.worldSettle(): WorldReport? {
     worldClaimRaid()
+    worldClaimLair()
     val kept = data.world.pruned(data.player.pokemon.map { it.id }.toSet())
     if (kept !== data.world) update { it.copy(world = kept) }
     val before = data.world
@@ -148,6 +151,7 @@ fun GameStore.worldSettle(): WorldReport? {
         if (report.data.teams != before.teams || report.data.rewoundFrom != before.rewoundFrom) update { it.copy(world = report.data) }
         worldGuardian()
         worldLegends()
+        worldPlaces()
         return null
     }
     val id = "world:expedition:" + before.teams.mapNotNull { b ->
@@ -170,6 +174,7 @@ fun GameStore.worldSettle(): WorldReport? {
     worldSummary = (worldSummary ?: ReportSummary()) + ReportSummary.of(report, report.data.xp - before.xp, CandyRules.XP_PER_FLOOR)
     worldGuardian()
     worldLegends()
+    worldPlaces()
     return report
 }
 
@@ -196,16 +201,62 @@ private fun GameStore.worldGuardian() {
 }
 
 private fun GameStore.worldLegends() {
-    for (quest in app.pokeplan.world.Legends.ready(data.world)) {
+    for (quest in app.pokeplan.world.Legends.all) {
         val form = quest.form ?: app.pokeplan.core.dex.Dex.defaultForm(quest.speciesId).identifier
-        update { d ->
-            if (quest.id in d.world.legends) d
-            else {
-                val marked = d.copy(world = d.world.copy(legends = d.world.legends + quest.id))
-                if (marked.player.pokemon.none { it.speciesId == quest.speciesId && it.form.identifier == form }) grantIn(marked, quest.speciesId, GameStore.WORLD_SOURCE, form = form).first else marked
+        fun due(d: AppData): Boolean {
+            val since = d.world.legendClears[quest.id]
+            val clears = d.world.clears[quest.dungeonId] ?: 0
+            return if (quest.id !in d.world.legends) app.pokeplan.world.Legends.isMet(d.world, quest)
+            else since == null || clears - since >= SpecialWays.WORLD_AGAIN_CLEARS
+        }
+        while (due(data)) update { d ->
+            if (!due(d)) return@update d
+            val baseline = quest.id in d.world.legends && quest.id !in d.world.legendClears
+            val clears = d.world.clears[quest.dungeonId] ?: 0
+            val since = d.world.legendClears[quest.id]
+            val mark = when {
+                since != null -> since + SpecialWays.WORLD_AGAIN_CLEARS
+                baseline || quest.afterGuardian -> clears
+                else -> quest.clears
             }
+            val marked = d.copy(world = d.world.copy(legends = d.world.legends + quest.id, legendClears = d.world.legendClears + (quest.id to mark)))
+            if (baseline) marked else meetSpecial(marked, quest.speciesId, form, GameStore.WORLD_SOURCE).first
         }
     }
+}
+
+private fun GameStore.worldPlaces() {
+    worldPlace(app.pokeplan.world.WorldLayer.ALOLA, "ultra-megalopolis") { SpecialFinds.add(it, SpecialWay.WORMHOLE, SpecialWays.wormholes) }
+    worldPlace(app.pokeplan.world.WorldLayer.PALDEA, "area-zero") {
+        SpecialFinds.add(it, SpecialWay.AREA_ZERO, SpecialMeetings.offer(it.player.pokemon, SpecialWays.past + SpecialWays.future, SpecialWays.CHOICES, rng))
+    }
+}
+
+private fun GameStore.worldPlace(layer: app.pokeplan.world.WorldLayer, dungeonId: String, open: (AppData) -> AppData) {
+    val key = "place:$dungeonId"
+    fun times(d: AppData) = (d.world.clears[dungeonId] ?: 0) / SpecialWays.PLACE_CLEARS
+    fun due(d: AppData) = d.world.layerDone(layer) && d.world.legendClears[key].let { it == null || times(d) > it }
+    while (due(data)) update { d ->
+        if (!due(d)) return@update d
+        val last = d.world.legendClears[key]
+        val marked = d.copy(world = d.world.copy(legendClears = d.world.legendClears + (key to if (last == null) times(d) else last + 1)))
+        if (last == null) marked else open(marked)
+    }
+}
+
+private fun GameStore.worldClaimLair() {
+    if (app.pokeplan.world.MaxLair.claim(data.world, nowMillis) == null) return
+    update { d ->
+        val back = app.pokeplan.world.MaxLair.claim(d.world, nowMillis) ?: return@update d
+        SpecialFinds.add(d.copy(world = back), SpecialWay.LAIR, SpecialMeetings.offer(d.player.pokemon, SpecialWays.lair, SpecialWays.CHOICES, rng))
+    }
+}
+
+fun GameStore.worldLair(): Boolean {
+    worldSettle()
+    val next = app.pokeplan.world.MaxLair.start(data.world, data.player.pokemon, nowMillis) ?: return false
+    update { it.copy(world = next) }
+    return true
 }
 
 private fun GameStore.worldPay(source: String, eventId: String, ref: String, kind: String, change: (AppData) -> AppData) {
@@ -389,7 +440,7 @@ fun GameStore.worldEpisodeDone(key: String, flags: Set<String> = emptySet()) {
     val dungeonId = app.pokeplan.world.story.StoryCatalog.mythical(recruit.chapter)?.scenes?.firstNotNullOfOrNull { it.dungeonId } ?: "tiny-woods"
     update { d ->
         if (d.world.finds.any { it.speciesId == recruit.speciesId }) d
-        else d.copy(world = d.world.copy(finds = d.world.finds + app.pokeplan.world.Find(recruit.speciesId, dungeonId, 1, nowMillis)))
+        else d.copy(world = d.world.copy(finds = d.world.finds + app.pokeplan.world.Find(recruit.speciesId, dungeonId, 1, nowMillis), invitationAt = nowMillis))
     }
 }
 
@@ -618,7 +669,9 @@ fun GameStore.worldContestStart(kind: app.pokeplan.world.ContestKind, entrantId:
 fun GameStore.worldContestFinish(kind: app.pokeplan.world.ContestKind, entrantId: String, show: app.pokeplan.world.ContestShow): app.pokeplan.world.ContestPrize? {
     val prize = app.pokeplan.world.Contests.prize(data.world, kind, entrantId, show) ?: return null
     worldPay("World: contest", "world:contest:${kind.name}:$entrantId:${show.rank}", "contest:${kind.name}", "contest") { d ->
-        d.copy(world = app.pokeplan.world.Contests.awarded(d.world, kind, entrantId, show))
+        val awarded = d.copy(world = app.pokeplan.world.Contests.awarded(d.world, kind, entrantId, show))
+        if (show.rank != app.pokeplan.world.Contests.RANKS.lastIndex || app.pokeplan.world.Contests.prize(d.world, kind, entrantId, show) == null) awarded
+        else SpecialFinds.add(awarded, SpecialWay.CONTEST, listOf(SpecialWays.contest))
     }
     return prize
 }

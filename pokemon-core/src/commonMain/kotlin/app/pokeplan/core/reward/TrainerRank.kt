@@ -11,7 +11,7 @@ enum class Feature(val step: Int, val label: String) {
     HELD_ITEMS(2, "Held items"), PERKS(2, "Party perks"),
     TRAINING_ITEMS(3, "Nature Mints, Bottle Caps, Ability Capsules and Tera Shards"), STATS_DETAIL(3, "Stats and the IV judge"),
     GUARDIANS(4, "Guardians"),
-    LEGENDARY_QUESTS(2, "Quests"),
+    LEGENDARY_QUESTS(2, "Special Pokémon"),
     ;
 
     companion object {

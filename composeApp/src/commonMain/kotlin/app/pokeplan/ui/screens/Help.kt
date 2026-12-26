@@ -37,7 +37,7 @@ internal val helpTopics = listOf(
             HelpItem("What are the modules?", "Plan, Care, Heal, Mint, Base and Link each look after a part of your life, with their own region and Pokémon team. World is for expeditions. Gear holds phone tools, behind the Gear key on Modules."),
             HelpItem("Can I hide a module?", "Yes, any of them, as long as one stays on: Me, then Home and modules. Records stay."),
             HelpItem("What is the buddy?", "One Pokémon that stays with you on Home and in its widget. Pet it or feed it a berry and it gets friendlier. It also helps a little with your rewards."),
-            HelpItem("How do I rank up?", "Rewards for real things add trainer points. New ranks open more, such as evolution, held items, quests and Guardians."),
+            HelpItem("How do I rank up?", "Rewards for real things add trainer points. New ranks open more, such as evolution, held items, Special Pokémon and Guardians."),
         ),
     ),
     HelpTopic(
@@ -49,7 +49,7 @@ internal val helpTopics = listOf(
             HelpItem("Where do new Pokémon go?", "Into the module's party until it has six, then to the PC boxes. Use Sort and filters in the PC to find one."),
             HelpItem("How do I keep a Pokémon safe?", "Star it in its details. A starred Pokémon cannot be transferred by mistake."),
             HelpItem("What is a shiny?", "A rare colour variant. It plays like any other Pokémon; the Pokédex has a Shiny tab for the ones you have."),
-            HelpItem("What are Guardians and quests?", "Legendary and mythical Pokémon are not found in eggs. Many have a quest, and some are found in World. One you have can sit in a Guardian slot for a bigger bonus."),
+            HelpItem("What are Guardians and Special Pokémon?", "Legendary and mythical Pokémon are not found in eggs. Each comes by a way of its own, such as roaming, sealed ruins, key items or WORLD. See Special Pokémon on the Pokémon tab."),
         ),
     ),
     HelpTopic(

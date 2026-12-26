@@ -1,7 +1,5 @@
 package app.pokeplan.app
 
-import app.pokeplan.app.quest.Quests
-import app.pokeplan.app.quest.RequirementKind
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.PokemonMethod
@@ -209,66 +207,5 @@ class EqualModulesTest {
             s.setRewards(module, true)
             if (task != null) { s.reopen(task.id); s.completeTask(task.id); millis += 10_001; s.tick(); assertEquals(before, s.data.player, "no back pay") }
         }
-    }
-
-    @Test
-    fun everyQuestCanBeFilledWithoutPlan() {
-        val s = store()
-        val state = QuestState(millis)
-        val days = (0 until 60).associate { LocalDate(2026, 12, 1).let { d -> LocalDate.fromEpochDays(d.toEpochDays() + it) } to mapOf("care:routine:quick" to 3, "home:chore:done" to 3, "care:calm_break:done" to 2) }
-        val d = s.data.copy(lifeDays = days, activeDays = days.keys)
-        val stuck = Quests.all.filterNot { Quests.isComplete(it, state, d, utc) }.map { it.id }
-        assertEquals(listOf("uxie"), stuck, "Uxie is about learning: focus and notes")
-    }
-
-    @Test
-    fun uxieAsksForFocusAndNotesAndANoteDayCounts() {
-        val s = store()
-        val uxie = Quests.get("uxie")!!
-        assertEquals(listOf(RequirementKind.FOCUS_SESSIONS to 15, RequirementKind.NOTE_DAYS to 5), uxie.requirements.map { it.kind to it.target })
-        val state = QuestState(millis)
-        s.kept(KeptEvent("plan:note:1", KeptModule.PLAN, millis))
-        assertEquals(1, Quests.current(uxie.requirements[1], state, s.data, utc))
-    }
-
-    @Test
-    fun addingToAnOldNoteCountsItsDayForUxieAndPaysNothing() {
-        val s = store()
-        val notes = app.pokeplan.app.notes.NotesStore(MemoryStorage(), s, { millis }, { "2026-12-22" })
-        notes.write(app.pokeplan.plan.notes.Note("n", body = "Twenty characters and some more"))
-        val state = QuestState(millis)
-        val need = Quests.get("uxie")!!.requirements[1]
-        assertEquals(1, Quests.current(need, state, s.data, utc), "a paid note and its writing are one day")
-        millis += 24 * 3_600_000L
-        val before = s.data.player
-        assertTrue(notes.write(notes.note("n")!!.let { it.copy(body = it.body + " and a word") }).isEmpty())
-        assertEquals(2, Quests.current(need, state, s.data, utc))
-        assertEquals(before, s.data.player)
-        millis += 24 * 3_600_000L
-        notes.write(notes.note("n")!!.copy(body = "Less"))
-        notes.import(app.pokeplan.plan.notes.Note("", body = "An imported note with many words"), replace = false)
-        assertEquals(2, Quests.current(need, state, s.data, utc), "removing words and importing are not writing")
-    }
-
-    @Test
-    fun deletingAFinishedTaskTakesNoQuestProgressAway() {
-        val s = store()
-        val state = QuestState(millis)
-        val req = Quests.all.first { q -> q.requirements.any { it.kind == RequirementKind.THINGS_DONE } }.requirements.first { it.kind == RequirementKind.THINGS_DONE }
-        val task = s.addTask("Done", Rank.C)
-        s.completeTask(task.id); millis += 10_001; s.tick()
-        assertEquals(1, Quests.current(req, state, s.data, utc))
-        s.deleteTask(task.id)
-        assertEquals(1, Quests.current(req, state, s.data, utc))
-    }
-
-    @Test
-    fun whatWasDoneEarlierOnTheDayAQuestIsAcceptedDoesNotCount() {
-        val s = store()
-        s.act(LifeModule.CARE); s.act(LifeModule.CARE)
-        val state = QuestState(millis, before = s.data.lifeDays.values.single())
-        s.act(LifeModule.CARE)
-        val req = Quests.all.flatMap { it.requirements }.first { it.kind == RequirementKind.THINGS_DONE }
-        assertEquals(1, Quests.current(req, state, s.data, utc))
     }
 }

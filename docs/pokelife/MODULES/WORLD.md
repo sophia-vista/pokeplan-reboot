@@ -290,6 +290,8 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Raids.** Each of the twelve regions has one den with a strong Pokémon that is not legendary. All teams that are free fight together for 1 hour. The fight can start only when their power together reaches the den's. The first win: the Pokémon waits in Finds, 400 Poké and a gold box. A later win: 150 Poké and a silver box.
 
+**Max Lair.** On the raid den page. All free teams go for 24 hours when their power together reaches 300, and come home with a choice of 3 of the lair legendaries. It opens again 7 days later.
+
 **Contests.** Town's Contest Hall holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and plays five turns against three others, choosing one of its moves each turn.
 
 - Hearts: 1, plus 2 for a move of the contest's types, plus 1 for each 25 levels.
@@ -341,15 +343,15 @@ Skills go to level 10, and a level takes 30 × level² XP in all. They grow with
 - A wild Pokémon met on a floor becomes a **Find**. It waits for the player, never expires and never takes a place by itself. It is not an egg and has no hatching scene.
 - Meeting a species marks it discovered. **It counts as caught only when recruited.** Recruiting makes one Pokémon in the shared collection. Doubles are allowed.
 - A region's Pokémon are chosen by hand from its own Pokédex and habitats. A species that does not belong there needs a lasting special encounter.
-- A Find takes the form of its region: Alolan, Galarian, Hisuian or Paldean. Every regional form can be had in its home region, by a Find or by evolving one.
-- **Legendary and mythical Pokémon are never floor finds.** They come from quests, Guardians and story scenes.
+- A Find takes the form of its region: Alolan, Galarian, Hisuian or Paldean. Every regional form can be had in its home region, by a Find or by evolving one. A species whose regional form is not owned in ordinary colour is 12 times as likely as a Find in that region, and the missing form comes first.
+- **Legendary and mythical Pokémon are never floor finds.** They come from quests, Guardians, story scenes, invitations and the Max Lair.
 
 ### Legendary Pokémon
 
-- A quest is met by clearing a dungeon enough times, and gives its Pokémon once. One already owned in the same form is not given again, but its boost still works.
+- A quest is met by clearing a dungeon enough times. It is met again every 5 more clears of that dungeon *(tune)*, under the special meeting rule in `../FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon": an ordinary one already owned does not join, a shiny always does. Its boost works either way.
 - **A boost works in its own region only.** Primal Dialga's works everywhere.
 - **Boosts grow with the Pokémon's level:** `1 + (level - 1) ÷ 99`, so level 100 doubles them, rounded down. It counts wherever that Pokémon is. If there are several, the highest counts.
-- PLAN has no quest for a legendary that WORLD gives. A PLAN quest already finished stays finished.
+- After its Guardian, every 10th clear of Ultra Megalopolis opens a wormhole choice and every 10th clear of Area Zero a choice of 3 Paradox Pokémon.
 - A legendary placed as a module's Guardian follows `../FEATURES/POKEMON_ECOSYSTEM.md`.
 
 "Type" means dungeons that favour that type are 10% faster. Three clears are needed, except for a Guardian, met at the top of the last dungeon.

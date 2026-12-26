@@ -25,6 +25,8 @@ import app.pokeplan.core.reward.OutbreakOption
 import app.pokeplan.core.reward.OutbreakTier
 import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.core.reward.outbreakOptions
+import app.pokeplan.core.special.SpecialMeetings
+import app.pokeplan.core.special.SpecialWays
 import java.io.File
 import kotlin.random.Random
 
@@ -38,26 +40,34 @@ private const val WORLD_MINUTES = 60
 
 private class SpecialWay(val name: String, val species: Int, val activeDaysPerMeeting: Double)
 
+private const val FINDS_A_DAY = 30.0
+private const val MODULE_FINDS_A_DAY = 5.0
+private const val PAST_POINTS_A_DAY = 0.83
+private const val FUTURE_POINTS_A_DAY = 0.5
+private const val GIFTS_A_DAY = 0.5
+private const val ACTIVE_SHARE = 6.0 / 7.0
+
+private fun keyWay(module: LifeModule): SpecialWay {
+    val items = SpecialWays.keyItems.count { it.module == module }
+    return SpecialWay("Key items, ${SpecialWays.KEY_ITEM_FINDS} finds, ${module.label}", items, SpecialWays.KEY_ITEM_FINDS / MODULE_FINDS_A_DAY)
+}
+
 private val SPECIAL_WAYS = listOf(
-    SpecialWay("WORLD quests and Guardians", 29, 3.0),
-    SpecialWay("Roamers, 4 sightings of 10 finds", 8, 8.0),
-    SpecialWay("Sealed ruins, 6 seals of 30 finds", 13, 6.0),
-    SpecialWay("Complete the set", 7, 10.0),
-    SpecialWay("Max Lair, 7 day return", 9, 7.0),
-    SpecialWay("Key items, 160 finds, BASE pair", 2, 32.0),
-    SpecialWay("Key items, 160 finds, MINT pair", 2, 32.0),
-    SpecialWay("Key items, 160 finds, HEAL pair", 2, 32.0),
-    SpecialWay("Key items, 160 finds, PLAN", 1, 32.0),
-    SpecialWay("Key items, 160 finds, LINK", 1, 32.0),
-    SpecialWay("WORLD invitations", 7, 12.0),
-    SpecialWay("Ultra Wormholes, 250 finds", 10, 8.3),
-    SpecialWay("Past, 4 points", 10, 4.8),
-    SpecialWay("Future, 4 points", 10, 8.0),
-    SpecialWay("Mystery Gift, every 8th", 5, 16.0),
-    SpecialWay("WORLD event", 1, 60.0),
-    SpecialWay("Milestones, 150 finds", 3, 10.0),
-    SpecialWay("Evolves from one above", 5, 10.0),
-    SpecialWay("Galarian birds", 3, 10.0),
+    SpecialWay("WORLD quests and Guardians (assumed)", SpecialWays.world.size, 3.0),
+    SpecialWay("Roamers, ${SpecialWays.ROAM_SIGHTINGS} sightings of ${SpecialWays.ROAM_FINDS} finds", SpecialWays.roamers.size, SpecialWays.ROAM_SIGHTINGS * SpecialWays.ROAM_FINDS / MODULE_FINDS_A_DAY),
+    SpecialWay("Sealed ruins, ${SpecialWays.SEALS} seals of ${SpecialWays.SEAL_FINDS} finds", SpecialWays.ruins.sumOf { it.speciesIds.size }, SpecialWays.SEALS * SpecialWays.SEAL_FINDS / FINDS_A_DAY),
+    SpecialWay("Complete the set (assumed)", SpecialWays.sets.size, 10.0),
+    SpecialWay("Max Lair, ${SpecialWays.LAIR_RETURN_DAYS} day return", SpecialWays.lair.size, SpecialWays.LAIR_RETURN_DAYS * ACTIVE_SHARE + 1),
+) + LifeModule.entries.filter { m -> SpecialWays.keyItems.any { it.module == m } }.map(::keyWay) + listOf(
+    SpecialWay("WORLD invitations, every ${SpecialWays.INVITATION_DAYS} days", SpecialWays.invitations.size, SpecialWays.INVITATION_DAYS * ACTIVE_SHARE),
+    SpecialWay("Ultra Wormholes, ${SpecialWays.WORMHOLE_FINDS} finds", SpecialWays.wormholes.size, SpecialWays.WORMHOLE_FINDS / FINDS_A_DAY),
+    SpecialWay("Past, ${SpecialWays.PAST_POINTS} points", SpecialWays.past.size, SpecialWays.PAST_POINTS / PAST_POINTS_A_DAY),
+    SpecialWay("Future, ${SpecialWays.FUTURE_POINTS} points", SpecialWays.future.size, SpecialWays.FUTURE_POINTS / FUTURE_POINTS_A_DAY),
+    SpecialWay("Mystery Gift, every ${SpecialWays.GIFT_EVERY}th", SpecialWays.gifts.size, SpecialWays.GIFT_EVERY / GIFTS_A_DAY),
+    SpecialWay("Master contest ribbons (assumed)", 1, 60.0),
+    SpecialWay("Milestones, ${SpecialWays.MILESTONE_FINDS} finds", SpecialWays.milestones.size, SpecialWays.MILESTONE_FINDS / (MODULE_FINDS_A_DAY * SpecialWays.milestones.size)),
+    SpecialWay("Evolves from one above (assumed)", SpecialWays.evolutions.size, 10.0),
+    SpecialWay("Galarian birds (assumed)", 3, 10.0),
 )
 
 private class CollectionProfile(val name: String, val modules: List<LifeModule>, val finds: Int, val regionLures: Boolean = false)
@@ -198,7 +208,7 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
             join(HatchOption(species, Dex.defaultForm(species).identifier), 1.0, WORLD_MINUTES)
             return
         }
-        val pick = regionalForms[rng.nextInt(regionalForms.size)]
+        val pick = openRegional[0].ifEmpty { openRegional[1] }.ifEmpty { regionalForms }.random(rng)
         val isShiny = Shiny.roll(rng, WORLD_MINUTES, growth = needs.formGrowth(pick.speciesId, pick.form))
         if (openRegional[if (isShiny) 1 else 0].remove(pick)) count(1, isShiny)
         if (isShiny) {
@@ -227,7 +237,7 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
         val (have, shinyHave) = special[w]
         val target = have.indexOfFirst { !it }.takeIf { it >= 0 } ?: shinyHave.indexOfFirst { !it }.takeIf { it >= 0 } ?: return
         specialMet[w][target]++
-        val isShiny = rng.nextDouble() < minOf(1.0, 0.02 + 0.08 * specialSince[w][target])
+        val isShiny = rng.nextDouble() < SpecialMeetings.shinyChance(specialSince[w][target])
         if (isShiny) {
             shinies++
             specialSince[w][target] = 0
@@ -239,6 +249,8 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
             have[target] = true
         }
     }
+
+    fun openOrdinary(): String = "regional ${openRegional[0].size}, by evolution ${openEvolution[0].map { it.form }}, hatch ${hatchSpecies.filter { needs.missing(it, false) }.map { Dex.species(it).name }}, special ${specialCount - special.sumOf { way -> way[0].count { it } }}"
 
     fun missingByRarity(): String = Rarity.entries.joinToString(", ") { r ->
         "${r.label} ${hatchSpecies.count { HatchRules.rarity(it) == r && needs.missing(it, true) }}"
@@ -258,7 +270,7 @@ fun main(args: Array<String>) {
     line()
     line("$ordinaryTotal ordinary and $shinyTotal shiny slots, of them $specialCount special species. Regional ${allRegionalForms.size} (${regionalForms.size} from WORLD finds), by evolution ${evolutionForms.size}.")
     line("Divisors: ${Rarity.entries.joinToString(", ") { "${it.label} ${CollectionRules.divisor(it)}" }}. Missing weight ${CollectionRules.MISSING_WEIGHT}.")
-    line("6 of 7 days active, $COLLECTION_SEEDS seeds, one WORLD find a day (${(REGIONAL_SHARE * 100).toInt()}% of them a regional form, at random), $OUTBREAKS_PER_WEEK outbreaks a week, one find in $METHOD_EVERY is the module's method. Lures only where a profile says so (a common region Lure for the region with most shinies missing), no perks.")
+    line("6 of 7 days active, $COLLECTION_SEEDS seeds, one WORLD find a day (${(REGIONAL_SHARE * 100).toInt()}% of them a regional form, missing ones first), $OUTBREAKS_PER_WEEK outbreaks a week, one find in $METHOD_EVERY is the module's method. Special ways use the real thresholds. Lures only where a profile says so (a common region Lure for the region with most shinies missing), no perks.")
     for (profile in COLLECTION_PROFILES) for (evolve in listOf(false, true)) {
         val runs = (1..COLLECTION_SEEDS).map { CollectionRun(profile, it, evolve).play() }
         line()
@@ -280,5 +292,8 @@ fun main(args: Array<String>) {
             }
         }
     }
+    val left = CollectionRun(COLLECTION_PROFILES.first(), 1, true).play()
+    line()
+    line("Ordinary slots still open in seed 1: ${left.openOrdinary()}.")
     File(args.first()).writeText(out.toString())
 }
