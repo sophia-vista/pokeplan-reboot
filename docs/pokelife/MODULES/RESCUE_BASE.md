@@ -16,7 +16,7 @@ Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items,
 - **Boss:** each boss beaten gives one of them not recruited yet, until all are.
 - **Luck:** 2% on each floor climbed, any of the 38. Floors farmed after 30, or while away, give nothing.
 - **Roll:** 200 Stones for any of the 38, repeats allowed, 1.5 times more each time, back to 200 after a prestige.
-- **A recruit joins the PC** at once, with the usual shiny chance, origin "Joined at the Rescue Base".
+- **A recruit joins the PC** at once, with the usual shiny chance, origin "Joined at the Rescue Base". Transferring one pays a quarter of the usual candy and Poké *(tune)*.
 - **In the game:** a recruit can take any of the six helper places. It does not change the place's numbers.
 
 ## First playable version

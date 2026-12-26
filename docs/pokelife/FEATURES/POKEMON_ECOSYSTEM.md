@@ -191,7 +191,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### The PC and extra Pokémon
 
 - Duplicates are normal. A duplicate is never removed or changed into candy by itself.
-- **Transfer** turns an extra Pokémon into candy and Poké. It is refused for the buddy, a lead, the last of PLAN's party, and any legendary or mythical. It warns before a shiny or perfect one.
+- **Transfer** turns an extra Pokémon into candy and Poké. It is refused for the buddy, a lead, the last of PLAN's party, and any legendary or mythical. It warns before a shiny or perfect one. A Pokémon that joined from a game pays a quarter *(tune)*.
 - **Spares:** the PC can highlight copies beyond the best one, or only where the whole evolution line is owned. The best copy (level, then IVs, then the first caught), a starred, shiny or item-holding one, and the only female of a line that needs one are never spares.
 - Several can be chosen and transferred together, held to confirm, after showing exactly what arrives.
 - The PC shows Pokémon with no other place. **Show all Pokémon** lists every one with its place.

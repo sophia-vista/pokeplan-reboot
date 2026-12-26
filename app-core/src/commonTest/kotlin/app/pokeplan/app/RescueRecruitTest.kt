@@ -18,5 +18,7 @@ class RescueRecruitTest {
         assertEquals(before + 2, s.data.player.pokemon.size)
         assertEquals(emptyList(), s.data.world.rescue.arrivals)
         assertEquals(setOf(1), s.data.world.rescue.recruited)
+        val recruit = s.data.player.pokemon.last()
+        assertEquals(app.pokeplan.core.pokemon.Transfer.quote(recruit, fromGame = true), s.data.transferQuote(recruit))
     }
 }

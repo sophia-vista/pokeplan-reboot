@@ -461,4 +461,4 @@ The wider list of optional Pokémon activities behind "Extras" is in `../FEATURE
 - A cry that bends over its length, or follows voice acting. The cries would have to be made again outside the app.
 - **Open:** which module features which side legendary, and which Guardian helps which module?
 - **Open:** do spin-off settings each become a region of their own? Assumed yes.
-- **One small game per region** (owner's idea, 26 December 2026): Rescue Base is Rescue Team's (`RESCUE_BASE.md`); every other region gets its own, different game. None designed yet.
+- **One small game per region** (owner's idea, 26 December 2026): Rescue Base is Rescue Team's (`RESCUE_BASE.md`); every other region gets its own, different game. Decided 26 December 2026: they pay recruits and small items; a Pokémon from a game transfers for a quarter; Explorers comes first, as **Deep Dive** (turn-based Mystery Dungeon, go deeper or leave with the bag); Gummis and IQ work the same way in every game, with separate progress.
