@@ -21,8 +21,9 @@ Nothing leaves the game: no Poké, items, candy, XP, Finds, Pokédex entries, tr
 - **Base:** Basic, then Construction (after boss 1), then Final (after boss 2). Each stage costs Stones and multiplies all output by 1.5.
 - **Away:** half output for up to 8 hours. Gatherers bring Apples, fighters farm the current floor without climbing. A clock set back pays nothing and never pays twice.
 - **New Rescue Team:** once floor 20 is beaten, start again. Apples, Stones, helpers, floors and the base reset. Rescue Points stay: (floors beaten ÷ 10) squared, rounded down, each making everything 20% faster. Each new team gets the next of the 16 base designs. Asked twice before it happens.
+- **Skills:** bought with Rescue Points and kept through a prestige. Spending never lowers the 20% bonus, which counts all points earned. Level n costs n points: Green Thumb (gathering +50%, 5 levels), Long Nap (away 4 hours longer, 4), Night Watch (away rate +10 points, 5), Strong Team (battle +50%, 5), Heavy Tap (tap ×2, 3), Auto Tap (2 taps a second, 3).
 - **Saved:** one `rescue` block in the World save, with a default, so no schema migration.
 
 ## Later
 
-Explore with Friend Areas, automation, a skill tree for Rescue Points, challenge runs.
+Explore with Friend Areas, automation, more skills with Explore, challenge runs.

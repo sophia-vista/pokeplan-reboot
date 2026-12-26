@@ -12,6 +12,15 @@ enum class RescueJob { GATHER, BATTLE }
 @Serializable
 data class RescueHelper(val level: Int = 1, val job: RescueJob = RescueJob.GATHER)
 
+enum class RescueSkill(val title: String, val does: String, val most: Int) {
+    GREEN_THUMB("Green Thumb", "Gathering is 50% faster", 5),
+    LONG_NAP("Long Nap", "Earns for 4 more hours while away", 4),
+    NIGHT_WATCH("Night Watch", "Earns 10% more while away", 5),
+    STRONG_TEAM("Strong Team", "Battling is 50% stronger", 5),
+    HEAVY_TAP("Heavy Tap", "Taps are twice as strong", 3),
+    AUTO_TAP("Auto Tap", "Taps twice a second by itself", 3),
+}
+
 @Serializable
 data class RescueState(
     val apples: Double = 0.0,
@@ -23,6 +32,7 @@ data class RescueState(
     val lastAt: Long = 0,
     val points: Int = 0,
     val teams: Int = 0,
+    val skills: Map<RescueSkill, Int> = emptyMap(),
 )
 
 object RescueBase {
@@ -49,9 +59,26 @@ object RescueBase {
     const val RESTART_AFTER = 20
     const val POINT_FLOORS = 10.0
     const val POINT_BONUS = 0.2
+    const val SKILL_BONUS = 0.5
+    const val NAP_HOURS = 4
+    const val WATCH_RATE = 0.1
+    const val AUTO_TAPS = 2
 
     fun multiplier(stage: Int): Double = 1.5.pow(stage)
     fun multiplier(state: RescueState): Double = multiplier(state.stage) * (1 + state.points * POINT_BONUS)
+    fun skill(state: RescueState, skill: RescueSkill): Int = state.skills[skill] ?: 0
+    fun spent(state: RescueState): Int = state.skills.values.sumOf { it * (it + 1) / 2 }
+    fun free(state: RescueState): Int = state.points - spent(state)
+    fun skillCost(state: RescueState, skill: RescueSkill): Int? = skill(state, skill).let { if (it >= skill.most) null else it + 1 }
+
+    fun learn(state: RescueState, skill: RescueSkill): RescueState {
+        val cost = skillCost(state, skill) ?: return state
+        return if (free(state) < cost) state else state.copy(skills = state.skills + (skill to skill(state, skill) + 1))
+    }
+
+    fun awayMost(state: RescueState): Long = AWAY_MOST + skill(state, RescueSkill.LONG_NAP) * NAP_HOURS * 60L * 60 * 1000
+    fun awayRate(state: RescueState): Double = AWAY_RATE + skill(state, RescueSkill.NIGHT_WATCH) * WATCH_RATE
+
     fun output(index: Int, level: Int): Double = roster[index].rate * level * 2.0.pow(level / DOUBLE_EVERY)
     fun levelCost(index: Int, level: Int): Double = ceil(roster[index].hire * LEVEL_GROWTH.pow(level))
     fun hireCost(state: RescueState): Double? = roster.getOrNull(state.helpers.size)?.hire
@@ -59,10 +86,11 @@ object RescueBase {
     private fun total(state: RescueState, job: RescueJob): Double =
         state.helpers.indices.filter { state.helpers[it].job == job }.sumOf { output(it, state.helpers[it].level) } * multiplier(state)
 
-    fun applesPerSecond(state: RescueState): Double = total(state, RescueJob.GATHER)
-    fun damagePerSecond(state: RescueState): Double = total(state, RescueJob.BATTLE) * FIGHT
-    fun applesPerTap(state: RescueState): Double = max(1.0, applesPerSecond(state) * TAP_SHARE) * multiplier(state)
-    fun damagePerTap(state: RescueState): Double = max(3.0, damagePerSecond(state) * TAP_SHARE) * multiplier(state)
+    fun applesPerSecond(state: RescueState): Double = total(state, RescueJob.GATHER) * (1 + skill(state, RescueSkill.GREEN_THUMB) * SKILL_BONUS)
+    fun damagePerSecond(state: RescueState): Double = total(state, RescueJob.BATTLE) * FIGHT * (1 + skill(state, RescueSkill.STRONG_TEAM) * SKILL_BONUS)
+    fun applesPerTap(state: RescueState): Double = max(1.0, applesPerSecond(state) * TAP_SHARE) * multiplier(state) * tapBoost(state)
+    fun damagePerTap(state: RescueState): Double = max(3.0, damagePerSecond(state) * TAP_SHARE) * multiplier(state) * tapBoost(state)
+    private fun tapBoost(state: RescueState): Double = 2.0.pow(skill(state, RescueSkill.HEAVY_TAP))
 
     fun cleared(state: RescueState): Boolean = state.floor > FLOORS
     fun isBoss(floor: Int): Boolean = floor % BOSS_EVERY == 0
@@ -115,7 +143,7 @@ object RescueBase {
 
     fun restart(state: RescueState): RescueState {
         val gain = restartGain(state)
-        return if (gain == 0) state else RescueState(lastAt = state.lastAt, points = state.points + gain, teams = state.teams + 1)
+        return if (gain == 0) state else RescueState(lastAt = state.lastAt, points = state.points + gain, teams = state.teams + 1, skills = state.skills)
     }
 
     fun tick(state: RescueState, now: Long): RescueState {
@@ -124,9 +152,11 @@ object RescueBase {
         if (elapsed <= 0) return state
         if (elapsed < AWAY_AFTER) {
             val seconds = elapsed / 1000.0
-            return hit(state.copy(apples = state.apples + applesPerSecond(state) * seconds, lastAt = now), damagePerSecond(state) * seconds)
+            val taps = skill(state, RescueSkill.AUTO_TAP) * AUTO_TAPS * seconds
+            val apples = applesPerSecond(state) * seconds + applesPerTap(state) * taps
+            return hit(state.copy(apples = state.apples + apples, lastAt = now), damagePerSecond(state) * seconds + damagePerTap(state) * taps)
         }
-        val seconds = elapsed.coerceAtMost(AWAY_MOST) / 1000.0 * AWAY_RATE
+        val seconds = elapsed.coerceAtMost(awayMost(state)) / 1000.0 * awayRate(state)
         val farmed = if (isBoss(fought(state.floor))) state.floor - 1 else state.floor
         val kills = floor(damagePerSecond(state) * seconds / health(farmed))
         return state.copy(apples = state.apples + applesPerSecond(state) * seconds, stones = state.stones + kills * reward(farmed), lastAt = now)

@@ -730,6 +730,14 @@ class ScreenshotTest {
         shot("rescue-gather-light", false, false)
         shot("rescue-battle-light", false, true)
         shot("rescue-gather-dark", true, false)
+        val store = started()
+        store.rescueSave(app.pokeplan.world.RescueState(stones = 800.0, floor = 25, stage = 1, lastAt = clock.millis, points = 9, teams = 1, skills = mapOf(app.pokeplan.world.RescueSkill.GREEN_THUMB to 2)))
+        val model = AppModel(store)
+        render("rescue-base-light", height = 1600, frames = 60, interact = { scene ->
+            val at = androidx.compose.ui.geometry.Offset(440f, 626f)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(model, {}) {} } } }
     }
 
     @Test

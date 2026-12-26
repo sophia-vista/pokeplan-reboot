@@ -62,6 +62,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.RescueBase
 import app.pokeplan.world.RescueJob
+import app.pokeplan.world.RescueSkill
 import app.pokeplan.world.RescueState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,7 +86,8 @@ internal fun short(n: Double): String {
     var v = n
     var u = 0
     while (v >= 1000 && u < units.lastIndex) { v /= 1000; u++ }
-    return if (u == 0 || v >= 100) "${v.toInt()}${units[u]}" else "${(v * 10).toInt() / 10.0}${units[u]}"
+    val whole = v >= 100 || v == v.toInt().toDouble() || (u == 0 && v >= 10)
+    return if (whole) "${v.toInt()}${units[u]}" else "${(v * 10).toInt() / 10.0}${units[u]}"
 }
 
 private class Scene(val walk: Map<Int, Strip>, val hop: Map<Int, Strip>, val foes: Map<Int, Strip>, val hurt: Map<Int, Strip>)
@@ -152,6 +154,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
                 if (place == Place.BASE) {
                     BuildCard(state) { act(Sfx.UNLOCK) { RescueBase.build(it) } }
                     RestartCard(state) { act(Sfx.EVOLUTION) { RescueBase.restart(it) }; model.store.rescueSave(state); place = Place.GATHER }
+                    if (state.points > 0) Skills(state) { skill -> act(Sfx.LEARN) { RescueBase.learn(it, skill) } }
                 }
                 else Helpers(state, ::act)
             }
@@ -164,7 +167,7 @@ private fun BuildCard(state: RescueState, build: () -> Unit) {
     val cost = RescueBase.buildCost(state)
     val boss = (state.stage + 1) * RescueBase.BOSS_EVERY
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Stage ${state.stage + 1} of ${RescueBase.STAGES}. Everything works ${if (state.stage == 0) "at normal" else "${short(RescueBase.multiplier(state.stage))} times"} speed.", style = MaterialTheme.typography.bodyMedium)
+        Text("Stage ${state.stage + 1} of ${RescueBase.STAGES}. The base makes everything ${listOf("1", "1.5", "2.25")[state.stage.coerceIn(0, 2)]} times as fast.", style = MaterialTheme.typography.bodyMedium)
         if (cost == null) Text("The base is finished.", style = MaterialTheme.typography.titleMedium)
         else {
             Text(if (state.floor > boss) "Building it makes everything 1.5 times faster." else "Beat the boss on floor $boss first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -178,13 +181,28 @@ private fun RestartCard(state: RescueState, restart: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
     val gain = RescueBase.restartGain(state)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("New Rescue Team", style = MaterialTheme.typography.titleMedium)
+        Text("Prestige", style = MaterialTheme.typography.titleMedium)
         Text("Rescue Points ${state.points}. Each one makes everything 20% faster, for good.", style = MaterialTheme.typography.bodyMedium)
         if (gain == 0) Text("Beat the boss on floor ${RescueBase.RESTART_AFTER} to start a new team.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         else {
             Text("Start again for $gain points. Apples, Stones, helpers, floors and the base start over.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelButton(if (sure) "Yes, start a new team" else "Start a new team", { if (sure) { sure = false; restart() } else sure = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
+            PixelButton(if (sure) "Yes, start a new team" else "Prestige: new Rescue Team", { if (sure) { sure = false; restart() } else sure = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
             if (sure) PixelButton("Keep this team", { sure = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+        }
+    }
+}
+
+@Composable
+private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit) {
+    Text("Skills, ${RescueBase.free(state)} points to spend", style = MaterialTheme.typography.titleMedium)
+    RescueSkill.entries.forEach { skill ->
+        val cost = RescueBase.skillCost(state, skill)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("${skill.title}, ${RescueBase.skill(state, skill)} of ${skill.most}", style = MaterialTheme.typography.bodyLarge)
+                Text(skill.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            }
+            if (cost != null) PixelButton("Learn $cost", { learn(skill) }, color = if (RescueBase.free(state) >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -298,7 +316,7 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
                     val x = w * (0.5f + 0.36f * sin(now * (0.3f + i * 0.04f) + i * 1.9f))
                     strips.walk[species]?.let { stand(it, now + i * 0.3f, x, h * (0.45f + (i % 3) * 0.17f), scale) }
                 }
-                if (state.helpers.isEmpty()) label(measure, "Tap for Apples, then meet a helper", title, w / 2, h * 0.85f, Pixel.Outline)
+                if (state.helpers.isEmpty()) label(measure, "Tap for Apples", title, w / 2, h * 0.85f, Pixel.Outline)
             }
         }
         if (fresh) label(measure, gained, title, w / 2 + (tappedAt * 97f % 60f - 30f) * density, h * 0.3f - since * 80.dp.toPx(), Pixel.GateAdd, 1f - since * 2f)

@@ -74,6 +74,18 @@ class RescueBaseTest {
     }
 
     @Test
+    fun skillsSpendPointsWithoutLosingTheirBonusAndSurviveANewTeam() {
+        val rich = start.copy(points = 9)
+        val once = RescueBase.learn(RescueBase.learn(rich, RescueSkill.GREEN_THUMB), RescueSkill.GREEN_THUMB)
+        assertEquals(6, RescueBase.free(once))
+        assertEquals(RescueBase.applesPerSecond(rich) * 2, RescueBase.applesPerSecond(once), 0.001)
+        assertEquals(RescueBase.multiplier(rich), RescueBase.multiplier(once))
+        assertEquals(start, RescueBase.learn(start, RescueSkill.AUTO_TAP))
+        assertEquals(once.skills, RescueBase.restart(once.copy(floor = 31)).skills)
+        assertEquals(12L * 3_600_000, RescueBase.awayMost(RescueBase.learn(rich, RescueSkill.LONG_NAP)))
+    }
+
+    @Test
     fun theBaseNeedsItsBossAndItsStones() {
         val rich = start.copy(stones = 10_000.0, floor = 10)
         assertEquals(0, RescueBase.build(rich).stage)
