@@ -153,6 +153,7 @@ object Underground {
     const val HOLDS = 260
     const val DEEPER = 10
     const val WEAKEST = 60
+    const val EASY_START = 120
     const val BRACE = 40
     private const val DEEPEST = 6
 
@@ -183,7 +184,7 @@ object Underground {
             }
             return null
         }
-        val count = 2 + random.nextInt(2) + if (tunnel.rocky) 1 else 0
+        val count = if (number == 1) 2 else 2 + random.nextInt(2) + if (tunnel.rocky) 1 else 0
         val wanted = List(count) { i -> pick(random, if (i == 0 || random.nextInt(3) == 0) tunnel.sort else null, number) }.sortedByDescending { it.rows.sumOf(String::length) }
         val buried = wanted.mapNotNull { find -> place(find.rows)?.let { DigBuried(find, it) } }
         val rocks = List((1 + number / 3 + if (tunnel.rocky) 2 else 0).coerceAtMost(6)) { DigRock.entries.random(random) }
@@ -197,9 +198,9 @@ object Underground {
                 if (!corner && y in 0 until HEIGHT && x in 0 until WIDTH) grid[y][x] = depth
             }
         }
-        repeat(4 + number / 2) { heap(4, 3) }
-        repeat(minOf(8, 1 + number / 2)) { heap(DEEPEST, 2) }
-        val holds = (HOLDS + progress.level(DigUpgrade.WALL) * 12 - DEEPER * (number - 1)).coerceAtLeast(WEAKEST)
+        repeat(if (number == 1) 2 else 4 + number / 2) { heap(4, 3) }
+        repeat(minOf(8, number / 2)) { heap(DEEPEST, 2) }
+        val holds = (HOLDS + progress.level(DigUpgrade.WALL) * 12 - DEEPER * (number - 1)).coerceAtLeast(WEAKEST) + if (number == 1) EASY_START else 0
         val radar = buried.indices.shuffled(random).take(progress.level(DigUpgrade.RADAR)).toSet()
         return DigState(
             seed = seed, wall = number, layers = grid.map { row -> row.joinToString("") }, rocks = rocks, holds = holds, holdsMax = holds,
