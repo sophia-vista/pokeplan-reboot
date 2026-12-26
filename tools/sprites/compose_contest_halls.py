@@ -12,6 +12,8 @@ RAW = f'https://raw.githubusercontent.com/pret/pokeemerald/{REV}/'
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / 'assets' / 'scenes'
 CACHE = HERE / 'cache-pret'
+FX = HERE.parents[1] / 'assets' / 'contest-fx'
+PANELS = {'row': (148, 0, 240, 40), 'row-mine': (148, 120, 240, 160), 'message': (0, 112, 148, 160)}
 HALLS = ('Cool', 'Beauty', 'Cute', 'Smart', 'Tough')
 WIDTH, HEIGHT = 15, 11
 PRIMARY_COUNT = 512
@@ -70,7 +72,33 @@ def render(hall, primary, secondary):
     return image
 
 
+def appeal_screen():
+    sheet = Image.open(io.BytesIO(get('graphics/contest/interface.png')))
+    colours = sheet.getpalette()
+    entries = words(get('graphics/contest/interface.bin'))
+    across = sheet.width // 8
+    image = Image.new('RGBA', (256, len(entries) // 32 * 8), (0, 0, 0, 0))
+    for at, entry in enumerate(entries):
+        number = entry & 0x3FF
+        if (number // across + 1) * 8 > sheet.height:
+            continue
+        tile = sheet.crop((number % across * 8, number // across * 8, number % across * 8 + 8, number // across * 8 + 8))
+        if entry & 0x400:
+            tile = tile.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        if entry & 0x800:
+            tile = tile.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        for y in range(8):
+            for x in range(8):
+                colour = tile.getpixel((x, y)) % 16
+                if colour:
+                    index = (entry >> 12) * 16 + colour
+                    image.putpixel((at % 32 * 8 + x, at // 32 * 8 + y), tuple(colours[index * 3:index * 3 + 3]) + (255,))
+    for name, box in PANELS.items():
+        image.crop(box).save(FX / f'{name}.png', optimize=True)
+
+
 def main():
+    appeal_screen()
     primary = Tileset('data/tilesets/primary/general/')
     secondary = Tileset('data/tilesets/secondary/contest/')
     for hall in HALLS:

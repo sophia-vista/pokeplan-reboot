@@ -2,6 +2,11 @@ package app.pokeplan.ui.world
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -76,6 +81,8 @@ import app.pokeplan.world.RivalHabit
 
 private val PLACES = listOf("1st", "2nd", "3rd", "4th")
 private const val ACT_MILLIS = 900L
+private const val SCREEN_WIDTH = 240f
+private const val SCREEN_HEIGHT = 160f
 
 private fun mascot(kind: ContestKind): Int = when (kind) {
     ContestKind.COOL -> 448
@@ -276,24 +283,60 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
     }
     val turn = show.turns.last()
     val name = if (act == 0) p.nickname else Dex.species(show.rivals[act - 1]).name
-    WorldHead(if (act == 0) "$name uses ${turn.move}" else "$name performs")
-    Box(Modifier.clickable(role = Role.Button, onClickLabel = "Skip", onClick = end)) { Stage(model, p, show, act) }
-    Soft(
-        when {
-            act == 0 && turn.jammed -> "Jammed!"
-            act == 0 && turn.burst -> "The crowd goes wild!"
-            act == 0 && turn.combo -> "A combo!"
-            else -> "Tap the stage to skip."
-        },
-    )
+    val message = when {
+        act > 0 -> "$name appealed!"
+        turn.jammed -> "$name was jammed using ${turn.move}!"
+        turn.burst -> "$name used ${turn.move}. The crowd goes wild!"
+        turn.combo -> "$name used ${turn.move}. A combo!"
+        else -> "$name appealed with ${turn.move}!"
+    }
+    WorldHead("${Contests.RANKS[show.rank]} ${show.kind.label}, turn ${show.turns.size} of ${Contests.TURNS}")
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(SCREEN_WIDTH / SCREEN_HEIGHT).clickable(role = Role.Button, onClickLabel = "Skip", onClick = end)) {
+        val px = maxWidth / SCREEN_WIDTH
+        Box(Modifier.size(px * 148, px * 112).clip(PixelShape)) {
+            SceneImage("contest-${show.kind.name.lowercase()}", Modifier.matchParentSize(), scale = 2, drop = 48)
+            Box(Modifier.align(Alignment.BottomCenter).offset(y = px * 14).size(px * 96), contentAlignment = Alignment.Center) {
+                if (act == 0) {
+                    AnimatedSprite(
+                        p.shownForm.id, p.isShiny, p.nickname, size = px * 96, cosmetic = CosmeticForms.artKey(p),
+                        action = if (turn.jammed) SpriteAction.HURT else SpriteAction.ATTACK, actionKey = show.turns.size,
+                    )
+                    Effect(show.moveInfos().firstOrNull { it.name == turn.move }?.type ?: PokemonType.NORMAL, turn.hearts.first(), show.turns.size * 4)
+                } else {
+                    val species = show.rivals[act - 1]
+                    AnimatedSprite(Dex.defaultForm(species).id, false, name, size = px * 96, action = SpriteAction.ATTACK, actionKey = show.turns.size * 4 + act)
+                    Effect(Dex.defaultForm(species).types.first(), turn.hearts[act], show.turns.size * 4 + act)
+                }
+            }
+        }
+        (0..show.rivals.size).forEach { i ->
+            val who = if (i == 0) p.nickname else Dex.species(show.rivals[i - 1]).name
+            val hearts = show.totals[i] - if (i >= act) turn.hearts[i] else 0
+            Box(Modifier.offset(px * 148, px * (40 * i)).size(px * 92, px * 40).semantics(mergeDescendants = true) {}) {
+                Art(if (i == 0) "row-mine" else "row", Modifier.matchParentSize())
+                Column(Modifier.fillMaxWidth().padding(horizontal = px * 5, vertical = px * 2)) {
+                    Text((if (i == act) "▶ " else "") + who, style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("♥ $hearts", Modifier.align(Alignment.End), style = MaterialTheme.typography.titleSmall, color = Pixel.PickInk)
+                }
+            }
+        }
+        Box(Modifier.offset(y = px * 112).size(px * 148, px * 48), contentAlignment = Alignment.CenterStart) {
+            Art("message", Modifier.matchParentSize())
+            Text(message, Modifier.padding(horizontal = px * 7), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk, maxLines = 2)
+        }
+    }
+    Soft("Tap to skip.")
 }
 
 @Composable
-private fun Stage(model: AppModel, p: OwnedPokemon, show: ContestShow, act: Int? = null) {
+private fun Art(name: String, modifier: Modifier) {
+    val image by produceState<ImageBitmap?>(null, name) { value = Res.readBytes("files/contest-fx/$name.png").decodeToImageBitmap() }
+    image?.let { Image(it, null, modifier, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None) }
+}
+
+@Composable
+private fun Stage(model: AppModel, p: OwnedPokemon, show: ContestShow) {
     val met = model.data.world.rivalsMet
-    val turn = show.turns.lastOrNull()
-    val own = show.moveInfos().firstOrNull { it.name == turn?.move }?.type ?: PokemonType.NORMAL
-    fun total(i: Int) = show.totals[i] - if (act != null && i >= act) turn?.hearts?.get(i) ?: 0 else 0
     Box(Modifier.fillMaxWidth().height(272.dp).clip(PixelShape).border(1.dp, Pixel.Border, PixelShape)) {
         SceneImage("contest-${show.kind.name.lowercase()}", Modifier.matchParentSize(), crisp = true)
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = Spacing.M), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -303,23 +346,18 @@ private fun Stage(model: AppModel, p: OwnedPokemon, show: ContestShow, act: Int?
                 Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                     AnimatedSprite(
                         Dex.defaultForm(species).id, false, Dex.species(species).name, size = 96.dp,
-                        action = if (act == i) SpriteAction.ATTACK else SpriteAction.IDLE, actionKey = show.turns.size,
                     )
-                    if (act == i) Effect(Dex.defaultForm(species).types.first(), turn?.hearts?.get(i) ?: 0, show.turns.size * 4 + i)
                 }
-                Score(if (species in met) RivalHabit.of(species).label else Dex.species(species).name, total(i))
+                Score(if (species in met) RivalHabit.of(species).label else Dex.species(species).name, show.totals[i])
                 }
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).size(128.dp), contentAlignment = Alignment.Center) {
-            val jammed = act == 0 && turn?.jammed == true
             AnimatedSprite(
                 p.shownForm.id, p.isShiny, p.nickname, size = 128.dp, cosmetic = CosmeticForms.artKey(p),
-                action = if (jammed) SpriteAction.HURT else if (act == 0) SpriteAction.ATTACK else SpriteAction.IDLE, actionKey = show.turns.size,
             )
-            if (act == 0) Effect(own, turn?.hearts?.first() ?: 0, show.turns.size * 4)
         }
-        Score("You", total(0), mine = true, modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.S))
+        Score("You", show.totals[0], mine = true, modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.S))
     }
 }
 

@@ -26,7 +26,7 @@ A move has one effect: the first in that order that applies.
 
 ## The stage
 
-Each contest is played on its own stage from Emerald's five contest halls. The three rivals stand at the back and the player's Pokémon in front. After each pick the four act in turn, the player first: the attack animation, a move effect of the move's type (a rival uses its own first type) and the hearts it earned; a jammed Pokémon flinches. A tap skips. With Reduce motion nothing moves and the totals change at once.
+Each contest is played on its own stage from Emerald's five contest halls. The three rivals stand at the back and the player's Pokémon in front. After each pick the screen becomes Emerald's appeal screen: the performer large on the left, its scoreboard rows on the right and its message box below. The four act in turn, the player first: the attack animation, a move effect of the move's type (a rival uses its own first type) and the hearts it earned; a jammed Pokémon flinches. A tap skips. With Reduce motion nothing moves and the totals change at once.
 
 ## Rivals
 
