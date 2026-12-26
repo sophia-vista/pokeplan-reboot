@@ -87,7 +87,9 @@ internal fun WorldMapView(model: AppModel) {
         Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
     }
     if (regions) NavSheet("Region", { regions = false }) {
-        WorldLayer.entries.forEach { l -> PixelButton(l.label, { model.worldLayer = l; regions = false }, Modifier.fillMaxWidth(), if (l == layer) Module.WORLD.look.accent else Pixel.InkSoft) }
+        WorldLayer.entries.forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
+                FactRow(l.label, regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) }, trail = regionGame(l)?.let { game -> { ItemIcon(game.icon, size = Sizes.Icon, description = null) } }) { model.worldLayer = l; regions = false }
+            } }
     }
     val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
     if (layer.hasMap) WorldMapPicture(
@@ -166,7 +168,15 @@ private fun regionGame(layer: WorldLayer): WorldSection? = when (layer) {
     else -> null
 }
 
-private val regionHosts = mapOf(WorldLayer.RESCUE to 25, WorldLayer.EXPLORERS to 393, WorldLayer.JOHTO to 239, WorldLayer.HOENN to 350)
+private val regionHosts = mapOf(
+    WorldLayer.RESCUE to 25, WorldLayer.EXPLORERS to 393, WorldLayer.KANTO to 113, WorldLayer.JOHTO to 155, WorldLayer.HOENN to 350, WorldLayer.SINNOH to 408,
+    WorldLayer.UNOVA to 572, WorldLayer.KALOS to 676, WorldLayer.ALOLA to 722, WorldLayer.GALAR to 831, WorldLayer.PALDEA to 906, WorldLayer.HISUI to 501,
+)
+
+@Composable
+private fun RegionFace(layer: WorldLayer) {
+    regionHosts[layer]?.let { Portrait(Dex.defaultForm(it).id, false, "", size = pagePortraitSize()) }
+}
 
 @Composable
 private fun RegionDoor(model: AppModel, layer: WorldLayer) {
@@ -178,7 +188,7 @@ private fun RegionDoor(model: AppModel, layer: WorldLayer) {
         WorldSection.CONTESTS -> "${world.ribbons.values.sum()} of 20 ribbons"
         else -> "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} medals"
     }
-    FactRow(game.label, state, lead = { Portrait(Dex.defaultForm(regionHosts.getValue(layer)).id, false, "", size = pagePortraitSize()) }, chevron = true) { model.worldSection = game }
+    FactRow(game.label, state, lead = { RegionFace(layer) }, chevron = true, trail = { ItemIcon(game.icon, size = Sizes.Icon, description = null) }) { model.worldSection = game }
 }
 
 private enum class MapTab(val label: String) { PLACES("Places"), RAID("Raid"), LEGENDS("Legends") }

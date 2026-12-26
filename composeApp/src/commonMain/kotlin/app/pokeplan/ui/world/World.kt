@@ -163,10 +163,10 @@ enum class WorldSection(val label: String, val icon: String) {
     SHOP("Kecleon", "rare-candy"),
     RAID("Raid den", "exp-share"),
     ALL_TEAMS("All teams", "exp-share"),
-    RESCUE("Rescue Base", "oran-berry"),
+    RESCUE("Rescue Base", "pmd2-021"),
     DIVE("Guild Expedition", "town-map"),
-    CONTESTS("Contests", "red-scarf"),
-    ATHLON("Pokéathlon", "choice-scarf"),
+    CONTESTS("Contests", "pokeblock-case"),
+    ATHLON("Pokéathlon", "medal-box"),
 }
 
 @Composable
