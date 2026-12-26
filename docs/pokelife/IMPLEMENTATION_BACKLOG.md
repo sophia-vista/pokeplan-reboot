@@ -33,7 +33,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
 | REP-278 | **Two more Game Corner games:** Level Tower and Flow Shooter. Logic built and tested, screens not (Gate Run is built). Rules in `MODULES/WORLD.md` | New looks the owner likes |
 | REP-279 | **Rescue Base:** first version built (Gather, Battle, base stages, New Rescue Team). Skills and recruits built. Left: the steps under "Later" (evolving, Gummis and IQ skills, endless floors, Explore, challenges). `MODULES/RESCUE_BASE.md` | The owner tries it on the phone |
-| REP-280 | **Deep Dive:** built: Beach Cave, move, fight, stairs, items, traps, leaving. Left: IQ, more dungeons, payouts. `MODULES/DEEP_DIVE.md` | The owner tries it on the phone |
+| REP-280 | **Deep Dive:** built: moves, items, traps, leaving, IQ skills, upgrades, four dungeons, recruits. `MODULES/DEEP_DIVE.md` | The owner tries it on the phone |
 | REP-231 | **Trim the long spec files** (`MODULES/WORLD.md`, `MINT.md`, `PLAN.md`, `HEAL.md`, `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`): all are near 5,000 words or over | - |
 
 ## Pokémon batch, order of work

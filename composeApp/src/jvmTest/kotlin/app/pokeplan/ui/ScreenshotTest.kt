@@ -102,6 +102,7 @@ import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.sendToPc
 import app.pokeplan.app.setCareLead
 import app.pokeplan.app.setInParty
+import app.pokeplan.app.world.diveCamp
 import app.pokeplan.app.world.diveSave
 import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.setPlanLead
@@ -728,6 +729,10 @@ class ScreenshotTest {
             val model = AppModel(store)
             render(name, height = 1100, frames = 60) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }
         }
+        val camp = started()
+        camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0)) }
+        val rested = AppModel(camp)
+        render("deep-dive-camp", height = 1300, frames = 30) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) {} } } }
         shot("deep-dive-light", false)
         shot("deep-dive-dark", true)
     }

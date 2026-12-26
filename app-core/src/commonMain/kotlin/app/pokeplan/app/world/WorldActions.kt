@@ -1,6 +1,9 @@
 package app.pokeplan.app.world
 
 import app.pokeplan.world.DiveState
+import app.pokeplan.world.DiveStatus
+import app.pokeplan.world.DiveProgress
+import app.pokeplan.world.DeepDive
 import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
 import app.pokeplan.core.pokemon.ApricornBall
@@ -180,9 +183,27 @@ fun GameStore.worldSettle(): WorldReport? {
     return report
 }
 
-fun GameStore.diveSave(state: DiveState) {
-    update { d -> d.copy(world = d.world.copy(dive = state)) }
+fun GameStore.diveSave(state: DiveState): DiveState = commit { d ->
+    val before = d.world.diveProgress
+    val run = d.world.dive?.takeIf { it.settled && it.seed == state.seed } ?: state
+    val (progress, settled) = DeepDive.settle(before, run)
+    var after = d
+    val first = settled.settled && settled.status == DiveStatus.CLEARED && state.dungeon !in before.cleared
+    val recruit = DeepDive.dungeons[state.dungeon].recruit
+    if (first && recruit > 0) {
+        after = grantIn(after, recruit, "deep-dive", Origin.How.DEEP_DIVE).first
+        val (bag, overflow) = after.player.inventory.addCapped(Items.berry(DIVE_BERRY), DIVE_BERRIES)
+        after = after.copy(player = after.player.copy(inventory = bag, coins = after.player.coins + overflow))
+    }
+    after.copy(world = after.world.copy(dive = settled, diveProgress = progress)) to settled
 }
+
+fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {
+    update { d -> d.copy(world = d.world.copy(diveProgress = change(d.world.diveProgress))) }
+}
+
+private const val DIVE_BERRY = "sweet"
+private const val DIVE_BERRIES = 3
 
 fun GameStore.rescueSave(state: RescueState): RescueState {
     val kept = state.copy(arrivals = emptyList())

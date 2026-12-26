@@ -32,7 +32,9 @@ fun GameStore.transferMany(ids: Collection<String>): Int {
     }
 }
 
-fun AppData.transferQuote(p: OwnedPokemon): TransferQuote = Transfer.quote(p, origins[p.id]?.how == Origin.How.RESCUE_BASE)
+private val GAME_ORIGINS = setOf(Origin.How.RESCUE_BASE, Origin.How.DEEP_DIVE)
+
+fun AppData.transferQuote(p: OwnedPokemon): TransferQuote = Transfer.quote(p, origins[p.id]?.how in GAME_ORIGINS)
 
 fun GameStore.setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
 

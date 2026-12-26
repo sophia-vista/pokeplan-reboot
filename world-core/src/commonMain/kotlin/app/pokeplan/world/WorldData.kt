@@ -129,6 +129,7 @@ data class WorldData(
     val growth: Map<String, Growing> = emptyMap(),
     val rescue: RescueState = RescueState(),
     val dive: DiveState? = null,
+    val diveProgress: DiveProgress = DiveProgress(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 

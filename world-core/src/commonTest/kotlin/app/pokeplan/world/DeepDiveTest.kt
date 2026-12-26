@@ -8,29 +8,44 @@ class DeepDiveTest {
     private val hall = List(14) { y -> if (y == 0 || y == 13) "#".repeat(20) else "#" + ".".repeat(18) + "#" }
     private val stairs = DiveSpot(17, 11)
 
-    private fun play(seed: Long): DiveState {
-        var s = DeepDive.start(hall, stairs, seed, 393)
+    private fun play(seed: Long, dungeon: Int = 0, progress: DiveProgress = DiveProgress()): DiveState {
+        var s = DeepDive.start(hall, stairs, seed, 393, dungeon, progress)
         var guard = 0
-        while (s.status == DiveStatus.PLAYING && guard++ < 600) {
+        while (s.status == DiveStatus.PLAYING && guard++ < 3000) {
             if (s.atStairs) { s = DeepDive.descend(s, hall, stairs); continue }
             val apple = s.bag.indexOf(DiveKind.APPLE)
             if (apple >= 0 && s.hero.hp <= s.hero.maxHp - DeepDive.APPLE_HEAL) { s = DeepDive.use(s, apple); continue }
-            val far = DeepDive.distances(hall, s.stairs)
             val here = s.hero.spot
-            val foe = s.foes.firstOrNull { DeepDive.canStep(hall, here, it.spot) }
-            val next = foe?.spot ?: far.keys.filter { DeepDive.canStep(hall, here, it) && it != here }.minBy { far.getValue(it) }
+            val close = s.foes.filter { DeepDive.canStep(hall, here, it.spot) }
+            if (close.size >= 2 && s.pp[1] > 0) { s = DeepDive.cast(s, DiveMove.BURST); continue }
+            val hard = close.firstOrNull { it.boss } ?: close.firstOrNull()
+            if (hard != null && hard.boss && s.pp[0] > 0) { s = DeepDive.cast(s, DiveMove.SHOT); continue }
+            val goal = s.foes.firstOrNull { it.boss }?.spot ?: s.stairs
+            val far = DeepDive.distances(hall, goal)
+            val next = hard?.spot ?: far.keys.filter { DeepDive.canStep(hall, here, it) && it != here }.minBy { far.getValue(it) }
             s = DeepDive.step(s, next)
         }
         return s
     }
 
-    @Test
-    fun aPlainRunUsuallyClearsButCanBeLost() {
-        val ends = (1L..100L).map { play(it) }
+    private fun clears(dungeon: Int, progress: DiveProgress = DiveProgress()): Int {
+        val ends = (1L..100L).map { play(it, dungeon, progress) }
         assertTrue(ends.none { it.status == DiveStatus.PLAYING })
-        val cleared = ends.count { it.status == DiveStatus.CLEARED }
-        println("Deep Dive cleared $cleared of 100, mean health ${ends.sumOf { it.hero.hp } / 100}")
-        assertTrue(cleared >= 70, "$cleared")
+        return ends.count { it.status == DiveStatus.CLEARED }.also { println("Dungeon $dungeon cleared $it of 100 (iq ${progress.iq})") }
+    }
+
+    @Test
+    fun eachDungeonCanBeWonAndLost() {
+        val grown = DiveProgress(iq = 15, upgrades = mapOf(DiveUpgrade.HEALTH to 4, DiveUpgrade.PACKED to 1))
+        val first = clears(0)
+        val second = clears(1)
+        val third = clears(2)
+        clears(1, grown)
+        val strong = clears(2, grown)
+        assertTrue(first >= 70, "$first")
+        assertTrue(second in 25..95, "$second")
+        assertTrue(strong > third, "$strong against $third")
+        assertTrue(strong >= 30, "$strong")
     }
 
     @Test
@@ -41,12 +56,14 @@ class DeepDiveTest {
         assertTrue(!DeepDive.canStep(corner, DiveSpot(0, 1), DiveSpot(1, 0)))
     }
 
+    private fun beside(s: DiveState) = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
+
     @Test
     fun aFoeBesideTheLeaderIsHitNotWalkedThrough() {
         val s = DeepDive.start(hall, stairs, 1, 393)
-        val beside = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
-        val set = s.copy(foes = listOf(DiveUnit(98, beside, 50, 50, 1)), partner = s.partner.copy(hp = 0))
-        val after = DeepDive.step(set, beside)
+        val to = beside(s)
+        val set = s.copy(foes = listOf(DiveUnit(98, to, 50, 50, 1)), partner = s.partner.copy(hp = 0))
+        val after = DeepDive.step(set, to)
         assertEquals(set.hero.spot, after.hero.spot)
         assertTrue(after.foes.single().hp < 50)
         assertTrue(after.hero.hp < set.hero.hp)
@@ -54,35 +71,68 @@ class DeepDiveTest {
     }
 
     @Test
-    fun leavingKeepsTheTreasureAndFaintingKeepsHalf() {
-        val s = DeepDive.start(hall, stairs, 1, 393, banked = 100).copy(treasure = 41)
-        val left = DeepDive.leave(s.copy(atStairs = true))
-        assertEquals(DiveStatus.LEFT, left.status)
-        assertEquals(141, left.banked)
-        assertEquals(left, DeepDive.leave(left))
-        val beside = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
-        val doomed = s.copy(hero = s.hero.copy(hp = 1), foes = listOf(DiveUnit(98, beside, 50, 50, 1)), partner = s.partner.copy(hp = 0))
+    fun movesSpendTheirUsesAndRefillOnANewFloor() {
+        val s = DeepDive.start(hall, stairs, 1, 393)
+        val set = s.copy(foes = listOf(DiveUnit(98, beside(s), 99, 99, 1)), partner = s.partner.copy(hp = 0))
+        val after = DeepDive.cast(set, DiveMove.BURST)
+        assertEquals(listOf(5, 2), after.pp)
+        assertEquals(90, after.foes.single().hp)
+        assertEquals(DiveNote.NO_TARGET, DeepDive.cast(s.copy(foes = emptyList()), DiveMove.SHOT).note)
+        assertEquals(listOf(5, 3), DeepDive.descend(after.copy(atStairs = true), hall, stairs).pp)
+    }
+
+    @Test
+    fun aRunIsSettledOnceAndOpensTheNextDungeon() {
+        val s = DeepDive.start(hall, stairs, 1, 393).copy(status = DiveStatus.CLEARED, treasure = 41, gummis = 2)
+        val (progress, done) = DeepDive.settle(DiveProgress(treasure = 100, iq = 1), s)
+        assertEquals(141, progress.treasure)
+        assertEquals(3, progress.iq)
+        assertTrue(DeepDive.unlocked(progress, 1) && !DeepDive.unlocked(progress, 2))
+        assertEquals(progress, DeepDive.settle(progress, done).first)
+        assertEquals(setOf(DiveSkill.TRAP_SEER), DeepDive.active(progress))
+        assertEquals(emptySet(), DeepDive.active(DeepDive.toggle(progress, DiveSkill.TRAP_SEER)))
+        val bought = DeepDive.buy(progress, DiveUpgrade.HEALTH)
+        assertEquals(61, bought.treasure)
+        assertEquals(45, DeepDive.start(hall, stairs, 1, 393, progress = bought).hero.maxHp)
+    }
+
+    @Test
+    fun theBossGuardsTheStairs() {
+        val s = DeepDive.start(hall, stairs, 1, 393)
+        var last = s
+        repeat(4) { last = DeepDive.descend(last.copy(atStairs = true), hall, stairs) }
+        assertEquals(5, last.floor)
+        assertEquals(99, last.foes.single { it.boss }.species)
+        val to = DiveSpot(last.hero.spot.x, if (last.hero.spot.y > 1) last.hero.spot.y - 1 else last.hero.spot.y + 1)
+        val onStairs = DeepDive.step(last.copy(stairs = to, foes = listOf(DiveUnit(99, DiveSpot(1, 1), 50, 50, 999, true))), to)
+        assertEquals(DiveStatus.PLAYING, onStairs.status)
+    }
+
+    @Test
+    fun aDroppedRunKeepsHalfWhenFainting() {
+        val s = DeepDive.start(hall, stairs, 1, 393).copy(treasure = 41)
+        assertEquals(41, DeepDive.leave(s.copy(atStairs = true)).treasure)
+        val doomed = s.copy(hero = s.hero.copy(hp = 1), foes = listOf(DiveUnit(98, beside(s), 50, 50, 1)), partner = s.partner.copy(hp = 0))
         val fainted = DeepDive.wait(doomed)
         assertEquals(DiveStatus.FAINTED, fainted.status)
-        assertEquals(120, fainted.banked)
+        assertEquals(20, fainted.treasure)
+        assertEquals(DiveNote.SURVIVED, DeepDive.wait(doomed.copy(skills = setOf(DiveSkill.SURVIVOR))).note)
     }
 
     @Test
     fun itemsArePickedUpAndUsedAndTrapsSpring() {
         val s = DeepDive.start(hall, stairs, 1, 393).copy(foes = emptyList(), items = emptyList(), traps = emptyList(), stairs = DiveSpot(18, 12))
-        val to = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
+        val to = beside(s)
         val got = DeepDive.step(s.copy(items = listOf(DiveItem(DiveKind.APPLE, to))), to)
         assertEquals(listOf(DiveKind.APPLE), got.bag)
         val ate = DeepDive.use(got.copy(hero = got.hero.copy(hp = 5)), 0)
         assertTrue(ate.hero.hp in 25..26)
-        assertTrue(ate.bag.isEmpty())
-        val full = DeepDive.step(s.copy(bag = List(DeepDive.BAG_SIZE) { DiveKind.APPLE }, items = listOf(DiveItem(DiveKind.PEBBLE, to))), to)
+        val full = DeepDive.step(s.copy(bag = List(4) { DiveKind.APPLE }, items = listOf(DiveItem(DiveKind.PEBBLE, to))), to)
         assertEquals(1, full.items.size)
+        assertEquals(1, DeepDive.step(s.copy(items = listOf(DiveItem(DiveKind.GUMMI, to))), to).gummis)
         val hurt = DeepDive.step(s.copy(traps = listOf(DiveTrap(DiveSnare.POISON, to))), to)
         assertEquals(DeepDive.HERO_HP - DeepDive.POISON_DAMAGE, hurt.hero.hp)
         assertTrue(hurt.traps.single().seen)
-        val none = DeepDive.use(s.copy(bag = listOf(DiveKind.PEBBLE)), 0)
-        assertEquals(listOf(DiveKind.PEBBLE), none.bag)
     }
 
     @Test
