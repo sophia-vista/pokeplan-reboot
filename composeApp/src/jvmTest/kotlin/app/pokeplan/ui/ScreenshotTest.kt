@@ -1,6 +1,10 @@
 package app.pokeplan.ui
 
 import app.pokeplan.ui.world.SendFoot
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.world.athlonHeat
+import app.pokeplan.app.world.athlonLeave
+import app.pokeplan.app.world.athlonStart
 import androidx.compose.ui.semantics.getOrNull
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
@@ -863,6 +867,37 @@ class ScreenshotTest {
         for (layer in listOf(app.pokeplan.world.WorldLayer.RESCUE, app.pokeplan.world.WorldLayer.HOENN, app.pokeplan.world.WorldLayer.KANTO)) {
             model.worldLayer = layer
             render("world-door-${layer.id}-dark", height = 1100) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+    }
+
+    private fun tapAthlon(scene: ImageComposeScene, x: Float, y: Float, settle: Int) {
+        val at = androidx.compose.ui.geometry.Offset(x, y)
+        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+        repeat(settle) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(50) }
+    }
+
+    @Test
+    fun athlon() {
+        val store = started()
+        listOf(78, 68, 18).forEachIndexed { i, species ->
+            store.grantPokemon(species, "test")
+        }
+        val ids = store.data.player.pokemon.filter { it.speciesId in listOf(78, 68, 18) }.map { it.id }
+        val model = AppModel(store)
+        model.worldSection = app.pokeplan.ui.world.WorldSection.ATHLON
+        fun shoot(name: String, dark: Boolean = false, scale: Float = 1f, tap: Pair<Float, Float>? = null) =
+            render(name, height = 1400, frames = 40, fontScale = scale, interact = { scene -> tap?.let { tapAthlon(scene, it.first, it.second, 130) } }) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } }
+            }
+        shoot("athlon-courses")
+        shoot("athlon-courses-dark", dark = true)
+        for ((course, heats) in listOf("SPEED" to 0, "SPEED" to 1, "SPEED" to 2, "POWER" to 0, "SKILL" to 0)) {
+            store.athlonLeave()
+            store.athlonStart(app.pokeplan.world.Course.valueOf(course), ids)
+            repeat(heats) { store.athlonHeat(0.7, listOf(0.6, 0.9, 1.0)) }
+            shoot("athlon-between-$course-$heats")
+            shoot("athlon-play-$course-$heats", tap = 270f to if (heats == 0) 447f else 830f)
         }
     }
 
