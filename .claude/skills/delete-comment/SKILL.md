@@ -30,4 +30,4 @@ Unsure means decision record. Game rules stay owned by `docs/pokelife/`. For man
 
 ## The limit
 
-`config/comment-baseline.txt` holds the comment lines each file may still have. A new file may have none. `./gradlew commentRatchet` checks it, and every `jvmTest` runs it. Never raise a number by hand.
+`config/comment-baseline.txt` holds the comment lines each file may still have. A new file may have none. `./gradlew commentRatchet` checks it, and every `jvmTest` runs it. Never raise a number by hand. It also fails when a limit is above the real count: run `python3 tools/comments/comments.py update`.

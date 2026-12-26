@@ -114,6 +114,17 @@ object CardCycles {
             .sortedBy { (_, c) -> c.dueDay }
     }
 
+    fun billedInstallments(data: MintData, today: LocalDate, days: Int): (InstallmentPlan, LocalDate) -> Boolean {
+        val until = today.plus(DatePeriod(days = days))
+        val cycles = data.accounts.filter { it.status == AccountStatus.ACTIVE }
+            .mapNotNull { account -> current(data, account, today)?.takeIf { it.dueDay <= until }?.let { account.id to it } }.toMap()
+        val boughtOn = data.transactions.filter { it.status == TxStatus.POSTED }.associate { it.id to it.day }
+        return { plan, due ->
+            val cycle = cycles[plan.accountId]
+            cycle != null && due <= cycle.dueDay && (plan.purchaseTxId == null || boughtOn[plan.purchaseTxId]?.let { it <= cycle.statementDay } == true)
+        }
+    }
+
     private fun alreadyABill(data: MintData, account: FinancialAccount, due: LocalDate, today: LocalDate): Boolean =
         data.bills.any { bill ->
             bill.accountId == account.id && bill.status == PlanStatus.ACTIVE &&

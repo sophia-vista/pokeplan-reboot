@@ -291,13 +291,15 @@ object Installments {
         )
     }
 
-    fun dueWithin(data: MintData, currency: String, today: LocalDate, withinDays: Int): Pair<Long, Int> {
+    fun dueWithin(
+        data: MintData, currency: String, today: LocalDate, withinDays: Int, billed: (InstallmentPlan, LocalDate) -> Boolean = { _, _ -> false },
+    ): Pair<Long, Int> {
         val until = today.plus(DatePeriod(days = withinDays))
         var sum = 0L
         val bills = mutableSetOf<Pair<String, BillMonth>>()
         for (v in views(data, today)) {
             if (v.plan.currency != currency) continue
-            for (i in v.installments) if (i.remainingMinor > 0 && i.dueDay <= until) { sum += i.remainingMinor; bills += v.plan.accountId to BillMonth.of(i.dueDay) }
+            for (i in v.installments) if (i.remainingMinor > 0 && i.dueDay <= until && !billed(v.plan, i.dueDay)) { sum += i.remainingMinor; bills += v.plan.accountId to BillMonth.of(i.dueDay) }
         }
         return sum to bills.size
     }

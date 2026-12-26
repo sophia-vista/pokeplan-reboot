@@ -128,7 +128,7 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
 | Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
 
-**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `QuestActions.kt`, `PlanViews.kt`), and `NotesStore`.
+**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `PlanViews.kt`), and `NotesStore`.
 
 ## care-core
 
@@ -263,7 +263,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | Any Pokémon, Bag or party action | the `GameStore` extensions beside `GameStore.kt`: `PartyActions.kt`, `GrowthActions.kt` (candy, evolution, items), `PcActions.kt`, `MartActions.kt`, `TeamActions.kt` |
 | What a life module's record pays and writes | `LifePayments.kt`, `ModuleActions.kt`, `TownActions.kt` (encounters, outbreaks, town finds, tutorial eggs) |
 | Reward log, ledger note, granted Pokémon or item | `StoreLog.kt`, `StoreGrants.kt` |
-| Quests, mini-quests, trackers, countdowns | `plan/QuestActions.kt`, `plan/MiniQuestActions.kt`, `plan/TrackerActions.kt` |
+| Mini-quests, trackers, countdowns | `plan/MiniQuestActions.kt`, `plan/TrackerActions.kt` |
 | Any task, list, event or focus action | `plan/TaskActions.kt`, `plan/ListActions.kt`, `plan/EventActions.kt`, `plan/FocusActions.kt` |
 | The shape of the main save, app settings | `AppData.kt` (`AppData`, `Settings`, `GearData`) |
 | Save migrations | `AppDataMigrations.kt` |
@@ -272,7 +272,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | How a module pays | `World.kt` (`CareWorld`, `HealWorld`, `MintWorld`, `BaseWorld`, `LinkWorld`) |
 | One shape for paid life actions, egg meters, Pokémon methods | `life/LifeLedger.kt` |
 | Daily and weekly limits | `Counters.kt` |
-| Reward log, tutorial eggs, Mini-quest and quest rules | `RewardLog.kt`, `TutorialEggs.kt`, `plan/Nudges.kt`, `quest/Quests.kt` |
+| Reward log, tutorial eggs, Mini-quest rules | `RewardLog.kt`, `TutorialEggs.kt`, `plan/Nudges.kt` |
 | Mini-quests from module records: picking, ticking, wording | `plan/MiniQuestRecords.kt` (composeApp opens the stores in `screens/MiniQuestLinks.kt`) |
 | Where a Pokémon is: party, team, helper, PC | `Places.kt` |
 | PC sorting, spare copies | `PcView.kt`, `PcSpares.kt` |
@@ -328,7 +328,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Me and its pages (one line for each group of settings), backups, privacy, help, the "In Me" foot of module Settings (`InMe`) | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt`, `screens/BackupsPage.kt` |
 | The launcher's temperature unit and settings page reached from Me | `launcher/LauncherAccess.kt` (composeApp), `launcher/AndroidLauncherAccess.kt` (androidApp) |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
-| Onboarding, tutorials, quests | `screens/Onboarding.kt`, `screens/Tutorials.kt`, `screens/Quests.kt` |
+| Onboarding, tutorials | `screens/Onboarding.kt`, `screens/Tutorials.kt` |
 | New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` (`nextPokemonStep` for the next Pokémon) |
 | Quick fill | `screens/QuickFill.kt` |
 | Choice after a damaged database | `screens/RecoveryChoice.kt` |
@@ -364,7 +364,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 
 | Looking for | Where |
 |---|---|
-| PLAN Today and quick add | `plan/Planner.kt` (`PlanOverview`, `PlanView`) |
+| PLAN Today and quick add | `plan/Planner.kt` (`PlanView`) |
 | PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/TaskPage.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
 | PLAN Events: day, month, event forms | `plan/EventsScreen.kt`, `plan/EventList.kt`, `plan/EventForm.kt`, `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |

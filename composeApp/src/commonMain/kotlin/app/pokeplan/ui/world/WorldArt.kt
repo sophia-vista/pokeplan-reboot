@@ -94,14 +94,6 @@ internal fun WorldPicture(name: String, modifier: Modifier = Modifier, crop: Boo
     }
 }
 
-private val partnerLines: Map<String, List<Int>> = mapOf(
-    "bulbasaur" to listOf(1, 2, 3), "charmander" to listOf(4, 5, 6), "squirtle" to listOf(7, 8, 9), "pikachu" to listOf(172, 25, 26),
-    "meowth" to listOf(52, 53, 863), "psyduck" to listOf(54, 55), "machop" to listOf(66, 67, 68), "cubone" to listOf(104, 105, 105),
-    "eevee" to listOf(133, 134, 135, 136, 196, 197, 470, 471, 700), "chikorita" to listOf(152, 153, 154), "cyndaquil" to listOf(155, 156, 157),
-    "totodile" to listOf(158, 159, 160), "treecko" to listOf(252, 253, 254), "torchic" to listOf(255, 256, 257), "mudkip" to listOf(258, 259, 260),
-    "skitty" to listOf(300, 301),
-)
-
 @Composable
 internal fun WorldBanner(name: String, title: String, subtitle: String? = null, sky: Color = Color(0xFFBFE3F2), height: Dp = 132.dp, top: Boolean = false) {
     Box(Modifier.fillMaxWidth().height(height).border(Sizes.Line, Pixel.Ink).background(sky).clipToBounds()) {

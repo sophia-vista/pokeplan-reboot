@@ -98,7 +98,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
                 if (recurring.isNotEmpty()) {
                     SectionLabel("Looks like a subscription")
                     recurring.take(4).forEach { r ->
-                        LabelValueRow(r.payee, mint.show(r.averageMinor, currency) + ", about every " + r.everyDays + " days", soft = true)
+                        LabelValueRow(r.payee, mint.show(r.averageMinor, r.currency) + ", about every " + r.everyDays + " days", soft = true)
                     }
                 }
                 if (changes.isNotEmpty()) {

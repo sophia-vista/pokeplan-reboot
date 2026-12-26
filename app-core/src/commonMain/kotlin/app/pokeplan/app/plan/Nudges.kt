@@ -54,7 +54,7 @@ object Nudges {
         return data.streakAt(now).current > 0
     }
 
-    fun streakText(data: AppData, nowMillis: Long, zone: TimeZone): NudgeText {
+    fun streakText(): NudgeText {
         return NudgeText("Anything for today?", "Anything you finish today, in any module, adds to your active days.")
     }
 

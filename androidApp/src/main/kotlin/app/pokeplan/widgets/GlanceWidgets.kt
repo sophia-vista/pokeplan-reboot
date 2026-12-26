@@ -1024,7 +1024,7 @@ class DatesWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = DatesWidget()
 }
 
-private fun datesDay(state: DatesState, line: DateLine): String =
+private fun datesDay(line: DateLine): String =
     if (line.daysAway == 0) "Today" else app.pokeplan.ui.AppFormats.dayMonth(line.day)
 
 @Composable
@@ -1047,7 +1047,7 @@ private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
                 state.lines.isEmpty() -> Text("No dates soon", style = quiet)
                 else -> state.lines.take(5).forEach { line ->
                     Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(datesDay(state, line), GlanceModifier.width(56.dp), style = quiet, maxLines = 1)
+                        Text(datesDay(line), GlanceModifier.width(56.dp), style = quiet, maxLines = 1)
                         Text(line.text, GlanceModifier.defaultWeight(), style = style, maxLines = 1)
                     }
                 }

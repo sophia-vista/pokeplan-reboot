@@ -1,7 +1,5 @@
 package app.pokeplan.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

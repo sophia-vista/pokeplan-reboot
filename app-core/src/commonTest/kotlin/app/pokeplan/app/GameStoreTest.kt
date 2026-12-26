@@ -45,6 +45,8 @@ import app.pokeplan.app.plan.addTask
 import app.pokeplan.app.plan.applyToFutureRepeats
 import app.pokeplan.app.plan.completeSubtask
 import app.pokeplan.app.plan.completeTask
+import app.pokeplan.app.plan.doneToday
+import app.pokeplan.app.plan.deleteTask
 import app.pokeplan.app.plan.deleteEvent
 import app.pokeplan.app.plan.deleteList
 import app.pokeplan.app.plan.deleteOccurrence
@@ -93,6 +95,16 @@ class GameStoreTest {
         s.startFocus(25, deepFocus = false)
         clock.advance(25 * 60_000L + 1)
         s.tickFocus()
+    }
+
+    @Test
+    fun aTaskFinishedAndThenDeletedIsNotCountedAsDoneToday() {
+        val (s, _) = started()
+        val task = s.addTask("Write the report", Rank.C)
+        s.completeTask(task.id)
+        assertEquals(1, s.doneToday())
+        s.deleteTask(task.id)
+        assertEquals(0, s.doneToday())
     }
 
     @Test

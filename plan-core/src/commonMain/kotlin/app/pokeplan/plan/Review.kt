@@ -18,8 +18,6 @@ data class WeeklyReview(
 )
 
 object Reviews {
-    const val REWARD_BERRIES = 1
-
     data class HabitResult(val habitId: String, val title: String, val completions: Int)
 
     data class Summary(

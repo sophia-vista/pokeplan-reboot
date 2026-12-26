@@ -40,8 +40,6 @@ data class Friend(
 data class Reunion(val friend: Friend, val arrivedDay: LocalDate)
 
 object CarePlay {
-    const val PAID_PER_POKEMON_PER_DAY = 1
-
     private fun hash(text: String): Long = text.fold(7L) { h, c -> 131 * h + c.code }
 
     fun preferences(key: String): Pair<CareAction, CareAction> {

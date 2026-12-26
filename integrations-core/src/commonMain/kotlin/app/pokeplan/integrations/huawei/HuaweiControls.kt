@@ -5,7 +5,6 @@ object HuaweiControls {
     private fun name(n: ScreenNode) = id(n).ifBlank { n.type }
 
     private val WALKED = HuaweiWalk.CARDS.flatMap { it.titles }.map(HuaweiWalk::canonical).toSet()
-    private val OTHERS = listOf("Health Clovers", "Skin temperature", "Activity rings", "Emotional wellbeing", "SpO2", "Cycle Calendar")
 
     data class CardCheck(val title: String, val walked: Boolean, val tapVia: String)
 

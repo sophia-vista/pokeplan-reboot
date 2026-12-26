@@ -229,4 +229,38 @@ class CardCyclesTest {
         assertEquals(CardCycles.State.PAID, after.state(today))
         assertTrue(CardCycles.dueWithin(told, today, 7).isEmpty())
     }
+
+    private fun payLaterWithAPlan(vararg payments: Transaction) = MintData(
+        accounts = listOf(payLater()),
+        transactions = listOf(
+            tx("p1", TxType.EXPENSE, 90_000, "spl", LocalDate(2026, 12, 2)),
+            tx("plain", TxType.EXPENSE, 5_000, "spl", LocalDate(2026, 12, 3)),
+        ) + payments,
+        plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000))),
+    )
+
+    @Test
+    fun theForecastCountsAnInstallmentInsideTheCardsBillOnce() {
+        val today = LocalDate(2026, 12, 10)
+        assertEquals(35_000L, MintInsights.forecast(payLaterWithAPlan(), today, 10).comingOutMinor)
+        assertEquals(65_000L, MintInsights.forecast(payLaterWithAPlan(), today, 40).comingOutMinor, "January's installment is not in December's bill")
+    }
+
+    @Test
+    fun aPaidCardBillLeavesNoInstallmentBehindInTheForecast() {
+        val data = payLaterWithAPlan(tx("pay", TxType.TRANSFER, 35_000, "bank", LocalDate(2026, 12, 9), to = "spl"))
+        assertEquals(0L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 10).comingOutMinor)
+    }
+
+    @Test
+    fun aCardBillDueAfterTheWindowDoesNotHideAnInstallmentDueInsideIt() {
+        val data = payLaterWithAPlan().let { d -> d.copy(plans = listOf(plan("a", "p1", rows(30_000, 30_000, 30_000).map { it.copy(dueDay = Installments.dueOn(LocalDate(2026, 12, 12), PlanEvery.MONTH, it.no - 1)) }))) }
+        assertEquals(30_000L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 3).comingOutMinor)
+    }
+
+    @Test
+    fun anInstallmentWithoutACardCycleStaysInTheForecast() {
+        val data = payLaterWithAPlan().let { d -> d.copy(accounts = d.accounts.map { it.copy(statementDay = 0, dueDay = 0) }) }
+        assertEquals(30_000L, MintInsights.forecast(data, LocalDate(2026, 12, 10), 10).comingOutMinor)
+    }
 }

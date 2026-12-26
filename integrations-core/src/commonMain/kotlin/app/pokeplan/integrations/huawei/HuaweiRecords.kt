@@ -69,7 +69,7 @@ object HuaweiRecords {
             h.skinTemperature?.let { put("health", VitalType.SKIN_TEMPERATURE, it, day, s.atMillis, "skintemperature:$day") }
             h.stress?.let { put("health", VitalType.STRESS, it.toDouble(), day, s.atMillis, "stress:$day") }
             h.sleepScore?.let { put("sleep", VitalType.SLEEP_SCORE, it.toDouble(), day, s.atMillis, "sleepscore:$day") }
-            if (s.title.startsWith("KnitSleepDetail")) sleepScore(s, today, zone)?.let { (night, score) ->
+            if (s.title.startsWith("KnitSleepDetail")) sleepScore(s, today)?.let { (night, score) ->
                 put("sleep", VitalType.SLEEP_SCORE, score.toDouble(), night, minOf(s.atMillis, millis(night, LocalTime(12, 0), zone)), "sleepscore:$night")
             }
         }
@@ -109,7 +109,7 @@ object HuaweiRecords {
         else -> "sleep"
     }
 
-    private fun sleepScore(s: ScreenCapture, today: LocalDate, zone: TimeZone): Pair<LocalDate, Int>? {
+    private fun sleepScore(s: ScreenCapture, today: LocalDate): Pair<LocalDate, Int>? {
         val dateText = s.nodes.firstOrNull { id(it) == "fitness_detail_time_date_tv" }?.text?.trim() ?: return null
         val on = if (dateText.equals("Today", ignoreCase = true)) today else sleepDate.matchEntire(dateText)?.let { m ->
             month(m.groupValues[2])?.let { latestYear(it, m.groupValues[3].toInt(), today, weekdays[m.groupValues[1].lowercase()]) }

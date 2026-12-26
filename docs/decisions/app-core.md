@@ -120,10 +120,6 @@ A PeriodCounter is a tally in AppData.counters for one period, named by its firs
 
 Counter families can share a name prefix (`mq-` and `mq-reroll-`), so a key belongs to a family only if a date follows the prefix.
 
-### Counters.EVENT_CANDIES
-
-The event-candies counter is keyed to the streak day the candies were paid on, not the day the event fell, so the daily cap is one live period.
-
 ### Counters.WELCOME
 
 The welcome-back gift counter is keyed by the last active day before the absence, so the gift pays once per absence.
@@ -776,16 +772,6 @@ What a Pokégear tool needs from the device is found out at run time on Android 
 
 The Barometer tool was removed on 29 November 2026 (`docs/pokelife/MODULES/GEAR.md 5.13`).
 
-## `app-core/src/commonMain/kotlin/app/pokeplan/app/quest/Quests.kt`
-
-### RequirementKind.HABIT_DAYS counting
-
-HABIT_DAYS counts the distinct days a repeating task was finished: the days recorded on a series (`Series.completions`, which also holds the days of frequency-target habits migrated from older saves) together with the completion days of its done task instances.
-
-### Quests other modules
-
-Things done outside Plan can meet a quest line, with the matching module counting double, so every way of living can earn every legend. Progress counts paid actions from the day book, so deleting a finished task takes nothing away. Live records are also read for what was done before the day book existed.
-
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/reminders/ReminderAdapters.kt`
 
 ### Bill, household and connection reminder snooze
@@ -872,7 +858,7 @@ A queued write is visible to other stores in the process until it is on disk. A 
 
 ### Storage.saved full phone
 
-`Storage.saved` says whether the text is now on the disk. It returns false when the storage could not keep it and chose not to throw (a full phone); the stores then carry on from memory and share that memory (`SharedDocuments`) until a save fits.
+`Storage.saved` says whether the text is now on the disk. A false answer from a background write counts as a failed write (`StoreWrites.failed`), so the app says the change is not saved. It returns false when the storage could not keep it and chose not to throw (a full phone); the stores then carry on from memory and share that memory (`SharedDocuments`) until a save fits.
 
 ### Storage.keepAside
 
@@ -1263,10 +1249,6 @@ The words and the reminder of a PLAN event (the whole series). They are not what
 ### EventActions.restartCompanions
 
 An event the edit made (a dragged occurrence, the future half of a split) starts its companion now, so no occurrence that had already passed pays on its account.
-
-### Event companion daily cap day
-
-The event companions' daily candy cap counts on the day the occurrence is paid (the streak day), not the day of the event, so only one period is ever live and moving an event never resets it.
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/FocusActions.kt`
 
