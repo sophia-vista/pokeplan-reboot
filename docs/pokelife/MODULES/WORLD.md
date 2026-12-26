@@ -304,12 +304,7 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Max Lair.** On the raid den page. All free teams go for 24 hours when their power together reaches 300, and come home with a choice of 3 of the lair legendaries. It opens again 7 days later.
 
-**Contests.** The Contests game (Hoenn, opened from the map) holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and plays five turns against three others, choosing one of its moves each turn.
-
-- Hearts: 1, plus 2 for a move of the contest's types, plus 1 for each 25 levels.
-- **Combo:** a fitting move after a different fitting move adds 1. **Repeat:** the same move twice in a row takes 2.
-- **Jam:** in some turns a rival interrupts and takes 2 hearts, unless the move chosen that turn does no damage.
-- Each category has Normal, Great, Ultra and Master ribbons, **won by each Pokémon** in order. A Pokémon's ribbon pays 100 Poké a rank. The player's first ribbon of each rank also pays 200, 400, 600 or 1,000 Poké, and Master a Rare Candy.
+**Contests.** The Contests game (Hoenn, opened from the map): five contests, a saved five-turn show and ribbons won by each Pokémon. Its rules are in `CONTESTS.md`.
 
 **Pokéathlon** (Johto, opened from the map), after HeartGold and SoulSilver: festivals of three events for a team of three. Rules in `POKEATHLON.md`.
 
