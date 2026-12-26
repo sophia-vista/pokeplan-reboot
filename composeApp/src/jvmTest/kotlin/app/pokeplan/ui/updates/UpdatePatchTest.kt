@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -59,7 +60,8 @@ class UpdatePatchTest {
             readInstalled = { _, _ -> null },
             write = { bytes, offset, length -> out.write(bytes, offset, length) },
         )
-        assertTrue(!ok || out.size() < new.size)
+        assertFalse(ok, "an apply that could not read the installed app says so")
+        assertTrue(out.size() < new.size)
     }
 
     @Test

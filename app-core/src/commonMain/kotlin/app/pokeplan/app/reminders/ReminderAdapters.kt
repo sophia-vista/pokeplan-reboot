@@ -160,7 +160,7 @@ class PlanReminderAdapter(
     }
 
     override fun present(request: ReminderRequest): NudgeText? = when (request.kind) {
-        KIND_STREAK -> clock?.invoke()?.let { Nudges.streakText(app(), it, zone) }
+        KIND_STREAK -> clock?.let { Nudges.streakText() }
         KIND_RECAP -> clock?.invoke()?.let { Nudges.weeklyRecap(app(), it, zone, quietApplies = false) }
         KIND_EVENT -> eventText(request)
         KIND_COUNTDOWN -> app().dayCounts.firstOrNull { it.id == request.sourceRef }?.let { NudgeText(it.title, Countdowns.remindLabel(it.remindDays ?: 0)) }

@@ -739,8 +739,8 @@ class BaseRulesTest {
     @Test
     fun thereIsNoDailyCapOnChores() {
         val many = (1..20).map { entry("p$it", "c", "2026-11-01", day = "2026-11-07", paid = true) }
-        assertTrue(BaseRules.chorePays(BaseData(entries = many), today))
-        assertTrue(BaseRules.maintenancePays(BaseData(), today))
+        assertTrue(BaseRules.chorePays(BaseData(entries = many)))
+        assertTrue(BaseRules.maintenancePays(BaseData()))
     }
 
     @Test
@@ -757,8 +757,8 @@ class BaseRulesTest {
     @Test
     fun nothingPaysWhenProgressionIsOff() {
         val off = BaseData(settings = BaseSettings(progression = false))
-        assertFalse(BaseRules.chorePays(off, today))
-        assertFalse(BaseRules.maintenancePays(off, today))
+        assertFalse(BaseRules.chorePays(off))
+        assertFalse(BaseRules.maintenancePays(off))
     }
 
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }

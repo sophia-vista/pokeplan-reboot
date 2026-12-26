@@ -11,7 +11,7 @@ Each drawing shows the look the owner said yes to in December 2026. All names, a
 5. App text: plain and short, no en or em dash, no streaks, no scolding.
 6. Tests: one for each new behaviour, expected values from the rules. Keep Back, Undo, saved drafts and screen reader names working. Run a few test classes at a time, one Gradle command at a time.
 7. Pictures: `ScreenshotTest.kt` with `-Pscreenshots`, filled with example data, in light, dark and font size 1.3. Look for cut text, uneven gaps and empty pages.
-8. **Done means:** rules met, tests pass, before and after pictures sent, and the owner said yes. Then delete the row, move its lines in the module file from "Decided, not built" to "As built", and add a `CHANGELOG.md` line.
+8. **Done means:** rules met, tests pass, before and after pictures sent, and the owner said yes. Then delete the row, move its lines in the module file from "Decided, not built" to "As built", and add a fragment in `changes/`.
 
 ## Which drawing belongs to which row
 

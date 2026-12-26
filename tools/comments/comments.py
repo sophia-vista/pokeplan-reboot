@@ -210,13 +210,21 @@ def write(values):
 
 def check():
     allowed = baseline() or {}
-    over = {p: c for p, c in counts().items() if c > allowed.get(p, 0)}
+    found = counts()
+    over = {p: c for p, c in found.items() if c > allowed.get(p, 0)}
     for path, count in sorted(over.items()):
         print(f"{path}: {count} comment lines, {allowed.get(path, 0)} allowed", file=sys.stderr)
     if over:
         print("No new code comments. Record a reason in docs/decisions/ instead (/delete-comment).", file=sys.stderr)
+    stale = {p: found.get(p, 0) for p in allowed if found.get(p, 0) < allowed[p]}
+    for path, count in sorted(stale.items()):
+        print(f"{path}: {count} comment lines, but {allowed[path]} allowed", file=sys.stderr)
+    if stale:
+        print("Comments were removed: lower the limits with python3 tools/comments/comments.py update.", file=sys.stderr)
+    if not sources():
+        print("No source files found, so nothing was checked.", file=sys.stderr)
         return 1
-    return 0
+    return 1 if over or stale else 0
 
 
 def update():

@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-317.** REP-277 to 297 are left free for sessions that were already claiming ids.
+- One row per item. Ids are never reused. **Next free id: REP-323.** REP-277 to 297 are left free for sessions that were already claiming ids.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -97,6 +97,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 |---|---|---|---|
 | REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. | - | T3.27 |
 | REP-308 | **A cancelled account edit comes back** when the form is opened again | - | - |
+| REP-322 | **A bill linked to a card hides what the card owes on Mint's pages,** even an unrelated or settled one (`CardCycles.alreadyABill`). The forecast is already right | It changes a screen: pictures first | - |
 | REP-267 | **Statement import and matching:** CSV (removed December 2026), PDF and spreadsheet statements, saved column choices, rules from description to category, matching row by row in a balance check | - | - |
 | REP-268 | **Richer budgets:** yearly and custom periods, budgets for one account, budget alerts | - | - |
 | REP-269 | **Reports and categories:** report filters, sub-categories, entry templates | - | - |
@@ -157,6 +158,11 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 | T1 |
 | REP-033 | A kill in the middle of a save is data work and needs a design choice | - | T2.20 |
 | REP-135 | A change the phone failed to save is reported, but it stays only in memory until a later save succeeds | - | - |
+| REP-317 | **A page test sometimes fails** with Compose's "LayoutNode not found in RectList" when the UI tests run in three processes. The cause is not known, so they run in one, which costs about 2.5 minutes per gate (`docs/decisions/composeApp.md`) | - | - |
+| REP-318 | **A backup that misses photo or note files says it is complete** | Ask first: it touches backups | - |
+| REP-319 | **Opening Mint can hold up taps:** opening a module decrypts it while holding the one lock every tap needs. A write between the read and the open must win, so it needs a revision check and race tests | - | - |
+| REP-320 | **Every start decrypts all of Link** only to tidy photo files (`LiveStore`). Do it once a day | - | - |
+| REP-321 | **Sealing gets slower with years of records:** each sealed row is one Keystore call. A data key kept by the Keystore key would need one | Ask first: sealed Heal and Mint data. Measure on the phone first | - |
 | REP-133 | **Speed leftovers:** the day background drawn on the main thread, one search index for LINK, one shared clock for moving sprites, screens that redraw twice a second, sealing work done twice. Act only when a diagnostics report shows which one matters | Sealing part: ask first | - |
 | REP-015 | **Asset list, what is left:** frame and crop data, fallbacks, review status, coverage by form, app size by family. 33 files have unknown rights (12 status icons, 11 battle backdrops, 10 launcher icons) | The owner keeps, replaces or sources the unknown ones | T4.35 |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first | - |

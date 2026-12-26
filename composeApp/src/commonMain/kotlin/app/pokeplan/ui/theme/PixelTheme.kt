@@ -82,7 +82,6 @@ object Pixel {
     val Trail: Color = Color(0xFFCC9900)
     val Hush: Color = Color(0xFF12352A)
     val HushInk: Color = Color(0xFFC4D6CD)
-    val HushFill: Color = Color(0xFF8FD3BC)
     val Warning: Color get() = if (dark) Color(0xFFD99A1E) else Color(0xFF946000)
     val Danger: Color get() = if (dark) Color(0xFFEC6A75) else Color(0xFFB42332)
     val Chrome = Color(0xFF2B3050)

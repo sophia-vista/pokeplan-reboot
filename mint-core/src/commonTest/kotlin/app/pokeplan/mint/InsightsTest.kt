@@ -54,7 +54,6 @@ class InsightsTest {
         assertEquals(5_000L, change.nowMinor)
         assertEquals(3_000L, change.beforeMinor)
         assertEquals(2_000L, change.differenceMinor)
-        assertTrue(MintInsights.trends(d, today).any { it.categoryId == "cat-food" })
     }
 
     @Test
@@ -88,5 +87,42 @@ class InsightsTest {
         assertTrue(lines.first().contains("1,000.00"), lines.toString())
         assertTrue(lines.any { it.startsWith("Available:") }, lines.toString())
         assertTrue(lines.last().contains("never promises"), lines.last())
+    }
+
+    private fun dollars(t: Transaction) = t.copy(currency = "USD")
+
+    @Test
+    fun theForecastLeavesOutOtherCurrencies() {
+        val due = today.plus(DatePeriod(days = 5))
+        val usdCard = FinancialAccount("usd", "usd", AccountType.CREDIT_CARD, "USD", 7_000, LocalDate(2026, 1, 1), statementDay = 20, dueDay = 5)
+        val d = MintData(
+            accounts = listOf(account("a"), usdCard),
+            bills = listOf(
+                Bill("b", "Internet", "PHP", Frequency.MONTHLY, due, expectedMinor = 10_000), Bill("c", "Cloud", "USD", Frequency.MONTHLY, due, expectedMinor = 1_500),
+                Bill("i", "Client", "USD", Frequency.MONTHLY, due, expectedMinor = 90_000, income = true),
+            ),
+        )
+        val pesos = MintInsights.forecast(d, today, 30, "PHP")
+        assertEquals(10_000L, pesos.comingOutMinor)
+        assertEquals(0L, pesos.comingInMinor)
+        val usd = MintInsights.forecast(d, today, 30, "USD")
+        assertEquals(8_500L, usd.comingOutMinor)
+        assertEquals(90_000L, usd.comingInMinor)
+    }
+
+    @Test
+    fun topPayeesAddOnlyTheChosenCurrency() {
+        val d = data(tx("1", TxType.EXPENSE, 2_000, today, "Shop"), dollars(tx("2", TxType.EXPENSE, 50_000, today, "Shop")), dollars(tx("3", TxType.EXPENSE, 9_000, today, "Abroad")))
+        assertEquals(listOf("Shop" to 2_000L), MintInsights.merchants(d, today).map { it.payee to it.totalMinor })
+    }
+
+    @Test
+    fun aSubscriptionKeepsItsOwnCurrency() {
+        val months = listOf(2, 1, 0).map { today.minus(DatePeriod(months = it)) }
+        val d = data(
+            *months.mapIndexed { i, day -> dollars(tx("u$i", TxType.EXPENSE, 1_500, day, "Cloud")) }.toTypedArray(),
+            *months.mapIndexed { i, day -> tx("p$i", TxType.EXPENSE, 80_000, day, "Cloud") }.toTypedArray(),
+        )
+        assertEquals(setOf("USD" to 1_500L, "PHP" to 80_000L), MintInsights.recurring(d, today).map { it.currency to it.averageMinor }.toSet())
     }
 }

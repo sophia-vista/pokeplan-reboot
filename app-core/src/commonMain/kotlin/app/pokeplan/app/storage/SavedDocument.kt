@@ -116,7 +116,7 @@ internal class SavedDocument<T>(
     private fun writeWithRetry(job: SharedDocuments.Job): Boolean {
         var last: Throwable? = null
         repeat(WRITE_TRIES) {
-            try { return job.storage.saved(job.text.value) } catch (e: Throwable) { last = e }
+            try { return job.storage.saved(job.text.value).also { if (!it) StoreWrites.failed = true } } catch (e: Throwable) { last = e }
         }
         StoreWrites.failed = true
         last?.let { Diagnostics.note("save-failed", it::class.simpleName ?: "error", 0, PerfText.frames(it.stackTraceToString().lines().map { l -> l.trim() }.filter { l -> l.startsWith("at ") }.map { l -> l.removePrefix("at ") }, top = 4)) }

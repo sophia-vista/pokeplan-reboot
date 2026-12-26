@@ -340,8 +340,6 @@ data class TaskSeries(
         require((recurrence != null) != (target != null)) { "a recurring task has a calendar rule or a frequency target, not both" }
     }
 
-    val isFrequency: Boolean get() = target != null
-
     fun asHabit(): Habit? = target?.let { Habit(template.id, template.title, template.rank, it, createdOn ?: LocalDate(1970, 1, 1), completions, paidOn) }
 
     companion object {

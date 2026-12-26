@@ -62,6 +62,7 @@ data class InstallmentView(
 ) {
     val dueMinor: Long get() = principalMinor + feeMinor + lateMinor
     val remainingMinor: Long get() = (dueMinor - paidMinor).coerceAtLeast(0)
+    val postedRemainingMinor: Long get() = minOf(remainingMinor, principalMinor + lateMinor + if (feeRecorded) feeMinor else 0L)
 }
 
 data class PlanView(val plan: InstallmentPlan, val installments: List<InstallmentView>, val refundedMinor: Long, val overpaidMinor: Long) {
@@ -291,13 +292,15 @@ object Installments {
         )
     }
 
-    fun dueWithin(data: MintData, currency: String, today: LocalDate, withinDays: Int): Pair<Long, Int> {
+    fun dueWithin(
+        data: MintData, currency: String, today: LocalDate, withinDays: Int, billed: (InstallmentPlan, InstallmentView) -> Long = { _, _ -> 0L },
+    ): Pair<Long, Int> {
         val until = today.plus(DatePeriod(days = withinDays))
         var sum = 0L
         val bills = mutableSetOf<Pair<String, BillMonth>>()
         for (v in views(data, today)) {
             if (v.plan.currency != currency) continue
-            for (i in v.installments) if (i.remainingMinor > 0 && i.dueDay <= until) { sum += i.remainingMinor; bills += v.plan.accountId to BillMonth.of(i.dueDay) }
+            for (i in v.installments) if (i.remainingMinor > 0 && i.dueDay <= until) { sum += i.remainingMinor - billed(v.plan, i); bills += v.plan.accountId to BillMonth.of(i.dueDay) }
         }
         return sum to bills.size
     }

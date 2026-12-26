@@ -49,7 +49,7 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 ./gradlew :androidApp:assembleDebug          # the installed build: APK in androidApp/build/outputs/apk/debug/ (the R8 release build is on hold: 0.373.0 did not open)
 ```
 
-`./gradlew :composeApp:jvmTest` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy` and `:world-core:simulateWorldEconomy` (the economy reports in `docs/`), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).
+`./gradlew :composeApp:jvmTest -Pscreenshots` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy` and `:world-core:simulateWorldEconomy` (the economy reports in `docs/`), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).
 
 Every merge to `main` is published as the "Latest build" release with a debug APK (committed key) (`.github/workflows/release-apk.yml`), and the app updates itself from the version's own release: Me → Settings → About → Updates checks it, downloads a small patch (about 4 MB, rebuilt from the installed APK) or the whole APK, and opens the Android installer. Tests run locally before a merge (`ship-pr`). The contributor guide for Claude Code sessions, with the branch and PR rules, is [`CLAUDE.md`](CLAUDE.md).
 

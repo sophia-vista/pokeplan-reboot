@@ -146,8 +146,6 @@ object CareRules {
 
     const val RHYTHM_DAYS = 4
 
-    const val RHYTHMS_PAID_PER_WEEK = 1
-
     fun skillPaysOn(data: CareData, skillId: String, date: LocalDate): Boolean =
         data.practices.none { it.day == date && it.skillId == skillId && it.paid }
 

@@ -395,7 +395,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 if (tab == 0) CreditStatements(model, a)
             }
             if (!credit || tab == 2) {
-                if (a.receiveQr.isNotEmpty()) ReceiveMoney(model, a) { refused = it }
+                if (a.receiveQr.isNotEmpty()) ReceiveMoney(model, a)
                 val launcher = model.appLauncher
                 val appLabel = if (a.appPackage.isNotEmpty()) launcher?.label(a.appPackage) else null
                 if (launcher != null && appLabel != null) PixelButton(
@@ -564,7 +564,7 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
 
 @OptIn(ExperimentalEncodingApi::class)
 @Composable
-private fun ReceiveMoney(model: AppModel, a: FinancialAccount, problem: (String?) -> Unit) {
+private fun ReceiveMoney(model: AppModel, a: FinancialAccount) {
     val hide = model.mintData.settings.hideValues
     val bitmap = remember(a.receiveQr) { if (a.receiveQr.isEmpty()) null else runCatching { Base64.decode(a.receiveQr).decodeToImageBitmap() }.getOrNull() }
     val openFull = {

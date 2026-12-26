@@ -36,7 +36,6 @@ import app.pokeplan.data.ReminderRepository
 import app.pokeplan.widgetStore
 import app.pokeplan.widgets.updateWidgets
 import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
@@ -211,13 +210,13 @@ object SharedReminders {
     private fun present(context: Context, request: ReminderRequest, title: String, now: Long) {
         when (request.module) {
             ReminderModule.PLAN -> when (request.kind) {
-                PlanReminderAdapter.KIND_STREAK -> AppAlerts.show(context, AppAlerts.Kind.STREAK, title, widgetStore(context).let { Nudges.streakText(it.data, now, TimeZone.currentSystemDefault()).body }, Place.HOME.name)
+                PlanReminderAdapter.KIND_STREAK -> AppAlerts.show(context, AppAlerts.Kind.STREAK, title, Nudges.streakText().body, Place.HOME.name)
                 PlanReminderAdapter.KIND_RECAP -> AppAlerts.show(context, AppAlerts.Kind.RECAP, title, Nudges.weeklyRecap(widgetStore(context).data, now, TimeZone.currentSystemDefault(), quietApplies = false)?.body.orEmpty(), Place.ME.name)
                 PlanReminderAdapter.KIND_EVENT -> TaskReminders.showEvent(context, request, title, eventBody(widgetStore(context).data, request))
                 PlanReminderAdapter.KIND_COUNTDOWN -> TaskReminders.showEvent(context, request, title, countdownBody(widgetStore(context).data, request))
                 else -> widgetStore(context).data.tasks.firstOrNull { it.id == request.sourceRef }?.let { TaskReminders.show(context, it, now, request) }
             }
-            ReminderModule.CARE -> RoutineReminders.show(context, request.sourceRef, title, LocalDate.parse(request.occurrence), request)
+            ReminderModule.CARE -> RoutineReminders.show(context, request.sourceRef, title, request)
             ReminderModule.HEAL -> HydrationReminders.show(context, request.sourceRef, title, request)
             ReminderModule.MINT -> BillReminders.show(context, request.sourceRef, title, request)
             ReminderModule.BASE -> UpkeepReminders.show(context, request, title)

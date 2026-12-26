@@ -281,7 +281,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
                     today.forEachIndexed { i, r ->
                         if (i > 0) HorizontalDivider(color = Pixel.Border)
                         RoutineLine(model, r, onToday = true) { open = if (open == r.id) null else r.id }
-                        if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+                        if (open == r.id) RoutineOptions(model, r) { open = null }
                     }
                 }
             }
@@ -391,7 +391,7 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
             listed.forEachIndexed { i, r ->
                 if (i > 0) HorizontalDivider(color = Pixel.Border)
                 RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
-                if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+                if (open == r.id) RoutineOptions(model, r) { open = null }
             }
         }
     }
@@ -402,7 +402,7 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
                 archived.forEachIndexed { i, r ->
                     if (i > 0) HorizontalDivider(color = Pixel.Border)
                     RoutineLine(model, r) { open = if (open == r.id) null else r.id }
-                    if (open == r.id) RoutineOptions(model, r, framed = false) { open = null }
+                    if (open == r.id) RoutineOptions(model, r) { open = null }
                 }
             }
         }
@@ -416,7 +416,7 @@ private fun RoutinesFoot(model: AppModel) {
 }
 
 @Composable
-internal fun RoutineOptions(model: AppModel, routine: Routine, framed: Boolean = true, onDone: () -> Unit) {
+internal fun RoutineOptions(model: AppModel, routine: Routine, onDone: () -> Unit) {
     val today = model.care.today
     if (!routine.archived && routine.steps.isNotEmpty()) {
         PixelButton("Go through ${routine.steps.size} ${if (routine.steps.size == 1) "step" else "steps"}", { onDone(); model.carePage = CarePage.Steps(routine.id) }, Modifier.fillMaxWidth(), ModuleAccent.CARE.accent)

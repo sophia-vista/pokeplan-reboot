@@ -6,7 +6,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
 object MintInsights {
-    data class Recurring(val payee: String, val count: Int, val averageMinor: Long, val lastDay: LocalDate, val everyDays: Int)
+    data class Recurring(val payee: String, val count: Int, val averageMinor: Long, val lastDay: LocalDate, val everyDays: Int, val currency: String)
 
     data class Change(val categoryId: String?, val nowMinor: Long, val beforeMinor: Long) {
         val differenceMinor: Long get() = nowMinor - beforeMinor
@@ -14,10 +14,6 @@ object MintInsights {
     }
 
     data class Merchant(val payee: String, val count: Int, val totalMinor: Long)
-
-    data class Trend(val categoryId: String?, val nowMinor: Long, val beforeMinor: Long) {
-        val differenceMinor: Long get() = nowMinor - beforeMinor
-    }
 
     data class Forecast(val days: Int, val comingOutMinor: Long, val comingInMinor: Long, val usualSpendingMinor: Long) {
         val netMinor: Long get() = comingInMinor - comingOutMinor - usualSpendingMinor
@@ -36,8 +32,8 @@ object MintInsights {
         val from = today.minus(DatePeriod(months = months.coerceIn(1, 24)))
         return data.transactions
             .filter { it.type == TxType.EXPENSE && it.status == TxStatus.POSTED && it.payee.isNotBlank() && it.day >= from }
-            .groupBy { normalized(it.payee) }
-            .mapNotNull { (payee, rows) ->
+            .groupBy { normalized(it.payee) to it.currency }
+            .mapNotNull { (key, rows) ->
                 if (rows.size < 3) return@mapNotNull null
                 val sorted = rows.sortedBy { it.day }
                 val amounts = sorted.map { it.amountMinor }
@@ -46,7 +42,7 @@ object MintInsights {
                 val gaps = sorted.zipWithNext { a, b -> b.day.toEpochDays() - a.day.toEpochDays() }
                 val averageGap = gaps.sum() / gaps.size
                 if (averageGap !in 20L..40L) return@mapNotNull null
-                Recurring(sorted.first().payee.trim(), sorted.size, usual, sorted.last().day, averageGap.toInt())
+                Recurring(sorted.first().payee.trim(), sorted.size, usual, sorted.last().day, averageGap.toInt(), key.second)
             }
             .sortedBy { it.lastDay }
     }
@@ -61,10 +57,10 @@ object MintInsights {
             .sortedByDescending { kotlin.math.abs(it.differenceMinor) }
     }
 
-    fun merchants(data: MintData, today: LocalDate, months: Int = 3): List<Merchant> {
+    fun merchants(data: MintData, today: LocalDate, months: Int = 3, currency: String = data.settings.currency): List<Merchant> {
         val from = today.minus(DatePeriod(months = months.coerceIn(1, 24)))
         return data.transactions
-            .filter { it.type == TxType.EXPENSE && it.status == TxStatus.POSTED && it.payee.isNotBlank() && it.day >= from }
+            .filter { it.type == TxType.EXPENSE && it.status == TxStatus.POSTED && it.currency == currency && it.payee.isNotBlank() && it.day >= from }
             .groupBy { normalized(it.payee) }
             .map { (_, rows) -> Merchant(rows.first().payee.trim(), rows.size, rows.sumOf { it.amountMinor }) }
             .sortedByDescending { it.totalMinor }
@@ -82,22 +78,13 @@ object MintInsights {
         return lead + Share(null, (100 - lead.sumOf { it.percent }).coerceAtLeast(0), others = true)
     }
 
-    fun trends(data: MintData, today: LocalDate, months: Int = 3, currency: String = data.settings.currency): List<Trend> {
-        val (from, end) = MintRules.periodOf(BudgetPeriod.MONTHLY, today)
-        val (beforeFrom, beforeEnd) = MintRules.periodOf(BudgetPeriod.MONTHLY, from.minus(DatePeriod(days = 1)))
-        val now = MintRules.spendingByCategory(data, from, end, currency).toMap()
-        val before = MintRules.spendingByCategory(data, beforeFrom, beforeEnd, currency).toMap()
-        return now.keys.map { id -> Trend(id, now[id] ?: 0L, before[id] ?: 0L) }.sortedByDescending { it.nowMinor }.take(6)
-    }
-
     fun forecast(data: MintData, today: LocalDate, days: Int = 30, currency: String = data.settings.currency): Forecast {
         val window = days.coerceIn(1, 365)
-        val bills = MintRules.upcoming(data, today, window).filter { !it.bill.income }
+        val (income, bills) = MintRules.upcoming(data, today, window).filter { it.bill.currency == currency }.partition { it.bill.income }
         val comingOut = bills.sumOf { it.remainingMinor ?: it.bill.expectedMinor ?: 0L } +
-            Installments.dueWithin(data, currency, today, window).first +
-            CardCycles.dueWithin(data, today, window).sumOf { (_, c) -> c.remainingMinor }
-        val comingIn = MintRules.upcoming(data, today, window).filter { it.bill.income }
-            .sumOf { it.remainingMinor ?: it.bill.expectedMinor ?: 0L }
+            Installments.dueWithin(data, currency, today, window, CardCycles.billedInstallments(data, today, window)).first +
+            CardCycles.forecastDue(data, today, window, currency)
+        val comingIn = income.sumOf { it.remainingMinor ?: it.bill.expectedMinor ?: 0L }
         val usual = usualDailySpending(data, today, currency) * window
         return Forecast(window, comingOut, comingIn, usual)
     }

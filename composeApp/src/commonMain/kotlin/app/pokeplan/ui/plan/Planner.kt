@@ -229,7 +229,6 @@ internal enum class RepeatKind(val label: String) {
 
     companion object {
         private val WORKDAYS = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
-        val PICKABLE = listOf(NEVER, DAILY, WEEKDAYS, WEEKLY, MONTHLY, YEARLY)
 
         fun of(repeat: Repeat?): RepeatKind = when {
             repeat == null -> NEVER

@@ -25,10 +25,6 @@ internal class PeriodCounter(private val family: String) {
 }
 
 internal object Counters {
-    val WARM = PeriodCounter("warm-")
-
-    val EVENT_CANDIES = PeriodCounter("event-candies-")
-
     val WELCOME = PeriodCounter("welcome-")
 
     val MAGIC_GUARD = PeriodCounter("magic-guard-")
@@ -69,8 +65,6 @@ internal object Counters {
     const val LINK_EGG_METER = "link-egg-meter"
 
     const val MINT_EGG_METER = "mint-egg-meter"
-
-    const val HEAL_EGG_METER = "heal-egg-meter"
 
     const val CARE_EGG_METER = "care-egg-meter"
 }

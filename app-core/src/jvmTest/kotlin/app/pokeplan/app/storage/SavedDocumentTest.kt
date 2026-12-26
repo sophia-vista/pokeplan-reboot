@@ -10,6 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -319,5 +320,16 @@ class SavedDocumentTest {
         assertEquals("{\"n\":4}", disk.saves.last(), "the newest text is the last one written")
         assertEquals("{\"n\":4}", disk.text)
         assertEquals(Doc(4), document(disk).value)
+    }
+
+    @Test
+    fun aFullPhoneIsReportedLikeAnyOtherFailedWrite() {
+        StoreWrites.failed = false
+        val disk = SlowDisk(Any()).apply { ok = false }
+        disk.gate.countDown()
+        document(disk).write(Doc(1))
+        assertTrue(StoreWrites.flush())
+        assertTrue(StoreWrites.acknowledge(), "the player is told the change is not on the phone")
+        assertFalse(StoreWrites.acknowledge(), "once for each failed write")
     }
 }

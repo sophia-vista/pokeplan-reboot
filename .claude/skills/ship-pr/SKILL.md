@@ -35,7 +35,7 @@ The owner's rules. This file is the full text; CLAUDE.md keeps only the standing
 - **Close the record after the merge:** the backlog row and the fragment move together. A backlog row that is only partly built is never marked done.
 - **Keep PRs scoped (owner's one-PR-per-session rule still holds):** inside the one branch, commit per item, and split off a separate PR only for something risky or urgent, as that rule says; a small urgent fix (a visible bug) is such a case and should not wait for the rest.
 
-- **Android unit tests are not part of `jvmTest`:** run `./gradlew :androidApp:testDebugUnitTest` (Robolectric on the JVM: `LiveStore`, sealing with `FakeAndroidKeyStore`, reminders, receivers, widgets' save) after touching `androidApp/` or an `androidMain` source set. A cloud sandbox may lack the Android SDK's AAPT2 and the Skia natives; say in the PR body exactly what could not run.
+- **Android unit tests are not part of `jvmTest`:** run `./gradlew :androidApp:testDebugUnitTest` (Robolectric on the JVM: `LiveStore`, sealing with `FakeAndroidKeyStore`, reminders, receivers, widgets' save) after touching `androidApp/`, an `androidMain` source set, or a shared function `androidApp` calls (`jvmTest` does not compile it). A cloud sandbox may lack the Android SDK's AAPT2 and the Skia natives; say in the PR body exactly what could not run.
 - **A PR that ships something adds `changes/<branch-topic>.md`** (format in `changes/README.md`) and leaves `VERSION` and `CHANGELOG.md` alone. The release workflow takes the next version from the tags (`tools/update/version.py`). `VERSION` is only the lowest number it may use: edit it to start a new major.
 
 ## CI and Actions

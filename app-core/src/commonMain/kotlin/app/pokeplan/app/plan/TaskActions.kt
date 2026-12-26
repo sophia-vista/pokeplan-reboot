@@ -317,7 +317,7 @@ fun GameStore.undoCompletion(taskId: String): Boolean {
 
 fun GameStore.completeSubtask(taskId: String, subtaskId: String): Boolean {
     val task = data.tasks.first { it.id == taskId }
-    val (updated, pays) = TaskRules.completeSubtask(task, subtaskId, nowMillis)
+    val (updated, pays) = TaskRules.completeSubtask(task, subtaskId)
     update { d ->
         val withTask = d.copy(tasks = d.tasks.map { if (it.id == taskId) updated else it })
         if (!pays || !earns(LifeModule.PLAN)) withTask else {

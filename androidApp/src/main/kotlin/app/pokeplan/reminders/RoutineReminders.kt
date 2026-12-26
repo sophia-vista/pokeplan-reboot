@@ -11,12 +11,11 @@ import app.pokeplan.MainActivity
 import app.pokeplan.app.reminders.ReminderActions
 import app.pokeplan.app.reminders.ReminderRequest
 import app.pokeplan.ui.Place
-import kotlinx.datetime.LocalDate
 
 object RoutineReminders {
     fun notificationId(routineId: String) = ("routine" to routineId).hashCode()
 
-    fun show(context: Context, routineId: String, title: String, day: LocalDate, request: ReminderRequest) {
+    fun show(context: Context, routineId: String, title: String, request: ReminderRequest) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(NotificationChannel(Channels.CARE_ROUTINES, "Care routines", NotificationManager.IMPORTANCE_DEFAULT).withGameSound(context))
         val id = notificationId(routineId)

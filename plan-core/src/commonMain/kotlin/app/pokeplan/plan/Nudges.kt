@@ -21,7 +21,6 @@ data class MiniQuest(val id: String, val text: String, val kind: Kind = Kind.PLA
 
 object MiniQuests {
     const val PER_DAY = 3
-    const val REROLLS_PER_DAY = 1
 
     const val ALL_THREE_BONUS_BERRIES = 1
 

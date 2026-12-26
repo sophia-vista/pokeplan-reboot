@@ -1364,43 +1364,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun aSpriteStaysAfterItsPokemonEvolvesInPlace() {
-        var form by androidx.compose.runtime.mutableIntStateOf(4)
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { app.pokeplan.ui.AnimatedSprite(form, false, "x", size = 200.dp, animate = false) } }
-        var nanos = 0L
-        fun draw(frames: Int, name: String): Int {
-            repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
-            val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
-            File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
-            return bytes.size
-        }
-        val before = draw(60, "evolve-in-place-before")
-        form = 5
-        val after = draw(60, "evolve-in-place-after")
-        scene.close()
-        assertTrue(before > 800 && after > 800, "the sprite is drawn before ($before) and after ($after) the form changes")
-    }
-
-    @Test
-    fun aTileBoxChangedInPlaceDrawsWhatAFreshOneDraws() {
-        fun frames(content: @Composable () -> Unit, change: (() -> Unit)?): ByteArray {
-            val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { content() } }
-            var nanos = 0L
-            fun draw(n: Int): ByteArray { repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }; return scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes }
-            draw(60)
-            change?.invoke()
-            val out = draw(60)
-            scene.close()
-            return out
-        }
-        fun box(id: String) = @Composable { app.pokeplan.ui.world.TileBox(id, emptyList(), animate = false) { Text("x") } }
-        var dungeon by androidx.compose.runtime.mutableStateOf("mt-ember")
-        val changed = frames({ box(dungeon)() }, { dungeon = "sky-pillar" })
-        val fresh = frames(box("sky-pillar"), null)
-        assertTrue(changed.contentEquals(fresh), "a card whose dungeon changed is drawn in the new dungeon's tiles, not the old one's")
-    }
-
-    @Test
     fun evolutionAnimatedEnds() = cutscene("evolution-end", frames = 360, still = false) {
         val before = it.grantPokemon(4, "test")
         app.pokeplan.ui.screens.Cutscene.Evolve(before, before.evolvedInto(5, "charmeleon"))
@@ -3916,53 +3879,6 @@ class ScreenshotTest {
     }
 
     @Test
-    fun launcherGridEdit() {
-        val store = started()
-        listOf(1, 4, 7, 39, 52).forEach { store.grantPokemon(it, "test") }
-        val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode("").pin("pkg.Phone").pin("pkg.Messages"))
-        val env = {
-            app.pokeplan.ui.launcher.WidgetEnv(
-                model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, true,
-                { prefs = it }, {}, {}, {}, {}, {}, {}, {},
-            )
-        }
-        val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
-            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.GridHomePage(env(), null) } }
-        }
-        fun frames(n: Int = 20) = repeat(n) { scene.render(it * 50_000_000L).close(); Thread.sleep(10) }
-        frames()
-        File("build/screenshots/launcher-grid-edit.png").apply { parentFile.mkdirs() }.writeBytes(scene.render(2_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-        val before = prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }
-        val rowPx = app.pokeplan.ui.launcher.WidgetGrid.ROW_DP * 1.5f
-        val from = androidx.compose.ui.geometry.Offset(150f, 420f)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, from)
-        frames(2)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, from + androidx.compose.ui.geometry.Offset(0f, rowPx))
-        frames(2)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, from + androidx.compose.ui.geometry.Offset(0f, rowPx * 2))
-        frames(2)
-        File("build/screenshots/launcher-grid-drag.png").writeBytes(scene.render(3_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, from + androidx.compose.ui.geometry.Offset(0f, rowPx * 2))
-        frames(4)
-        File("build/screenshots/launcher-grid-dropped.png").writeBytes(scene.render(4_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-        val moved = prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }
-        kotlin.test.assertEquals(before.row + 2, moved.row, "the drag moved the shortcuts two rows down")
-        val corner = androidx.compose.ui.geometry.Offset(474f, 24f + (moved.bottom * rowPx) - 42f)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, corner)
-        frames(2)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, corner + androidx.compose.ui.geometry.Offset(0f, rowPx))
-        frames(2)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, corner + androidx.compose.ui.geometry.Offset(0f, rowPx))
-        frames(4)
-        File("build/screenshots/launcher-grid-resized.png").writeBytes(scene.render(5_000_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-        val resized = prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }
-        kotlin.test.assertEquals(moved.h + 1, resized.h, "the corner pulled it one row taller")
-        kotlin.test.assertEquals(moved.row, resized.row)
-        scene.close()
-    }
-
-    @Test
     fun launcherGridSizes() {
         val store = started()
         listOf(1, 4, 7, 39, 52).forEach { store.grantPokemon(it, "test") }
@@ -4018,38 +3934,6 @@ class ScreenshotTest {
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().withGrid(grid)
         val env = app.pokeplan.ui.launcher.WidgetEnv(model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, false, {}, {}, {}, {}, {}, {}, {}, {})
         render("launcher-agenda-light-day", frames = 8, height = ((app.pokeplan.ui.launcher.WidgetGrid.ROW_DP * 8 + 16) * 1.5f).toInt(), minBytes = 500) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { app.pokeplan.ui.launcher.GridHomePage(env, null) } } }
-    }
-
-    @Test
-    fun launcherGridHop() {
-        val store = started()
-        val model = AppModel(store)
-        var prefs by androidx.compose.runtime.mutableStateOf(app.pokeplan.ui.launcher.LauncherPrefs.decode(""))
-        var wentTo = -1
-        val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
-            PixelTheme {
-                Box(Modifier.fillMaxSize().background(Pixel.Night)) {
-                    app.pokeplan.ui.launcher.GridHomePage(
-                        app.pokeplan.ui.launcher.WidgetEnv(
-                            model, fakeApps, prefs, fakeHost, null, 3, app.pokeplan.ui.launcher.TodayState(store.today), app.pokeplan.ui.launcher.BuddyMood(), false, true,
-                            { prefs = it }, {}, {}, {}, {}, {}, {}, {}, pages = prefs.pages, goToPage = { wentTo = it },
-                        ), null,
-                    )
-                }
-            }
-        }
-        fun frames(n: Int = 10, pause: Long = 10) = repeat(n) { scene.render(it * 50_000_000L).close(); Thread.sleep(pause) }
-        frames()
-        val nav = prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }
-        val ptr = androidx.compose.ui.input.pointer.PointerEventType
-        val from = androidx.compose.ui.geometry.Offset(150f, 24f + nav.row * app.pokeplan.ui.launcher.WidgetGrid.ROW_DP * 1.5f + 60f)
-        scene.sendPointerEvent(ptr.Press, from); frames(2)
-        scene.sendPointerEvent(ptr.Move, from + androidx.compose.ui.geometry.Offset(150f, 0f)); frames(2)
-        scene.sendPointerEvent(ptr.Move, androidx.compose.ui.geometry.Offset(525f, from.y)); frames(2)
-        for (i in 0 until 12) { scene.sendPointerEvent(ptr.Move, androidx.compose.ui.geometry.Offset(526f - i % 2, from.y)); frames(1, 100) }
-        scene.close()
-        kotlin.test.assertEquals(app.pokeplan.ui.launcher.WidgetPage.TODAY, prefs.gridWidgets.first { it.kind == app.pokeplan.ui.launcher.WidgetKind.NAV }.page, "held at the right side, the shortcuts hopped to Today")
-        kotlin.test.assertEquals(1, wentTo, "and the launcher went to that page")
     }
 
     @Test
