@@ -136,6 +136,7 @@ import app.pokeplan.app.Place
 import app.pokeplan.app.Places
 import app.pokeplan.app.RewardEntry
 import app.pokeplan.app.World
+import app.pokeplan.app.gameGrant
 import app.pokeplan.app.grantIn
 import app.pokeplan.app.noted
 
@@ -191,7 +192,7 @@ fun GameStore.diveSave(state: DiveState): DiveState = commit { d ->
     val first = settled.settled && settled.status == DiveStatus.CLEARED && state.dungeon !in before.cleared
     val recruit = DeepDive.dungeons[state.dungeon].recruit
     if (first && recruit > 0) {
-        after = grantIn(after, recruit, "deep-dive", Origin.How.DEEP_DIVE).first
+        after = gameGrant(after, recruit, "deep-dive", Origin.How.DEEP_DIVE)
         val (bag, overflow) = after.player.inventory.addCapped(Items.berry(DIVE_BERRY), DIVE_BERRIES)
         after = after.copy(player = after.player.copy(inventory = bag, coins = after.player.coins + overflow))
     }
@@ -208,7 +209,7 @@ private const val DIVE_BERRIES = 3
 fun GameStore.rescueSave(state: RescueState): RescueState {
     val kept = state.copy(arrivals = emptyList())
     return commit { d ->
-        val after = state.arrivals.fold(d) { at, species -> grantIn(at, species, "rescue-base", Origin.How.RESCUE_BASE).first }
+        val after = state.arrivals.fold(d) { at, species -> gameGrant(at, species, "rescue-base", Origin.How.RESCUE_BASE) }
         after.copy(world = after.world.copy(rescue = kept)) to kept
     }
 }

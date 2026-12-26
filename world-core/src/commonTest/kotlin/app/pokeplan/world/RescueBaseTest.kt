@@ -68,7 +68,7 @@ class RescueBaseTest {
     fun aNewTeamKeepsItsPointsAndStartsAgainStronger() {
         assertEquals(start.copy(floor = 20), RescueBase.restart(start.copy(floor = 20)))
         val done = RescueBase.restart(start.copy(floor = 31, apples = 50.0, stage = 2))
-        assertEquals(RescueState(points = 9, teams = 1), done)
+        assertEquals(RescueState(points = 9, teams = 1, best = 31), done)
         val helped = start.copy(points = 9)
         assertEquals(RescueBase.applesPerSecond(start) * 2.8, RescueBase.applesPerSecond(helped), 0.001)
     }
@@ -98,14 +98,14 @@ class RescueBaseTest {
     }
 
     @Test
-    fun rollsCostMoreEachTimeAndResetWithANewTeam() {
+    fun rollsCostMoreEachTimeAndStayDearForANewTeam() {
         val once = RescueBase.roll(RescueState(stones = 600.0, seed = 3))
         assertEquals(400.0, once.stones)
         assertEquals(300.0, RescueBase.rollCost(once))
         assertEquals(1, once.arrivals.size)
         assertEquals(once, RescueBase.roll(once.copy(stones = 10.0)).copy(stones = once.stones))
         val again = RescueBase.restart(once.copy(floor = 31))
-        assertEquals(200.0, RescueBase.rollCost(again))
+        assertEquals(300.0, RescueBase.rollCost(again))
         assertEquals(once.recruited, again.recruited)
         assertEquals(once.arrivals, again.arrivals)
     }
@@ -167,6 +167,18 @@ class RescueBaseTest {
         assertEquals(2, starred.stars)
         assertEquals(0, starred.points)
         assertEquals(0.0, RescueBase.damagePerTap(RescueState(challenge = RescueChallenge.NO_TAP)))
+    }
+
+    @Test
+    fun aNewTeamOnlyRecruitsPastTheRecordAndRollsStayDear() {
+        val team = RescueState(floor = 41, best = 41, rolls = 3, seed = 1)
+        var next = RescueBase.restart(team)
+        assertEquals(3, next.rolls)
+        repeat(40) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
+        assertEquals(41, next.floor)
+        assertTrue(next.arrivals.isEmpty())
+        repeat(10) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
+        assertTrue(next.arrivals.isNotEmpty())
     }
 
     @Test
