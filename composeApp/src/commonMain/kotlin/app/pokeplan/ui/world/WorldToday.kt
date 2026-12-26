@@ -60,7 +60,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         }
         val left = floorMillis?.let { each -> app.pokeplan.world.Pursuits.position(world, trip)?.let { (_, of) -> (each * (of - trip.floorsClimbed) - (model.store.nowMillis - trip.settledTo) - trip.creditMillis).coerceAtLeast(0L) } }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            val change = if (away.job == Pursuit.BATTLE) Pursuits.place(world, away.dungeonId)?.let { app.pokeplan.world.BattleIdentity.transformation(members, it.favored) } else null
+            val change = if (away.job == Pursuit.BATTLE) Pursuits.place(world, away.dungeonId)?.let { app.pokeplan.world.BattleIdentity.transformation(members, it.favored, world.transforms[app.pokeplan.world.WorldData.teamKey(awayTeam.id)]) } else null
             TileBox(if (away.job == Pursuit.BATTLE) "mt-steel" else away.dungeonId, members.map { TileWalker(change?.takeIf { c -> c.member.id == it.id }?.formId ?: it.shownForm.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it).takeIf { _ -> change?.takeIf { c -> c.member.id == it.id }?.formId == null }) }, animate = !model.stillMotion(), framed = false, cropped = true)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Text(away.placeName, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodyLarge)

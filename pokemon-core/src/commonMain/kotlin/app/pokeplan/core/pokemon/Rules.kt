@@ -43,6 +43,7 @@ object FriendshipRules {
         LEDGER(1),
         HABITAT(1),
         FOLLOW_UP(1),
+        PICNIC(2),
     }
 
     fun amount(source: Source, style: BondStyle): Int {

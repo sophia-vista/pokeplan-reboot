@@ -18,6 +18,7 @@ Numbers marked *(tune)* are starting values.
 - HP = ⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + level + 10 (a species with base HP 1 always has 1)
 - Any other = ⌊(⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + 5) × nature⌋, where nature is 1.1, 0.9 or 1
 - IVs are 0 to 31, rolled at hatching. EVs come from vitamins (10 at a time), feathers (1 at a time) and power items (1 for every 5 floors climbed in World while held): 252 a stat, 510 in all.
+- An Apricorn Ball thrown at a pick of three is spent and remembered (`ball`): 10 EVs in one stat, or 30 friendship for the Friend Ball. A World picnic gives each Pokémon of one party a small fixed friendship source. In a Battle fight or raid one transformation applies (Mega, Z-Move, Terastal, Dynamax with a held Dynamax Band); the player's pick is kept in `world.transforms`, else that order decides.
 - A move known while 100 floors are climbed in World is mastered. Each mastered move a Pokémon knows adds 1% to its World team power, 3% at most.
 - A species has four research tasks, shown only: met in World, raised to level 50, a mastered move, a shiny held.
 - There are 25 natures. Five change nothing.

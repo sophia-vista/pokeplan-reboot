@@ -24,10 +24,18 @@ object Fossils {
     }
 }
 
+object Picnic {
+    const val BERRIES = 4
+}
+
 object Cooking {
     const val BERRIES = 3
     const val MEAL_FLOORS = 30
     const val XP_BONUS_PERCENT = 10
+    const val BIG_BERRIES = 6
+    const val BIG_MEAL_FLOORS = 60
+
+    fun berries(big: Boolean): Int = if (big) BIG_BERRIES else BERRIES
 }
 
 @Serializable
@@ -66,7 +74,7 @@ object Raids {
     fun power(data: WorldData, roster: List<OwnedPokemon>, den: RaidDen): Int {
         val ids = free(data).flatMap { it.members }
         val there = ids.mapNotNull { id -> roster.firstOrNull { it.id == id } }
-        return (Pursuits.power(there, den.favoured) * data.boost(there)).toInt()
+        return (Pursuits.power(there, den.favoured, data.transforms[WorldData.RAID_KEY]) * data.boost(there)).toInt()
     }
 
     fun start(data: WorldData, roster: List<OwnedPokemon>, layer: WorldLayer, now: Long): WorldData? {
