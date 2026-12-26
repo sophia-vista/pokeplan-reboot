@@ -8,6 +8,7 @@ import app.pokeplan.core.reward.EffortEvent
 import app.pokeplan.core.reward.Outcome
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.LifeWeight
+import app.pokeplan.app.special.SpecialFinds
 import app.pokeplan.app.life.LifeEvent
 import app.pokeplan.app.life.LifeLedger
 import app.pokeplan.core.reward.Reward
@@ -74,11 +75,11 @@ private fun GameStore.settleFocus(): FocusResult? {
             val outcome = if (earns) RewardEngine.effort(player.atStartOf(session), event, rng) else Outcome(player.atStartOf(session), emptyList())
             update { d ->
                 val lived = if (!earns) d else LifeLedger.lived(d, LifeEvent("plan:focus:${event.newPokemonId}", LifeModule.PLAN, "focus", if (session.deepFocus) LifeWeight.RARE else LifeWeight.DONE, doneAt), zone)
-                noted(d, log("Focus: $minutes min", outcome.rewards, lived.copy(
+                SpecialFinds.found(noted(d, log("Focus: $minutes min", outcome.rewards, lived.copy(
                     player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null, lastFocusEnd = FocusEnd(doneAt, true, minutes = minutes, plannedMinutes = minutes, taskId = session.taskId, deepFocus = session.deepFocus),
                     focusHistory = d.focusHistory + session.record(minutes, completed = true),
                     tasks = d.tasks.map { if (it.id == session.taskId) it.copy(focusedMinutes = it.focusedMinutes + minutes) else it },
-                ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "focus", doneAt)
+                ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "focus", doneAt), LifeModule.PLAN, outcome.rewards.count { it is Reward.Hatched }, rng)
             }
             FocusResult.Hatched(outcome.rewards)
         }
@@ -108,12 +109,12 @@ private fun GameStore.magicGuard(session: FocusSession, reason: FailReason, minu
     val event = EffortEvent(minutes, false, session.region.open, session.lure, epochDay, newId(), nowMillis)
     val outcome = RewardEngine.effort(player, event, rng)
     update { d ->
-        noted(d, log("Magic Guard: $minutes min", outcome.rewards, d.copy(
+        SpecialFinds.found(noted(d, log("Magic Guard: $minutes min", outcome.rewards, d.copy(
             player = outcome.state.copy(planLeadId = d.player.planLeadId), focus = null,
             lastFocusEnd = FocusEnd(nowMillis, true, reason, guarded = true, minutes = minutes, plannedMinutes = (session.durationMillis / 60_000L).toInt(), taskId = session.taskId, deepFocus = session.deepFocus),
             focusHistory = d.focusHistory + session.record(minutes, completed = false),
             counters = Counters.MAGIC_GUARD.set(d.counters, weekStart, 1),
-        ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "magic-guard", nowMillis)
+        ), origin = Origin(Origin.How.FOCUS_EGG, event.region)), "plan:focus:${event.newPokemonId}", "PLAN", event.newPokemonId, "magic-guard", nowMillis), LifeModule.PLAN, outcome.rewards.count { it is Reward.Hatched }, rng)
     }
     return FocusResult.Hatched(outcome.rewards)
 }

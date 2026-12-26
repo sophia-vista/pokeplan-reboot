@@ -16,7 +16,10 @@ import androidx.compose.ui.Modifier
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.app.world.worldCook
+import app.pokeplan.app.world.worldLair
 import app.pokeplan.app.world.worldRaid
+import app.pokeplan.core.special.SpecialWays
+import app.pokeplan.world.MaxLair
 import app.pokeplan.app.world.worldRevive
 import app.pokeplan.app.world.worldUpgrade
 import app.pokeplan.core.dex.Dex
@@ -228,5 +231,26 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
     } else {
         PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
         if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
+    }
+    MaxLairView(model)
+}
+
+@Composable
+private fun MaxLairView(model: AppModel) {
+    val data = model.data
+    val world = data.world
+    val now = model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis
+    val power = MaxLair.power(world, data.player.pokemon)
+    val run = world.lair
+    val back = MaxLair.returnsAt(world) - now
+    Column {
+        Heading("Max Lair")
+        Note("All your free teams go for a day and come back with a choice of three legendary Pokémon.")
+        if (run == null && back <= 0) FactRow("Your power", value = "$power of ${SpecialWays.LAIR_POWER}")
+    }
+    when {
+        run != null -> Note("In the lair, ${duration((run.startedAt + MaxLair.MILLIS - now).coerceAtLeast(0))} left.")
+        back > 0 -> Note("The lair opens again in ${duration(back)}.")
+        else -> PixelButton("Enter, 24 h", { if (model.store.worldLair()) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = MaxLair.free(world).isNotEmpty() && power >= SpecialWays.LAIR_POWER)
     }
 }

@@ -1,16 +1,12 @@
 package app.pokeplan.app
 
-import app.pokeplan.app.plan.acceptQuest
-import app.pokeplan.app.plan.claimQuest
 import app.pokeplan.app.plan.claimWelcomeBack
 import app.pokeplan.app.plan.completeMiniQuest
 import app.pokeplan.app.plan.deleteCountdown
 import app.pokeplan.app.plan.miniQuests
-import app.pokeplan.app.plan.questReady
 import app.pokeplan.app.plan.saveCountdown
 import app.pokeplan.app.plan.settleGifts
 import app.pokeplan.app.plan.toggleRestDay
-import app.pokeplan.app.quest.Quests
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.testing.FakeClock
 import app.pokeplan.core.dex.Dex
@@ -233,41 +229,6 @@ class StaleStoreTest {
         assertTrue(t.other.toggleRestDay(first))
         assertTrue(t.stale.toggleRestDay(second))
         assertEquals(setOf<LocalDate>(first, second), t.stale.data.restDays)
-    }
-
-    @Test
-    fun noMoreQuestsAreAcceptedThanAllowed() {
-        val t = two("accept")
-        t.other.update { it.copy(player = it.player.copy(trainerPoints = 1_000_000)) }
-        t.stale.sync()
-        val open = Quests.all.filter { Quests.lockedReason(it, t.stale.data) == null }.take(Quests.MAX_ACTIVE + 1)
-        assertEquals(Quests.MAX_ACTIVE + 1, open.size)
-        open.take(Quests.MAX_ACTIVE).forEach { assertTrue(t.other.acceptQuest(it.id)) }
-        assertFalse(t.stale.acceptQuest(open.last().id))
-    }
-
-    @Test
-    fun aQuestIsClaimedOnce() {
-        val t = two("claim")
-        t.other.update { it.copy(player = it.player.copy(trainerPoints = 1_000_000)) }
-        t.stale.sync()
-        val open = Quests.all.filter { Quests.lockedReason(it, t.stale.data) == null }
-        val day = t.stale.streakDay
-        val things = listOf("plan:task", "care:routine", "heal:activity", "mint:logged", "home:chore", "link:memory").associateWith { 500 }
-        val ready = open.firstOrNull { quest ->
-            t.other.update { d ->
-                d.copy(
-                    quests = mapOf(quest.id to QuestState(clock.millis)),
-                    lifeDays = (0..200).associate { day.plus(DatePeriod(days = it)) to things },
-                    activeDays = (0..200).map { day.plus(DatePeriod(days = it)) }.toSet(),
-                )
-            }
-            t.stale.sync()
-            t.stale.questReady(quest)
-        }
-        assertNotNull(ready)
-        assertNotNull(t.other.claimQuest(ready.id))
-        assertNull(t.stale.claimQuest(ready.id))
     }
 
     @Test

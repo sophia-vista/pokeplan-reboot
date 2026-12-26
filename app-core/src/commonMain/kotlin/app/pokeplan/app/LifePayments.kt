@@ -26,6 +26,7 @@ import app.pokeplan.app.life.LifeEvent
 import app.pokeplan.app.life.LifeLedger
 import app.pokeplan.app.life.LifeOrigin
 import app.pokeplan.app.life.ModuleLoops
+import app.pokeplan.app.special.SpecialFinds
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.plan.LinkKind
@@ -76,6 +77,7 @@ private fun GameStore.settle(
     var next = change(d.copy(player = player))
     next = next.copy(counters = next.counters + (loop.meterKey to meter % loop.meterSize) + (carryKey to paced.carry))
     next = LifeLedger.lived(next, event, zone)
+    if (event.origin != LifeOrigin.BULK) next = SpecialFinds.found(next, event.module, hatched.size, rng)
     if (advanceMethod) next = LifeLedger.advance(next, event.method ?: PokemonMethod.of(event.module), event.methodActions, nowMillis, rng) { newId() }
     next = log(source, rewards, next, origin = Origin(loop.eggOrigin, event.module.region), help = outcome.helpFrom(d.player.lead(event.module.partyId)))
     return noted(d, next, event.id, event.module.id, event.ref, event.kind, event.doneAtMillis) to rewards
@@ -160,7 +162,8 @@ internal fun GameStore.payMintAll(events: List<MintEvent>): List<Reward>? {
             paid += rewards
         }
         val rows = fresh.count { it.bulk && it.kind == MintKind.LOGGED }
-        val next = if (rows > 0) LifeLedger.advance(d, PokemonMethod.GIMMIGHOUL_COINS, rows, nowMillis, rng, bulk = true) { newId() } else d
+        var next = if (rows > 0) LifeLedger.advance(d, PokemonMethod.GIMMIGHOUL_COINS, rows, nowMillis, rng, bulk = true) { newId() } else d
+        if (rows > 0 && (next.encounters.size > start.encounters.size || next.player.pokemon.size > start.player.pokemon.size)) next = SpecialFinds.found(next, LifeModule.MINT, 1, rng)
         next to (fresh to paid.toList())
     }
     if (fresh.isEmpty()) return null
@@ -208,7 +211,12 @@ internal fun GameStore.payLink(event: LinkEvent): List<Reward>? {
             event.id, LifeModule.LINK, kind, LifeWeight.of(event.kind), event.nowMillis, event.ref,
             methodActions = if (event.kind == LinkMoment.FOLLOW_UP) 0 else 1, eggPoints = RewardEngine.LINK_EGG_POINTS.getValue(event.kind),
         )
-        val (next, rewards) = settle(d, life, LINK_SOURCES.getValue(event.kind), outcome) { it.copy(linkPaid = (it.linkPaid + event.id).takeLast(LINK_PAID_KEPT)) }
+        val (settled, rewards) = settle(d, life, LINK_SOURCES.getValue(event.kind), outcome) { it.copy(linkPaid = (it.linkPaid + event.id).takeLast(LINK_PAID_KEPT)) }
+        val next = when {
+            event.kind != LinkMoment.FOLLOW_UP -> SpecialFinds.points(settled, SpecialFinds.PAST, 1, rng)
+            event.plannedAhead -> SpecialFinds.points(settled, SpecialFinds.FUTURE, 1, rng)
+            else -> settled
+        }
         val opened = if (event.kind == LinkMoment.FOLLOW_UP && event.plannedAhead) withOutbreak(next, LifeModule.LINK, OutbreakTier.GOOD, event.id) else next
         opened to rewards
     }

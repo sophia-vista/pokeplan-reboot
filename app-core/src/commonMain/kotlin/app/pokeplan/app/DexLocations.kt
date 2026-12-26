@@ -28,7 +28,7 @@ object DexLocations {
     private fun eggSpots(speciesId: Int): List<Spot> {
         val region = moduleRegion(speciesId) ?: return emptyList()
         val species = Dex.species(speciesId)
-        if (species.isSpecial) return listOf(Spot(region.label, "Earned by quest"))
+        if (species.isSpecial) return listOf(Spot(region.label, app.pokeplan.core.special.SpecialWays.wayOf(species.id)?.label ?: "A way of its own"))
         val rarity = HatchRules.rarity(speciesId)?.let { " (${it.label})" }.orEmpty()
         val root = Dex.lineRoot(speciesId)
         val method = method(region)

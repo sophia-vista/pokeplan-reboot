@@ -8,7 +8,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 
 ### The goal of collecting
 
-**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get. The odds that bring them are built (below). The ways for the special Pokémon are not (REP-172).
+**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get. The odds that bring them are built (below). The special Pokémon have ways of their own (below).
 
 - **What needs a copy of its own:** every species, so each evolution stage; regional forms; lasting other forms, such as Lycanroc's, Rotom's or male and female forms that look different; Mega and Gigantamax forms; and cosmetic looks, such as Unown's letters.
 - **The met count.** Each species keeps two counts: every one ever met, and those met since its last shiny. One is added for each Pokémon that joins, never for an option not chosen. A shiny resets the second count. Release, evolving, undo and restore never lower them, and neither is shown. An older save is seeded once from the Pokémon owned, with at least 1 for each species caught.
@@ -16,7 +16,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 - **Missing means** fewer copies owned than the collection needs: one for each form and look a find can give, and one more for each Mega, Gigantamax and held-item form. Alcremie's shinies count once for each sweet. Female Frillish, Jellicent and Pyroar need a copy of their own. Any form of Rotom counts toward its appliance copies. Scatterbug's and Spewpa's patterns and Arceus's and Silvally's types do not count.
 - **Any evolution stage can be found,** not only the first. Each species is in its region at its line's rarity, weighted first stage 1, second 0.5, third 0.35 *(tune)*.
 - **Still missing something:** a species with an ordinary or a shiny copy missing is 12 times as likely as one with none *(tune)*. Its forms and looks come missing first, ordinary before shiny. A costume or rare form is as likely as any other.
-- **A shiny Lure,** rare, raises the shiny chance in its scope. Not built (REP-171).
+- **A shiny Lure,** rare, triples the shiny chance in its scope.
 - **Pace:** 95% of the shiny collection in 1.8 to 2.2 years of full use (six modules, 5 finds a day each). `./gradlew :plan-core:simulateCollection` checks it: 2.1 years. New Pokémon arrive about yearly, so the pace is not longer.
 
 ### What always holds
@@ -158,7 +158,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
-- **Shiny:** 1 in 128 for an egg, a little better after a long focus session, and growing while one is missing (see "The goal of collecting"). A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
+- **Shiny:** 1 in 128 for an egg, a little better after a long focus session, and growing while one is missing (see "The goal of collecting"). A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. Special Pokémon have their own chance (see "Special Pokémon").
 - **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.
@@ -179,11 +179,11 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 - One National Pokédex tracks *seen* and *caught*. Caught is permanent, even after a transfer.
 - **Six module regions share out the whole National Pokédex.** Every species is in exactly one, and an evolution line is never split. Each has its starters, about 65 to 75 lines to hatch, two of the rarest lines, and its patrons at the end. Every region is open from the first day.
-- Legendaries count toward a region, so a complete region needs its quests. They are marked "Earned by quest".
+- Legendaries count toward a region, so a complete region needs their ways. Each is marked with its way.
 - An entry says where a species is found. It never reads the save to say so.
 - The games' own regions belong to WORLD.
 - **The Pokédex page** opens with three bars: every Pokémon, every form, every shiny form. Below is a grid of all entries, a grey shape for one not caught, each with two small marks for normal and shiny. **Region** in the header narrows it.
-- The buddy does not stand on the Pokémon tab. The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart, and Quests while they last).
+- The buddy does not stand on the Pokémon tab. The tab keeps its short menu list (Pokédex, Party, PC boxes, Bag, Poké Mart and Special Pokémon).
 - **A Pokémon's own page** follows the summary page of the fan games: everything on one scrolling page of Mystery Dungeon windows, light or dark with the app's theme. From the top: its portrait and sprite with level, type, progress to the next level and place; growth (experience to the next level, candies, friendship, what evolving still needs, the evolution line with a line when one is ready); about it (dex number, species, gender, shiny, nature with the stats it raises and lowers, ability, how and when it was met); the six stats and its best one; its moves in their type colours; how it helps (role, held item, what it adds as buddy or in a party). Honours and every action are under Menu. **Level up**, **Use item** and **Evolve** stay at the bottom.
 - What a Pokémon was born with (0 to 31 for each stat) shows as one word. A tap shows the numbers.
 
@@ -206,44 +206,70 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 ### Lures
 
-Decided, not built. Lures work everywhere, not only in Focus.
+Built (REP-171). Numbers are starting values *(tune)*. Lures work everywhere, not only in Focus.
 
-- A Lure narrows what can appear, by **type, rarity or region**.
-- It is set for a **scope**: one feature, one module or the whole app.
-- It lasts for **a number of finds** in its scope, then is used up. Days without the app cost nothing.
-- **Common Lures make a match likelier. Rare ones guarantee it.**
-- **One of each kind** can work together in the same scope: one type, one rarity, one region.
-- A **shiny Lure**, rare, raises the shiny chance.
-- A **special Lure**, rare, makes a legendary possible while it is active.
+| Lure | Common | Rare (guaranteed) |
+|---|---|---|
+| **Type** (18) | the type is 3 times as likely | every find has the type |
+| **Rarity** | Super Lure: Rare and Super Rare weigh 3 times as much | Rarity Max Lure: 90% Rare, 10% Super Rare |
+| **Region** (the six module regions) | 3 in 4 finds come from it | every find does |
+| **Shiny** | none | the shiny chance is 3 times as high |
+| **Special** | none | each find has a 5% chance to be a legendary of that region (not mythical, not one of WORLD's) |
+
+- **Length:** 10 finds. A pick of three is one find. Days without the app cost nothing.
+- **Scope:** one feature (a method, Focus, task eggs, outbreaks), one module or the whole app. It bends the roll, so it is used when the find is made, not when it is met. The shiny boost stays with a waiting find.
+- **Overlap:** one of each kind per scope. When scopes overlap, the narrowest one of a kind works and only that one is used up.
+- **No match for a guarantee:** rarity gives way first (to the nearest rarity, lower first), then region, never type. A Lure that could not hold is not used. The setup says so beforehand. A pick of three under a Type Max Lure may draw from other module regions to fill all three.
+- **Special Lure:** the 5% is per find, not per choice. A legendary not owned yet comes first. With a Type Max Lure it must have that type; where none does, the Special Lure keeps its use.
+- **Shiny Lure:** triples the whole shiny chance, growth included, up to certain.
+- **Not affected:** WORLD floors, Unown, Rotom, fossils, in-game trades, the Friend Safari, visitors and the first egg.
+- **Set from the Bag.** Each module's Today shows the Lures at work there.
+
+| Source | Gives |
+|---|---|
+| Task drops | each type Lure at weight 1, Super Lure 1, each region Lure 0.25 |
+| Module drops | one type Lure at weight 1: Care Fairy, Heal Water, Mint Steel, Base Normal, Link Flying |
+| WORLD Farm, level 2 | type Lures, as before |
+| Kecleon, daily shelf | type Lure 400 Poké, Super Lure and region Lures 600. Rare Lures are never sold |
+| Great outbreak claimed | 8% a Max Lure, 2% Shiny Lure, 1% Special Lure |
+| Gold treasure box | 4% a Max Lure, 1% Shiny Lure, 0.5% Special Lure |
+| Sure ones, once each | a module region half caught: 1 Shiny Lure. All caught: 1 Shiny and 1 Special Lure |
 
 ### Special Pokémon
 
-Decided, not built. Legendary, mythical, Ultra Beast and Paradox Pokémon stop sharing one kind of quest. They come through ways taken from the games:
+Built. Legendary, mythical, Ultra Beast and Paradox Pokémon each come by one way of their own, taken from the games. A special Lure is one more chance at some (see "Lures"). All numbers are *(tune)*. Every way finishes inside about 18 months for six modules in use.
+
+**A find** is one Pokémon a life module brings by its own actions: an egg, a method opening or an outbreak. Rewards off gives none, and one import gives at most one.
 
 | Way | How it works | For |
 |---|---|---|
-| **Roamers** | They wander between modules. Finishing something where one is gives a sighting, and enough sightings let the player catch it | Raikou, Entei, Suicune, Latias, Latios and similar |
-| **Sealed ruins** | Real actions in different modules open one seal at a time | The Regis, the Treasures of Ruin |
-| **Complete the set** | Owning a group brings its master | Regigigas and similar |
-| **WORLD lairs** | A long trip that ends with a choice of a few legendaries | Legendaries |
-| **Key items** | The item from the games leads to its own scene | Mythicals |
-| **Ultra Wormholes** | One opens in a module and waits. The player chooses whom to meet | Ultra Beasts |
-| **Past and future** | Looking back (memories, On this day) finds Ancient ones. Planning ahead (events, countdowns) finds Future ones | Paradox Pokémon |
-| **WORLD places** | Ultra Space and Area Zero as places in WORLD | Ultra Beasts, Paradox Pokémon |
-| **Places and events** | A saved place, a WORLD event or a Mystery Gift | To be chosen |
-| **Big milestones** | A sure one after a long-term mark, such as a finished region | To be chosen |
+| **WORLD quests and Guardians** | As in `../MODULES/WORLD.md`, and again every 5 more clears | The 29 WORLD legendaries, Galar's birds among them |
+| **Roamers** | One roams at a time, in one module in use. 10 finds there make a sighting, then it moves to another module. 4 sightings: it waits | Raikou, Entei, Suicune, Latias, Latios, Cresselia, Tornadus, Thundurus |
+| **Sealed ruins** | One ruin is chosen, the Regi chamber at first. 6 seals of 30 finds, shared evenly by the modules in use. All open: choose one of that ruin, and it seals again | The five Regis, the four Tapu, the four Treasures of Ruin |
+| **Complete the set** | Every member met once brings the master, and again each time every member has been met once more | Regigigas, Landorus, Enamorus, Keldeo, Calyrex, Phione (Manaphy and Ditto), Pecharunt |
+| **Max Lair** | A WORLD trip of 24 hours for all free teams, power 300. It ends with a choice of 3, and opens again after 7 days | Uxie, Mesprit, Azelf, Cobalion, Terrakion, Virizion, Okidogi, Munkidori, Fezandipiti |
+| **Key items** | 160 finds in a module bring the item, using it opens the meeting and spends it | Heatran and Ogerpon (BASE), Deoxys (PLAN), Manaphy (LINK), Genesect and Diancie (MINT), Glastrier and Spectrier (HEAL) |
+| **WORLD invitations** | After an episode, one invitation every 7 days, and the player chooses whom to visit | Hoopa, Victini, Celebi, Jirachi, Marshadow, Shaymin, Darkrai |
+| **Ultra Wormholes** | 250 finds open one. It waits, and the player chooses any of the ten | Ultra Beasts |
+| **Past** | 4 points, then a choice of 3. A point for each new LINK memory paid and for the first On this day memory opened on a day | Ancient Paradox Pokémon |
+| **Future** | 4 points, then a choice of 3. A point for each one-off event or countdown saved ahead and reached, and each follow-up made a week ahead and finished | Future Paradox Pokémon |
+| **Mystery Gift** | Every 8th Mystery Gift: choose one of the five | Volcanion, Magearna, Zeraora, Zarude, Meltan |
+| **WORLD event** | Each Master contest ribbon a Pokémon wins | Meloetta |
+| **Big milestones** | First at 75% of the module region's ordinary species caught, then every 150 finds there | Cosmog (CARE), Type: Null (MINT), Kubfu (HEAL) |
+| **Evolution** | A shiny comes from a shiny | Cosmoem, Silvally, Urshifu, Naganadel, Melmetal |
 
-- WORLD's own legendary quests and Guardians are not part of this change.
-- Ultra Beasts and Paradox Pokémon can be met both in the life modules and on trips to those places in WORLD.
-- **Every special Pokémon can be obtained as a shiny,** WORLD's own legendaries included, and one ordinary result never closes the chance. Its way can be done again after it is owned, each meeting has a new shiny chance, and only a shiny joins then.
-- The general quests go, and quests already started stop with them. Pokémon already earned stay. Every special Pokémon needs a way before its quest is removed.
+- **WORLD places:** after its Guardian, every 10th clear of Ultra Megalopolis opens a wormhole choice, and every 10th clear of Area Zero a choice of 3 Paradox Pokémon.
+- **A special meeting** is shiny with chance `2% + 8% × times met since the last shiny`, so the 14th is certain. A shiny always joins. An ordinary one joins only if that species and form is not owned in ordinary colour. Any other meeting only raises the count.
+- **Offers** put missing ordinary first, then missing shiny, then any.
+- The module ways open at Trainer rank (feature "Special Pokémon"). WORLD's ways follow WORLD's own locks.
+- The general quests are gone. A save with quests still loads, and Pokémon already earned stay.
 
 ### Trainer rank and quests
 
 - Everything done in life modules earns trainer points. They are never spent and never fall.
 - A rank only opens game extras, one step at a time.
 - **Mini-quests:** three a day, one reroll, the same rewards for each and for all three. They come first from the player's own records, at most one from each module, the modules picked evenly by the day: a PLAN task due today or overdue, a CARE routine not yet done, HEAL's drink for the day, a MINT bill due or an account to check, a BASE chore due, a LINK follow-up due. A record quest ticks only when that action is done in its module, pays nothing extra to the module's own pay, and keeps its place for the day once picked. Fewer than three records are topped up with general tips, so there are always three. A hidden module gives none. A locked module, HEAL and MINT are named in general words only, never with a record's name.
-- **Quests** give the legendaries and mythicals until the ways under "Special Pokémon" replace them. Up to three run at once with no deadline, and they count only from when they were taken. Progress already made on a quest is never lost. Their targets are not rebalanced, because the ways under "Special Pokémon" replace them and favour no module (owner, 25 December 2026). The Quests menu opens at Trainer rank, where the mythicals start; legendaries show as locked until their own rank.
+- The **Special Pokémon** menu opens at Trainer rank.
 
 ### Privacy
 
@@ -300,12 +326,6 @@ Checked in the code at 0.389.0.
 - The reward message of CARE, HEAL, MINT, BASE and LINK adds the progress to the module's next Pokémon.
 
 ## Decided, not built
-
-| What | Backlog |
-|---|---|
-| Lures that work everywhere | REP-171 |
-| A shiny of every special Pokémon within reach | REP-172 |
-| Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 
 **More activities, wanted (owner, 24 December 2026):**
 

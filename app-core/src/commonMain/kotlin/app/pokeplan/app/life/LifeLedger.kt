@@ -2,6 +2,7 @@ package app.pokeplan.app.life
 
 import app.pokeplan.app.AppData
 import app.pokeplan.app.Origin
+import app.pokeplan.app.special.SpecialFinds
 import app.pokeplan.core.life.Encounter
 import app.pokeplan.core.life.FindPace
 import app.pokeplan.core.life.LifeModule
@@ -85,11 +86,15 @@ object LifeLedger {
         val step = Methods.advance(method, progress(d, method), paced.points, waiting(d, method.module).count { it.method != PokemonMethod.BILL_TRADE }, bulk)
         val region = if (method.module == LifeModule.PLAN) d.settings.region.open else method.module.region
         val opened = mutableListOf<Encounter>()
+        var player = d.player
         repeat(step.opened) {
             val taken = (d.encounters + opened).filter { it.method == method }.flatMap { e -> e.options.map { it.formIdentifier } }.toSet()
-            Methods.open(d.player, method, region, newId(), nowMillis, rng, taken)?.let(opened::add)
+            val found = Methods.openFound(player, method, region, newId(), nowMillis, rng, taken)
+            player = found.state
+            found.encounter?.let(opened::add)
         }
-        return d.copy(methodProgress = d.methodProgress + (method.name to step.progress), encounters = d.encounters + opened, counters = d.counters + (key to paced.carry))
+        val next = d.copy(player = player, methodProgress = d.methodProgress + (method.name to step.progress), encounters = d.encounters + opened, counters = d.counters + (key to paced.carry))
+        return if (bulk) next else SpecialFinds.found(next, method.module, opened.size, rng)
     }
 
     fun offerTrade(d: AppData, id: String, nowMillis: Long, rng: Random): AppData {

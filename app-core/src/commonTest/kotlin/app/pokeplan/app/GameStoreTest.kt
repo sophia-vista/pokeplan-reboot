@@ -75,13 +75,7 @@ import app.pokeplan.app.plan.updateEvent
 import app.pokeplan.app.plan.updateList
 import app.pokeplan.app.plan.updateTask
 import app.pokeplan.app.plan.upcomingReminders
-import app.pokeplan.app.plan.acceptQuest
 import app.pokeplan.app.plan.activeLists
-import app.pokeplan.app.plan.activeQuests
-import app.pokeplan.app.plan.availableQuests
-import app.pokeplan.app.plan.claimQuest
-import app.pokeplan.app.plan.questProgress
-import app.pokeplan.app.plan.questReady
 import app.pokeplan.app.plan.reopen
 import app.pokeplan.app.plan.toggleRestDay
 
@@ -715,40 +709,6 @@ class GameStoreTest {
             assertEquals(id, s.data.player.buddy!!.speciesId)
             assertFalse(s.data.player.buddy!!.inParty)
         }
-    }
-
-    @Test
-    fun aQuestIsAcceptedProgressesAndPaysItsGuardianWhenClaimed() {
-        val (s0, clock) = started()
-        val s = s0.withPoints(TrainerRank.thresholds[4])
-        val azelf = app.pokeplan.app.quest.Quests.get("azelf")!!
-        assertTrue(s.availableQuests.any { it.id == "azelf" })
-        assertTrue(s.acceptQuest("azelf"))
-        assertFalse(s.acceptQuest("azelf"), "already taken")
-        assertEquals(1, s.activeQuests.size)
-        assertFalse(s.questReady(azelf))
-        assertEquals(null, s.claimQuest("azelf"))
-
-        repeat(10) {
-            s.startFocus(25, deepFocus = true)
-            clock.advance(25 * 60_000L + 1)
-            s.tickFocus()
-        }
-        val progress = s.questProgress(azelf)
-        assertEquals(10, progress.first { it.first.kind == app.pokeplan.app.quest.RequirementKind.DEEP_FOCUS_SESSIONS }.second)
-        assertFalse(s.questReady(azelf), "tasks and the streak are still missing")
-    }
-
-    @Test
-    fun atMostThreeQuestsAreActiveAtOnce() {
-        val (s0, _) = started()
-        val s = s0.withPoints(10_000)
-        val ids = s.availableQuests.take(4).map { it.id }
-        assertEquals(4, ids.size)
-        assertTrue(s.acceptQuest(ids[0]))
-        assertTrue(s.acceptQuest(ids[1]))
-        assertTrue(s.acceptQuest(ids[2]))
-        assertFalse(s.acceptQuest(ids[3]))
     }
 
     @Test

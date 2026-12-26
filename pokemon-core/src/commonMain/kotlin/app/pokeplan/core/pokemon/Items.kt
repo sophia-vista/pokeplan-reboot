@@ -132,7 +132,7 @@ object Items {
     fun category(id: String): ItemCategory? = when {
         id in special -> special.getValue(id).second
         id.startsWith("berry-") -> ItemCategory.BERRY
-        id.startsWith("lure-") -> ItemCategory.LURE
+        Lures.specOf(id) != null -> ItemCategory.LURE
         id.startsWith("tera-shard-") -> ItemCategory.TERA
         id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) || CosmeticForms.isTypeItem(id) -> ItemCategory.FORM
         id in HeldItems.perks || id == TERA_ORB || id in zCrystals -> ItemCategory.HELD
@@ -143,7 +143,7 @@ object Items {
     }
 
     fun get(id: String): Item? = category(id)?.let {
-        val name = special[id]?.first ?: FormRoutes.formItem(id)?.name ?: if (id.startsWith("mega-stone-")) megaStoneName(id) else pretty(id)
+        val name = Lures.name(id) ?: special[id]?.first ?: FormRoutes.formItem(id)?.name ?: if (id.startsWith("mega-stone-")) megaStoneName(id) else pretty(id)
         Item(id, name, it)
     }
 

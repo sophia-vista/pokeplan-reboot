@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.pokemon.CollectionRules
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchRules
 import app.pokeplan.core.pokemon.Items
@@ -304,8 +305,9 @@ object WorldSim {
             events += WorldEvent.Treasure(tier)
             d = d.copy(treasure = d.treasure + (tier to (d.treasure[tier] ?: 0) + 1))
         }
-        if (!partial) findFor(dungeon, floor, random, 10 * FIND_PERCENT + 3 * (d.skillLevel(WorldSkill.SCOUTING) + perk.getValue(WorldSkill.SCOUTING)) + (if (brewed) 10 else 0) + (if (modifier == DungeonModifier.CURIOUS) DungeonModifiers.FIND_PERMILLE else 0) + d.legendFindPermille(dungeon, roster) + (if (d.layerDone(WorldLayer.RESCUE)) RESCUE_FIND_PERMILLE else 0))?.let { species ->
-            val form = RegionalForms.formFor(species, dungeon.layer, random)
+        val have = (roster.filterNot { it.isShiny }.map { it.formIdentifier } + d.finds.mapNotNull { it.formIdentifier }).toSet()
+        if (!partial) findFor(dungeon, floor, random, 10 * FIND_PERCENT + 3 * (d.skillLevel(WorldSkill.SCOUTING) + perk.getValue(WorldSkill.SCOUTING)) + (if (brewed) 10 else 0) + (if (modifier == DungeonModifier.CURIOUS) DungeonModifiers.FIND_PERMILLE else 0) + d.legendFindPermille(dungeon, roster) + (if (d.layerDone(WorldLayer.RESCUE)) RESCUE_FIND_PERMILLE else 0), have)?.let { species ->
+            val form = RegionalForms.formFor(species, dungeon.layer, random, have)
             events += WorldEvent.Found(species, dungeon.id, floor, form)
             d = d.copy(finds = d.finds + Find(species, dungeon.id, floor, at, form), discovered = d.discovered + species).withSkillXp(WorldSkill.SCOUTING, 20)
         }
@@ -353,13 +355,14 @@ object WorldSim {
         return d
     }
 
-    private fun findFor(dungeon: DungeonDef, floor: Int, random: Random, permille: Int): Int? {
+    private fun findFor(dungeon: DungeonDef, floor: Int, random: Random, permille: Int, have: Set<String>): Int? {
         if (random.nextInt(1000) >= permille) return null
         val pool = dungeon.wild.filter { floor in it.fromFloor..it.toFloor && Dex.speciesOrNull(it.speciesId)?.let { s -> !s.isSpecial } == true && HatchRules.rarity(it.speciesId) != null }
-        val total = pool.sumOf { it.weight }
+        val weights = pool.map { it.weight * if (RegionalForms.missing(it.speciesId, dungeon.layer, have).isEmpty()) 1 else CollectionRules.MISSING_WEIGHT.toInt() }
+        val total = weights.sum()
         if (total == 0) return null
         var roll = random.nextInt(total)
-        for (entry in pool) { roll -= entry.weight; if (roll < 0) return entry.speciesId }
+        pool.forEachIndexed { i, entry -> roll -= weights[i]; if (roll < 0) return entry.speciesId }
         return null
     }
 

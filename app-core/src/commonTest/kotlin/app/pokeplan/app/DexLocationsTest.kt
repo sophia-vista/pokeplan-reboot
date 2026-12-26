@@ -47,10 +47,10 @@ class DexLocationsTest {
         assertTrue(spot.how.endsWith("or evolves from Charmander"), spot.how)
     }
 
-    @Test fun aPatronIsEarnedByQuestAndNamesItsWorldQuest() {
+    @Test fun aPatronComesByAWorldQuestAndNamesIt() {
         val quest = Legends.all.first()
         val spots = DexLocations.of(quest.speciesId)
-        assertEquals("Earned by quest", spots.first().how)
+        assertEquals("WORLD quest", spots.first().how)
         assertTrue(spots.any { it.place == quest.layer.label && it.how.startsWith("Legend quest") }, spots.toString())
     }
 

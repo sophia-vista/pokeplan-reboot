@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 59 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 61 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -172,13 +172,15 @@ Deep Focus moves a session down one row. A session is at most 180 minutes, so th
 
 Within a rarity, a species is weighted by its evolution stage (first 1, second 0.5, third 0.35), and 12 times when a copy is still missing. Missing forms and looks come first. A shiny chance is the usual one plus `met since last shiny ÷ G` while a shiny copy is missing: G is Common 26, Uncommon 17, Rare 7, Super Rare 3. This holds for eggs, ways, outbreaks, the Safari, befriending and WORLD finds. The rules are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting".
 
-For a focus egg, the day's spotlight type is twice as likely, and a Lure's type three times (nothing uses a Lure yet).
+For a focus egg, the day's spotlight type is twice as likely.
+
+**Lures** last 10 finds in their scope and bend the roll of module finds, task and focus eggs, ways and outbreaks, never WORLD. Common: a type 3 times as likely, Rare and Super Rare weighing 3 times as much, 3 in 4 finds from a module region. Rare: a type or region every time, 90% Rare and 10% Super Rare, 3 times the shiny chance, or a 5% chance of a legendary of the region. Great outbreaks also give 8% a Max Lure, 2% Shiny, 1% Special; a Gold treasure box 4%, 1%, 0.5%. A module region half caught gives a Shiny Lure, all caught a Shiny and a Special Lure, once each. Full table: `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
 
 ## Items
 
-**Task drops,** by weight: a vitamin 8 each (six) · a berry 4 each (five) · Link Cord 2 · 1 each: 18 Lures, every evolution stone, trade and gender item, Lucky Egg, Oval Charm, Star Piece, Scope Lens, Leftovers, Amulet Coin · 0.5 each: Shiny Charm, Bottle Cap, Nature Mint, Ability Capsule · 0.1 each: 18 Tera Shards. Never: Ability Patch, Dynamax Band, Mega Stones.
+**Task drops,** by weight: a vitamin 8 each (six) · a berry 4 each (five) · Link Cord 2 · Super Lure 1 · 0.25 each: 6 region Lures · 1 each: 18 type Lures, every evolution stone, trade and gender item, Lucky Egg, Oval Charm, Star Piece, Scope Lens, Leftovers, Amulet Coin · 0.5 each: Shiny Charm, Bottle Cap, Nature Mint, Ability Capsule · 0.1 each: 18 Tera Shards. Never: Ability Patch, Dynamax Band, Mega Stones.
 
-**Module drops,** by weight:
+**Module drops,** by weight (each table also holds its type Lure at 1: Care Fairy, Heal Water, Mint Steel, Base Normal, Link Flying):
 
 | Module | Table |
 |---|---|
@@ -225,11 +227,28 @@ From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pok�
 | Any other item | 999. The rest becomes Poké |
 | Help from the party and buddy, each kind | 25%. A Guardian adds up to 15% on top |
 | EVs | 252 a stat, 510 in all |
-| Quests at once | 3 |
 | Waiting finds in a module; waiting outbreaks in a module; waiting trade offers | 5 each |
 | Task reward undo | 10 seconds |
 
 **What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires.
+
+## Special Pokémon
+
+| What | Amount |
+|---|---|
+| Roamer | 4 sightings of 10 finds in its module |
+| Sealed ruin | 6 seals of 30 finds |
+| Key item | 160 finds in its module |
+| Ultra Wormhole | 250 finds |
+| Past, Future | 4 points each |
+| Mystery Gift | every 8th |
+| Milestone | 75% of the region caught, then every 150 finds |
+| Max Lair | 24 hours, power 300, again after 7 days |
+| Invitation | every 7 days |
+| WORLD quest again | every 5 more clears; Ultra Megalopolis and Area Zero choice every 10th |
+| Shiny chance | 2% + 8% for each meeting since the last shiny |
+
+None of these pays Poké, items or experience.
 
 ## WORLD
 
@@ -263,7 +282,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 ## Pace
 
 - PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
-- The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.3 years at 3. About 240 shinies a year. 100% of shinies takes more than 8 years.
+- The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.1 years at 3, and 3.2 with three modules and a region Lure always on. About 240 shinies a year. 100% of ordinary Pokémon takes 2.5 years at 5 finds and 4.3 at 3. 100% of shinies takes more than 8 years. The special ways are simulated from their thresholds and all finish inside 18 months (WORLD quests, sets, contests and evolutions are assumed rates).
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
 
 ## Decided, not built

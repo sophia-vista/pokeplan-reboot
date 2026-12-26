@@ -63,9 +63,9 @@ object HatchRules {
     fun roll(region: Region, rarity: Rarity, rng: Random = Random, needs: CollectionNeeds? = null): HatchOption =
         rollWeighted(region, rarity, rng, needs) { 1.0 }
 
-    fun rollWeighted(region: Region, rarity: Rarity, rng: Random, needs: CollectionNeeds? = null, weight: (HatchOption) -> Double): HatchOption {
-        val picked = choose(pool(region, rarity), rng) { weight(it) * (needs?.weight(it.speciesId) ?: 1.0) }
-        return withVariant(picked, rng, needs)
+    fun rollWeighted(region: Region, rarity: Rarity, rng: Random, needs: CollectionNeeds? = null, keep: (HatchOption) -> Boolean = { true }, weight: (HatchOption) -> Double): HatchOption {
+        val picked = choose(pool(region, rarity).filter(keep), rng) { weight(it) * (needs?.weight(it.speciesId) ?: 1.0) }
+        return withVariant(picked, rng, needs).takeIf(keep) ?: picked
     }
 
     fun choose(options: List<HatchOption>, rng: Random, weight: (HatchOption) -> Double = { 1.0 }): HatchOption {

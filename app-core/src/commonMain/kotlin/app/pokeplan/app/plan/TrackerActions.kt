@@ -9,6 +9,7 @@ import kotlinx.datetime.LocalDate
 import app.pokeplan.kit.newId
 import app.pokeplan.app.GameStore.Companion.GIFTS_KEPT
 import app.pokeplan.app.GameStore
+import app.pokeplan.app.special.SpecialFinds
 import app.pokeplan.app.AppData
 
 fun GameStore.saveTracker(next: Tracker, titles: Map<LocalDate, List<String>> = emptyMap()) = update { d ->
@@ -73,7 +74,9 @@ internal fun GameStore.settleGifts() {
     if (sorted(data).first != data.countdowns) update { d ->
         val (countdowns, reached) = sorted(d)
         val next = d.copy(countdowns = countdowns, giftsGiven = (d.giftsGiven + reached).takeLast(GIFTS_KEPT))
-        if (reached.isEmpty() || !earns(LifeModule.PLAN)) next else LifeLedger.advance(next, PokemonMethod.MYSTERY_GIFT, reached.size, nowMillis, rng) { newId() }
+        if (reached.isEmpty() || !earns(LifeModule.PLAN)) return@update next
+        val gifted = SpecialFinds.points(SpecialFinds.points(next, SpecialFinds.FUTURE, reached.size, rng), SpecialFinds.GIFT, reached.size, rng)
+        LifeLedger.advance(gifted, PokemonMethod.MYSTERY_GIFT, reached.size, nowMillis, rng) { newId() }
     }
     giftCheck = data.events to day
     countsChecked = data.dayCounts
