@@ -35,10 +35,10 @@ Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items,
 
 ## Growth *(all numbers tune)*
 
-- **Evolving:** a helper evolves at level 25 and 50, along the first line its species has, with 1.5 times the output each time.
+- **Evolving:** a helper evolves at level 25 and 50. Where a species has more than one evolution (Eevee), the player picks one, can change it for free, and it stays unevolved until then, with 1.5 times the output each time.
 - **Gummis:** 3 from each boss, and 1 on 5% of floors. Giving one adds 1 IQ to that place. IQ 3 Hard Worker (+20%), IQ 6 Dungeon Sense (favoured type hits double), IQ 10 Leader (+5% for everyone). Gummis and IQ last through a new team.
 - **Favoured types**, a band of 10 floors each, in turn: Grass and Normal, Water and Ice, Fire and Rock, Electric and Psychic, Fighting and Ground. A battler of one hits 1.5 times as hard.
-- **Buying levels:** 1, 10 or as many as the Apples pay for.
+- **Buying levels:** x1, x10, Next (up to the next multiple of 25) or Max, each showing its total; holding the key repeats it. **Level all** spends on the cheapest helper until nothing is affordable.
 - **Floors have no end.** Bosses every 10th.
 
 ## Explore

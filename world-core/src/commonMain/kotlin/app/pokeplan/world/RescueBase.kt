@@ -39,6 +39,8 @@ enum class RescueIq(val title: String, val iq: Int) {
     LEADER("Leader", 10),
 }
 
+enum class RescueBuy(val label: String) { ONE("x1"), TEN("x10"), NEXT("Next"), MAX("Max") }
+
 class RescueMilestone(val title: String, val reached: (RescueState) -> Boolean)
 
 @Serializable
@@ -67,6 +69,7 @@ data class RescueState(
     val won: Set<RescueChallenge> = emptySet(),
     val stars: Int = 0,
     val best: Int = 1,
+    val forms: Map<Int, Int> = emptyMap(),
 )
 
 object RescueBase {
@@ -175,20 +178,39 @@ object RescueBase {
 
     fun favouredNow(state: RescueState): List<PokemonType> = favoured[band(state.floor).mod(favoured.size)]
 
-    fun evolved(species: Int, level: Int): Int {
-        var now = species
-        repeat(level / EVOLVE_EVERY) { now = Dex.evolutionsFrom(now).firstOrNull()?.to ?: now }
-        return now
+    private fun targets(species: Int): List<Int> = Dex.evolutionsFrom(species).map { it.to }.distinct()
+
+    private fun path(species: Int, level: Int, picks: Map<Int, Int>): List<Int> {
+        val seen = mutableListOf(species)
+        repeat(level / EVOLVE_EVERY) {
+            val open = targets(seen.last())
+            seen += open.singleOrNull() ?: picks[seen.last()]?.takeIf { it in open } ?: return seen
+        }
+        return seen
     }
 
-    private fun stages(species: Int, level: Int): Int {
-        var now = species
-        var count = 0
-        repeat(level / EVOLVE_EVERY) { Dex.evolutionsFrom(now).firstOrNull()?.let { now = it.to; count++ } }
-        return count
+    fun evolved(species: Int, level: Int, picks: Map<Int, Int> = emptyMap()): Int = path(species, level, picks).last()
+
+    private fun stages(state: RescueState, slot: Int, level: Int): Int = path(species(state, slot), level, state.forms).size - 1
+
+    fun choices(state: RescueState, slot: Int): List<Int> {
+        val level = state.helpers.getOrNull(slot)?.level ?: return emptyList()
+        val line = path(species(state, slot), level, state.forms)
+        return if (line.size - 1 < level / EVOLVE_EVERY) targets(line.last()).takeIf { it.size > 1 }.orEmpty() else emptyList()
     }
 
-    fun look(state: RescueState, slot: Int): Int = evolved(species(state, slot), state.helpers.getOrNull(slot)?.level ?: 1)
+    fun evolve(state: RescueState, slot: Int, to: Int): RescueState {
+        if (to !in choices(state, slot)) return state
+        val from = look(state, slot)
+        return state.copy(forms = state.forms + (from to to))
+    }
+
+    fun branched(state: RescueState, slot: Int): Int? =
+        path(species(state, slot), state.helpers.getOrNull(slot)?.level ?: 1, state.forms).dropLast(1).lastOrNull { targets(it).size > 1 }
+
+    fun unevolve(state: RescueState, slot: Int): RescueState = branched(state, slot)?.let { state.copy(forms = state.forms - it) } ?: state
+
+    fun look(state: RescueState, slot: Int): Int = evolved(species(state, slot), state.helpers.getOrNull(slot)?.level ?: 1, state.forms)
 
     fun iq(state: RescueState, slot: Int): Int = state.iq[slot] ?: 0
 
@@ -201,7 +223,7 @@ object RescueBase {
 
     fun strength(state: RescueState, slot: Int, level: Int = state.helpers.getOrNull(slot)?.level ?: 1): Double {
         val helper = state.helpers.getOrNull(slot) ?: return 0.0
-        var value = output(slot, level) * EVOLVE_BONUS.pow(stages(species(state, slot), level))
+        var value = output(slot, level) * EVOLVE_BONUS.pow(stages(state, slot, level))
         if (has(state, slot, RescueIq.HARD_WORKER)) value *= 1.2
         if (helper.job == RescueJob.BATTLE && Dex.defaultForm(look(state, slot)).types.any { it in favouredNow(state) }) {
             value *= if (has(state, slot, RescueIq.DUNGEON_SENSE)) SENSE_BONUS else FAVOURED_BONUS
@@ -277,10 +299,40 @@ object RescueBase {
         return next.copy(damage = done)
     }
 
+    fun toNext(level: Int): Int = EVOLVE_EVERY - level % EVOLVE_EVERY
+
+    fun wanted(state: RescueState, index: Int, buy: RescueBuy): Int {
+        val level = state.helpers.getOrNull(index)?.level ?: return 0
+        return when (buy) {
+            RescueBuy.ONE -> 1
+            RescueBuy.TEN -> 10
+            RescueBuy.NEXT -> toNext(level)
+            RescueBuy.MAX -> {
+                var left = state.apples
+                var count = 0
+                while (left >= levelCost(index, level + count)) left -= levelCost(index, level + count++)
+                count.coerceAtLeast(1)
+            }
+        }
+    }
+
+    fun totalCost(state: RescueState, index: Int, levels: Int): Double {
+        val level = state.helpers.getOrNull(index)?.level ?: return 0.0
+        return (0 until levels).sumOf { levelCost(index, level + it) }
+    }
+
     fun levelMany(state: RescueState, index: Int, most: Int): RescueState {
         var now = state
         repeat(most) { now = level(now, index).takeIf { it != now } ?: return now }
         return now
+    }
+
+    fun levelAll(state: RescueState): RescueState {
+        var now = state
+        while (true) {
+            val cheapest = now.helpers.indices.minByOrNull { levelCost(it, now.helpers[it].level) } ?: return now
+            now = level(now, cheapest).takeIf { it != now } ?: return now
+        }
     }
 
     fun scoutCost(state: RescueState): Double? = if (state.areas >= areaNames.size) null else ceil(SCOUT_COST * SCOUT_GROWTH.pow(state.areas))
@@ -299,7 +351,7 @@ object RescueBase {
     private fun newRun(state: RescueState): RescueState = RescueState(
         lastAt = state.lastAt, points = state.points, teams = state.teams, skills = state.skills, recruited = state.recruited,
         lineup = state.lineup, arrivals = state.arrivals, draws = state.draws, seed = state.seed, gummis = state.gummis, iq = state.iq,
-        scout = state.scout, areas = state.areas, won = state.won, stars = state.stars, best = max(state.best, state.floor), rolls = state.rolls,
+        scout = state.scout, areas = state.areas, won = state.won, stars = state.stars, best = max(state.best, state.floor), rolls = state.rolls, forms = state.forms,
     )
 
     fun canChallenge(state: RescueState, challenge: RescueChallenge): Boolean = state.teams > 0 && challenge !in state.won && state.challenge != challenge

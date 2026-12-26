@@ -182,6 +182,29 @@ class RescueBaseTest {
     }
 
     @Test
+    fun aBranchedEvolutionWaitsForTheChoice() {
+        val s = RescueState(helpers = listOf(RescueHelper(25)), lineup = mapOf(0 to 133))
+        assertEquals(133, RescueBase.look(s, 0))
+        assertTrue(196 in RescueBase.choices(s, 0))
+        val picked = RescueBase.evolve(s, 0, 196)
+        assertEquals(196, RescueBase.look(picked, 0))
+        assertTrue(RescueBase.choices(picked, 0).isEmpty())
+        assertEquals(RescueBase.strength(s, 0) * 1.5, RescueBase.strength(picked, 0), 1e-9)
+        assertEquals(133, RescueBase.look(RescueBase.unevolve(picked, 0), 0))
+        assertEquals(s, RescueBase.evolve(s, 0, 4))
+    }
+
+    @Test
+    fun levelsCanBeBoughtToTheNextBonusOrForEveryone() {
+        val s = RescueState(apples = 1e9, helpers = listOf(RescueHelper(7), RescueHelper(1)))
+        assertEquals(18, RescueBase.wanted(s, 0, RescueBuy.NEXT))
+        assertEquals(1e9 - RescueBase.totalCost(s, 0, 18), RescueBase.levelMany(s, 0, 18).apples, 1.0)
+        val all = RescueBase.levelAll(s.copy(apples = 500.0))
+        assertTrue(all.apples >= 0)
+        assertTrue(all.helpers.indices.none { RescueBase.levelCost(it, all.helpers[it].level) <= all.apples })
+    }
+
+    @Test
     fun theBaseNeedsItsBossAndItsStones() {
         val rich = start.copy(stones = 10_000.0, floor = 10)
         assertEquals(0, RescueBase.build(rich).stage)

@@ -236,6 +236,7 @@ class AppModel(
     val moduleLeftAt: MutableMap<String, Long> = mutableMapOf()
 
     var gearOpen: Boolean by mutableStateOf(false)
+    var playing: Boolean by mutableStateOf(false)
 
     /** Quick fill (REP-119): the deck is open, for one module or (null) for every module. */
     var quickFillOpen: Boolean by mutableStateOf(false)
@@ -1161,7 +1162,8 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             page(Modifier.weight(1f).fillMaxHeight())
         } else Column(Modifier.fillMaxSize()) {
             page(Modifier.weight(1f).fillMaxWidth())
-            Column(Modifier.fillMaxWidth().background(chrome.value)) {
+            if (model.playing) Spacer(Modifier.fillMaxWidth().background(chrome.value).windowInsetsBottomHeight(WindowInsets.navigationBars))
+            else Column(Modifier.fillMaxWidth().background(chrome.value)) {
                 CompositionLocalProvider(LocalDensity provides navDensity) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = Spacing.S, vertical = Spacing.S),

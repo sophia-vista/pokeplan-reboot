@@ -134,6 +134,21 @@ fun ScreenHeader(
 }
 
 @Composable
+fun SlimHeader(onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit, content: @Composable () -> Unit) {
+    val chrome = LocalChromeColor.current
+    if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
+    Row(
+        Modifier.fillMaxWidth().background(color).padding(start = Spacing.Page, end = Spacing.L, top = Spacing.M, bottom = Spacing.M),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+    ) {
+        BackButton(onBack)
+        Box(Modifier.weight(1f)) { content() }
+        trailing()
+    }
+}
+
+@Composable
 fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     GlyphKey("chevron-left", "Back", onBack, modifier)
 }
