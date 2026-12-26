@@ -22,11 +22,14 @@ LEFTS = (1, 13)
 HOME_W, HOME_H = 9, 6
 LAWN = (8, 9, 16, 17, 1, 1)
 TALL, SHRUB, FLOWER = 13, 5, 4
-SAND, FENCE, SIGN, MAP_SIGN = 220, 230, 3, 2
+SAND, FENCE, MAP_SIGN = 220, 230, 2
 BOULDERS = (167, 175, 183)
 SEED = 3
 PEOPLE = ('youngster', 'lass', 'little_girl', 'camper', 'picnicker', 'hiker', 'bug_catcher', 'beauty', 'rich_boy', 'old_man_1')
-BACK_FRAMES = (1, 5, 6)
+GUEST_FRAMES = 9
+EMOTES = {'alert': 2, 'smile': 11, 'wonder': 14}
+ANIMATIONS = {'water': ('water_current_landwatersedge', 8, 416, 48), 'flower': ('flower', 5, 508, 4)}
+WATER = ((290, 291, 292), (298, 299, 300), (306, 307, 308))
 
 
 def get(path):
@@ -37,14 +40,21 @@ def get(path):
         return r.read()
 
 
-def tileset(folder):
-    base = f'data/tilesets/{folder}/'
-    image = Image.open(io.BytesIO(get(base + 'tiles.png')))
+def sheet(path):
+    return Image.open(io.BytesIO(get(path)))
+
+
+def cells(image):
     pixels, across = image.tobytes(), image.width
-    tiles = [
+    return [
         [[pixels[(ty * 8 + y) * across + tx * 8 + x] & 15 for x in range(8)] for y in range(8)]
         for ty in range(image.height // 8) for tx in range(across // 8)
     ]
+
+
+def tileset(folder):
+    base = f'data/tilesets/{folder}/'
+    tiles = cells(sheet(base + 'tiles.png'))
     palettes = []
     for i in range(16):
         lines = get(f'{base}palettes/{i:02d}.pal').decode().splitlines()[3:19]
@@ -59,23 +69,37 @@ class Metatiles:
         self.far, second, self.far_blocks = tileset('secondary/fuchsia_city')
         self.palettes = first[:7] + second[7:13]
         self.drawn = {}
+        self.moving = {
+            name: [cells(sheet(f'data/tilesets/primary/general/anim/{folder}/{i}.png')) for i in range(count)]
+            for name, (folder, count, _, _) in ANIMATIONS.items()
+        }
 
-    def draw(self, number):
-        if number in self.drawn:
-            return self.drawn[number]
+    def uses(self, number, name):
+        _, _, first, size = ANIMATIONS[name]
+        block = self.near_blocks[number] if number < PRIMARY else self.far_blocks[number - PRIMARY]
+        return any(first <= entry & 1023 < first + size for entry in block)
+
+    def draw(self, number, animation=None, frame=0):
+        key = number, animation, frame
+        if key in self.drawn:
+            return self.drawn[key]
         block = self.near_blocks[number] if number < PRIMARY else self.far_blocks[number - PRIMARY]
         image = Image.new('RGB', (CELL, CELL), self.palettes[0][0])
         px = image.load()
         for k, entry in enumerate(block):
             t = entry & 1023
             tile = self.near[t] if t < PRIMARY else self.far[t - PRIMARY]
+            if animation:
+                _, _, first, size = ANIMATIONS[animation]
+                if first <= t < first + size:
+                    tile = self.moving[animation][frame][t - first]
             palette = self.palettes[entry >> 12]
             for y in range(8):
                 for x in range(8):
                     colour = tile[7 - y if entry & 2048 else y][7 - x if entry & 1024 else x]
                     if colour:
                         px[(k % 2) * 8 + x, (k % 4 // 2) * 8 + y] = palette[colour]
-        self.drawn[number] = image
+        self.drawn[key] = image
         return image
 
 
@@ -97,17 +121,37 @@ class Grid:
         for x, y in spots:
             self.put(x, y, number)
 
-    def save(self, metatiles, name):
-        out = Image.new('RGB', (self.width * CELL, self.height * CELL))
+    def save(self, metatiles, name, still=False):
+        numbers = {number for row in self.cells for number in row}
+        animation = None if still else next((a for a in ANIMATIONS if any(metatiles.uses(n, a) for n in numbers)), None)
+        frames = ANIMATIONS[animation][1] if animation else 1
+        out = Image.new('RGB', (self.width * CELL * frames, self.height * CELL))
+        for frame in range(frames):
+            for y, row in enumerate(self.cells):
+                for x, number in enumerate(row):
+                    out.paste(metatiles.draw(number, animation, frame), ((frame * self.width + x) * CELL, y * CELL))
+        write(out, name)
+
+    def cover(self, blades, name):
+        out = Image.new('RGBA', (self.width * CELL, self.height * CELL))
         for y, row in enumerate(self.cells):
             for x, number in enumerate(row):
-                out.paste(metatiles.draw(number), (x * CELL, y * CELL))
-        write(out, name)
+                if number == TALL:
+                    out.paste(blades, (x * CELL, y * CELL))
+        if out.getbbox():
+            write(out, name)
 
 
 def write(image, name):
     os.makedirs(OUT, exist_ok=True)
     image.save(os.path.join(OUT, name + '.png'), optimize=True)
+
+
+def cutout(image, box):
+    cut = image.crop(box)
+    colours = cut.convert('RGBA')
+    colours.putalpha(Image.frombytes('L', cut.size, bytes(0 if value == 0 else 255 for value in cut.tobytes())))
+    return colours
 
 
 def edge(i, size):
@@ -140,15 +184,13 @@ def park(metatiles, cut, rng):
     for top in TOPS:
         path = top + HOME_H
         grid.rows(1, path, [[211] + [212] * 19 + [213], [227] + [228] * 19 + [229]])
-        grid.rows(10, path, [[SAND] * 3, [SAND] * 3])
-    for x, y in ((9, 9), (13, 17), (9, 25)):
-        grid.put(x, y, SIGN)
+        grid.rows(10, path, [[258, SAND, 259], [260, SAND, 261]])
     grid.each([(x, HEIGHT - 1) for x in range(1, WIDTH - 1) if not 10 <= x <= 12], FENCE)
     grid.put(8, HEIGHT - 1, FLOWER)
     grid.put(14, HEIGHT - 1, FLOWER)
     grid.put(9, HEIGHT - 1, MAP_SIGN)
     grid.put(13, HEIGHT - 1, SHRUB)
-    grid.save(metatiles, 'park')
+    grid.save(metatiles, 'park', still=True)
 
 
 def fence(grid):
@@ -191,7 +233,8 @@ def meadow(grid, rng, level):
 
 
 def pond(grid, rng, level):
-    grid.rows(1, 1, [[290] + [291] * 6] + [[298] + [299] * 6] * 3)
+    top, middle, bottom = ([left] + [centre] * 5 + [right] for left, centre, right in WATER)
+    grid.rows(1, 1, [top, middle, middle, bottom])
     if level:
         grid.each(((3, 5), (5, 5)), FLOWER)
     if level > 1:
@@ -213,6 +256,7 @@ GROUNDS = {'tall_grass': tall_grass, 'woods': woods, 'meadow': meadow, 'pond': p
 
 
 def homes(metatiles):
+    blades = cutout(sheet('graphics/field_effects/pics/tall_grass.png'), (0, 0, CELL, CELL))
     for name, dress in GROUNDS.items():
         for level in range(3):
             rng = random.Random(SEED)
@@ -220,6 +264,7 @@ def homes(metatiles):
             fence(grid)
             dress(grid, rng, level)
             grid.save(metatiles, f'{name}_{level}')
+            grid.cover(blades, f'{name}_{level}_front')
 
 
 def places(metatiles, cut):
@@ -251,14 +296,16 @@ def places(metatiles, cut):
 
 def guests():
     for name in PEOPLE:
-        sheet = Image.open(io.BytesIO(get(f'graphics/object_events/pics/people/{name}.png')))
-        out = Image.new('RGBA', (CELL * len(BACK_FRAMES), sheet.height))
-        for i, frame in enumerate(BACK_FRAMES):
-            cut = sheet.crop((frame * CELL, 0, (frame + 1) * CELL, sheet.height))
-            colours = cut.convert('RGBA')
-            colours.putalpha(Image.frombytes('L', cut.size, bytes(0 if value == 0 else 255 for value in cut.tobytes())))
-            out.paste(colours, (i * CELL, 0))
-        write(out, f'guest_{name}')
+        image = sheet(f'graphics/object_events/pics/people/{name}.png')
+        write(cutout(image, (0, 0, CELL * GUEST_FRAMES, image.height)), f'guest_{name}')
+
+
+def emotes():
+    image = sheet('graphics/misc/emoticons.png')
+    across = image.width // CELL
+    for name, frame in EMOTES.items():
+        x, y = frame % across * CELL, frame // across * CELL
+        write(cutout(image, (x, y, x + CELL, y + CELL)), f'emote_{name}')
 
 
 def main():
@@ -267,6 +314,7 @@ def main():
     homes(metatiles)
     places(metatiles, cut)
     guests()
+    emotes()
 
 
 main()

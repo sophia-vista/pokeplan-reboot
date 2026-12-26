@@ -786,4 +786,4 @@ The bold font's degree glyph had two stray pixels 15 units to the right and an a
 
 ## `tools/sprites/compose_safari_zone.py`
 
-Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at the commit of `fetch_kanto_map.py`) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. Guests are cut down to their three back-view frames, since they never turn round.
+Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at the commit of `fetch_kanto_map.py`) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. An animated plot is a strip of frames side by side, one per frame of the game's own water or flower animation, and water wins where a plot has both, so a strip has one frame count. `_front` pictures hold the game's tall-grass cover, drawn over whoever stands in the grass.

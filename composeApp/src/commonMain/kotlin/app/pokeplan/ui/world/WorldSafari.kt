@@ -145,6 +145,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                         step = if (plot in park.plots) SafariStep.LOOK else SafariStep.CHANGE
                     }
                 },
+                onBuddy = { model.haptic(); model.tap(Sfx.SELECT) },
                 onTrouble = ::send,
             )
             Box(Modifier.fillMaxWidth().height(Sizes.Frame).background(Module.WORLD.look.accent))
