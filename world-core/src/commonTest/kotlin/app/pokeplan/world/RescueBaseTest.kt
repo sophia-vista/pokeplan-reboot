@@ -204,6 +204,35 @@ class RescueBaseTest {
         assertTrue(all.helpers.indices.none { RescueBase.levelCost(it, all.helpers[it].level) <= all.apples })
     }
 
+    private fun finishes(challenge: RescueChallenge): Long {
+        var s = RescueBase.take(RescueState(teams = 1, points = 4, seed = 3), challenge)
+        var second = 0L
+        while (second < 24 * 3600 && challenge !in s.won) {
+            second++
+            repeat(3) { i -> s = if (s.helpers.size < 2 || i % 2 == 0) RescueBase.tapTree(s) else RescueBase.hit(s) }
+            s = RescueBase.tick(s.copy(lastAt = second * 1000 - 1000), second * 1000)
+            s = RescueBase.hire(s)
+            if (s.helpers.size >= 2) s = RescueBase.assign(s, 1, RescueJob.BATTLE)
+            if (s.helpers.size >= 4) s = RescueBase.assign(s, 3, RescueJob.BATTLE)
+            if (s.helpers.size == 1 && challenge == RescueChallenge.SOLO) s = RescueBase.assign(s, 0, if (second % 4 == 0L) RescueJob.GATHER else RescueJob.BATTLE)
+            val next = RescueBase.hireCost(s)
+            while (true) {
+                val i = s.helpers.indices.minByOrNull { RescueBase.levelCost(it, s.helpers[it].level) } ?: break
+                val cost = RescueBase.levelCost(i, s.helpers[i].level)
+                if (s.apples < cost || (next != null && cost > next / 4)) break
+                s = RescueBase.level(s, i)
+            }
+            s = RescueBase.build(s)
+        }
+        println("challenge $challenge floor ${s.floor} seconds $second")
+        return if (challenge in s.won) second else Long.MAX_VALUE
+    }
+
+    @Test
+    fun everyChallengeCanBeWon() {
+        RescueChallenge.entries.forEach { assertTrue(finishes(it) < 12 * 3600, it.name) }
+    }
+
     @Test
     fun theBaseNeedsItsBossAndItsStones() {
         val rich = start.copy(stones = 10_000.0, floor = 10)
