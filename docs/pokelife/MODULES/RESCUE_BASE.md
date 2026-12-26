@@ -47,6 +47,6 @@ Scouts cost 500 Apples, 1.35 times more per area, and take 5 minutes plus 1 per 
 
 ## Challenges, stars, milestones
 
-- **Challenges** (after the first new team): Hands Off (taps do nothing), Lone Ranger (one helper), Lean Season (gathering halved). Starting one restarts the run without points. Beating floor 30 in it gives 25% speed for good.
+- **Challenges** (after the first new team): Hands Off (taps do nothing), Lone Ranger (one helper, six times as strong), Lean Season (gathering halved). In Hands Off the first helper is free, since taps cannot earn it. A running challenge can be stopped, which restarts the run without it. Starting one restarts the run without points. Beating floor 30 in it gives 25% speed for good.
 - **Guild Stars:** 100 Rescue Points trade for 1 star, spending all points and skills and restarting the run. Each star is 50% speed.
 - **Milestones:** 13 goals (floors, areas, recruits, new teams), each 2% speed.
