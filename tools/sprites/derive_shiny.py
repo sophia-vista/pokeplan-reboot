@@ -11,10 +11,12 @@ PMD = os.path.join(ROOT, 'assets/pmd')
 STILLS = os.path.join(ROOT, 'assets/sprites')
 FOLDERS = ['', 'sleep', 'eat', 'hop', 'walk-down', 'walk-side', 'walk-up', 'idle-side', 'idle-up', 'rotate', 'wake', 'deep-breath', 'pose', 'hurt', 'hurt-side']
 CHANGED = 48.0
-SHARE_POWER = 0.5
 DARKEST_KEPT = 40
-SHEET = (20.0, 12.0, 1.0, 1.0)
-PORTRAIT = (40.0, 12.0, 0.8, 0.3)
+MOVED = 8.0
+AREA_PULL = 0.6
+AREA_ROUNDS = 30
+SHEET = (12.0, 12.0, 0.8, 1.0, 0.6, 0.1)
+PORTRAIT = (20.0, 12.0, 1.0, 1.0, 0.8, 0.4)
 BACKGROUND_FORMS = 0.01
 BACKGROUND_NEAR = 10.0
 FACE = 40
@@ -61,8 +63,8 @@ def pixels(image):
     return image.get_flattened_data() if hasattr(image, 'get_flattened_data') else image.getdata()
 
 
-def anchors(fid):
-    regular, shiny = os.path.join(STILLS, f'{fid}.png'), os.path.join(STILLS, f'{fid}-shiny.png')
+def anchors(folder, fid):
+    regular, shiny = os.path.join(folder, f'{fid}.png'), os.path.join(folder, f'{fid}-shiny.png')
     if not (os.path.exists(regular) and os.path.exists(shiny)):
         return None
     a, b = Image.open(regular).convert('RGBA'), Image.open(shiny).convert('RGBA')
@@ -71,34 +73,51 @@ def anchors(fid):
     pairs = {}
     for pa, pb in zip(pixels(a), pixels(b)):
         if pa[3] > 0 and pb[3] > 0:
-            pairs.setdefault(pa[:3], {}).setdefault(pb[:3], 0)
-            pairs[pa[:3]][pb[:3]] += 1
+            targets = pairs.setdefault(pa[:3], {})
+            targets[pb[:3]] = targets.get(pb[:3], 0) + 1
     total = sum(sum(targets.values()) for targets in pairs.values())
     out, changed = [], False
     for ca, targets in pairs.items():
         cb = max(targets, key=targets.get)
         changed = changed or distance(ca, cb) > CHANGED
-        la, lb = to_lab(ca), to_lab(cb)
-        out.append((la, tuple(q - p for p, q in zip(la, lb)), SHARE_POWER * math.log(sum(targets.values()) / total)))
+        out.append((to_lab(ca), to_lab(cb), sum(targets.values()) / total))
     return out if changed else None
 
 
-def recolour_map(colours, table, weights):
-    light_reach, colour_reach, colour_strength, light_strength = weights
+def area_pull(near, shares, table):
+    pull = [1.0] * len(table)
+    for _ in range(AREA_ROUNDS):
+        rows = [share / sum(k * v for k, v in zip(row, pull)) for share, row in zip(shares, near)]
+        pull = [(anchor[2] / sum(row[j] * u for row, u in zip(near, rows))) ** AREA_PULL for j, anchor in enumerate(table)]
+    return pull
+
+
+def recolour_map(counts, table, weights):
+    light_reach, colour_reach, light_strength, colour_strength, light_kept, colour_kept = weights
+    if not counts:
+        return {}
+    total = sum(counts.values())
+    labs = [to_lab(c) for c in counts]
+    near = []
+    for lab in labs:
+        gaps = [((lab[0] - a[0]) / light_reach) ** 2 + ((lab[1] - a[1]) ** 2 + (lab[2] - a[2]) ** 2) / colour_reach ** 2 for a, _, _ in table]
+        near.append([math.exp(min(gaps) - gap) + 1e-9 for gap in gaps])
+    pull = area_pull(near, [n / total for n in counts.values()], table)
     found = {}
-    for c in colours:
+    for c, lab, row in zip(counts, labs, near):
         if max(c) < DARKEST_KEPT:
-            found[c] = c
             continue
-        lab = to_lab(c)
-        scores = [
-            share - ((lab[0] - a[0]) / light_reach) ** 2 - ((lab[1] - a[1]) ** 2 + (lab[2] - a[2]) ** 2) / colour_reach ** 2
-            for a, _, share in table
-        ]
-        top = max(scores)
-        pull = [math.exp(s - top) for s in scores]
-        move = [sum(p * d[i] for p, (_, d, _) in zip(pull, table)) / sum(pull) for i in range(3)]
-        found[c] = from_lab((lab[0] + light_strength * move[0], lab[1] + colour_strength * move[1], lab[2] + colour_strength * move[2]))
+        blend = [k * v for k, v in zip(row, pull)]
+        whole = sum(blend)
+        before = [sum(w * a[i] for w, (a, _, _) in zip(blend, table)) / whole for i in range(3)]
+        after = [sum(w * b[i] for w, (_, b, _) in zip(blend, table)) / whole for i in range(3)]
+        moved = sum(abs(q - p) for p, q in zip(before, after)) > MOVED
+        out = []
+        for i in range(3):
+            strength, kept = (light_strength, light_kept) if i == 0 else (colour_strength, colour_kept)
+            closer = (kept - 1) * (lab[i] - before[i]) if moved else 0.0
+            out.append(lab[i] + strength * (after[i] - before[i] + closer))
+        found[c] = from_lab(out)
     return found
 
 
@@ -130,9 +149,12 @@ def backgrounds(forms):
 
 def recolour(path, table, weights, painted=()):
     image = Image.open(path).convert('RGBA')
-    colours = {p[:3] for p in pixels(image) if p[3] > 0}
-    kept = {c for c in colours if any(distance(c, k) <= BACKGROUND_NEAR for k in painted)}
-    mapping = recolour_map(colours - kept, table, weights)
+    counts = {}
+    for p in pixels(image):
+        if p[3] > 0:
+            counts[p[:3]] = counts.get(p[:3], 0) + 1
+    counts = {c: n for c, n in counts.items() if all(distance(c, k) > BACKGROUND_NEAR for k in painted)}
+    mapping = recolour_map(counts, table, weights)
     out = Image.new('RGBA', image.size)
     out.putdata([(*mapping.get(p[:3], p[:3]), p[3]) if p[3] > 0 else p for p in pixels(image)])
     if out.getcolors(maxcolors=256) is not None:
@@ -174,17 +196,19 @@ def main():
     painted = backgrounds([int(r[0]) for r in portraits])
     skipped = []
     for fid in sorted(todo):
-        table = anchors(fid)
+        table = anchors(STILLS, fid)
         if table is None:
             skipped.append(fid)
             continue
+        drawn = None if '' in todo[fid] else anchors(PMD, fid)
+        face = drawn or table
         for sub in todo[fid]:
             src = os.path.join(PMD, sub, f'{fid}.png')
             if not os.path.exists(src):
                 continue
             if not dry:
                 with open(os.path.join(PMD, sub, f'{fid}-shiny.png'), 'wb') as fh:
-                    fh.write(recolour(src, table, PORTRAIT, painted) if sub == 'portraits' else recolour(src, table, SHEET))
+                    fh.write(recolour(src, face, PORTRAIT, painted) if sub == 'portraits' else recolour(src, table, SHEET))
             derived.setdefault(fid, []).append(sub or 'idle')
             if sub == 'portraits':
                 for r in portraits:

@@ -238,15 +238,19 @@ A form is derived only if some colour of its regular still moves by more than CH
 
 ### Derived shiny colour matching
 
-Each sheet colour takes a blend of the changes of the still's colours, weighted by how close they are in CIELAB and by how much of the still they cover (SHARE_POWER). Matching one nearest colour let small accents claim large areas: Alolan Meowth's pale body highlight took the purple of its white paws. Colours darker than DARKEST_KEPT are outlines and stay.
+Each colour of a sheet takes a blend of the changes of the source's colours, weighted by closeness in CIELAB and balanced by area: `area_pull` rescales the source colours over AREA_ROUNDS rounds until each is used about as much as it covers in the source (AREA_PULL 1 would force it, 0 ignores it). Matching one nearest colour let small accents claim large areas: Alolan Meowth's pale body highlight took the purple of its white paws. Colours darker than DARKEST_KEPT are outlines and stay.
 
 ### Derived shiny weights
 
-SHEET and PORTRAIT are (lightness reach, colour reach, colour strength, lightness strength). They were chosen by recolouring the 929 forms that have a real SpriteCollab shiny and measuring the redmean distance to it: sheets fell from 53.9 to 46.6, portraits from 63.7 to 57.0. Portraits are painted apart from the stills, so they take less of the change, lightness least.
+SHEET, PORTRAIT and PORTRAIT_FROM_SHEET are (lightness reach, colour reach, lightness strength, colour strength, lightness kept, colour kept). "Kept" is how much of a colour's own difference from the source's colour survives where the shiny really changes (by more than MOVED); lower lands nearer the shiny's own colour. They were tuned on the even-numbered forms that have a real SpriteCollab shiny and checked on the odd-numbered ones. Mean redmean distance to the real shiny there: sheets 41.2, portraits 44.28 from the stills and 41.39 from the sheet. Portrait strengths of 0.6 and 0.85 scored about 2 better, but looked washed out beside the official shiny, so portraits take the whole change. The first version, one nearest colour in HSV, scored 53.9 and 63.7 over all such forms.
+
+### Derived shiny portrait source
+
+A form with a real shiny sheet but no shiny portrait takes its portrait's colours from that sheet pair, since both are SpriteCollab palettes. Every other portrait uses the stills.
 
 ### Derived shiny backgrounds
 
-A portrait colour within BACKGROUND_NEAR of a colour that at least BACKGROUND_FORMS of all portraits have in a face's corners (CORNER pixels of each FACE square) is painted background and is never recoloured. With this the portraits' distance to the real shinies fell to 47.0.
+A portrait colour within BACKGROUND_NEAR of a colour that at least BACKGROUND_FORMS of all portraits have in a face's corners (CORNER pixels of each FACE square) is painted background and is never recoloured.
 
 ### Derived shiny scope
 
