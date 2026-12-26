@@ -90,7 +90,8 @@ private const val TILE = 24
 private const val COLS = 26
 private const val ROWS = 22
 private const val STAIRS_AT = 27
-private const val TILES_ACROSS = 6
+private const val TILES_ACROSS = 10
+private const val GROUND_DIM = 0.22f
 private const val STEP_MILLIS = 140
 private const val REPEAT_MILLIS = 220L
 private const val SAVE_TURNS = 5
@@ -300,10 +301,8 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val cast by produceState<DiveCast?>(null, species) {
         value = DiveCast(species.flatMap { n -> FACINGS.mapNotNull { a -> strip(Dex.defaultForm(n).id, a)?.let { (n to a) to it } } }.toMap())
     }
-    val glide = remember { Animatable(1f) }
-    LaunchedEffect(state.turn, state.floor) {
-        if (reduce) glide.snapTo(1f) else { glide.snapTo(0f); glide.animateTo(1f, tween(STEP_MILLIS, easing = LinearEasing)) }
-    }
+    val glide = remember(state.turn, state.floor) { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(glide) { glide.animateTo(1f, tween(STEP_MILLIS, easing = LinearEasing)) }
     val scope = rememberCoroutineScope()
     val act by rememberUpdatedState(toward)
     val latest by rememberUpdatedState(state)
@@ -368,6 +367,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
                 drawImage(it, IntOffset(STAIRS_AT * TILE, 0), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
             }
         }
+        drawRect(Pixel.Outline, alpha = GROUND_DIM)
         state.traps.filter { it.seen }.forEach { trap ->
             val corner = at(Offset(trap.spot.x - 0.5f, trap.spot.y - 0.5f))
             things?.let { drawImage(it, IntOffset(trap.kind.tile * TILE, 0), IntSize(TILE, TILE), IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), IntSize(tile, tile), filterQuality = FilterQuality.None) }
