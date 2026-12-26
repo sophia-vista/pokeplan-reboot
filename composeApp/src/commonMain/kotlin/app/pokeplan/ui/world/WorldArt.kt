@@ -62,6 +62,7 @@ import app.pokeplan.ui.theme.dialogueBox
 import androidx.compose.ui.draw.clip
 import app.pokeplan.ui.theme.Spacing
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import app.pokeplan.ui.launcher.floorImage
 import res.Res
 import kotlin.math.max
 import kotlin.math.min
@@ -108,7 +109,6 @@ internal fun WorldBanner(name: String, title: String, subtitle: String? = null, 
     }
 }
 
-private val tileAtlases = BitmapCache(CacheBudget.TILES)
 private val layouts = mutableMapOf<Pair<Int, Int>, app.pokeplan.ui.launcher.TownMap>()
 
 internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
@@ -196,7 +196,7 @@ internal fun dungeonTiles(dungeonId: String): String = when (dungeonId) {
 @Composable
 internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Boolean, modifier: Modifier = Modifier, framed: Boolean = true, cropped: Boolean = false, content: @Composable () -> Unit = {}) {
     val tiles = dungeonTiles(dungeonId)
-    val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
+    val atlas = floorImage(tiles)
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
     var onScreen by remember { mutableStateOf(true) }
     val foreground = rememberInForeground()
@@ -278,7 +278,7 @@ internal fun campTiles(level: Int): String = when {
 @Composable
 internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean) {
     val tiles = campTiles(level)
-    val atlas = rememberCachedImage(tileAtlases, tiles) { orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
+    val atlas = floorImage(tiles)
     var onScreen by remember { mutableStateOf(true) }
     val foreground = rememberInForeground()
     val seconds = rememberRunningSeconds(animate && onScreen && foreground)

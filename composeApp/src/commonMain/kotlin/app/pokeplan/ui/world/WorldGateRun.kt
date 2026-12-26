@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -165,7 +166,7 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
         val boss = Dex.defaultForm(bossSpecies).id
         value = Cast(walk, wild, strip(Dex.defaultForm(SPINNER).id, SpriteAction.ROTATE), strip(boss, SpriteAction.WALK_DOWN), strip(boss, SpriteAction.HURT))
     }
-    val atlas by produceState<ImageBitmap?>(null) { value = decodeAsset("files/tiles/$TILES.png") }
+    val atlas = floorImage(TILES)
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(started && !reduce && !finished && foreground && cast != null)
     Stands(GateRun.points(run.count, best).takeIf { run.path.isNotEmpty() })

@@ -101,6 +101,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import app.pokeplan.ui.launcher.floorImage
 import res.Res
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -556,7 +557,7 @@ internal fun storyFloor(width: Float, height: Float, tile: Int): IntRange {
 @Composable
 private fun DungeonFloor(dungeonId: String) {
     val tiles = dungeonTiles(dungeonId)
-    val atlas by produceState<ImageBitmap?>(null, tiles) { value = orNull { Res.readBytes("files/tiles/$tiles.png").decodeToImageBitmap() } }
+    val atlas = floorImage(tiles)
     val tileSize = 24
     val alternates = remember(atlas) { atlas?.let { app.pokeplan.ui.launcher.alternatesFit(it) } ?: booleanArrayOf(true, false, false) }
     Canvas(Modifier.fillMaxSize()) {

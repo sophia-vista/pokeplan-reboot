@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -267,16 +267,6 @@ private fun CourseGame(course: Course, team: List<OwnedPokemon>, stars: List<Int
 }
 
 @Composable
-private fun ticker(): Float {
-    var seconds by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
-        var start = 0L
-        while (true) withFrameNanos { now -> if (start == 0L) start = now; seconds = (now - start) / 1_000_000_000f }
-    }
-    return seconds
-}
-
-@Composable
 private fun Runner(p: OwnedPokemon, moving: Boolean, size: Int = 56) =
     AnimatedSprite(p.shownForm.id, p.isShiny, p.nickname, size = size.dp, animate = moving, mirror = true, cosmetic = CosmeticForms.artKey(p))
 
@@ -286,7 +276,7 @@ private const val STRIDE = 1.6f
 
 @Composable
 private fun HurdleDash(p: OwnedPokemon, stars: Int, moving: Boolean, finish: (Double) -> Unit) {
-    val now = ticker()
+    val now = rememberRunningSeconds(true).value
     val window = 0.12f + 0.03f * stars
     val cleared = remember { mutableStateListOf<Int>() }
     val hurdle = (now / STRIDE).toInt()
@@ -332,7 +322,7 @@ private fun Swap(team: List<OwnedPokemon>, energy: List<Float>, active: Int, pic
 
 @Composable
 private fun BlockSmash(team: List<OwnedPokemon>, stars: List<Int>, finish: (Double) -> Unit) {
-    val now = ticker()
+    val now = rememberRunningSeconds(true).value
     var active by remember { mutableStateOf(0) }
     var broken by remember { mutableStateOf(0f) }
     val energy = remember { mutableStateListOf(1f, 1f, 1f) }
@@ -357,7 +347,7 @@ private const val RELAY_SECONDS = 12f
 
 @Composable
 private fun RelayRun(team: List<OwnedPokemon>, stars: List<Int>, finish: (Double) -> Unit) {
-    val now = ticker()
+    val now = rememberRunningSeconds(true).value
     var active by remember { mutableStateOf(0) }
     var run by remember { mutableStateOf(0f) }
     var last by remember { mutableStateOf(0f) }
@@ -387,7 +377,7 @@ private val TARGETS = listOf(225, 361)
 
 @Composable
 private fun SnowThrow(p: OwnedPokemon, stars: Int, moving: Boolean, finish: (Double) -> Unit) {
-    val now = ticker()
+    val now = rememberRunningSeconds(true).value
     var thrown by remember { mutableStateOf(0) }
     var points by remember { mutableStateOf(0.0) }
     var says by remember { mutableStateOf("Tap a target.") }
@@ -424,7 +414,7 @@ private const val LAMPS = 6
 
 @Composable
 private fun LampJump(p: OwnedPokemon, stars: Int, finish: (Double) -> Unit) {
-    val now = ticker()
+    val now = rememberRunningSeconds(true).value
     var round by remember { mutableStateOf(0) }
     var points by remember { mutableStateOf(0.0) }
     var from by remember { mutableStateOf(1.2f) }

@@ -555,7 +555,7 @@ private fun WorldTownView(model: AppModel) {
     }
     UpTo { page = null }
     val store = model.store
-    val play = !(model.stillMotion() || model.powerSaving)
+    val play = !model.stillMotion()
     when (open) {
         TownPage.CAMP -> WorldCampView(model)
         TownPage.LAB -> WorldLabView(model)
@@ -904,7 +904,7 @@ private fun WorldBagView(model: AppModel, openPokemon: (String) -> Unit) {
     WorldGains(model, worldLog, openPokemon)
     if (message.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
-        FxBurst("sparkle", sparkle, 40.dp, play = !(model.stillMotion() || model.powerSaving))
+        FxBurst("sparkle", sparkle, 40.dp, play = !model.stillMotion())
     }
 }
 

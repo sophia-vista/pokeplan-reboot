@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
@@ -555,7 +556,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
     val tiles = FLOOR_TILES[RescueBase.band(state.floor).mod(FLOOR_TILES.size)]
     val shownArea = RescueBase.areaNames.getOrNull(visiting ?: (state.areas - 1))?.takeIf { state.areas > 0 }
     val area by produceState<ImageBitmap?>(null, shownArea) { value = shownArea?.let { decodeAsset("files/rescue-maps/FRIEND_AREA_$it.png") } }
-    val atlas by produceState<ImageBitmap?>(null, tiles) { value = decodeAsset("files/tiles/$tiles.png") }
+    val atlas = floorImage(tiles)
     val team = RescueBase.roster.indices.map { RescueBase.look(state, it) }
     val cast by produceState<Scene?>(null, team) {
         suspend fun all(species: List<Int>, action: SpriteAction) = species.mapNotNull { n -> strip(Dex.defaultForm(n).id, action)?.let { n to it } }.toMap()
