@@ -309,6 +309,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 - Sprites keep their own frame timing.
 - A module's icon or header band does not travel from its card to its page: too busy.
 - **Reduce motion means no motion.** The phone's own "Remove animations" setting counts as well.
+- **Battery saver keeps motion** unless **Still on battery saver** is on (owner, 27 December 2026). The launcher keeps its own battery saver setting.
 - What loops pauses when the screen is off or the app is in the background. No shimmer, flashing, glow or idle pulsing.
 
 ### The buddy, leads and pixel art
