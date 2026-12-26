@@ -138,7 +138,7 @@ fun SlimHeader(onBack: () -> Unit, color: Color, trailing: @Composable () -> Uni
     val chrome = LocalChromeColor.current
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
     Row(
-        Modifier.fillMaxWidth().background(color).padding(horizontal = Spacing.S, vertical = Spacing.XS),
+        Modifier.fillMaxWidth().background(color).padding(start = Spacing.Page, end = Spacing.L, top = Spacing.M, bottom = Spacing.M),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
