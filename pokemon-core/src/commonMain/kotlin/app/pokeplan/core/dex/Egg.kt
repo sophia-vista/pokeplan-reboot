@@ -7,6 +7,9 @@ data class RarityRates(val common: Int, val uncommon: Int, val rare: Int, val su
         require(common + uncommon + rare + superRare == 100) { "rates must add up to 100" }
     }
 
+    val weights: List<Pair<Rarity, Int>>
+        get() = listOf(Rarity.COMMON to common, Rarity.UNCOMMON to uncommon, Rarity.RARE to rare, Rarity.SUPER_RARE to superRare)
+
     fun roll(rng: Random): Rarity {
         val n = rng.nextInt(100)
         return when {

@@ -39,7 +39,7 @@ internal fun bagAction(store: GameStore, id: String): String? {
         ItemUseKind.FEED -> "Feed"
         ItemUseKind.HOLD -> "Give".takeIf { store.sees(Feature.HELD_ITEMS) }
         ItemUseKind.EVOLVE -> "Evolve".takeIf { store.sees(Feature.EVOLUTION) }
-        ItemUseKind.FOCUS -> "Focus"
+        ItemUseKind.LURE -> "Use"
     }
 }
 
@@ -48,7 +48,7 @@ internal fun fitsPokemon(store: GameStore, id: String, p: OwnedPokemon): Boolean
     ItemUseKind.FEED -> p.canFeed
     ItemUseKind.HOLD -> bagAction(store, id) != null && store.canHold(p.id, id)
     ItemUseKind.EVOLVE -> bagAction(store, id) != null && app.pokeplan.core.pokemon.EvolutionRules.spends(p, id)
-    ItemUseKind.FOCUS -> false
+    ItemUseKind.LURE -> false
 }
 
 internal fun needsChoice(id: String): Boolean = id == Items.BOTTLE_CAP || id == Items.NATURE_MINT

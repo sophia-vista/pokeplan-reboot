@@ -9,7 +9,7 @@ enum class ItemUseKind {
 
     EVOLVE,
 
-    FOCUS,
+    LURE,
 }
 
 data class ItemGuide(val kind: ItemUseKind, val how: String)
@@ -29,7 +29,7 @@ object ItemGuides {
         id == Items.ABILITY_PATCH -> ItemGuide(ItemUseKind.USE, "Gives its hidden ability.")
         Items.category(id) == ItemCategory.BERRY -> ItemGuide(ItemUseKind.USE, "Raises a Pokémon's friendship.")
         Items.category(id) == ItemCategory.TERA -> ItemGuide(ItemUseKind.USE, "Changes its Tera type.")
-        Items.category(id) == ItemCategory.LURE -> ItemGuide(ItemUseKind.FOCUS, "Pick it when you start a focus session.")
+        Items.category(id) == ItemCategory.LURE -> ItemGuide(ItemUseKind.LURE, Lures.effect(id)!!)
         id in Items.fossils -> ItemGuide(ItemUseKind.USE, "The Research Lab in World revives it.")
         Items.holdable(id) -> ItemGuide(ItemUseKind.HOLD, holdLine(id))
         id in Items.evolutionItems -> ItemGuide(ItemUseKind.EVOLVE, "Spent when a Pokémon evolves with it.")

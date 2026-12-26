@@ -7,6 +7,8 @@ import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.pokemon.LureSite
+import app.pokeplan.core.pokemon.Lures
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.CareBucket
@@ -72,10 +74,10 @@ fun RewardEngine.join(state: PlayerState, p: OwnedPokemon, fromTask: Boolean): O
 }
 
 fun RewardEngine.moduleEgg(state: PlayerState, module: LifeModule, newPokemonId: String, nowMillis: Long, rng: Random): Outcome {
-    var rarity = Egg.rates(TASK_EGG_MINUTES, false).roll(rng)
-    while (rarity.ordinal > 0 && HatchRules.pool(module.region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
     val needs = state.needs()
-    val option = HatchRules.roll(module.region, rarity, rng, needs)
+    val picked = Lures.at(state.lures, LureSite(Lures.EGG, module))
+    val roll = Lures.roll(picked, module.region, Egg.rates(TASK_EGG_MINUTES, false).weights, rng, needs)
     val size = state.partyOf(module.partyId).size
-    return join(state, Hatching.create(newPokemonId, option, size, nowMillis, TASK_EGG_MINUTES, rng, needs = needs).copy(partyId = module.partyId), fromTask = true)
+    val egg = Hatching.create(newPokemonId, roll.option, size, nowMillis, TASK_EGG_MINUTES, rng, Lures.shinyBoost(picked), needs).copy(partyId = module.partyId)
+    return join(state.copy(lures = Lures.spend(state.lures, roll.used)), egg, fromTask = true)
 }

@@ -180,5 +180,5 @@ The full collection is one ordinary and one shiny copy of each, each a separate 
 ## Ideas
 
 - **Perfect builds** as a collection of their own: 31 IVs, a full EV spread, a fitting nature and ability.
-- **Lures:** the item drops, but focus offers no way to use one and nothing makes one from berries. They are to work everywhere (REP-171).
+- **Lures** work everywhere and are set from the Bag (`pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures"). Nothing makes one from berries.
 - Secret Base scenes with a photo mode, contests and seasonal days. See the ideas in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

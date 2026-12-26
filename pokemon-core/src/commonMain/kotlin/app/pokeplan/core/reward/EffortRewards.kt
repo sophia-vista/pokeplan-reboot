@@ -1,13 +1,14 @@
 package app.pokeplan.core.reward
 
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.HatchRules
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.life.FindPace
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.pokemon.FriendshipRules
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.pokemon.LureSite
+import app.pokeplan.core.pokemon.Lures
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.pokemon.PerkBucket
 import app.pokeplan.core.pokemon.PerkContext
@@ -23,16 +24,16 @@ fun RewardEngine.effort(state: PlayerState, e: EffortEvent, rng: Random): Outcom
 
     if (e.lure != null) inventory = inventory.remove(Items.lure(e.lure))
 
-    val rarity = luckyBump(Egg.rates(e.minutes, e.deepFocus).roll(rng), perks[PerkBucket.EGG_LUCK], rng)
     val spotlight = Spotlight.typeFor(e.epochDay)
     val caught = state.caught + state.pokemon.map { it.speciesId }
     val needs = state.needs()
-    val option = HatchRules.rollWeighted(e.region, rarity, rng, needs) { o ->
+    val picked = Lures.at(state.lures, LureSite(Lures.FOCUS, LifeModule.PLAN))
+    val roll = Lures.roll(picked, e.region, Egg.rates(e.minutes, e.deepFocus).weights, rng, needs, { luckyBump(it, perks[PerkBucket.EGG_LUCK], rng) }) { o ->
         val types = Dex.form(o.formIdentifier)!!.types
         (if (e.lure != null && e.lure in types) LURE_WEIGHT else 1.0) *
             (if (spotlight in types) SPOTLIGHT_WEIGHT else 1.0)
     }
-    val hatched = Hatching.create(e.newPokemonId, option, state.party.size, e.nowMillis, e.minutes, rng, perks.multiplier(PerkBucket.SHINY_HUNTER), needs)
+    val hatched = Hatching.create(e.newPokemonId, roll.option, state.party.size, e.nowMillis, e.minutes, rng, perks.multiplier(PerkBucket.SHINY_HUNTER) * Lures.shinyBoost(picked), needs)
     rewards += Reward.Hatched(hatched, fromTask = false)
 
     var coins = scaled(e.minutes / 5 * COINS_PER_FIVE_MINUTES, perks.multiplier(PerkBucket.COINS))
@@ -59,7 +60,7 @@ fun RewardEngine.effort(state: PlayerState, e: EffortEvent, rng: Random): Outcom
     }
     return Outcome(
         state.copy(
-            pokemon = pokemon, inventory = inventory, coins = state.coins + coins,
+            pokemon = pokemon, inventory = inventory, coins = state.coins + coins, lures = Lures.spend(state.lures, roll.used),
             trainerPoints = state.trainerPoints + TrainerRank.pointsForEffort(e.minutes), caught = caught + hatched.speciesId,
         ).counted(hatched),
         rewards,
@@ -131,16 +132,18 @@ fun RewardEngine.achievement(state: PlayerState, e: AchievementEvent, rng: Rando
     var meter = state.eggMeter + warmed + (worked * pace.times + pace.per - 1) / pace.per
     var caught = state.caught + state.pokemon.map { it.speciesId }
     var tally = state
+    var lures = state.lures
     for (n in 0 until MAX_TASK_EGGS) {
         if (meter < EGG_METER_SIZE) break
         meter -= EGG_METER_SIZE
         val partySize = pokemon.count { it.inParty && it.partyId == PartyIds.PLAN }
-        val rarity = luckyBump(Egg.rates(TASK_EGG_MINUTES, false).roll(rng), perks[PerkBucket.EGG_LUCK], rng)
         val known = caught
         val needs = tally.needs(pokemon)
-        val option = HatchRules.roll(e.region, rarity, rng, needs)
+        val picked = Lures.at(lures, LureSite(Lures.TASK_EGG, LifeModule.PLAN))
+        val roll = Lures.roll(picked, e.region, Egg.rates(TASK_EGG_MINUTES, false).weights, rng, needs, { luckyBump(it, perks[PerkBucket.EGG_LUCK], rng) })
+        lures = Lures.spend(lures, roll.used)
         val eggId = if (n == 0) e.newPokemonId else "${e.newPokemonId}-${n + 1}"
-        val egg = Hatching.create(eggId, option, partySize, e.nowMillis, TASK_EGG_MINUTES, rng, perks.multiplier(PerkBucket.SHINY_HUNTER), needs)
+        val egg = Hatching.create(eggId, roll.option, partySize, e.nowMillis, TASK_EGG_MINUTES, rng, perks.multiplier(PerkBucket.SHINY_HUNTER) * Lures.shinyBoost(picked), needs)
         pokemon = pokemon + egg
         tally = tally.counted(egg)
         caught = known + egg.speciesId
@@ -154,7 +157,7 @@ fun RewardEngine.achievement(state: PlayerState, e: AchievementEvent, rng: Rando
         state.copy(
             pokemon = pokemon, inventory = inventory, coins = coins, eggMeter = meter,
             trainerPoints = state.trainerPoints + TrainerRank.pointsForAchievement(tier), caught = caught,
-            met = tally.met, metSinceShiny = tally.metSinceShiny,
+            met = tally.met, metSinceShiny = tally.metSinceShiny, lures = lures,
         ),
         rewards, helped,
     ), rng)
