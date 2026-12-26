@@ -102,6 +102,8 @@ import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.sendToPc
 import app.pokeplan.app.setCareLead
 import app.pokeplan.app.setInParty
+import app.pokeplan.app.world.digCamp
+import app.pokeplan.app.world.digSave
 import app.pokeplan.app.world.diveCamp
 import app.pokeplan.app.world.diveSave
 import app.pokeplan.app.world.rescueSave
@@ -709,6 +711,50 @@ class ScreenshotTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun worldUnderground() {
+        val under = app.pokeplan.world.Underground
+        val progress = app.pokeplan.world.DigProgress(
+            spheres = 74, best = 5, upgrades = mapOf(app.pokeplan.world.DigUpgrade.RADAR to 1, app.pokeplan.world.DigUpgrade.WALL to 1),
+            finds = app.pokeplan.world.DigFind.entries.filterIndexed { i, _ -> i % 3 != 0 }.associateWith { it.ordinal % 4 + 1 },
+        )
+        fun shot(name: String, dark: Boolean, scale: Float, tab: Float? = null, build: () -> app.pokeplan.world.DigState?) {
+            val store = started()
+            store.digCamp { progress }
+            build()?.let { store.digSave(it) }
+            val model = AppModel(store)
+            render(name, height = 1100, frames = 40, fontScale = scale, interact = { scene ->
+                if (tab != null) {
+                    val at = androidx.compose.ui.geometry.Offset(tab, 307f)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+                    repeat(30) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+                }
+            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.UndergroundView(model, {}) {} } } }
+        }
+        fun dug(clear: Boolean): app.pokeplan.world.DigState {
+            var s = under.start(progress, 12)
+            var reached = 1
+            while (reached < 3 || clear) {
+                val spots = s.buried.flatMap { under.cells(it.find.rows, it.at) }
+                while (s.status == app.pokeplan.world.DigStatus.DIGGING) s = under.hit(s.copy(holds = s.holdsMax), progress, spots.first { under.layer(s, it) > 0 })
+                if (reached == 3) return s
+                s = under.next(s, progress, 1)
+                reached++
+            }
+            under.cells(s.buried.first().find.rows, s.buried.first().at).forEach { repeat(3) { _ -> s = under.hit(s, progress, it) } }
+            repeat(4) { i -> s = under.hit(s.copy(tool = app.pokeplan.world.DigTool.HAMMER), progress, app.pokeplan.world.DigSpot(2 + i * 2, 10)) }
+            return s
+        }
+        shot("underground-camp-dark", true, 1f) { null }
+        shot("underground-upgrades-dark", true, 1f, 285f) { null }
+        shot("underground-finds-dark", true, 1f, 440f) { null }
+        shot("underground-dark", true, 1f) { dug(false) }
+        shot("underground-light", false, 1f) { dug(false) }
+        shot("underground-cleared-dark", true, 1f) { dug(true) }
+        shot("underground-large-dark", true, 1.5f) { dug(false) }
     }
 
     @Test

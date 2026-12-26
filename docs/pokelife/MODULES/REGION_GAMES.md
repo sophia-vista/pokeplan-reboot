@@ -38,6 +38,18 @@ Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one up
 
 **How the similar ones stay different:** Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all. In Paldea you choose every move; in Galar you raise the fighter and watch.
 
+### Sinnoh in detail
+
+First slice, the session (26 December 2026). Rules in `world-core` `Underground.kt`, numbers *(tune)*.
+
+- **Wall:** 11 by 13 squares of dirt over two to four buried finds and some solid rock, as in Platinum. The pick clears a small patch and wears the wall by 4; the hammer clears a wide one and wears it by 8. Solid rock wastes the wide swing.
+- **Nothing is lost** (owner, 26 December 2026): every find dug up is kept at once. A fallen wall only ends the run.
+- **Tunnels:** after a cleared wall, choose one of two, each named for what it mostly holds. A rocky one holds one more find. Walls get weaker the deeper you go; the first is easy.
+- **Helpers:** Cranidos, Shieldon, Bronzor, Bidoof and Gible, two per run, each once per wall. Bidoof joins after wall 4 and Gible after wall 7.
+- **Spheres** buy four upgrades: props, light pick, soft hammer, radar.
+- **Finds** stay in the game's own collection for now. They give no items to the Bag and no Pokémon to the PC; the owner decides that when the museum is built (26 December 2026).
+- **Next slices:** the six biomes, tools and secret base; then the museum, deep seams and Regigigas.
+
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
 

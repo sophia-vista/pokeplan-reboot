@@ -165,6 +165,7 @@ private fun regionGame(layer: WorldLayer): WorldSection? = when (layer) {
     WorldLayer.EXPLORERS -> WorldSection.DIVE
     WorldLayer.JOHTO -> WorldSection.ATHLON
     WorldLayer.HOENN -> WorldSection.CONTESTS
+    WorldLayer.SINNOH -> WorldSection.UNDERGROUND
     else -> null
 }
 
@@ -185,6 +186,7 @@ private fun RegionDoor(model: AppModel, layer: WorldLayer) {
     val state = when (game) {
         WorldSection.RESCUE -> "Floor ${world.rescue.floor}"
         WorldSection.DIVE -> "${world.diveProgress.cleared.size} of ${app.pokeplan.world.DeepDive.dungeons.size} dungeons cleared"
+        WorldSection.UNDERGROUND -> if (world.digProgress.best == 0) "No wall cleared yet" else "Best: wall ${world.digProgress.best}"
         WorldSection.CONTESTS -> "${world.ribbons.values.sum()} of 20 ribbons"
         else -> "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} medals"
     }

@@ -4,6 +4,9 @@ import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveStatus
 import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
+import app.pokeplan.world.DigProgress
+import app.pokeplan.world.DigState
+import app.pokeplan.world.Underground
 import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
 import app.pokeplan.core.pokemon.ApricornBall
@@ -201,6 +204,15 @@ fun GameStore.diveSave(state: DiveState): DiveState = commit { d ->
 
 fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {
     update { d -> d.copy(world = d.world.copy(diveProgress = change(d.world.diveProgress))) }
+}
+
+fun GameStore.digSave(state: DigState): DigState = commit { d ->
+    val (progress, paid) = Underground.collect(d.world.digProgress, state)
+    d.copy(world = d.world.copy(dig = paid, digProgress = progress)) to paid
+}
+
+fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
+    update { d -> d.copy(world = d.world.copy(digProgress = change(d.world.digProgress))) }
 }
 
 private const val DIVE_BERRY = "sweet"
