@@ -43,6 +43,7 @@ data class DiveProgress(
     val off: Set<DiveSkill> = emptySet(),
     val upgrades: Map<DiveUpgrade, Int> = emptyMap(),
     val cleared: Set<Int> = emptySet(),
+    val offer: List<Int> = emptyList(),
 )
 
 @Serializable

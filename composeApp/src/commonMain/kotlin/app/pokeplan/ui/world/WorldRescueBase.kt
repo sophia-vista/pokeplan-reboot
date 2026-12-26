@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
@@ -69,8 +70,7 @@ import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.launcher.drawInnerCorners
-import app.pokeplan.ui.launcher.TownMap
-import app.pokeplan.ui.launcher.TownCell
+import app.pokeplan.ui.launcher.townMap
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
@@ -579,7 +579,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
     val tiles = FLOOR_TILES[RescueBase.band(state.floor).mod(FLOOR_TILES.size)]
     val shownArea = RescueBase.areaNames.getOrNull(visiting ?: (state.areas - 1))?.takeIf { state.areas > 0 }
     val area by produceState<ImageBitmap?>(null, shownArea) { value = shownArea?.let { decodeAsset("files/rescue-maps/FRIEND_AREA_$it.png") } }
-    val atlas by produceState<ImageBitmap?>(null, tiles) { value = decodeAsset("files/tiles/$tiles.png") }
+    val atlas = floorImage(tiles)
     val team = RescueBase.roster.indices.map { RescueBase.shown(state, it) to RescueBase.look(state, it) }
     val cast by produceState<Scene?>(null, team) {
         suspend fun all(forms: List<Pair<Int, Int>>, action: SpriteAction) = forms.mapNotNull { (shown, base) -> (strip(shown, action) ?: strip(base, action))?.let { shown to it } }.toMap()
@@ -643,7 +643,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             val cols = kotlin.math.ceil(w / tile).toInt()
             val rows = kotlin.math.ceil(h / tile).toInt()
             val top = ((h - rows * tile) / 2).roundToInt()
-            val room = TownMap(cols, rows, Array(cols * rows) { if (it < cols || it >= cols * (rows - 1) || it % cols == 0 || it % cols == cols - 1) TownCell.WALL else TownCell.GROUND })
+            val room = app.pokeplan.world.floor.FloorGenerator.arena(cols, rows, state.floor.toLong()).townMap()
             atlas?.let { image ->
                 for (y in 0 until rows) for (x in 0 until cols) {
                     val (ax, ay) = room.atlas(x, y, RescueBase.band(state.floor))
