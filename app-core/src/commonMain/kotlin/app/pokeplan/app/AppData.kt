@@ -75,6 +75,7 @@ data class AppData(
     val pending: List<PendingCompletion> = emptyList(),
     val rewardLog: List<RewardEntry> = emptyList(),
     val quests: Map<String, QuestState> = emptyMap(),
+    val special: app.pokeplan.app.special.SpecialState = app.pokeplan.app.special.SpecialState(),
     val completedTrials: Set<String> = emptySet(),
     val stepWalks: Map<String, StepWalk> = emptyMap(),
     val emergencyPausesDay: LocalDate? = null,
@@ -394,6 +395,7 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         BEFRIENDED("Befriended on a Care visit", "Care"),
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),
+        SPECIAL("Came by a way of its own"),
     }
 }
 

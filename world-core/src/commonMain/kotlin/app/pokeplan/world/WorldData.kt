@@ -107,6 +107,10 @@ data class WorldData(
     val gameBest: Map<String, Int> = emptyMap(),
     val meals: Set<Int> = emptySet(),
     val raid: RaidRun? = null,
+    val lair: RaidRun? = null,
+    val lairAt: Long = 0,
+    val invitationAt: Long = 0,
+    val legendClears: Map<String, Int> = emptyMap(),
     val raidsWon: Set<String> = emptySet(),
     val ribbons: Map<String, Int> = emptyMap(),
     val medal: Int = 0,
@@ -215,7 +219,7 @@ data class WorldData(
         return replace(current.copy(members = members))
     }
 
-    fun raiding(id: Int): Boolean = raid?.teams?.contains(id) == true
+    fun raiding(id: Int): Boolean = raid?.teams?.contains(id) == true || lair?.teams?.contains(id) == true
 
     private fun served(id: Int, trip: Expedition): Expedition = if (id in meals) trip.copy(mealFloors = Cooking.MEAL_FLOORS) else trip
 

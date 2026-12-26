@@ -6,6 +6,7 @@ import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.core.special.SpecialWays
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
@@ -61,7 +62,7 @@ object Raids {
 
     fun of(layer: WorldLayer): RaidDen = dens.first { it.layer == layer }
 
-    fun free(data: WorldData): List<WorldTeam> = if (data.raid != null) emptyList() else data.teams.filter { it.expedition == null && it.members.isNotEmpty() }
+    fun free(data: WorldData): List<WorldTeam> = if (data.raid != null) emptyList() else data.teams.filter { it.expedition == null && it.members.isNotEmpty() && !data.raiding(it.id) }
 
     fun power(data: WorldData, roster: List<OwnedPokemon>, den: RaidDen): Int {
         val ids = free(data).flatMap { it.members }
@@ -87,6 +88,29 @@ object Raids {
             discovered = data.discovered + den.speciesId, treasure = data.treasure + (spoils.boxTier to (data.treasure[spoils.boxTier] ?: 0) + 1),
         )
         return next to spoils
+    }
+}
+
+object MaxLair {
+    const val MILLIS = 24L * 60 * 60 * 1000
+
+    fun free(data: WorldData): List<WorldTeam> = if (data.lair != null) emptyList() else data.teams.filter { it.expedition == null && it.members.isNotEmpty() && !data.raiding(it.id) }
+
+    fun power(data: WorldData, roster: List<OwnedPokemon>): Int {
+        val there = free(data).flatMap { it.members }.mapNotNull { id -> roster.firstOrNull { it.id == id } }
+        return (Pursuits.power(there, emptySet()) * data.boost(there)).toInt()
+    }
+
+    fun returnsAt(data: WorldData): Long = if (data.lairAt == 0L) 0 else data.lairAt + SpecialWays.LAIR_RETURN_DAYS * MILLIS
+
+    fun start(data: WorldData, roster: List<OwnedPokemon>, now: Long): WorldData? {
+        if (data.lair != null || now < returnsAt(data) || free(data).isEmpty() || power(data, roster) < SpecialWays.LAIR_POWER) return null
+        return data.copy(lair = RaidRun("max-lair", now, free(data).map { it.id }))
+    }
+
+    fun claim(data: WorldData, now: Long): WorldData? {
+        val run = data.lair ?: return null
+        return if (now - run.startedAt < MILLIS) null else data.copy(lair = null, lairAt = now)
     }
 }
 
