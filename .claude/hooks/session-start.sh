@@ -13,6 +13,9 @@ trap 'echo "failed at line $LINENO" > "$STATUS.failed"' ERR
 
 SDK="$HOME/android-sdk"
 REPO="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+  echo "export ANDROID_HOME=\"$SDK\"" >> "$CLAUDE_ENV_FILE"
+fi
 if [ -f "$STATUS.done" ] && [ ! -s "$STATUS.done" ] && [ -d "$SDK/platforms/android-37.0" ] && [ -d "$SDK/build-tools/37.0.0" ] && [ -f "$REPO/local.properties" ]; then
   exit 0
 fi
@@ -31,9 +34,6 @@ if [ ! -d "$SDK/platforms/android-37.0" ] || [ ! -d "$SDK/build-tools/37.0.0" ];
   (yes || true) | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 fi
 [ -f "$REPO/local.properties" ] || echo "sdk.dir=$SDK" > "$REPO/local.properties"
-if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
-  echo "export ANDROID_HOME=\"$SDK\"" >> "$CLAUDE_ENV_FILE"
-fi
 
 INIT="$HOME/.gradle/init.d/mirror.gradle.kts"
 if [ ! -f "$INIT" ]; then

@@ -186,7 +186,7 @@ Insights are derived and worded as hints, never a prediction presented as fact. 
 
 ### Forecast counts each amount once
 
-A pay later card's bill already holds the installments due by its due day, so the forecast leaves those out of the installment sum and keeps the ones due later, the ones on accounts without a cycle and the ones on a card whose bill falls after the window. Everything is in one currency: a forecast in pesos never adds a dollar bill, card or income. Top payees follow the main currency; a likely subscription keeps its own.
+A pay later card's bill already holds the installments due by its due day, so the forecast leaves those out of the installment sum and keeps the ones due later, the ones on accounts without a cycle and the ones on a card whose bill falls after the window. An installment's fee that is not recorded yet is still added, because the card's balance does not hold it. A bill stands in for the card's own only when it falls on the card's due day and has an amount; any other bill on that card is counted beside it. Everything is in one currency: a forecast in pesos never adds a dollar bill, card or income. Top payees follow the main currency; a likely subscription keeps its own.
 
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/OverviewCounts.kt`
 

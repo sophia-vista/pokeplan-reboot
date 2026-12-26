@@ -12,7 +12,7 @@ for _ in $(seq 1 300); do
     exit 1
   fi
   if flock -n "$STATUS.lock" true; then idle=$((idle + 1)); else idle=0; fi
-  if [ "$idle" -ge 5 ]; then
+  if [ "$idle" -ge 30 ]; then
     echo "Session setup is not running and never finished; run it by hand: CLAUDE_CODE_REMOTE=true .claude/hooks/session-start.sh" >&2
     exit 1
   fi

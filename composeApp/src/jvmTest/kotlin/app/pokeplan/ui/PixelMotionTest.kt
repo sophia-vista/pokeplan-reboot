@@ -1,5 +1,13 @@
 package app.pokeplan.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
+import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,5 +49,25 @@ class PixelMotionTest {
 
     @Test fun aBackWipeStartsAtTheLeftEdge() {
         assertTrue(PixelMotion.threshold(0, 0, 7, 9, PixelMotion.WIPE_BACK) < PixelMotion.threshold(6, 0, 7, 9, PixelMotion.WIPE_BACK))
+    }
+}
+
+class PixelMotionLookTest {
+    private fun colours(progress: Float, mode: Int): Set<Int> {
+        val scene = ImageComposeScene(width = 360, height = 640, density = Density(1f, 1f)) {
+            Box(Modifier.fillMaxSize().background(Color.White)) {
+                Box(Modifier.fillMaxSize().pixelDissolve({ progress }, mode)) { Box(Modifier.fillMaxSize().background(Color.Blue)) }
+            }
+        }
+        val bitmap = Bitmap.makeFromImage(scene.render(1_000_000_000L))
+        scene.close()
+        return (0 until 640 step 5).flatMap { y -> (0 until 360 step 5).map { x -> bitmap.getColor(x, y) } }.toSet()
+    }
+
+    @Test
+    fun halfWayEachMotionShowsBothPages() {
+        for (mode in listOf(PixelMotion.DISSOLVE, PixelMotion.CIRCLE, PixelMotion.WIPE_BACK)) {
+            assertTrue(colours(0.5f, mode).containsAll(setOf(0xFFFFFFFF.toInt(), 0xFF0000FF.toInt())), "$mode")
+        }
     }
 }

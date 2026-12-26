@@ -83,7 +83,7 @@ object MintInsights {
         val (income, bills) = MintRules.upcoming(data, today, window).filter { it.bill.currency == currency }.partition { it.bill.income }
         val comingOut = bills.sumOf { it.remainingMinor ?: it.bill.expectedMinor ?: 0L } +
             Installments.dueWithin(data, currency, today, window, CardCycles.billedInstallments(data, today, window)).first +
-            CardCycles.dueWithin(data, today, window).filter { (account, _) -> account.currency == currency }.sumOf { (_, c) -> c.remainingMinor }
+            CardCycles.forecastDue(data, today, window, currency)
         val comingIn = income.sumOf { it.remainingMinor ?: it.bill.expectedMinor ?: 0L }
         val usual = usualDailySpending(data, today, currency) * window
         return Forecast(window, comingOut, comingIn, usual)

@@ -26,7 +26,7 @@ for ref in $(git for-each-ref --format='%(refname)' refs/remotes/origin); do
   [ "$(git log -1 --format=%ct "$ref")" -ge "$SINCE" ] || continue
   [ "$(git rev-list --count "origin/main..$ref")" -gt 0 ] || continue
   [ "$(git log --no-merges -1 --format=%s "$ref" | cut -c1-8)" = "release:" ] && continue
-  git merge-base origin/main "$ref" >/dev/null || continue
+  git merge-base origin/main "$ref" >/dev/null || { echo "claim: $b shares no history with main here, so it was not checked." >&2; continue; }
   hay="$b $(git log --no-merges --format=%s "origin/main..$ref")"
   hits=0
   for id in $IDS; do printf '%s' "$hay" | grep -qiwF -- "$id" && hits=2; done
