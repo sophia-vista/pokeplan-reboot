@@ -156,7 +156,10 @@ internal fun OnThisDayCard(model: AppModel) {
                         val accent = when (it.module) { RecordRef.MEMORY -> ModuleAccent.LINK; RecordRef.JOURNAL -> ModuleAccent.CARE; else -> ModuleAccent.PLAN }
                         Row(
                             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape)
-                                .clickable(onClickLabel = "Open ${it.title}", role = Role.Button) { it.ref?.let { r -> model.store.onThisDayOpened(); openRecord(model, r) } },
+                                .clickable(onClickLabel = "Open ${it.title}", role = Role.Button) {
+                                    if (it.module == RecordRef.MEMORY) model.store.onThisDayOpened()
+                                    it.ref?.let { r -> openRecord(model, r) }
+                                },
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                         ) {
                             Text("${it.day.year}", style = MaterialTheme.typography.titleSmall, color = accent.accent)

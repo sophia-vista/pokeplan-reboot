@@ -209,11 +209,17 @@ private fun GameStore.worldLegends() {
             return if (quest.id !in d.world.legends) app.pokeplan.world.Legends.isMet(d.world, quest)
             else since == null || clears - since >= SpecialWays.WORLD_AGAIN_CLEARS
         }
-        if (!due(data)) continue
-        update { d ->
+        while (due(data)) update { d ->
             if (!due(d)) return@update d
             val baseline = quest.id in d.world.legends && quest.id !in d.world.legendClears
-            val marked = d.copy(world = d.world.copy(legends = d.world.legends + quest.id, legendClears = d.world.legendClears + (quest.id to (d.world.clears[quest.dungeonId] ?: 0))))
+            val clears = d.world.clears[quest.dungeonId] ?: 0
+            val since = d.world.legendClears[quest.id]
+            val mark = when {
+                since != null -> since + SpecialWays.WORLD_AGAIN_CLEARS
+                baseline || quest.afterGuardian -> clears
+                else -> quest.clears
+            }
+            val marked = d.copy(world = d.world.copy(legends = d.world.legends + quest.id, legendClears = d.world.legendClears + (quest.id to mark)))
             if (baseline) marked else meetSpecial(marked, quest.speciesId, form, GameStore.WORLD_SOURCE).first
         }
     }
@@ -230,12 +236,11 @@ private fun GameStore.worldPlace(layer: app.pokeplan.world.WorldLayer, dungeonId
     val key = "place:$dungeonId"
     fun times(d: AppData) = (d.world.clears[dungeonId] ?: 0) / SpecialWays.PLACE_CLEARS
     fun due(d: AppData) = d.world.layerDone(layer) && d.world.legendClears[key].let { it == null || times(d) > it }
-    if (!due(data)) return
-    update { d ->
+    while (due(data)) update { d ->
         if (!due(d)) return@update d
-        val first = key !in d.world.legendClears
-        val marked = d.copy(world = d.world.copy(legendClears = d.world.legendClears + (key to times(d))))
-        if (first) marked else open(marked)
+        val last = d.world.legendClears[key]
+        val marked = d.copy(world = d.world.copy(legendClears = d.world.legendClears + (key to if (last == null) times(d) else last + 1)))
+        if (last == null) marked else open(marked)
     }
 }
 

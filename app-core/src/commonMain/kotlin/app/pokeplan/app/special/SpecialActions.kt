@@ -70,14 +70,17 @@ fun GameStore.onThisDayOpened() {
     }
 }
 
-fun GameStore.invitationChoices(): List<Int> {
-    if (nowMillis - data.world.invitationAt < SpecialWays.INVITATION_DAYS * DAY_MILLIS) return emptyList()
-    return MythicalChapters.recruits.filter { it.joinFlag in data.world.storyFlags && it.speciesId in SpecialWays.invitations }.map { it.speciesId }
+private fun GameStore.invitationsIn(d: AppData): List<Int> {
+    if (nowMillis - d.world.invitationAt < SpecialWays.INVITATION_DAYS * DAY_MILLIS) return emptyList()
+    return MythicalChapters.recruits.filter { it.joinFlag in d.world.storyFlags && it.speciesId in SpecialWays.invitations }.map { it.speciesId }
 }
+
+fun GameStore.invitationChoices(): List<Int> = invitationsIn(data)
 
 fun GameStore.visitInvitation(speciesId: Int): SpecialResult? {
     if (speciesId !in invitationChoices()) return null
     return commit { d ->
-        meetSpecial(d.copy(world = d.world.copy(invitationAt = nowMillis)), speciesId)
+        if (speciesId !in invitationsIn(d)) d to null
+        else meetSpecial(d.copy(world = d.world.copy(invitationAt = nowMillis)), speciesId)
     }
 }
