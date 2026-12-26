@@ -69,7 +69,7 @@ class HurdleGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGam
 
     val gap: Double get() = passed + 1.0 - distance
     val window: Double get() = 0.16 + 0.03 * stars[active]
-    override val performance: Double get() = (cleared / CLEARS).coerceIn(0.0, 1.0)
+    override val performance: Double get() = (cleared.toDouble() / CLEARS).coerceIn(0.0, 1.0)
 
     fun sprint() {
         sprinting = !sprinting
@@ -102,7 +102,7 @@ class HurdleGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGam
     }
 
     companion object {
-        private const val CLEARS = 24.0
+        const val CLEARS = 24
         const val AIR = 0.45
     }
 }
@@ -149,7 +149,8 @@ class RelayGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame
     companion object {
         const val LAP = 6.0
         const val ZONE = 0.18
-        private const val TARGET = 36.0
+        const val LAPS = 6
+        private const val TARGET = LAPS * LAP
     }
 }
 
@@ -165,6 +166,7 @@ class SmashGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame
     private var steady = 0
 
     val gold: Boolean get() = hits % GOLD_EVERY == GOLD_EVERY - 1
+    val sinceHit: Double get() = if (last < 0.0) Double.MAX_VALUE else time - last
     override val performance: Double get() = (blocks / TARGET).coerceIn(0.0, 1.0)
 
     fun smash() {
@@ -212,7 +214,7 @@ class SnowGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame(
     override val performance: Double get() = (hits / TARGET).coerceIn(0.0, 1.0)
 
     fun rivalAt(rival: Int): Double = 0.5 + 0.36 * sin(time * (0.9 + 0.35 * rival) * (1.0 + 0.5 * progress) + rival * 2.1)
-    fun rivalDepth(rival: Int): Double = 0.46 + 0.1 * rival
+    fun rivalDepth(rival: Int): Double = 0.40 + 0.09 * rival
 
     fun throwAt(x: Double, y: Double) {
         if (done || dazed > 0.0 || ball != null) return
