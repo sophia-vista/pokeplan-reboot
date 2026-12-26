@@ -526,7 +526,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
         PixelBar((1.0 - state.damage / RescueBase.health(state.floor)).toFloat(), label = "Foe health")
     }
     Canvas(
-        Modifier.fillMaxWidth().height(if (place == Place.GATHER || place == Place.BATTLE) 180.dp else 220.dp).clipToBounds()
+        Modifier.fillMaxWidth().height(if (place == Place.BATTLE) 240.dp else if (place == Place.GATHER) 180.dp else 220.dp).clipToBounds()
             .semantics { contentDescription = name; role = Role.Button; onClick(name) { press(); true } }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -556,13 +556,14 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             val tile = TILE * pixel
             val cols = kotlin.math.ceil(w / tile).toInt()
             val rows = kotlin.math.ceil(h / tile).toInt()
-            val room = TownMap(cols, rows, Array(cols * rows) { if (it < cols || it % cols == 0 || it % cols == cols - 1) TownCell.WALL else TownCell.GROUND })
+            val top = ((h - rows * tile) / 2).roundToInt()
+            val room = TownMap(cols, rows, Array(cols * rows) { if (it < cols || it >= cols * (rows - 1) || it % cols == 0 || it % cols == cols - 1) TownCell.WALL else TownCell.GROUND })
             atlas?.let { image ->
                 for (y in 0 until rows) for (x in 0 until cols) {
                     val (ax, ay) = room.atlas(x, y, RescueBase.band(state.floor))
-                    drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), IntOffset(x * tile, y * tile), IntSize(tile, tile), filterQuality = FilterQuality.None)
+                    drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), IntOffset(x * tile, top + y * tile), IntSize(tile, tile), filterQuality = FilterQuality.None)
                     val corners = room.innerCorners(x, y)
-                    if (corners != 0) drawInnerCorners(image, corners, x * tile, y * tile, TILE, pixel)
+                    if (corners != 0) drawInnerCorners(image, corners, x * tile, top + y * tile, TILE, pixel)
                 }
             }
             if (strips != null) {
@@ -574,20 +575,23 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                 if (calm != null && shown != null) {
                     val frames = listOfNotNull(calm, strips.hurt[foe])
                     val tall = frames.maxOf { it.animation.height }
-                    val zoom = minOf(if (boss) scale * 3 else scale * 2, (w * 0.38f / frames.maxOf { it.animation.width }).toInt(), (h * 0.9f / tall).toInt()).coerceAtLeast(1)
-                    stand(shown, now, w * 0.79f + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, h * 0.97f - 0.25f * tall * zoom, zoom)
+                    val zoom = minOf(if (boss) scale * 3 else scale * 2, (w * 0.4f / frames.maxOf { it.animation.width }).toInt(), (h * 0.38f / tall).toInt()).coerceAtLeast(1)
+                    stand(shown, now, w * 0.5f + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, h * 0.44f - 0.25f * tall * zoom, zoom)
                 }
                 val fighters = state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }
                 fighters.forEachIndexed { at, i ->
                     val species = RescueBase.look(state, i)
-                    (strips.walk[species to Heading.SIDE] ?: strips.hop[species])?.let {
-                        val zoom = minOf(scale, (w * 0.18f / it.animation.width).toInt(), (h * 0.42f / it.animation.height).toInt()).coerceAtLeast(1)
-                        val front = fighters.size <= 3 || at >= 3
-                        val bottom = if (front) h * 0.93f else h * 0.53f
-                        stand(it, now + at * 0.25f, w * (0.15f + 0.17f * (at % 3)), bottom - 0.25f * it.animation.height * zoom, zoom)
+                    (strips.walk[species to Heading.UP] ?: strips.hop[species])?.let {
+                        val zoom = minOf(scale, (w * 0.18f / it.animation.width).toInt(), (h * 0.26f / it.animation.height).toInt()).coerceAtLeast(1)
+                        val row = if (fighters.size <= 3) 0 else at / 3
+                        val inRow = if (fighters.size <= 3) fighters.size else if (row == 0) 3 else fighters.size - 3
+                        val x = w * (0.5f + 0.19f * ((if (fighters.size <= 3) at else at % 3) - (inRow - 1) / 2f))
+                        val bottom = h * (if (fighters.size <= 3) 0.78f else if (row == 0) 0.66f else 0.88f)
+                        val lunge = if (struck && row == 0) 4.dp.toPx() else 0f
+                        stand(it, now + at * 0.25f, x, bottom - 0.25f * it.animation.height * zoom - lunge, zoom)
                     }
                 }
-                if (fighters.isEmpty()) label(measure, "Send a helper to battle", title, w * 0.3f, h * 0.75f, Pixel.Outline)
+                if (fighters.isEmpty()) label(measure, "Send a helper to battle", title, w / 2, h * 0.72f, Pixel.Outline)
             }
         } else {
             val gathering = place == Place.GATHER
@@ -615,7 +619,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             }
             if (state.helpers.isEmpty()) label(measure, "Tap for Apples", title, w / 2, h * 0.88f, Pixel.Outline)
         }
-        if (fresh) label(measure, gained, title, (if (place == Place.BATTLE) w * 0.79f else w / 2) + (tappedAt * 97f % 40f - 20f) * density, h * 0.3f - since * 80.dp.toPx(), Pixel.GateAdd, 1f - since * 2f)
+        if (fresh) label(measure, gained, title, (if (place == Place.BATTLE) w * 0.7f else w / 2) + (tappedAt * 97f % 40f - 20f) * density, h * 0.3f - since * 80.dp.toPx(), Pixel.GateAdd, 1f - since * 2f)
     }
     }
 }
