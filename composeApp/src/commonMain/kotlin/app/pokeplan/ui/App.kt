@@ -942,11 +942,11 @@ fun App(
         systemReduce = phone?.systemReduceMotion == true
         AppFormats.fahrenheit = model.launcher?.prefs()?.fahrenheit == true
     }
-    val reduceMotion = systemReduce || model.data.settings.reduceMotion || model.powerSaving
+    val reduceMotion = systemReduce || model.data.settings.reduceMotion || (model.data.settings.stillOnBatterySaver && model.powerSaving)
     // The date format and clock are applied before any screen reads them, and again whenever they change.
     remember(model.data.settings.dateFormat, model.data.settings.clock12Hour, model.data.settings.weekStart) { AppFormats.apply(model.data.settings) }
     val foreground = rememberInForeground()
-    // The phone's power saver is read now and then; animations stand still while it is on.
+    // The phone's power saver is read now and then, for the setting that stills animations while it is on.
     LaunchedEffect(model, foreground) {
         if (!foreground) return@LaunchedEffect
         while (true) { model.powerSaving = phone?.powerSaving == true; kotlinx.coroutines.delay(30_000) }

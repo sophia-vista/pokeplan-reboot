@@ -199,6 +199,7 @@ internal fun LookSettings(model: AppModel) {
         }
         PickLine("Long text", listOf(false, true), settings.plainLongText, { if (it) "Plain letters" else "Pixel letters" }) { plain -> store.changeSettings { s -> s.copy(plainLongText = plain) } }
         SettingSwitch("Reduce motion", settings.reduceMotion, "Also stops the moving floors") { store.changeSettings { s -> s.copy(reduceMotion = it) } }
+        SettingSwitch("Stop animations on battery saver", settings.stillOnBatterySaver, "Turn off to keep them moving") { store.changeSettings { s -> s.copy(stillOnBatterySaver = it) } }
         TrainerNameLine(model)
     }
     SettingsSection("Sound") {
