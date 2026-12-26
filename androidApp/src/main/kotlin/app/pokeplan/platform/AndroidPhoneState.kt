@@ -17,6 +17,12 @@ class AndroidPhoneState(private val context: Context) : PhoneState {
     override val inCall: Boolean
         get() = audio?.mode in CALL_MODES
 
+    override val silentRinger: Boolean
+        get() = audio != null && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
+
+    override val otherAudio: Boolean
+        get() = audio?.isMusicActive == true
+
     override val powerSaving: Boolean
         get() = power?.isPowerSaveMode == true
 

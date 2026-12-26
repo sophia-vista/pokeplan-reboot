@@ -263,6 +263,7 @@ data class Settings(
     val sound: Boolean = true,
     val effectsVolume: Int = 100,
     val criesVolume: Int = -1,
+    val townCalls: Boolean = true,
     val reduceMotion: Boolean = false,
     val storyAutoAdvance: Boolean = false,
     val plainLongText: Boolean = false,

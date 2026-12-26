@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -92,8 +93,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TILE = 24
-private const val COLS = 26
-private const val ROWS = 22
+private const val COLS = 40
+private const val ROWS = 28
 private const val STAIRS_AT = 27
 private const val TILES_ACROSS = 10
 private const val GROUND_DIM = 0.22f
@@ -299,8 +300,8 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val reduce = LocalReduceMotion.current
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(!reduce && foreground)
-    val atlas by produceState<ImageBitmap?>(null, state.dungeon) { value = decodeAsset("files/tiles/${DeepDive.dungeons[state.dungeon].tiles}.png") }
-    val things by produceState<ImageBitmap?>(null) { value = decodeAsset("files/tiles/floor-traps.png") }
+    val atlas = floorImage(DeepDive.dungeons[state.dungeon].tiles)
+    val things = floorImage("floor-traps")
     val icons by produceState(emptyMap<DiveKind, ImageBitmap>()) {
         value = DiveKind.entries.mapNotNull { kind -> decodeAsset("files/pmditems/${kind.icon}.png")?.let { kind to it } }.toMap()
     }

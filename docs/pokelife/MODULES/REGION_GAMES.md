@@ -93,6 +93,6 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 
 ## Build order
 
-Doors on the map, engine test, Sinnoh, Kanto (moved up by the owner, 26 December 2026), Guild Expedition's next slice, Hoenn, Johto, Paldea, Galar, Kalos, Hisui, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
+Doors on the map, engine test, Sinnoh, Kanto (moved up by the owner, 26 December 2026), Guild Expedition's next slice, Johto (`POKEATHLON.md`, owner, 26 December 2026), Hoenn, Paldea, Galar, Kalos, Hisui, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
 
 **Engine test pass marks:** a turn in under half a second, start in under three, under 15 MB added, no network, licences confirmed. If it fails, ask the owner before writing another engine. **Passed on a computer, 26 December 2026:** `@pkmn/sim` 0.11.3 (MIT) bundled to 6.3 MB, 1.0 MB compressed; in QuickJS it loads in 1 second and a turn takes about 6 ms in generations 1, 4, 8 and 9, with 24 MB of memory. The phone is still to be measured.
