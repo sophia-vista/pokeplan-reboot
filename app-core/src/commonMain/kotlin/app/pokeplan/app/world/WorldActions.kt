@@ -1,5 +1,6 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.world.DiveState
 import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
 import app.pokeplan.core.pokemon.ApricornBall
@@ -177,6 +178,10 @@ fun GameStore.worldSettle(): WorldReport? {
     worldLegends()
     worldPlaces()
     return report
+}
+
+fun GameStore.diveSave(state: DiveState) {
+    update { d -> d.copy(world = d.world.copy(dive = state)) }
 }
 
 fun GameStore.rescueSave(state: RescueState): RescueState {

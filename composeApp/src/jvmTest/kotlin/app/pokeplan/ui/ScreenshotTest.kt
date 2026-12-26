@@ -102,6 +102,7 @@ import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.sendToPc
 import app.pokeplan.app.setCareLead
 import app.pokeplan.app.setInParty
+import app.pokeplan.app.world.diveSave
 import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.slotGuardian
@@ -707,6 +708,21 @@ class ScreenshotTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun worldDeepDive() {
+        fun shot(name: String, dark: Boolean) {
+            val store = started()
+            val (map, stairs) = app.pokeplan.ui.world.diveFloor(7, 1)
+            val dive = app.pokeplan.world.DeepDive.start(map, stairs, 7, 393)
+            val near = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 2 }.keys.first()
+            store.diveSave(dive.copy(turn = 1, foes = dive.foes + app.pokeplan.world.DiveUnit(98, near, 8, 13, 99)))
+            val model = AppModel(store)
+            render(name, height = 1100, frames = 60) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }
+        }
+        shot("deep-dive-light", false)
+        shot("deep-dive-dark", true)
     }
 
     @Test
