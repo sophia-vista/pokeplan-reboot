@@ -165,6 +165,7 @@ enum class WorldSection(val label: String, val icon: String) {
     ALL_TEAMS("All teams", "exp-share"),
     RESCUE("Rescue Base", "pmd2-021"),
     DIVE("Guild Expedition", "town-map"),
+    UNDERGROUND("Underground", "skull-fossil"),
     CONTESTS("Contests", "pokeblock-case"),
     ATHLON("Pokéathlon", "medal-box"),
 }
@@ -252,6 +253,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.ALL_TEAMS -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TEAMS }, color = color, trailing = { WorldMenuKey(model) }) { WorldAllTeamsView(model) }
         WorldSection.RESCUE -> RescueBaseView(model, onBack = toMap) { WorldMenuKey(model) }
         WorldSection.DIVE -> DeepDiveView(model, onBack = toMap) { WorldMenuKey(model) }
+        WorldSection.UNDERGROUND -> UndergroundView(model, onBack = toMap) { WorldMenuKey(model) }
         WorldSection.CONTESTS -> SectionScaffold(section.label, null, onBack = toMap, color = color, trailing = { WorldMenuKey(model) }) { WorldContestView(model) }
         WorldSection.ATHLON -> SectionScaffold(section.label, null, onBack = toMap, color = color, trailing = { WorldMenuKey(model) }) { WorldAthlonView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
