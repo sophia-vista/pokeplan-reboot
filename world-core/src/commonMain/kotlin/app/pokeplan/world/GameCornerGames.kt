@@ -309,3 +309,217 @@ object Sudoku {
     fun points(solved: Boolean, mistakes: Int, hints: Int, filled: Int, blanks: Int): Int =
         if (solved) (GameCorner.MAX_POINTS - mistakes - hints).coerceIn(1, GameCorner.MAX_POINTS) else if (blanks > 0 && filled * 2 > blanks) 1 else 0
 }
+
+object LevelTower {
+    const val START = 5
+    const val TOWERS = 3
+
+    sealed interface Room {
+        data class Foe(val level: Int) : Room
+        data object Double : Room
+        data class Drain(val by: Int) : Room
+    }
+
+    data class Tower(val rooms: List<Room>, val boss: Int?)
+
+    data class Run(val towers: List<Tower>, val tower: Int = 0, val cleared: Set<Int> = emptySet(), val level: Int = START, val lost: Boolean = false) {
+        val won: Boolean get() = tower >= towers.size
+        val over: Boolean get() = lost || won
+        val points: Int get() = when { won -> GameCorner.MAX_POINTS; tower == 2 -> 3; tower == 1 -> 1; else -> 0 }
+
+        fun enter(room: Int): Run {
+            if (over || room in cleared || room !in towers[tower].rooms.indices) return this
+            val after = after(level, towers[tower].rooms[room]) ?: return copy(lost = true)
+            return advance(copy(level = after, cleared = cleared + room))
+        }
+
+        fun fightBoss(): Run {
+            val boss = towers.getOrNull(tower)?.boss ?: return this
+            if (over || cleared.size < towers[tower].rooms.size) return this
+            return if (level > boss) copy(level = level + boss, tower = tower + 1, cleared = emptySet()) else copy(lost = true)
+        }
+
+        private fun advance(run: Run): Run =
+            if (run.cleared.size == towers[run.tower].rooms.size && towers[run.tower].boss == null) run.copy(tower = run.tower + 1, cleared = emptySet()) else run
+    }
+
+    fun after(level: Int, room: Room): Int? = when (room) {
+        is Room.Foe -> if (level > room.level) level + room.level else null
+        Room.Double -> level * 2
+        is Room.Drain -> (level - room.by).coerceAtLeast(1)
+    }
+
+    fun best(level: Int, rooms: List<Room>): Int? =
+        if (rooms.isEmpty()) level
+        else rooms.indices.mapNotNull { i -> after(level, rooms[i])?.let { best(it, rooms.filterIndexed { j, _ -> j != i }) } }.maxOrNull()
+
+    fun start(seed: Long): Run {
+        val rng = Random(seed)
+        var level = START
+        val towers = (0 until TOWERS).map { t ->
+            val rooms = mutableListOf<Room>()
+            var at = level
+            fun foe(from: Int, until: Int) {
+                val l = rng.nextInt(from, until)
+                rooms += Room.Foe(l)
+                at += l
+            }
+            repeat(2) { foe(at / 2, at) }
+            val before = at
+            rooms += Room.Double
+            at *= 2
+            foe(before, at)
+            if (t > 0) foe(at / 2, at)
+            if (t > 0) {
+                val by = rng.nextInt(2, START + 1)
+                rooms += Room.Drain(by)
+            }
+            val top = checkNotNull(best(level, rooms))
+            val boss = if (t == TOWERS - 1) top - 1 else null
+            level = top
+            Tower(rooms.shuffled(rng), boss)
+        }
+        return Run(towers)
+    }
+}
+
+object GateRun {
+    const val ROWS = 8
+    const val LANES = 3
+    const val START = 10
+
+    sealed interface Gate {
+        data class Add(val n: Int) : Gate
+        data class Times(val n: Int) : Gate
+        data class Take(val n: Int) : Gate
+    }
+
+    fun through(count: Int, gate: Gate): Int = when (gate) {
+        is Gate.Add -> count + gate.n
+        is Gate.Times -> count * gate.n
+        is Gate.Take -> (count - gate.n).coerceAtLeast(1)
+    }
+
+    data class Run(val rows: List<List<Gate>>, val path: List<Int> = emptyList(), val count: Int = START) {
+        val lane: Int get() = path.lastOrNull() ?: LANES / 2
+        val over: Boolean get() = path.size == rows.size
+        val open: List<Int> get() = if (over) emptyList() else (0 until LANES).filter { kotlin.math.abs(it - lane) <= 1 }
+
+        fun step(to: Int): Run = if (to !in open) this else copy(path = path + to, count = through(count, rows[path.size][to]))
+    }
+
+    fun best(rows: List<List<Gate>>): Int {
+        var at = List(LANES) { if (it == LANES / 2) START else null }
+        rows.forEach { row ->
+            at = (0 until LANES).map { to ->
+                (to - 1..to + 1).mapNotNull { at.getOrNull(it) }.maxOfOrNull { through(it, row[to]) }
+            }
+        }
+        return at.filterNotNull().max()
+    }
+
+    fun points(count: Int, best: Int): Int = (count.toLong() * GameCorner.MAX_POINTS / best).toInt().coerceIn(0, GameCorner.MAX_POINTS)
+
+    fun start(seed: Long): Run {
+        val rng = Random(seed)
+        val rows = List(ROWS) { row ->
+            val times = if (row % 3 == 2) rng.nextInt(LANES) else -1
+            List(LANES) { lane ->
+                when {
+                    lane == times -> Gate.Times(2 + rng.nextInt(2))
+                    rng.nextInt(4) == 0 -> Gate.Take(5 * rng.nextInt(1, 7))
+                    else -> Gate.Add(5 * rng.nextInt(1, 9))
+                }
+            }
+        }
+        return Run(rows)
+    }
+}
+
+object FlowShooter {
+    const val QUEUES = 3
+    const val SLOTS = 5
+    const val AMMO = 10
+    const val EMPTY = -1
+
+    data class Picture(val width: Int, val cells: List<Int>) {
+        val height: Int get() = cells.size / width
+        val blocks: Int get() = cells.count { it != EMPTY }
+    }
+
+    data class Shooter(val colour: Int, val ammo: Int)
+
+    data class Shot(val picture: Picture, val left: Int, val hits: List<Int>)
+
+    fun lanes(picture: Picture): List<IntProgression> {
+        val w = picture.width
+        val h = picture.height
+        val bottom = (0 until w).map { x -> (h - 1) * w + x downTo x step w }
+        val right = (h - 1 downTo 0).map { y -> y * w + w - 1 downTo y * w }
+        val top = (w - 1 downTo 0).map { x -> x..(h - 1) * w + x step w }
+        val left = (0 until h).map { y -> y * w..y * w + w - 1 }
+        return bottom + right + top + left
+    }
+
+    fun lap(picture: Picture, shooter: Shooter): Shot {
+        val cells = picture.cells.toMutableList()
+        var left = shooter.ammo
+        val hits = mutableListOf<Int>()
+        for (lane in lanes(picture)) {
+            if (left == 0) break
+            val first = lane.firstOrNull { cells[it] != EMPTY } ?: continue
+            if (cells[first] == shooter.colour) {
+                cells[first] = EMPTY
+                hits += first
+                left--
+            }
+        }
+        return Shot(picture.copy(cells = cells), left, hits)
+    }
+
+    data class Round(val picture: Picture, val queues: List<List<Shooter>>, val slots: List<Shooter> = emptyList(), val total: Int = picture.blocks) {
+        val cleared: Boolean get() = picture.blocks == 0
+        val jammed: Boolean get() = slots.size > SLOTS
+        val stuck: Boolean get() = !cleared && queues.all { it.isEmpty() } && slots.none { lap(picture, it).hits.isNotEmpty() }
+        val over: Boolean get() = cleared || jammed || stuck
+        val points: Int get() = if (cleared) GameCorner.MAX_POINTS else (total - picture.blocks) * GameCorner.MAX_POINTS / total
+
+        fun fromQueue(q: Int): Round {
+            val shooter = queues.getOrNull(q)?.firstOrNull()
+            if (over || shooter == null) return this
+            return send(shooter, queues.mapIndexed { i, list -> if (i == q) list.drop(1) else list }, slots)
+        }
+
+        fun fromSlot(s: Int): Round {
+            val shooter = slots.getOrNull(s)
+            if (over || shooter == null) return this
+            return send(shooter, queues, slots.filterIndexed { i, _ -> i != s })
+        }
+
+        private fun send(shooter: Shooter, queues: List<List<Shooter>>, slots: List<Shooter>): Round {
+            val shot = lap(picture, shooter)
+            val rest = if (shot.left > 0 && shot.picture.cells.any { it == shooter.colour }) slots + Shooter(shooter.colour, shot.left) else slots
+            return copy(picture = shot.picture, queues = queues, slots = rest)
+        }
+    }
+
+    fun solution(picture: Picture, rng: Random): List<Shooter> {
+        var left = picture
+        val order = mutableListOf<Shooter>()
+        while (left.blocks > 0) {
+            val open = lanes(left).mapNotNull { lane -> lane.firstOrNull { left.cells[it] != EMPTY }?.let { left.cells[it] } }.distinct()
+            val colour = open[rng.nextInt(open.size)]
+            val shot = lap(left, Shooter(colour, AMMO))
+            order += Shooter(colour, shot.hits.size)
+            left = shot.picture
+        }
+        return order
+    }
+
+    fun start(picture: Picture, seed: Long): Round {
+        val rng = Random(seed)
+        val queues = List(QUEUES) { mutableListOf<Shooter>() }
+        solution(picture, rng).forEach { queues[rng.nextInt(QUEUES)] += it }
+        return Round(picture, queues)
+    }
+}

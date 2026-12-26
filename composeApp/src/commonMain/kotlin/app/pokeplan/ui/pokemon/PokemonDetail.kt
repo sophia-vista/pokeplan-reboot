@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.app.transferQuote
 import app.pokeplan.ui.world.FactRow
 import app.pokeplan.world.SpeciesResearch
 import app.pokeplan.world.Growth
@@ -68,7 +69,6 @@ import app.pokeplan.core.pokemon.ItemUseKind
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
-import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.BackHandler
@@ -732,7 +732,7 @@ private fun TransferBox(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
                 store.isFavorite(p.id) -> Text("Starred Pokémon cannot be transferred. Unstar it first.", style = soft, color = Pixel.InkSoft) // copy-ok: confirmation
                 !confirm -> PixelButton("Transfer", { confirm = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 else -> {
-                    val quote = Transfer.quote(p)
+                    val quote = store.data.transferQuote(p)
                     Text("Send ${p.nickname} away for ${quote.rareCandies} Exp. Candies and ${quote.coins} Poké?", style = MaterialTheme.typography.bodyLarge) // copy-ok: confirmation
                     quote.warnings.forEach { Text(it, style = soft, color = Pixel.Red) }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

@@ -127,6 +127,7 @@ data class WorldData(
     val redrawDay: Long = 0,
     val raidWins: Map<String, Int> = emptyMap(),
     val growth: Map<String, Growing> = emptyMap(),
+    val rescue: RescueState = RescueState(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 

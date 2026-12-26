@@ -165,4 +165,82 @@ class GameCornerGamesTest {
             }
         }
     }
+
+    @Test
+    fun levelTowerIsSeededAndEveryTowerCanBeBeaten() {
+        for (seed in 1L..200L) {
+            var run = LevelTower.start(seed)
+            assertEquals(run, LevelTower.start(seed))
+            while (!run.over) {
+                val tower = run.towers[run.tower]
+                if (run.cleared.size == tower.rooms.size) {
+                    run = run.fightBoss()
+                    continue
+                }
+                val left = tower.rooms.indices.filter { it !in run.cleared }
+                val pick = left.maxBy { i -> LevelTower.after(run.level, tower.rooms[i])?.let { LevelTower.best(it, left.filter { j -> j != i }.map { j -> tower.rooms[j] }) } ?: -1 }
+                run = run.enter(pick)
+            }
+            assertTrue(run.won, "seed $seed")
+            assertEquals(5, run.points)
+        }
+    }
+
+    @Test
+    fun levelTowerLosesToAStrongerFoeAndDoublingTooSoonCostsTheBoss() {
+        val rooms = listOf(LevelTower.Room.Foe(9), LevelTower.Room.Double, LevelTower.Room.Foe(4))
+        val start = LevelTower.Run(listOf(LevelTower.Tower(rooms, 22)))
+        assertTrue(start.enter(0).lost)
+        assertEquals(0, start.enter(0).points)
+        assertTrue(start.enter(2).enter(1).enter(0).fightBoss().won)
+        assertTrue(start.enter(1).enter(2).enter(0).fightBoss().won)
+        val early = LevelTower.Run(listOf(LevelTower.Tower(rooms, 24)))
+        assertTrue(early.enter(1).enter(2).enter(0).fightBoss().lost)
+    }
+
+    @Test
+    fun gateRunBestRouteMatchesEveryRouteAndScoresAgainstIt() {
+        for (seed in 1L..40L) {
+            val start = GateRun.start(seed)
+            assertEquals(start, GateRun.start(seed))
+            fun all(run: GateRun.Run): Int = if (run.over) run.count else run.open.maxOf { all(run.step(it)) }
+            assertEquals(all(start), GateRun.best(start.rows))
+        }
+        assertEquals(5, GateRun.points(200, 200))
+        assertEquals(4, GateRun.points(199, 200))
+        assertEquals(0, GateRun.points(39, 200))
+        val start = GateRun.start(1)
+        assertEquals(start, start.step(3))
+        assertEquals(listOf(0, 1), start.step(0).open)
+    }
+
+    @Test
+    fun flowShooterCanAlwaysBeClearedInTheBuiltOrder() {
+        val picture = FlowShooter.Picture(8, List(64) { if (it % 7 == 0) FlowShooter.EMPTY else (it / 8 + it % 3) % 4 })
+        for (seed in 1L..100L) {
+            val order = FlowShooter.solution(picture, kotlin.random.Random(seed))
+            assertEquals(picture.blocks, order.sumOf { it.ammo })
+            var round = FlowShooter.Round(picture, listOf(order))
+            repeat(order.size) { round = round.fromQueue(0) }
+            assertTrue(round.cleared, "seed $seed")
+            assertEquals(5, round.points)
+            assertTrue(round.slots.isEmpty())
+        }
+    }
+
+    @Test
+    fun flowShooterKeepsLeftoverAmmoAndJamsPastFiveSlots() {
+        val picture = FlowShooter.Picture(3, listOf(1, 1, 1, 1, 0, 1, 1, 1, 1))
+        val blocked = FlowShooter.Round(picture, listOf(List(6) { FlowShooter.Shooter(0, 1) }))
+        var round = blocked
+        repeat(5) { round = round.fromQueue(0) }
+        assertEquals(5, round.slots.size)
+        assertFalse(round.over)
+        round = round.fromQueue(0)
+        assertTrue(round.jammed)
+        assertEquals(0, round.points)
+        val shot = FlowShooter.lap(picture, FlowShooter.Shooter(1, 20))
+        assertEquals(8, shot.hits.size)
+        assertEquals(12, shot.left)
+    }
 }

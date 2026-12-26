@@ -9,6 +9,13 @@ import kotlin.test.assertTrue
 
 class TransferTest {
     @Test
+    fun aPokemonFromAGameIsWorthAQuarter() {
+        val caterpie = pokemon(10)
+        assertEquals(2, Transfer.quote(caterpie, fromGame = true).rareCandies)
+        assertEquals(4, Transfer.quote(caterpie, fromGame = true).coins)
+    }
+
+    @Test
     fun yieldsFollowTheRarityOfTheLine() {
         val caterpie = pokemon(10)
         assertEquals(8, Transfer.quote(caterpie).rareCandies)

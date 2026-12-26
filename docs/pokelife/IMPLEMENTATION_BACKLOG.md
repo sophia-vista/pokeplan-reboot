@@ -31,6 +31,8 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile (the check is built, the Reconcile page remains), holidays as one switch. The category line of an activity row looks clipped at large text. Rules in `MODULES/MINT.md`, "Today screen" | REP-177 |
 | REP-221 | **Settings, what is left:** choosing HEAL's drinks to add, and one line for each setting on the module pages that still use fields | The drinks are a new stored field: ask first |
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
+| REP-278 | **Two more Game Corner games:** Level Tower and Flow Shooter. Logic built and tested, screens not (Gate Run is built). Rules in `MODULES/WORLD.md` | New looks the owner likes |
+| REP-279 | **Rescue Base:** first version built (Gather, Battle, base stages, New Rescue Team). Skills and recruits built. Left: the steps under "Later" (evolving, Gummis and IQ skills, endless floors, Explore, challenges). `MODULES/RESCUE_BASE.md` | The owner tries it on the phone |
 | REP-231 | **Trim the long spec files** (`MODULES/WORLD.md`, `MINT.md`, `PLAN.md`, `HEAL.md`, `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`): all are near 5,000 words or over | - |
 
 ## Pokémon batch, order of work

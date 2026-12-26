@@ -76,6 +76,10 @@ object Pixel {
     val MoodScale: List<Color> = listOf(Color(0xFF9AA0A6), Color(0xFF6FA8DC), Color(0xFFB7E1B0), Color(0xFF5DBB63), Color(0xFF1F7A4D))
     val MoodInk: Color = Color(0xFF15171F)
     /** A breathing break's page, the same in light and dark: a deep green, its soft words and the part being breathed. */
+    val GateAdd: Color = Color(0xFF2C6CCC)
+    val GateTimes: Color = Color(0xFF996800)
+    val GateTake: Color = Color(0xFFC0362B)
+    val Trail: Color = Color(0xFFCC9900)
     val Hush: Color = Color(0xFF12352A)
     val HushInk: Color = Color(0xFFC4D6CD)
     val Warning: Color get() = if (dark) Color(0xFFD99A1E) else Color(0xFF946000)

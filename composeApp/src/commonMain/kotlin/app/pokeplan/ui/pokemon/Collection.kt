@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.app.transferQuote
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.frameToneOf
 import app.pokeplan.ui.theme.LocalFrameTone
@@ -62,7 +63,6 @@ import app.pokeplan.app.Places
 import app.pokeplan.app.PcView
 import app.pokeplan.app.PcHighlight
 import app.pokeplan.app.PcSpares
-import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.HoldToConfirm
 import app.pokeplan.core.pokemon.CosmeticForms
@@ -363,7 +363,7 @@ private fun PcPickBar(model: AppModel, picked: Set<String>, highlighted: List<St
     UpTo { onChange(null) }
     val player = model.data.player
     val chosen = player.pokemon.filter { it.id in picked }
-    val quotes = chosen.map { Transfer.quote(it) }
+    val quotes = chosen.map { model.data.transferQuote(it) }
     val candies = quotes.sumOf { it.rareCandies }
     val candyRoom = (app.pokeplan.core.pokemon.Inventory.MAX_CANDIES - player.inventory[app.pokeplan.core.pokemon.Items.RARE_CANDY]).coerceAtLeast(0)
     val kept = minOf(candies, candyRoom)

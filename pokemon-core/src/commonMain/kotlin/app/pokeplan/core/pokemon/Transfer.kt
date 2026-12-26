@@ -18,6 +18,7 @@ object Transfer {
 
     private const val COIN_FACTOR = 2
     private const val REFUND_DIVISOR = 5
+    const val GAME_DIVISOR = 4
 
     fun block(p: OwnedPokemon, isBuddy: Boolean, partyCount: Int): TransferBlock? = when {
         p.species.isSpecial -> TransferBlock.SPECIAL_SPECIES
@@ -26,15 +27,16 @@ object Transfer {
         else -> null
     }
 
-    fun quote(p: OwnedPokemon): TransferQuote {
+    fun quote(p: OwnedPokemon, fromGame: Boolean = false): TransferQuote {
         val rarity = checkNotNull(HatchRules.rarity(p.speciesId)) { "${p.nickname} cannot be transferred" }
-        val candies = candiesByRarity.getValue(rarity) + p.totalCandies / REFUND_DIVISOR
+        val base = candiesByRarity.getValue(rarity) / if (fromGame) GAME_DIVISOR else 1
+        val candies = base + p.totalCandies / REFUND_DIVISOR
         val warnings = buildList {
             if (p.isShiny) add("${p.nickname} is shiny.")
             if (p.ivs.values.all { it == StatCalculator.MAX_IV }) add("${p.nickname} has perfect IVs.")
             if (p.evs.total >= 400) add("${p.nickname} is well trained.")
             if (p.level >= 50) add("${p.nickname} is level ${p.level}.")
         }
-        return TransferQuote(candies, candiesByRarity.getValue(rarity) * COIN_FACTOR, p.heldItem, warnings)
+        return TransferQuote(candies, base * COIN_FACTOR, p.heldItem, warnings)
     }
 }

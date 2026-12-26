@@ -243,10 +243,11 @@ Each place says in one line what it does and what the next step costs. A silver 
 - Every game ends in 0 to 5 points. **Minutes added = 3 + 3 × points.** Zero points still adds 3.
 - **No tickets, energy, daily limit or waiting.** In a rolling hour the first three rounds count in full. Each further one counts 80% of the one before, never under 25%.
 - A round counts once. The added time is used before real time, on any of the three views, within the same 24 hours.
-- Games are turn-based or untimed, can be stopped at any moment, and use only real game art and Pokédex data. A new game needs its own entry here.
+- Games are turn-based or untimed (Gate Run is the one that runs in real time; with Reduce motion it steps one row a tap), can be stopped at any moment, and use only real game art and Pokédex data. A new game needs its own entry here.
 
 | Game | Points |
 |---|---|
+| **Gate Run**, a runner | Eight rows of three gates (add, multiply, take away) scroll in. Start with 10 in the middle lane; between gates the swarm can move one lane. A boss waits at the end. Share of the best route's swarm: each full fifth is a point |
 | **Voltorb Flip**, 5 by 5 | One for each 5 banked, 5 for finding every ×2 and ×3. A Voltorb ends the round and keeps the bank. One ×1 starts face up |
 | **Who's That Pokémon?**, five silhouettes | One a correct answer. From Pokémon met, once at least five have been |
 | **Sound Memory**, repeat cries | One a round, five rounds |
@@ -258,9 +259,20 @@ Each place says in one line what it does and what the next step costs. A silver 
 | **Berry Sort**, four flavours, six tubes | By moves |
 | **Sudoku**, one solution, three hearts | 5, less one for each mistake or hint, at least 1 if solved. Unsolved with over half filled: 1 |
 
-**Look** (not built for Voltorb Flip, REP-273): all ten games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
+**Look** (not built for Voltorb Flip, REP-273): all the games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
+
+**Decided, not built** (REP-278; the looks in `../DRAWINGS/game-corner-ad-games.png` were not approved):
+
+| Game | Rules | Points |
+|---|---|---|
+| **Level Tower** | Start at level 5. Three towers, one after another, rooms in any order. A foe below your level is beaten and adds its level; any other ends the round. Some rooms double the level or take a little away. The third tower ends in a boss | Towers cleared: 0, 1, 3, 5 |
+| **Flow Shooter** | A block picture of a Pokémon in four colours. Three queues of shooters; only the front of each can be sent. A shooter goes once round the picture and hits exposed blocks of its colour. One with ammo left takes one of five waiting places and can be sent again; a sixth ends the round. Every board can be cleared | 5 for clearing it, else each full fifth of the blocks is a point |
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
+
+### Rescue Base
+
+A standalone incremental game in World's menu. Its rules are in `RESCUE_BASE.md`; the Game Corner rules do not apply to it.
 
 ### Extras
 
@@ -449,3 +461,4 @@ The wider list of optional Pokémon activities behind "Extras" is in `../FEATURE
 - A cry that bends over its length, or follows voice acting. The cries would have to be made again outside the app.
 - **Open:** which module features which side legendary, and which Guardian helps which module?
 - **Open:** do spin-off settings each become a region of their own? Assumed yes.
+- **One small game per region** (owner's idea, 26 December 2026): Rescue Base is Rescue Team's (`RESCUE_BASE.md`); every other region gets its own, different game. Decided 26 December 2026: they pay recruits and small items; a Pokémon from a game transfers for a quarter; Explorers comes first, as **Deep Dive** (turn-based Mystery Dungeon, go deeper or leave with the bag); Gummis and IQ work the same way in every game, with separate progress.

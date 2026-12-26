@@ -102,6 +102,7 @@ import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.sendToPc
 import app.pokeplan.app.setCareLead
 import app.pokeplan.app.setInParty
+import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.slotGuardian
 
@@ -686,6 +687,64 @@ class ScreenshotTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun worldGateRun() {
+        val store = started()
+        listOf(4, 7).forEach { store.grantPokemon(it, "test") }
+        store.worldAssign(1, store.data.player.pokemon.map { it.id })
+        store.worldStart(1, "tiny-woods")
+        val model = AppModel(store)
+        listOf(false, true).forEach { dark ->
+            render("world-gate-run-${if (dark) "dark" else "light"}", height = 1000, frames = 60) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.screens.SectionScaffold("Gate Run", null, onBack = {}) {
+                            app.pokeplan.ui.world.GateRunGame(model, 7L, 1, "gate:7", {}, startNow = true)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun worldRescueBase() {
+        fun shot(name: String, dark: Boolean, tap: Boolean) {
+            val store = started()
+            store.rescueSave(app.pokeplan.world.RescueState(apples = 940.0, stones = 320.0, floor = 12, stage = if (tap) 1 else 0, lastAt = clock.millis, helpers = listOf(
+                app.pokeplan.world.RescueHelper(9), app.pokeplan.world.RescueHelper(6, app.pokeplan.world.RescueJob.BATTLE),
+                app.pokeplan.world.RescueHelper(3), app.pokeplan.world.RescueHelper(2, app.pokeplan.world.RescueJob.BATTLE),
+            )))
+            val model = AppModel(store)
+            render(name, height = 1100, frames = 60, interact = { scene ->
+                if (tap) {
+                    val at = androidx.compose.ui.geometry.Offset(270f, 615f)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+                }
+            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(model, {}) {} } } }
+        }
+        shot("rescue-gather-light", false, false)
+        shot("rescue-battle-light", false, true)
+        shot("rescue-gather-dark", true, false)
+        val walking = started()
+        walking.rescueSave(app.pokeplan.world.RescueState(stage = 2, lastAt = clock.millis, helpers = List(6) { app.pokeplan.world.RescueHelper(2) }))
+        val crowd = AppModel(walking)
+        render("rescue-paths-light", height = 700, frames = 60, interact = { scene ->
+            val at = androidx.compose.ui.geometry.Offset(440f, 626f)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(crowd, {}) {} } } }
+        val store = started()
+        store.rescueSave(app.pokeplan.world.RescueState(stones = 800.0, floor = 25, stage = 1, lastAt = clock.millis, points = 9, teams = 1, recruited = setOf(1, 7, 393, 912), skills = mapOf(app.pokeplan.world.RescueSkill.GREEN_THUMB to 2)))
+        val model = AppModel(store)
+        render("rescue-base-light", height = 1600, frames = 60, interact = { scene ->
+            val at = androidx.compose.ui.geometry.Offset(440f, 626f)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+            scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(model, {}) {} } } }
     }
 
     @Test
