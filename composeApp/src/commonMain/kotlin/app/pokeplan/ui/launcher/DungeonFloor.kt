@@ -35,6 +35,8 @@ class DungeonFloor(
     val traps: Map<Cell, FloorTrap>,
     val finds: List<Cell>,
     val organic: Boolean,
+    val shop: app.pokeplan.world.floor.FloorRect? = null,
+    val house: app.pokeplan.world.floor.FloorRect? = null,
     private val soft: (Cell) -> Boolean,
 ) {
     data class Room(val x: Int, val y: Int, val w: Int, val h: Int) {
@@ -42,7 +44,7 @@ class DungeonFloor(
         val cells: List<Cell> get() = (y until y + h).flatMap { r -> (x until x + w).map { Cell(it, r) } }
     }
 
-    fun withTraps(traps: Map<Cell, FloorTrap>) = DungeonFloor(map, rooms, stairs, traps, finds, organic, soft)
+    fun withTraps(traps: Map<Cell, FloorTrap>) = DungeonFloor(map, rooms, stairs, traps, finds, organic, shop, house, soft)
 
     val cols: Int get() = map.cols
     val rows: Int get() = map.rows
@@ -215,12 +217,13 @@ class DungeonFloor(
 
         fun build(
             screens: Int, colsPerScreen: Int, rows: Int, seed: Long, home: Int = 0, organic: Boolean = true,
-            finds: Int = 3, soft: (Cell) -> Boolean = { false },
+            finds: Int = 3, soft: (Cell) -> Boolean = { false }, shop: Boolean = false, house: Boolean = false,
         ): DungeonFloor {
             val random = Random(seed)
             val cols = screens * colsPerScreen
-            val style = FloorStyle(organic = organic)
+            val style = FloorStyle(organic = organic, shopChance = if (shop) 100 else 0, houseChance = if (house) 100 else 0)
             val made = (0 until LAYOUT_TRIES).map { FloorGenerator.generate(cols, rows, seed + it * 7919L, style) }
+                .let { tries -> tries.filter { (!shop || it.shop != null) && (!house || it.monsterHouse != null) }.ifEmpty { tries } }
                 .maxBy { floor -> floor.rooms.sumOf { r -> Room(r.x, r.y, r.w, r.h).cells.sumOf { c -> if (floor.at(c.x, c.y) != FloorTile.FLOOR) 0 else if (soft(c)) -1 else 2 } } }
             val cells = Array(cols * rows) {
                 when (made.at(it % cols, it / cols)) {
@@ -264,7 +267,7 @@ class DungeonFloor(
             val kinds = FloorTrap.entries.filter { it != FloorTrap.WONDER }
             repeat(TRAPS) { (pick(inRooms, taken, ::openRoomSquare) ?: pick(inRooms, taken))?.let { traps[it] = kinds[random.nextInt(kinds.size)]; taken += it } }
             if (random.nextBoolean()) (pick(inRooms, taken, ::openRoomSquare) ?: pick(inRooms, taken))?.let { traps[it] = FloorTrap.WONDER }
-            return DungeonFloor(map, rooms, stairs, traps, spots, organic, soft)
+            return DungeonFloor(map, rooms, stairs, traps, spots, organic, made.shop, made.monsterHouse, soft)
         }
     }
 }
