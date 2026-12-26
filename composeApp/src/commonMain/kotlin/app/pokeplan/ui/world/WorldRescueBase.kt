@@ -59,6 +59,9 @@ import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
+import app.pokeplan.ui.launcher.drawInnerCorners
+import app.pokeplan.ui.launcher.TownMap
+import app.pokeplan.ui.launcher.TownCell
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
@@ -93,10 +96,10 @@ private const val SAVE_TICKS = 25
 private const val REPEAT_MILLIS = 160L
 private const val HOLD_MILLIS = 350L
 private const val TILE = 24
+private const val ROOM_ACROSS = 11
 private val STAGE_PICTURES = listOf("basic", "construction", "final")
 private val BASES = listOf("pikachu", "bulbasaur", "charmander", "squirtle", "eevee", "machop", "chikorita", "cyndaquil", "totodile", "treecko", "torchic", "mudkip", "psyduck", "meowth", "cubone", "skitty")
 private val FLOOR_TILES = listOf("apple-woods", "tiny-woods", "lush-prairie", "drenched-bluff", "crystal-cave")
-private val ARENAS = listOf("MT_DISCIPLINE", "ECHO_CAVE", "VOLCANIC_PIT", "FRIGID_CAVERN")
 private const val FOE_MILLIS = 1000L
 private const val GUMMI = "pmd2-045"
 private val FOES = listOf(19, 41, 23, 27, 74, 92, 66, 104, 111, 95)
@@ -506,8 +509,6 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
     val title = MaterialTheme.typography.titleLarge
     val live by rememberUpdatedState(state.floor)
     val shownFloor by produceState(state.floor) { while (true) { value = live; delay(FOE_MILLIS) } }
-    val arenaName = ARENAS[RescueBase.band(state.floor).mod(ARENAS.size)]
-    val arena by produceState<ImageBitmap?>(null, arenaName) { value = decodeAsset("files/rescue-maps/FRIEND_AREA_$arenaName.png") }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val press by rememberUpdatedState {
         gained = if (place == Place.BATTLE) "-${short(RescueBase.damagePerTap(state))}" else "+${short(RescueBase.applesPerTap(state))}"
@@ -551,9 +552,18 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             }
             label(measure, shownArea?.let(::areaTitle) ?: "No areas yet", title, w / 2, 20.dp.toPx(), Pixel.Outline)
         } else if (place == Place.BATTLE) {
-            arena?.let { image ->
-                val zoom = kotlin.math.ceil(maxOf(w / image.width, h / image.height)).toInt()
-                drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(((w - image.width * zoom) / 2).roundToInt(), ((h - image.height * zoom) / 2).roundToInt()), IntSize(image.width * zoom, image.height * zoom), filterQuality = FilterQuality.None)
+            val pixel = (w / (TILE * ROOM_ACROSS)).roundToInt().coerceAtLeast(1)
+            val tile = TILE * pixel
+            val cols = kotlin.math.ceil(w / tile).toInt()
+            val rows = kotlin.math.ceil(h / tile).toInt()
+            val room = TownMap(cols, rows, Array(cols * rows) { if (it < cols || it % cols == 0 || it % cols == cols - 1) TownCell.WALL else TownCell.GROUND })
+            atlas?.let { image ->
+                for (y in 0 until rows) for (x in 0 until cols) {
+                    val (ax, ay) = room.atlas(x, y, RescueBase.band(state.floor))
+                    drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), IntOffset(x * tile, y * tile), IntSize(tile, tile), filterQuality = FilterQuality.None)
+                    val corners = room.innerCorners(x, y)
+                    if (corners != 0) drawInnerCorners(image, corners, x * tile, y * tile, TILE, pixel)
+                }
             }
             if (strips != null) {
                 val boss = RescueBase.isBoss(shownFloor)
@@ -574,7 +584,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                         val zoom = minOf(scale, (w * 0.18f / it.animation.width).toInt(), (h * 0.42f / it.animation.height).toInt()).coerceAtLeast(1)
                         val front = fighters.size <= 3 || at >= 3
                         val bottom = if (front) h * 0.93f else h * 0.53f
-                        stand(it, now + at * 0.25f, w * (0.11f + 0.18f * (at % 3)), bottom - 0.25f * it.animation.height * zoom, zoom)
+                        stand(it, now + at * 0.25f, w * (0.15f + 0.17f * (at % 3)), bottom - 0.25f * it.animation.height * zoom, zoom)
                     }
                 }
                 if (fighters.isEmpty()) label(measure, "Send a helper to battle", title, w * 0.3f, h * 0.75f, Pixel.Outline)
