@@ -32,8 +32,10 @@ class LiveBackup(
     @Volatile var lowStorage: Boolean = false
         private set
 
+    val keyMissing: Boolean get() = requireSeal && sealWith == null
+
     fun take(live: LiveDocuments, nowMillis: Long): File? {
-        if (requireSeal && sealWith == null) return null
+        if (keyMissing) return null
         val docs = live.snapshot(linkClear = requireSeal && sealWith != null)
         if (docs.isEmpty()) return null
         lowStorage = !hasRoomFor(docs.values.sumOf { it.length.toLong() })

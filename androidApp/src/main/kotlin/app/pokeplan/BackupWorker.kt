@@ -19,6 +19,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val store = LiveStore.get(applicationContext) ?: return transientFailure()
         val backups = LiveStore.backups(applicationContext) ?: return transientFailure()
+        if (backups.keyMissing) return transientFailure()
         return try {
             val saved = withContext(Dispatchers.IO) { StoreWrites.flush().also { if (it) backups.takeIfDue(store.live, System.currentTimeMillis()) } }
             if (saved) Result.success() else transientFailure()

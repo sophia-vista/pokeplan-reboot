@@ -135,7 +135,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val b = backups ?: return "No backup folder."
         if (!StoreWrites.flush()) return STILL_SAVING
         return runCatching {
-            if (b.take(s.live, System.currentTimeMillis()) != null) BackupNotes.without(s.live.unopenable()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
+            if (b.take(s.live, System.currentTimeMillis()) != null) BackupNotes.without(s.live.unopenable()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.keyMissing) NO_KEY else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
         }.getOrElse { Log.w(tag, "backup failed: ${it.javaClass.simpleName}"); "The backup could not be written." }
     }
 
@@ -207,6 +207,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         const val MAX_BYTES = 64 * 1024 * 1024
         const val MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
         const val WRONG_PASSPHRASE = "That passphrase does not open this backup. Nothing was changed."
+        const val NO_KEY = "This phone's backup key could not be opened, so nothing was backed up. Close the app, open it and try again."
         const val STILL_SAVING = "The latest changes are still being saved. Try again in a moment."
         /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
         val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES)

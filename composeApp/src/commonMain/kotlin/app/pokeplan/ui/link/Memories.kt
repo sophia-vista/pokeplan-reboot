@@ -192,7 +192,7 @@ private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit
 
 private fun eraLine(data: LinkData, era: Era): String {
     val count = LinkRules.memoriesInEra(data, era.id).size
-    val range = LinkRules.eraRangeLabel(era, app.pokeplan.ui.AppFormats.display).replace(Regex("\\s*–\\s*"), " to ")
+    val range = LinkRules.eraRangeLabel(era, app.pokeplan.ui.AppFormats.display).replace(" - ", " to ")
     return listOf(range, if (count == 1) "1 memory" else "$count memories").joinToString(", ")
 }
 

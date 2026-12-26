@@ -456,7 +456,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, compact = true)
             } else {
                 Text(
-                    "Mint has " + mint.show(shown.bookMinor, a.currency) + "; the bank says " + mint.show(shown.reportedMinor, a.currency) + " — " +
+                    "Mint has " + mint.show(shown.bookMinor, a.currency) + "; the bank says " + mint.show(shown.reportedMinor, a.currency) + ", " +
                         mint.show(kotlin.math.abs(shown.differenceMinor), a.currency) + " " + (if (shown.differenceMinor > 0) "higher" else "lower") + ".",
                     style = MaterialTheme.typography.bodyLarge,
                 )

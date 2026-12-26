@@ -66,7 +66,11 @@ class SealedBackupTest {
         val s = JvmDatabase.open()
         s.live.activate("{}", "{}", 0)
         val d = dir()
-        assertNull(LiveBackup(d, requireSeal = true).take(s.live, 1000))
+        val keyless = LiveBackup(d, requireSeal = true)
+        assertTrue(keyless.keyMissing, "the caller can tell this from having nothing to save")
+        assertNull(keyless.take(s.live, 1000))
+        assertFalse(LiveBackup(d, sealWith = cipher(1), requireSeal = true).keyMissing)
+        assertFalse(LiveBackup(d).keyMissing)
         assertTrue(d.walkTopDown().none { it.isFile })
     }
 
