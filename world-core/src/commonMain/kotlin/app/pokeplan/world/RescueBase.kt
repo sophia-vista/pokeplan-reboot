@@ -232,9 +232,10 @@ object RescueBase {
 
     private fun climbed(state: RescueState, floorBeaten: Int): RescueState {
         val random = chance(state)
+        val first = floorBeaten >= state.best
         var next = state.copy(draws = state.draws + 1, best = max(state.best, state.floor))
-        if (isBoss(floorBeaten)) recruits.filter { it !in next.recruited }.takeIf { it.isNotEmpty() }?.let { next = join(next, it.random(random)) }
-        if (random.nextDouble() < LUCK) next = join(next, recruits.random(random))
+        if (first && isBoss(floorBeaten)) recruits.filter { it !in next.recruited }.takeIf { it.isNotEmpty() }?.let { next = join(next, it.random(random)) }
+        if (first && random.nextDouble() < LUCK) next = join(next, recruits.random(random))
         val gummis = (if (isBoss(floorBeaten)) BOSS_GUMMIS else 0) + if (random.nextDouble() < GUMMI_LUCK) 1 else 0
         next = next.copy(gummis = next.gummis + gummis)
         val challenge = next.challenge
@@ -298,7 +299,7 @@ object RescueBase {
     private fun newRun(state: RescueState): RescueState = RescueState(
         lastAt = state.lastAt, points = state.points, teams = state.teams, skills = state.skills, recruited = state.recruited,
         lineup = state.lineup, arrivals = state.arrivals, draws = state.draws, seed = state.seed, gummis = state.gummis, iq = state.iq,
-        scout = state.scout, areas = state.areas, won = state.won, stars = state.stars, best = state.best,
+        scout = state.scout, areas = state.areas, won = state.won, stars = state.stars, best = max(state.best, state.floor), rolls = state.rolls,
     )
 
     fun canChallenge(state: RescueState, challenge: RescueChallenge): Boolean = state.teams > 0 && challenge !in state.won && state.challenge != challenge
