@@ -54,6 +54,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 
 | Module | Feature | Way | State |
 |---|---|---|---|
+| WORLD | Rescue Base | **Recruits:** starters and Mystery Dungeon partners, met by playing that game, with no real-life event. Rules in `../MODULES/RESCUE_BASE.md` | Built |
 | PLAN | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
 | PLAN | One-off events and countdowns | **Mystery Gift**, waiting until opened. Repeating ones, days since and phone-calendar events give none | Built |
@@ -190,7 +191,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### The PC and extra Pokémon
 
 - Duplicates are normal. A duplicate is never removed or changed into candy by itself.
-- **Transfer** turns an extra Pokémon into candy and Poké. It is refused for the buddy, a lead, the last of PLAN's party, and any legendary or mythical. It warns before a shiny or perfect one.
+- **Transfer** turns an extra Pokémon into candy and Poké. It is refused for the buddy, a lead, the last of PLAN's party, and any legendary or mythical. It warns before a shiny or perfect one. A Pokémon that joined from a game pays a quarter *(tune)*.
 - **Spares:** the PC can highlight copies beyond the best one, or only where the whole evolution line is owned. The best copy (level, then IVs, then the first caught), a starred, shiny or item-holding one, and the only female of a line that needs one are never spares.
 - Several can be chosen and transferred together, held to confirm, after showing exactly what arrives.
 - The PC shows Pokémon with no other place. **Show all Pokémon** lists every one with its place.

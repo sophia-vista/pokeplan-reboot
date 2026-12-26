@@ -394,6 +394,7 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         QUEST("Earned on a quest"),
         WORLD("Found in the World"),
         SPECIAL("Came by a way of its own"),
+        RESCUE_BASE("Joined at the Rescue Base"),
     }
 }
 

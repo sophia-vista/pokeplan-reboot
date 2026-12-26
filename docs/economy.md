@@ -210,7 +210,7 @@ For a focus egg, the day's spotlight type is twice as likely.
 | Power item | 500 Poké, always sold at the Kecleon Shop. Held: 1 EV in its stat for every 5 floors climbed |
 | Mastered move | After 100 floors. 1% World team power each, 3% at most for a Pokémon |
 | Berry | 1 friendship |
-| Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back |
+| Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back. One that joined from a game (Rescue Base) gives a quarter of the candy and Poké for its rarity |
 
 **Lifetime marks,** once each: 30 active days a Rare Candy, 100 a Lucky Egg, 250 a Nature Mint, 500 an Ability Capsule, 1,000 a Bottle Cap. Every 100 species caught a Rare Candy. Each completed module region a Nature Mint. An item the Bag cannot hold pays Poké.
 

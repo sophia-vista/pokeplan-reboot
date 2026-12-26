@@ -4,6 +4,7 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.pokemon.Transfer
+import app.pokeplan.core.pokemon.TransferQuote
 import app.pokeplan.core.pokemon.TransferBlock
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.app.GameStore.Companion.TRANSFER_SOURCE
@@ -31,12 +32,14 @@ fun GameStore.transferMany(ids: Collection<String>): Int {
     }
 }
 
+fun AppData.transferQuote(p: OwnedPokemon): TransferQuote = Transfer.quote(p, origins[p.id]?.how == Origin.How.RESCUE_BASE)
+
 fun GameStore.setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
 
 private fun transferred(before: AppData, id: String): AppData? {
     val p = before.player.pokemon.firstOrNull { it.id == id } ?: return null
     if (blockOf(before, p) != null || id in before.favorites || !Places.movable(before, id)) return null
-    val quote = Transfer.quote(p)
+    val quote = before.transferQuote(p)
     val d = Places.vacate(before, id)
     var (bag, overflow) = d.player.inventory.addCapped(Items.RARE_CANDY, quote.rareCandies)
     quote.returnedItem?.let { item -> bag.addCapped(item, 1).let { (b, over) -> bag = b; overflow += over } }

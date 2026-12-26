@@ -1,5 +1,6 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
 import app.pokeplan.core.pokemon.ApricornBall
 import app.pokeplan.world.TeamPreset
@@ -176,6 +177,14 @@ fun GameStore.worldSettle(): WorldReport? {
     worldLegends()
     worldPlaces()
     return report
+}
+
+fun GameStore.rescueSave(state: RescueState): RescueState {
+    val kept = state.copy(arrivals = emptyList())
+    return commit { d ->
+        val after = state.arrivals.fold(d) { at, species -> grantIn(at, species, "rescue-base", Origin.How.RESCUE_BASE).first }
+        after.copy(world = after.world.copy(rescue = kept)) to kept
+    }
 }
 
 /** Credits a finished Game Corner round (WORLD 3.8) to [teamId]'s expedition once per [roundId]; returns the minutes credited, or null if nothing was. */
