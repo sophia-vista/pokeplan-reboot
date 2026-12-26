@@ -29,7 +29,7 @@ data class RescueScout(val area: Int, val until: Long)
 
 enum class RescueChallenge(val title: String, val does: String) {
     NO_TAP("Hands Off", "Taps do nothing"),
-    SOLO("Lone Ranger", "Only one helper"),
+    SOLO("Lone Ranger", "One helper, six times stronger"),
     HUNGRY("Lean Season", "Gathering is halved"),
 }
 
@@ -98,6 +98,7 @@ object RescueBase {
     const val AREA_BONUS = 0.03
     const val CHALLENGE_BONUS = 0.25
     const val STAR_BONUS = 0.5
+    const val SOLO_BONUS = 6.0
     const val STAR_POINTS = 100
     const val MILESTONE_BONUS = 0.02
     const val SCOUT_COST = 500.0
@@ -172,7 +173,7 @@ object RescueBase {
     fun output(index: Int, level: Int): Double = roster[index].rate * level * 2.0.pow(level / DOUBLE_EVERY)
     fun levelCost(index: Int, level: Int): Double = ceil(roster[index].hire * LEVEL_GROWTH.pow(level))
     fun hireCost(state: RescueState): Double? =
-        if (state.challenge == RescueChallenge.SOLO && state.helpers.isNotEmpty()) null else roster.getOrNull(state.helpers.size)?.hire
+        if (state.challenge == RescueChallenge.NO_TAP && state.helpers.isEmpty()) 0.0 else if (state.challenge == RescueChallenge.SOLO && state.helpers.isNotEmpty()) null else roster.getOrNull(state.helpers.size)?.hire
 
     fun band(floor: Int): Int = (floor - 1) / BOSS_EVERY
 
@@ -228,6 +229,7 @@ object RescueBase {
         if (helper.job == RescueJob.BATTLE && Dex.defaultForm(look(state, slot)).types.any { it in favouredNow(state) }) {
             value *= if (has(state, slot, RescueIq.DUNGEON_SENSE)) SENSE_BONUS else FAVOURED_BONUS
         }
+        if (state.challenge == RescueChallenge.SOLO) value *= SOLO_BONUS
         return value * leaders(state)
     }
 
@@ -358,6 +360,8 @@ object RescueBase {
 
     fun take(state: RescueState, challenge: RescueChallenge): RescueState =
         if (!canChallenge(state, challenge)) state else newRun(state).copy(challenge = challenge)
+
+    fun quit(state: RescueState): RescueState = if (state.challenge == null) state else newRun(state)
 
     fun starGain(state: RescueState): Int = state.points / STAR_POINTS
 
