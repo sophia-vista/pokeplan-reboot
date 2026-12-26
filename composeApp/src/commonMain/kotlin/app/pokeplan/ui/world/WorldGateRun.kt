@@ -95,9 +95,9 @@ internal class Strip(val animation: Animation, val sheet: ImageBitmap) {
 
 private class Cast(val walk: Map<Int, Strip>, val wild: Map<Int, Strip>, val spin: Strip?, val boss: Strip?, val hurt: Strip?)
 
-internal suspend fun strip(id: Int, action: SpriteAction): Strip? {
-    val animation = actionAnimation(id, false, action) ?: animations()[id] ?: return null
-    return sheet(animation.sheetName(false))?.let { Strip(animation, it) }
+internal suspend fun strip(id: Int, action: SpriteAction, shiny: Boolean = false): Strip? {
+    val animation = actionAnimation(id, shiny, action) ?: animations()[id] ?: return null
+    return sheet(animation.sheetName(shiny))?.let { Strip(animation, it) }
 }
 
 internal fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale: Int, alpha: Float = 1f, mirror: Boolean = false) {

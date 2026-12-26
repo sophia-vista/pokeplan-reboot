@@ -6,6 +6,9 @@ import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DigProgress
 import app.pokeplan.world.DigState
+import app.pokeplan.world.Safari
+import app.pokeplan.world.SafariDay
+import app.pokeplan.world.SafariPark
 import app.pokeplan.world.Underground
 import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
@@ -215,6 +218,33 @@ fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
     update { d -> d.copy(world = d.world.copy(digProgress = change(d.world.digProgress))) }
 }
 
+fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
+    val seed = nowMillis
+    update { d -> d.copy(world = d.world.copy(safari = change(d.world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }))) }
+}
+
+fun GameStore.safariSave(day: SafariDay): SafariDay {
+    val week = weekStart.toEpochDays().toLong()
+    return commit { d ->
+        val kept = d.world.safariDay?.takeIf { it.books != null && it.day == day.day } ?: day
+        if (kept.books == null && kept.day != d.world.safari.day) return@commit d to kept
+        val (park, settled) = Safari.close(d.world.safari, kept, week)
+        d.copy(world = d.world.copy(safari = park, safariDay = settled)) to settled
+    }
+}
+
+fun GameStore.safariNextDay() = update { d -> if (d.world.safariDay?.books == null) d else d.copy(world = d.world.copy(safariDay = null)) }
+
+fun GameStore.safariEgg(): OwnedPokemon? {
+    val week = weekStart.toEpochDays().toLong()
+    return commit { d ->
+        val egg = d.world.safari.egg ?: return@commit d to null
+        val (after, hatched) = grantIn(d, Dex.lineRoot(egg.resident.species), SAFARI_EGG_SOURCE, Origin.How.SAFARI_EGG)
+        after.copy(world = after.world.copy(safari = Safari.takeEgg(after.world.safari, week))) to hatched
+    }
+}
+
+private const val SAFARI_EGG_SOURCE = "Safari Zone"
 private const val DIVE_BERRY = "sweet"
 private const val DIVE_BERRIES = 3
 

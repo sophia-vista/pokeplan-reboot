@@ -34,7 +34,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-278 | **Two more Game Corner games:** Level Tower and Flow Shooter. Logic built and tested, screens not (Gate Run is built). Rules in `MODULES/WORLD.md` | New looks the owner likes |
 | REP-279 | **Rescue Base:** first version built (Gather, Battle, base stages, New Rescue Team). Skills, recruits, evolving, Gummis and IQ, endless floors, Explore, challenges, stars and milestones built. `MODULES/RESCUE_BASE.md` | The owner tries it on the phone |
 | REP-280 | **Guild Expedition:** built: moves, items, traps, leaving, IQ skills, upgrades, four dungeons, recruits. `MODULES/DEEP_DIVE.md` | The owner tries it on the phone |
-| REP-281 | **Region games:** ten deep side games, one per region, opened from the map. `MODULES/REGION_GAMES.md` | In its build order. Done: doors on the map (#809), engine test. In progress: Sinnoh, first slice |
+| REP-281 | **Region games:** ten deep side games, one per region, opened from the map. `MODULES/REGION_GAMES.md` | In its build order. Done: doors on the map (#809), engine test, Sinnoh's first slice (#810). In progress: Kanto's Safari Zone, first slice; it waits for the owner's yes to the pictures |
 | REP-231 | **Trim the long spec files** (`MODULES/WORLD.md`, `MINT.md`, `PLAN.md`, `HEAL.md`, `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`): all are near 5,000 words or over | - |
 
 ## Pokémon batch, order of work
