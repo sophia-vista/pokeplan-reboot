@@ -35,7 +35,8 @@ object DeepDive {
     const val FLOORS = 5
     const val HERO_HP = 40
     const val PARTNER_HP = 30
-    const val REGEN_EVERY = 4
+    const val REGEN_EVERY = 2
+    const val STAIRS_HEAL = 12
     const val SIGHT = 6
     const val SAFE_DISTANCE = 6
     val heroes = listOf(393, 390, 387)
@@ -70,7 +71,7 @@ object DeepDive {
 
     fun descend(state: DiveState, map: List<String>, stairs: DiveSpot): DiveState =
         if (!state.atStairs || state.status != DiveStatus.PLAYING) state
-        else lay(state, state.floor + 1, map, stairs)
+        else lay(state.copy(hero = state.hero.copy(hp = (state.hero.hp + STAIRS_HEAL).coerceAtMost(state.hero.maxHp))), state.floor + 1, map, stairs)
 
     private fun lay(state: DiveState, floor: Int, map: List<String>, stairs: DiveSpot): DiveState {
         val random = Random(state.seed * 31 + floor)
@@ -80,8 +81,8 @@ object DeepDive {
         val from = distances(map, entry)
         val beside = around(map, entry).firstOrNull { it != stairs } ?: entry
         val room = cells.filter { (from[it] ?: 0) >= SAFE_DISTANCE && it != stairs }.shuffled(random)
-        val hp = 10 + 3 * floor
-        val foes = room.take(2 + floor / 2 + 1).mapIndexed { i, spot -> DiveUnit(foeSpecies.random(random), spot, hp, hp, i + 1) }
+        val hp = 8 + 3 * floor
+        val foes = room.take(2 + floor / 2).mapIndexed { i, spot -> DiveUnit(foeSpecies.random(random), spot, hp, hp, i + 1) }
         val partner = state.partner.copy(spot = beside, hp = if (state.partner.hp <= 0) PARTNER_HP else state.partner.hp)
         return state.copy(
             floor = floor, map = map, stairs = stairs, hero = state.hero.copy(spot = entry), partner = partner, foes = foes,
@@ -151,7 +152,7 @@ object DeepDive {
         for (id in now.foes.map { it.id }) {
             val foe = now.foes.first { it.id == id }
             val partnerUp = now.partner.hp > 0
-            val damage = 2 + random.nextInt(2 + now.floor / 2)
+            val damage = 1 + random.nextInt(2 + now.floor / 2)
             if (adjacent(now.map, foe.spot, now.hero.spot)) {
                 val hp = (now.hero.hp - damage).coerceAtLeast(0)
                 now = now.copy(hero = now.hero.copy(hp = hp), note = DiveNote.HURT, noteSpecies = foe.species)

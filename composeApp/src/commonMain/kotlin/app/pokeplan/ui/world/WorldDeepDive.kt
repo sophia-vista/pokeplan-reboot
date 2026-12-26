@@ -140,7 +140,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val now = state
             if (now == null) {
-                Text("Beach Cave, ${DeepDive.FLOORS} floors. Tap a square to step towards it.", style = MaterialTheme.typography.bodyLarge)
+                Text("Beach Cave, ${DeepDive.FLOORS} floors. Tap to walk.", style = MaterialTheme.typography.bodyLarge)
                 PixelButton("Dive in", { take(fresh()) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
                 return@Column
             }
@@ -167,7 +167,7 @@ private fun message(state: DiveState): String {
         DiveNote.HIT -> "You hit $who."
         DiveNote.HURT -> "$who hit you."
         DiveNote.BEAT -> "$who fainted."
-        DiveNote.PARTNER_DOWN -> "${name(state.partner)} fainted and waits for you on the next floor."
+        DiveNote.PARTNER_DOWN -> "${name(state.partner)} fainted. Back next floor."
         DiveNote.STAIRS -> "Down the stairs."
         DiveNote.NONE -> "Find the stairs."
     }
