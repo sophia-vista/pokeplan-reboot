@@ -37,7 +37,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 | **Game Corner** | Optional games that shorten a trip |
 | **Settings** | WORLD's own options |
 
-The menu is Today, Map, Teams, Town, Journal, Game Corner.
+The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own game opens from that region on the map (`REGION_GAMES.md`).
 
 - **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
 - **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header. A place with a held, unfinished job or an open evolution trial is marked on the map and in the list, and the chosen place lists each under **For you here** with its own send key; the trial key sends that Pokémon plus the best of the free others, and is off while it is out or busy elsewhere.
@@ -272,7 +272,7 @@ Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
 ### Rescue Base
 
-A standalone incremental game in World's menu. Its rules are in `RESCUE_BASE.md`; the Game Corner rules do not apply to it.
+A standalone incremental game, opened from Rescue Team on the map. Its rules are in `RESCUE_BASE.md`; the Game Corner rules do not apply to it.
 
 ### Extras
 
@@ -304,14 +304,14 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Max Lair.** On the raid den page. All free teams go for 24 hours when their power together reaches 300, and come home with a choice of 3 of the lair legendaries. It opens again 7 days later.
 
-**Contests.** Town's Contest Hall holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and plays five turns against three others, choosing one of its moves each turn.
+**Contests.** The Contests game (Hoenn, opened from the map) holds Cool, Beauty, Cute, Smart and Tough. The player picks one Pokémon and plays five turns against three others, choosing one of its moves each turn.
 
 - Hearts: 1, plus 2 for a move of the contest's types, plus 1 for each 25 levels.
 - **Combo:** a fitting move after a different fitting move adds 1. **Repeat:** the same move twice in a row takes 2.
 - **Jam:** in some turns a rival interrupts and takes 2 hearts, unless the move chosen that turn does no damage.
 - Each category has Normal, Great, Ultra and Master ribbons, **won by each Pokémon** in order. A Pokémon's ribbon pays 100 Poké a rank. The player's first ribbon of each rank also pays 200, 400, 600 or 1,000 Poké, and Master a Rare Candy.
 
-**Pokéathlon**, after HeartGold and SoulSilver. Five courses, each one event, played by a team of three against three rival teams. **Let them do it** scores from stats and level alone, so the games are never required.
+**Pokéathlon** (Johto, opened from the map), after HeartGold and SoulSilver. Five courses, each one event, played by a team of three against three rival teams. **Let them do it** scores from stats and level alone, so the games are never required.
 
 | Course | Event | How it plays | Performance |
 |---|---|---|---|
