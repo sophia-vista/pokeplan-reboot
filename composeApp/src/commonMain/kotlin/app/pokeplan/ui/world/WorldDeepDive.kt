@@ -90,10 +90,12 @@ private const val TILE = 24
 private const val COLS = 26
 private const val ROWS = 22
 private const val STAIRS_AT = 27
-private const val TILES_ACROSS = 9
+private const val TILES_ACROSS = 6
 private const val STEP_MILLIS = 140
 private const val REPEAT_MILLIS = 220L
 private const val SAVE_TURNS = 5
+
+private enum class CampSection { UPGRADES, SKILLS }
 
 private val DiveKind.title: String get() = when (this) {
     DiveKind.APPLE -> "Apple"
@@ -418,8 +420,11 @@ private fun DiveCamp(progress: DiveProgress, onDive: (Int) -> Unit, onChange: ((
             val label = if (!open) "${dungeon.title}: locked" else "${dungeon.title}, $detail" + if (i in progress.cleared) ", cleared" else ""
             PixelButton(label, { if (open) onDive(i) }, Modifier.fillMaxWidth(), color = if (open) Module.WORLD.look.accent else Pixel.InkSoft, enabled = open)
         }
-        Text("Upgrades", style = MaterialTheme.typography.titleMedium)
-        DiveUpgrade.entries.forEach { upgrade ->
+        var opened by remember { mutableStateOf<CampSection?>(null) }
+        CampSection.entries.forEach { section ->
+            val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills, ${DeepDive.SKILLS_ON} at once"
+            PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.fillMaxWidth(), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+            if (section == CampSection.UPGRADES && opened == section) DiveUpgrade.entries.forEach { upgrade ->
             val price = DeepDive.price(progress, upgrade)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -429,9 +434,8 @@ private fun DiveCamp(progress: DiveProgress, onDive: (Int) -> Unit, onChange: ((
                 if (price != null) PixelButton("Buy $price", { onChange { DeepDive.buy(it, upgrade) } }, color = if (progress.treasure >= price) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
             }
         }
-        Text("IQ skills, ${DeepDive.SKILLS_ON} at once", style = MaterialTheme.typography.titleMedium)
-        val active = DeepDive.active(progress)
-        DiveSkill.entries.forEach { skill ->
+            val active = DeepDive.active(progress)
+            if (section == CampSection.SKILLS && opened == section) DiveSkill.entries.forEach { skill ->
             val known = progress.iq >= skill.iq
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -440,6 +444,7 @@ private fun DiveCamp(progress: DiveProgress, onDive: (Int) -> Unit, onChange: ((
                 }
                 if (known) PixelButton(if (skill in active) "On" else "Off", { onChange { DeepDive.toggle(it, skill) } }, color = if (skill in active) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
             }
+        }
         }
     }
 }
