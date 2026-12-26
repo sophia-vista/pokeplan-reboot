@@ -54,7 +54,7 @@ internal fun HonoursBox(model: AppModel, p: OwnedPokemon) {
         Column {
             Course.entries.forEach { c ->
                 val medal = own.medals[c.name] ?: 0
-                FactRow(c.event, if (medal == 0) "No medal yet" else Pokeathlon.MEDALS[medal - 1])
+                FactRow("${c.label} course", if (medal == 0) "No medal yet" else Pokeathlon.MEDALS[medal - 1])
             }
         }
         Head("Marks")

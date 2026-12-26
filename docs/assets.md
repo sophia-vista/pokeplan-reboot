@@ -25,6 +25,7 @@ Commits are the ones pinned in the scripts.
 | PokeAPI cries | [PokeAPI/cries](https://github.com/PokeAPI/cries) | `b3a9044` |
 | SpriteCollab | [PMDCollab/SpriteCollab](https://github.com/PMDCollab/SpriteCollab) | `cf6c95f`; 23 newer forms from `709f2e3`; head points and 13 redrawn forms from `6ecdf17` |
 | Emerald | [pret/pokeemerald](https://github.com/pret/pokeemerald) | `9103e52`; Hoenn map `731ad5b` |
+| HeartGold and SoulSilver | [pret/pokeheartgold](https://github.com/pret/pokeheartgold) | `8b64f1e` |
 | FireRed | [pret/pokefirered](https://github.com/pret/pokefirered) | `ce6406d` |
 | Crystal | [pret/pokecrystal](https://github.com/pret/pokecrystal) | `3c813b0` |
 | Platinum | [pret/pokeplatinum](https://github.com/pret/pokeplatinum) | `c668969` |
@@ -57,6 +58,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | Folders | Forms | Fetched by |
 |---|---|---|
 | The folder itself: idle, facing front (walk where there is no idle) | 1,098 | `fetch_pmd.py` |
+| `attack`, facing front, for contest shows | 1,075 | `fetch_pmd.py attack` |
 | `sleep`, `hop`, `eat` | 1,087, 1,081, 243 | `fetch_pmd.py` |
 | `walk-down`, `walk-side`, `walk-up` | 1,089 | `fetch_pmd.py`, or `walk` alone |
 | `walk-diag-down`, `walk-diag-up` | 1,078 | `fetch_pmd.py diag` |
@@ -91,6 +93,8 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `scenes/` | Eleven battle backdrops: city (PLAN), meadow (CARE), forest, route, mountain, volcano cave, beach, desert, thunder plains, ice cave, damp cave | Showdown client (by the Showdown artists), `fetch_scenes.py` |
 | `scenes/spring.png` | CARE's hot spring: whole tiles of Lavaridge Town, rearranged | Emerald, `compose_hot_spring.py` |
 | `backgrounds/` | Black/White PC box wallpapers 01, 07, 08, 11, 12 and 15, drawn tiled and mirrored at a whole-number scale | PKHeX (licence file beside them), no script |
+| `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
+| `athlon/` | Pokéathlon courts: hurdle track, relay loop, jumping wall, stage, snow court | HeartGold, `fetch_athlon.py` |
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
 | `hoenn/room/` | Six finished rooms and 42 see-through decorations, for BASE. In the app | `compose_secret_base.py` |
 | `hoenn/plots/` | Five Berry trees (Cheri, Aspear, Pecha, Chesto, Rawst), dirt pile and sprout, for BASE. In the app | `prepare_berry_trees.py` |
@@ -108,6 +112,7 @@ For WORLD, the launcher and the page backgrounds. Each map or tileset shows its 
 |---|---|---|
 | `rescue-maps/` | All 245 Red Rescue Team ground maps. `maps.tsv` describes them, `sources.tsv` is the receipt | Rescue Team code, `fetch_rescue_maps.py`. No ROM needed |
 | `sky-maps/` | 440 Explorers of Sky ground maps, without the warning and ratings screens | Sky ROM, `extract_sky_maps.py` |
+| `contest-fx/` | One move effect per type for contest shows, with frame times | Sky ROM rip (`rip/sky/effects`), `pick_contest_effects.py`, copied as they are |
 | `water/ripple.png` | The hot spring's ripple, three frames of 64 x 40 (effect 001-16, 200 ms each) | Sky ROM, `extract_sky_effects.py`, copied as it is |
 | `rescue-maps/collision/`, `sky-maps/collision/` | Where Pokémon can walk, one mark per 8 px tile: Pokémon Square, Treasure Town south (`T00P01`) and north (`T01P01A`, `T01P02A`). Treasure Town east has no usable collision in the game | The games' own data, `extract_map_collision.py` (`--sky ROM` for Sky) |
 | `tiles/rr-NN.png` | 64 Rescue Team dungeon tilesets. `rr-tilesets.tsv` names their dungeons; 44 have no known name | Rescue ROM, `tools/tiles/extract_rescue_tiles.py` |
