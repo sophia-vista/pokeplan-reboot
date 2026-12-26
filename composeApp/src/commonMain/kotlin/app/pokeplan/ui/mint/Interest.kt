@@ -85,18 +85,20 @@ internal fun PendingReview(model: AppModel) {
         capture?.watch(model.mintData.settings.captureNotifications, model.mintData.settings.captureMessages, readScope)
     }
     var unplaced by remember { mutableStateOf<List<CaptureCandidate>>(emptyList()) }
+    val settled = remember { mutableSetOf<String>() }
     LaunchedEffect(capture) {
         if (capture == null) return@LaunchedEffect
         while (true) {
-            val found = capture.take()
+            val read = capture.waiting()
+            val found = read.filter { it.ref !in settled }
             if (found.isNotEmpty()) {
                 val results = found.map { it to mint.capture(it) }
                 val lost = results.filter { it.second.needsAccount }.map { it.first }
-                capture.keep(lost)
                 unplaced = lost
                 captureProblem = results.filter { !it.second.needsAccount }
                     .mapNotNull { it.second.reason?.takeIf { reason -> reason != "Already recorded." } }.firstOrNull()
             }
+            capture.done(read.map { it.ref }.toSet() - unplaced.map { it.ref }.toSet())
             delay(5_000)
         }
     }
@@ -112,7 +114,8 @@ internal fun PendingReview(model: AppModel) {
                 UnplacedRow(model, c) { accountId ->
                     if (accountId != null) mint.capture(c, accountId)
                     unplaced = unplaced.filter { it.ref != c.ref }
-                    cscope.launch { capture?.keep(capture.take().filter { it.ref != c.ref }) }
+                    settled += c.ref
+                    cscope.launch { capture?.done(setOf(c.ref)) }
                 }
             }
             waiting.forEach { t ->

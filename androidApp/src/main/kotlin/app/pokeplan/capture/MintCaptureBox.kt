@@ -2,6 +2,8 @@ package app.pokeplan.capture
 
 import android.content.Context
 import android.util.Log
+import app.pokeplan.LiveStore
+import app.pokeplan.app.storage.StoreWrites
 import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.mint.CaptureCandidate
 import kotlinx.serialization.Serializable
@@ -11,6 +13,7 @@ import java.io.File
 internal object MintCaptureBox {
     private const val TAG = "MintCapture"
     private const val FILE = "mint-capture.sealed"
+    private const val ASIDE = "mint-capture-aside-"
     private const val LIMIT = 40
     private const val KEEP_MILLIS = 7L * 86_400_000L
     private val json = Json { ignoreUnknownKeys = true }
@@ -22,57 +25,88 @@ internal object MintCaptureBox {
     fun add(context: Context, found: List<CaptureCandidate>): Int {
         if (found.isEmpty()) return 0
         val now = System.currentTimeMillis()
-        val kept = (read(context) + found).filter { it.atMillis >= now - KEEP_MILLIS }.distinctBy { it.ref }.takeLast(LIMIT)
-        return if (write(context, kept)) kept.size else 0
+        val box = file(context)
+        sweep(context, now)
+        val held = read(box)
+        val kept = (held.orEmpty() + found).filter { it.atMillis >= now - KEEP_MILLIS }.distinctBy { it.ref }.takeLast(LIMIT)
+        if (kept.isEmpty()) {
+            if (held != null) box.delete()
+            return 0
+        }
+        val sealed = seal(kept) ?: return 0
+        if (held == null && !box.renameTo(File(box.parentFile, "$ASIDE$now.sealed"))) return 0
+        return if (write(box, sealed)) kept.size else 0
     }
 
     @Synchronized
-    fun take(context: Context): List<CaptureCandidate> {
-        val items = read(context)
-        file(context).delete()
-        return items
+    fun waiting(context: Context): List<CaptureCandidate> {
+        val now = System.currentTimeMillis()
+        sweep(context, now)
+        return files(context).flatMap { read(it).orEmpty() }.filter { it.atMillis >= now - KEEP_MILLIS }.distinctBy { it.ref }
+    }
+
+    @Synchronized
+    fun done(context: Context, refs: Set<String>) {
+        for (f in files(context)) {
+            val held = read(f) ?: continue
+            leave(f, held, held.filter { it.ref !in refs })
+        }
+    }
+
+    fun doneOnceSaved(context: Context, refs: Set<String>) {
+        if (refs.isNotEmpty() && StoreWrites.flush() && !StoreWrites.failed && !LiveStore.writeFailed) done(context, refs)
+    }
+
+    private fun leave(f: File, held: List<CaptureCandidate>, left: List<CaptureCandidate>) {
+        when {
+            left.isEmpty() -> f.delete()
+            left.size < held.size -> seal(left)?.let { write(f, it) }
+        }
+    }
+
+    private fun sweep(context: Context, now: Long) {
+        temp(file(context)).delete()
+        for (f in files(context)) {
+            val held = read(f)
+            if (held != null) leave(f, held, held.filter { it.atMillis >= now - KEEP_MILLIS })
+            else if (f.lastModified() < now - KEEP_MILLIS) f.delete()
+        }
     }
 
     @Synchronized
     fun clear(context: Context) {
-        file(context).delete()
+        (files(context) + temp(file(context))).forEach { it.delete() }
     }
 
     private fun file(context: Context) = File(context.applicationContext.filesDir, FILE)
 
-    private fun read(context: Context): List<CaptureCandidate> = try {
-        val f = file(context)
-        if (!f.isFile) emptyList()
-        else {
-            val plain = KeystoreMintKey.cipher().open(f.readText())
-            if (plain == null) emptyList() else json.decodeFromString(Box.serializer(), plain).items
-        }
+    private fun temp(box: File) = File(box.parentFile, "$FILE.tmp")
+
+    private fun files(context: Context): List<File> =
+        context.applicationContext.filesDir.listFiles { f -> f.name.startsWith(ASIDE) }.orEmpty().sortedBy { it.name } + file(context)
+
+    private fun read(f: File): List<CaptureCandidate>? = try {
+        if (!f.isFile) emptyList() else KeystoreMintKey.cipher().open(f.readText())?.let { json.decodeFromString(Box.serializer(), it).items }
     } catch (e: Exception) {
-        emptyList()
+        null
     }
 
-    private fun write(context: Context, items: List<CaptureCandidate>): Boolean {
-        val f = file(context)
-        val sealed = try {
-            if (items.isEmpty()) null else KeystoreMintKey.cipher().seal(json.encodeToString(Box.serializer(), Box(items)))
-        } catch (e: Exception) {
-            null
-        }
-        if (sealed == null) {
-            f.delete()
-            return false
-        }
-        return try {
-            val temp = File(f.parentFile, "$FILE.tmp")
+    private fun seal(items: List<CaptureCandidate>): String? = try {
+        KeystoreMintKey.cipher().seal(json.encodeToString(Box.serializer(), Box(items)))
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun write(box: File, sealed: String): Boolean {
+        val temp = temp(box)
+        val written = try {
             temp.writeText(sealed)
-            if (!temp.renameTo(f)) {
-                f.delete()
-                temp.renameTo(f)
-            }
-            true
+            temp.renameTo(box)
         } catch (e: Exception) {
             Log.w(TAG, "the alert box could not be written: ${e.javaClass.simpleName}")
             false
         }
+        if (!written) temp.delete()
+        return written
     }
 }

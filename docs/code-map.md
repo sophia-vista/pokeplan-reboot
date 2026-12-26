@@ -59,7 +59,7 @@ Outside the database, on the phone:
 | Launcher pages, widgets and side panel | Preferences file `launcher`, encoded by `LauncherPrefs` |
 | Weather for the launcher | Preferences file `weather`, kept by `WeatherClient` |
 | Camera choices from outside the app | Preferences file `camera_prefs`, `CameraPrefsFile` |
-| Waiting bank alerts, and which banks to read | `mint-capture.sealed` (`MintCaptureBox`), `mint-capture-scope.sealed` (`MintCaptureScopeBox`) |
+| Waiting bank alerts, and which banks to read | `mint-capture.sealed` and `mint-capture-aside-*.sealed` (`MintCaptureBox`), `mint-capture-scope.sealed` (`MintCaptureScopeBox`) |
 | Daily backups on the phone | `filesDir/backups/`, `LiveBackup` |
 | Backup folder and its passphrase | Preferences file `offphone`, `OffPhone` |
 | Crash record, performance run | `CrashGuard` (`crash_guard`), `AndroidPerfRecorder` (`diagnostics`) |
