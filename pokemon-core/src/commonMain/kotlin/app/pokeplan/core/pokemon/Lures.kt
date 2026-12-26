@@ -9,6 +9,7 @@ import app.pokeplan.core.dex.Region
 import app.pokeplan.core.dex.SpeciesInfo
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.PokemonMethod
+import kotlin.math.abs
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
@@ -171,6 +172,31 @@ object Lures {
         return rates.last().first
     }
 
+    fun specialHits(picked: Map<LureKind, ActiveLure>, rng: Random): Boolean = LureKind.SPECIAL in picked && rng.nextInt(100) < SPECIAL_PERCENT
+
+    fun choices(
+        picked: Map<LureKind, ActiveLure>,
+        count: Int,
+        region: Region,
+        rates: List<Pair<Rarity, Int>>,
+        rng: Random,
+        needs: CollectionNeeds?,
+        used: MutableSet<ActiveLure>,
+    ): List<HatchOption> {
+        val chosen = LinkedHashMap<Int, HatchOption>()
+        val typed = picked[LureKind.TYPE]?.takeIf { it.sure }
+        val special = specialHits(picked, rng)
+        var tries = 0
+        while (chosen.size < count && tries++ < 60) {
+            val roll = roll(picked, region, rates, rng, needs, special = special && chosen.isEmpty(), taken = chosen.keys)
+            if (typed != null && typed !in roll.used && chosen.isNotEmpty()) break
+            if (roll.option.speciesId in chosen) continue
+            used += roll.used.filter { it.kind != LureKind.SPECIAL || chosen.isEmpty() }
+            chosen[roll.option.speciesId] = roll.option
+        }
+        return chosen.values.toList()
+    }
+
     fun roll(
         picked: Map<LureKind, ActiveLure>,
         region: Region,
@@ -178,6 +204,8 @@ object Lures {
         rng: Random,
         needs: CollectionNeeds? = null,
         bump: (Rarity) -> Rarity = { it },
+        special: Boolean = specialHits(picked, rng),
+        taken: Set<Int> = emptySet(),
         weight: (HatchOption) -> Double = { 1.0 },
     ): LureRoll {
         val used = picked.values.toMutableSet()
@@ -185,10 +213,14 @@ object Lures {
         var from = region
         if (regionLure != null && (regionLure.sure || rng.nextInt(100) < REGION_PERCENT)) from = Region.valueOf(regionLure.value)
 
-        if (LureKind.SPECIAL in picked && rng.nextInt(100) < SPECIAL_PERCENT) {
-            val pool = specialsIn(from)
-            if (pool.isNotEmpty()) {
-                val owed = pool.filter { needs?.missing(it.id, false) != false }.ifEmpty { pool }
+        val typeLure = picked[LureKind.TYPE]
+        val type = typeLure?.let { PokemonType.valueOf(it.value) }
+        val specialLure = picked[LureKind.SPECIAL]
+        if (specialLure != null) {
+            val pool = specialsIn(from).filter { typeLure?.sure != true || type in Dex.defaultForm(it.id).types }
+            if (pool.isEmpty()) used -= specialLure
+            else if (special) {
+                val owed = pool.filter { needs?.owns(it.id) != true }.ifEmpty { pool }
                 val species = owed[rng.nextInt(owed.size)]
                 return LureRoll(HatchOption(species.id, Dex.defaultForm(species.id).identifier), used)
             }
@@ -202,12 +234,16 @@ object Lures {
         }
         while (rarity.ordinal > 0 && HatchRules.pool(from, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
 
-        val typeLure = picked[LureKind.TYPE]
-        val type = typeLure?.let { PokemonType.valueOf(it.value) }
         var keep: (HatchOption) -> Boolean = { true }
         if (typeLure != null && typeLure.sure) {
-            val match: (HatchOption) -> Boolean = { hasType(it, type!!) }
-            val here = (listOf(rarity) + Rarity.entries.filter { it != rarity }.sortedByDescending { it.ordinal })
+            val match: (HatchOption) -> Boolean = { it.speciesId !in taken && hasType(it, type!!) }
+            val here = Rarity.entries.sortedWith(
+                compareBy(
+                    { rarityLure?.sure == true && it != Rarity.RARE && it != Rarity.SUPER_RARE },
+                    { abs(it.ordinal - rarity.ordinal) },
+                    { it.ordinal },
+                ),
+            )
             val place = (listOf(from) + regions.filter { it != from }).firstNotNullOfOrNull { r ->
                 here.firstOrNull { HatchRules.pool(r, it).any(match) }?.let { r to it }
             }

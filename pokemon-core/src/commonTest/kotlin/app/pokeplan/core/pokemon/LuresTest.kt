@@ -12,6 +12,7 @@ import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.core.reward.PlayerState
 import app.pokeplan.core.reward.RewardEngine
 import app.pokeplan.core.reward.moduleEgg
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,5 +89,82 @@ class LuresTest {
         val found = (1..2000).count { Dex.species(Lures.roll(picked(lure), region, rates, rng).option.speciesId).isSpecial }
         assertTrue(found in 50..160, "$found")
         assertTrue(Lures.regions.flatMap { Lures.specialsIn(it) }.none { it.isMythical })
+    }
+
+    @Test
+    fun aTypeMaxLureFallsBackToTheNearestRarityLowerFirst() {
+        val rng = Random(7)
+        var checked = 0
+        for (type in PokemonType.entries) for (region in Lures.regions) for (wanted in Rarity.entries) {
+            val has = Rarity.entries.filter { r -> HatchRules.pool(region, r).any { type in Dex.form(it.formIdentifier)!!.types } }
+            if (wanted in has || has.isEmpty() || HatchRules.pool(region, wanted).isEmpty()) continue
+            val nearest = has.minWith(compareBy({ abs(it.ordinal - wanted.ordinal) }, { it.ordinal }))
+            val option = Lures.roll(picked(ActiveLure(LureKind.TYPE, type.name, sure = true)), region, listOf(wanted to 100), rng).option
+            assertEquals(nearest, HatchRules.rarity(option.speciesId), "$type $region $wanted")
+            checked++
+        }
+        assertTrue(checked > 0)
+    }
+
+    @Test
+    fun theShinyLureTriplesTheWholeChance() {
+        assertEquals(Shiny.chance(15, 1.2, 0.05) * 3, Shiny.chance(15, 1.2, 0.05, Lures.SHINY_BOOST), 1e-12)
+        assertEquals(1.0, Shiny.chance(15, 1.0, 0.9, Lures.SHINY_BOOST))
+    }
+
+    @Test
+    fun theSpecialChanceIsPerFindNotPerChoice() {
+        val rng = Random(8)
+        val lures = picked(ActiveLure(LureKind.SPECIAL, sure = true))
+        val region = Lures.regions.first { Lures.specialsIn(it).isNotEmpty() }
+        val finds = (1..4000).map { Lures.choices(lures, 3, region, rates, rng, null, mutableSetOf()) }
+        val hit = finds.count { options -> options.any { Dex.species(it.speciesId).isSpecial } }
+        assertTrue(hit in 140..270, "$hit")
+        assertTrue(finds.all { options -> options.count { Dex.species(it.speciesId).isSpecial } <= 1 })
+    }
+
+    @Test
+    fun aSpecialLureKeepsToTheTypeOfATypeMaxLure() {
+        val rng = Random(9)
+        val special = ActiveLure(LureKind.SPECIAL, sure = true)
+        var none = 0
+        var some = 0
+        for (type in PokemonType.entries) for (region in Lures.regions) {
+            val typed = ActiveLure(LureKind.TYPE, type.name, sure = true)
+            val legends = Lures.specialsIn(region).any { type in Dex.defaultForm(it.id).types }
+            repeat(100) {
+                val roll = Lures.roll(picked(special, typed), region, rates, rng)
+                assertTrue(type in Dex.form(roll.option.formIdentifier)!!.types)
+                assertEquals(legends, special in roll.used, "$type $region")
+            }
+            if (legends) some++ else none++
+        }
+        assertTrue(some > 0 && none > 0)
+    }
+
+    @Test
+    fun theSpecialLurePrefersALegendNotOwnedYet() {
+        val region = Lures.regions.first { Lures.specialsIn(it).size > 1 }
+        val pool = Lures.specialsIn(region)
+        val needs = CollectionNeeds()
+        pool.drop(1).forEach { needs.add(it.id, Dex.defaultForm(it.id).identifier, null, false, false) }
+        val rng = Random(10)
+        repeat(20) {
+            assertEquals(pool.first().id, Lures.roll(picked(ActiveLure(LureKind.SPECIAL, sure = true)), region, rates, rng, needs, special = true).option.speciesId)
+        }
+    }
+
+    @Test
+    fun aTypeMaxLureSpillsIntoOtherRegionsToFillThreeChoices() {
+        val rng = Random(11)
+        var spilled = 0
+        for (type in PokemonType.entries) for (region in Lures.regions) {
+            val options = Lures.choices(picked(ActiveLure(LureKind.TYPE, type.name, sure = true)), 3, region, rates, rng, null, mutableSetOf())
+            assertEquals(3, options.size, "$type $region")
+            assertTrue(options.all { type in Dex.form(it.formIdentifier)!!.types })
+            val home = Rarity.entries.flatMap { HatchRules.pool(region, it) }.filter { type in Dex.form(it.formIdentifier)!!.types }.map { it.speciesId }.toSet()
+            if (home.size < 3) spilled++
+        }
+        assertTrue(spilled > 0)
     }
 }

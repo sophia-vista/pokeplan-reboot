@@ -78,6 +78,6 @@ fun RewardEngine.moduleEgg(state: PlayerState, module: LifeModule, newPokemonId:
     val picked = Lures.at(state.lures, LureSite(Lures.EGG, module))
     val roll = Lures.roll(picked, module.region, Egg.rates(TASK_EGG_MINUTES, false).weights, rng, needs)
     val size = state.partyOf(module.partyId).size
-    val egg = Hatching.create(newPokemonId, roll.option, size, nowMillis, TASK_EGG_MINUTES, rng, Lures.shinyBoost(picked), needs).copy(partyId = module.partyId)
+    val egg = Hatching.create(newPokemonId, roll.option, size, nowMillis, TASK_EGG_MINUTES, rng, needs = needs, shinyBoost = Lures.shinyBoost(picked)).copy(partyId = module.partyId)
     return join(state.copy(lures = Lures.spend(state.lures, roll.used)), egg, fromTask = true)
 }

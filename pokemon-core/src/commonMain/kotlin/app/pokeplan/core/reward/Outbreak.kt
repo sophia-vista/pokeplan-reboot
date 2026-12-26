@@ -58,16 +58,7 @@ fun RewardEngine.outbreakOptions(
     picked: Map<LureKind, ActiveLure> = emptyMap(),
     used: MutableSet<ActiveLure> = mutableSetOf(),
 ): List<OutbreakOption> {
-    val chosen = LinkedHashMap<Int, OutbreakOption>()
-    var tries = 0
-    while (chosen.size < OUTBREAK_OPTIONS && tries++ < 60) {
-        val roll = Lures.roll(picked, region, tier.rarity, rng, needs)
-        val option = roll.option
-        if (option.speciesId in chosen) continue
-        used += roll.used
-        chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
-    }
-    return chosen.values.toList()
+    return Lures.choices(picked, OUTBREAK_OPTIONS, region, tier.rarity, rng, needs, used).map { OutbreakOption(it.speciesId, it.formIdentifier) }
 }
 
 fun RewardEngine.outbreakShinyMultiplier(state: PlayerState, partyId: String): Double {
@@ -82,8 +73,8 @@ fun RewardEngine.claimOutbreak(state: PlayerState, outbreak: Outbreak, speciesId
     val partyId = module.partyId
     val known = state.caught + state.pokemon.map { it.speciesId }
     val size = state.partyOf(partyId).size
-    val shiny = outbreak.shinyRolls * outbreakShinyMultiplier(state, partyId) * outbreak.shinyBoost
-    val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny, state.needs()).copy(partyId = partyId)
+    val shiny = outbreak.shinyRolls * outbreakShinyMultiplier(state, partyId)
+    val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny, state.needs(), outbreak.shinyBoost).copy(partyId = partyId)
     val lead = state.lead(partyId)?.id ?: p.id.takeIf { p.inParty }
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
     val candies = if (outbreak.shinyRolls >= OutbreakTier.GREAT.shinyRolls) OUTBREAK_LEVEL_CANDIES else 0

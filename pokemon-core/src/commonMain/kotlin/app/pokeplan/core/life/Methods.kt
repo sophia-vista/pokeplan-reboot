@@ -128,23 +128,15 @@ object Methods {
         picked: Map<LureKind, ActiveLure> = emptyMap(),
         used: MutableSet<ActiveLure> = mutableSetOf(),
     ): List<OutbreakOption> {
-        val chosen = LinkedHashMap<Int, OutbreakOption>()
-        var tries = 0
-        while (chosen.size < method.options && tries++ < 60) {
-            val roll = Lures.roll(picked, region, Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).weights, rng, needs)
-            val option = roll.option
-            if (option.speciesId in chosen) continue
-            used += roll.used
-            chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
-        }
-        return chosen.values.toList()
+        return Lures.choices(picked, method.options, region, Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).weights, rng, needs, used)
+            .map { OutbreakOption(it.speciesId, it.formIdentifier) }
     }
 
     fun claim(state: PlayerState, encounter: Encounter, speciesId: Int, newPokemonId: String, nowMillis: Long, rng: Random): Outcome? {
         if (!encounter.isReady(nowMillis)) return null
         val option = encounter.options.firstOrNull { it.speciesId == speciesId } ?: return null
         val partyId = encounter.method.module.partyId
-        val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng, encounter.shinyBoost, state.needs())
+        val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng, needs = state.needs(), shinyBoost = encounter.shinyBoost)
             .copy(partyId = partyId)
             .let { if (encounter.method == PokemonMethod.UNOWN) it.copy(cosmeticForm = newLetter(state, rng)) else it }
         return RewardEngine.join(state, p, fromTask = false)

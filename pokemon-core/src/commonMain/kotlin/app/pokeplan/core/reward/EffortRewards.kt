@@ -33,7 +33,7 @@ fun RewardEngine.effort(state: PlayerState, e: EffortEvent, rng: Random): Outcom
         (if (e.lure != null && e.lure in types) LURE_WEIGHT else 1.0) *
             (if (spotlight in types) SPOTLIGHT_WEIGHT else 1.0)
     }
-    val hatched = Hatching.create(e.newPokemonId, roll.option, state.party.size, e.nowMillis, e.minutes, rng, perks.multiplier(PerkBucket.SHINY_HUNTER) * Lures.shinyBoost(picked), needs)
+    val hatched = Hatching.create(e.newPokemonId, roll.option, state.party.size, e.nowMillis, e.minutes, rng, perks.multiplier(PerkBucket.SHINY_HUNTER), needs, Lures.shinyBoost(picked))
     rewards += Reward.Hatched(hatched, fromTask = false)
 
     var coins = scaled(e.minutes / 5 * COINS_PER_FIVE_MINUTES, perks.multiplier(PerkBucket.COINS))
@@ -143,7 +143,7 @@ fun RewardEngine.achievement(state: PlayerState, e: AchievementEvent, rng: Rando
         val roll = Lures.roll(picked, e.region, Egg.rates(TASK_EGG_MINUTES, false).weights, rng, needs, { luckyBump(it, perks[PerkBucket.EGG_LUCK], rng) })
         lures = Lures.spend(lures, roll.used)
         val eggId = if (n == 0) e.newPokemonId else "${e.newPokemonId}-${n + 1}"
-        val egg = Hatching.create(eggId, roll.option, partySize, e.nowMillis, TASK_EGG_MINUTES, rng, perks.multiplier(PerkBucket.SHINY_HUNTER) * Lures.shinyBoost(picked), needs)
+        val egg = Hatching.create(eggId, roll.option, partySize, e.nowMillis, TASK_EGG_MINUTES, rng, perks.multiplier(PerkBucket.SHINY_HUNTER), needs, Lures.shinyBoost(picked))
         pokemon = pokemon + egg
         tally = tally.counted(egg)
         caught = known + egg.speciesId

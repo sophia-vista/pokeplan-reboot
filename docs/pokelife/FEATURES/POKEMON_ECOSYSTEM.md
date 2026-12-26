@@ -219,7 +219,9 @@ Built (REP-171). Numbers are starting values *(tune)*. Lures work everywhere, no
 - **Length:** 10 finds. A pick of three is one find. Days without the app cost nothing.
 - **Scope:** one feature (a method, Focus, task eggs, outbreaks), one module or the whole app. It bends the roll, so it is used when the find is made, not when it is met. The shiny boost stays with a waiting find.
 - **Overlap:** one of each kind per scope. When scopes overlap, the narrowest one of a kind works and only that one is used up.
-- **No match for a guarantee:** rarity gives way first, then region, never type. A Lure that could not hold is not used. The setup says so beforehand.
+- **No match for a guarantee:** rarity gives way first (to the nearest rarity, lower first), then region, never type. A Lure that could not hold is not used. The setup says so beforehand. A pick of three under a Type Max Lure may draw from other module regions to fill all three.
+- **Special Lure:** the 5% is per find, not per choice. A legendary not owned yet comes first. With a Type Max Lure it must have that type; where none does, the Special Lure keeps its use.
+- **Shiny Lure:** triples the whole shiny chance, growth included, up to certain.
 - **Not affected:** WORLD floors, Unown, Rotom, fossils, in-game trades, the Friend Safari, visitors and the first egg.
 - **Set from the Bag.** Each module's Today shows the Lures at work there.
 

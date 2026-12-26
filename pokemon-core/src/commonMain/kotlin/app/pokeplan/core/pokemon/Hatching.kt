@@ -46,6 +46,7 @@ object Hatching {
         rng: Random,
         shinyMultiplier: Double = 1.0,
         needs: CollectionNeeds? = null,
+        shinyBoost: Double = 1.0,
     ): OwnedPokemon {
         val species = Dex.species(option.speciesId)
         val form = checkNotNull(Dex.form(option.formIdentifier)) { "unknown form ${option.formIdentifier}" }
@@ -72,7 +73,7 @@ object Hatching {
                 else needs.missingFirst(species.id, listOf(Gender.MALE, Gender.FEMALE)) { listOf(CollectionSlots.key(species.id, form.identifier, null, it == Gender.FEMALE)) }.singleOrNull() ?: rolled
             },
             ivs = StatSpread.random(StatCalculator.MAX_IV, rng),
-            isShiny = Shiny.roll(rng, sessionMinutes, shinyMultiplier, needs?.growth(species.id) ?: 0.0),
+            isShiny = Shiny.roll(rng, sessionMinutes, shinyMultiplier, needs?.growth(species.id) ?: 0.0, shinyBoost),
             friendship = species.baseFriendship,
             cosmeticForm = cosmetic,
             personality = rng.nextInt(PERSONALITY_RANGE),
