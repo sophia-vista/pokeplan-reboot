@@ -15,7 +15,7 @@ Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items,
 - **Who (38):** the 27 starters of the nine generations, and Pikachu, Eevee, Meowth, Psyduck, Machop, Cubone, Skitty, Phanpy, Vulpix, Shinx and Riolu.
 - **Boss:** each boss beaten **for the first time ever** gives one of them not recruited yet, until all are.
 - **Luck:** 2% on each floor climbed **past the record**, any of the 38. A new team replaying floors brings nobody. Floors farmed while away give nothing.
-- **Roll:** 200 Stones for any of the 38, repeats allowed, 1.5 times more each time, for good: a prestige does not lower it.
+- **Roll:** 200 Stones for any of the 38, repeats allowed, 1.5 times more each time. A new Rescue Team or a challenge does not lower it. Trading for Guild Stars starts it over, from 200 Stones plus 100 for each star held *(tune)*.
 - **A recruit joins the PC** at once, shiny 1 in 512 with no growing chance and without raising it for later meetings, origin "Joined at the Rescue Base". Transferring one pays a quarter of the usual candy and Poké *(tune)*.
 - **In the game:** a recruit can take any of the six helper places. It does not change the place's numbers.
 
@@ -48,5 +48,5 @@ Scouts cost 500 Apples, 1.35 times more per area, and take 5 minutes plus 1 per 
 ## Challenges, stars, milestones
 
 - **Challenges** (after the first new team): Hands Off (taps do nothing), Lone Ranger (one helper, six times as strong), Lean Season (gathering halved). In Hands Off the first helper is free, since taps cannot earn it. A running challenge can be stopped, which restarts the run without it. Starting one restarts the run without points. Beating floor 30 in it gives 25% speed for good.
-- **Guild Stars:** 100 Rescue Points trade for 1 star, spending all points and skills and restarting the run. Each star is 50% speed.
+- **Guild Stars:** 100 Rescue Points trade for 1 star, spending all points and skills and restarting the run. Each star is 50% speed. The roll price starts over, half as dear again for each star held, the same as the speed a star gives.
 - **Milestones:** 13 goals (floors, areas, recruits, new teams), each 2% speed.
