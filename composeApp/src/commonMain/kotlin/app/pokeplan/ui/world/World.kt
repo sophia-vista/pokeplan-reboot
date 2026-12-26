@@ -164,7 +164,7 @@ enum class WorldSection(val label: String, val icon: String) {
     RAID("Raid den", "exp-share"),
     ALL_TEAMS("All teams", "exp-share"),
     RESCUE("Rescue Base", "oran-berry"),
-    DIVE("Deep Dive", "town-map"),
+    DIVE("Guild Expedition", "town-map"),
 }
 
 @Composable

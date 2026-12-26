@@ -17,9 +17,10 @@ class DeepDiveTest {
             if (apple >= 0 && s.hero.hp <= s.hero.maxHp - DeepDive.APPLE_HEAL) { s = DeepDive.use(s, apple); continue }
             val here = s.hero.spot
             val close = s.foes.filter { DeepDive.canStep(hall, here, it.spot) }
-            if (close.size >= 2 && s.pp[1] > 0) { s = DeepDive.cast(s, DiveMove.BURST); continue }
+            val slot = s.moves.indices.filter { s.pp[it] > 0 && DeepDive.targets(s, it).isNotEmpty() }
+                .maxByOrNull { at -> DeepDive.targets(s, at).size * 10 + DiveMoves.against(DiveMoves.attack(s.moves[at])!!.type, DeepDive.targets(s, at).first().species) }
+            if (slot != null) { s = DeepDive.cast(s, slot); continue }
             val hard = close.firstOrNull { it.boss } ?: close.firstOrNull()
-            if (hard != null && hard.boss && s.pp[0] > 0) { s = DeepDive.cast(s, DiveMove.SHOT); continue }
             val goal = s.foes.firstOrNull { it.boss }?.spot ?: s.stairs
             val far = DeepDive.distances(hall, goal)
             val next = hard?.spot ?: far.keys.filter { DeepDive.canStep(hall, here, it) && it != here }.minBy { far.getValue(it) }
@@ -73,12 +74,27 @@ class DeepDiveTest {
     @Test
     fun movesSpendTheirUsesAndRefillOnANewFloor() {
         val s = DeepDive.start(hall, stairs, 1, 393)
+        assertTrue(s.moves.isNotEmpty() && s.moves.size <= DiveMoves.MOST)
         val set = s.copy(foes = listOf(DiveUnit(98, beside(s), 99, 99, 1)), partner = s.partner.copy(hp = 0))
-        val after = DeepDive.cast(set, DiveMove.BURST)
-        assertEquals(listOf(5, 2), after.pp)
-        assertEquals(90, after.foes.single().hp)
-        assertEquals(DiveNote.NO_TARGET, DeepDive.cast(s.copy(foes = emptyList()), DiveMove.SHOT).note)
-        assertEquals(listOf(5, 3), DeepDive.descend(after.copy(atStairs = true), hall, stairs).pp)
+        val slot = s.moves.indices.first { DeepDive.targets(set, it).isNotEmpty() }
+        val after = DeepDive.cast(set, slot)
+        assertEquals(s.pp[slot] - 1, after.pp[slot])
+        assertTrue(after.foes.single().hp < 99)
+        assertEquals(DiveNote.NO_TARGET, DeepDive.cast(s.copy(foes = emptyList()), 0).note)
+        assertEquals(s.pp, DeepDive.descend(after.copy(atStairs = true), hall, stairs).pp)
+    }
+
+    @Test
+    fun typesChangeTheDamageAndARunFromBeforeGetsItsMoves() {
+        val water = app.pokeplan.core.dex.PokemonType.WATER
+        assertEquals(1.4, DiveMoves.against(water, 74, 1.4).let { if (it > 1.4) 1.4 else it })
+        assertTrue(DiveMoves.against(water, 393) < 1.0)
+        val s = DeepDive.start(hall, stairs, 1, 393)
+        val old = s.copy(moves = emptyList(), partnerMoves = emptyList(), pp = listOf(5, 3), partnerPp = listOf(4, 2), seen = emptySet())
+        val fixed = DeepDive.prepared(old)
+        assertEquals(s.moves, fixed.moves)
+        assertEquals(s.pp, fixed.pp)
+        assertTrue(fixed.seen.isNotEmpty())
     }
 
     @Test
