@@ -29,6 +29,14 @@ Explorers' own small game (owner's choice, 26 December 2026): turn-based Mystery
 - **IQ skills**, 3 on at once: Trap Seer (IQ 3), Type Master (6, super effective hits x1.6), Survivor (10), PP Saver (15).
 - **Upgrades** bought with saved treasure: health, bag space, an Apple to start.
 
+## Kecleon Shops and Monster Houses (owner, 26 December 2026)
+
+Never on floor 1 or a boss floor, and never both on one floor. Each turns up on about 1 floor in 8 *(tune)*.
+
+- **Shop:** the games' carpet, a Kecleon keeper and three things for sale: Apple 50, Geo Pebble 30, sometimes a Gummi 150 *(tune)*. A thing picked up goes on a tab. Stepping off the carpet pays it from the run's treasure. **Put it back** returns what you still hold.
+- **Theft:** with too little treasure, the first step off only warns. The next one is theft: the keeper and two more Kecleon attack, more arrive until the stairs, and they move twice as fast.
+- **Monster House:** a room that fills with foes as you walk in, with extra items and traps. Its foes are of the dungeon's own kinds.
+
 ## Dungeons
 
 | Dungeon | Floors | Boss | First clear recruits |
