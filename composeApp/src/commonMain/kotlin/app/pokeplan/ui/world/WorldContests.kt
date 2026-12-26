@@ -209,6 +209,12 @@ private fun Entrants(model: AppModel, kind: ContestKind, pick: (String) -> Unit)
 @Composable
 private fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, start: () -> Unit) {
     var choosing by remember(p.id, kind) { mutableStateOf(false) }
+    var blending by remember(p.id, kind) { mutableStateOf(false) }
+    if (blending) {
+        UpTo { blending = false }
+        WorldBlenderView(model, kind, p) { blending = false }
+        return
+    }
     val world = model.data.world
     val moves = Contests.moves(world, kind, p)
     val chosen = moves.map { it.identifier }
@@ -224,6 +230,7 @@ private fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, start
     }
     Types(kind.types)
     if (!choosing) {
+        ConditionRow(model, kind, p) { blending = true }
         WorldHead("Contest moves")
         moves.forEach { MoveCard(it, listOfNotNull(if (Contests.fits(kind, it)) "Suits" else null) + effectLines(it)) }
         if (moves.isEmpty()) Soft("No moves yet, so it will Struggle.")
@@ -312,7 +319,7 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
             val who = if (i == 0) p.nickname else Dex.species(show.rivals[i - 1]).name
             val hearts = show.totals[i] - if (i >= act) turn.hearts[i] else 0
             Box(Modifier.offset(px * 148, px * (40 * i)).size(px * 92, px * 40).semantics(mergeDescendants = true) {}) {
-                Art(if (i == 0) "row-mine" else "row", Modifier.matchParentSize())
+                ContestArt(if (i == 0) "row-mine" else "row", Modifier.matchParentSize())
                 Column(Modifier.fillMaxWidth().padding(horizontal = px * 5, vertical = px * 2)) {
                     Text((if (i == act) "▶ " else "") + who, style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("♥ $hearts", Modifier.align(Alignment.End), style = MaterialTheme.typography.titleSmall, color = Pixel.PickInk)
@@ -320,7 +327,7 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
             }
         }
         Box(Modifier.padding(top = px * 112).width(px * 148).heightIn(min = px * 48), contentAlignment = Alignment.CenterStart) {
-            Art("message", Modifier.matchParentSize())
+            ContestArt("message", Modifier.matchParentSize())
             Text(message, Modifier.padding(horizontal = px * 7, vertical = px * 6), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
         }
     }
@@ -328,7 +335,7 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
 }
 
 @Composable
-private fun Art(name: String, modifier: Modifier) {
+internal fun ContestArt(name: String, modifier: Modifier) {
     val image by produceState<ImageBitmap?>(null, name) { value = Res.readBytes("files/contest-fx/$name.png").decodeToImageBitmap() }
     image?.let { Image(it, null, modifier, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.None) }
 }

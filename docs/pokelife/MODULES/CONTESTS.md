@@ -7,9 +7,17 @@ Opened from Hoenn on the WORLD map. The player's own Pokémon play in Cool, Beau
 - Any Pokémon in the collection can enter. The picker searches by name and sorts by fit, level or name.
 - **Contest set:** up to four moves per Pokémon and contest, from the moves it can learn (`Moveset.learnable`). It never changes the moves used in battles. Without a set, its battle moves are used. **Best set** picks one.
 
+## Pokéblocks and condition
+
+- **Condition** is 0 to 5 per Pokémon and contest. It never drops.
+- A **Pokéblock** takes 3 berries of the contest's flavour from the bag: spicy Cool, dry Beauty, sweet Cute, bitter Smart, sour Tough.
+- **Blend it yourself** on Emerald's Berry Blender: tap as the wheel's point meets your arrow. Three hits in a row make a perfect block, 2 condition. A miss ends the blend with 1.
+- **Let it blend** gives 1. With Reduce motion it is the only way.
+- Leaving before the block is made costs no berries. At 5 no more can be made.
+
 ## The show
 
-- **Appeal round:** 1 heart each.
+- **Appeal round:** 1 heart each, plus the player's condition in that contest.
 - **Five turns** against three rivals. Each turn the player picks a move.
 - Hearts: 1, plus 2 for a move of the contest's types, plus 1 for each 25 levels.
 - **Combo:** a fitting move after a different fitting move adds 1. **Repeat:** the same move twice in a row takes 2.
@@ -51,7 +59,6 @@ Normal, Great, Ultra and Master in each contest, **won by each Pokémon** in ord
 
 ## Decided, not built
 
-- **Pokéblocks and condition:** 3 berries of one flavour (spicy Cool, dry Beauty, sweet Cute, bitter Smart, sour Tough) make a block. A tap-timing blender gives 2 condition on a perfect run, else 1; letting it blend gives 1. Condition is at most 5 per contest, never drops, and adds to the appeal round.
 - **Stronger returning rivals** with two habits at high ranks.
 - **Ribbon case**, all 20 ribbons.
 - **Grand Festival:** opens with Master ribbons in three contests. One Pokémon plays three shows in a row and total hearts decide. The player starts each season; rivals grow each season. The first win of seasons 1 to 5 pays 600, 800, 1,000, 1,200 and 1,500 Poké.

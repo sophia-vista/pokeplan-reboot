@@ -93,6 +93,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `scenes/` | Eleven battle backdrops: city (PLAN), meadow (CARE), forest, route, mountain, volcano cave, beach, desert, thunder plains, ice cave, damp cave | Showdown client (by the Showdown artists), `fetch_scenes.py` |
 | `scenes/spring.png` | CARE's hot spring: whole tiles of Lavaridge Town, rearranged | Emerald, `compose_hot_spring.py` |
 | `backgrounds/` | Black/White PC box wallpapers 01, 07, 08, 11, 12 and 15, drawn tiled and mirrored at a whole-number scale | PKHeX (licence file beside them), no script |
+| `contest-fx/blender*.png`, `contest-fx/pokeblock-*.png` | The Berry Blender and the five Pokéblocks | Emerald, `compose_contest_halls.py` |
 | `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
 | `athlon/` | Pokéathlon courts: hurdle track, relay loop, jumping wall, stage, snow court | HeartGold, `fetch_athlon.py` |
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
