@@ -1,0 +1,280 @@
+package app.pokeplan.ui.world
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import app.pokeplan.app.world.diveSave
+import app.pokeplan.core.dex.Dex
+import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.SpriteAction
+import app.pokeplan.ui.decodeAsset
+import app.pokeplan.ui.launcher.DungeonFloor
+import app.pokeplan.ui.launcher.TownCell
+import app.pokeplan.ui.launcher.TownMap
+import app.pokeplan.ui.launcher.drawInnerCorners
+import app.pokeplan.ui.rememberInForeground
+import app.pokeplan.ui.rememberRunningSeconds
+import app.pokeplan.ui.screens.LocalReduceMotion
+import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.SectionScaffold
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.world.DeepDive
+import app.pokeplan.world.DiveNote
+import app.pokeplan.world.DiveSpot
+import app.pokeplan.world.DiveState
+import app.pokeplan.world.DiveStatus
+import app.pokeplan.world.DiveUnit
+import kotlin.math.roundToInt
+import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val TILE = 24
+private const val COLS = 26
+private const val ROWS = 22
+private const val STAIRS_AT = 27
+private const val TILES_ACROSS = 9
+private const val STEP_MILLIS = 140
+private const val REPEAT_MILLIS = 220L
+private const val SAVE_TURNS = 5
+
+internal fun diveFloor(seed: Long, floor: Int): Pair<List<String>, DiveSpot> {
+    val made = DungeonFloor.build(2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0)
+    val map = (0 until made.rows).map { y -> (0 until made.cols).joinToString("") { x -> if (made.map.at(x, y) == TownCell.GROUND) "." else "#" } }
+    return map to DiveSpot(made.stairs.x, made.stairs.y)
+}
+
+private class DiveCast(val strips: Map<Pair<Int, SpriteAction>, Strip>)
+
+private val FACINGS = listOf(SpriteAction.WALK_DOWN, SpriteAction.WALK_SIDE, SpriteAction.WALK_UP)
+
+@Composable
+internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
+    fun hero(): Int {
+        val buddy = model.data.player.buddy?.speciesId
+        return buddy ?: DeepDive.heroes.first()
+    }
+    fun fresh(): DiveState {
+        val seed = model.store.nowMillis
+        val (map, stairs) = diveFloor(seed, 1)
+        return DeepDive.start(map, stairs, seed, hero())
+    }
+    var state by remember { mutableStateOf(model.data.world.dive) }
+    var before by remember { mutableStateOf(state) }
+    val latest by rememberUpdatedState(state)
+    val foreground = rememberInForeground()
+    LaunchedEffect(foreground) { if (!foreground) latest?.let(model.store::diveSave) }
+    DisposableEffect(Unit) { onDispose { latest?.let(model.store::diveSave) } }
+
+    fun take(next: DiveState) {
+        val old = state
+        if (next == old) return
+        before = old
+        state = next
+        when {
+            next.status == DiveStatus.CLEARED -> model.tap(Sfx.MISSION_SUCCESS)
+            next.note == DiveNote.BEAT -> { model.haptic(); model.tap(Sfx.ITEM_GET) }
+            next.note == DiveNote.HIT || next.note == DiveNote.HURT -> model.haptic()
+        }
+        if (old == null || next.floor != old.floor || next.status != DiveStatus.PLAYING || next.turn % SAVE_TURNS == 0) model.store.diveSave(next)
+    }
+
+    fun toward(target: DiveSpot) {
+        val now = state ?: return
+        if (target == now.hero.spot) take(DeepDive.wait(now))
+        else DeepDive.next(now, target)?.let { take(DeepDive.step(now, it)) }
+    }
+
+    LaunchedEffect(state?.atStairs) {
+        val now = state ?: return@LaunchedEffect
+        if (!now.atStairs) return@LaunchedEffect
+        delay(STEP_MILLIS * 2L)
+        model.tap(Sfx.STAIRS_DOWN)
+        val (map, stairs) = diveFloor(now.seed, now.floor + 1)
+        take(DeepDive.descend(now, map, stairs))
+    }
+
+    SectionScaffold("Deep Dive", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            val now = state
+            if (now == null) {
+                Text("Beach Cave, ${DeepDive.FLOORS} floors. Tap a square to step towards it.", style = MaterialTheme.typography.bodyLarge)
+                PixelButton("Dive in", { take(fresh()) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
+                return@Column
+            }
+            Text("Beach Cave B${now.floor}F", style = MaterialTheme.typography.titleMedium)
+            Text("${name(now.hero)} ${now.hero.hp}/${now.hero.maxHp} HP,  ${name(now.partner)} ${now.partner.hp}/${now.partner.maxHp} HP", style = MaterialTheme.typography.bodyMedium)
+            DiveScene(now, before, Modifier.fillMaxWidth().weight(1f), ::toward)
+            Text(message(now), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            if (now.status == DiveStatus.PLAYING) PixelButton("Wait a turn", { state?.let { take(DeepDive.wait(it)) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+            else TextBox {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(if (now.status == DiveStatus.CLEARED) "You cleared Beach Cave!" else "${name(now.hero)} fainted on B${now.floor}F.", style = MaterialTheme.typography.titleMedium)
+                    PixelButton("Dive again", { take(fresh()) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
+                }
+            }
+        }
+    }
+}
+
+private fun name(unit: DiveUnit): String = Dex.species(unit.species).name
+
+private fun message(state: DiveState): String {
+    val who = if (state.noteSpecies > 0) Dex.species(state.noteSpecies).name else ""
+    return when (state.note) {
+        DiveNote.HIT -> "You hit $who."
+        DiveNote.HURT -> "$who hit you."
+        DiveNote.BEAT -> "$who fainted."
+        DiveNote.PARTNER_DOWN -> "${name(state.partner)} fainted and waits for you on the next floor."
+        DiveNote.STAIRS -> "Down the stairs."
+        DiveNote.NONE -> "Find the stairs."
+    }
+}
+
+@Composable
+private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, toward: (DiveSpot) -> Unit) {
+    val reduce = LocalReduceMotion.current
+    val foreground = rememberInForeground()
+    val clock = rememberRunningSeconds(!reduce && foreground)
+    val atlas by produceState<ImageBitmap?>(null) { value = decodeAsset("files/tiles/beach-cave.png") }
+    val things by produceState<ImageBitmap?>(null) { value = decodeAsset("files/tiles/floor-traps.png") }
+    val species = listOf(state.hero.species, state.partner.species) + DeepDive.foeSpecies
+    val cast by produceState<DiveCast?>(null, species) {
+        value = DiveCast(species.flatMap { n -> FACINGS.mapNotNull { a -> strip(Dex.defaultForm(n).id, a)?.let { (n to a) to it } } }.toMap())
+    }
+    val glide = remember { Animatable(1f) }
+    LaunchedEffect(state.turn, state.floor) {
+        if (reduce) glide.snapTo(1f) else { glide.snapTo(0f); glide.animateTo(1f, tween(STEP_MILLIS, easing = LinearEasing)) }
+    }
+    val scope = rememberCoroutineScope()
+    val act by rememberUpdatedState(toward)
+    val latest by rememberUpdatedState(state)
+    val measure = rememberTextMeasurer()
+    val small = MaterialTheme.typography.labelMedium
+    val map = remember(state.map) {
+        TownMap(state.map.first().length, state.map.size, state.map.flatMap { row -> row.map { if (it == '.') TownCell.GROUND else TownCell.WALL } }.toTypedArray())
+    }
+    Canvas(
+        modifier.border(2.dp, Pixel.Ink).clipToBounds()
+            .semantics {
+                contentDescription = "The dungeon floor"
+                customActions = listOf("Step up" to (0 to -1), "Step down" to (0 to 1), "Step left" to (-1 to 0), "Step right" to (1 to 0)).map { (label, way) ->
+                    CustomAccessibilityAction(label) { act(DiveSpot(latest.hero.spot.x + way.first, latest.hero.spot.y + way.second)); true }
+                }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val tile = (size.width / (TILES_ACROSS * TILE)).coerceAtLeast(1) * TILE
+                    val offX = down.position.x - size.width / 2f
+                    val offY = down.position.y - size.height / 2f
+                    val dx = (offX / tile).roundToInt()
+                    val dy = (offY / tile).roundToInt()
+                    val hero = latest.hero.spot
+                    act(DiveSpot(hero.x + dx, hero.y + dy))
+                    val held = scope.launch {
+                        while (true) {
+                            delay(REPEAT_MILLIS)
+                            val from = latest.hero.spot
+                            act(DiveSpot(from.x + dx, from.y + dy))
+                        }
+                    }
+                    waitForUpOrCancellation()
+                    held.cancel()
+                }
+            },
+    ) {
+        val pixel = (size.width.toInt() / (TILES_ACROSS * TILE)).coerceAtLeast(1)
+        val tile = TILE * pixel
+        val t = glide.value
+        val old = before?.takeIf { it.floor == state.floor }
+        fun eased(unit: DiveUnit, was: DiveUnit?): Offset {
+            val from = was?.spot ?: unit.spot
+            return Offset(from.x + (unit.spot.x - from.x) * t, from.y + (unit.spot.y - from.y) * t)
+        }
+        val camera = eased(state.hero, old?.hero)
+        fun at(spot: Offset) = Offset(size.width / 2 + (spot.x - camera.x) * tile, size.height / 2 + (spot.y - camera.y) * tile)
+        drawRect(Pixel.Outline)
+        val image = atlas ?: return@Canvas
+        val reachX = (size.width / tile / 2).toInt() + 2
+        val reachY = (size.height / tile / 2).toInt() + 2
+        val seed = state.stairs.x * 31 + state.stairs.y
+        for (y in (state.hero.spot.y - reachY)..(state.hero.spot.y + reachY)) for (x in (state.hero.spot.x - reachX)..(state.hero.spot.x + reachX)) {
+            val corner = at(Offset(x - 0.5f, y - 0.5f))
+            val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
+            val (ax, ay) = map.atlas(x, y, seed)
+            drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+            val corners = map.innerCorners(x, y)
+            if (corners != 0) drawInnerCorners(image, corners, dest.x, dest.y, TILE, pixel)
+            if (x == state.stairs.x && y == state.stairs.y) things?.let {
+                drawImage(it, IntOffset(STAIRS_AT * TILE, 0), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+            }
+        }
+        val strips = cast?.strips ?: return@Canvas
+        val now = clock.value
+        val units = buildList {
+            add(state.hero to old?.hero)
+            if (state.partner.hp > 0) add(state.partner to old?.partner)
+            state.foes.forEach { foe -> add(foe to old?.foes?.firstOrNull { it.id == foe.id }) }
+        }
+        units.sortedBy { it.first.spot.y }.forEach { (unit, was) ->
+            val moved = was?.let { unit.spot.x - it.spot.x to unit.spot.y - it.spot.y } ?: (0 to 0)
+            val ownFoe = unit.id != 0
+            val toHero = state.hero.spot.x - unit.spot.x to state.hero.spot.y - unit.spot.y
+            val way = if (moved != (0 to 0)) moved else if (ownFoe) toHero else (0 to 1)
+            val facing = if (way.first != 0) SpriteAction.WALK_SIDE else if (way.second < 0) SpriteAction.WALK_UP else SpriteAction.WALK_DOWN
+            val point = at(eased(unit, was))
+            (strips[unit.species to facing] ?: strips[unit.species to SpriteAction.WALK_DOWN])?.let {
+                stand(it, now + unit.id * 0.3f, point.x, point.y, pixel, mirror = facing == SpriteAction.WALK_SIDE && way.first < 0)
+            }
+            if (ownFoe && unit.hp < unit.maxHp) {
+                val width = tile * 0.8f
+                drawRect(Pixel.Outline, Offset(point.x - width / 2, point.y - tile * 0.7f), Size(width, 6.dp.toPx()))
+                drawRect(Pixel.GateTake, Offset(point.x - width / 2 + 1, point.y - tile * 0.7f + 1), Size((width - 2) * unit.hp / unit.maxHp, 6.dp.toPx() - 2))
+            }
+        }
+        if (state.floor == 1 && state.turn == 0) label(measure, "Tap where you want to go", small, size.width / 2, 20.dp.toPx(), Pixel.Outline)
+    }
+}
