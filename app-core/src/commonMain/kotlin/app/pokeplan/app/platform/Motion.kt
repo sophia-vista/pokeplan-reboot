@@ -26,6 +26,12 @@ interface PhoneState {
 
     val quiet: Boolean get() = false
 
+    val silentRinger: Boolean get() = false
+
+    val otherAudio: Boolean get() = false
+
+    val hushed: Boolean get() = quiet || inCall || silentRinger
+
     fun allowSilence() {}
 
     val systemReduceMotion: Boolean get() = false
