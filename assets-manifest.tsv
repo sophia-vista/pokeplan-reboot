@@ -18246,7 +18246,7 @@ asset	files/pmd/idle-up/idle-up.tsv	pmd	table	-	spritecollab	SpriteCollab artist
 asset	files/pmd/pmd.tsv	pmd	table	-	spritecollab	SpriteCollab artists	assets/pmd/pmd.tsv	18459057a8c48cf16f294148f4233a3a3abbfa3465daff2d8d66f7820684d4af	49236
 asset	files/pmd/portraits/1-shiny.png	pmd	portraits-shiny	1	spritecollab	CHUNSOFT	assets/pmd/portraits/1-shiny.png	e019d00512c6e2e26dd5ddf899db0652319dec1edaf24f294177f8137d075d98	9076
 asset	files/pmd/portraits/1.png	pmd	portraits	1	spritecollab	CHUNSOFT	assets/pmd/portraits/1.png	6d614de3d8b734454b38fa8f4d8dbcb763c422d61ff93ac832817b3398a1a4cb	9582
-asset	files/pmd/portraits/10-shiny.png	pmd	portraits-shiny	10	spritecollab-derived-shiny	CHUNSOFT, Frostdrop1, baronessfaron	assets/pmd/portraits/10-shiny.png	4ec85e24709352207a51858daf13d92322ff87912c72c78c3611684320254434	7600
+asset	files/pmd/portraits/10-shiny.png	pmd	portraits-shiny	10	spritecollab-derived-shiny	CHUNSOFT, Frostdrop1, baronessfaron	assets/pmd/portraits/10-shiny.png	ca6ca6154e922aecfa191cdaa7cae8ae881dec63a13107dc2663556ac8b5de10	7600
 asset	files/pmd/portraits/10.png	pmd	portraits	10	spritecollab	CHUNSOFT, Frostdrop1, baronessfaron	assets/pmd/portraits/10.png	e65defdfc63f35ed219a84feeab315675f2ad0cf86e21db2873a68f1a0e89e38	7680
 asset	files/pmd/portraits/100-shiny.png	pmd	portraits-shiny	100	spritecollab	CHUNSOFT, JFain	assets/pmd/portraits/100-shiny.png	4239a252ceb50c2808c6f6516e00498cfcecddb425ff416e41b36ce9f75005af	4674
 asset	files/pmd/portraits/100.png	pmd	portraits	100	spritecollab	CHUNSOFT, JFain	assets/pmd/portraits/100.png	1a1f4c45499447b1cf5a0f7f0b4631ab848c9a526ef4e4a55f89b4c18f1b6d6f	4678
@@ -18278,11 +18278,11 @@ asset	files/pmd/portraits/10011-shiny.png	pmd	portraits-shiny	10011	spritecollab
 asset	files/pmd/portraits/10011.png	pmd	portraits	10011	spritecollab	Fable	assets/pmd/portraits/10011.png	9edf4e41b0e2986e4501ed63b334091aab07cfc0384e1a52aa4158c3a468afc7	1518
 asset	files/pmd/portraits/10012-shiny.png	pmd	portraits-shiny	10012	spritecollab-derived-shiny	Fable	assets/pmd/portraits/10012-shiny.png	2f2fa45833118984e0ac516755cda7578d1e7c6aeee1cdeb7b753f259c779b3f	1557
 asset	files/pmd/portraits/10012.png	pmd	portraits	10012	spritecollab	Fable	assets/pmd/portraits/10012.png	a15733ab7ac27daa10a55e4c52a9f268125edc854a39dbe0936a8cd2340fe20d	1557
-asset	files/pmd/portraits/10013-shiny.png	pmd	portraits-shiny	10013	spritecollab-derived-shiny	CHUNSOFT, NOLASMOR	assets/pmd/portraits/10013-shiny.png	3182f2763ced142e40857b945365a2d61bd806082500ed7171ed9807f8c838e9	4785
+asset	files/pmd/portraits/10013-shiny.png	pmd	portraits-shiny	10013	spritecollab-derived-shiny	CHUNSOFT, NOLASMOR	assets/pmd/portraits/10013-shiny.png	6578320300fa0f05ddb589e42d74ab866ced6da34b83dd078e7076c023383f3d	4790
 asset	files/pmd/portraits/10013.png	pmd	portraits	10013	spritecollab	CHUNSOFT, NOLASMOR	assets/pmd/portraits/10013.png	da5688bb15552347db789c603db5e04978f3e2a24eeef38ffb6a76d37f1cd2ff	4967
 asset	files/pmd/portraits/10014-shiny.png	pmd	portraits-shiny	10014	spritecollab-derived-shiny	CHUNSOFT, Novie	assets/pmd/portraits/10014-shiny.png	511a2e8affc0246dcbaaa5968134b1cd0b99bfe338f5f22a359e3baa68ae7571	5844
 asset	files/pmd/portraits/10014.png	pmd	portraits	10014	spritecollab	CHUNSOFT, Novie	assets/pmd/portraits/10014.png	29fb0dbc5dc76f610b709dfd40e24e6c2da86579f3093528c046dd0ff54df6ed	5844
-asset	files/pmd/portraits/10015-shiny.png	pmd	portraits-shiny	10015	spritecollab-derived-shiny	CHUNSOFT, Magu	assets/pmd/portraits/10015-shiny.png	d557e639e5ca0551cbf1d5a4ceaf4202c114b72a93c32a74b9016b0c1acb1ee6	3884
+asset	files/pmd/portraits/10015-shiny.png	pmd	portraits-shiny	10015	spritecollab-derived-shiny	CHUNSOFT, Magu	assets/pmd/portraits/10015-shiny.png	d14777e58c28b58affc7fd1ed2caf268840187e183bf834277b57f025a792035	3903
 asset	files/pmd/portraits/10015.png	pmd	portraits	10015	spritecollab	CHUNSOFT, Magu	assets/pmd/portraits/10015.png	1028306e9042696d70ed6ba383a90e295351b852ebb77fe4a2292c9ca9cbf4d4	3968
 asset	files/pmd/portraits/10016-shiny.png	pmd	portraits-shiny	10016	spritecollab	G〜	assets/pmd/portraits/10016-shiny.png	76458dbb10e3aa939a505014c0ac8cdd1eae7e3dbab3df45f1e46aeb865a33d1	1586
 asset	files/pmd/portraits/10016.png	pmd	portraits	10016	spritecollab	G〜	assets/pmd/portraits/10016.png	1a9c8f98e12163bde79294a576891367c521633326b24434a28266e7e060606e	1592
@@ -18294,9 +18294,9 @@ asset	files/pmd/portraits/1002-shiny.png	pmd	portraits-shiny	1002	spritecollab	E
 asset	files/pmd/portraits/1002.png	pmd	portraits	1002	spritecollab	Emmuffin	assets/pmd/portraits/1002.png	6e2de6370b8511d603974460b84b04d56fbb0080c6f1fbd1889c6ee91e2fed85	1660
 asset	files/pmd/portraits/10021-shiny.png	pmd	portraits-shiny	10021	spritecollab	G〜	assets/pmd/portraits/10021-shiny.png	ec1115106dd428597b0f6f69aad7b966cc079422a5bd570ced8c950ca5c1c2de	1656
 asset	files/pmd/portraits/10021.png	pmd	portraits	10021	spritecollab	G〜	assets/pmd/portraits/10021.png	ae297a82cbc561195113fafdbfeed31b42639603434a14c2ccaa5dcee385311a	1656
-asset	files/pmd/portraits/10022-shiny.png	pmd	portraits-shiny	10022	spritecollab-derived-shiny	mucrush, CamusZekeSirius	assets/pmd/portraits/10022-shiny.png	4d85d758279bdb512ba44ab9c3cb34c51a1801b385a0742c5c9933b45fe4f7d9	3714
+asset	files/pmd/portraits/10022-shiny.png	pmd	portraits-shiny	10022	spritecollab-derived-shiny	mucrush, CamusZekeSirius	assets/pmd/portraits/10022-shiny.png	31aa4f3b2b9edbb353f071baceef319d3aba92e45d3f3de23920205f0e53a3b6	3757
 asset	files/pmd/portraits/10022.png	pmd	portraits	10022	spritecollab	mucrush, CamusZekeSirius	assets/pmd/portraits/10022.png	04fe7baaff8fe45026338dbd92e211d5c886628aa6b32165b797273944d8a3cc	3763
-asset	files/pmd/portraits/10023-shiny.png	pmd	portraits-shiny	10023	spritecollab-derived-shiny	mucrush, CamusZekeSirius	assets/pmd/portraits/10023-shiny.png	9ccf4911454d669a37927bbc6a263e8c49504ab86167048120f889a58608e2fa	4353
+asset	files/pmd/portraits/10023-shiny.png	pmd	portraits-shiny	10023	spritecollab-derived-shiny	mucrush, CamusZekeSirius	assets/pmd/portraits/10023-shiny.png	d435e0b2e8f7aee0e6ec8c8e45ef384ba1d6a2a1aeb8308fdb1cfe33e650d31e	4353
 asset	files/pmd/portraits/10023.png	pmd	portraits	10023	spritecollab	mucrush, CamusZekeSirius	assets/pmd/portraits/10023.png	7a7c65e16086fcf17f9c21515b422ac50a834460b8a98cc8c86813f6fed81ad0	4353
 asset	files/pmd/portraits/10025-shiny.png	pmd	portraits-shiny	10025	spritecollab	baronessfaron	assets/pmd/portraits/10025-shiny.png	3fb454012df519080c9b8898979aae0dd9640dd7ba5314736e4aa2e81c2029a9	6703
 asset	files/pmd/portraits/10025.png	pmd	portraits	10025	spritecollab	baronessfaron	assets/pmd/portraits/10025.png	9c063249c151f5dacb5319a2c365c1c9bd992d7860274854858aa1b97a501b4e	6734
@@ -18306,11 +18306,11 @@ asset	files/pmd/portraits/1003-shiny.png	pmd	portraits-shiny	1003	spritecollab	E
 asset	files/pmd/portraits/1003.png	pmd	portraits	1003	spritecollab	Emmuffin	assets/pmd/portraits/1003.png	4f86cff40d6cc465da7e56c5c0f813d75dae45079629ccb62c205a7fe027172a	1598
 asset	files/pmd/portraits/10033-shiny.png	pmd	portraits-shiny	10033	spritecollab-derived-shiny	Emboarger	assets/pmd/portraits/10033-shiny.png	23341e584e7625c36cda0d2fe1303145d3163a03f80e12a77b3d2a318e28f616	1702
 asset	files/pmd/portraits/10033.png	pmd	portraits	10033	spritecollab	Emboarger	assets/pmd/portraits/10033.png	9cf1c8824ff63286506a76405362bf82ee8212297230ac3d63c5ec3ad1a52a7c	1702
-asset	files/pmd/portraits/10034-shiny.png	pmd	portraits-shiny	10034	spritecollab-derived-shiny	Emboarger, Soulja	assets/pmd/portraits/10034-shiny.png	7db7b6035978c60cadc9b8d7ad8503e421931c0fb8755b07e2be1b702167ee9c	2845
+asset	files/pmd/portraits/10034-shiny.png	pmd	portraits-shiny	10034	spritecollab-derived-shiny	Emboarger, Soulja	assets/pmd/portraits/10034-shiny.png	22a007e5e7c83d25a969687b21adfd40a856f6d106ea1c840a75feb1aceb004f	2845
 asset	files/pmd/portraits/10034.png	pmd	portraits	10034	spritecollab	Emboarger, Soulja	assets/pmd/portraits/10034.png	599684d7f2e18247e0e8320312724238f20891d381deda75396d3155976bca69	2855
 asset	files/pmd/portraits/10035-shiny.png	pmd	portraits-shiny	10035	spritecollab-derived-shiny	Sugi, Emboarger	assets/pmd/portraits/10035-shiny.png	7bcfc2fa81e29fa008ce2c96f34a7f92636d080767c1fe2c5f241660aa99528c	1562
 asset	files/pmd/portraits/10035.png	pmd	portraits	10035	spritecollab	Sugi, Emboarger	assets/pmd/portraits/10035.png	218af81f40704ee45afa359d9a99b4bc082e657c01d0b132a4d9acfde18575d1	1562
-asset	files/pmd/portraits/10036-shiny.png	pmd	portraits-shiny	10036	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10036-shiny.png	f4396932ec07530adae345f1d9df8d18a07c9e8e8ea4d601a0748836efcd63a6	1588
+asset	files/pmd/portraits/10036-shiny.png	pmd	portraits-shiny	10036	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10036-shiny.png	99dac7e2095afe9761c6a6e6cde0246dff236093483034683e8236bf4f8a83bf	1588
 asset	files/pmd/portraits/10036.png	pmd	portraits	10036	spritecollab	baronessfaron	assets/pmd/portraits/10036.png	ecd9d5ccaf1f3a60b88983dbf364bbd9cdc10552c300a05dffc3fe0e6acfafa5	1588
 asset	files/pmd/portraits/10037-shiny.png	pmd	portraits-shiny	10037	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10037-shiny.png	f0fa2dd8ca01c1bf7aa66e7c9966958a23a32e8b63cd16075285568592e20cf4	1625
 asset	files/pmd/portraits/10037.png	pmd	portraits	10037	spritecollab	baronessfaron	assets/pmd/portraits/10037.png	8e63d4f6346444a7038b6954b6a7379f10f86163ae8ce227e09d1f50e665191a	1625
@@ -18322,11 +18322,11 @@ asset	files/pmd/portraits/10040-shiny.png	pmd	portraits-shiny	10040	spritecollab
 asset	files/pmd/portraits/10040.png	pmd	portraits	10040	spritecollab	baronessfaron	assets/pmd/portraits/10040.png	1d602c82ac0bd7323b1abbff01836afa2d731edebd9f809d0249ead59916063e	1719
 asset	files/pmd/portraits/10041-shiny.png	pmd	portraits-shiny	10041	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10041-shiny.png	be74838f5b7f7a3d633fd7a8e7b1a79a9c8b57742985f10c750b15afde0c21ca	1639
 asset	files/pmd/portraits/10041.png	pmd	portraits	10041	spritecollab	Emmuffin	assets/pmd/portraits/10041.png	56d1291cf665eb26cebab134811c15d6a43811acd7cf27ae01db3457b3cf2103	1642
-asset	files/pmd/portraits/10042-shiny.png	pmd	portraits-shiny	10042	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10042-shiny.png	e9528c4be90939c09944ad1c03caa185469d76d875b5ea78c7cdc82bc141e813	1675
+asset	files/pmd/portraits/10042-shiny.png	pmd	portraits-shiny	10042	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10042-shiny.png	ee85c1f33eb93f63976fedaa165b711c90bfcfa1faa53b92a2679c47f4e13df3	1675
 asset	files/pmd/portraits/10042.png	pmd	portraits	10042	spritecollab	baronessfaron	assets/pmd/portraits/10042.png	76d0f88ce00ed4dd5c98a91094056520103ba42c1a21e3e93b38a8b8fffc09f5	1675
-asset	files/pmd/portraits/10043-shiny.png	pmd	portraits-shiny	10043	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10043-shiny.png	ee04b147002399575b40ba6d5e51ab1687d6e8589ed02fdbc1e2ae9f605a2fb3	6676
+asset	files/pmd/portraits/10043-shiny.png	pmd	portraits-shiny	10043	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10043-shiny.png	1817f8c21a18ccca7d1569648d86694b1c7b8b2abbdd157d2ba9f5f42a362e91	6676
 asset	files/pmd/portraits/10043.png	pmd	portraits	10043	spritecollab	baronessfaron	assets/pmd/portraits/10043.png	e18f88f6fed4cae980c2464eff99cd91320abb92df4aaf624093945daf166330	6684
-asset	files/pmd/portraits/10044-shiny.png	pmd	portraits-shiny	10044	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10044-shiny.png	94048db76d3b17ed70a55b40ba5e5b0bde76e5f869f1c98ef0cfeda52fbbd5c6	6909
+asset	files/pmd/portraits/10044-shiny.png	pmd	portraits-shiny	10044	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10044-shiny.png	3b5ba51c48ed425ae564a6ba59477c48874dd81df35f977e0c7cdac4381919fc	6911
 asset	files/pmd/portraits/10044.png	pmd	portraits	10044	spritecollab	baronessfaron	assets/pmd/portraits/10044.png	ee1249671e83be444be3a85d65c8d2a9b8ffa9414312ca09bb26d7ae1f5dfd85	6934
 asset	files/pmd/portraits/10045-shiny.png	pmd	portraits-shiny	10045	spritecollab-derived-shiny	Ichor	assets/pmd/portraits/10045-shiny.png	d25cff60829ce14c976d2b50d99f8b8ffd2f28a9e8e8d7cd8ab15a5b519116e8	1683
 asset	files/pmd/portraits/10045.png	pmd	portraits	10045	spritecollab	Ichor	assets/pmd/portraits/10045.png	0e3be8ca899fdb4300a41347a74fa75946ff7394d9838018c4de9ff41c0f7619	1696
@@ -18342,7 +18342,7 @@ asset	files/pmd/portraits/1005-shiny.png	pmd	portraits-shiny	1005	spritecollab	d
 asset	files/pmd/portraits/1005.png	pmd	portraits	1005	spritecollab	distress, G〜	assets/pmd/portraits/1005.png	c590125afb92562f51de1bdb3d7f3814fd7b17fddcca433fe63b46c6319299e7	6059
 asset	files/pmd/portraits/10050-shiny.png	pmd	portraits-shiny	10050	spritecollab-derived-shiny	Sugi	assets/pmd/portraits/10050-shiny.png	82bfec9d2b9e32633a2e63505439a1b24341db727463a1586834148b70d1a3cf	1570
 asset	files/pmd/portraits/10050.png	pmd	portraits	10050	spritecollab	Sugi	assets/pmd/portraits/10050.png	43b711c47fc52abb868ae3b7d934a227cd866a5545903a0b1cb090b7bbb1fe8f	1572
-asset	files/pmd/portraits/10051-shiny.png	pmd	portraits-shiny	10051	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10051-shiny.png	70480a9054e6e51fda1487d3bf181532d9f650749d6ce596d1760731acbc2877	7142
+asset	files/pmd/portraits/10051-shiny.png	pmd	portraits-shiny	10051	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10051-shiny.png	7d65913e66ae505371255c51dc269fbbf16a3a5d18b4a00d3435473110dfa292	7194
 asset	files/pmd/portraits/10051.png	pmd	portraits	10051	spritecollab	baronessfaron	assets/pmd/portraits/10051.png	5afce86d31c824d8c83601adfc9a2e3a7b6cb395517e63d2a1eedcabeb03d04b	7194
 asset	files/pmd/portraits/10052-shiny.png	pmd	portraits-shiny	10052	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10052-shiny.png	d45498d46c3d3e92f73fb10434168f880ada6e234e294637acac7cbd6c4b94e6	7281
 asset	files/pmd/portraits/10052.png	pmd	portraits	10052	spritecollab	baronessfaron	assets/pmd/portraits/10052.png	c828bd5db8cb1ba64cd3765a9fe387f4b382ee467c9bb90676ccc9caf3545f01	7313
@@ -18352,7 +18352,7 @@ asset	files/pmd/portraits/10054-shiny.png	pmd	portraits-shiny	10054	spritecollab
 asset	files/pmd/portraits/10054.png	pmd	portraits	10054	spritecollab	Emmuffin	assets/pmd/portraits/10054.png	b70cde86ad84ba34be1dc3ed648d77245349c5fb76a292a78bc61f67aa60d203	1610
 asset	files/pmd/portraits/10055-shiny.png	pmd	portraits-shiny	10055	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10055-shiny.png	3272060372c4d608fb1d62f965b4448694ea9fe7c04fcf0361758d7c5c6b5f77	1547
 asset	files/pmd/portraits/10055.png	pmd	portraits	10055	spritecollab	baronessfaron	assets/pmd/portraits/10055.png	035467d962b625188932fca8676f7b0850e3233eb71b8cf51cbbd2ed635812e7	1547
-asset	files/pmd/portraits/10056-shiny.png	pmd	portraits-shiny	10056	spritecollab-derived-shiny	chime, baronessfaron	assets/pmd/portraits/10056-shiny.png	0be883086c87f2bf9f85c596084b10e246ca5910ebd3300d1a6bd76897bedb9d	3875
+asset	files/pmd/portraits/10056-shiny.png	pmd	portraits-shiny	10056	spritecollab-derived-shiny	chime, baronessfaron	assets/pmd/portraits/10056-shiny.png	c22eb4efacd158792b9b0e92b5267149fe94e62e133ec14b21be08fd2ce655e1	3883
 asset	files/pmd/portraits/10056.png	pmd	portraits	10056	spritecollab	chime, baronessfaron	assets/pmd/portraits/10056.png	3bacc6a405c5ebbbf06d554551663efff61d1ebc4915c9c8207b2b5ab8855659	3883
 asset	files/pmd/portraits/10057-shiny.png	pmd	portraits-shiny	10057	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10057-shiny.png	d6836212484e37210a7450a4643d66e644f8e774aac0326f97b6fa0281e30ed6	5784
 asset	files/pmd/portraits/10057.png	pmd	portraits	10057	spritecollab	Emmuffin	assets/pmd/portraits/10057.png	4b615ea9ba29122b4f7bcfc6d9b84ea1d66b188d3382abe4adabd905433eb1bc	5823
@@ -18366,9 +18366,9 @@ asset	files/pmd/portraits/10060-shiny.png	pmd	portraits-shiny	10060	spritecollab
 asset	files/pmd/portraits/10060.png	pmd	portraits	10060	spritecollab	Emmuffin	assets/pmd/portraits/10060.png	acc8b175da44ed4f506cae47d2964ef78b77baee08e877c71b44e8d4057751d9	1708
 asset	files/pmd/portraits/10061-shiny.png	pmd	portraits-shiny	10061	spritecollab-derived-shiny	Morei, ◥θ┴θ◤	assets/pmd/portraits/10061-shiny.png	0b17300f71e94878fb9bdd2f09262cb7838453fafdd259f8a4876914ef1dbb62	6847
 asset	files/pmd/portraits/10061.png	pmd	portraits	10061	spritecollab	Morei, ◥θ┴θ◤	assets/pmd/portraits/10061.png	6fc2a27f2746b8b45abefa8987e5539ccf90a8a221cae288fe5a7a9c79b38bd3	6847
-asset	files/pmd/portraits/10062-shiny.png	pmd	portraits-shiny	10062	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10062-shiny.png	3538c81f5f5a85dbff533eafac9c06e749bc0233a34a467ec3485fd0f59b680d	6566
+asset	files/pmd/portraits/10062-shiny.png	pmd	portraits-shiny	10062	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10062-shiny.png	a16ac312350d22aceeeeb8de4305e02d017a95782880f64e19803a0efda1eed1	6590
 asset	files/pmd/portraits/10062.png	pmd	portraits	10062	spritecollab	Top_Kec	assets/pmd/portraits/10062.png	8466ee6744c8a35c4bf8e3d0593d71a82d28059edd49c556b2b455ba9751440b	6613
-asset	files/pmd/portraits/10063-shiny.png	pmd	portraits-shiny	10063	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10063-shiny.png	2fa6036180851ec4faadadfd1c872125e70e9be3ffe89b22ec130155c7c71f03	6614
+asset	files/pmd/portraits/10063-shiny.png	pmd	portraits-shiny	10063	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10063-shiny.png	44f471d2006693df91c5537ab72f2366e6002c956ae737293e9e8708cd0914c4	6610
 asset	files/pmd/portraits/10063.png	pmd	portraits	10063	spritecollab	Top_Kec	assets/pmd/portraits/10063.png	a2a6dbd78951d5c3e8167449dc27e254eebae8e8a0b0ef19d3677e682d7c48d3	6623
 asset	files/pmd/portraits/10064-shiny.png	pmd	portraits-shiny	10064	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10064-shiny.png	1eb0c5494a409a89154a18f09e14500f99baa78223a6896a72d2bdf4bd3d6289	1624
 asset	files/pmd/portraits/10064.png	pmd	portraits	10064	spritecollab	Emmuffin	assets/pmd/portraits/10064.png	20aa67690f889edd8bd02eb5e509ed7fcfa5b0c900d0f034ceae240c681e9efe	1624
@@ -18378,15 +18378,15 @@ asset	files/pmd/portraits/10066-shiny.png	pmd	portraits-shiny	10066	spritecollab
 asset	files/pmd/portraits/10066.png	pmd	portraits	10066	spritecollab	Ichor, NOLASMOR	assets/pmd/portraits/10066.png	de087cb2ce23b8a4ad53dd2aad042842ec3635fa3a8dcb565a45423ae5fe1a45	3275
 asset	files/pmd/portraits/10067-shiny.png	pmd	portraits-shiny	10067	spritecollab-derived-shiny	Ichor, Emmuffin, ◥θ┴θ◤	assets/pmd/portraits/10067-shiny.png	fd6f9732d61ff578c61bf3b8f9b6e3b5c8e7a5447e51c21aadaf04714b36ff49	2666
 asset	files/pmd/portraits/10067.png	pmd	portraits	10067	spritecollab	Ichor, Emmuffin, ◥θ┴θ◤	assets/pmd/portraits/10067.png	7a79846d723357af177bf0a9582528e4743f1d80ebe84c4c7a1168339b2e74a4	2666
-asset	files/pmd/portraits/10068-shiny.png	pmd	portraits-shiny	10068	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10068-shiny.png	549d9dbb20499b8c957c2ba91c7738673c9c135ba7db14c90a8ef31cd54a9c60	6480
+asset	files/pmd/portraits/10068-shiny.png	pmd	portraits-shiny	10068	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10068-shiny.png	d18725371e48e82e4a0e2905c45c3d799e5a81cec233b414e42bb9f8afca7888	6480
 asset	files/pmd/portraits/10068.png	pmd	portraits	10068	spritecollab	Emmuffin	assets/pmd/portraits/10068.png	ac42e3bcc619ba77e20eb67f1b604c8bf50b6bd70a0af76a5e44072de211eb7e	6817
-asset	files/pmd/portraits/10069-shiny.png	pmd	portraits-shiny	10069	spritecollab-derived-shiny	CinderedPhoenix	assets/pmd/portraits/10069-shiny.png	2e47c518960de529ec4ef564fb7513b0b01a99704461e2c42297d49b9c3cf21c	7862
+asset	files/pmd/portraits/10069-shiny.png	pmd	portraits-shiny	10069	spritecollab-derived-shiny	CinderedPhoenix	assets/pmd/portraits/10069-shiny.png	21b52c5ff57dfe89cb224d63f943e2f99fc4810d48c514a0979c4059201ddaeb	7862
 asset	files/pmd/portraits/10069.png	pmd	portraits	10069	spritecollab	CinderedPhoenix	assets/pmd/portraits/10069.png	58d381988cea4bbc11fda4f17de9979d18ac13e1ab1958583e0c6c1322b86116	7862
 asset	files/pmd/portraits/1007-shiny.png	pmd	portraits-shiny	1007	spritecollab	Emmuffin	assets/pmd/portraits/1007-shiny.png	dcd53b3087c2a2db3204aebecf6afa50af2d78511f36e2a8420ea98714d4b175	5800
 asset	files/pmd/portraits/1007.png	pmd	portraits	1007	spritecollab	Emmuffin	assets/pmd/portraits/1007.png	7393cb2b0d4438168d568e9755e85caea02f35eba2b1aeb17f03e2c62a4a965c	5827
-asset	files/pmd/portraits/10070-shiny.png	pmd	portraits-shiny	10070	spritecollab-derived-shiny	Emmuffin, Soulja	assets/pmd/portraits/10070-shiny.png	f2da7a02bca4b208cfd7eae1f6ceb545d73004cb3901b7c63803a8a09c7a5c07	6536
+asset	files/pmd/portraits/10070-shiny.png	pmd	portraits-shiny	10070	spritecollab-derived-shiny	Emmuffin, Soulja	assets/pmd/portraits/10070-shiny.png	577a75b76ccc5de29e7217ea507cc096012ec23a8782792332d93dfc7d32f3c0	6539
 asset	files/pmd/portraits/10070.png	pmd	portraits	10070	spritecollab	Emmuffin, Soulja	assets/pmd/portraits/10070.png	acb0076df89981c7796b5431772bfbbd8ce30cbac7abb72151776cb5dd2e5bc4	6542
-asset	files/pmd/portraits/10071-shiny.png	pmd	portraits-shiny	10071	spritecollab-derived-shiny	Emmuffin, Soulja	assets/pmd/portraits/10071-shiny.png	2b1ae06b84682062e7f34fc12ce34ee5f36edc2bcffdc61787b6975061fc5d10	5638
+asset	files/pmd/portraits/10071-shiny.png	pmd	portraits-shiny	10071	spritecollab-derived-shiny	Emmuffin, Soulja	assets/pmd/portraits/10071-shiny.png	f8735a1c86b4178444ce8b22ebb806782f022584edb0833bdd74f7149ef6c8c8	5638
 asset	files/pmd/portraits/10071.png	pmd	portraits	10071	spritecollab	Emmuffin, Soulja	assets/pmd/portraits/10071.png	12e7b535b6a9b2ca773db0bdad170f6f27affcd3e8d454f6bec98c93b1ae6f36	5638
 asset	files/pmd/portraits/10072-shiny.png	pmd	portraits-shiny	10072	spritecollab-derived-shiny	Ichor	assets/pmd/portraits/10072-shiny.png	781d2a77ff405b90e62addd21a9bd9b2a3a8f61c7bccd2174120ac553551f065	1701
 asset	files/pmd/portraits/10072.png	pmd	portraits	10072	spritecollab	Ichor	assets/pmd/portraits/10072.png	4a9cad3c78fb49d2b6bb74a2d13b232e40cc3164595c4bcf0c5769644b034417	1701
@@ -18396,7 +18396,7 @@ asset	files/pmd/portraits/10074-shiny.png	pmd	portraits-shiny	10074	spritecollab
 asset	files/pmd/portraits/10074.png	pmd	portraits	10074	spritecollab	Emmuffin	assets/pmd/portraits/10074.png	431cb2608221e323e895693abf18292591573ef7129b365b6e2c706a87034f56	1710
 asset	files/pmd/portraits/10075-shiny.png	pmd	portraits-shiny	10075	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10075-shiny.png	91841077e954264493fae26237f1586270c01641be14abbb5c8f52188dadee9d	1801
 asset	files/pmd/portraits/10075.png	pmd	portraits	10075	spritecollab	baronessfaron	assets/pmd/portraits/10075.png	9cf80f2bd5e7693c7baea493f7114439dac06d28c91a3ff2638f580657ef1bce	1801
-asset	files/pmd/portraits/10076-shiny.png	pmd	portraits-shiny	10076	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10076-shiny.png	b176aa67dd586c39d82fceeb7857e6e282bb2ab56c83d6f5dece4731029264df	1681
+asset	files/pmd/portraits/10076-shiny.png	pmd	portraits-shiny	10076	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10076-shiny.png	03feb470fdfabd9d8ee171d3a05ca5ee2ca2a446fa74e4695639b899d1e54519	1681
 asset	files/pmd/portraits/10076.png	pmd	portraits	10076	spritecollab	baronessfaron	assets/pmd/portraits/10076.png	e962fb98c578e86976b983579ba2df89b5c8f715a8347a4505ea053f220b4c99	1681
 asset	files/pmd/portraits/10077-shiny.png	pmd	portraits-shiny	10077	spritecollab-derived-shiny	Keldaan, baronessfaron	assets/pmd/portraits/10077-shiny.png	3ac87eb2c2f5531bfcf9362a6576a0e4a8dad31e5d8e7c745714db0b69fadb4b	1619
 asset	files/pmd/portraits/10077.png	pmd	portraits	10077	spritecollab	Keldaan, baronessfaron	assets/pmd/portraits/10077.png	26e0600f420e94a7368d179b7c76b5cd503ddd6ff8004b1da05464afa1f0598d	1619
@@ -18422,7 +18422,7 @@ asset	files/pmd/portraits/10087-shiny.png	pmd	portraits-shiny	10087	spritecollab
 asset	files/pmd/portraits/10087.png	pmd	portraits	10087	spritecollab	baronessfaron	assets/pmd/portraits/10087.png	c73853c1f84cb4594c53aa8491227af97a77d40b9d30dc741a3680defc535f6f	1652
 asset	files/pmd/portraits/10088-shiny.png	pmd	portraits-shiny	10088	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10088-shiny.png	fb04cc769ac47bd90452e7e04e3405174b31905e08929e40ae5453b74a71b03f	1658
 asset	files/pmd/portraits/10088.png	pmd	portraits	10088	spritecollab	baronessfaron	assets/pmd/portraits/10088.png	e378f8a190731ae5d12b376e74d641ee08febd331be62ebcb5c59aa196341c79	1671
-asset	files/pmd/portraits/10089-shiny.png	pmd	portraits-shiny	10089	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10089-shiny.png	db13ff39fb996be0b7c7e2d9936754460fc283fc6cc755dd7be1f93ea44d87aa	1655
+asset	files/pmd/portraits/10089-shiny.png	pmd	portraits-shiny	10089	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10089-shiny.png	ada46904aa425c719be125f641fcb6f33f9f1559dba80c4f810d215d6590a94a	1655
 asset	files/pmd/portraits/10089.png	pmd	portraits	10089	spritecollab	Emmuffin	assets/pmd/portraits/10089.png	82135754b18da7c49fca7fe9dce43d3783c91f7d157cfb3eb6d815d0011d1e1c	1655
 asset	files/pmd/portraits/1009-shiny.png	pmd	portraits-shiny	1009	spritecollab	Emmuffin, G〜, baronessfaron	assets/pmd/portraits/1009-shiny.png	5191ddf3bf2007e474da6a14ae69f8bfa76a2516b2ada77dfb376ff65d429318	7357
 asset	files/pmd/portraits/1009.png	pmd	portraits	1009	spritecollab	Emmuffin, G〜, baronessfaron	assets/pmd/portraits/1009.png	57f02b8cff5cd059e26dc0d441ed581b620c96f4a002bb1bfeda99bb828a0682	7356
@@ -18452,17 +18452,17 @@ asset	files/pmd/portraits/10100-shiny.png	pmd	portraits-shiny	10100	spritecollab
 asset	files/pmd/portraits/10100.png	pmd	portraits	10100	spritecollab	Emmuffin	assets/pmd/portraits/10100.png	1069fbe52a9fd4d8ccac0a9b8a95cc4ab972528f42a086e9bdbfb97e11ece906	5546
 asset	files/pmd/portraits/10101-shiny.png	pmd	portraits-shiny	10101	spritecollab-derived-shiny	Emmuffin, baronessfaron	assets/pmd/portraits/10101-shiny.png	26144178c170d624a0d8af4d7fb0ec865cd8d5e5a6c5bc48a81c5688d8e06e6e	6745
 asset	files/pmd/portraits/10101.png	pmd	portraits	10101	spritecollab	Emmuffin, baronessfaron	assets/pmd/portraits/10101.png	e041c2f9ede308a0d76dcda7feb656c65d55b6c148398f3d6919605a34980069	6760
-asset	files/pmd/portraits/10102-shiny.png	pmd	portraits-shiny	10102	spritecollab-derived-shiny	Ichor	assets/pmd/portraits/10102-shiny.png	a5325d61565cc50d876f89e4e8801b18491a1b2c98bb0580d1360d4f0e88c1b9	5227
+asset	files/pmd/portraits/10102-shiny.png	pmd	portraits-shiny	10102	spritecollab-derived-shiny	Ichor	assets/pmd/portraits/10102-shiny.png	c86a86029ef23629d37c33b1065ce6c92b073c2ecac0452e962ab44e7edc820d	5227
 asset	files/pmd/portraits/10102.png	pmd	portraits	10102	spritecollab	Ichor	assets/pmd/portraits/10102.png	bc7c6ee0867144982b42fd3ca34987def2001d85ddf4c4159e5975b684015d0f	5404
-asset	files/pmd/portraits/10103-shiny.png	pmd	portraits-shiny	10103	spritecollab-derived-shiny	NeroIntruder, baronessfaron	assets/pmd/portraits/10103-shiny.png	5d21404b64726fa10eaf4c21f65fb93f6fbc1e46e73a6775b2f1641a5d4d9afe	7489
+asset	files/pmd/portraits/10103-shiny.png	pmd	portraits-shiny	10103	spritecollab-derived-shiny	NeroIntruder, baronessfaron	assets/pmd/portraits/10103-shiny.png	6d63953b10b9727095f61e503507f919812395513e00b50944372d772202a22a	7498
 asset	files/pmd/portraits/10103.png	pmd	portraits	10103	spritecollab	NeroIntruder, baronessfaron	assets/pmd/portraits/10103.png	0b6a58cb32183ad5fbe61b2eaa61fecbbbfd7060f633704a6234c655963deb9e	7547
-asset	files/pmd/portraits/10104-shiny.png	pmd	portraits-shiny	10104	spritecollab-derived-shiny	NeroIntruder, Ichor	assets/pmd/portraits/10104-shiny.png	98a49b67be9db371fd99f8870c672f8185dc70858d2c2bf0fa7fe40783118c85	7008
+asset	files/pmd/portraits/10104-shiny.png	pmd	portraits-shiny	10104	spritecollab-derived-shiny	NeroIntruder, Ichor	assets/pmd/portraits/10104-shiny.png	1d3af16dca576777dd9f55383e9f5ee0d100c9c40c8effdf64ee9fdba201d2da	7008
 asset	files/pmd/portraits/10104.png	pmd	portraits	10104	spritecollab	NeroIntruder, Ichor	assets/pmd/portraits/10104.png	2debc61f7d6834231cf70f9f07ae508da2d58b6df765465c4cbff45d1f199e3c	7360
 asset	files/pmd/portraits/10105-shiny.png	pmd	portraits-shiny	10105	spritecollab-derived-shiny	NeroIntruder, Emboarger	assets/pmd/portraits/10105-shiny.png	18b36a4495d7b0685f89e0dd066aef527b88952029255839500651cd33318b3f	4175
 asset	files/pmd/portraits/10105.png	pmd	portraits	10105	spritecollab	NeroIntruder, Emboarger	assets/pmd/portraits/10105.png	4d812e739981744f1f58c967f965f9b069afb0f24898e5f4122c7d722fb0eaf3	4175
 asset	files/pmd/portraits/10106-shiny.png	pmd	portraits-shiny	10106	spritecollab-derived-shiny	NeroIntruder, Deeshura	assets/pmd/portraits/10106-shiny.png	8c249b5a21ec43ec462d2951d4cb2993c2c5ef04bed0157171ec2345c694c212	1609
 asset	files/pmd/portraits/10106.png	pmd	portraits	10106	spritecollab	NeroIntruder, Deeshura	assets/pmd/portraits/10106.png	7eeb62ca3282fcf0e8f3e86e2577da2960a5a330e68b46345a3032d8022b115c	1609
-asset	files/pmd/portraits/10107-shiny.png	pmd	portraits-shiny	10107	spritecollab-derived-shiny	baronessfaron, PhillipsYoung	assets/pmd/portraits/10107-shiny.png	2f578ae89cdae8a12a1ebef6c0b85de9a129e77e1fb067e23febae60e138384e	8473
+asset	files/pmd/portraits/10107-shiny.png	pmd	portraits-shiny	10107	spritecollab-derived-shiny	baronessfaron, PhillipsYoung	assets/pmd/portraits/10107-shiny.png	0d320cf0615a13b058fdc44c8412e82bd4cc6689f2b44d49d90fb925b1c1f9a5	8473
 asset	files/pmd/portraits/10107.png	pmd	portraits	10107	spritecollab	baronessfaron, PhillipsYoung	assets/pmd/portraits/10107.png	3e50ee720719756db55b954f34e6f4163b078518cdfaab08ba1cceda6ed8006c	8516
 asset	files/pmd/portraits/10108-shiny.png	pmd	portraits-shiny	10108	spritecollab-derived-shiny	TawnySoup	assets/pmd/portraits/10108-shiny.png	c0fdf1675b34149ea3fc6ea14f674463127416af6236e40b6a0477bc5a6227d0	1648
 asset	files/pmd/portraits/10108.png	pmd	portraits	10108	spritecollab	TawnySoup	assets/pmd/portraits/10108.png	68c37a6d920507e03c49000e130359191867ac6ede594f523c545706a28e30a4	1648
@@ -18470,7 +18470,7 @@ asset	files/pmd/portraits/10109-shiny.png	pmd	portraits-shiny	10109	spritecollab
 asset	files/pmd/portraits/10109.png	pmd	portraits	10109	spritecollab	NeroIntruder	assets/pmd/portraits/10109.png	87286cacf990e4dac21803239d67e13f21c060aa8b7686eb804b241b31b86add	1691
 asset	files/pmd/portraits/1011-shiny.png	pmd	portraits-shiny	1011	spritecollab	Emmuffin	assets/pmd/portraits/1011-shiny.png	396fdfa5b1c1fe59afffb6e98a431e524d39d41cf9d281239fc15de6c2283382	2264
 asset	files/pmd/portraits/1011.png	pmd	portraits	1011	spritecollab	Emmuffin	assets/pmd/portraits/1011.png	a33a930a13ec2c0a87a139a8aaf599141a423f89bb6d10d1e0e7a90d39f1933a	2270
-asset	files/pmd/portraits/10110-shiny.png	pmd	portraits-shiny	10110	spritecollab-derived-shiny	NeroIntruder	assets/pmd/portraits/10110-shiny.png	b620aec0d67e16d010cf3fd7ddff69f58991aebd72af26f36f5a7eb01ace5af2	1690
+asset	files/pmd/portraits/10110-shiny.png	pmd	portraits-shiny	10110	spritecollab-derived-shiny	NeroIntruder	assets/pmd/portraits/10110-shiny.png	75482f0c2329a035ea92f631c1e10f9003adaeca22c2e570a513d371649021ba	1690
 asset	files/pmd/portraits/10110.png	pmd	portraits	10110	spritecollab	NeroIntruder	assets/pmd/portraits/10110.png	ae3a0e95d9eaaddd4299742171a8a2acbd9c693b216043e36a74ebf9b57c4094	1713
 asset	files/pmd/portraits/10111-shiny.png	pmd	portraits-shiny	10111	spritecollab-derived-shiny	NeroIntruder	assets/pmd/portraits/10111-shiny.png	26a5fb45a99d66a460393ad538071ad162553957f67d92a8bf63882f1fa9f052	1607
 asset	files/pmd/portraits/10111.png	pmd	portraits	10111	spritecollab	NeroIntruder	assets/pmd/portraits/10111.png	a011378fbef4f0ae325a3faaf5f791a67f5fd37b918e39f5fbcec75c48daabcb	1633
@@ -18504,7 +18504,7 @@ asset	files/pmd/portraits/10136-shiny.png	pmd	portraits-shiny	10136	spritecollab
 asset	files/pmd/portraits/10136.png	pmd	portraits	10136	spritecollab	baronessfaron	assets/pmd/portraits/10136.png	992e6ab0f465911c984d2a61025727e9a953c29b7bd88dc937d7c889ea6ed14e	6276
 asset	files/pmd/portraits/10137-shiny.png	pmd	portraits-shiny	10137	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10137-shiny.png	e8e785b4fc1b67f1bb746f408731a46d2c43a20a235f8de15528d5bbd10e0d3b	6247
 asset	files/pmd/portraits/10137.png	pmd	portraits	10137	spritecollab	baronessfaron	assets/pmd/portraits/10137.png	1fbc519368ded7bc6f4db61dfa50cb09d82e861793fd0d04f3e24b4b07638b58	6293
-asset	files/pmd/portraits/10138-shiny.png	pmd	portraits-shiny	10138	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10138-shiny.png	0d662bb0f9aa6f1f082913ec151405d802663623c365310cc2c56b7e60649111	6248
+asset	files/pmd/portraits/10138-shiny.png	pmd	portraits-shiny	10138	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10138-shiny.png	620cd13f0aa08880f1a240d584834f9e8d4cdd039889f5cd0ad3e4a7c1a8d348	6248
 asset	files/pmd/portraits/10138.png	pmd	portraits	10138	spritecollab	baronessfaron	assets/pmd/portraits/10138.png	5a6ab16169c1250c673e92f15d1a8e243f855ccf901bec1ee1d2bf9f950a5ff4	6273
 asset	files/pmd/portraits/10139-shiny.png	pmd	portraits-shiny	10139	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10139-shiny.png	780c8a165178f9b266628b551da242f7014c0ce2357abb45cc159befed4e2fc7	6248
 asset	files/pmd/portraits/10139.png	pmd	portraits	10139	spritecollab	Emmuffin	assets/pmd/portraits/10139.png	560c7d38c2f6e78ca2c02945619a4294c4a9d0063fc9462497177decc507a3a0	6281
@@ -18514,7 +18514,7 @@ asset	files/pmd/portraits/10140-shiny.png	pmd	portraits-shiny	10140	spritecollab
 asset	files/pmd/portraits/10140.png	pmd	portraits	10140	spritecollab	baronessfaron	assets/pmd/portraits/10140.png	77a1eaed11a5dc57c02f2e4f8689c21e4bdbda4ca52cfb59255f19a7c824230b	6280
 asset	files/pmd/portraits/10141-shiny.png	pmd	portraits-shiny	10141	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10141-shiny.png	647881eb96d27ca7aae55d0dcf71f5133304357b1ea4d6b30f0342ad1d5599e6	6049
 asset	files/pmd/portraits/10141.png	pmd	portraits	10141	spritecollab	baronessfaron	assets/pmd/portraits/10141.png	f28e4ea33c428201dc9d9ffaeac775035a77af32d4dce55f3f6428374b98413c	6275
-asset	files/pmd/portraits/10142-shiny.png	pmd	portraits-shiny	10142	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10142-shiny.png	ff7cfa4a05a502fe340136aaf485690172079fc3567f247b12e47ba8959e95c3	6150
+asset	files/pmd/portraits/10142-shiny.png	pmd	portraits-shiny	10142	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10142-shiny.png	321c9ba356a38d423de3eedb1e2094e5dc09399787fed4587617043443322916	6156
 asset	files/pmd/portraits/10142.png	pmd	portraits	10142	spritecollab	Emmuffin	assets/pmd/portraits/10142.png	0f17a65fd2133d7d14398a1d153954b57a1d87324911616511cc677920bf8bf1	6286
 asset	files/pmd/portraits/10143-shiny.png	pmd	portraits-shiny	10143	spritecollab	Emmuffin	assets/pmd/portraits/10143-shiny.png	f93f8692d353dd27bae136023f4ee897c72663502e50c1ba3fdb973ecaa337d7	2033
 asset	files/pmd/portraits/10143.png	pmd	portraits	10143	spritecollab	Emmuffin	assets/pmd/portraits/10143.png	edfaf88e3374a879289bc810aa400ab072bcb4c97df60c204ca6d3a6df70bd65	2012
@@ -18532,11 +18532,11 @@ asset	files/pmd/portraits/1016-shiny.png	pmd	portraits-shiny	1016	spritecollab	E
 asset	files/pmd/portraits/1016.png	pmd	portraits	1016	spritecollab	Emmuffin	assets/pmd/portraits/1016.png	f459d2bfe44908888e54ef662a29068f1e863d51cfcc8077ede057dd38486707	7701
 asset	files/pmd/portraits/10160-shiny.png	pmd	portraits-shiny	10160	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10160-shiny.png	4cc5b524adf9528eb9d3bf3c4273359973828a702613a0f9a6e858a10bd91a2d	1601
 asset	files/pmd/portraits/10160.png	pmd	portraits	10160	spritecollab	Emmuffin	assets/pmd/portraits/10160.png	a793e13aeb564f27eef24f28413eec18bf3e9142cec75b28566e7dbd77d18a52	1601
-asset	files/pmd/portraits/10161-shiny.png	pmd	portraits-shiny	10161	spritecollab-derived-shiny	baronessfaron, Caitemis	assets/pmd/portraits/10161-shiny.png	b3a361ddb1656b39d68317c52c56ee4cd9798ad55ae2eb8c95310d7ce9dffdf3	6093
+asset	files/pmd/portraits/10161-shiny.png	pmd	portraits-shiny	10161	spritecollab-derived-shiny	baronessfaron, Caitemis	assets/pmd/portraits/10161-shiny.png	7a2ee683b918ead0b2203f8572d0fc46742ffb2d2708fb13101eb4416ae25b0e	6102
 asset	files/pmd/portraits/10161.png	pmd	portraits	10161	spritecollab	baronessfaron, Caitemis	assets/pmd/portraits/10161.png	1e3ea493f5ee41f4a2ac0e1170a3d7c9427f71bd2bdbba5d1b6a4b6ea9bd97d0	6166
-asset	files/pmd/portraits/10162-shiny.png	pmd	portraits-shiny	10162	spritecollab-derived-shiny	EzerArt, ◥θ┴θ◤, baronessfaron	assets/pmd/portraits/10162-shiny.png	d36aaaf165d7c03c028f4e6af652e866d4f6c2d5f2b498329fc02f89925657fe	6642
+asset	files/pmd/portraits/10162-shiny.png	pmd	portraits-shiny	10162	spritecollab-derived-shiny	EzerArt, ◥θ┴θ◤, baronessfaron	assets/pmd/portraits/10162-shiny.png	cd90bc17e6b6b739ca97a544469d441642b9cd8f7acaba7ffcadbf746e1de82c	6642
 asset	files/pmd/portraits/10162.png	pmd	portraits	10162	spritecollab	EzerArt, ◥θ┴θ◤, baronessfaron	assets/pmd/portraits/10162.png	af3719ea7995176bc774e89b40df6dc9c579ef1bd029fe2ce34c5c422074d948	6824
-asset	files/pmd/portraits/10163-shiny.png	pmd	portraits-shiny	10163	spritecollab-derived-shiny	EzerArt, baronessfaron, deltaflare	assets/pmd/portraits/10163-shiny.png	800cedcd27e9f6fdaa382587ceecf0b65c3f755dfd4b080f46aba4f05e9b2e89	6778
+asset	files/pmd/portraits/10163-shiny.png	pmd	portraits-shiny	10163	spritecollab-derived-shiny	EzerArt, baronessfaron, deltaflare	assets/pmd/portraits/10163-shiny.png	1a748d60a1c2c9cd70ed285913abe3402d9e6fd0fe2ac1f11700291399d1c90f	6778
 asset	files/pmd/portraits/10163.png	pmd	portraits	10163	spritecollab	EzerArt, baronessfaron, deltaflare	assets/pmd/portraits/10163.png	c4b7bb65503109e50a0e6887371240aae43fcc32779f0ceaf38667c88a92450f	6787
 asset	files/pmd/portraits/10164-shiny.png	pmd	portraits-shiny	10164	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10164-shiny.png	967ffa0a74b03666086c4b421cf85ebb62c38e5b5f67a7cfb2a52ad0c672d3d7	1512
 asset	files/pmd/portraits/10164.png	pmd	portraits	10164	spritecollab	Emmuffin	assets/pmd/portraits/10164.png	aff4e76e9e0d959021881aac6ce0f44f1c562d81996c17d339299437512369b0	1531
@@ -18544,21 +18544,21 @@ asset	files/pmd/portraits/10165-shiny.png	pmd	portraits-shiny	10165	spritecollab
 asset	files/pmd/portraits/10165.png	pmd	portraits	10165	spritecollab	EzerArt	assets/pmd/portraits/10165.png	573e2d0ad89d8246d9ef84dbe33b11a43ed90968a101f9c2b38ad37fd0ebd4dc	1607
 asset	files/pmd/portraits/10166-shiny.png	pmd	portraits-shiny	10166	spritecollab-derived-shiny	Noo	assets/pmd/portraits/10166-shiny.png	10fab9b7db8ffbea6dcfc96ff979299ae995fb899789d42c43b3ef973577b53e	4803
 asset	files/pmd/portraits/10166.png	pmd	portraits	10166	spritecollab	Noo	assets/pmd/portraits/10166.png	56ed527430abdd00f904b7b18acb82e661759b63d952cf7b8f8e3084976da07c	4903
-asset	files/pmd/portraits/10167-shiny.png	pmd	portraits-shiny	10167	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10167-shiny.png	55278822d306de8398cbac6bbec3c449d48b3413b29d44bd9342785c626494fc	1712
+asset	files/pmd/portraits/10167-shiny.png	pmd	portraits-shiny	10167	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10167-shiny.png	7ab937ba24f62c6655e49b9e6d8decca5b08829429fa998acc457c963d0c2542	1712
 asset	files/pmd/portraits/10167.png	pmd	portraits	10167	spritecollab	Emmuffin	assets/pmd/portraits/10167.png	92db80306f0fb8f97217ddd12079a155f8d3a4a884a23577f39d63cee055ca88	1712
 asset	files/pmd/portraits/10168-shiny.png	pmd	portraits-shiny	10168	spritecollab-derived-shiny	TawnySoup	assets/pmd/portraits/10168-shiny.png	828124353651882ea52b5a3c22ef2d6a298c965a21d390eb031f7ba4ec5bff4f	1658
 asset	files/pmd/portraits/10168.png	pmd	portraits	10168	spritecollab	TawnySoup	assets/pmd/portraits/10168.png	4f8cb5c40f79dfe0b305e08289d4558b6c5e2fc0c7d04d47c405cac6b4161126	1658
-asset	files/pmd/portraits/10169-shiny.png	pmd	portraits-shiny	10169	spritecollab-derived-shiny	chime, Caitemis	assets/pmd/portraits/10169-shiny.png	09bda42fac8b4578e18a592bb3421f2b0751971c6cbc9b8c669dbd73e7e25ba1	6853
+asset	files/pmd/portraits/10169-shiny.png	pmd	portraits-shiny	10169	spritecollab-derived-shiny	chime, Caitemis	assets/pmd/portraits/10169-shiny.png	327e01475f9f6b7cfd9beed86c2174cfe5ba062612a18e6a17bff0728b4a974f	6858
 asset	files/pmd/portraits/10169.png	pmd	portraits	10169	spritecollab	chime, Caitemis	assets/pmd/portraits/10169.png	d97b096ad5d8d258443c1073aa3aa24c61b77485dd7e185fc3fb93e17a372d28	6890
 asset	files/pmd/portraits/1017-shiny.png	pmd	portraits-shiny	1017	spritecollab	◥θ┴θ◤, baronessfaron	assets/pmd/portraits/1017-shiny.png	916bd7841b10fcc9bd3af4626654cdc43a6b6bf9aaac296168e554ae96b1b0cb	6873
 asset	files/pmd/portraits/1017.png	pmd	portraits	1017	spritecollab	◥θ┴θ◤, baronessfaron	assets/pmd/portraits/1017.png	982f56b3449428db40adba94c204faa245b16a53d512736f69a76392a8ecadb7	6909
 asset	files/pmd/portraits/10170-shiny.png	pmd	portraits-shiny	10170	spritecollab-derived-shiny	chime	assets/pmd/portraits/10170-shiny.png	0713d8e85d75cc4c52cfc737a193640aaea45b315cc2c0384ae8abc15e9da8d0	1588
 asset	files/pmd/portraits/10170.png	pmd	portraits	10170	spritecollab	chime	assets/pmd/portraits/10170.png	b8b2bf8b598d59f7b69960d96cb4f51b268a55de99c2e1fdd683a5e60cb317f5	1592
-asset	files/pmd/portraits/10171-shiny.png	pmd	portraits-shiny	10171	spritecollab-derived-shiny	EzerArt, CamusZekeSirius	assets/pmd/portraits/10171-shiny.png	a18fb6c7f7302c7f32ac4e04a7260572acea386a6a3dfff97f821945a545c157	6135
+asset	files/pmd/portraits/10171-shiny.png	pmd	portraits-shiny	10171	spritecollab-derived-shiny	EzerArt, CamusZekeSirius	assets/pmd/portraits/10171-shiny.png	4d62acb04d50037acfa796445d1b6a0ea14b4c87f5a4143462acf6d6cb7a8e8f	6135
 asset	files/pmd/portraits/10171.png	pmd	portraits	10171	spritecollab	EzerArt, CamusZekeSirius	assets/pmd/portraits/10171.png	98c274c608519722252ec7187332c10da48db48a47398e8ac6e61b99d04e1cce	6135
 asset	files/pmd/portraits/10172-shiny.png	pmd	portraits-shiny	10172	spritecollab-derived-shiny	baronessfaron, Emmuffin, Soulja	assets/pmd/portraits/10172-shiny.png	8500d2e6652bfc758deb74bbebbff183890c6996b52c581885210d74c31594ac	6389
 asset	files/pmd/portraits/10172.png	pmd	portraits	10172	spritecollab	baronessfaron, Emmuffin, Soulja	assets/pmd/portraits/10172.png	db3d24f88c606a606b1d9e4d4dd78d227b2c1c6e12b5cf059a576347ca8b4ad1	6389
-asset	files/pmd/portraits/10173-shiny.png	pmd	portraits-shiny	10173	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10173-shiny.png	b6431a22fb1792e288a40293ff1bae2fe0376c1344040410e8678e418baf9168	4908
+asset	files/pmd/portraits/10173-shiny.png	pmd	portraits-shiny	10173	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10173-shiny.png	853f6008034e83b9cdbe28d12e54bff61130d7b3d0424c257086bdefb503ecef	4908
 asset	files/pmd/portraits/10173.png	pmd	portraits	10173	spritecollab	Emmuffin	assets/pmd/portraits/10173.png	5ee689bdf76ae7b297cab90d0eb5e1de121cf8bbe5977369a40b218ae38aff92	5296
 asset	files/pmd/portraits/10174-shiny.png	pmd	portraits-shiny	10174	spritecollab-derived-shiny	DasK, Miju	assets/pmd/portraits/10174-shiny.png	c199314ec899e7b69cba3511cab2674b4f86a708bacf4ccc31def06bb55841f3	5588
 asset	files/pmd/portraits/10174.png	pmd	portraits	10174	spritecollab	DasK, Miju	assets/pmd/portraits/10174.png	be37a6b88002e280d4f4280258f31327455de55332ea5ae4f810670f207f8106	5588
@@ -18568,11 +18568,11 @@ asset	files/pmd/portraits/10176-shiny.png	pmd	portraits-shiny	10176	spritecollab
 asset	files/pmd/portraits/10176.png	pmd	portraits	10176	spritecollab	Emmuffin	assets/pmd/portraits/10176.png	c8ca9a13bd527ea0cefb3c7c04c80bfbf5385ecc54e04f6688909e6b3189d551	1604
 asset	files/pmd/portraits/10177-shiny.png	pmd	portraits-shiny	10177	spritecollab	baronessfaron, Emmuffin	assets/pmd/portraits/10177-shiny.png	22ec220eebdc139920a3df491b8a36ee48a9453c081ed07c82fab829633266f9	5779
 asset	files/pmd/portraits/10177.png	pmd	portraits	10177	spritecollab	baronessfaron, Emmuffin	assets/pmd/portraits/10177.png	3a67d0704a30a7c3707076d9ed34cdd6149b15fd73c46e8ad7a6101c3b6eaebe	5796
-asset	files/pmd/portraits/10179-shiny.png	pmd	portraits-shiny	10179	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10179-shiny.png	44e7630a5845a2dfc71d0eeeaca1fa49c2215fd11b3096c4cd00642371b3d59c	5606
+asset	files/pmd/portraits/10179-shiny.png	pmd	portraits-shiny	10179	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10179-shiny.png	a7a025a9853a94d56bd4c1e2d485c1ddc91127ce6ea6dcf47876ef212a1366d8	5606
 asset	files/pmd/portraits/10179.png	pmd	portraits	10179	spritecollab	Emmuffin	assets/pmd/portraits/10179.png	575c4fb61342b05653d9d9e70e42caed53f441df6c3d8c522abc67b46c6e0b1c	5606
 asset	files/pmd/portraits/1018-shiny.png	pmd	portraits-shiny	1018	spritecollab	Emmuffin	assets/pmd/portraits/1018-shiny.png	ddf6cdbae2328ce34e8929603e6735ae44fea54a96fae7ede3592707f585b1fe	1638
 asset	files/pmd/portraits/1018.png	pmd	portraits	1018	spritecollab	Emmuffin	assets/pmd/portraits/1018.png	c41402cdb456ad9306fa5c969c6192783e2cdf504f8eb10ffe2ce385def1ae9b	1641
-asset	files/pmd/portraits/10180-shiny.png	pmd	portraits-shiny	10180	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10180-shiny.png	38cb188f23de307bbac3b00ff33b7520cf44b425b0e5b3213c6ef12ff52b7c84	1569
+asset	files/pmd/portraits/10180-shiny.png	pmd	portraits-shiny	10180	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10180-shiny.png	407b3cbc032f5a205caefdd28131ca4f7d85f7c4ba76567c962c60dce5c05245	1569
 asset	files/pmd/portraits/10180.png	pmd	portraits	10180	spritecollab	Emmuffin	assets/pmd/portraits/10180.png	74ef6defcac5542cdd653b2d0ee9f8810f524a6c10c080a1dd34139166bad266	1569
 asset	files/pmd/portraits/10181-shiny.png	pmd	portraits-shiny	10181	spritecollab	baronessfaron	assets/pmd/portraits/10181-shiny.png	dd3df6b49ca041ba7ee050a7c75b6222447ddb603d952989a965c5c10535582f	7063
 asset	files/pmd/portraits/10181.png	pmd	portraits	10181	spritecollab	baronessfaron	assets/pmd/portraits/10181.png	8b20535731017a79df20e2ae8c4d0e2807bb02defb130eec50dbe00191afc216	7098
@@ -18602,7 +18602,7 @@ asset	files/pmd/portraits/1021-shiny.png	pmd	portraits-shiny	1021	spritecollab	E
 asset	files/pmd/portraits/1021.png	pmd	portraits	1021	spritecollab	Emmuffin	assets/pmd/portraits/1021.png	948655ce0b4645f604458b2ad03e7f61b860437cbf09d5f3c55d0f8c9da98ed4	1611
 asset	files/pmd/portraits/1022-shiny.png	pmd	portraits-shiny	1022	spritecollab	G〜	assets/pmd/portraits/1022-shiny.png	b01896b91ea23487910db195d2c33d18a5651dd7098aa722303782dd9c5c8356	1700
 asset	files/pmd/portraits/1022.png	pmd	portraits	1022	spritecollab	G〜	assets/pmd/portraits/1022.png	c23e6b35705bbd06aa6b791cb3ea7be992de3063901998cfe34efdc24836f87d	1715
-asset	files/pmd/portraits/10229-shiny.png	pmd	portraits-shiny	10229	spritecollab-derived-shiny	Emmuffin, baronessfaron	assets/pmd/portraits/10229-shiny.png	834907b8888a8b9730ac5144a0bda1a7f396fb528246c1e6b621974759bd719e	6412
+asset	files/pmd/portraits/10229-shiny.png	pmd	portraits-shiny	10229	spritecollab-derived-shiny	Emmuffin, baronessfaron	assets/pmd/portraits/10229-shiny.png	f30b326f3e05b90dd924abdc5e71c3fb2a2bf49a2a393a5230ee6bed16faeb64	6414
 asset	files/pmd/portraits/10229.png	pmd	portraits	10229	spritecollab	Emmuffin, baronessfaron	assets/pmd/portraits/10229.png	f1f74ce6bf5c305960d7a5856fdd40b87a246372dea2f7336f5f8c3f7b6047b5	6429
 asset	files/pmd/portraits/1023-shiny.png	pmd	portraits-shiny	1023	spritecollab	G〜, Top_Kec	assets/pmd/portraits/1023-shiny.png	dc070ed7210f2475f7ed6fbab817d6066d7cdabe58f31b8ad5931ef489ff0beb	6912
 asset	files/pmd/portraits/1023.png	pmd	portraits	1023	spritecollab	G〜, Top_Kec	assets/pmd/portraits/1023.png	f3e42fa9f5885fee16ca8f869e68c5b113094c2dab6bc496b827ae51e563d097	6962
@@ -18612,13 +18612,13 @@ asset	files/pmd/portraits/10231-shiny.png	pmd	portraits-shiny	10231	spritecollab
 asset	files/pmd/portraits/10231.png	pmd	portraits	10231	spritecollab	Emmuffin	assets/pmd/portraits/10231.png	2d9c193de4e5895180fc50005804759d2829a174caef0e24d2f0f87e2c0e292d	1532
 asset	files/pmd/portraits/10232-shiny.png	pmd	portraits-shiny	10232	spritecollab-derived-shiny	SpriteCollab contributor 413387711152390145	assets/pmd/portraits/10232-shiny.png	74e423e9d4c5a939375b0e0b43c2aeb40e20f7093096c7b279e436fcad4a357d	1438
 asset	files/pmd/portraits/10232.png	pmd	portraits	10232	spritecollab	SpriteCollab contributor 413387711152390145	assets/pmd/portraits/10232.png	dea42793a7236aaa3d10011891938660fcb7cbff0ef5658e31064efe84404d00	1445
-asset	files/pmd/portraits/10233-shiny.png	pmd	portraits-shiny	10233	spritecollab-derived-shiny	Emmuffin, Caitemis, Deeshura	assets/pmd/portraits/10233-shiny.png	2e2e4fa2203f4bfd484183b11c9e17a86285e6cc6582990264e66bb3fbb062e0	6229
+asset	files/pmd/portraits/10233-shiny.png	pmd	portraits-shiny	10233	spritecollab-derived-shiny	Emmuffin, Caitemis, Deeshura	assets/pmd/portraits/10233-shiny.png	60e10eb02f8f3d82231c29dac6032e3ff2a4c5defd1421c85a587abfd1d5a450	6229
 asset	files/pmd/portraits/10233.png	pmd	portraits	10233	spritecollab	Emmuffin, Caitemis, Deeshura	assets/pmd/portraits/10233.png	d2f9af59a870c2aad79c3283f83aba88ec550b34899e9216a47593f04ab0ede5	6290
 asset	files/pmd/portraits/10234-shiny.png	pmd	portraits-shiny	10234	spritecollab-derived-shiny	Emboarger, Fresco	assets/pmd/portraits/10234-shiny.png	4b1b93e00026fae8d6f5054ee324f43e5beb7dc3a766ca39d2808e552d64c719	6196
 asset	files/pmd/portraits/10234.png	pmd	portraits	10234	spritecollab	Emboarger, Fresco	assets/pmd/portraits/10234.png	7ec8f9e02ec5a98cca47d5aef1774bfb3e18d3a272d5027e9345264a44904168	6234
-asset	files/pmd/portraits/10235-shiny.png	pmd	portraits-shiny	10235	spritecollab-derived-shiny	Emmuffin, TawnySoup	assets/pmd/portraits/10235-shiny.png	b0ff146a17451f248f815cd722df999eca23df23e42c9b61c5d562924cf0e696	7130
+asset	files/pmd/portraits/10235-shiny.png	pmd	portraits-shiny	10235	spritecollab-derived-shiny	Emmuffin, TawnySoup	assets/pmd/portraits/10235-shiny.png	37762b3aeb87bfbf23ec02072cde5000e6ff444f8c50271766bea34435be6a03	7128
 asset	files/pmd/portraits/10235.png	pmd	portraits	10235	spritecollab	Emmuffin, TawnySoup	assets/pmd/portraits/10235.png	95a7b1149674c71bfdf5745ba1f2b239c33148f7005cf8616f9d2f2628b4c6f5	7183
-asset	files/pmd/portraits/10236-shiny.png	pmd	portraits-shiny	10236	spritecollab-derived-shiny	Emmuffin, Soulja	assets/pmd/portraits/10236-shiny.png	701c2841d4570c2b293e5e9610efaff30cb97c317744ef05df6b1625a2c435cb	7426
+asset	files/pmd/portraits/10236-shiny.png	pmd	portraits-shiny	10236	spritecollab-derived-shiny	Emmuffin, Soulja	assets/pmd/portraits/10236-shiny.png	47d69e895d5f6d13e71638888afa734b9190e5114ba858b2dd704dc77f01b03a	7426
 asset	files/pmd/portraits/10236.png	pmd	portraits	10236	spritecollab	Emmuffin, Soulja	assets/pmd/portraits/10236.png	43649f6138819f37d47102a893350244f3f5e814191953ebdede3e84628317e8	7498
 asset	files/pmd/portraits/10237-shiny.png	pmd	portraits-shiny	10237	spritecollab-derived-shiny	baronessfaron	assets/pmd/portraits/10237-shiny.png	a48b19e905ce92a8fc0747c7a84fc7be71c754971dd79882453d49fd80d67834	1635
 asset	files/pmd/portraits/10237.png	pmd	portraits	10237	spritecollab	baronessfaron	assets/pmd/portraits/10237.png	8c56b715c88596434d06588e93934fbbe684cb8786a6d12c4aa94cdce336c3d4	1653
@@ -18628,9 +18628,9 @@ asset	files/pmd/portraits/10239-shiny.png	pmd	portraits-shiny	10239	spritecollab
 asset	files/pmd/portraits/10239.png	pmd	portraits	10239	spritecollab	baronessfaron, Deeshura	assets/pmd/portraits/10239.png	2aac120690ec7d3c30e0f1dda94304bea6ca60c54fd8ee0f33cd66d844af8d97	5573
 asset	files/pmd/portraits/1024-shiny.png	pmd	portraits-shiny	1024	spritecollab-derived-shiny	Emmuffin, Cloudy	assets/pmd/portraits/1024-shiny.png	2455e5f6b487d6024706fc0ad77683e704da5da202449b1c0e24072881663c6b	3893
 asset	files/pmd/portraits/1024.png	pmd	portraits	1024	spritecollab	Emmuffin, Cloudy	assets/pmd/portraits/1024.png	5507cd96509b64cdcb1b741e6b2d9c278bd6157fa8be6aa1e8c40e0031a943f3	3893
-asset	files/pmd/portraits/10240-shiny.png	pmd	portraits-shiny	10240	spritecollab-derived-shiny	Emmuffin, JFain	assets/pmd/portraits/10240-shiny.png	3307df4f67965778e437be550ea14bbee5c1b57621c46f4c6a2fe51f8c1d788c	5031
+asset	files/pmd/portraits/10240-shiny.png	pmd	portraits-shiny	10240	spritecollab-derived-shiny	Emmuffin, JFain	assets/pmd/portraits/10240-shiny.png	235c2b578765444a639cc1cac215e8e3f57bc48e78c2bb3c530af18f67f039dd	5084
 asset	files/pmd/portraits/10240.png	pmd	portraits	10240	spritecollab	Emmuffin, JFain	assets/pmd/portraits/10240.png	bb280c115d850d9a7b48d30b1cf43469bf8a0eae45b4b6d7e4bf8017d8d90af7	5152
-asset	files/pmd/portraits/10241-shiny.png	pmd	portraits-shiny	10241	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10241-shiny.png	e94501780635f9d97e009079ddfca44b6db9011f2fe7d368dec0a0562e95bbbe	1590
+asset	files/pmd/portraits/10241-shiny.png	pmd	portraits-shiny	10241	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10241-shiny.png	f4290bd5cf724e5b23ef0c35c5feeef74edadb39621a399a4dcefb49dab4cf05	1590
 asset	files/pmd/portraits/10241.png	pmd	portraits	10241	spritecollab	Emmuffin	assets/pmd/portraits/10241.png	23a08ca2c67b1360dd3c6750932fb58a807dc2cd3461395f6b51e4853db5642b	1590
 asset	files/pmd/portraits/10242-shiny.png	pmd	portraits-shiny	10242	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10242-shiny.png	84d163e296fd374dda52fb3be783b37657f1e4c97f0c1501f68145c805d81a83	1612
 asset	files/pmd/portraits/10242.png	pmd	portraits	10242	spritecollab	Emmuffin	assets/pmd/portraits/10242.png	f99f2235976fcee094e0592e600fc86194d7447887482d51fed2d13123cd6499	1618
@@ -18658,7 +18658,7 @@ asset	files/pmd/portraits/10252-shiny.png	pmd	portraits-shiny	10252	spritecollab
 asset	files/pmd/portraits/10252.png	pmd	portraits	10252	spritecollab	Emmuffin	assets/pmd/portraits/10252.png	a7570059c4e737500db3e87d62b99e088371d478ecb264fdf8d4831c41b9ee7d	1642
 asset	files/pmd/portraits/10253-shiny.png	pmd	portraits-shiny	10253	spritecollab-derived-shiny	JFain	assets/pmd/portraits/10253-shiny.png	17a6a0fcdfd6574c89b25e43818525b3ef0d5e1ab395ba8eae31497f91840ef8	1538
 asset	files/pmd/portraits/10253.png	pmd	portraits	10253	spritecollab	JFain	assets/pmd/portraits/10253.png	3c291c4edf61d269b31c0a9ac4f9cc793cd2464c3565edae86623bf9401e19cd	1538
-asset	files/pmd/portraits/10256-shiny.png	pmd	portraits-shiny	10256	spritecollab-derived-shiny	G〜	assets/pmd/portraits/10256-shiny.png	437b129c8e1adabf4af75e3c8baa04ec279d75a853739ef659d51d645692faff	7481
+asset	files/pmd/portraits/10256-shiny.png	pmd	portraits-shiny	10256	spritecollab-derived-shiny	G〜	assets/pmd/portraits/10256-shiny.png	4c5a61b662e968fabf0c7bac73376d085cdc1414b6efcb36a6196d8cd1f4c187	7481
 asset	files/pmd/portraits/10256.png	pmd	portraits	10256	spritecollab	G〜	assets/pmd/portraits/10256.png	c74c64a9b4e16218baa07d6ec96b1194cea2f927e048efbfb58d3dbd88543c7c	7481
 asset	files/pmd/portraits/10257-shiny.png	pmd	portraits-shiny	10257	spritecollab	G〜	assets/pmd/portraits/10257-shiny.png	859438db0eeb79e7ec167eff54ca616b7ea50568a0e1a2eba2ca529262f24fec	1566
 asset	files/pmd/portraits/10257.png	pmd	portraits	10257	spritecollab	G〜	assets/pmd/portraits/10257.png	6604ab8d116ed7197b7a658b46a003deb160186f773f25191bdac9124734508a	1564
@@ -18666,7 +18666,7 @@ asset	files/pmd/portraits/10258-shiny.png	pmd	portraits-shiny	10258	spritecollab
 asset	files/pmd/portraits/10258.png	pmd	portraits	10258	spritecollab	Emmuffin	assets/pmd/portraits/10258.png	27e993cf82a1fc94a858fdcbab2bd1e9e2833f7d0c890acef4c39b9209847e95	6788
 asset	files/pmd/portraits/10259-shiny.png	pmd	portraits-shiny	10259	spritecollab	Emmuffin	assets/pmd/portraits/10259-shiny.png	87429a70ee33364eca054ff518dee4cfd2370e96e8f295d89c391293d76b09e2	6791
 asset	files/pmd/portraits/10259.png	pmd	portraits	10259	spritecollab	Emmuffin	assets/pmd/portraits/10259.png	ea9339b3ec1d8d6e32b746c7d91f9216131a1d85348253a533e87a6ba840f24a	6461
-asset	files/pmd/portraits/10263-shiny.png	pmd	portraits-shiny	10263	spritecollab-derived-shiny	G〜	assets/pmd/portraits/10263-shiny.png	a556e4b9a4be6107061e8fcd6be054d61934e2716a7b7510cbac613483236077	6852
+asset	files/pmd/portraits/10263-shiny.png	pmd	portraits-shiny	10263	spritecollab-derived-shiny	G〜	assets/pmd/portraits/10263-shiny.png	93ca55dd0c607e2f0432172f4be66861a2f4a59bd8362b7be68680073bbad557	6852
 asset	files/pmd/portraits/10263.png	pmd	portraits	10263	spritecollab	G〜	assets/pmd/portraits/10263.png	cf0a849eb4ddd6a133fc084e799baebd4d5a4851a7f4154ad4a9afaafdf310b6	6879
 asset	files/pmd/portraits/10272-shiny.png	pmd	portraits-shiny	10272	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10272-shiny.png	72486f269a45a7ad42a6a3580f39dff381e8969f54e0b57f2c660253a2cd7faa	6108
 asset	files/pmd/portraits/10272.png	pmd	portraits	10272	spritecollab	Top_Kec	assets/pmd/portraits/10272.png	963ad1fd9db3b9d8043b99e31c469635f26c6a266a4371ab4937e1d2f5004218	6108
@@ -18688,7 +18688,7 @@ asset	files/pmd/portraits/10280-shiny.png	pmd	portraits-shiny	10280	spritecollab
 asset	files/pmd/portraits/10280.png	pmd	portraits	10280	spritecollab	Deeshura	assets/pmd/portraits/10280.png	4e9b0d67975768f0051077de9b3e66935b674ce2453dcb3c3edaca3982677c13	1673
 asset	files/pmd/portraits/10281-shiny.png	pmd	portraits-shiny	10281	spritecollab-derived-shiny	Deeshura, Crazy_Dragon	assets/pmd/portraits/10281-shiny.png	1846ca5ee684c408fbf97e630356ceef4c2a0cc85b75432abd05993b9f240646	5835
 asset	files/pmd/portraits/10281.png	pmd	portraits	10281	spritecollab	Deeshura, Crazy_Dragon	assets/pmd/portraits/10281.png	dc00cb5e10c28bd35ff7a020494b2736015bea9cb1671c2db0c39f61fd46e99a	5844
-asset	files/pmd/portraits/10282-shiny.png	pmd	portraits-shiny	10282	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10282-shiny.png	5f03319db506fb9ea6cd0562c810f7f093fe1aac035a99bad87a12929c1069e6	1625
+asset	files/pmd/portraits/10282-shiny.png	pmd	portraits-shiny	10282	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10282-shiny.png	65548e303782b8cfb8e995b83172793a8aba8c2a8da4999ea933d1582ddae608	1625
 asset	files/pmd/portraits/10282.png	pmd	portraits	10282	spritecollab	Emmuffin	assets/pmd/portraits/10282.png	10257286a6be0e503816eba23032ac032a5463d0297b56bb65c7860b84843356	1625
 asset	files/pmd/portraits/10283-shiny.png	pmd	portraits-shiny	10283	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10283-shiny.png	1bfe1718f5a7d17d2858d6c3ad654f27f54890e94ad549d5e8e56a87c58c3db7	1621
 asset	files/pmd/portraits/10283.png	pmd	portraits	10283	spritecollab	Emmuffin	assets/pmd/portraits/10283.png	705c4516e5018632e1e41b1e0e5e04d91385cb56b91e43ad6cef2dbc9ba3f490	1621
@@ -18710,7 +18710,7 @@ asset	files/pmd/portraits/10291-shiny.png	pmd	portraits-shiny	10291	spritecollab
 asset	files/pmd/portraits/10291.png	pmd	portraits	10291	spritecollab	Emmuffin	assets/pmd/portraits/10291.png	48a4c0f6a9a2c0ad48735db9ca083d3080809d4e332774b0dee4d894c434edd1	1687
 asset	files/pmd/portraits/10292-shiny.png	pmd	portraits-shiny	10292	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10292-shiny.png	1ccd3c14975b640623ed6954d53396d2d60242141338ef319f75c53a6cba0081	1613
 asset	files/pmd/portraits/10292.png	pmd	portraits	10292	spritecollab	Deeshura	assets/pmd/portraits/10292.png	8937f9912733d6346e443acc530d57212ef945c3eb9fadbbe3b402fd3d275918	1615
-asset	files/pmd/portraits/10293-shiny.png	pmd	portraits-shiny	10293	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10293-shiny.png	3774097fb1d064699f2bb02309af078307af94cffc8ab626d2c2e967e89bfb17	1597
+asset	files/pmd/portraits/10293-shiny.png	pmd	portraits-shiny	10293	spritecollab-derived-shiny	Top_Kec	assets/pmd/portraits/10293-shiny.png	4661dbb08d2ae31fe60e3000f6dbdc398abd0ceb57311144082df3cc75d3439d	1597
 asset	files/pmd/portraits/10293.png	pmd	portraits	10293	spritecollab	Top_Kec	assets/pmd/portraits/10293.png	dc2555d7aea7cb482c0d3e5121d3d625251da5d8e12abb677b3cd6dcbb65f9d4	1597
 asset	files/pmd/portraits/10294-shiny.png	pmd	portraits-shiny	10294	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10294-shiny.png	ccdde0219c00fd1d852a52a26b75bc80d3e386aec2cf56d86d99ecfa9ee8b0cb	1572
 asset	files/pmd/portraits/10294.png	pmd	portraits	10294	spritecollab	Emmuffin	assets/pmd/portraits/10294.png	a25e0845aa6b1c41bad647c90f46645e2fca35f6f72e6ff85f2f4f57c46ef223	1594
@@ -18724,9 +18724,9 @@ asset	files/pmd/portraits/10299-shiny.png	pmd	portraits-shiny	10299	spritecollab
 asset	files/pmd/portraits/10299.png	pmd	portraits	10299	spritecollab	Emmuffin	assets/pmd/portraits/10299.png	326777b98012e706fef6da0e7c52ef10e4f22b4a8a0cf8e21e0677044e1ece89	1628
 asset	files/pmd/portraits/103-shiny.png	pmd	portraits-shiny	103	spritecollab	CHUNSOFT, bwappi	assets/pmd/portraits/103-shiny.png	a979175a8a74bfa4d5112753bc2cc229241b557be5389a329931ee5f7488ada8	5182
 asset	files/pmd/portraits/103.png	pmd	portraits	103	spritecollab	CHUNSOFT, bwappi	assets/pmd/portraits/103.png	e366d642f261f463795ac40f845b0adac998933d3a83995107ee79ca3ca4f07c	5328
-asset	files/pmd/portraits/10300-shiny.png	pmd	portraits-shiny	10300	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10300-shiny.png	59bbd29d9e9b002e5c15aeaa057cf52aff1eb59b352d9c9501613f47b93a760d	1682
+asset	files/pmd/portraits/10300-shiny.png	pmd	portraits-shiny	10300	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10300-shiny.png	e08c1c9a57c68ba457ef96eae7f34f2670414a73ed3a9b0109ea6821a457c2ef	1682
 asset	files/pmd/portraits/10300.png	pmd	portraits	10300	spritecollab	Deeshura	assets/pmd/portraits/10300.png	57e24e6005daa00b8e7dbb76d3a274076c74009dee46c77ff5b1aaeb60a2b128	1682
-asset	files/pmd/portraits/10302-shiny.png	pmd	portraits-shiny	10302	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10302-shiny.png	d51f9567560809ee04a5b8aeec9ee94f37b7813f6c4c437eb97309f905f7e202	1696
+asset	files/pmd/portraits/10302-shiny.png	pmd	portraits-shiny	10302	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10302-shiny.png	558b7f0ad3d5dd1a09328d4b28b52bdde39c7c3adf76542f2d737550f7957181	1696
 asset	files/pmd/portraits/10302.png	pmd	portraits	10302	spritecollab	Emmuffin	assets/pmd/portraits/10302.png	7087fefc6a8eef5b6c748d137894cfc50775b7bc01c8e8fd4c4decad4a57839f	1696
 asset	files/pmd/portraits/10303-shiny.png	pmd	portraits-shiny	10303	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10303-shiny.png	f845d344c026432803262bf6512d24eb30ced68a34142bb3459e3db9dc3e0043	1610
 asset	files/pmd/portraits/10303.png	pmd	portraits	10303	spritecollab	Emmuffin	assets/pmd/portraits/10303.png	483eca9f80a88ab0e3ac1113d49fea4584832b6f80b689573c52f94bbef813bc	1610
@@ -18738,7 +18738,7 @@ asset	files/pmd/portraits/10306-shiny.png	pmd	portraits-shiny	10306	spritecollab
 asset	files/pmd/portraits/10306.png	pmd	portraits	10306	spritecollab	Deeshura	assets/pmd/portraits/10306.png	36ad39f8be4262921a7cbca2788b566ea0a6b31acb91dbe3f1e8c080b4251205	1517
 asset	files/pmd/portraits/10307-shiny.png	pmd	portraits-shiny	10307	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10307-shiny.png	b2af3dd9d33b587a0faa00aec246cd98faa5db2313164a9246d9f507f7e4bcc1	6111
 asset	files/pmd/portraits/10307.png	pmd	portraits	10307	spritecollab	Emmuffin	assets/pmd/portraits/10307.png	8ac277b8f5d2fe842c8937a193526a8790bbbcf00481f5f71527bda40a8a96f8	6115
-asset	files/pmd/portraits/10308-shiny.png	pmd	portraits-shiny	10308	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10308-shiny.png	f4fc55e1905075f453ea9b7e0fd1cbd42fdf41b92660d9d7a256244df4e6c183	1641
+asset	files/pmd/portraits/10308-shiny.png	pmd	portraits-shiny	10308	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10308-shiny.png	7af118b555031e192e83260abf6098db6d3890f6ccb4b2884207c9fbc626ec8a	1641
 asset	files/pmd/portraits/10308.png	pmd	portraits	10308	spritecollab	Emmuffin	assets/pmd/portraits/10308.png	0731f115e18ccd905cdc014dd23125e6793ea98863ccd2360e4c0dedfe9573a0	1641
 asset	files/pmd/portraits/10309-shiny.png	pmd	portraits-shiny	10309	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10309-shiny.png	4c7a7db7966486392ad1e68c2a97e618332547c64285be7bb92049542db597cd	1492
 asset	files/pmd/portraits/10309.png	pmd	portraits	10309	spritecollab	Deeshura	assets/pmd/portraits/10309.png	0b0fecac04657b4ec16e2b03279778231b2780798afa1ad0fb4fece0e3c6bd82	1492
@@ -18746,13 +18746,13 @@ asset	files/pmd/portraits/10310-shiny.png	pmd	portraits-shiny	10310	spritecollab
 asset	files/pmd/portraits/10310.png	pmd	portraits	10310	spritecollab	Deeshura	assets/pmd/portraits/10310.png	2631d14184dadabec80b81bcc843ff5b7f8bbb50ec9d86c8f841608e941e5c08	1673
 asset	files/pmd/portraits/10311-shiny.png	pmd	portraits-shiny	10311	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10311-shiny.png	6ed98545af209f1ef07c2f1ec3992a9522bdea8cb3a3dbd519a8291edc2e2e10	1574
 asset	files/pmd/portraits/10311.png	pmd	portraits	10311	spritecollab	Deeshura	assets/pmd/portraits/10311.png	7a930b0caded8b3239c82e306dd20c148d2fcdbbb6ef8fd81c1a0ba2a01a3d18	1574
-asset	files/pmd/portraits/10312-shiny.png	pmd	portraits-shiny	10312	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10312-shiny.png	3009f22ea9212a977d963aa8c008a0b98eddc43e644f592a009a4741202f6348	1646
+asset	files/pmd/portraits/10312-shiny.png	pmd	portraits-shiny	10312	spritecollab-derived-shiny	Deeshura	assets/pmd/portraits/10312-shiny.png	6504c5079a22545fe24dc80936548ec233f119abce448b84c54c52808c947dd0	1640
 asset	files/pmd/portraits/10312.png	pmd	portraits	10312	spritecollab	Deeshura	assets/pmd/portraits/10312.png	a8a70546dcc57fe84b48f7e62b71d3ccc95f8cce07757ab670582ab23e2f1840	1653
 asset	files/pmd/portraits/10313-shiny.png	pmd	portraits-shiny	10313	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10313-shiny.png	af2c789ffe897fb2d8816d39f596a88e8580da4e8f3b1a5b4ee88b4b48887a3f	1609
 asset	files/pmd/portraits/10313.png	pmd	portraits	10313	spritecollab	Emmuffin	assets/pmd/portraits/10313.png	a13e034dab6be382eb1b532f413eb4effad7f6de37519d3b8d1f598fad416c4e	1609
-asset	files/pmd/portraits/10314-shiny.png	pmd	portraits-shiny	10314	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10314-shiny.png	3028f6afb2d43f762745f354098ca73b16e02fb918a0fcd3875c0c78704edf97	1627
+asset	files/pmd/portraits/10314-shiny.png	pmd	portraits-shiny	10314	spritecollab-derived-shiny	Emmuffin	assets/pmd/portraits/10314-shiny.png	65c0b8c5e9157593bcfa525d0644f06d459e8013571aa955f62dc47e1e1b8a4a	1627
 asset	files/pmd/portraits/10314.png	pmd	portraits	10314	spritecollab	Emmuffin	assets/pmd/portraits/10314.png	7642e69f880790167ef95942a3bc66c9329dd94eabc015cca8c8edd8c02cabce	1656
-asset	files/pmd/portraits/10315-shiny.png	pmd	portraits-shiny	10315	spritecollab-derived-shiny	Soulja	assets/pmd/portraits/10315-shiny.png	1e6ab7cca23ca181e03832a5128b053c671765161bab84aa68da6404a8c9c45a	1596
+asset	files/pmd/portraits/10315-shiny.png	pmd	portraits-shiny	10315	spritecollab-derived-shiny	Soulja	assets/pmd/portraits/10315-shiny.png	bf51b56a09f4abb0f74cec7f38112076c308abd533dab75a60de6e484a455e14	1596
 asset	files/pmd/portraits/10315.png	pmd	portraits	10315	spritecollab	Soulja	assets/pmd/portraits/10315.png	a5f6000d11eab4fc1d30984bb9ee9c0c036815ae1f57ede542fcd60f8f83ce4e	1596
 asset	files/pmd/portraits/10316-shiny.png	pmd	portraits-shiny	10316	spritecollab-derived-shiny	Soulja	assets/pmd/portraits/10316-shiny.png	43ccffadeb6fcc16928d029791999194e2d29b5168c3a0b6edd504debe0650ba	1678
 asset	files/pmd/portraits/10316.png	pmd	portraits	10316	spritecollab	Soulja	assets/pmd/portraits/10316.png	b6aee795dead77d9754379e94c03ee91f9a215558825cb5249b66f2b57697d3c	1698
@@ -18812,11 +18812,11 @@ asset	files/pmd/portraits/121-shiny.png	pmd	portraits-shiny	121	spritecollab	CHU
 asset	files/pmd/portraits/121.png	pmd	portraits	121	spritecollab	CHUNSOFT	assets/pmd/portraits/121.png	4821c805dcd8a1b1e1ed757e99e7f9d96d71f1d2c293ca63838e7cc215f2805d	1706
 asset	files/pmd/portraits/122-shiny.png	pmd	portraits-shiny	122	spritecollab	CHUNSOFT	assets/pmd/portraits/122-shiny.png	c09067511139252dc6fcb2ce5a3a2bb0f058a5ebc3118b3c311fd9c2ed550c41	1627
 asset	files/pmd/portraits/122.png	pmd	portraits	122	spritecollab	CHUNSOFT	assets/pmd/portraits/122.png	3c213a2faec6570a803eee79a15e218b5e5e5af75a7e09af7af811656190280c	1613
-asset	files/pmd/portraits/123-shiny.png	pmd	portraits-shiny	123	spritecollab-derived-shiny	CHUNSOFT, Noo, G〜	assets/pmd/portraits/123-shiny.png	310c84d86984b6e3058008cdc85d58887794a68dea59fffa1d5f877217f2525b	5066
+asset	files/pmd/portraits/123-shiny.png	pmd	portraits-shiny	123	spritecollab-derived-shiny	CHUNSOFT, Noo, G〜	assets/pmd/portraits/123-shiny.png	0af1096512826af688ecc2e037954f091dd2f6d0176e016707c06a8880bc6ee9	5066
 asset	files/pmd/portraits/123.png	pmd	portraits	123	spritecollab	CHUNSOFT, Noo, G〜	assets/pmd/portraits/123.png	436525d14d11da137d77a44ecf3e91fd18e58bc8a9ac0b7fe19a60da3c9a0efe	5066
 asset	files/pmd/portraits/124-shiny.png	pmd	portraits-shiny	124	spritecollab	CHUNSOFT	assets/pmd/portraits/124-shiny.png	ba07d1821e77874d4ecf91a56719274a5ad3e5060739bcc9728ad98f8ac612c5	1628
 asset	files/pmd/portraits/124.png	pmd	portraits	124	spritecollab	CHUNSOFT	assets/pmd/portraits/124.png	5c4b5df58a4f48965822631308b3300af09a6753771790e7e15522067db625d6	1628
-asset	files/pmd/portraits/125-shiny.png	pmd	portraits-shiny	125	spritecollab-derived-shiny	CHUNSOFT, Coksi	assets/pmd/portraits/125-shiny.png	ad311996e187c1beb108ac7859a370c908029b0cb4736357efbb9a3509bf1ea3	7161
+asset	files/pmd/portraits/125-shiny.png	pmd	portraits-shiny	125	spritecollab-derived-shiny	CHUNSOFT, Coksi	assets/pmd/portraits/125-shiny.png	fe6f9f322430e3e413932ea41634dd43b1d0ad55ac26b095110af888dbac4cd6	7161
 asset	files/pmd/portraits/125.png	pmd	portraits	125	spritecollab	CHUNSOFT, Coksi	assets/pmd/portraits/125.png	1c4432b043a777057ae55758ddda810a0f6ca48c16c588b03217d3fa4070ca56	7243
 asset	files/pmd/portraits/126-shiny.png	pmd	portraits-shiny	126	spritecollab-derived-shiny	CHUNSOFT, Caitemis	assets/pmd/portraits/126-shiny.png	e5e5ac0ceff3b0988e48d9951947ed2dafb4091c0e9ee20f34081b75ec6b22a9	2312
 asset	files/pmd/portraits/126.png	pmd	portraits	126	spritecollab	CHUNSOFT, Caitemis	assets/pmd/portraits/126.png	b262528c897663e6f361f598a15c5d43d9f84964cc6c0319b4527592cd7b04d1	2345
@@ -19035,7 +19035,7 @@ asset	files/pmd/portraits/221-shiny.png	pmd	portraits-shiny	221	spritecollab	CHU
 asset	files/pmd/portraits/221.png	pmd	portraits	221	spritecollab	CHUNSOFT, Emmuffin	assets/pmd/portraits/221.png	9102a07727ca4592c655d7fd37f9a0e08f22d9656c482cc89ba70f98e08f4040	2156
 asset	files/pmd/portraits/222-shiny.png	pmd	portraits-shiny	222	spritecollab	CHUNSOFT, Emmuffin, Fearless-Quit	assets/pmd/portraits/222-shiny.png	ae711141d8edd254441ad0e4b6f10ab4ea3c02436653ee5fadc17f0b5c1fde9b	5365
 asset	files/pmd/portraits/222.png	pmd	portraits	222	spritecollab	CHUNSOFT, Emmuffin, Fearless-Quit	assets/pmd/portraits/222.png	2c11b61f4a9d033dddcfbf24e5b8f326c0d5dd64bd3d3a5100c779a5b11e0413	5107
-asset	files/pmd/portraits/223-shiny.png	pmd	portraits-shiny	223	spritecollab-derived-shiny	CHUNSOFT, JFain, Caitemis	assets/pmd/portraits/223-shiny.png	1b19f845a1dd53ebcf53e4356f1d35e445376c18dabfaa76054533cfda371f28	4791
+asset	files/pmd/portraits/223-shiny.png	pmd	portraits-shiny	223	spritecollab-derived-shiny	CHUNSOFT, JFain, Caitemis	assets/pmd/portraits/223-shiny.png	2da68b43a97f354503ae2bd678d57559377600b1b3e139f465c641cdc29627b0	4791
 asset	files/pmd/portraits/223.png	pmd	portraits	223	spritecollab	CHUNSOFT, JFain, Caitemis	assets/pmd/portraits/223.png	39f6e6d7a7f2930f99454bf5e356c31f74ab5453c6a911ca05fd3526a33aca4c	4801
 asset	files/pmd/portraits/224-shiny.png	pmd	portraits-shiny	224	spritecollab	CHUNSOFT, Top_Kec	assets/pmd/portraits/224-shiny.png	8653651e515f2e7cd03673182fbc83a5cd686f1a64b2c3587f5a0cb651f73323	6585
 asset	files/pmd/portraits/224.png	pmd	portraits	224	spritecollab	CHUNSOFT, Top_Kec	assets/pmd/portraits/224.png	a556f87f17de949a7bb58cdb661ed9cdb74ed166cbe3961c70233589ffb18d8d	6669
@@ -19540,7 +19540,7 @@ asset	files/pmd/portraits/326-shiny.png	pmd	portraits-shiny	326	spritecollab	CHU
 asset	files/pmd/portraits/326.png	pmd	portraits	326	spritecollab	CHUNSOFT, JFain	assets/pmd/portraits/326.png	2ffad7ba9ec8b6fd8977002af91c55daa8a8851b4a81804ec933ba250faf299f	4904
 asset	files/pmd/portraits/327-shiny.png	pmd	portraits-shiny	327	spritecollab	CHUNSOFT, Gust	assets/pmd/portraits/327-shiny.png	04388f73ed53dc3884c395ee5a51bd5473721db17263432832009243d206f074	6342
 asset	files/pmd/portraits/327.png	pmd	portraits	327	spritecollab	CHUNSOFT, Gust	assets/pmd/portraits/327.png	26c89a4d4a8a8f6d728525e1120da4c89e5a4c13e32e21c39ae71953260b30d0	6737
-asset	files/pmd/portraits/328-shiny.png	pmd	portraits-shiny	328	spritecollab-derived-shiny	CHUNSOFT, JFain, Caitemis	assets/pmd/portraits/328-shiny.png	db52b1bb39d79f29602135eddd41c2f90ba0ededec3eac0931eb2741ea97cafa	5010
+asset	files/pmd/portraits/328-shiny.png	pmd	portraits-shiny	328	spritecollab-derived-shiny	CHUNSOFT, JFain, Caitemis	assets/pmd/portraits/328-shiny.png	a1784a7c2851399848e9fd194a9e14abc3ae592c5bbf28811a69c2d610aacd6c	5012
 asset	files/pmd/portraits/328.png	pmd	portraits	328	spritecollab	CHUNSOFT, JFain, Caitemis	assets/pmd/portraits/328.png	39fc5822983087a660b5b607142da0a9a84884bf1512d8ea004703fc7c0c930a	5012
 asset	files/pmd/portraits/329-shiny.png	pmd	portraits-shiny	329	spritecollab	CHUNSOFT, Frostdrop1	assets/pmd/portraits/329-shiny.png	49af61c8b530f6cf1cfd14ec1405a238318f6021e771333d90e58a34228f4a5e	5681
 asset	files/pmd/portraits/329.png	pmd	portraits	329	spritecollab	CHUNSOFT, Frostdrop1	assets/pmd/portraits/329.png	ef0bd037da52ede6b9c5184356b69fadc514a777501615644e5912cd0e06ebd7	5587
@@ -19714,7 +19714,7 @@ asset	files/pmd/portraits/404-shiny.png	pmd	portraits-shiny	404	spritecollab	CHU
 asset	files/pmd/portraits/404.png	pmd	portraits	404	spritecollab	CHUNSOFT, C_Pariah	assets/pmd/portraits/404.png	c34ad8a00deb3b1a095d7cbc185456dca84a427c1c40cc25b78b9e09dad4e3eb	5949
 asset	files/pmd/portraits/405-shiny.png	pmd	portraits-shiny	405	spritecollab	CHUNSOFT, Soulja	assets/pmd/portraits/405-shiny.png	9544abc3949ccdcdb17980d31acd9e6a25f2e4752358275f20425ff8f0e1767f	6471
 asset	files/pmd/portraits/405.png	pmd	portraits	405	spritecollab	CHUNSOFT, Soulja	assets/pmd/portraits/405.png	97cad715133e19488eb13227d750a3c67ad5860ccd87e06c367f89041f37a15a	6418
-asset	files/pmd/portraits/406-shiny.png	pmd	portraits-shiny	406	spritecollab-derived-shiny	CHUNSOFT, Deeshura	assets/pmd/portraits/406-shiny.png	f234f021a770e2e542308bbf3c8c8e2be762348bd46d6f2cd4c46bf1f09df378	6406
+asset	files/pmd/portraits/406-shiny.png	pmd	portraits-shiny	406	spritecollab-derived-shiny	CHUNSOFT, Deeshura	assets/pmd/portraits/406-shiny.png	ad5e29e7e80294fe3330578e1b5bda0c2b29448f2da0c1360dbf78a7a2bfa557	6406
 asset	files/pmd/portraits/406.png	pmd	portraits	406	spritecollab	CHUNSOFT, Deeshura	assets/pmd/portraits/406.png	3c8851f6ec0f181eab9fd5fb3a134315db265af95651e341dd04847fe1c34b84	6537
 asset	files/pmd/portraits/407-shiny.png	pmd	portraits-shiny	407	spritecollab	CHUNSOFT, baronessfaron, G〜	assets/pmd/portraits/407-shiny.png	714a20cd87c965b11e8296385a29036c5d56d4d0a37231805f5b8ba34e8b5b08	6500
 asset	files/pmd/portraits/407.png	pmd	portraits	407	spritecollab	CHUNSOFT, baronessfaron, G〜	assets/pmd/portraits/407.png	b57229637e360d1e970b1626c0592671430275266fe9721d3a56e75709e0503a	6536
@@ -19800,7 +19800,7 @@ asset	files/pmd/portraits/443-shiny.png	pmd	portraits-shiny	443	spritecollab-der
 asset	files/pmd/portraits/443.png	pmd	portraits	443	spritecollab	CHUNSOFT, JFain, G〜	assets/pmd/portraits/443.png	6cb565432984f4ed9f62e433852921f2e7192aff902b9622d4b200d85645bdf4	5549
 asset	files/pmd/portraits/444-shiny.png	pmd	portraits-shiny	444	spritecollab	CHUNSOFT, dmDash	assets/pmd/portraits/444-shiny.png	0c50df07098ca1a85263737eadba37763273432a3b833f7351a1707ed96821f4	5690
 asset	files/pmd/portraits/444.png	pmd	portraits	444	spritecollab	CHUNSOFT, dmDash	assets/pmd/portraits/444.png	1bf143878ad049535bb341a5e9a70939f5bfd5db637a53879b22e16986c6768d	5615
-asset	files/pmd/portraits/445-shiny.png	pmd	portraits-shiny	445	spritecollab-derived-shiny	CHUNSOFT, Top_Kec, G〜	assets/pmd/portraits/445-shiny.png	a297ece3ae50fad8b7f01cea32fad534da38f3f3b8985da8e537e024e571cd96	6109
+asset	files/pmd/portraits/445-shiny.png	pmd	portraits-shiny	445	spritecollab-derived-shiny	CHUNSOFT, Top_Kec, G〜	assets/pmd/portraits/445-shiny.png	8e29db67b1da78fd5806504b93f99095d0aea3a8ba3cdcf9e13e17ef4bbb5d1b	6109
 asset	files/pmd/portraits/445.png	pmd	portraits	445	spritecollab	CHUNSOFT, Top_Kec, G〜	assets/pmd/portraits/445.png	44c321bff03097ad4c14fdbe55138bb95e0cc1abefcd0ba686171f8fa11ef79a	6168
 asset	files/pmd/portraits/446-shiny.png	pmd	portraits-shiny	446	spritecollab	CHUNSOFT	assets/pmd/portraits/446-shiny.png	12a32825b065d2f1724ab64f05e9e1f031939f25489b196b35cef36f6432b1ca	7788
 asset	files/pmd/portraits/446.png	pmd	portraits	446	spritecollab	CHUNSOFT	assets/pmd/portraits/446.png	6e78193c07e2f28afd0aa73e365dfb6295317652c3d6ab78b37fa500828cb272	7938
@@ -19994,7 +19994,7 @@ asset	files/pmd/portraits/530-shiny.png	pmd	portraits-shiny	530	spritecollab	bar
 asset	files/pmd/portraits/530.png	pmd	portraits	530	spritecollab	baronessfaron	assets/pmd/portraits/530.png	134eff7687f906947cacd8704cea9e52f510a3e159369f211e03e31c47840cb4	5931
 asset	files/pmd/portraits/531-shiny.png	pmd	portraits-shiny	531	spritecollab	baronessfaron	assets/pmd/portraits/531-shiny.png	7e766ea48baa94346fed25942b6869f94b6d7ffc5d021ee2407d50b05d1efaef	7269
 asset	files/pmd/portraits/531.png	pmd	portraits	531	spritecollab	baronessfaron	assets/pmd/portraits/531.png	59a8f3c374a5f8c08b181cd29d4456d28aad484d6bd1a12f81d1f3450b6013fd	7279
-asset	files/pmd/portraits/532-shiny.png	pmd	portraits-shiny	532	spritecollab-derived-shiny	G〜, JustAGunk	assets/pmd/portraits/532-shiny.png	fc7e304e3f124589cea80ffd0d28a1b2bc977658e526b10963426be91c72ca36	6268
+asset	files/pmd/portraits/532-shiny.png	pmd	portraits-shiny	532	spritecollab-derived-shiny	G〜, JustAGunk	assets/pmd/portraits/532-shiny.png	e69ee8ccfc01256de7757a4589efce2f9557fceeeee10cc2a8f7b80be342f104	6272
 asset	files/pmd/portraits/532.png	pmd	portraits	532	spritecollab	G〜, JustAGunk	assets/pmd/portraits/532.png	8c00c75985dc673686c8e2834fd8986df1e7194c1a036a4d2e1788c81d75b0f7	6294
 asset	files/pmd/portraits/533-shiny.png	pmd	portraits-shiny	533	spritecollab	G〜	assets/pmd/portraits/533-shiny.png	f83b23e4c789f9dd08d230ad1829358a127c7d9c857f70a2b750ca707e232a07	2123
 asset	files/pmd/portraits/533.png	pmd	portraits	533	spritecollab	G〜	assets/pmd/portraits/533.png	97ef145040aeed812800c25dae31086d4d4774fe743bd08a2b3318b638583bfb	2116
@@ -20248,7 +20248,7 @@ asset	files/pmd/portraits/645-shiny.png	pmd	portraits-shiny	645	spritecollab	G�
 asset	files/pmd/portraits/645.png	pmd	portraits	645	spritecollab	G〜	assets/pmd/portraits/645.png	cc348c08ec11e59474efaad500897a71a7d788f60643589a672cd4312fc67f1b	1687
 asset	files/pmd/portraits/646-shiny.png	pmd	portraits-shiny	646	spritecollab-derived-shiny	Noo	assets/pmd/portraits/646-shiny.png	a2d3891886084c9b88b178032c42bc2f690ae8d695738757f58fb16a457783d4	3991
 asset	files/pmd/portraits/646.png	pmd	portraits	646	spritecollab	Noo	assets/pmd/portraits/646.png	c9bc1f03f0bcf681f6144eb2e372ded834cd343d45e2603445a77e6488213506	4005
-asset	files/pmd/portraits/647-shiny.png	pmd	portraits-shiny	647	spritecollab-derived-shiny	Ichor, Fingernails	assets/pmd/portraits/647-shiny.png	b467cc57ac20424f8b63760a155e6cb79fd9f4f585fc711111a3710328885023	5132
+asset	files/pmd/portraits/647-shiny.png	pmd	portraits-shiny	647	spritecollab-derived-shiny	Ichor, Fingernails	assets/pmd/portraits/647-shiny.png	92c76b1ec192a5da67b2bf9d2c2f7f31deb45db293d5a1bd345af25e28c08eda	5132
 asset	files/pmd/portraits/647.png	pmd	portraits	647	spritecollab	Ichor, Fingernails	assets/pmd/portraits/647.png	f37a9c20df2f0fe9b187e88055adfd7b9e6ab7706e5e461e28842c1bd441b220	5132
 asset	files/pmd/portraits/648-shiny.png	pmd	portraits-shiny	648	spritecollab	Deleca7755, SkeleSpider, Ariakyu	assets/pmd/portraits/648-shiny.png	94a47fea07015a1f957fc320b44c167896f002f15079057cec964566f4c45567	6780
 asset	files/pmd/portraits/648.png	pmd	portraits	648	spritecollab	Deleca7755, SkeleSpider, Ariakyu	assets/pmd/portraits/648.png	6825a3db1c82f6472ec95aba61af9a41d497283541a36edaa76d5392672e1ad0	7016
@@ -20312,13 +20312,13 @@ asset	files/pmd/portraits/674-shiny.png	pmd	portraits-shiny	674	spritecollab	Emm
 asset	files/pmd/portraits/674.png	pmd	portraits	674	spritecollab	Emmuffin	assets/pmd/portraits/674.png	11074a00689a5ffb260dbbca35a8dfbb3f6f3380cdbce9e5e53e4aa063a95518	6498
 asset	files/pmd/portraits/675-shiny.png	pmd	portraits-shiny	675	spritecollab	baronessfaron, Emmuffin, Soulja	assets/pmd/portraits/675-shiny.png	65914421c1d532b1474fbe5d54dc43124936787b4b76882ae55c020462c1cff1	6822
 asset	files/pmd/portraits/675.png	pmd	portraits	675	spritecollab	baronessfaron, Emmuffin, Soulja	assets/pmd/portraits/675.png	a394ef99c410cc58b49140035afea4e7fef5dd8e986e13b85235736904268c12	6682
-asset	files/pmd/portraits/676-shiny.png	pmd	portraits-shiny	676	spritecollab-derived-shiny	Aviivix, ◥θ┴θ◤, NeonCityRain	assets/pmd/portraits/676-shiny.png	240184627fde02c05c41531c74a1633960348954de37afaaf7723a6af5f02c13	5320
+asset	files/pmd/portraits/676-shiny.png	pmd	portraits-shiny	676	spritecollab-derived-shiny	Aviivix, ◥θ┴θ◤, NeonCityRain	assets/pmd/portraits/676-shiny.png	e6159109a567092cac747d429560d5004f2e8d6cf12a664dad704d2a989ca6dd	5369
 asset	files/pmd/portraits/676.png	pmd	portraits	676	spritecollab	Aviivix, ◥θ┴θ◤, NeonCityRain	assets/pmd/portraits/676.png	c8e5693f0a1fe5538a822400133808911cce2036b71d683d0ef7d176ee848cd7	5366
 asset	files/pmd/portraits/677-shiny.png	pmd	portraits-shiny	677	spritecollab	baronessfaron	assets/pmd/portraits/677-shiny.png	94dfc5d358d5436ef289c345fa39250255b846da1c175c951624144936d3797a	6381
 asset	files/pmd/portraits/677.png	pmd	portraits	677	spritecollab	baronessfaron	assets/pmd/portraits/677.png	3f3a37e2aa1953b5e44a391364444813a198451080071f536817116a3ba1914c	6389
 asset	files/pmd/portraits/678-shiny.png	pmd	portraits-shiny	678	spritecollab	Emmuffin	assets/pmd/portraits/678-shiny.png	3e8c1448454a6c0d2ecfaf433e0f30ff0498b5c2ebcc5c26ed5cbe3ba73d894f	6571
 asset	files/pmd/portraits/678.png	pmd	portraits	678	spritecollab	Emmuffin	assets/pmd/portraits/678.png	559a44d24f57043044ce358a7789fe36c09193ac33df68963775cbde78701535	6681
-asset	files/pmd/portraits/679-shiny.png	pmd	portraits-shiny	679	spritecollab-derived-shiny	G〜, Emmuffin	assets/pmd/portraits/679-shiny.png	17c6169130c88b63943d33e4a63d2c63f7c95461b3b892f85201e3e8d51acc0e	6019
+asset	files/pmd/portraits/679-shiny.png	pmd	portraits-shiny	679	spritecollab-derived-shiny	G〜, Emmuffin	assets/pmd/portraits/679-shiny.png	cfcaed45d985f8e51d092d2dc8624c758da0ef84f0bfd4acd9b837b5263d4d26	6020
 asset	files/pmd/portraits/679.png	pmd	portraits	679	spritecollab	G〜, Emmuffin	assets/pmd/portraits/679.png	98637f76678f1febf8f8211c9689497cbf2b8d707ee3ad033929545f3ab33f9c	6046
 asset	files/pmd/portraits/68-shiny.png	pmd	portraits-shiny	68	spritecollab	CHUNSOFT	assets/pmd/portraits/68-shiny.png	f4ae633b37beddc6dec76d0b55e75ebf0bb7eb83881c3ece06f0d4ec0876ffd2	1725
 asset	files/pmd/portraits/68.png	pmd	portraits	68	spritecollab	CHUNSOFT	assets/pmd/portraits/68.png	d4da1babed0cceb02159234cadc32882b82bba2e1f8afc847fd551536dc168d0	1712
@@ -20374,7 +20374,7 @@ asset	files/pmd/portraits/701-shiny.png	pmd	portraits-shiny	701	spritecollab	Sou
 asset	files/pmd/portraits/701.png	pmd	portraits	701	spritecollab	Soulja	assets/pmd/portraits/701.png	46e72babaf1552393481328e5db2815c140eaa2994ac26b66708aa5cc209daa2	7279
 asset	files/pmd/portraits/702-shiny.png	pmd	portraits-shiny	702	spritecollab	Emmuffin, Top_Kec	assets/pmd/portraits/702-shiny.png	9c93316cb3203e8c4cd5b0fffb89bc9c535092c53e03a432718d1be8cf2aa461	7491
 asset	files/pmd/portraits/702.png	pmd	portraits	702	spritecollab	Emmuffin, Top_Kec	assets/pmd/portraits/702.png	0fa539d859f83d1ea72e0a4089c74fbc8915f3573ffc2ba490cfe147fa0df9ab	7527
-asset	files/pmd/portraits/703-shiny.png	pmd	portraits-shiny	703	spritecollab-derived-shiny	baronessfaron, Emmuffin, Luca	assets/pmd/portraits/703-shiny.png	f650f236cbca9f3aa55ca3e456dec0f402a78e06e48746638aee7ea8e1e6739f	2874
+asset	files/pmd/portraits/703-shiny.png	pmd	portraits-shiny	703	spritecollab-derived-shiny	baronessfaron, Emmuffin, Luca	assets/pmd/portraits/703-shiny.png	e774f1ade4b4f334413ccf84bffd84e139665e19739dbbc2a970b0e67c2f9dc1	2874
 asset	files/pmd/portraits/703.png	pmd	portraits	703	spritecollab	baronessfaron, Emmuffin, Luca	assets/pmd/portraits/703.png	e606b7fdc753ebf855cb6c66b44903bb583cad9fde2b6eff4ecb177d7cdbeab1	2885
 asset	files/pmd/portraits/704-shiny.png	pmd	portraits-shiny	704	spritecollab	RacieB	assets/pmd/portraits/704-shiny.png	6ccad87632aa18da77187994e5c5c7ace230637d29b8662c39943c54ccaa2e64	5380
 asset	files/pmd/portraits/704.png	pmd	portraits	704	spritecollab	RacieB	assets/pmd/portraits/704.png	ab2f91f0821c2f3fef0e444f16302197de68b641097c65b4b8c0624d48b5c05e	5427
@@ -20420,7 +20420,7 @@ asset	files/pmd/portraits/722-shiny.png	pmd	portraits-shiny	722	spritecollab	Emm
 asset	files/pmd/portraits/722.png	pmd	portraits	722	spritecollab	Emmuffin	assets/pmd/portraits/722.png	e1f7275f98b0165ba9a06e345d7b0644329ce2a349f312571bfa57b653a29cf1	4644
 asset	files/pmd/portraits/723-shiny.png	pmd	portraits-shiny	723	spritecollab	◥θ┴θ◤, JustAGunk	assets/pmd/portraits/723-shiny.png	27d9bb19a2cabddc0e8709ebfed4fc0a94b16b99863c53764c8a94569acad18f	3308
 asset	files/pmd/portraits/723.png	pmd	portraits	723	spritecollab	◥θ┴θ◤, JustAGunk	assets/pmd/portraits/723.png	e14b7c0bcd3aa4ad6550c3ba2343a84ea4bebb48fc0d9c082b679f94c9576c61	3323
-asset	files/pmd/portraits/724-shiny.png	pmd	portraits-shiny	724	spritecollab-derived-shiny	baronessfaron, Top_Kec	assets/pmd/portraits/724-shiny.png	7d9f13d03b1e297b29363509ae6d5e1d22149603e9514cafd71ab05210feb74b	5986
+asset	files/pmd/portraits/724-shiny.png	pmd	portraits-shiny	724	spritecollab-derived-shiny	baronessfaron, Top_Kec	assets/pmd/portraits/724-shiny.png	504fedeb116f8bf01a037dc12262f28c78aee812f9457fb5b47f404a0ab89b42	5986
 asset	files/pmd/portraits/724.png	pmd	portraits	724	spritecollab	baronessfaron, Top_Kec	assets/pmd/portraits/724.png	dd2446468962d7e943ef46b6169aa6d05371e1c91ce4cf51a98b7d39804dbde7	6328
 asset	files/pmd/portraits/725-shiny.png	pmd	portraits-shiny	725	spritecollab	Emmuffin	assets/pmd/portraits/725-shiny.png	8a3984784a6048da3aa5cdd1d8c3bba5ce61d3a1fe134f37df58316e9f07f2fa	7103
 asset	files/pmd/portraits/725.png	pmd	portraits	725	spritecollab	Emmuffin	assets/pmd/portraits/725.png	b94f487748f29f7596e175aa541f31d3d6688ace55cf83403bc87887f26f9748	7022
@@ -20440,7 +20440,7 @@ asset	files/pmd/portraits/731-shiny.png	pmd	portraits-shiny	731	spritecollab	Avi
 asset	files/pmd/portraits/731.png	pmd	portraits	731	spritecollab	Aviivix, Morei, NOLASMOR	assets/pmd/portraits/731.png	4bd66ecb72f97c621e81bb193de09e0ae86f6224c72e8c4a6642aca44dd3a582	5298
 asset	files/pmd/portraits/732-shiny.png	pmd	portraits-shiny	732	spritecollab	Emmuffin	assets/pmd/portraits/732-shiny.png	412f36dbc82af35e0718cebfd554f79a9eb62eeb8279edd8868b5ed927597baf	1549
 asset	files/pmd/portraits/732.png	pmd	portraits	732	spritecollab	Emmuffin	assets/pmd/portraits/732.png	e70e37203d01d756398fc13e8df609a8dc460a5072decb62feb6a9e462394c58	1551
-asset	files/pmd/portraits/733-shiny.png	pmd	portraits-shiny	733	spritecollab-derived-shiny	G〜	assets/pmd/portraits/733-shiny.png	e8ae0461393d5a8a318fa07bbdbdf6f372b2a701165eca68dc20acfd11f12f4a	2018
+asset	files/pmd/portraits/733-shiny.png	pmd	portraits-shiny	733	spritecollab-derived-shiny	G〜	assets/pmd/portraits/733-shiny.png	f63d6ebc7b3ae11b56b1eea7fcfeddfc84010ddf6078d2ea0dd01d0e825c8bfa	2018
 asset	files/pmd/portraits/733.png	pmd	portraits	733	spritecollab	G〜	assets/pmd/portraits/733.png	d114fc5eee2f2311717d12816ed792a1e1f1f0a27c1c6962d39bda02a712e088	2023
 asset	files/pmd/portraits/734-shiny.png	pmd	portraits-shiny	734	spritecollab	Emmuffin	assets/pmd/portraits/734-shiny.png	ad26721f044c37b222345db291931da14a50cdc80002737317a8b180ee8bfd38	2677
 asset	files/pmd/portraits/734.png	pmd	portraits	734	spritecollab	Emmuffin	assets/pmd/portraits/734.png	08a76e0929d61b18c4dd78a04eb14853279e9b9c5e5b692de64ef9f890182411	2682
@@ -20628,7 +20628,7 @@ asset	files/pmd/portraits/816-shiny.png	pmd	portraits-shiny	816	spritecollab	Emm
 asset	files/pmd/portraits/816.png	pmd	portraits	816	spritecollab	Emmuffin, G〜	assets/pmd/portraits/816.png	776a718eabd68490df2a1d8a4c048357d8d0bf41084b51ac4bd9d1633f2e8abe	5876
 asset	files/pmd/portraits/817-shiny.png	pmd	portraits-shiny	817	spritecollab	Emmuffin	assets/pmd/portraits/817-shiny.png	19d38ca45ad66a24d9f5a663a5fe4454169d25e51a0ef869e2452c08bb486102	5351
 asset	files/pmd/portraits/817.png	pmd	portraits	817	spritecollab	Emmuffin	assets/pmd/portraits/817.png	e0e70262fb0f6edb99ec41e52015edec26daec1cead2c93481ea758e31021896	5360
-asset	files/pmd/portraits/818-shiny.png	pmd	portraits-shiny	818	spritecollab-derived-shiny	Emmuffin, TawnySoup	assets/pmd/portraits/818-shiny.png	cafe2cbc341653160dbe8cfbe56123e6f1bf9e26709bb927cf8f71c93ce523d5	7291
+asset	files/pmd/portraits/818-shiny.png	pmd	portraits-shiny	818	spritecollab-derived-shiny	Emmuffin, TawnySoup	assets/pmd/portraits/818-shiny.png	2ae882eff2708abeeab26db4a690c34de94ebcd5cc81add1eb54a89f97a4416f	7306
 asset	files/pmd/portraits/818.png	pmd	portraits	818	spritecollab	Emmuffin, TawnySoup	assets/pmd/portraits/818.png	8231ab765a7378ed0e5b5268db51efcfa76e8a2bbc5169fb23d99aa9bf3c2258	7364
 asset	files/pmd/portraits/819-shiny.png	pmd	portraits-shiny	819	spritecollab	G〜	assets/pmd/portraits/819-shiny.png	80bde8c5033840860083f86efbd64660ad2d102e37c397eeb062ba6f4605aceb	1585
 asset	files/pmd/portraits/819.png	pmd	portraits	819	spritecollab	G〜	assets/pmd/portraits/819.png	3206aa8318e27ba26ce4d15060bb9d7f65f8b1ec30450313cf114785bd72dc1e	1622
@@ -20838,7 +20838,7 @@ asset	files/pmd/portraits/910-shiny.png	pmd	portraits-shiny	910	spritecollab	◥
 asset	files/pmd/portraits/910.png	pmd	portraits	910	spritecollab	◥θ┴θ◤, JustAGunk	assets/pmd/portraits/910.png	de4746c157a8b01f10d8287234f216b927b63fe950d92cce9634e896e1069a81	2385
 asset	files/pmd/portraits/911-shiny.png	pmd	portraits-shiny	911	spritecollab	◥θ┴θ◤	assets/pmd/portraits/911-shiny.png	c067116df7eee02005da11383e4488e8e159bbae417cbdee47355d2abaaf7c4d	1736
 asset	files/pmd/portraits/911.png	pmd	portraits	911	spritecollab	◥θ┴θ◤	assets/pmd/portraits/911.png	5894cee41d205fc8aef6cf5cba3957890256eab9e3bcc98ba48d4caa90bd049d	1742
-asset	files/pmd/portraits/912-shiny.png	pmd	portraits-shiny	912	spritecollab-derived-shiny	Emmuffin, Caitemis	assets/pmd/portraits/912-shiny.png	3dc1178258228e42b8ac0f2948ca92d22ee4a4b44fdbb51a951b50e8bcfe4f25	5856
+asset	files/pmd/portraits/912-shiny.png	pmd	portraits-shiny	912	spritecollab-derived-shiny	Emmuffin, Caitemis	assets/pmd/portraits/912-shiny.png	c63a2c8f414a8cdcbe92bbe512ed327bc8fb3bc0d2c6627d7c3ab995f4e04a68	5856
 asset	files/pmd/portraits/912.png	pmd	portraits	912	spritecollab	Emmuffin, Caitemis	assets/pmd/portraits/912.png	d527c5fd8f283166b8acb9330bfee69f9320268a598013242a937d8472d5c338	5875
 asset	files/pmd/portraits/913-shiny.png	pmd	portraits-shiny	913	spritecollab	◥θ┴θ◤, JustAGunk	assets/pmd/portraits/913-shiny.png	a00376c6ba56dd7822fd25200ad3f3122f5d4729bd38e5828968be3953cd4e27	2306
 asset	files/pmd/portraits/913.png	pmd	portraits	913	spritecollab	◥θ┴θ◤, JustAGunk	assets/pmd/portraits/913.png	a594bfad21337ac297f3d31fbfc0206e6160f2e9bede664a6007668e536cbc18	2299
@@ -24206,7 +24206,7 @@ asset	files/pmd/rotate/997.png	pmd	rotate	997	spritecollab	Soulja, pi3.14	assets
 asset	files/pmd/rotate/998-shiny.png	pmd	rotate-shiny	998	spritecollab	Soulja, pi3.14	assets/pmd/rotate/998-shiny.png	d51cd5075845dc8599027a054835d53d95d617be38355b89297b4d96bd6eb45c	3671
 asset	files/pmd/rotate/998.png	pmd	rotate	998	spritecollab	Soulja, pi3.14	assets/pmd/rotate/998.png	d7f029d0abe286372cfd7e59b67b72d6647c46599bd03d5362013d603029b5f9	3662
 asset	files/pmd/rotate/rotate.tsv	pmd	table	-	spritecollab	SpriteCollab artists	assets/pmd/rotate/rotate.tsv	59b28d2acac99ff4b547fbb8be7e784b506a06ee8ca97efc928f974e270c4891	53839
-asset	files/pmd/shiny-patches.tsv	pmd	table	-	spritecollab	SpriteCollab artists	assets/pmd/shiny-patches.tsv	fafecf51575661a2549165597e1df4667482b762a576e23f0988490c25a7a401	291
+asset	files/pmd/shiny-patches.tsv	pmd	table	-	spritecollab	SpriteCollab artists	assets/pmd/shiny-patches.tsv	7a31a93616eba440a47884c3af5e505943a59470983ed1e8b7f2ef3a37637e4b	490
 asset	files/pmd/sleep/1-shiny.png	pmd	sleep-shiny	1	spritecollab	CHUNSOFT	assets/pmd/sleep/1-shiny.png	110e7b16588d3c5154520325627598aa2d83b127f489ba38d248af7f493a07a1	1330
 asset	files/pmd/sleep/1.png	pmd	sleep	1	spritecollab	CHUNSOFT	assets/pmd/sleep/1.png	00b6b9e56484a7dfe2902649054088e3a5337123e8b70908f9ff8c6e5154f012	1323
 asset	files/pmd/sleep/10-shiny.png	pmd	sleep-shiny	10	spritecollab	CHUNSOFT	assets/pmd/sleep/10-shiny.png	2c52bbc020f0167191b5130b29a2b7b36ac66940aca44b911ccb60f8e566d78c	1277

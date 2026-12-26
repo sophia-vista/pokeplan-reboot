@@ -242,7 +242,11 @@ Each colour of a sheet takes a blend of the changes of the still's colours, weig
 
 ### Derived shiny weights
 
-SHEET and PORTRAIT are (lightness reach, colour reach, lightness strength, colour strength, lightness kept, colour kept). "Kept" is how much of a colour's own difference from the still's colour survives where the shiny really changes (by more than MOVED); lower lands nearer the official colour. Mean redmean distance to the real SpriteCollab shinies, on a quarter of the forms that have one: sheets 42.59, portraits 43.62; the first version scored 53.9 and 63.7 over all of them. Softer settings score up to 3 better but look washed out: the owner judges a shiny against the official still, not against SpriteCollab.
+SHEET and PORTRAIT are (lightness reach, colour reach, lightness strength, colour strength, lightness kept, colour kept, vivid). "Kept" is how much of a colour's own difference from the still's colour survives where the shiny really changes (by more than MOVED); lower lands nearer the official colour. Mean redmean distance to the real SpriteCollab shinies, on a quarter of the forms that have one: sheets 42.59, portraits 43.1; the first version scored 53.9 and 63.7 over all of them. Softer settings score up to 3 better but look washed out: the owner judges a shiny against the official still, not against SpriteCollab.
+
+### Derived shiny foreign colours
+
+A portrait colour at least `vivid` in CIELAB chroma whose match in the still is grey, or more than HUE_REACH degrees away round the hue circle, is not in the still at all, so it stays as drawn. Without this Furfrou's red eyes took the grey of its fur in every face but the first. It made sheets slightly worse, so SHEET turns it off.
 
 ### Derived shiny source
 
@@ -254,7 +258,7 @@ Painted background is never recoloured. A portrait colour counts as background w
 
 ### Derived shiny patches
 
-`assets/pmd/shiny-patches.tsv` corrects what no colour rule can, because one colour does two jobs (Alolan Meowth's eye whites and toes) or the still has no such colour (Fearow's pink beak). Columns: form, sprite or portrait, colour, partner, least, result. Each connected patch of the colour with at least `least` pixels that does not touch the partner colour (`-` for any patch) becomes the result; `keep` leaves it as drawn.
+`assets/pmd/shiny-patches.tsv` corrects what no colour rule can, because one colour does two jobs (Alolan Meowth's eye whites and toes) or the still has no such colour (Fearow's pink beak). Columns: form, sprite or portrait, colours, partner, size, result. Each connected patch of the colours whose pixel count is within size (`least-most`, most may be empty) becomes the result, or stays as drawn for `keep`. A partner of `-` takes any patch, a colour list takes patches that do not touch those colours, and `+` before the list takes only patches that do (Furfrou's eye whites share the fur's colour but touch the red iris).
 
 ### Derived shiny scope
 

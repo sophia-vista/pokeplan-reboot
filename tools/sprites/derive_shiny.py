@@ -17,8 +17,9 @@ MOVED = 8.0
 AREA_PULL = 0.6
 AREA_ROUNDS = 30
 DECISIVE = 4
-SHEET = (12.0, 12.0, 1.0, 1.0, 0.6, 0.1)
-PORTRAIT = (20.0, 12.0, 1.0, 1.0, 0.8, 0.1)
+HUE_REACH = 40.0
+SHEET = (12.0, 12.0, 1.0, 1.0, 0.6, 0.1, math.inf)
+PORTRAIT = (20.0, 12.0, 1.0, 1.0, 0.8, 0.1, 20.0)
 BACKGROUND_FORMS = 0.01
 BACKGROUND_NEAR = 10.0
 FACE = 40
@@ -89,6 +90,16 @@ def anchors(folder, fid):
     return out if changed else None
 
 
+def foreign(lab, before, least):
+    vivid = math.hypot(lab[1], lab[2])
+    if vivid < least:
+        return False
+    if math.hypot(before[1], before[2]) < least / 2:
+        return True
+    turn = math.degrees(math.atan2(lab[2], lab[1]) - math.atan2(before[2], before[1]))
+    return abs((turn + 180) % 360 - 180) > HUE_REACH
+
+
 def area_pull(near, shares, table):
     pull = [1.0] * len(table)
     for _ in range(AREA_ROUNDS):
@@ -98,7 +109,7 @@ def area_pull(near, shares, table):
 
 
 def recolour_map(counts, table, weights):
-    light_reach, colour_reach, light_strength, colour_strength, light_kept, colour_kept = weights
+    light_reach, colour_reach, light_strength, colour_strength, light_kept, colour_kept, vivid = weights
     if not counts:
         return {}
     total = sum(counts.values())
@@ -117,6 +128,8 @@ def recolour_map(counts, table, weights):
         blend = [(w / most) ** DECISIVE for w in blend]
         whole = sum(blend)
         before = [sum(w * a[i] for w, (a, _, _) in zip(blend, table)) / whole for i in range(3)]
+        if foreign(lab, before, vivid):
+            continue
         after = [sum(w * b[i] for w, (_, b, _) in zip(blend, table)) / whole for i in range(3)]
         moved = sum(abs(q - p) for p, q in zip(before, after)) > MOVED
         out = []
@@ -184,14 +197,14 @@ def backgrounds(forms):
     return common + [c for c, n in skies.items() if n >= DITHER_FORMS and c not in common]
 
 
-def lone_patches(image, colour, partner, least):
+def chosen_patches(image, own, partners, wanted, least, most):
     width, height = image.size
-    data = list(pixels(image))
+    data = [p[:3] if p[3] > 0 else None for p in pixels(image)]
     seen, found = set(), []
-    for start, p in enumerate(data):
-        if p[3] == 0 or p[:3] != colour or start in seen:
+    for start, c in enumerate(data):
+        if c not in own or start in seen:
             continue
-        patch, queue, lone = [], [start], True
+        patch, queue, touches = [], [start], False
         seen.add(start)
         while queue:
             at = queue.pop()
@@ -201,21 +214,28 @@ def lone_patches(image, colour, partner, least):
                 if not (0 <= nx < width and 0 <= ny < height):
                     continue
                 near = ny * width + nx
-                if data[near][3] > 0 and data[near][:3] == partner:
-                    lone = False
-                elif data[near][3] > 0 and data[near][:3] == colour and near not in seen:
+                touches = touches or data[near] in partners
+                if data[near] in own and near not in seen:
                     seen.add(near)
                     queue.append(near)
-        if lone and len(patch) >= least:
+        if touches == wanted and least <= len(patch) <= most:
             found += patch
     return found
 
 
 def read_patches():
     out = {}
-    colour = lambda text: tuple(bytes.fromhex(text))
-    for fid, art, own, partner, least, like in read_table(os.path.join(PMD, 'shiny-patches.tsv')):
-        out.setdefault((int(fid), art), []).append((colour(own), None if partner == '-' else colour(partner), int(least), own if like == 'keep' else like))
+    colours = lambda text: {tuple(bytes.fromhex(c)) for c in text.split(',')}
+    for fid, art, own, partner, size, result in read_table(os.path.join(PMD, 'shiny-patches.tsv')):
+        least, most = size.split('-')
+        out.setdefault((int(fid), art), []).append((
+            colours(own),
+            set() if partner == '-' else colours(partner.lstrip('+')),
+            partner.startswith('+'),
+            int(least),
+            int(most) if most else math.inf,
+            None if result == 'keep' else tuple(bytes.fromhex(result)),
+        ))
     return out
 
 
@@ -231,9 +251,10 @@ def recolour(path, table, weights, painted=(), patches=()):
     mapping = recolour_map(counts, table, weights)
     out = Image.new('RGBA', image.size)
     drawn = [(*mapping.get(p[:3], p[:3]), p[3]) if p[3] > 0 else p for p in pixels(image)]
-    for own, partner, least, like in patches:
-        for at in lone_patches(image, own, partner, least):
-            drawn[at] = (*tuple(bytes.fromhex(like)), drawn[at][3])
+    plain = list(pixels(image))
+    for own, partners, wanted, least, most, result in patches:
+        for at in chosen_patches(image, own, partners, wanted, least, most):
+            drawn[at] = plain[at] if result is None else (*result, plain[at][3])
     out.putdata(drawn)
     if out.getcolors(maxcolors=256) is not None:
         out = out.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
