@@ -113,6 +113,7 @@ def packaged():
         ('showdown', ['*.png'], 'files/showdown'),
         ('world', ['*.png'], 'files/world'),
         ('world/fx', ['*.png', '*.tsv'], 'files/world/fx'),
+        ('contest-fx', ['*.png', '*.tsv'], 'files/contest-fx'),
         ('pmd-items', ['*.png'], 'files/pmditems'),
         ('tiles', ['*.png'], 'files/tiles'),
         ('underground', ['*.png'], 'files/underground'),
@@ -244,7 +245,7 @@ class Classifier:
         if folder == 'pixelarticons':
             return 'control-glyph', '-', 'pixelarticons', 'halfmage'
         if folder == 'scenes':
-            if stem == 'spring':
+            if stem == 'spring' or stem.startswith('contest-'):
                 return 'scene', '-', 'emerald', GAME
             if stem.startswith('link-'):
                 return 'scene', '-', 'pmd-red', MYSTERY
@@ -257,6 +258,8 @@ class Classifier:
             if stem in ('map-kanto', 'map-johto', 'map-hoenn', 'map-sinnoh'):
                 return 'region-map', '-', stem, GAME
             return 'picture', '-', 'owner-rips', f'{MYSTERY}; ripped by redblueyellow'
+        if folder == 'contest-fx':
+            return 'attack-effect', '-', 'sky-rom', MYSTERY
         if folder == 'pmd-items':
             return 'item', '-', 'item-sheet', f'{MYSTERY}; sheet by Null, ripped by redblueyellow'
         if folder == 'underground':

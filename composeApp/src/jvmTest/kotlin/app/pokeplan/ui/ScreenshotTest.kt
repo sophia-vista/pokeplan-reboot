@@ -61,6 +61,8 @@ import app.pokeplan.app.gear.stopwatchStart
 import app.pokeplan.app.gear.timerAdd
 import app.pokeplan.app.gear.timerStart
 import app.pokeplan.app.world.worldAssign
+import app.pokeplan.app.world.worldContestQuit
+import app.pokeplan.app.world.worldContestStart
 import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldRecruit
 import app.pokeplan.app.world.worldSettle
@@ -858,6 +860,53 @@ class ScreenshotTest {
             model.worldLayer = layer
             render("world-door-${layer.id}-dark", height = 1100) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }
+    }
+
+    @Test
+    fun worldContestShots() {
+        val base = started()
+        listOf(6, 9, 3, 25, 350, 448, 65, 68, 133, 94).forEach { base.grantPokemon(it, "shots") }
+        val roster = base.data.player.pokemon.mapIndexed { i, p -> p.copy(level = 20 + i * 6) }
+        val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(player = base.data.player.copy(pokemon = roster)))), clock)
+        val model = AppModel(store)
+        model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
+        fun all(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+        fun words(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
+        fun tap(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+            var nanos = frameNanos
+            labels.forEach { label ->
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                val node = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && words(n).any { it.startsWith(label) } }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }
+            frameNanos = nanos
+        }
+        val name = store.data.player.pokemon.maxByOrNull { it.level }!!.nickname
+        val turn = arrayOf("Cool", name, "Start the show")
+        val move = store.data.player.pokemon.maxByOrNull { it.level }!!.activeMoves.map { it.name }
+        val shots = listOf(
+            "hall" to arrayOf(), "picker" to arrayOf("Cool"), "backstage" to arrayOf("Cool", name), "moves" to arrayOf("Cool", name, "Change moves"), "show" to turn,
+            "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0]),
+        )
+        for ((look, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("xl", true, 1.3f))) {
+            shots.forEach { (shot, taps) ->
+                model.store.worldContestQuit()
+                render("contest-$shot-$look", height = if (shot == "moves") 2400 else 1700, fontScale = scale, interact = tap(*taps)) { PixelTheme(dark) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides (shot == "result")) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } } }
+            }
+        }
+        model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
+        model.store.worldContestQuit()
+        render("contest-acting-dark", height = 1300, interact = tap("Cool", name, "Start the show", move[0])) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        model.store.worldContestStart(app.pokeplan.world.ContestKind.COOL, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
+        render("contest-resume-dark", height = 1700) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        for (kind in app.pokeplan.world.ContestKind.entries) {
+            model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
+            model.store.worldContestStart(kind, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
+            render("contest-hall-${kind.name.lowercase()}-dark", height = 1500, density = 2.625f, width = 945, interact = tap(name)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+        model.worldSection = app.pokeplan.ui.world.WorldSection.ATHLON
+        render("athlon-picker-dark", height = 1700, interact = tap("Speed course")) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
     }
 
     @Test
