@@ -232,33 +232,21 @@ The rain sheet is 13 rows of 5 frames starting at (8, 8), 248 px apart horizonta
 
 FOLDERS in derive_shiny.py lists the sheet folders under assets/pmd, mapped to table names; the idle sheets are the folder itself (the empty name).
 
-### Derived shiny NEAREST
-
-NEAREST (110.0) is the largest redmean colour distance at which a sheet pixel still takes the change of the nearest colour of the regular still sprite.
-
 ### Derived shiny CHANGED
 
-A colour of the regular still counts as changed in its shiny when it moves by at least CHANGED (48.0) in colour distance or HUE_CHANGED (12.0) degrees round the hue circle.
-
-### Derived shiny greys
-
-Below GREY_SATURATION (0.18) saturation or DARK_VALUE (0.2) value a colour is a grey, white or near-black; its hue means nothing, so it is matched by lightness alone.
-
-### Derived shiny HUE_REACH
-
-HUE_REACH (32 degrees) is the furthest round the hue circle a pixel may be from the regular still's colour it takes its change from.
-
-### Derived shiny colour table
-
-The colour table of a form is a list of (h, s, v, change) of the regular still's colours, with change None when the shiny keeps the colour, else (hue turn, saturation difference, value ratio); None for the whole form when there is no usable pair or the shiny looks the same.
+A form is derived only if some colour of its regular still moves by more than CHANGED (48.0) in its shiny still; otherwise the shiny looks the same and none is made.
 
 ### Derived shiny colour matching
 
-Chromatic colours are matched first by hue, then by how pale and how light; greys by lightness and a little by tint. The weights are in derive_shiny.py's distance expression.
+Each sheet colour takes a blend of the changes of the still's colours, weighted by how close they are in CIELAB and by how much of the still they cover (SHARE_POWER). Matching one nearest colour let small accents claim large areas: Alolan Meowth's pale body highlight took the purple of its white paws. Colours darker than DARKEST_KEPT are outlines and stay.
 
-### Derived shiny grey tint
+### Derived shiny weights
 
-A grey the shiny tints (a white that goes lilac) takes the shiny's hue and as much saturation as it gained.
+SHEET and PORTRAIT are (lightness reach, colour reach, colour strength, lightness strength). They were chosen by recolouring the 929 forms that have a real SpriteCollab shiny and measuring the redmean distance to it: sheets fell from 53.9 to 46.6, portraits from 63.7 to 57.0. Portraits are painted apart from the stills, so they take less of the change, lightness least.
+
+### Derived shiny backgrounds
+
+A portrait colour within BACKGROUND_NEAR of a colour that at least BACKGROUND_FORMS of all portraits have in a face's corners (CORNER pixels of each FACE square) is painted background and is never recoloured. With this the portraits' distance to the real shinies fell to 47.0.
 
 ### Derived shiny scope
 
@@ -266,7 +254,7 @@ Only a form whose idle sheet has no real shiny gets its other sheets derived. A 
 
 ### derived-shiny.tsv rerun
 
-A form derived by an earlier run keeps its line in assets/pmd/derived-shiny.tsv: its flags are set by then, so a rerun would not see it as missing a shiny.
+A form derived by an earlier run keeps its line in assets/pmd/derived-shiny.tsv and is recoloured again: its flags are set by then, so a rerun would not otherwise see it as missing a shiny.
 
 ## `tools/sprites/extract_rescue_audio.py`
 

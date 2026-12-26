@@ -614,14 +614,16 @@ private fun EvolutionLine(p: OwnedPokemon, options: List<app.pokeplan.core.pokem
     val ready = options.filter { it.available }
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            EvolutionRules.line(p.form).forEachIndexed { i, forms ->
+            val line = EvolutionRules.line(p.form)
+            val listed = line.any { p.form in it }
+            line.forEachIndexed { i, forms ->
                 if (i > 0) LineageArrow()
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     forms.chunked(if (forms.size > 3) 2 else 1).forEach { row ->
                         Row {
                             row.forEach { form ->
-                                val here = form.speciesId == p.speciesId
-                                Sprite(if (here) p.shownForm.id else form.id, p.isShiny, Dex.species(form.speciesId).name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
+                                val here = if (listed) form == p.form else form.speciesId == p.speciesId
+                                Sprite(if (here) p.shownForm.id else form.id, p.isShiny, form.name, size = Sizes.SpriteS, cosmetic = if (here) CosmeticForms.artKey(p) else null)
                             }
                         }
                     }
