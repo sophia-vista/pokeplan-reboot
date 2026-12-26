@@ -1027,6 +1027,20 @@ class ScreenshotTest {
             model.store.worldContestStart(kind, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
             render("contest-hall-${kind.name.lowercase()}-dark", height = 1500, density = 2.625f, width = 945, interact = tap(name)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }
+        run {
+            val star = store.data.player.pokemon.maxByOrNull { it.level }!!
+            val stocked = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(inventory = store.data.player.inventory.add(app.pokeplan.core.pokemon.Items.berry("spicy"), 7))))), clock)
+            fun shoot(shot: String, scale: Float, vararg taps: String) {
+                stocked.worldContestQuit()
+                val shown = AppModel(stocked).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
+                render("contest-blend-$shot", height = 1500, fontScale = scale, interact = tap(*taps)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } }
+            }
+            shoot("backstage", 1f, "Cool", star.nickname)
+            shoot("start", 1f, "Cool", star.nickname, "Condition 0 of 5")
+            shoot("machine", 1f, "Cool", star.nickname, "Condition 0 of 5", "Blend it yourself")
+            shoot("start-xl", 1.3f, "Cool", star.nickname, "Condition 0 of 5")
+            shoot("done", 1f, "Cool", star.nickname, "Condition 0 of 5", "Let it blend for 1")
+        }
         model.store.worldContestQuit()
         run {
             val longest = store.data.player.pokemon.mapIndexed { i, p -> p.copy(nickname = "Longest Nickname Of ${i + 1}", level = if (i == 0) 5 else p.level) }

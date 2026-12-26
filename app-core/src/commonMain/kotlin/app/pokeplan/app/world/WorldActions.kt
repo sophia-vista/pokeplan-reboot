@@ -770,6 +770,15 @@ fun GameStore.worldContestPlay(choice: Int): Pair<app.pokeplan.world.ContestShow
     return next to prize
 }
 
+fun GameStore.worldContestBlend(kind: app.pokeplan.world.ContestKind, entrantId: String, perfect: Boolean): Boolean {
+    if (data.player.pokemon.none { it.id == entrantId }) return false
+    val berry = Items.berry(kind.flavor)
+    if (!data.player.inventory.has(berry, app.pokeplan.world.Contests.BLOCK_BERRIES)) return false
+    val next = app.pokeplan.world.Contests.blended(data.world, kind, entrantId, perfect) ?: return false
+    update { it.copy(world = next, player = it.player.copy(inventory = it.player.inventory.remove(berry, app.pokeplan.world.Contests.BLOCK_BERRIES))) }
+    return true
+}
+
 fun GameStore.worldContestQuit() {
     update { it.copy(world = it.world.copy(contest = null)) }
 }
