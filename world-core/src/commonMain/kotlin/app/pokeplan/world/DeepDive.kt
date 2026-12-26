@@ -442,7 +442,7 @@ object DeepDive {
         val shop = state.shop ?: return state
         val near = free(state).filter { it !in shop }.sortedBy { apart(it, keeper) }.take(GUARDS - 1)
         val guards = (listOf(keeper) + near).mapIndexed { i, spot -> guard(state, GUARD_ID + i, spot) }
-        return state.copy(foes = state.foes + guards, keeper = null, owed = emptyList(), warned = false, thief = true, note = DiveNote.SHOP_THIEF)
+        return state.copy(foes = state.foes + guards, items = state.items.map { it.copy(price = 0) }, keeper = null, owed = emptyList(), warned = false, thief = true, note = DiveNote.SHOP_THIEF)
     }
 
     private fun reinforce(state: DiveState, random: Random): DiveState {
@@ -499,7 +499,8 @@ object DeepDive {
 
     private fun end(state: DiveState, status: DiveStatus): DiveState {
         val kept = if (status == DiveStatus.FAINTED) state.treasure / 2 else state.treasure
-        return state.copy(status = status, atStairs = false, treasure = kept)
+        val unpaid = if (status == DiveStatus.FAINTED) state.owed.count { it.kind == DiveKind.GUMMI } else 0
+        return state.copy(status = status, atStairs = false, treasure = kept, gummis = (state.gummis - unpaid).coerceAtLeast(0))
     }
 
     fun leave(state: DiveState): DiveState =

@@ -1,5 +1,8 @@
 package app.pokeplan.world
 
+import app.pokeplan.world.floor.FloorGenerator
+import app.pokeplan.world.floor.FloorStyle
+import app.pokeplan.world.floor.FloorTile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -69,6 +72,37 @@ class DeepDiveTest {
         val gone = DeepDive.step(warned, DiveSpot(warned.hero.spot.x + 1, warned.hero.spot.y))
         assertTrue(gone.thief && gone.keeper == null)
         assertTrue(gone.foes.count { it.species == DeepDive.KECLEON } >= DeepDive.GUARDS)
+    }
+
+    @Test
+    fun whatIsLeftInARobbedShopIsFree() {
+        val warned = walkOut(inShop(0))
+        val gone = DeepDive.step(warned, DiveSpot(warned.hero.spot.x + 1, warned.hero.spot.y))
+        assertTrue(gone.items.none { it.price > 0 })
+    }
+
+    @Test
+    fun anUnpaidGummiIsNotKeptByFainting() {
+        val s = DeepDive.start(hall, stairs, 1, 393)
+        val doomed = s.copy(
+            hero = s.hero.copy(hp = 1), partner = s.partner.copy(hp = 0), foes = listOf(DiveUnit(98, beside(s), 50, 50, 1)),
+            gummis = 2, owed = listOf(DiveItem(DiveKind.GUMMI, s.hero.spot, price = DeepDive.GUMMI_PRICE)),
+        )
+        val fainted = DeepDive.wait(doomed)
+        assertEquals(DiveStatus.FAINTED, fainted.status)
+        assertEquals(1, fainted.gummis)
+    }
+
+    @Test
+    fun aShopKeeperCanAlwaysBeWalkedRound() {
+        var shops = 0
+        (1L..300L).forEach { seed ->
+            val floor = FloorGenerator.generate(40, 28, seed, FloorStyle(organic = false, shopChance = 100))
+            val shop = floor.shop ?: return@forEach
+            shops++
+            for (y in shop.y - 1..shop.bottom) for (x in shop.x - 1..shop.right) assertEquals(FloorTile.FLOOR, floor.at(x, y), "seed $seed at $x,$y")
+        }
+        assertTrue(shops > 100, "$shops")
     }
 
     @Test
