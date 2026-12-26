@@ -176,7 +176,10 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
     val latest by rememberUpdatedState(state)
     val foreground = rememberInForeground()
     LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) }
-    DisposableEffect(Unit) { onDispose { latest?.let { model.store.diveSave(it) } } }
+    DisposableEffect(Unit) {
+        model.playing = true
+        onDispose { model.playing = false; latest?.let { model.store.diveSave(it) } }
+    }
 
     fun take(next: DiveState) {
         val old = state
@@ -204,7 +207,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         take(DeepDive.descend(now, map, stairs))
     }
 
-    SectionScaffold("Deep Dive", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false) {
+    SectionScaffold("Deep Dive", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false, slim = { Text("Deep Dive", style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White) }) {
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val now = state
             if (camp || now == null) {
