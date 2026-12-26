@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.FilterQuality
 import app.pokeplan.ui.launcher.drawInnerCorners
+import app.pokeplan.ui.launcher.townMap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -220,7 +221,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                         drawImage(image, IntOffset(ax * TILE_PX, ay * TILE_PX), IntSize(TILE_PX, TILE_PX), IntOffset(x, y), IntSize(tilePx, tilePx), filterQuality = FilterQuality.None)
                     val seed = dungeonId.hashCode()
                     val fit = alternates
-                    val map = layouts.getOrPut(seed to rows) { app.pokeplan.ui.launcher.DungeonFloorLayout.build(40, rows, seed, STRIP_ROWS) }
+                    val map = layouts.getOrPut(seed to rows) { app.pokeplan.world.floor.FloorGenerator.band(40, rows, seed.toLong(), 1, STRIP_ROWS).townMap() }
                     for (r in 0 until rows) for (c in -1..cols) {
                         val x = c * tilePx - scroll
                         val scrolled = (((c + scrollTiles) % 40) + 40) % 40

@@ -87,8 +87,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TILE = 24
-private const val COLS = 26
-private const val ROWS = 22
+private const val COLS = 40
+private const val ROWS = 28
 private const val STAIRS_AT = 27
 private const val TILES_ACROSS = 10
 private const val GROUND_DIM = 0.22f

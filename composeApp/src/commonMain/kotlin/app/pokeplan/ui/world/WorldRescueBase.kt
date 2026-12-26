@@ -68,8 +68,7 @@ import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.launcher.drawInnerCorners
-import app.pokeplan.ui.launcher.TownMap
-import app.pokeplan.ui.launcher.TownCell
+import app.pokeplan.ui.launcher.townMap
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
@@ -619,7 +618,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             val cols = kotlin.math.ceil(w / tile).toInt()
             val rows = kotlin.math.ceil(h / tile).toInt()
             val top = ((h - rows * tile) / 2).roundToInt()
-            val room = TownMap(cols, rows, Array(cols * rows) { if (it < cols || it >= cols * (rows - 1) || it % cols == 0 || it % cols == cols - 1) TownCell.WALL else TownCell.GROUND })
+            val room = app.pokeplan.world.floor.FloorGenerator.arena(cols, rows, state.floor.toLong()).townMap()
             atlas?.let { image ->
                 for (y in 0 until rows) for (x in 0 until cols) {
                     val (ax, ay) = room.atlas(x, y, RescueBase.band(state.floor))

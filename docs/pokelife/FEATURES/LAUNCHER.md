@@ -49,6 +49,9 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 **A dungeon floor**
 
 - Rooms and corridors are laid out from the game's own tiles, across all pages as one floor. A new floor comes each day; **New floor layout** gives another.
+- Floors are built as Red Rescue Team builds them: a grid of rooms and hallway points joined by a wandering path, extra hallways, merged and ragged rooms, water structures, rivers and lakes, and the game's floor shapes (standard, outer ring, crossroads, line, cross, beetle, outer rooms) where the floor is big enough. Every square of floor can be walked to.
+- Adapted for a screen: the grid follows the floor's size, islands keep a dry way in, and of a few floors the one that leaves most room clear of widgets is used. Tilesets without a full set of walls get no water in walls and no wall one square thick.
+- Every dungeon view uses the same builder. Card strips and story scenes are one long room whose walking rows are always clear; Rescue Base fights are in one room.
 - One Pokémon to a square. They walk round each other and swap places only when there is no other way. They do not see through walls, and nobody rests in a corridor or under a widget.
 - Guardians arrive and leave by the stairs.
 - **Traps are for show.** They follow the original game's timing, sound and pose. They stay hidden until stepped on, cost nothing, wear off by themselves, and do nothing under Reduce motion.

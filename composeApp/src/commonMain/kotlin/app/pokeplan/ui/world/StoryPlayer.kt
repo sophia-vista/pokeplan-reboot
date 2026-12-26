@@ -4,6 +4,7 @@ import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.launcher.drawInnerCorners
+import app.pokeplan.ui.launcher.townMap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
@@ -569,7 +570,7 @@ private fun DungeonFloor(dungeonId: String) {
         val seed = dungeonId.hashCode()
         val fit = alternates
         val floor = storyFloor(size.width, size.height, tilePx)
-        val map = app.pokeplan.ui.launcher.DungeonFloorLayout.build(cols, rows, seed, floorRows = floor.last - floor.first + 1, firstFloor = floor.first)
+        val map = app.pokeplan.world.floor.FloorGenerator.band(cols, rows, seed.toLong(), floor.first, floor.last - floor.first + 1).townMap()
         val shift = ((cols * tilePx - size.width) / 2).toInt() / pixel * pixel
         for (r in 0 until rows) for (c in 0 until cols) {
             val (ax, ay) = map.atlas(c, r, seed).let { t -> if (t.second == 3 && !fit[t.first]) 0 to 3 else t }
