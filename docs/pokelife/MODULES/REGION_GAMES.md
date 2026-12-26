@@ -6,7 +6,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
 - Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
-- No human appears. Paldea's teams carry their owner's name only ("Cynthia's team").
+- No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans visit Kanto's Safari Zone as guests, always seen from behind and never speaking (owner, 26 December 2026).
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
@@ -50,6 +50,28 @@ First slice, the session (26 December 2026). Rules in `world-core` `Underground.
 - **Finds** stay in the game's own collection for now. They give no items to the Bag and no Pokémon to the PC; the owner decides that when the museum is built (26 December 2026).
 - **Next slices:** the six biomes, tools and secret base; then the museum, deep seams and Regigigas.
 
+### Kanto in detail
+
+First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`, numbers *(tune)*.
+
+- **Framing** (owner): the Pokémon are residents who work here, and being the attraction is their job. They are invited, never bought or caught. They have a home, likes, a mood and breaks. No words that treat them as animals on display: no pens, feeding or escapes in what the player reads.
+- **Park:** a map in FireRed's own tiles with eight fixed plots. A plot holds one home with one resident, a food stall, a photo spot, a lookout, or nothing. Pokémon are drawn at the map's own pixel size.
+- **Humans are the guests.** They always show their back, also when walking, and never speak. A wish of theirs is only a small picture. Pokémon hold every job. The player's buddy walks along as a guest.
+- **Residents:** 20 species of Kanto's Safari Zone, each with a home (tall grass, woods, meadow, pond, rocks), one friend and one kind of place it avoids. Neighbours are the plots beside, above and below.
+- **Mood,** 0 to 4: starts at 2, +1 with the friend next door, -1 beside the avoided place, +1 for a nicer home. 3 or more is happy.
+- **Money:** a new park has 120, Nidoran♂ and Doduo. Invitations cost 40 to 1,200. A home kind improves twice (150 at one star, 450 at two). A stall costs 60 and a second 480, the photo spot 250, the lookout 700. What was invited or built stays for good and moves freely.
+- **Guests:** 4 + the residents' draw (2 to 7 each, × (2 + mood) ÷ 6, +10% per home level) ÷ 4 + 2 for the photo spot, the lookout and each shiny resident; at most 20.
+- **Gates open** for 60 seconds. 5 + half the filled plots + the stars things come up: a meal break or a long queue (Chansey), litter (Machop), or a resident on a long break whom Growlithe politely walks home. Each waits 12 seconds and keeps its worker busy for 5. Unhappy residents take the long breaks first.
+- **A missed one only lowers that day's rating.** The resident comes back alone and the takings stay the same.
+- **Books:** a ticket is 6 + 2 per star; a stall adds 2 per guest; a wish granted pays 20 + 10 per star. Meals and pay cost each resident's draw, upkeep 2 + 2 per level for a home and 4 for another place. Costs never exceed the day's takings, so nobody goes broke.
+- **Rating,** 1 to 3: mood counts 40%, help 40%, filled plots 20%; 55 points give two, 80 three. Ratings add up and are never lost: 6, 24 and 60 give the park its three stars. Stars open more residents and places.
+- **Shiny residents** (owner): a new resident is shiny at the 60-minute egg odds (about 1 in 114), plus 0.5 percentage points for each resident invited since the last shiny one. A shiny one brings 2 more guests, who prefer its home, and raises tickets and stall takings by 10%, at most 30% together. It wears its shiny colours and a star. The roll is fixed per park, so reloading changes nothing.
+- **Eggs** (owner): a resident happy for 3 park days in a row can leave an egg on the map. The player takes it home and it hatches at once, as every egg does, into the first stage of its line. At most one a calendar week: none is laid while one waits or until 7 days after the start of the week of the last one. A waiting egg never goes away. Shiny odds are those of a 60-minute egg.
+- **Kept apart:** park money buys only park things. No Bag items, no Poké and no PC Pokémon in the park.
+- **The park moves only when a day is played.** An open day pauses when the app is left. A day pays once.
+- **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 56 (two shiny residents) and 82, earns about 60 a day at first and 200 to 310 at the end, and reaches the stars on days 2, 8 and 20. A careless one invites 16 to 20 residents, reaches three stars around day 35 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
+- **Next slices:** more zones, park events, rides and training for the workers; then the perfect park and Mew.
+
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
 
@@ -71,6 +93,6 @@ First slice, the session (26 December 2026). Rules in `world-core` `Underground.
 
 ## Build order
 
-Doors on the map, engine test, Sinnoh, Guild Expedition's next slice, Johto (`POKEATHLON.md`, owner, 26 December 2026), Hoenn, Paldea, Galar, Kalos, Hisui, Kanto, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
+Doors on the map, engine test, Sinnoh, Kanto (moved up by the owner, 26 December 2026), Guild Expedition's next slice, Johto (`POKEATHLON.md`, owner, 26 December 2026), Hoenn, Paldea, Galar, Kalos, Hisui, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
 
 **Engine test pass marks:** a turn in under half a second, start in under three, under 15 MB added, no network, licences confirmed. If it fails, ask the owner before writing another engine. **Passed on a computer, 26 December 2026:** `@pkmn/sim` 0.11.3 (MIT) bundled to 6.3 MB, 1.0 MB compressed; in QuickJS it loads in 1 second and a turn takes about 6 ms in generations 1, 4, 8 and 9, with 24 MB of memory. The phone is still to be measured.

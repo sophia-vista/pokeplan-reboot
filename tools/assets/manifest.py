@@ -117,6 +117,7 @@ def packaged():
         ('pmd-items', ['*.png'], 'files/pmditems'),
         ('tiles', ['*.png'], 'files/tiles'),
         ('underground', ['*.png'], 'files/underground'),
+        ('safari', ['*.png'], 'files/safari'),
         ('cries', ['*.ogg'], 'files/cries'),
         ('water', ['*.png'], 'files/water'),
         ('weather', ['*.png', 'ramps.tsv'], 'files/weather'),
@@ -264,6 +265,8 @@ class Classifier:
             return 'item', '-', 'item-sheet', f'{MYSTERY}; sheet by Null, ripped by redblueyellow'
         if folder == 'underground':
             return 'mining', '-', 'platinum-mining', GAME
+        if folder == 'safari':
+            return 'park', '-', 'map-kanto', GAME
         if folder == 'tiles':
             if re.match(r'rr-\d', stem):
                 return 'tileset', '-', 'rescue-rom', MYSTERY

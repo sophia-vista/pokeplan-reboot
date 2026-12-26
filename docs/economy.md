@@ -269,6 +269,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
+| Kanto's Safari Zone | One egg at most a week, after a resident was happy for 3 park days. It hatches like a 60-minute egg into the first stage of that resident's line. Park money stays in the park |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
 | A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |
 | A Pokéathlon course | The team's first 600, 900 and 1,140 points pay 400, 800 and 1,600 |

@@ -783,3 +783,7 @@ JVM tests cannot prove TalkBack's spoken order, a real font scale, a large scree
 ### The bold degree sign (REP-243)
 
 The bold font's degree glyph had two stray pixels 15 units to the right and an advance of 17 units, so text after it was pushed away. The script drops the two stray outlines and sets the advance to the ring plus one unit, the spacing the regular glyph has. It draws nothing new. It runs once, on the unrepaired file, and needs fonttools.
+
+## `tools/sprites/compose_safari_zone.py`
+
+Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at the commit of `fetch_kanto_map.py`) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. Guests are cut down to their three back-view frames, since they never turn round.
