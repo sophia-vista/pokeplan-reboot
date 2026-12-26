@@ -825,6 +825,28 @@ class ScreenshotTest {
         )))
         val forms = AppModel(strong)
         render("rescue-forms-light", height = 1100, frames = 60) { PixelTheme(false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(forms, {}) {} } } }
+        fun deep(name: String, height: Int, taps: List<androidx.compose.ui.geometry.Offset>) {
+            val store = started()
+            store.rescueSave(app.pokeplan.world.RescueState(apples = 940.0, stones = 320.0, floor = 20, seed = 11, teams = 1, stars = 1, points = 40, gummis = 2, lastAt = clock.millis, lineup = mapOf(0 to 66, 1 to 25, 2 to 1),
+                treats = mapOf(app.pokeplan.core.dex.PokemonType.ELECTRIC to 3, app.pokeplan.core.dex.PokemonType.WATER to 2), iq = mapOf(0 to 8), helpers = listOf(
+                    app.pokeplan.world.RescueHelper(9, app.pokeplan.world.RescueJob.BATTLE), app.pokeplan.world.RescueHelper(6, app.pokeplan.world.RescueJob.BATTLE), app.pokeplan.world.RescueHelper(3, app.pokeplan.world.RescueJob.BATTLE),
+                )))
+            val model = AppModel(store)
+            render(name, height = height, frames = 60, interact = { scene ->
+                var nanos = 3_000_000_000L
+                taps.forEach {
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, it)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, it)
+                    repeat(10) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
+                }
+                frameNanos = nanos
+            }) { PixelTheme(false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(model, {}) {} } } }
+        }
+        fun at(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x, y)
+        deep("rescue-boss-light", 1100, listOf(at(203f, 534f)))
+        deep("rescue-helper-light", 1500, listOf(at(203f, 534f), at(200f, 711f)))
+        deep("rescue-skills-light", 2900, listOf(at(333f, 534f), at(270f, 1344f)))
+        deep("rescue-challenges-light", 2400, listOf(at(333f, 534f), at(270f, 1428f)))
         val explorer = started()
         explorer.rescueSave(app.pokeplan.world.RescueState(apples = 3000.0, lastAt = clock.millis, areas = 4))
         val scouting = AppModel(explorer)
