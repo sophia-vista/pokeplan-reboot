@@ -65,6 +65,8 @@ import app.pokeplan.app.gear.stopwatchStart
 import app.pokeplan.app.gear.timerAdd
 import app.pokeplan.app.gear.timerStart
 import app.pokeplan.app.world.worldAssign
+import app.pokeplan.app.world.worldContestQuit
+import app.pokeplan.app.world.worldContestStart
 import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldRecruit
 import app.pokeplan.app.world.worldSettle
@@ -980,6 +982,74 @@ class ScreenshotTest {
             tapAthlon(scene, 270f, 210f, 20)
             tapAthlon(scene, 270f, 1068f, 20)
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+    }
+
+    @Test
+    fun worldContestShots() {
+        val base = started()
+        listOf(6, 9, 3, 25, 350, 448, 65, 68, 133, 94).forEach { base.grantPokemon(it, "shots") }
+        val roster = base.data.player.pokemon.mapIndexed { i, p -> p.copy(level = 20 + i * 6) }
+        val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(player = base.data.player.copy(pokemon = roster)))), clock)
+        val model = AppModel(store)
+        model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
+        fun all(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+        fun words(n: androidx.compose.ui.semantics.SemanticsNode) = n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
+        fun tap(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+            var nanos = frameNanos
+            labels.forEach { label ->
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                val node = scene.semanticsOwners.flatMap { all(it.rootSemanticsNode) }.first { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && words(n).any { it.startsWith(label) } }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }
+            frameNanos = nanos
+        }
+        val name = store.data.player.pokemon.maxByOrNull { it.level }!!.nickname
+        val turn = arrayOf("Cool", name, "Start the show")
+        val move = store.data.player.pokemon.maxByOrNull { it.level }!!.activeMoves.map { it.name }
+        val shots = listOf(
+            "hall" to arrayOf(), "picker" to arrayOf("Cool"), "backstage" to arrayOf("Cool", name), "moves" to arrayOf("Cool", name, "Change moves"), "show" to turn,
+            "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0]),
+        )
+        for ((look, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("xl", true, 1.3f))) {
+            shots.forEach { (shot, taps) ->
+                model.store.worldContestQuit()
+                render("contest-$shot-$look", height = if (shot == "moves") 2400 else 1700, fontScale = scale, interact = tap(*taps)) { PixelTheme(dark) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides (shot == "result")) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } } }
+            }
+        }
+        model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
+        model.store.worldContestQuit()
+        render("contest-acting-dark", height = 1300, interact = tap("Cool", name, "Start the show", move[0])) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        model.store.worldContestStart(app.pokeplan.world.ContestKind.COOL, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
+        render("contest-resume-dark", height = 1700) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        for (kind in app.pokeplan.world.ContestKind.entries) {
+            model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
+            model.store.worldContestStart(kind, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
+            render("contest-hall-${kind.name.lowercase()}-dark", height = 1500, density = 2.625f, width = 945, interact = tap(name)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+        model.store.worldContestQuit()
+        run {
+            val longest = store.data.player.pokemon.mapIndexed { i, p -> p.copy(nickname = "Longest Nickname Of ${i + 1}", level = if (i == 0) 5 else p.level) }
+            val crowded = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(pokemon = longest)))), clock)
+            val lone = started()
+            fun shoot(shot: String, on: GameStore, still: Boolean, vararg taps: String) {
+                on.worldContestQuit()
+                val shown = AppModel(on).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
+                render("contest-audit-$shot", height = 1900, fontScale = 1.3f, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
+            }
+            val long = longest.maxByOrNull { it.level }!!
+            val set = long.activeMoves.map { it.name }
+            shoot("long-picker", crowded, false, "Cool")
+            shoot("long-backstage", crowded, false, "Cool", long.nickname)
+            shoot("long-show", crowded, false, "Cool", long.nickname, "Start the show")
+            shoot("long-acting", crowded, false, "Cool", long.nickname, "Start the show", set[0])
+            shoot("long-result", crowded, true, "Cool", long.nickname, "Start the show", set[0], set[1 % set.size], set[0], set[1 % set.size], set[0])
+            shoot("lone-picker", lone, false, "Cool")
+            shoot("lone-show", lone, false, "Cool", lone.data.player.pokemon.first().nickname, "Start the show")
+            val weak = lone.data.player.pokemon.first()
+            val only = weak.activeMoves.first().name
+            shoot("lone-result", lone, true, "Cool", weak.nickname, "Start the show", only, only, only, only, only)
+        }
     }
 
     @Test

@@ -120,7 +120,7 @@ enum class SpriteAction(internal val folder: String?, internal val plays: Int, i
     WALK_DIAG_DOWN("walk-diag-down", 0, stand = WALK_DOWN), WALK_DIAG_UP("walk-diag-up", 0, stand = WALK_UP),
     IDLE_SIDE("idle-side", 0), IDLE_UP("idle-up", 0),
     HURT("hurt", 1, stand = HOP), HURT_SIDE("hurt-side", 1, stand = HOP),
-    ROTATE("rotate", 2, stand = HOP), WAKE("wake", 1, stand = HOP), POSE("pose", 1, stand = HOP), DEEP_BREATH("deep-breath", 1),
+    ROTATE("rotate", 2, stand = HOP), WAKE("wake", 1, stand = HOP), POSE("pose", 1, stand = HOP), DEEP_BREATH("deep-breath", 1), ATTACK("attack", 1, stand = HOP),
 }
 
 private val actionTables = mutableMapOf<SpriteAction, Map<Int, Animation>>()

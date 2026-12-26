@@ -388,9 +388,9 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
-| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Extras.kt`, Pokéathlon festival in `Pokeathlon.kt`, its events in `AthlonGames.kt` |
+| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Contests.kt`, Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
-| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldShows.kt`, `world/WorldPokeathlon.kt`, `pokemon/HonoursBox.kt` |
+| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
