@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.app.special.onThisDayOpened
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +39,7 @@ internal fun LinkToday(model: AppModel) {
             Text("On this day", style = MaterialTheme.typography.titleSmall)
             onThisDay.take(2).forEach { m ->
                 val label = link.memoryLabel(m)
-                RecordRow(label, LinkRules.onThisDayLine(data, m, today), lead = { MemoryLead(data, m, label, 72.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+                RecordRow(label, LinkRules.onThisDayLine(data, m, today), lead = { MemoryLead(data, m, label, 72.dp) }, onClick = { model.store.onThisDayOpened(); openMemory(model, m.id) }, onClickLabel = "Open the memory")
             }
         }
         if (attention) LinkColumn {

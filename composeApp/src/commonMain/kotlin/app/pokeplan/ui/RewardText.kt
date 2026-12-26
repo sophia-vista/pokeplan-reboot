@@ -44,7 +44,7 @@ fun acquisitionOfSource(source: String): Acquisition {
         method == PokemonMethod.POKEMON_CENTER -> Acquisition.EGG
         method == PokemonMethod.POKE_RADAR -> Acquisition.FIELD
         method != null && method.module != LifeModule.CARE -> Acquisition.MET
-        source.startsWith("Quest: ") || isWorldSource(source) -> Acquisition.MET
+        source.startsWith("Quest: ") || source == app.pokeplan.app.special.SPECIAL_SOURCE || isWorldSource(source) -> Acquisition.MET
         else -> moduleAcquisition(source)
     }
 }

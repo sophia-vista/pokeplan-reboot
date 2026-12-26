@@ -93,6 +93,7 @@ import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuList
 import app.pokeplan.ui.screens.QuestsView
+import app.pokeplan.ui.screens.SpecialView
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.TabButton
@@ -102,17 +103,15 @@ import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.screens.short
-import app.pokeplan.app.plan.activeQuests
 import app.pokeplan.app.canTransfer
 import app.pokeplan.app.isFavorite
-import app.pokeplan.app.plan.questReady
 import app.pokeplan.app.setPcHighlight
 import app.pokeplan.app.transferBlock
 import app.pokeplan.app.transferMany
 
 private enum class Section(val title: String, val icon: String) {
     PARTY("Party", "poke-ball"), PC("PC boxes", "storage-key"), DEX("Pokédex", "great-ball"), BAG("Bag", "seal-bag"),
-    MART("Poké Mart", "amulet-coin"), QUESTS("Quests", "oaks-letter"),
+    MART("Poké Mart", "amulet-coin"), SPECIAL("Special Pokémon", "oaks-letter"),
 }
 
 private data class CollectionPage(val section: Section?, val dexEntry: Int?, val pokemon: String?) {
@@ -159,7 +158,7 @@ fun CollectionScreen(
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Pokémon", icon = "poke-ball")
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
-                    val ready = store.activeQuests.count { store.questReady(it) }
+                    val waiting = model.data.special.waiting.size + model.data.special.keys.size
                     MenuList(
                         listOfNotNull(
                             MenuEntry("DEX", "great-ball", "Pokédex", count = "${player.caught.size} caught"),
@@ -167,7 +166,7 @@ fun CollectionScreen(
                             MenuEntry("PC", "storage-key", "PC boxes", count = "${player.pokemon.count { inPc(store, it) }}"),
                             if (store.sees(Feature.BAG)) MenuEntry("BAG", "seal-bag", "Bag", count = "${player.inventory.counts.count { it.value > 0 }}") else null,
                             if (store.sees(Feature.COINS)) MenuEntry("MART", "amulet-coin", "Poké Mart", count = "${player.coins} Poké") else null,
-                            if (!store.sees(Feature.LEGENDARY_QUESTS)) null else MenuEntry("QUESTS", "oaks-letter", "Quests", count = if (store.activeQuests.isEmpty()) "" else "${store.activeQuests.size}", badge = ready),
+                            if (!store.sees(Feature.LEGENDARY_QUESTS) && waiting == 0) null else MenuEntry("SPECIAL", "oaks-letter", "Special Pokémon", count = if (waiting == 0) "" else "$waiting waiting", badge = waiting),
                         ),
                     ) { key -> section = Section.valueOf(key) }
                 }
@@ -254,7 +253,7 @@ fun CollectionScreen(
                 Section.DEX -> PokedexView(model, dexView, { dexView = it }) { dexEntry = it }
                 Section.BAG -> BagView(model) { selected = it }
                 Section.MART -> MartView(model)
-                Section.QUESTS -> QuestsView(model)
+                Section.SPECIAL -> { SpecialView(model); QuestsView(model) }
             }
         }
     }

@@ -1,6 +1,7 @@
 package app.pokeplan.app
 
 import app.pokeplan.app.life.ModuleLoops
+import app.pokeplan.app.special.SpecialFinds
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.reward.OutbreakTier
 import app.pokeplan.core.reward.RewardEngine
@@ -14,7 +15,7 @@ internal fun GameStore.withOutbreak(d: AppData, module: LifeModule, tier: Outbre
     val paid = d.copy(outbreakPaid = (d.outbreakPaid + key).takeLast(OUTBREAK_PAID_KEPT))
     if (d.outbreaks.count { it.module == module } >= RewardEngine.MAX_PENDING_OUTBREAKS) return paid
     val found = RewardEngine.outbreak(d.player, module, tier, newId(), nowMillis, rng) ?: return paid
-    return paid.copy(outbreaks = paid.outbreaks + found)
+    return SpecialFinds.found(paid.copy(outbreaks = paid.outbreaks + found), module, 1, rng)
 }
 
 internal fun outbreakSource(module: LifeModule?): String = (module?.let { ModuleLoops.of(it).logPrefix }.orEmpty()) + "Outbreak"

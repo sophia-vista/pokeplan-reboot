@@ -2,6 +2,7 @@ package app.pokeplan.app.life
 
 import app.pokeplan.app.AppData
 import app.pokeplan.app.Origin
+import app.pokeplan.app.special.SpecialFinds
 import app.pokeplan.core.life.Encounter
 import app.pokeplan.core.life.FindPace
 import app.pokeplan.core.life.LifeModule
@@ -89,7 +90,8 @@ object LifeLedger {
             val taken = (d.encounters + opened).filter { it.method == method }.flatMap { e -> e.options.map { it.formIdentifier } }.toSet()
             Methods.open(d.player, method, region, newId(), nowMillis, rng, taken)?.let(opened::add)
         }
-        return d.copy(methodProgress = d.methodProgress + (method.name to step.progress), encounters = d.encounters + opened, counters = d.counters + (key to paced.carry))
+        val next = d.copy(methodProgress = d.methodProgress + (method.name to step.progress), encounters = d.encounters + opened, counters = d.counters + (key to paced.carry))
+        return if (bulk) next else SpecialFinds.found(next, method.module, opened.size, rng)
     }
 
     fun offerTrade(d: AppData, id: String, nowMillis: Long, rng: Random): AppData {

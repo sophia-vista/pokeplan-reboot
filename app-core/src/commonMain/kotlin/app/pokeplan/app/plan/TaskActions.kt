@@ -8,6 +8,8 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.reward.CandyType
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.LifeWeight
+import app.pokeplan.app.special.SpecialFinds
+import app.pokeplan.app.special.settleSpecial
 import app.pokeplan.app.life.LifeEvent
 import app.pokeplan.app.life.LifeLedger
 import app.pokeplan.core.reward.Reward
@@ -446,6 +448,7 @@ fun GameStore.refresh() {
     if (created.isNotEmpty()) update { it.copy(tasks = it.tasks + created) }
     resetChecklists()
     syncLinks()
+    settleSpecial()
 }
 
 private const val OUTBREAK_TASK_TIER = 4
@@ -457,7 +460,9 @@ internal fun GameStore.settlePending() {
         var next = d.copy(pending = d.pending - due.toSet())
         for (p in due) {
             val picked = p.done.id == next.pickedTaskId
+            val before = next.player.pokemon.size
             if (p.pays && earns(LifeModule.PLAN)) next = achieve(next, p.tier, "Task: ${p.done.title}", "plan:task:${p.done.id}:complete", p.done.id, p.onTime, p.focusedOnIt, picked, p.done.reward, p.done.completedAtMillis ?: nowMillis)
+            next = SpecialFinds.found(next, LifeModule.PLAN, next.player.pokemon.size - before, rng)
             if (p.pays && earns(LifeModule.PLAN)) next = weekKept(next, p.done)
             if (p.pays && p.tier >= OUTBREAK_TASK_TIER && earns(LifeModule.PLAN)) next = withOutbreak(next, LifeModule.PLAN, OutbreakTier.GOOD, "plan:task:${p.done.id}")
             if (picked) next = next.copy(pickedTaskId = null)
