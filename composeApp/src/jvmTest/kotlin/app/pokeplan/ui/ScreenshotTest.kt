@@ -1,6 +1,10 @@
 package app.pokeplan.ui
 
 import app.pokeplan.ui.world.SendFoot
+import app.pokeplan.app.grantPokemon
+import app.pokeplan.app.world.athlonHeat
+import app.pokeplan.app.world.athlonLeave
+import app.pokeplan.app.world.athlonStart
 import androidx.compose.ui.semantics.getOrNull
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
@@ -107,6 +111,8 @@ import app.pokeplan.app.world.digSave
 import app.pokeplan.app.world.diveCamp
 import app.pokeplan.app.world.diveSave
 import app.pokeplan.app.world.rescueSave
+import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.slotGuardian
 
@@ -758,6 +764,63 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldSafari() {
+        val home = app.pokeplan.world.SafariPlace.TALL_GRASS
+        fun plot(r: app.pokeplan.world.SafariResident) = app.pokeplan.world.SafariPlot(r.home, r)
+        val stall = app.pokeplan.world.SafariPlace.STALL
+        val residents = app.pokeplan.world.SafariResident.entries
+        val built = app.pokeplan.world.SafariPark(
+            seed = 5, day = 4, money = 312, fame = 30, team = residents.filter { it.stars < 3 }.toSet() + app.pokeplan.world.SafariResident.KANGASKHAN + app.pokeplan.world.SafariResident.SCYTHER + app.pokeplan.world.SafariResident.DRATINI,
+            built = mapOf(stall to 1), wish = app.pokeplan.world.SafariWish(app.pokeplan.world.SafariWishKind.NEAR, place = app.pokeplan.world.SafariPlace.POND, near = stall),
+            plots = mapOf(
+                0 to plot(app.pokeplan.world.SafariResident.NIDORAN_M), 1 to plot(app.pokeplan.world.SafariResident.SCYTHER), 2 to plot(app.pokeplan.world.SafariResident.KANGASKHAN),
+                3 to plot(app.pokeplan.world.SafariResident.DRATINI), 4 to app.pokeplan.world.SafariPlot(stall), 5 to plot(app.pokeplan.world.SafariResident.TAUROS), 6 to plot(app.pokeplan.world.SafariResident.DODUO),
+            ),
+        )
+        val dressed = built.copy(
+            shiny = setOf(app.pokeplan.world.SafariResident.SCYTHER), levels = app.pokeplan.world.SafariPlace.homes.associateWith { if (it == home) 2 else 1 },
+            egg = app.pokeplan.world.SafariEgg(app.pokeplan.world.SafariResident.NIDORAN_M, 0, 0), built = app.pokeplan.world.SafariPlace.entries.filter { !it.home }.associateWith { 1 },
+            plots = built.plots + (6 to app.pokeplan.world.SafariPlot(app.pokeplan.world.SafariPlace.PHOTO)) + (7 to app.pokeplan.world.SafariPlot(app.pokeplan.world.SafariPlace.LOOKOUT)),
+        )
+        fun shot(name: String, dark: Boolean, park: app.pokeplan.world.SafariPark, scale: Float = 1f, seconds: Int? = null, taps: List<Pair<Float, Float>> = emptyList()) {
+            val store = started()
+            store.safariCamp { park }
+            if (seconds != null) {
+                val open = app.pokeplan.world.Safari.open(park, 12)
+                store.safariSave(app.pokeplan.world.Safari.tick(open, seconds * 1_000))
+            }
+            val model = AppModel(store)
+            render(name, height = 1100, frames = 50, fontScale = scale, interact = { scene ->
+                for ((x, y) in taps) {
+                    val at = androidx.compose.ui.geometry.Offset(x, y)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+                    repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+                }
+            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalBuddy provides model.data.player.pokemon.first()) { app.pokeplan.ui.world.SafariView(model, {}) } } } }
+        }
+        val pen = listOf(120f to 420f)
+        shot("safari-fresh-dark", true, app.pokeplan.world.SafariPark(seed = 5))
+        shot("safari-plan-dark", true, built)
+        shot("safari-plan-light", false, built)
+        shot("safari-plan-large-dark", true, built, 1.5f)
+        shot("safari-home-dark", true, built, taps = pen)
+        shot("safari-home-large-dark", true, built, 1.5f, taps = pen)
+        shot("safari-change-dark", true, built, taps = listOf(420f to 790f))
+        shot("safari-change-light", false, built, taps = listOf(420f to 790f))
+        shot("safari-invite-dark", true, app.pokeplan.world.SafariPark(seed = 5), taps = listOf(410f to 210f))
+        shot("safari-busy-dark", true, built, seconds = 24, taps = listOf(270f to 1000f))
+        shot("safari-started-dark", true, built, taps = listOf(270f to 1040f))
+        shot("safari-dressed-dark", true, dressed, taps = listOf(120f to 200f))
+        shot("safari-open-dark", true, built, seconds = 24)
+        shot("safari-open-light", false, dressed, seconds = 24)
+        shot("safari-open-large-dark", true, built, 1.5f, seconds = 24)
+        shot("safari-books-dark", true, dressed.copy(egg = null, streaks = mapOf(app.pokeplan.world.SafariResident.NIDORAN_M to 5)), seconds = 60)
+        shot("safari-books-light", false, dressed, seconds = 60)
+        shot("safari-books-large-dark", true, dressed, 1.5f, seconds = 60)
+    }
+
+    @Test
     fun worldDeepDive() {
         fun shot(name: String, dark: Boolean) {
             val store = started()
@@ -902,6 +965,43 @@ class ScreenshotTest {
             model.worldLayer = layer
             render("world-door-${layer.id}-dark", height = 1100) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }
+    }
+
+    private fun tapAthlon(scene: ImageComposeScene, x: Float, y: Float, settle: Int) {
+        val at = androidx.compose.ui.geometry.Offset(x, y)
+        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+        repeat(settle) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(50) }
+    }
+
+    @Test
+    fun athlon() {
+        val store = started()
+        listOf(78, 68, 18).forEachIndexed { i, species ->
+            store.grantPokemon(species, "test")
+        }
+        val ids = store.data.player.pokemon.filter { it.speciesId in listOf(78, 68, 18) }.map { it.id }
+        val model = AppModel(store)
+        model.worldSection = app.pokeplan.ui.world.WorldSection.ATHLON
+        fun shoot(name: String, dark: Boolean = false, scale: Float = 1f, tap: Pair<Float, Float>? = null) =
+            render(name, height = 1400, frames = 40, fontScale = scale, interact = { scene -> tap?.let { tapAthlon(scene, it.first, it.second, 130) } }) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } }
+            }
+        shoot("athlon-courses")
+        shoot("athlon-courses-dark", dark = true)
+        for ((course, heats) in listOf("SPEED" to 0, "SPEED" to 1, "SPEED" to 2, "POWER" to 0, "SKILL" to 0)) {
+            store.athlonLeave()
+            store.athlonStart(app.pokeplan.world.Course.valueOf(course), ids)
+            repeat(heats) { store.athlonHeat(0.7, listOf(0.6, 0.9, 1.0)) }
+            shoot("athlon-between-$course-$heats")
+            shoot("athlon-play-$course-$heats", tap = 270f to if (heats == 0) 447f else 830f)
+        }
+        store.athlonLeave()
+        shoot("athlon-pick", tap = 270f to 210f)
+        render("athlon-results", height = 1400, frames = 40, interact = { scene ->
+            tapAthlon(scene, 270f, 210f, 20)
+            tapAthlon(scene, 270f, 1068f, 20)
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
     }
 
     @Test

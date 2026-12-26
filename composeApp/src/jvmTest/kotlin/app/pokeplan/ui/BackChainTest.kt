@@ -106,7 +106,7 @@ class BackChainTest {
                     s.settle()
                     s.back()
                 }
-                if (section in listOf(WorldSection.RAID, WorldSection.RESCUE, WorldSection.DIVE, WorldSection.UNDERGROUND, WorldSection.CONTESTS, WorldSection.ATHLON)) {
+                if (section in listOf(WorldSection.RAID, WorldSection.RESCUE, WorldSection.DIVE, WorldSection.UNDERGROUND, WorldSection.SAFARI, WorldSection.CONTESTS, WorldSection.ATHLON)) {
                     assertEquals(WorldSection.EXPLORE, m.worldSection, "Back from ${section.label} lands on the map")
                     s.settle()
                     s.back()

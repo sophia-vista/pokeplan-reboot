@@ -25,6 +25,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/cosmetic")) { include("*.png", "manifest.tsv"); into("files/cosmetic") }
     from(rootProject.file("assets/backgrounds")) { include("*.png"); into("files/backgrounds") }
     from(rootProject.file("assets/npc")) { include("*.png"); into("files/npc") }
+    from(rootProject.file("assets/athlon")) { include("*.png"); into("files/athlon") }
     from(rootProject.file("assets/types")) { include("*.png"); into("files/types") }
     from(rootProject.file("assets/items")) { include("*.png"); exclude("*-berry.png"); exclude { it.name.endsWith("-mail.png") && it.name != "tropic-mail.png" }; into("files/items") }
     from(rootProject.file("assets/items-all")) { include(listOf("magma-stone", "auroraticket", "plasma-card", "carbink-jewel", "iceroot-carrot", "shaderoot-carrot", "teal-mask", "lure", "super-lure", "max-lure", "sparkling-stone", "enigmatic-card", "rice", "boiled-egg", "bread", "apple", "fancy-apple", "pasta", "fried-food", "sausages", "tofu", "salad-mix", "packaged-curry", "berry-juice", "soda-pop", "moomoo-milk", "baguette", "rage-candy-bar", "pearl", "big-pearl", "stardust", "nugget", "snowball", "poke-radar", "heal-ball", "old-rod", "egg", "bicycle", "pretty-wing", "flame-plate", "splash-plate", "zap-plate", "meadow-plate", "icicle-plate", "fist-plate", "toxic-plate", "earth-plate", "sky-plate", "mind-plate", "insect-plate", "stone-plate", "spooky-plate", "draco-plate", "dread-plate", "iron-plate", "pixie-plate", "fire-memory", "water-memory", "electric-memory", "grass-memory", "ice-memory", "fighting-memory", "poison-memory", "ground-memory", "flying-memory", "psychic-memory", "bug-memory", "rock-memory", "ghost-memory", "dragon-memory", "dark-memory", "steel-memory", "fairy-memory", "red-apricorn", "blue-apricorn", "yellow-apricorn", "green-apricorn", "pink-apricorn", "white-apricorn", "black-apricorn", "level-ball", "lure-ball", "moon-ball", "love-ball", "fast-ball", "heavy-ball", "photo-album", "power-weight", "power-bracer", "power-belt", "power-lens", "power-band", "power-anklet", "health-wing", "muscle-wing", "resist-wing", "genius-wing", "clever-wing", "swift-wing").map { "$it.png" }); into("files/items") }
@@ -47,6 +48,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/pmd-items")) { include("*.png"); into("files/pmditems") }
     from(rootProject.file("assets/tiles")) { include("*.png"); into("files/tiles") }
     from(rootProject.file("assets/underground")) { include("*.png"); into("files/underground") }
+    from(rootProject.file("assets/safari")) { include("*.png"); into("files/safari") }
     from(rootProject.file("assets/rescue-maps")) { include("FRIEND_AREA_*.png"); into("files/rescue-maps") }
     from(rootProject.file("assets/rescue-maps")) {
         include("TEAM_BASE_*_BASIC.png", "TEAM_BASE_*_CONSTRUCTION.png", "TEAM_BASE_*_FINAL.png", "POKEMON_SQUARE.png", "SQUARE.png", "MAKUHITA_DOJO.png", "PELIPPER_POST_OFFICE.png")

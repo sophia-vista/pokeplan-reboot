@@ -349,3 +349,7 @@ A wild find's colour is rolled from a seed of its own fields, not stored. It sho
 ### Gate Run lanes
 
 The swarm moves at most one lane between gates. With free choice the biggest gate of each row would always be right and there would be nothing to plan. It is the one Game Corner game in real time, by the owner's choice (REP-278).
+
+### Safari Zone day
+
+A day's guests, routes and troubles all come from one seed, so an open day is saved as a few numbers and looks the same after a restart. `Safari.close` pays only the park's current day, which is what stops a second payment when a day is saved twice. The week of the last egg is kept as the date it began and compared by 7 days, not by "is it another week": turning the clock back or changing the first day of the week then never gives a second egg.

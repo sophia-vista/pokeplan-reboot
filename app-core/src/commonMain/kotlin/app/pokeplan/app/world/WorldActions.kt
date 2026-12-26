@@ -6,6 +6,9 @@ import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DigProgress
 import app.pokeplan.world.DigState
+import app.pokeplan.world.Safari
+import app.pokeplan.world.SafariDay
+import app.pokeplan.world.SafariPark
 import app.pokeplan.world.Underground
 import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
@@ -215,6 +218,33 @@ fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
     update { d -> d.copy(world = d.world.copy(digProgress = change(d.world.digProgress))) }
 }
 
+fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
+    val seed = nowMillis
+    update { d -> d.copy(world = d.world.copy(safari = change(d.world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }))) }
+}
+
+fun GameStore.safariSave(day: SafariDay): SafariDay {
+    val week = weekStart.toEpochDays().toLong()
+    return commit { d ->
+        val kept = d.world.safariDay?.takeIf { it.books != null && it.day == day.day } ?: day
+        if (kept.books == null && kept.day != d.world.safari.day) return@commit d to kept
+        val (park, settled) = Safari.close(d.world.safari, kept, week)
+        d.copy(world = d.world.copy(safari = park, safariDay = settled)) to settled
+    }
+}
+
+fun GameStore.safariNextDay() = update { d -> if (d.world.safariDay?.books == null) d else d.copy(world = d.world.copy(safariDay = null)) }
+
+fun GameStore.safariEgg(): OwnedPokemon? {
+    val week = weekStart.toEpochDays().toLong()
+    return commit { d ->
+        val egg = d.world.safari.egg ?: return@commit d to null
+        val (after, hatched) = grantIn(d, Dex.lineRoot(egg.resident.species), SAFARI_EGG_SOURCE, Origin.How.SAFARI_EGG)
+        after.copy(world = after.world.copy(safari = Safari.takeEgg(after.world.safari, week))) to hatched
+    }
+}
+
+private const val SAFARI_EGG_SOURCE = "Safari Zone"
 private const val DIVE_BERRY = "sweet"
 private const val DIVE_BERRIES = 3
 
@@ -754,21 +784,29 @@ fun GameStore.worldPicnic(partyId: String): Boolean {
     return true
 }
 
-fun GameStore.worldFeed(): Boolean {
-    val berry = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") && it.value > 0 }.maxByOrNull { it.value }?.key ?: return false
-    update { it.copy(player = it.player.copy(inventory = it.player.inventory.remove(berry, 1))) }
-    return true
+fun GameStore.athlonStart(course: app.pokeplan.world.Course, entrants: List<String>, fed: Set<String> = emptySet(), seed: Long = nowMillis): Boolean = commit { d ->
+    var bag = d.player.inventory
+    val eaten = fed.filter { id ->
+        val berry = bag.counts.entries.filter { it.key.startsWith("berry-") && it.value > 0 }.maxByOrNull { it.value }?.key
+        if (berry == null || id !in entrants) false else { bag = bag.remove(berry, 1); true }
+    }.toSet()
+    val world = app.pokeplan.world.Pokeathlon.start(d.world, d.player.pokemon, course, entrants, seed, eaten)
+    if (world == null) d to false else d.copy(player = d.player.copy(inventory = bag), world = world) to true
 }
 
-fun GameStore.worldCourse(course: app.pokeplan.world.Course, entrants: List<String>, performance: Double, fed: Set<String> = emptySet()): Pair<app.pokeplan.world.CourseResult, Int>? {
-    val team = entrants.distinct().mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
-    if (team.size != app.pokeplan.world.Pokeathlon.ENTRANTS) return null
-    val result = app.pokeplan.world.Pokeathlon.run(course, team, performance, nowMillis, fed)
-    val prize = app.pokeplan.world.Pokeathlon.prize(data.world, course, result.total)
-    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d ->
-        d.copy(world = app.pokeplan.world.Pokeathlon.awarded(d.world, course, team, result))
+fun GameStore.athlonHeat(performance: Double, energy: List<Double>? = null): app.pokeplan.world.AthlonFinish? {
+    val course = data.world.athlon?.course ?: return null
+    val (next, finish) = app.pokeplan.world.Pokeathlon.heat(data.world, data.player.pokemon, performance, energy)
+    if (finish == null) {
+        update { it.copy(world = next) }
+        return null
     }
-    return result to prize
+    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d -> d.copy(world = next) }
+    return finish
+}
+
+fun GameStore.athlonLeave() {
+    update { it.copy(world = app.pokeplan.world.Pokeathlon.leave(it.world)) }
 }
 
 fun GameStore.worldPickTitle(id: String, title: String) {

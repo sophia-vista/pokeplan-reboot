@@ -4,12 +4,12 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
-enum class Course(val label: String, val event: String, val stat: String, val help: String) {
-    SPEED("Speed", "Hurdle Dash", "Speed", "Tap Jump just before each hurdle. A trip costs time."),
-    POWER("Power", "Block Smash", "Attack", "Tap fast to break blocks. Swap in a teammate when one tires."),
-    SKILL("Skill", "Snow Throw", "Sp. Atk", "Tap a target to throw. The middle counts most."),
-    STAMINA("Stamina", "Relay Run", "HP", "Swap before a runner tires."),
-    JUMP("Jump", "Lamp Jump", "Sp. Def", "Tap as soon as the lamp lights.");
+enum class Course(val label: String, val stat: String) {
+    SPEED("Speed", "Speed"),
+    POWER("Power", "Attack"),
+    SKILL("Skill", "Sp. Atk"),
+    STAMINA("Stamina", "HP"),
+    JUMP("Jump", "Sp. Def");
 
     fun base(p: OwnedPokemon): Int = p.form.stats.let {
         when (this) {
@@ -22,16 +22,16 @@ enum class Course(val label: String, val event: String, val stat: String, val he
     }
 }
 
-enum class AthlonEvent(val label: String) {
-    HURDLE_DASH("Hurdle Dash"),
+enum class AthlonEvent(val label: String, val help: String = "") {
+    HURDLE_DASH("Hurdle Dash", "Jump just before each hurdle. Sprint to reach more of them, at the cost of energy."),
     PENNANT_CAPTURE("Pennant Capture"),
-    RELAY_RUN("Relay Run"),
-    BLOCK_SMASH("Block Smash"),
+    RELAY_RUN("Relay Run", "Pass inside the marked stretch for a burst. Tap a face to choose who runs next."),
+    BLOCK_SMASH("Block Smash", "A steady beat builds the multiplier. Gold blocks count double."),
     CIRCLE_PUSH("Circle Push"),
     GOAL_ROLL("Goal Roll"),
-    SNOW_THROW("Snow Throw"),
+    SNOW_THROW("Snow Throw", "Tap a rival to throw. Step aside when a snowball is coming your way."),
     RING_DROP("Ring Drop"),
-    LAMP_JUMP("Lamp Jump"),
+    LAMP_JUMP("Lamp Jump", "Hold to crouch, let go to jump. Hold longer to reach higher lamps. Two at once score more."),
     DISC_CATCH("Disc Catch"),
 }
 
@@ -97,6 +97,8 @@ object Pokeathlon {
 
     fun rivalNames(seed: Long): List<String> = rivals.map { it.name }.shuffled(Random(seed)).take(RIVALS)
 
+    fun rivalsFor(course: Course, seed: Long): List<AthlonRival> = rivalNames(seed * 31 + course.ordinal).map { name -> rivals.first { it.name == name } }
+
     private val standIns: Map<Course, List<AthlonEvent>> = mapOf(
         Course.SPEED to listOf(AthlonEvent.HURDLE_DASH, AthlonEvent.LAMP_JUMP, AthlonEvent.RELAY_RUN),
         Course.POWER to listOf(AthlonEvent.BLOCK_SMASH, AthlonEvent.RELAY_RUN, AthlonEvent.HURDLE_DASH),
@@ -127,13 +129,13 @@ object Pokeathlon {
     fun start(data: WorldData, roster: List<OwnedPokemon>, course: Course, entrants: List<String>, seed: Long, fed: Set<String> = emptySet()): WorldData? {
         val ids = entrants.distinct()
         if (data.athlon != null || ids.size != ENTRANTS || ids.any { id -> roster.none { it.id == id } }) return null
-        val run = AthlonRun(course, lineup(course), ids, rivalNames(seed * 31 + course.ordinal), seed, fed)
+        val run = AthlonRun(course, lineup(course), ids, rivalsFor(course, seed).map { it.name }, seed, fed)
         return data.copy(athlon = run, athlonProgress = data.athlonProgress.copy(lastTeam = ids))
     }
 
     fun leave(data: WorldData): WorldData = data.copy(athlon = null)
 
-    private fun rivalHeat(run: AthlonRun): List<Int> {
+    fun rivalHeat(run: AthlonRun): List<Int> {
         val random = Random(run.seed * 17 + run.heats.size)
         return run.rivals.map { name -> rivals.first { it.name == name }.strength.getValue(run.course) + random.nextInt(-SWING, SWING + 1) }
     }
@@ -167,13 +169,6 @@ object Pokeathlon {
 
     fun score(course: Course, p: OwnedPokemon, performance: Double, fed: Boolean = false): Int =
         ((stars(course, p, fed) * 50 + p.level / 2) * (0.5 + performance.coerceIn(0.0, 1.0))).toInt()
-
-    fun run(course: Course, team: List<OwnedPokemon>, performance: Double, seed: Long, fed: Set<String> = emptySet()): CourseResult {
-        val scores = team.map { score(course, it, performance, it.id in fed) }
-        val random = Random(seed * 17 + course.ordinal)
-        val rivals = List(3) { 450 + random.nextInt(500) }
-        return CourseResult(scores, scores.sum(), rivals, scores.map { s -> MARKS.count { s >= it } })
-    }
 
     fun best(data: WorldData, course: Course): Int = data.courseMedals[course.name] ?: 0
 

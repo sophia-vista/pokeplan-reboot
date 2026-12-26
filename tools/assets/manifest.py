@@ -64,6 +64,7 @@ SOURCES = {
     'map-hoenn': ('https://github.com/pret/pokeemerald @ 731ad5b', *PRIVATE),
     'map-sinnoh': ('https://github.com/pret/pokeplatinum @ c668969', *PRIVATE),
     'platinum-mining': ('https://github.com/pret/pokeplatinum @ fe02bc64', *PRIVATE),
+    'heartgold-athlon': ('https://github.com/pret/pokeheartgold @ 8b64f1e', *PRIVATE),
     'pmd-red': ('https://github.com/pret/pmd-red @ 013475a', *PRIVATE),
     'rescue-rom': ('Red Rescue Team (USA), owner\'s ROM', *PRIVATE),
     'sky-rom': ('Explorers of Sky (USA), owner\'s ROM', *PRIVATE),
@@ -104,6 +105,7 @@ def packaged():
         ('cosmetic', ['*.png', 'manifest.tsv'], 'files/cosmetic'),
         ('backgrounds', ['*.png'], 'files/backgrounds'),
         ('npc', ['*.png'], 'files/npc'),
+        ('athlon', ['*.png'], 'files/athlon'),
         ('types', ['*.png'], 'files/types'),
         ('ribbons', ['*.png'], 'files/ribbons'),
         ('badges', [f'{n}.png' for n in range(1, 41)], 'files/badges'),
@@ -116,6 +118,7 @@ def packaged():
         ('pmd-items', ['*.png'], 'files/pmditems'),
         ('tiles', ['*.png'], 'files/tiles'),
         ('underground', ['*.png'], 'files/underground'),
+        ('safari', ['*.png'], 'files/safari'),
         ('cries', ['*.ogg'], 'files/cries'),
         ('water', ['*.png'], 'files/water'),
         ('weather', ['*.png', 'ramps.tsv'], 'files/weather'),
@@ -261,6 +264,8 @@ class Classifier:
             return 'item', '-', 'item-sheet', f'{MYSTERY}; sheet by Null, ripped by redblueyellow'
         if folder == 'underground':
             return 'mining', '-', 'platinum-mining', GAME
+        if folder == 'safari':
+            return 'park', '-', 'map-kanto', GAME
         if folder == 'tiles':
             if re.match(r'rr-\d', stem):
                 return 'tileset', '-', 'rescue-rom', MYSTERY
@@ -281,6 +286,8 @@ class Classifier:
             if path.suffix == '.tsv':
                 return 'table', '-', 'pmd-red', MYSTERY
             return 'weather', '-', 'weather-sheets', MYSTERY
+        if folder == 'athlon':
+            return 'court', '-', 'heartgold-athlon', 'Game Freak (HeartGold and SoulSilver)'
         if folder == 'npc' and stem == 'kecleon-purple':
             return 'sprite', '0352', 'spritecollab-keeper', 'Chunsoft, Top_Kec'
         if folder == 'status':

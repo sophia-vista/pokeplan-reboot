@@ -265,6 +265,7 @@ data class Settings(
     val criesVolume: Int = -1,
     val townCalls: Boolean = true,
     val reduceMotion: Boolean = false,
+    val stillOnBatterySaver: Boolean = true,
     val storyAutoAdvance: Boolean = false,
     val plainLongText: Boolean = false,
     val haptics: Boolean = true,
@@ -397,6 +398,7 @@ data class Origin(val how: How, val region: Region? = null, val visitor: Visitor
         SPECIAL("Came by a way of its own"),
         RESCUE_BASE("Joined at the Rescue Base"),
         DEEP_DIVE("Joined in Guild Expedition"),
+        SAFARI_EGG("Hatched from a Safari Zone egg"),
     }
 }
 

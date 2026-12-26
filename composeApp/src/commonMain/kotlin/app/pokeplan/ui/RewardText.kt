@@ -19,7 +19,7 @@ fun acquisitionOf(how: app.pokeplan.app.Origin.How?): Acquisition = when (how) {
     app.pokeplan.app.Origin.How.POSTCARD_EGG -> Acquisition.POSTCARD
     app.pokeplan.app.Origin.How.SAFARI -> Acquisition.SAFARI
     null, app.pokeplan.app.Origin.How.STARTER, app.pokeplan.app.Origin.How.FOCUS_EGG, app.pokeplan.app.Origin.How.TASK_EGG,
-    app.pokeplan.app.Origin.How.POKEMON_CENTER, app.pokeplan.app.Origin.How.BEFRIENDED -> Acquisition.EGG
+    app.pokeplan.app.Origin.How.POKEMON_CENTER, app.pokeplan.app.Origin.How.SAFARI_EGG, app.pokeplan.app.Origin.How.BEFRIENDED -> Acquisition.EGG
     else -> Acquisition.MET
 }
 
