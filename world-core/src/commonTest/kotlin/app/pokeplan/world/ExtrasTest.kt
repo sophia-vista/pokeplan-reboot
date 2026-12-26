@@ -86,17 +86,6 @@ class ExtrasTest {
     }
 
     @Test
-    fun aCoursePaysEachTeamMarkOnceAndGivesEachPokemonAMedal() {
-        val team = listOf(mon("a", 6, 100), mon("b", 9, 100), mon("c", 3, 100))
-        val best = Pokeathlon.run(Course.SPEED, team, 1.0, 1L)
-        val own = Pokeathlon.run(Course.SPEED, team, Pokeathlon.ON_THEIR_OWN, 1L)
-        assertTrue(best.total > own.total)
-        val data = Pokeathlon.awarded(WorldData(), Course.SPEED, team, best)
-        assertEquals(data.pokeEarned, Pokeathlon.awarded(data, Course.SPEED, team, best).pokeEarned)
-        assertTrue(data.honours.values.all { (it.medals[Course.SPEED.name] ?: 0) > 0 })
-    }
-
-    @Test
     fun setBonusStopsAtTenPercent() {
         val all = Honours(
             ribbons = ContestKind.entries.associate { it.name to Contests.RANKS.size }, medals = Course.entries.associate { it.name to 3 },

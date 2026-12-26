@@ -5,6 +5,7 @@ source	app-icon	Android launcher icon; origin not recorded	unknown	unknown
 source	dialogue-font	Rip of the game's dialogue font	private use only	private-use
 source	emerald	https://github.com/pret/pokeemerald @ 9103e52	private use only	private-use
 source	fusion-pixel	@fontsource package of Fusion Pixel Font 12px Proportional SC	SIL OFL 1.1	open-licence
+source	heartgold-athlon	https://github.com/pret/pokeheartgold @ 8b64f1e	private use only	private-use
 source	item-sheet	Owner's item sheet	private use only	private-use
 source	map-hoenn	https://github.com/pret/pokeemerald @ 731ad5b	private use only	private-use
 source	map-johto	https://github.com/pret/pokecrystal @ 3c813b0	private use only	private-use
@@ -71,6 +72,11 @@ asset	files/animated/616.png	animated	front	616	pokeapi-sprites	Nintendo, Game F
 asset	files/animated/626-shiny.png	animated	shiny	626	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/626-shiny.png	6c14dbf6746336321f7c5b2de778957f7dacd4b7e66883d9a98e928ea41645c3	14527
 asset	files/animated/626.png	animated	front	626	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/626.png	9c0b10ad8934cff497f2d0e989136c9cecae245354274a784ee6e1a9bbc46088	14560
 asset	files/animated/animated.tsv	animated	table	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/animated.tsv	1039baeabbc90e9062d178b59b452980b92dce5d155ef4b70ce8d2a77ee69661	186945
+asset	files/athlon/hurdle.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/hurdle.png	057e7f1ed7eac141ca00dbf395f45ef2a3de37506cfea5a9ab1c87af7ee9e040	4540
+asset	files/athlon/lamp.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/lamp.png	c47d80daae32b3cc622b378598b3db9c6c1ed262ccc86fd4345069da340e5171	4993
+asset	files/athlon/relay.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/relay.png	ed8d7db5f9f9c3d601f59caf4faef7594cd8b36c9c50c11064515e9efc736855	5416
+asset	files/athlon/smash.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/smash.png	7f7350eadfba0b955bb8d3f5927126ca65a6d09620e625b1b930fa668d866d7b	3628
+asset	files/athlon/snow.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/snow.png	e5894eb0463ff05b85280f2ac15a6f6d6fb7470842f4f89f42b8287c8533d19d	5695
 asset	files/backgrounds/bw01.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw01.png	4afc5689cc407ed1b47e57b1ae3b91d4efb897e3feec729eeaa8d269f85efef4	245
 asset	files/backgrounds/bw07.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw07.png	7a22bbc1a8bf70504743aeaaf33a591e94a39bf9bc81c381a3be629ce05e0c84	273
 asset	files/backgrounds/bw08.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw08.png	2ed7919ad86ccf56e08a02fc2c504a134a1d156241c995ae248fb6e882ccd5dc	524

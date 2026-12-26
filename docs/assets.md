@@ -25,6 +25,7 @@ Commits are the ones pinned in the scripts.
 | PokeAPI cries | [PokeAPI/cries](https://github.com/PokeAPI/cries) | `b3a9044` |
 | SpriteCollab | [PMDCollab/SpriteCollab](https://github.com/PMDCollab/SpriteCollab) | `cf6c95f`; 23 newer forms from `709f2e3`; head points and 13 redrawn forms from `6ecdf17` |
 | Emerald | [pret/pokeemerald](https://github.com/pret/pokeemerald) | `9103e52`; Hoenn map `731ad5b` |
+| HeartGold and SoulSilver | [pret/pokeheartgold](https://github.com/pret/pokeheartgold) | `8b64f1e` |
 | FireRed | [pret/pokefirered](https://github.com/pret/pokefirered) | `ce6406d` |
 | Crystal | [pret/pokecrystal](https://github.com/pret/pokecrystal) | `3c813b0` |
 | Platinum | [pret/pokeplatinum](https://github.com/pret/pokeplatinum) | `c668969` |
@@ -93,6 +94,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `scenes/spring.png` | CARE's hot spring: whole tiles of Lavaridge Town, rearranged | Emerald, `compose_hot_spring.py` |
 | `backgrounds/` | Black/White PC box wallpapers 01, 07, 08, 11, 12 and 15, drawn tiled and mirrored at a whole-number scale | PKHeX (licence file beside them), no script |
 | `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
+| `athlon/` | Pokéathlon courts: hurdle track, relay loop, jumping wall, stage, snow court | HeartGold, `fetch_athlon.py` |
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
 | `hoenn/room/` | Six finished rooms and 42 see-through decorations, for BASE. In the app | `compose_secret_base.py` |
 | `hoenn/plots/` | Five Berry trees (Cheri, Aspear, Pecha, Chesto, Rawst), dirt pile and sprout, for BASE. In the app | `prepare_berry_trees.py` |

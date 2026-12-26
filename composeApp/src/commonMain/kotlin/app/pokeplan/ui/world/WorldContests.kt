@@ -80,7 +80,6 @@ import app.pokeplan.world.ContestShow
 import app.pokeplan.world.Contests
 import app.pokeplan.world.RivalHabit
 
-private val PLACES = listOf("1st", "2nd", "3rd", "4th")
 private const val ACT_MILLIS = 900L
 private const val SCREEN_WIDTH = 240f
 
