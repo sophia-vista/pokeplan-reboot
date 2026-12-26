@@ -1,5 +1,8 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.world.floor.FloorGenerator
+import app.pokeplan.world.floor.FloorStyle
+import app.pokeplan.world.floor.FloorTile
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -206,6 +209,8 @@ class DungeonFloor(
 
         const val TRAPS = 4
 
+        private const val LAYOUT_TRIES = 6
+
         private val STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
         fun build(
@@ -214,73 +219,19 @@ class DungeonFloor(
         ): DungeonFloor {
             val random = Random(seed)
             val cols = screens * colsPerScreen
-            val cells = Array(cols * rows) { TownCell.WALL }
+            val style = FloorStyle(organic = organic)
+            val made = (0 until LAYOUT_TRIES).map { FloorGenerator.generate(cols, rows, seed + it * 7919L, style) }
+                .maxBy { floor -> floor.rooms.sumOf { r -> Room(r.x, r.y, r.w, r.h).cells.sumOf { c -> if (floor.at(c.x, c.y) != FloorTile.FLOOR) 0 else if (soft(c)) -1 else 2 } } }
+            val cells = Array(cols * rows) {
+                when (made.at(it % cols, it / cols)) {
+                    FloorTile.FLOOR -> TownCell.GROUND
+                    FloorTile.WATER -> TownCell.WATER
+                    FloorTile.WALL -> TownCell.WALL
+                }
+            }
             fun set(c: Cell, t: TownCell) { if (c.x in 1 until cols - 1 && c.y in 1 until rows - 1) cells[c.y * cols + c.x] = t }
             fun at(c: Cell) = if (c.x in 0 until cols && c.y in 0 until rows) cells[c.y * cols + c.x] else TownCell.WALL
-
-            val columns = screens * 2
-            val cw = cols / columns.toFloat()
-            val perColumn = if (rows >= 36) 3 else 2
-            val made = ArrayList<Room>()
-            fun clear(r: Room) = made.none { o -> r.x - 2 < o.x + o.w && o.x - 2 < r.x + r.w && r.y - 2 < o.y + o.h && o.y - 2 < r.y + r.h }
-            for (column in 0 until columns) {
-                val wide = column % 2 == 0 && random.nextInt(100) < 30
-                if (column % 2 == 1 && made.any { it.w > cw * 1.5f && it.x < (column * cw).toInt() && it.x + it.w > (column * cw).toInt() + 1 } && random.nextBoolean()) continue
-                val x0 = (column * cw).toInt() + 1
-                val x1 = (((column + if (wide) 2 else 1) * cw).toInt() - 1).coerceAtMost(cols - 2)
-                repeat(if (wide) perColumn - 1 else perColumn) {
-                    var best: Room? = null
-                    var bestScore = Float.NEGATIVE_INFINITY
-                    repeat(30) {
-                        val aw = x1 - x0
-                        val w = random.nextInt(max(3, (aw * 0.7f).toInt()), max(4, aw + 1))
-                        val h = random.nextInt(4, max(5, min(rows / perColumn - 3, 10) + 1))
-                        val x = random.nextInt(x0, max(x0 + 1, x1 - w + 1))
-                        val y = random.nextInt(2, max(3, rows - 2 - h))
-                        val r = Room(x, y, min(w, cols - 1 - x), min(h, rows - 1 - y))
-                        if (r.w < 3 || r.h < 3 || !clear(r)) return@repeat
-                        val covered = r.cells.count(soft)
-                        val score = (r.cells.size - covered) - 0.4f * covered + random.nextFloat() * 4f
-                        if (score > bestScore) { best = r; bestScore = score }
-                    }
-                    best?.let { r -> made += r; r.cells.forEach { set(it, TownCell.GROUND) } }
-                }
-            }
-            if (made.isEmpty()) Room(2, 2, min(6, cols - 4), min(5, rows - 4)).let { r -> made += r; r.cells.forEach { set(it, TownCell.GROUND) } }
-
-            fun corridor(a: Cell, b: Cell) {
-                val across = abs(b.x - a.x) >= abs(b.y - a.y)
-                val bends = if (across) {
-                    val mid = if (a.x == b.x) a.x else (a.x + b.x) / 2 + random.nextInt(-1, 2).coerceIn(-abs(b.x - a.x) / 4, abs(b.x - a.x) / 4)
-                    listOf(a, Cell(mid, a.y), Cell(mid, b.y), b)
-                } else {
-                    val mid = if (a.y == b.y) a.y else (a.y + b.y) / 2 + random.nextInt(-1, 2).coerceIn(-abs(b.y - a.y) / 4, abs(b.y - a.y) / 4)
-                    listOf(a, Cell(a.x, mid), Cell(b.x, mid), b)
-                }
-                for ((p, q) in bends.zipWithNext()) {
-                    var x = p.x; var y = p.y
-                    set(Cell(x, y), TownCell.GROUND)
-                    while (x != q.x || y != q.y) {
-                        x += (q.x - x).coerceIn(-1, 1); y += (q.y - y).coerceIn(-1, 1)
-                        if (at(Cell(x, y)) != TownCell.GROUND) set(Cell(x, y), TownCell.GROUND)
-                    }
-                }
-            }
-            fun door(r: Room) = Cell(random.nextInt(r.x, r.x + r.w), random.nextInt(r.y, r.y + r.h))
-            fun gap(a: Room, b: Room) = abs((a.x + a.w / 2) - (b.x + b.w / 2)) + abs((a.y + a.h / 2) - (b.y + b.h / 2))
-            val joined = arrayListOf(made.first())
-            val left = made.drop(1).toMutableList()
-            while (left.isNotEmpty()) {
-                var pair: Pair<Room, Room>? = null
-                for (a in joined) for (b in left) if (pair == null || gap(a, b) < gap(pair.first, pair.second)) pair = a to b
-                val (a, b) = pair!!
-                corridor(door(a), door(b))
-                joined += b; left -= b
-            }
-            repeat(max(1, made.size / 4)) {
-                val a = made.random(random)
-                made.filter { it != a }.minByOrNull { gap(a, it) + random.nextInt(8) }?.let { corridor(door(a), door(it)) }
-            }
+            val rooms = made.rooms.map { Room(it.x, it.y, it.w, it.h) }
 
             if (!organic) {
                 var changed = true
@@ -296,37 +247,15 @@ class DungeonFloor(
                 }
             }
 
-            for (r in made) {
-                if (r.w < 6 || r.h < 5 || random.nextInt(100) >= 35) continue
-                val pw = random.nextInt(2, r.w - 3)
-                val ph = random.nextInt(2, r.h - 2)
-                val px = random.nextInt(r.x + 1, r.x + r.w - pw)
-                val py = random.nextInt(r.y + 1, r.y + r.h - ph)
-                for (y in py until py + ph) for (x in px until px + pw) {
-                    val corner = organic && (x == px || x == px + pw - 1) && (y == py || y == py + ph - 1) && pw > 2 && ph > 2
-                    if (!corner) set(Cell(x, y), TownCell.WATER)
-                }
-            }
-            if (organic) repeat(screens * 2) {
-                var c = Cell(random.nextInt(1, cols - 1), random.nextInt(1, rows - 1))
-                if (at(c) != TownCell.WALL) return@repeat
-                repeat(random.nextInt(6, 18)) {
-                    if (at(c) == TownCell.WALL) set(c, TownCell.WATER)
-                    val (dx, dy) = STEPS[random.nextInt(4)]
-                    val n = Cell(c.x + dx, c.y + dy)
-                    if (at(n) != TownCell.GROUND) c = n
-                }
-            }
-
             val map = TownMap(cols, rows, cells)
-            fun inRoom(c: Cell) = made.any { c in it }
+            fun inRoom(c: Cell) = rooms.any { c in it }
             fun pick(from: List<Cell>, taken: Set<Cell>, ok: (Cell) -> Boolean = { true }): Cell? =
                 from.filter { at(it) == TownCell.GROUND && !soft(it) && it !in taken && ok(it) }.randomOrNull(random)
             fun openRoomSquare(c: Cell) = (-1..1).all { dy -> (-1..1).all { dx -> Cell(c.x + dx, c.y + dy).let { n -> at(n) != TownCell.GROUND || inRoom(n) } } }
-            val inRooms = made.flatMap { it.cells }
+            val inRooms = rooms.flatMap { it.cells }.distinct()
             val onHome = inRooms.filter { it.x / colsPerScreen == home }
             val taken = HashSet<Cell>()
-            val stairs = pick(onHome, taken) ?: pick(inRooms, taken) ?: Cell(made.first().x, made.first().y)
+            val stairs = pick(onHome, taken) ?: pick(inRooms, taken) ?: Cell(rooms.first().x, rooms.first().y)
             taken += stairs
             (-1..1).forEach { dy -> (-1..1).forEach { dx -> taken += Cell(stairs.x + dx, stairs.y + dy) } }
             val spots = ArrayList<Cell>()
@@ -335,7 +264,7 @@ class DungeonFloor(
             val kinds = FloorTrap.entries.filter { it != FloorTrap.WONDER }
             repeat(TRAPS) { (pick(inRooms, taken, ::openRoomSquare) ?: pick(inRooms, taken))?.let { traps[it] = kinds[random.nextInt(kinds.size)]; taken += it } }
             if (random.nextBoolean()) (pick(inRooms, taken, ::openRoomSquare) ?: pick(inRooms, taken))?.let { traps[it] = FloorTrap.WONDER }
-            return DungeonFloor(map, made, stairs, traps, spots, organic, soft)
+            return DungeonFloor(map, rooms, stairs, traps, spots, organic, soft)
         }
     }
 }

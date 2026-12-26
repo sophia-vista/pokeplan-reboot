@@ -424,7 +424,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Side panel | `launcher/SidePanel.kt`, `launcher/PanelModel.kt`, `launcher/PanelTiles.kt`, `launcher/PanelEditors.kt` |
 | Clock band and app band on the home page | `launcher/Bands.kt` |
 | Pokémon walking in the town | `launcher/Town.kt`, `launcher/TownBehavior.kt`, `launcher/TownQuirks.kt` |
-| Dungeon floors, traps, tiles | `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
+| Dungeon floors, traps, tiles | `world-core/.../floor/FloorGenerator.kt`, `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
 | Town maps from the games | `launcher/TownMapFloor.kt` |
 | Weather and forecast | `launcher/Forecast.kt`, `launcher/ForecastPage.kt`, `launcher/WeatherLayer.kt` |
 | Launcher boxes, menus and settings lines | `launcher/PmdUi.kt`, `launcher/LauncherControls.kt` |

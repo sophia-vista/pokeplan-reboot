@@ -394,18 +394,21 @@ object RescueBase {
         }
     }
 
-    fun scoutCost(state: RescueState): Double? = if (state.areas >= areaNames.size) null else ceil(SCOUT_COST * SCOUT_GROWTH.pow(state.areas))
+    fun scoutCost(state: RescueState): Double = ceil(SCOUT_COST * SCOUT_GROWTH.pow(state.areas))
 
     fun scoutMinutes(state: RescueState): Int = (SCOUT_MINUTES + state.areas * SCOUT_STEP).coerceAtMost(SCOUT_MOST)
 
     fun scout(state: RescueState, now: Long): RescueState {
-        val cost = scoutCost(state) ?: return state
+        val cost = scoutCost(state)
         if (state.scout != null || state.apples < cost) return state
         return state.copy(apples = state.apples - cost, scout = RescueScout(state.areas, now + scoutMinutes(state) * 60_000L))
     }
 
     private fun returned(state: RescueState, now: Long): RescueState =
-        state.scout?.takeIf { now >= it.until }?.let { state.copy(scout = null, areas = state.areas + 1) } ?: state
+        state.scout?.takeIf { now >= it.until }?.let {
+            val home = state.copy(scout = null, areas = (state.areas + 1).coerceAtMost(areaNames.size), draws = state.draws + 1)
+            join(home, recruits.random(chance(home)))
+        } ?: state
 
     private fun newRun(state: RescueState): RescueState = RescueState(
         lastAt = state.lastAt, points = state.points, teams = state.teams, skills = state.skills, recruited = state.recruited,

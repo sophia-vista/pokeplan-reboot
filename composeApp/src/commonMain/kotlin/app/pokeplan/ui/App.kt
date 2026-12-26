@@ -308,23 +308,23 @@ class AppModel(
     fun cry(pokemon: app.pokeplan.core.pokemon.OwnedPokemon) =cry(pokemon.speciesId, CryVoice.individual(pokemon.id) * CryVoice.Voice(gain = CryVoice.LOUD))
 
     fun cry(speciesId: Int, voice: CryVoice.Voice = CryVoice.NEUTRAL) {
-        val volume = data.settings.criesLevel
+        val volume = data.settings.criesLevel * Loudness.cry(speciesId)
         if (volume <= 0f || phoneQuiet) return
         if (voice == CryVoice.NEUTRAL) cries?.play(speciesId, volume)
         else cries?.playVoiced(speciesId, volume * (voice.gain / CryVoice.LOUD).coerceIn(0f, 1f), voice.pitch, voice.speed)
     }
 
     fun effect(sound: Sfx) {
-        val volume = data.settings.effectsLevel
+        val volume = data.settings.effectsLevel * Loudness.effect(sound)
         if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
     }
 
     fun tap(sound: Sfx) {
-        val volume = data.settings.effectsLevel * TAP_GAIN
+        val volume = data.settings.effectsLevel * Loudness.effect(sound) * TAP_GAIN
         if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
     }
 
-    val phoneQuiet: Boolean get() = phone?.quiet == true
+    val phoneQuiet: Boolean get() = phone?.hushed == true
 
     fun completeTask(id: String) {
         if (store.data.tasks.any { it.id == id && it.state == TaskState.OPEN }) confirmFeel(Sfx.SELECT)
@@ -942,11 +942,11 @@ fun App(
         systemReduce = phone?.systemReduceMotion == true
         AppFormats.fahrenheit = model.launcher?.prefs()?.fahrenheit == true
     }
-    val reduceMotion = systemReduce || model.data.settings.reduceMotion
+    val reduceMotion = systemReduce || model.data.settings.reduceMotion || model.powerSaving
     // The date format and clock are applied before any screen reads them, and again whenever they change.
     remember(model.data.settings.dateFormat, model.data.settings.clock12Hour, model.data.settings.weekStart) { AppFormats.apply(model.data.settings) }
     val foreground = rememberInForeground()
-    // The phone's power saver is read now and then; World's animations stand still while it is on.
+    // The phone's power saver is read now and then; animations stand still while it is on.
     LaunchedEffect(model, foreground) {
         if (!foreground) return@LaunchedEffect
         while (true) { model.powerSaving = phone?.powerSaving == true; kotlinx.coroutines.delay(30_000) }

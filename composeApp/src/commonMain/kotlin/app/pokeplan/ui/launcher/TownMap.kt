@@ -1,6 +1,8 @@
 package app.pokeplan.ui.launcher
 
 import androidx.compose.ui.graphics.toPixelMap
+import app.pokeplan.world.floor.FloorTile
+import app.pokeplan.world.floor.GeneratedFloor
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -94,26 +96,16 @@ object TownLayout {
     }
 }
 
-internal object DungeonFloorLayout {
-    fun build(cols: Int, rows: Int, seed: Int, floorRows: Int, firstFloor: Int = 1): TownMap {
-        val random = Random(seed)
-        val cells = Array(cols * rows) { TownCell.GROUND }
-        val below = firstFloor + floorRows
-        for (x in 0 until cols) {
-            for (y in 0 until minOf(firstFloor, rows)) cells[y * cols + x] = TownCell.WALL
-            for (y in below until rows) cells[y * cols + x] = TownCell.WALL
+internal fun GeneratedFloor.townMap(): TownMap = TownMap(
+    cols, rows,
+    Array(cols * rows) {
+        when (at(it % cols, it / cols)) {
+            FloorTile.FLOOR -> TownCell.GROUND
+            FloorTile.WATER -> TownCell.WATER
+            FloorTile.WALL -> TownCell.WALL
         }
-        if (below < rows - 1) {
-            var x = 2 + random.nextInt(3)
-            while (x < cols - 5) {
-                val w = 2 + random.nextInt(3)
-                if (random.nextInt(100) < 55) for (c in x until minOf(x + w, cols - 2)) cells[below * cols + c] = TownCell.GROUND
-                x += w + 2 + random.nextInt(4)
-            }
-        }
-        return TownMap(cols, rows, cells)
-    }
-}
+    },
+)
 
 internal fun alternatesFit(image: androidx.compose.ui.graphics.ImageBitmap): BooleanArray {
     val map = image.toPixelMap()
