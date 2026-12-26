@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 59 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 60 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -225,11 +225,28 @@ From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pok�
 | Any other item | 999. The rest becomes Poké |
 | Help from the party and buddy, each kind | 25%. A Guardian adds up to 15% on top |
 | EVs | 252 a stat, 510 in all |
-| Quests at once | 3 |
 | Waiting finds in a module; waiting outbreaks in a module; waiting trade offers | 5 each |
 | Task reward undo | 10 seconds |
 
 **What can be lost:** the egg of a failed focus session (a Lure is kept), a Pokémon the player transfers, and items used on purpose. Nothing expires.
+
+## Special Pokémon
+
+| What | Amount |
+|---|---|
+| Roamer | 4 sightings of 10 finds in its module |
+| Sealed ruin | 6 seals of 30 finds |
+| Key item | 160 finds in its module |
+| Ultra Wormhole | 250 finds |
+| Past, Future | 4 points each |
+| Mystery Gift | every 8th |
+| Milestone | 75% of the region caught, then every 150 finds |
+| Max Lair | 24 hours, power 300, again after 7 days |
+| Invitation | every 7 days |
+| WORLD quest again | every 5 more clears; Ultra Megalopolis and Area Zero choice every 10th |
+| Shiny chance | 2% + 8% for each meeting since the last shiny |
+
+None of these pays Poké, items or experience.
 
 ## WORLD
 
@@ -263,7 +280,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 ## Pace
 
 - PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
-- The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.3 years at 3. About 240 shinies a year. 100% of shinies takes more than 8 years.
+- The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.1 years at 3. About 240 shinies a year. 100% of ordinary Pokémon takes 2.5 years at 5 finds and 4.3 at 3. 100% of shinies takes more than 8 years. The special ways are simulated from their thresholds and all finish inside 18 months (WORLD quests, sets, contests and evolutions are assumed rates).
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
 
 ## Decided, not built

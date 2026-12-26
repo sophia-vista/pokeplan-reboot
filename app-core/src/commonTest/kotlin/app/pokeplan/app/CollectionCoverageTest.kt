@@ -1,6 +1,5 @@
 package app.pokeplan.app
 
-import app.pokeplan.app.quest.Quests
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.HatchOption
@@ -55,7 +54,7 @@ class CollectionCoverageTest {
 
     private val reachedSpecies: Set<Int> by lazy { reached.map { it.first }.toSet() }
 
-    private val questSpecies: Set<Int> by lazy { Legends.coveredSpecies + Quests.all.map { it.speciesId } }
+    private val questSpecies: Set<Int> by lazy { Legends.coveredSpecies + app.pokeplan.core.special.SpecialWays.table.values.flatten() }
 
     private fun speciesHasAWayIn(id: Int) = id in reachedSpecies || id in questSpecies
 

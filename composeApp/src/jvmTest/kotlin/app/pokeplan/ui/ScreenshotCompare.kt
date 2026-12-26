@@ -30,7 +30,6 @@ object ScreenshotCompare {
         "world-menu",
         "world-map-kanto",
         "planner",
-        "collection-quests",
         "care-routine-edit-xl",
     )
 

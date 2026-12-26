@@ -8,9 +8,6 @@ import app.pokeplan.app.special.meetSpecial
 import app.pokeplan.core.special.SpecialMeetings
 import app.pokeplan.core.special.SpecialWay
 import app.pokeplan.core.special.SpecialWays
-import app.pokeplan.app.quest.Quest
-import app.pokeplan.app.quest.Quests
-import app.pokeplan.app.quest.Requirement
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.dex.Egg

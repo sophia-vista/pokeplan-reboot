@@ -65,7 +65,6 @@ import app.pokeplan.app.PcSpares
 import app.pokeplan.core.pokemon.Transfer
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.HoldToConfirm
-import app.pokeplan.app.quest.Quests
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.PartyIds
 import app.pokeplan.core.dex.PokemonType
@@ -92,7 +91,6 @@ import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.MenuEntry
 import app.pokeplan.ui.screens.MenuList
-import app.pokeplan.ui.screens.QuestsView
 import app.pokeplan.ui.screens.SpecialView
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
@@ -253,7 +251,7 @@ fun CollectionScreen(
                 Section.DEX -> PokedexView(model, dexView, { dexView = it }) { dexEntry = it }
                 Section.BAG -> BagView(model) { selected = it }
                 Section.MART -> MartView(model)
-                Section.SPECIAL -> { SpecialView(model); QuestsView(model) }
+                Section.SPECIAL -> SpecialView(model)
             }
         }
     }

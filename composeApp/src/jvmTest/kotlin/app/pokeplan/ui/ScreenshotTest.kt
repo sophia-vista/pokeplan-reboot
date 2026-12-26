@@ -94,7 +94,6 @@ import app.pokeplan.app.plan.startFocus
 import app.pokeplan.app.plan.tickFocus
 import app.pokeplan.app.plan.updateTask
 import app.pokeplan.app.plan.wontDo
-import app.pokeplan.app.plan.acceptQuest
 import app.pokeplan.app.feedRareCandy
 import app.pokeplan.app.grant
 import app.pokeplan.app.grantHouse
@@ -3613,15 +3612,18 @@ class ScreenshotTest {
     fun collectionMenu() = collection("collection-menu", -1)
 
     @Test
-    fun collectionQuests() {
+    fun special() {
         pinDay()
         val base = started()
-        val text = GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(player = base.data.player.copy(trainerPoints = 3_300)))
-        val store = GameStore(MemoryStorage(text), clock)
-        store.acceptQuest("azelf")
-        store.acceptQuest("uxie")
+        val state = app.pokeplan.app.special.SpecialState(
+            progress = mapOf("roam" to 6, "seal:care" to 30, "seal:heal" to 24, "wormhole" to 120, "past" to 2, "gift" to 3, "key:home" to 90),
+            roamer = 243, roamerModule = "care", sightings = 1, keys = setOf(485),
+            waiting = listOf(app.pokeplan.app.special.SpecialMeeting("special-1", app.pokeplan.core.special.SpecialWay.PAST, listOf(984, 985, 986))),
+        )
+        val changed = base.data.copy(player = base.data.player.copy(trainerPoints = 3_300), special = state)
+        val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), changed)), clock)
         val model = AppModel(store)
-        render("collection-quests") {
+        render("special") {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 5) } }
         }
     }

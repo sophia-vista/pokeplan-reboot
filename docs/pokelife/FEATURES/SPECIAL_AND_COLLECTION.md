@@ -191,3 +191,7 @@ Section 4, PRs 1 and 2, are built. The numbers in `POKEMON_ECOSYSTEM.md` and `ec
 - G is Common 26, Uncommon 17, Rare 7, Super Rare 3. The simulator gives 95% of shinies in 2.1 years at full use.
 - The growing chance and the weight of 12 look only at copies a find can give. A regional form grows only for its own WORLD find.
 - For REP-172, the simulator's stand-ins finish inside 18 months with: 4 sightings per roamer, 30 finds a ruin seal, 160 finds a key item, 250 finds a wormhole, 4 Past and Future points, milestones every 150 finds, every 8th Mystery Gift and a Max Lair return of 7 days. WORLD's own ways are assumed rates, to be checked against their real rules.
+
+## Built: the special ways (26 December 2026)
+
+Section 4, PRs 5 to 7, are built in one PR with the thresholds above. `POKEMON_ECOSYSTEM.md`, "Special Pokémon", wins over section 1. All module meetings wait on the Special Pokémon page. Area Zero and Ultra Megalopolis give a choice every 10th clear. Regional forms: a missing one is weighted 12 in WORLD finds.

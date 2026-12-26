@@ -44,7 +44,7 @@ private fun AppModel.told(result: SpecialResult?) {
     val who = name(result.speciesId)
     say(
         when {
-            result.joined == null -> "You met $who again. It joins only as a shiny now."
+            result.joined == null -> "Met $who again. Not shiny."
             result.shiny -> "A shiny $who joined you."
             else -> "$who joined you."
         },
@@ -93,7 +93,7 @@ internal fun SpecialView(model: AppModel) {
         val finds = state.progress[SpecialFinds.ROAM] ?: 0
         ListRow(lead = { Sprite(Dex.defaultForm(state.roamer).id, false, name(state.roamer), size = Sizes.SpriteS) }) {
             Text("${name(state.roamer)} is in $where", style = MaterialTheme.typography.bodyLarge)
-            Text("${state.sightings} of ${SpecialWays.ROAM_SIGHTINGS} sightings, $finds of ${SpecialWays.ROAM_FINDS} finds", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("Sightings ${state.sightings}/${SpecialWays.ROAM_SIGHTINGS}, finds $finds/${SpecialWays.ROAM_FINDS}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 
@@ -136,7 +136,7 @@ internal fun SpecialView(model: AppModel) {
             Text("$met of ${set.members.size} met", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
-    Text("Max Lair trips start at a WORLD raid den. Master contest ribbons, Guardians and WORLD quests bring more.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    Text("More wait in WORLD.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable
