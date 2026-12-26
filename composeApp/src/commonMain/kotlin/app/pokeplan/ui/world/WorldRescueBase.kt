@@ -111,7 +111,7 @@ private val LEGS = ROUTE.zipWithNext { a, b -> SPOTS.getValue(a) to SPOTS.getVal
 private val ROUTE_LENGTH = LEGS.sumOf { (a, b) -> (b - a).getDistance().toDouble() }.toFloat()
 private const val WALK_SPEED = 28f
 private const val APPLE = "pmd2-021"
-private const val STONE = "pmd2-093"
+private const val STONE = "pmd2-033"
 private const val POINT = "pmd2-061"
 
 @Composable
