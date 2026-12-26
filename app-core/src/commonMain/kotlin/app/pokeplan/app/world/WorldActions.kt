@@ -1,6 +1,8 @@
 package app.pokeplan.app.world
 
 import app.pokeplan.world.RescueState
+import app.pokeplan.world.Picnic
+import app.pokeplan.core.pokemon.ApricornBall
 import app.pokeplan.world.TeamPreset
 import app.pokeplan.app.quest.Quest
 import app.pokeplan.app.quest.Quests
@@ -328,7 +330,7 @@ private fun GameStore.worldFill(team: app.pokeplan.world.WorldTeam): Boolean {
     val pool = worldMembers(team.id).ifEmpty { worldIdle() }
     if (pool.isEmpty()) return false
     if (team.members.isNotEmpty()) return true
-    val place = team.last.ifEmpty { data.world.bestPlace(team.pursuit, pool.take(app.pokeplan.world.WorldTeam.MAX_MEMBERS)) ?: return false }
+    val place = team.last.ifEmpty { data.world.bestPlace(team.pursuit, pool.take(app.pokeplan.world.WorldTeam.MAX_MEMBERS), data.world.transforms[app.pokeplan.world.WorldData.teamKey(team.id)]) ?: return false }
     val def = Pursuits.place(data.world, place) ?: return false
     return worldAssign(team.id, WorldSim.bestTeam(def, pool).map { it.id })
 }
@@ -339,7 +341,7 @@ fun GameStore.worldSendAgain(team: Int): Boolean {
     if (!worldFill(slot)) return false
     val last = data.world.team(team)?.last.orEmpty()
     if (last.isNotEmpty() && worldStartPursuit(team, last)) return true
-    val best = data.world.bestPlace(slot.pursuit, worldMembers(team)) ?: return false
+    val best = data.world.bestPlace(slot.pursuit, worldMembers(team), data.world.transforms[app.pokeplan.world.WorldData.teamKey(slot.id)]) ?: return false
     return worldStartPursuit(team, best)
 }
 
@@ -602,15 +604,15 @@ fun GameStore.worldRevive(fossil: String): OwnedPokemon? {
     return mon
 }
 
-fun GameStore.worldCook(team: Int): Boolean {
+fun GameStore.worldCook(team: Int, big: Boolean = false): Boolean {
     val w = data.world
     if (team in w.meals || data.player.pokemon.isEmpty()) return false
     var bag = data.player.inventory
-    repeat(app.pokeplan.world.Cooking.BERRIES) {
+    repeat(app.pokeplan.world.Cooking.berries(big)) {
         val berry = bag.counts.entries.filter { it.key.startsWith("berry-") && it.value > 0 }.maxByOrNull { it.value }?.key ?: return false
         bag = bag.remove(berry)
     }
-    update { it.copy(player = it.player.copy(inventory = bag), world = it.world.copy(meals = it.world.meals + team)) }
+    update { it.copy(player = it.player.copy(inventory = bag), world = it.world.copy(meals = it.world.meals + team, bigMeals = if (big) it.world.bigMeals + team else it.world.bigMeals)) }
     return true
 }
 
@@ -623,6 +625,36 @@ fun GameStore.worldContestFinish(kind: app.pokeplan.world.ContestKind, entrantId
         d.copy(world = app.pokeplan.world.Contests.awarded(d.world, kind, entrantId, show))
     }
     return prize
+}
+
+fun GameStore.worldCraftBall(ball: ApricornBall): Boolean {
+    val bag = data.player.inventory
+    if (!bag.has(ball.apricorn) || bag[ball.item] >= Inventory.MAX_STACK) return false
+    update { d ->
+        if (!d.player.inventory.has(ball.apricorn)) d
+        else d.copy(player = d.player.copy(inventory = d.player.inventory.remove(ball.apricorn).add(ball.item)))
+    }
+    return true
+}
+
+fun GameStore.worldPickTransformation(slot: String, key: String) {
+    worldSettle()
+    update { it.copy(world = it.world.pickTransformation(slot, key)) }
+}
+
+fun GameStore.worldPicnic(partyId: String): Boolean {
+    val bag = data.player.inventory
+    val berries = bag.counts.filter { it.key.startsWith("berry-") }.entries.sortedByDescending { it.value }
+    if (berries.sumOf { it.value } < Picnic.BERRIES || data.player.pokemon.none { it.inParty && it.partyId == partyId && it.friendship < FriendshipRules.MAX }) return false
+    update { d ->
+        var left = d.player.inventory
+        var need = Picnic.BERRIES
+        for ((id, n) in berries) { val take = minOf(n, need, left[id]); if (take > 0) left = left.remove(id, take); need -= take; if (need == 0) break }
+        if (need > 0) return@update d
+        val pokemon = d.player.pokemon.map { if (it.inParty && it.partyId == partyId) it.gainFriendship(FriendshipRules.Source.PICNIC) else it }
+        d.copy(player = d.player.copy(inventory = left, pokemon = pokemon))
+    }
+    return true
 }
 
 fun GameStore.worldFeed(): Boolean {

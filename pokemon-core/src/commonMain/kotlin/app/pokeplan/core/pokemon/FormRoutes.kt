@@ -22,8 +22,6 @@ enum class FormRoute {
 data class FormItem(val id: String, val name: String, val forms: Map<Int, String>)
 
 object FormRoutes {
-    const val RARE_ODDS = 20
-
     private fun item(id: String, name: String, vararg forms: Pair<Int, String>) = FormItem(id, name, forms.toMap())
 
     val formItems: List<FormItem> = listOf(
@@ -126,7 +124,7 @@ object FormRoutes {
         return itemsById[held]?.forms?.get(p.speciesId)?.let { Dex.form(it) }
     }
 
-    private val noArt = setOf("zygarde-mega")
+    internal val noArt = setOf("zygarde-mega")
 
     fun megaForm(p: OwnedPokemon): FormInfo? {
         val held = p.heldItem ?: return null
@@ -141,21 +139,21 @@ object FormRoutes {
         else -> false
     }
 
-    private val variantsBySpecies: Map<Int, Pair<List<FormInfo>, Boolean>> by lazy {
-        Dex.forms.filter { it.kind == FormKind.ALTERNATE }
-            .mapNotNull { f -> route(f)?.takeIf { it == FormRoute.ENCOUNTER || it == FormRoute.RARE_ENCOUNTER }?.let { f to (it == FormRoute.RARE_ENCOUNTER) } }
-            .groupBy { it.first.speciesId }
-            .mapValues { (_, list) -> list.map { it.first } to list.any { it.second } }
+    private val variantsBySpecies: Map<Int, List<FormInfo>> by lazy {
+        Dex.forms.filter { it.kind == FormKind.ALTERNATE && (route(it) == FormRoute.ENCOUNTER || route(it) == FormRoute.RARE_ENCOUNTER) }
+            .groupBy { it.speciesId }
     }
 
-    fun variants(speciesId: Int): List<FormInfo> = variantsBySpecies[speciesId]?.first.orEmpty()
+    fun variants(speciesId: Int): List<FormInfo> = variantsBySpecies[speciesId].orEmpty()
 
-    fun rollVariant(speciesId: Int, base: FormInfo, rng: Random): FormInfo {
-        val (list, _) = variantsBySpecies[speciesId] ?: return base
+    fun rollVariant(speciesId: Int, base: FormInfo, rng: Random, needs: CollectionNeeds? = null): FormInfo {
+        val list = variantsBySpecies[speciesId] ?: return base
         if (base.kind != FormKind.DEFAULT) return base
-        val natural = list.filter { route(it) == FormRoute.ENCOUNTER }
-        if (natural.isNotEmpty()) return (listOf(base) + natural)[rng.nextInt(natural.size + 1)]
-        return if (rng.nextInt(RARE_ODDS) == 0) list[rng.nextInt(list.size)] else base
+        val all = listOf(base) + list
+        val open = needs?.missingFirst(speciesId, all) { form ->
+            CollectionSlots.of(speciesId).ordinary.filter { it == form.identifier || it.startsWith("${form.identifier}/") || it.startsWith("${form.identifier}#") }
+        } ?: all
+        return open[rng.nextInt(open.size)]
     }
 
     fun carryOver(from: FormInfo, toSpecies: Int): FormInfo? {

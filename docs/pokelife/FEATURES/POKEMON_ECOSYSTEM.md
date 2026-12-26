@@ -8,13 +8,16 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 
 ### The goal of collecting
 
-**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get. Not built (REP-175), except that shinies are separate Pokémon.
+**One copy of every unique form, ordinary and shiny, each a separate Pokémon.** A shiny is its own Pokémon, never an ordinary one changed into a shiny. Every one of them must be possible to get. The odds that bring them are built (below). The ways for the special Pokémon are not (REP-172).
 
 - **What needs a copy of its own:** every species, so each evolution stage; regional forms; lasting other forms, such as Lycanroc's, Rotom's or male and female forms that look different; Mega and Gigantamax forms; and cosmetic looks, such as Unown's letters.
-- **A growing shiny chance.** Each ordinary one met raises the shiny chance for that species until one comes. The count is internal and never shown. It counts every one ever met, so releasing spares does not lower it.
-- **A shiny Lure,** rare, raises the shiny chance in its scope.
-- **Any evolution stage can be found,** not only the first.
-- **Pace:** about 5 years of everyday use for the full collection. The odds are set by a simulation.
+- **The met count.** Each species keeps two counts: every one ever met, and those met since its last shiny. One is added for each Pokémon that joins, never for an option not chosen. A shiny resets the second count. Release, evolving, undo and restore never lower them, and neither is shown. An older save is seeded once from the Pokémon owned, with at least 1 for each species caught.
+- **A growing shiny chance.** While a shiny copy of a species is still missing, its chance is the usual one plus `met since last shiny ÷ G`, never over 100%. G is Common 26, Uncommon 17, Rare 7, Super Rare 3 *(tune)*. With no shiny copy missing it is the usual chance. A wild find in WORLD has the same growth, a regional form while that shiny form is missing. Special Pokémon have no growth here (see "Special Pokémon").
+- **Missing means** fewer copies owned than the collection needs: one for each form and look a find can give, and one more for each Mega, Gigantamax and held-item form. Alcremie's shinies count once for each sweet. Female Frillish, Jellicent and Pyroar need a copy of their own. Any form of Rotom counts toward its appliance copies. Scatterbug's and Spewpa's patterns and Arceus's and Silvally's types do not count.
+- **Any evolution stage can be found,** not only the first. Each species is in its region at its line's rarity, weighted first stage 1, second 0.5, third 0.35 *(tune)*.
+- **Still missing something:** a species with an ordinary or a shiny copy missing is 12 times as likely as one with none *(tune)*. Its forms and looks come missing first, ordinary before shiny. A costume or rare form is as likely as any other.
+- **A shiny Lure,** rare, raises the shiny chance in its scope. Not built (REP-171).
+- **Pace:** 95% of the shiny collection in 1.8 to 2.2 years of full use (six modules, 5 finds a day each). `./gradlew :plan-core:simulateCollection` checks it: 2.1 years. New Pokémon arrive about yearly, so the pace is not longer.
 
 ### What always holds
 
@@ -89,6 +92,22 @@ Until a feature has its own way, it fills that module's egg meter. When its way 
 
 **A new feature** follows the same pattern: choose a moment from the games with real art, one of the three shapes, and an action that is real and pays once.
 
+### Apricorn Balls
+
+A player who holds an Apricorn Ball may throw it at any pick of three (a module's found scene, or a mass outbreak). It is spent, the Pokémon remembers it, and its page names it. A trade is not a pick. A plain catch costs nothing, as before. Each Ball does one small thing on arrival *(tune)*:
+
+| Ball | Apricorn | Gives |
+|---|---|---|
+| Level | Red | 10 Attack EVs |
+| Lure | Blue | 10 Special Defense EVs |
+| Moon | Yellow | 10 Special Attack EVs |
+| Friend | Green | 30 friendship |
+| Love | Pink | 10 HP EVs |
+| Fast | White | 10 Speed EVs |
+| Heavy | Black | 10 Defense EVs |
+
+Crafting is in `../MODULES/WORLD.md`, "Extras".
+
 ### One Pokémon, one place
 
 A Pokémon is in exactly one place. Putting it somewhere takes it out of where it was.
@@ -139,7 +158,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
-- **Shiny:** 1 in 128 for an egg, a little better after a long focus session. A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
+- **Shiny:** 1 in 128 for an egg, a little better after a long focus session, and growing while one is missing (see "The goal of collecting"). A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. A legendary gets one such roll when it is given, and is given once. That is to change (see "Special Pokémon").
 - **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.
@@ -151,7 +170,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Arceus and Silvally change their look with a held item:** a Plate for Arceus, a memory for Silvally. Taking it away brings back the look the Pokémon had. Both come from WORLD treasure boxes and the Kecleon Shop.
 - **Burmy takes its cloak from the last WORLD place it was sent to:** Sandy in mountains, caves and deserts, Trash in buildings (battle teams count), Plant anywhere else. **Mothim has one look.**
 - Pokémon already owned keep the look they have.
-- **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms are 1 in 20 *(tune)*.
+- **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms roll like any other, missing ones first.
 - **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
 - **Cosmetic looks** (Unown's letters, Vivillon's patterns) are a side collection counted from what is owned now. They never count toward completing the Pokédex, but they are part of the full collection.
@@ -260,7 +279,7 @@ Checked in the code at 0.389.0.
 - A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds items like any other Pokémon.
 - A held form changes the picture, not the types or stats. Mega Zygarde has no art and keeps its own look.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
-- **Each Pokémon keeps a history:** how and when it was met, each evolution with its date, and the nature it had at the start. Pokémon caught before this have no starting nature, and their earlier evolutions are not recorded. Its Ball is not kept.
+- **Each Pokémon keeps a history:** how and when it was met, each evolution with its date, and the nature it had at the start. Pokémon caught before this have no starting nature, and their earlier evolutions are not recorded. Its Ball is kept only when an Apricorn Ball was used.
 - **Lifetime marks** are permanent and have no streaks or deadlines. Each gives one item, once, and past progress counts. They show with their ribbons on Me, under Stats. They pay whatever the module reward switches say, since they belong to no module.
 
 | Mark | Item |
@@ -285,12 +304,11 @@ Checked in the code at 0.389.0.
 | What | Backlog |
 |---|---|
 | Lures that work everywhere | REP-171 |
-| A shiny of every form within reach, legendaries included | REP-172, REP-175 |
+| A shiny of every special Pokémon within reach | REP-172 |
 | Ways of their own for the special Pokémon, in place of the general quests | REP-172 |
 
 **More activities, wanted (owner, 24 December 2026):**
 
-- Activities: crafting (Apricorn Balls, berry meals), picnics, photo missions, Pokémon jobs beyond WORLD's own, Ranger field moves (never the only way through), Dynamax as a battle choice (REP-264). Contests, Pokéathlon, cooking, camps, fossils, raids, Mega, Z-Moves and Terastal are built.
 - Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine.
 
 ## Ideas

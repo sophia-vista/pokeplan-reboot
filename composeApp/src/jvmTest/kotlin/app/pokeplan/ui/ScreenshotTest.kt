@@ -3771,6 +3771,7 @@ class ScreenshotTest {
         panelShot("launcher-panel-list", app.pokeplan.ui.launcher.PanelMode.DAILY, { app.pokeplan.ui.launcher.PanelStart(editing = true) })
         panelShot("launcher-panel-edit", app.pokeplan.ui.launcher.PanelMode.TRAVEL, { app.pokeplan.ui.launcher.PanelStart(editing = true, configId = "c1") })
         panelShot("launcher-panel-layouts", app.pokeplan.ui.launcher.PanelMode.WORK, { app.pokeplan.ui.launcher.PanelStart(editing = true, layouts = true) }, height = 2300)
+        panelShot("launcher-panel-work-compact", app.pokeplan.ui.launcher.PanelMode.WORK, configure = { it.setDensity(it.activeId, app.pokeplan.ui.launcher.PanelDensity.COMPACT) })
         panelShot("launcher-panel-add", app.pokeplan.ui.launcher.PanelMode.GAMING, { app.pokeplan.ui.launcher.PanelStart(editing = true, adding = true) }, height = 3600)
         check(p.isNotEmpty())
         panelShot("launcher-panel-empty", app.pokeplan.ui.launcher.PanelMode.DAILY, height = 1170, configure = { it.blankLayout("My panel") }, minBytes = 1_000)

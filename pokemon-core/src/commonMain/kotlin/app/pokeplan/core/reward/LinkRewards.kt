@@ -1,6 +1,7 @@
 package app.pokeplan.core.reward
 
 import app.pokeplan.core.dex.HatchOption
+import app.pokeplan.core.dex.HatchRules
 import app.pokeplan.core.life.LifeWeight
 import app.pokeplan.core.pokemon.FriendshipRules
 import app.pokeplan.core.pokemon.Hatching
@@ -16,16 +17,14 @@ fun RewardEngine.safariVisit(state: PlayerState, e: SafariEvent, newPokemonId: S
     val pool = SafariRules.pool(e.ref, e.spread)
     if (pool.isEmpty()) return null
     val known = state.caught + state.pokemon.map { it.speciesId }
-    val weights = pool.map { if (it.speciesId !in known) UNCAUGHT_WEIGHT else 1.0 }
-    var roll = rng.nextDouble() * weights.sum()
-    var met = pool.last()
-    for ((i, o) in pool.withIndex()) { roll -= weights[i]; if (roll < 0) { met = o; break } }
+    val needs = state.needs()
+    val chosen = HatchRules.choose(pool.map { HatchOption(it.speciesId, it.formIdentifier) }, rng) { needs.weight(it.speciesId) }
     val size = state.partyOf(PartyIds.LINK).size
-    val p = Hatching.create(newPokemonId, HatchOption(met.speciesId, met.formIdentifier), size, e.nowMillis, 0, rng, SafariRules.SHINY_ROLLS).copy(partyId = PartyIds.LINK)
+    val p = Hatching.create(newPokemonId, chosen, size, e.nowMillis, 0, rng, SafariRules.SHINY_ROLLS, needs).copy(partyId = PartyIds.LINK)
     val lead = state.linkLead?.id ?: p.id.takeIf { p.inParty }
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
     return Outcome(
-        state.copy(pokemon = state.pokemon + p, linkLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId),
+        state.copy(pokemon = state.pokemon + p, linkLeadId = lead, inventory = bag, coins = state.coins + overflow, caught = known + p.speciesId).counted(p),
         listOf(Reward.Hatched(p, fromTask = true)) + newRewards,
     )
 }

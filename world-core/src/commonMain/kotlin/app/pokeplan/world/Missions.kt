@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 enum class MissionKind(val label: String) {
     EXPLORE("Explore"), COLLECT("Find items"), RESCUE("Rescue"), DELIVER("Deliver"), ESCORT("Escort"), DEFEAT("Defeat"),
-    INVESTIGATION("Investigate"), CHALLENGE("Challenge"), STORY("Story"),
+    INVESTIGATION("Investigate"), CHALLENGE("Challenge"), STORY("Story"), PHOTO("Photo"),
 }
 
 data class MissionDef(
@@ -15,7 +15,7 @@ data class MissionDef(
     val poke: Int, val xp: Int, val itemId: String? = null, val itemCount: Int = 0,
     val give: String? = null, val giveCount: Int = 0,
     val period: Int = 0,
-    val asker: Int? = null, val wants: PokemonType? = null, val pokemon: Int? = null, val box: Int = 0,
+    val asker: Int? = null, val wants: PokemonType? = null, val pokemon: Int? = null, val box: Int = 0, val subject: Int? = null,
 )
 
 @Serializable
@@ -100,6 +100,16 @@ object Missions {
         MissionDef("story-johto-3", "A third chapter in Johto", "Keep exploring until Johto's third chapter opens.", MissionKind.STORY, ExplorerRank.NORMAL, true, "sprout-tower", count = 3, poke = 250, xp = 150),
         MissionDef("story-hoenn-3", "A third chapter in Hoenn", "Keep exploring until Hoenn's third chapter opens.", MissionKind.STORY, ExplorerRank.NORMAL, true, "petalburg-woods", count = 3, poke = 250, xp = 150),
         MissionDef("story-sinnoh-3", "A third chapter in Sinnoh", "Keep exploring until Sinnoh's third chapter opens.", MissionKind.STORY, ExplorerRank.NORMAL, true, "eterna-forest", count = 3, poke = 250, xp = 150),
+        MissionDef("errand-kanto", "Fetch for the Ball maker", "A Ball maker in Kanto wants a path checked for apricorn trees.", MissionKind.EXPLORE, ExplorerRank.NORMAL, false, "viridian-forest", floor = 5, poke = 80, xp = 40, itemId = "red-apricorn", itemCount = 2, period = 7),
+        MissionDef("errand-johto", "Fruit for the charcoal man", "A charcoal maker asks for a safe way past the fruit trees.", MissionKind.EXPLORE, ExplorerRank.NORMAL, false, "ilex-forest", floor = 6, poke = 80, xp = 40, itemId = "green-apricorn", itemCount = 2, period = 7),
+        MissionDef("errand-hoenn", "Look after the orchard walk", "A grower wants the walk through the woods checked.", MissionKind.EXPLORE, ExplorerRank.NORMAL, false, "petalburg-woods", floor = 5, poke = 80, xp = 40, itemId = "blue-apricorn", itemCount = 2, period = 7),
+        MissionDef("errand-sinnoh", "Pick for the old orchard", "An old orchard needs someone to walk its far end.", MissionKind.EXPLORE, ExplorerRank.NORMAL, false, "eterna-forest", floor = 5, poke = 80, xp = 40, itemId = "yellow-apricorn", itemCount = 2, period = 7),
+        MissionDef("photo-sunkern", "A photo of Sunkern", "A writer wants a picture of a Sunkern in the sun.", MissionKind.PHOTO, ExplorerRank.NORMAL, false, "tiny-woods", floor = 4, poke = 60, xp = 30, itemId = "pink-apricorn", itemCount = 1, subject = 191, period = 14),
+        MissionDef("photo-paras", "A photo of Paras", "A student is drawing a field guide and needs a Paras.", MissionKind.PHOTO, ExplorerRank.NORMAL, false, "ilex-forest", floor = 4, poke = 90, xp = 45, itemId = "white-apricorn", itemCount = 1, subject = 46, period = 14),
+        MissionDef("photo-surskit", "A photo of Surskit", "Someone missed a Surskit skating by and wants it on film.", MissionKind.PHOTO, ExplorerRank.NORMAL, false, "petalburg-woods", floor = 4, poke = 90, xp = 45, itemId = "blue-apricorn", itemCount = 1, subject = 283, period = 14),
+        MissionDef("photo-buneary", "A photo of Buneary", "A child wants a picture of a Buneary to keep.", MissionKind.PHOTO, ExplorerRank.NORMAL, false, "eterna-forest", floor = 4, poke = 90, xp = 45, itemId = "black-apricorn", itemCount = 1, subject = 427, period = 14),
+        MissionDef("photo-cubone", "A photo of Cubone", "A quiet visitor asks for one gentle picture of a Cubone.", MissionKind.PHOTO, ExplorerRank.SILVER, false, "pokemon-tower", floor = 6, poke = 250, xp = 125, itemId = "red-apricorn", itemCount = 1, subject = 104, period = 14),
+        MissionDef("photo-pikachu", "A photo of Pikachu", "The plant keeper wants proof of who keeps the lights on.", MissionKind.PHOTO, ExplorerRank.SILVER, false, "power-plant", floor = 6, poke = 250, xp = 125, itemId = "yellow-apricorn", itemCount = 1, subject = 25, period = 14),
         MissionDef("daily-berries", "Daily berry run", "Today's berry order.", MissionKind.COLLECT, ExplorerRank.NORMAL, false, count = 15, poke = 100, xp = 40, period = 1),
         MissionDef("weekly-steel", "Weekly patrol of Mt. Steel", "The mountain needs a patrol once a week.", MissionKind.EXPLORE, ExplorerRank.BRONZE, false, "mt-steel", floor = 10, poke = 900, xp = 400, itemId = Items.RARE_CANDY, itemCount = 1, period = 7),
     )
@@ -165,7 +175,7 @@ object Missions {
             val reached = m.dungeonId == dungeonId && floor >= m.floor &&
                 (m.kind != MissionKind.ESCORT || teamSize >= m.count) && (m.kind != MissionKind.DEFEAT || power >= m.count)
             var next = when (m.kind) {
-                MissionKind.EXPLORE, MissionKind.RESCUE, MissionKind.DELIVER, MissionKind.ESCORT, MissionKind.DEFEAT -> if (reached) p.copy(progress = 1, done = true) else p
+                MissionKind.EXPLORE, MissionKind.PHOTO, MissionKind.RESCUE, MissionKind.DELIVER, MissionKind.ESCORT, MissionKind.DEFEAT -> if (reached) p.copy(progress = 1, done = true) else p
                 MissionKind.CHALLENGE -> if (reached && teamSize <= m.count) p.copy(progress = 1, done = true) else p
                 MissionKind.COLLECT -> p.copy(progress = p.progress + berries).let { if (it.progress >= m.count) it.copy(done = true) else it }
                 MissionKind.INVESTIGATION -> if (m.dungeonId == dungeonId && opened > 0) p.copy(progress = p.progress + opened).let { if (it.progress >= m.count) it.copy(done = true) else it } else p

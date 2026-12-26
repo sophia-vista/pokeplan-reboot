@@ -11,6 +11,7 @@ A rule is written once, in the file that owns it. Other files link to it.
 | What the app is, its modules, its principles | `PRODUCT_BIBLE.md` |
 | Screens, navigation, spacing, type, colour, motion, wording | `FEATURES/DESIGN_SYSTEM.md` |
 | Pokémon rules: finding, owning, party, buddy, levels, Pokédex, Bag, how life earns rewards | `FEATURES/POKEMON_ECOSYSTEM.md` |
+| Plan for Lures, special Pokémon ways and the full collection | `FEATURES/SPECIAL_AND_COLLECTION.md` |
 | Amounts: what each action pays, prices, caps | `docs/economy.md` |
 | Game mechanics as the code runs them: eggs, levels, focus, perks, pacing | `docs/design.md` |
 | Reminders engine, permissions, imports, connections, privacy | `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` |

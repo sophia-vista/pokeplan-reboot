@@ -196,19 +196,25 @@ private fun PanelParts(pe: PanelEnv, onAdd: () -> Unit) {
         Box(Modifier.padding(horizontal = Spacing.BoxX)) { PanelChip(pe, "Add a part", modifier = Modifier.fillMaxWidth(), onClick = onAdd) }
         return
     }
+    val room = if (pe.layout.density == PanelDensity.COMPACT) Spacing.S else Spacing.L
     val actions = components.filter { it.kind == PanelKind.ACTION }
     if (actions.isNotEmpty()) {
-        IconRow(actions.mapNotNull { shortcutOf(it.kind, it.arg, it.label, pe) }, pe)
+        Box(Modifier.padding(bottom = room)) { FlushRows { IconRow(actions.mapNotNull { shortcutOf(it.kind, it.arg, it.label, pe) }, pe) } }
         PmdRule(pe.pixel, Modifier.padding(horizontal = Spacing.BoxX))
     }
     PanelRows.pack(components.filter { it.kind != PanelKind.ACTION }).forEach { row ->
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            row.forEach { c -> androidx.compose.runtime.key(c.id) { Box(Modifier.weight(1f)) { PanelTile(c, pe) } } }
+        val own = if (row.any { it.kind == PanelKind.AGENDA }) Spacing.S else 0.dp
+        Row(Modifier.fillMaxWidth().padding(vertical = room - own), verticalAlignment = Alignment.Top) {
+            row.forEach { c -> androidx.compose.runtime.key(c.id) { Box(Modifier.weight(1f)) { FlushRows { PanelTile(c, pe) } } } }
             if (row.size == 1 && row[0].size == PanelSize.HALF) Spacer(Modifier.weight(1f))
         }
         PmdRule(pe.pixel, Modifier.padding(horizontal = Spacing.BoxX))
     }
 }
+
+@Composable
+private fun FlushRows(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalFlushRows provides true, content = content)
 
 private const val SEARCH_SHOWN = 8
 

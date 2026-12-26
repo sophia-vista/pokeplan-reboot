@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 58 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 59 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -153,7 +153,7 @@ Each action counts more than once (rules version 53): PLAN tasks 5/3 on the Task
 | BASE | Pokéblocks | 3 cooks, then 10 to 60 minutes | none | |
 | LINK | Pokémon Snap | 2 memories | Delibird mail | 3 |
 
-Each rolls like a 15-minute session, from that module's region. Unown is always Unown.
+Each rolls like a 15-minute session, from that module's region, with the weights and growing shiny chance of "Collecting". Unown is always Unown.
 
 ## Eggs
 
@@ -168,7 +168,11 @@ Each rolls like a 15-minute session, from that module's region. Unown is always 
 
 Deep Focus moves a session down one row. A session is at most 180 minutes, so the code's rows for 240 minutes are never reached by length.
 
-Within a rarity, a species not caught yet is 6 times as likely. For a focus egg, the day's spotlight type is twice as likely, and a Lure's type three times (nothing uses a Lure yet).
+### Collecting
+
+Within a rarity, a species is weighted by its evolution stage (first 1, second 0.5, third 0.35), and 12 times when a copy is still missing. Missing forms and looks come first. A shiny chance is the usual one plus `met since last shiny ÷ G` while a shiny copy is missing: G is Common 26, Uncommon 17, Rare 7, Super Rare 3. This holds for eggs, ways, outbreaks, the Safari, befriending and WORLD finds. The rules are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting".
+
+For a focus egg, the day's spotlight type is twice as likely, and a Lure's type three times (nothing uses a Lure yet).
 
 ## Items
 
@@ -237,13 +241,15 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A floor the team is too weak for | Half the Poké and XP, or the trip ends safely |
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
-| A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box |
+| A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box, or one apricorn (the apricorn tree). Twelve field move and type events and a traveller share one floor in ten |
 | A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold · a Plate or memory, one not owned if any: 8% silver, 20% gold *(tune)* |
 | First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
 | Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and an Exp. Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
 | A chain | Three steps. Steps 1 and 2 add an Exp. Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
-| A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin |
+| A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
+| An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
+| A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
 | A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |
 | A Pokéathlon course | The team's first 600, 900 and 1,140 points pay 400, 800 and 1,600 |
@@ -252,11 +258,12 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 - **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
 - **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 3.9 of find chance, 5 of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
-- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP) and the Kecleon Shop. The Café takes 3 berries.
+- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP) and the Kecleon Shop. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
 
 ## Pace
 
 - PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
+- The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.3 years at 3. About 240 shinies a year. 100% of shinies takes more than 8 years.
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
 
 ## Decided, not built

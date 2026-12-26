@@ -18,6 +18,7 @@ Numbers marked *(tune)* are starting values.
 - HP = ⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + level + 10 (a species with base HP 1 always has 1)
 - Any other = ⌊(⌊(2 × base + IV + ⌊EV ÷ 4⌋) × level ÷ 100⌋ + 5) × nature⌋, where nature is 1.1, 0.9 or 1
 - IVs are 0 to 31, rolled at hatching. EVs come from vitamins (10 at a time), feathers (1 at a time) and power items (1 for every 5 floors climbed in World while held): 252 a stat, 510 in all.
+- An Apricorn Ball thrown at a pick of three is spent and remembered (`ball`): 10 EVs in one stat, or 30 friendship for the Friend Ball. A World picnic gives each Pokémon of one party a small fixed friendship source. In a Battle fight or raid one transformation applies (Mega, Z-Move, Terastal, Dynamax with a held Dynamax Band); the player's pick is kept in `world.transforms`, else that order decides.
 - A move known while 100 floors are climbed in World is mastered. Each mastered move a Pokémon knows adds 1% to its World team power, 3% at most.
 - A species has four research tasks, shown only: met in World, raised to level 50, a mastered move, a shiny held.
 - There are 25 natures. Five change nothing.
@@ -69,9 +70,9 @@ One known gap: Hitmontop evolves by level, not by equal Attack and Defense.
 
 - A line's rarity comes from the highest base stat total in it. 580 or more is Super Rare. The rest are ranked: the lowest 30% Common, the next 40% Uncommon, the top 30% Rare *(tune)*. The whole line shares it.
 - Legendary, mythical, Ultra Beast and Paradox Pokémon are in no egg.
-- A species can hatch in a region if what it evolves from is not in that region.
-- The tables by session length and the pull toward uncaught species are in `economy.md`.
-- **Shiny:** 1 in 128, times `1 + 0.5 × minutes ÷ 240` (at most 240), times the Shiny hunter help. A Task Egg counts as 15 minutes. A wild find in WORLD is rolled as 60 minutes when it is met, is drawn in that colour and joins in it.
+- A region holds every one of its species that is not special, at any evolution stage.
+- The tables by session length and the pull toward missing species are in `economy.md`.
+- **Shiny:** 1 in 128, times `1 + 0.5 × minutes ÷ 240` (at most 240), times the Shiny hunter help, plus `met since last shiny ÷ G` while a shiny copy is missing (`economy.md`, "Collecting"). A Task Egg counts as 15 minutes. A wild find in WORLD is rolled as 60 minutes plus the same growth when it is met, is drawn in that colour and joins in it.
 - **Spotlight:** each day has one of the 18 types, in turn.
 
 ## Module regions
@@ -173,6 +174,8 @@ Items drop and help counts before the rank that shows them. The Guardian page al
 | Pokédex | Every species |
 | Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted. A held form shows on the Pokémon. Arceus shows a Plate's look and Silvally a memory's, Burmy takes its cloak from the last WORLD place it was sent to, Mothim has one look |
 | Shiny | A shiny of each species |
+
+The full collection is one ordinary and one shiny copy of each, each a separate Pokémon (`pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting").
 | Cosmetic looks | A side collection of what is owned now |
 
 ## Ideas

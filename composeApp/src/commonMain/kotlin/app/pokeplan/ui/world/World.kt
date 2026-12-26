@@ -320,6 +320,7 @@ internal fun missionGoal(model: AppModel, m: app.pokeplan.world.MissionDef, p: a
         MissionKind.COLLECT -> "Find ${m.count} berries: ${minOf(p.progress, m.count)} so far."
         MissionKind.RESCUE -> "Reach $where to bring the lost Pokémon home." // copy-ok: game
         MissionKind.EXPLORE -> "Reach $where."
+        MissionKind.PHOTO -> "Reach $where to photograph ${m.subject?.let { Dex.species(it).name }}."
         MissionKind.ESCORT -> "Reach $where with a team of at least ${m.count} Pokémon." // copy-ok: game
         MissionKind.DEFEAT -> {
             val here = m.dungeonId?.let { Dungeons.byId(it) }
@@ -406,6 +407,7 @@ private fun missionIcon(kind: MissionKind): String = when (kind) {
     MissionKind.INVESTIGATION -> "scope-lens"
     MissionKind.CHALLENGE -> "exp-share"
     MissionKind.STORY -> "oaks-letter"
+    MissionKind.PHOTO -> "photo-album"
 }
 
 
@@ -1034,6 +1036,7 @@ private fun rewardText(r: app.pokeplan.world.EventReward): String = when (r) {
     app.pokeplan.world.EventReward.POKE -> "Poké"
     app.pokeplan.world.EventReward.XP -> "Exploration XP"
     app.pokeplan.world.EventReward.TREASURE -> "a treasure box"
+    app.pokeplan.world.EventReward.APRICORN -> "an apricorn"
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -1112,6 +1115,13 @@ private fun RecordsPage(model: AppModel) {
             value = "${ContestKind.entries.sumOf { Contests.rank(world, it) }} of ${ContestKind.entries.size * Contests.RANKS.size}",
         )
         FactRow("Pokéathlon", "Courses with a medal", value = "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size}")
+        if (world.photos.isNotEmpty()) {
+            WorldHead("Photos")
+            world.photos.sorted().forEach { id ->
+                val name = app.pokeplan.core.dex.Dex.species(id).name
+                FactRow(name, "Taken on a photo job", lead = { Portrait(app.pokeplan.core.dex.Dex.defaultForm(id).id, false, name, size = pagePortraitSize()) })
+            }
+        }
         WorldHead("Jobs and dungeons")
         FactRow("Jobs done", "Claimed on the mission board", value = "${maxOf(world.jobsDone, world.missionsDone.size)}")
         val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }

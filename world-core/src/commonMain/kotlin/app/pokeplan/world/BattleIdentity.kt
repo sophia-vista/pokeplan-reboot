@@ -67,32 +67,41 @@ object BattleIdentity {
 
     const val Z_PERCENT = 8
 
-    enum class Change { MEGA, Z_MOVE, TERA }
+    enum class Change { MEGA, Z_MOVE, TERA, DYNAMAX }
 
     data class Transformation(val member: OwnedPokemon, val change: Change, val bonus: Double, val formId: Int? = null) {
+        val key: String get() = "${member.id}:${change.name}"
+
         val title: String get() = when (change) {
             Change.MEGA -> "${member.nickname} Mega Evolves"
             Change.Z_MOVE -> "${member.nickname}: ${Items.name(member.heldItem.orEmpty())}"
             Change.TERA -> "${member.nickname}: Tera ${member.teraType?.label}"
+            Change.DYNAMAX -> "${member.nickname} Dynamaxes"
         }
 
         val detail: String get() = when (change) {
             Change.MEGA -> "Holding ${Items.name(member.heldItem.orEmpty())}"
             Change.Z_MOVE -> "Adds ${Z_PERCENT}% with its ${Items.zCrystals[member.heldItem]?.label} move"
             Change.TERA -> "Holding a Tera Orb, so ${member.teraType?.label} counts too"
+            Change.DYNAMAX -> "Holding a Dynamax Band, so ${Z_PERCENT}% more"
         }
     }
 
-    fun transformation(members: List<OwnedPokemon>, favoured: Set<PokemonType>): Transformation? {
+    fun transformations(members: List<OwnedPokemon>, favoured: Set<PokemonType>): List<Transformation> {
         fun typeBonus(p: OwnedPokemon, types: List<PokemonType>): Double =
             if (p.form.types.none { it in favoured } && types.any { it in favoured }) p.level * FAVORED_TYPE_FACTOR else 0.0
-        members.firstNotNullOfOrNull { p -> megaForm(p)?.let { Transformation(p, Change.MEGA, typeBonus(p, it.types), it.id) } }?.let { return it }
-        members.firstOrNull { p ->
+        val mega = members.mapNotNull { p -> megaForm(p)?.let { Transformation(p, Change.MEGA, typeBonus(p, it.types), it.id) } }
+        val zMoves = members.filter { p ->
             val type = Items.zCrystals[p.heldItem]
             type != null && p.activeMoves.any { it.type == type && it.category != MoveCategory.STATUS && (it.power ?: 0) > 0 }
-        }?.let { return Transformation(it, Change.Z_MOVE, it.level * Z_PERCENT / 100.0) }
-        return members.firstOrNull { it.heldItem == Items.TERA_ORB && it.teraType != null }?.let { Transformation(it, Change.TERA, typeBonus(it, listOfNotNull(it.teraType))) }
+        }.map { Transformation(it, Change.Z_MOVE, it.level * Z_PERCENT / 100.0) }
+        val tera = members.filter { it.heldItem == Items.TERA_ORB && it.teraType != null }.map { Transformation(it, Change.TERA, typeBonus(it, listOfNotNull(it.teraType))) }
+        val dynamax = members.filter { it.heldItem == Items.DYNAMAX_BAND }.map { Transformation(it, Change.DYNAMAX, it.level * Z_PERCENT / 100.0) }
+        return mega + zMoves + tera + dynamax
     }
+
+    fun transformation(members: List<OwnedPokemon>, favoured: Set<PokemonType>, pick: String? = null): Transformation? =
+        transformations(members, favoured).let { all -> all.firstOrNull { it.key == pick } ?: all.firstOrNull() }
 
     private fun megaForm(p: OwnedPokemon): FormInfo? =
         p.heldItem?.takeIf { it.startsWith("mega-stone-") }?.let { item -> Dex.forms.firstOrNull { it.kind == FormKind.MEGA && it.speciesId == p.speciesId && Items.megaStone(it.identifier) == item } }

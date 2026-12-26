@@ -252,6 +252,7 @@ private fun ItemCategory?.bagLabel(): String = when (this) {
     ItemCategory.TERA -> "Tera Shards"
     ItemCategory.FORM -> "Forms"
     ItemCategory.KEY -> "Key items"
+    ItemCategory.APRICORN -> "Apricorns and Balls"
     null -> "Other"
 }
 
@@ -261,5 +262,6 @@ private fun ItemCategory?.bagIcon(): String? = when (this) {
     ItemCategory.TRAINING -> Items.BOTTLE_CAP
     ItemCategory.EVOLUTION -> Items.LINK_CORD
     ItemCategory.HELD -> Items.EVERSTONE
+    ItemCategory.APRICORN -> "level-ball"
     else -> null
 }
