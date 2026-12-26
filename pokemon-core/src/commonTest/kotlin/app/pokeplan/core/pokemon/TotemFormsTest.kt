@@ -1,6 +1,7 @@
 package app.pokeplan.core.pokemon
 
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.FormKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
