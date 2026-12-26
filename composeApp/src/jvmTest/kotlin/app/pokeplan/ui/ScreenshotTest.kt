@@ -899,6 +899,12 @@ class ScreenshotTest {
             shoot("athlon-between-$course-$heats")
             shoot("athlon-play-$course-$heats", tap = 270f to if (heats == 0) 447f else 830f)
         }
+        store.athlonLeave()
+        shoot("athlon-pick", tap = 270f to 210f)
+        render("athlon-results", height = 1400, frames = 40, interact = { scene ->
+            tapAthlon(scene, 270f, 210f, 20)
+            tapAthlon(scene, 270f, 1068f, 20)
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
     }
 
     @Test
