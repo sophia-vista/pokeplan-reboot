@@ -388,7 +388,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
-| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contests and Pokéathlon rules in `Extras.kt` |
+| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Extras.kt`, Pokéathlon in `Pokeathlon.kt` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
 | WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldShows.kt`, `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
