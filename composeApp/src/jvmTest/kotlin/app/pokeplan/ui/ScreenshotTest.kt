@@ -792,11 +792,20 @@ class ScreenshotTest {
         listOf(false, true).forEach { dark -> shoot("world-shop-kecleon${if (dark) "-dark" else ""}", dark) }
         shoot("world-shop-kecleon-xl", false, 1.3f)
         model.worldSection = app.pokeplan.ui.world.WorldSection.TOWN
-        for (page in listOf("CAFE", "SWAP", "CAMP", "LAB", "CONTEST", "ATHLON")) for (dark in listOf(false, true)) {
+        for (page in listOf("CAFE", "SWAP", "CAMP", "LAB")) for (dark in listOf(false, true)) {
             app.pokeplan.ui.world.townPageToOpen = page
             render("world-shop-${page.lowercase()}${if (dark) "-dark" else ""}", height = 1500) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }
         app.pokeplan.ui.world.townPageToOpen = null
+        for (game in listOf(app.pokeplan.ui.world.WorldSection.CONTESTS, app.pokeplan.ui.world.WorldSection.ATHLON)) {
+            model.worldSection = game
+            render("world-game-${game.name.lowercase()}-dark", height = 1500) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+        model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+        for (layer in listOf(app.pokeplan.world.WorldLayer.RESCUE, app.pokeplan.world.WorldLayer.HOENN, app.pokeplan.world.WorldLayer.KANTO)) {
+            model.worldLayer = layer
+            render("world-door-${layer.id}-dark", height = 1100) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
     }
 
     @Test

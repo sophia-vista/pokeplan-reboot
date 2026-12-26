@@ -102,6 +102,7 @@ internal fun WorldMapView(model: AppModel) {
         selected = chosen.id, onSelect = { selected = it },
         mapName = layer.mapName, pictureW = layer.mapWidth.toFloat(), pictureH = layer.mapHeight.toFloat(),
     )
+    RegionDoor(model, layer)
     StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
     }
     ChosenPlace(model, chosen)
@@ -156,6 +157,29 @@ private fun openTrials(model: AppModel): Map<String, List<Pair<OwnedPokemon, Tri
         .flatMap { p -> EvolutionTrialSites.open(p, model.data.world.evolutionTrials).map { (_, site) -> p to site } }
         .distinct()
         .groupBy { it.second.dungeonId }
+
+private fun regionGame(layer: WorldLayer): WorldSection? = when (layer) {
+    WorldLayer.RESCUE -> WorldSection.RESCUE
+    WorldLayer.EXPLORERS -> WorldSection.DIVE
+    WorldLayer.JOHTO -> WorldSection.ATHLON
+    WorldLayer.HOENN -> WorldSection.CONTESTS
+    else -> null
+}
+
+private val regionHosts = mapOf(WorldLayer.RESCUE to 25, WorldLayer.EXPLORERS to 393, WorldLayer.JOHTO to 239, WorldLayer.HOENN to 350)
+
+@Composable
+private fun RegionDoor(model: AppModel, layer: WorldLayer) {
+    val game = regionGame(layer) ?: return
+    val world = model.data.world
+    val state = when (game) {
+        WorldSection.RESCUE -> "Floor ${world.rescue.floor}"
+        WorldSection.DIVE -> "${world.diveProgress.cleared.size} of ${app.pokeplan.world.DeepDive.dungeons.size} dungeons cleared"
+        WorldSection.CONTESTS -> "${world.ribbons.values.sum()} of 20 ribbons"
+        else -> "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} medals"
+    }
+    FactRow(game.label, state, lead = { Portrait(Dex.defaultForm(regionHosts.getValue(layer)).id, false, "", size = pagePortraitSize()) }, chevron = true) { model.worldSection = game }
+}
 
 private enum class MapTab(val label: String) { PLACES("Places"), RAID("Raid"), LEGENDS("Legends") }
 
