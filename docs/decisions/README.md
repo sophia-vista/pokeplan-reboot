@@ -6,7 +6,7 @@ Game rules stay owned by `docs/pokelife/` (it wins on any disagreement); these p
 
 | Area | Entries |
 |---|---|
-| [androidApp](androidApp.md) | 183 |
+| [androidApp](androidApp.md) | 184 |
 | [app-core](app-core.md) | 272 |
 | [base-core](base-core.md) | 16 |
 | [care-core](care-core.md) | 19 |

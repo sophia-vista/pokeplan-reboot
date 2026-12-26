@@ -63,14 +63,14 @@ class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCa
         }
     }
 
-    override suspend fun take(): List<CaptureCandidate> = withContext(Dispatchers.IO) {
-        val waiting = MintCaptureBox.take(activity)
+    override suspend fun waiting(): List<CaptureCandidate> = withContext(Dispatchers.IO) {
+        val waiting = MintCaptureBox.waiting(activity)
         if (waiting.isNotEmpty()) MintAlertNotification.cancel(activity)
         waiting
     }
 
-    override suspend fun keep(found: List<CaptureCandidate>) {
-        if (found.isNotEmpty()) withContext(Dispatchers.IO) { MintCaptureBox.add(activity, found) }
+    override suspend fun done(refs: Set<String>) {
+        if (refs.isNotEmpty()) withContext(Dispatchers.IO) { MintCaptureBox.done(activity, refs) }
     }
 
     override suspend fun erase() {
