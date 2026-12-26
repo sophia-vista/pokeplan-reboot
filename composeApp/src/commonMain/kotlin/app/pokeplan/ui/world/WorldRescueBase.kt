@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +49,7 @@ import app.pokeplan.app.world.rescueSave
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
@@ -58,6 +61,7 @@ import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.RescueBase
@@ -66,6 +70,8 @@ import app.pokeplan.world.RescueSkill
 import app.pokeplan.world.RescueState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -90,13 +96,62 @@ internal fun short(n: Double): String {
     return if (whole) "${v.toInt()}${units[u]}" else "${(v * 10).toInt() / 10.0}${units[u]}"
 }
 
-private class Scene(val walk: Map<Int, Strip>, val hop: Map<Int, Strip>, val foes: Map<Int, Strip>, val hurt: Map<Int, Strip>)
+private enum class Heading(val action: SpriteAction) {
+    DOWN(SpriteAction.WALK_DOWN), SIDE(SpriteAction.WALK_SIDE), UP(SpriteAction.WALK_UP), DIAG_DOWN(SpriteAction.WALK_DIAG_DOWN), DIAG_UP(SpriteAction.WALK_DIAG_UP)
+}
+
+private class Scene(val walk: Map<Pair<Int, Heading>, Strip>, val hop: Map<Int, Strip>, val foes: Map<Int, Strip>, val hurt: Map<Int, Strip>)
+
+private val ROUTE = listOf("H", "Y", "C", "E", "C", "D", "J", "W", "J", "C", "Y", "H")
+private val SPOTS = mapOf(
+    "W" to Offset(40f, 366f), "J" to Offset(212f, 366f), "C" to Offset(276f, 366f), "E" to Offset(512f, 366f),
+    "D" to Offset(276f, 432f), "Y" to Offset(276f, 300f), "H" to Offset(276f, 232f),
+)
+private val LEGS = ROUTE.zipWithNext { a, b -> SPOTS.getValue(a) to SPOTS.getValue(b) }
+private val ROUTE_LENGTH = LEGS.sumOf { (a, b) -> (b - a).getDistance().toDouble() }.toFloat()
+private const val WALK_SPEED = 28f
+private const val APPLE = "pmd2-021"
+private const val STONE = "pmd2-093"
+private const val POINT = "pmd2-061"
+
+@Composable
+private fun WithIcon(icon: String, modifier: Modifier = Modifier, content: @Composable (Modifier) -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+        ItemIcon(icon, size = Sizes.Icon, description = null)
+        content(Modifier.weight(1f, fill = false))
+    }
+}
+
+internal fun onRoute(distance: Float): Pair<Offset, Offset> {
+    var left = distance.mod(ROUTE_LENGTH)
+    for ((a, b) in LEGS) {
+        val length = (b - a).getDistance()
+        if (left <= length) return (a + (b - a) * (left / length)) to (b - a)
+        left -= length
+    }
+    return LEGS.last().second to Offset(1f, 0f)
+}
+
+private fun headingOf(way: Offset): Heading = when {
+    abs(way.x) > abs(way.y) * 2 -> Heading.SIDE
+    abs(way.y) > abs(way.x) * 2 -> if (way.y > 0) Heading.DOWN else Heading.UP
+    else -> if (way.y > 0) Heading.DIAG_DOWN else Heading.DIAG_UP
+}
 
 @Composable
 internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
     var state by remember { mutableStateOf(model.data.world.rescue) }
     var away by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var place by remember { mutableStateOf(Place.GATHER) }
+    var joined by remember { mutableStateOf(emptyList<Int>()) }
+    var swapping by remember { mutableStateOf<Int?>(null) }
+    fun save() {
+        if (state.arrivals.isNotEmpty()) {
+            joined = joined + state.arrivals
+            model.cry(state.arrivals.last())
+        }
+        state = model.store.rescueSave(state)
+    }
     val foreground = rememberInForeground()
     val latest by rememberUpdatedState(state)
     fun settle() {
@@ -107,7 +162,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
     }
     LaunchedEffect(foreground) {
         if (!foreground) {
-            model.store.rescueSave(state)
+            save()
             return@LaunchedEffect
         }
         var ticks = 0
@@ -115,7 +170,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
             val stage = state.floor
             settle()
             if (state.floor > stage) model.tap(Sfx.STAIRS_DOWN)
-            if (++ticks % SAVE_TICKS == 0) model.store.rescueSave(state)
+            if (++ticks % SAVE_TICKS == 0 || state.arrivals.isNotEmpty()) save()
             delay(TICK_MILLIS)
         }
     }
@@ -127,13 +182,14 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
         state = next
         model.haptic()
         sound?.let { model.tap(it) }
+        if (state.arrivals.isNotEmpty()) save()
     }
 
     SectionScaffold("Rescue Base", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false) {
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Text("Apples ${short(state.apples)}  +${short(RescueBase.applesPerSecond(state))}/s", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text("Stones ${short(state.stones)}", style = MaterialTheme.typography.titleMedium)
+                WithIcon(APPLE, Modifier.weight(1f)) { Text("${short(state.apples)} Apples  +${short(RescueBase.applesPerSecond(state))}/s", it, style = MaterialTheme.typography.titleMedium) }
+                WithIcon(STONE) { Text("${short(state.stones)} Stones", it, style = MaterialTheme.typography.titleMedium) }
             }
             RescueScene(state, place) {
                 if (place == Place.BATTLE) act(Sfx.SELECT) { RescueBase.hit(it) } else act(Sfx.CURSOR) { RescueBase.tapTree(it) }
@@ -151,12 +207,14 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
                         }
                     }
                 }
+                if (joined.isNotEmpty()) JoinedCard(joined) { joined = emptyList() }
                 if (place == Place.BASE) {
+                    RecruitCard(state) { act(Sfx.RECRUIT) { RescueBase.roll(it) } }
                     BuildCard(state) { act(Sfx.UNLOCK) { RescueBase.build(it) } }
-                    RestartCard(state) { act(Sfx.EVOLUTION) { RescueBase.restart(it) }; model.store.rescueSave(state); place = Place.GATHER }
+                    RestartCard(state) { act(Sfx.EVOLUTION) { RescueBase.restart(it) }; save(); place = Place.GATHER }
                     if (state.points > 0) Skills(state) { skill -> act(Sfx.LEARN) { RescueBase.learn(it, skill) } }
                 }
-                else Helpers(state, ::act)
+                else Helpers(state, swapping, { swapping = if (swapping == it) null else it }, ::act)
             }
         }
     }
@@ -171,7 +229,7 @@ private fun BuildCard(state: RescueState, build: () -> Unit) {
         if (cost == null) Text("The base is finished.", style = MaterialTheme.typography.titleMedium)
         else {
             Text(if (state.floor > boss) "Building it makes everything 1.5 times faster." else "Beat the boss on floor $boss first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelButton("Build for ${short(cost)} Stones", build, Modifier.fillMaxWidth(), color = if (RescueBase.canBuild(state)) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(STONE, size = Sizes.IconL, description = null); PixelButton("Build for ${short(cost)} Stones", build, Modifier.weight(1f), color = if (RescueBase.canBuild(state)) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
         }
     }
 }
@@ -182,7 +240,7 @@ private fun RestartCard(state: RescueState, restart: () -> Unit) {
     val gain = RescueBase.restartGain(state)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Prestige", style = MaterialTheme.typography.titleMedium)
-        Text("Rescue Points ${state.points}. Each one makes everything 20% faster, for good.", style = MaterialTheme.typography.bodyMedium)
+        WithIcon(POINT) { Text("Rescue Points ${state.points}. Each one makes everything 20% faster, for good.", it, style = MaterialTheme.typography.bodyMedium) }
         if (gain == 0) Text("Beat the boss on floor ${RescueBase.RESTART_AFTER} to start a new team.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         else {
             Text("Start again for $gain points. Apples, Stones, helpers, floors and the base start over.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -194,7 +252,7 @@ private fun RestartCard(state: RescueState, restart: () -> Unit) {
 
 @Composable
 private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit) {
-    Text("Skills, ${RescueBase.free(state)} points to spend", style = MaterialTheme.typography.titleMedium)
+    WithIcon(POINT) { Text("Skills, ${RescueBase.free(state)} points to spend", it, style = MaterialTheme.typography.titleMedium) }
     RescueSkill.entries.forEach { skill ->
         val cost = RescueBase.skillCost(state, skill)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -208,26 +266,63 @@ private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit) {
 }
 
 @Composable
-private fun Helpers(state: RescueState, act: (Sfx?, (RescueState) -> RescueState) -> Unit) {
+private fun JoinedCard(joined: List<Int>, done: () -> Unit) {
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text(joined.joinToString(", ") { Dex.species(it).name } + " joined your Pokémon", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                joined.takeLast(5).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = pagePortraitSize()) }
+            }
+            PixelButton("Welcome", done, Modifier.fillMaxWidth(), compact = true)
+        }
+    }
+}
+
+@Composable
+private fun RecruitCard(state: RescueState, roll: () -> Unit) {
+    val cost = RescueBase.rollCost(state)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("Recruits, ${state.recruited.size} of ${RescueBase.recruits.size}", style = MaterialTheme.typography.titleMedium)
+        Text("Each boss brings a new one. A roll can repeat.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(STONE, size = Sizes.IconL, description = null); PixelButton("Roll for ${short(cost)} Stones", roll, Modifier.weight(1f), color = if (state.stones >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Helpers(state: RescueState, swapping: Int?, swap: (Int) -> Unit, act: (Sfx?, (RescueState) -> RescueState) -> Unit) {
     state.helpers.forEachIndexed { i, helper ->
-        val species = RescueBase.roster[i].species
+        val species = RescueBase.species(state, i)
         val cost = RescueBase.levelCost(i, helper.level)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Portrait(Dex.defaultForm(species).id, false, Dex.species(species).name, size = pagePortraitSize())
             Column(Modifier.weight(1f)) {
                 Text("${Dex.species(species).name}, level ${helper.level}", style = MaterialTheme.typography.bodyLarge)
                 val each = RescueBase.output(i, helper.level) * RescueBase.multiplier(state)
-                Text(if (helper.job == RescueJob.GATHER) "${short(each)} Apples a second" else "${short(each * RescueBase.FIGHT)} damage a second", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {
-                    act(Sfx.SELECT) { RescueBase.assign(it, i, if (helper.job == RescueJob.GATHER) RescueJob.BATTLE else RescueJob.GATHER) }
-                }, compact = true, color = Pixel.InkSoft)
+                val next = RescueBase.output(i, helper.level + 1) * RescueBase.multiplier(state)
+                val rate = if (helper.job == RescueJob.GATHER) 1.0 else RescueBase.FIGHT
+                Text("${short(each * rate)} ${if (helper.job == RescueJob.GATHER) "Apples" else "damage"} a second, next ${short(next * rate)}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
-            PixelButton("Level ${short(cost)}", { act(Sfx.LEVEL_UP) { RescueBase.level(it, i) } }, color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                PixelButton("Level up", { act(Sfx.LEVEL_UP) { RescueBase.level(it, i) } }, color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+                WithIcon(APPLE) { Text("${short(cost)} Apples", it, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {
+                act(Sfx.SELECT) { RescueBase.assign(it, i, if (helper.job == RescueJob.GATHER) RescueJob.BATTLE else RescueJob.GATHER) }
+            }, compact = true, color = Pixel.InkSoft)
+            if (RescueBase.available(state).size > 1) PixelButton(if (swapping == i) "Keep" else "Swap", { swap(i) }, compact = true, color = Pixel.InkSoft)
+        }
+        if (swapping == i) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            RescueBase.available(state).filter { it != species }.forEach { other ->
+                PixelButton(Dex.species(other).name, { act(Sfx.SELECT) { RescueBase.choose(it, i, other) }; swap(i) }, compact = true)
+            }
         }
     }
     RescueBase.hireCost(state)?.let { cost ->
-        val species = RescueBase.roster[state.helpers.size].species
-        PixelButton("Meet ${Dex.species(species).name} for ${short(cost)} Apples", { act(Sfx.RECRUIT) { RescueBase.hire(it) } }, Modifier.fillMaxWidth(), color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+        val species = RescueBase.species(state, state.helpers.size)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(APPLE, size = Sizes.IconL, description = null); PixelButton("Meet ${Dex.species(species).name} for ${short(cost)} Apples", { act(Sfx.RECRUIT) { RescueBase.hire(it) } }, Modifier.weight(1f), color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
     }
 }
 
@@ -240,11 +335,13 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
     val pictures by produceState<List<ImageBitmap?>>(emptyList(), design) { value = STAGE_PICTURES.map { decodeAsset("files/world/team-base-$design-$it.png") } }
     val tiles = FLOOR_TILES[((state.floor - 1) / RescueBase.BOSS_EVERY).coerceIn(0, FLOOR_TILES.lastIndex)]
     val atlas by produceState<ImageBitmap?>(null, tiles) { value = decodeAsset("files/tiles/$tiles.png") }
-    val cast by produceState<Scene?>(null) {
+    val team = RescueBase.roster.indices.map { RescueBase.species(state, it) }
+    val cast by produceState<Scene?>(null, team) {
         suspend fun all(species: List<Int>, action: SpriteAction) = species.mapNotNull { n -> strip(Dex.defaultForm(n).id, action)?.let { n to it } }.toMap()
-        val team = RescueBase.roster.map { it.species }
-        value = Scene(all(team, SpriteAction.WALK_SIDE), all(team, SpriteAction.HOP), all(FOES + BOSS_FOES, SpriteAction.WALK_DOWN), all(FOES + BOSS_FOES, SpriteAction.HURT))
+        val walk = Heading.entries.flatMap { heading -> all(team, heading.action).map { (it.key to heading) to it.value } }.toMap()
+        value = Scene(walk, all(team, SpriteAction.HOP), all(FOES + BOSS_FOES, SpriteAction.WALK_DOWN), all(FOES + BOSS_FOES, SpriteAction.HURT))
     }
+    val meadow by produceState<ImageBitmap?>(null) { value = decodeAsset("files/rescue-maps/FRIEND_AREA_SKY_BLUE_PLAINS.png") }
     var tappedAt by remember { mutableFloatStateOf(-10f) }
     var gained by remember { mutableStateOf("") }
     val measure = rememberTextMeasurer()
@@ -297,27 +394,37 @@ private fun RescueScene(state: RescueState, place: Place, tap: () -> Unit) {
                 drawRect(Pixel.GateTake, Offset(w * 0.2f + 2, h * 0.52f + 2), Size((w * 0.6f - 4) * left, 12.dp.toPx() - 4))
                 val fighters = state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }
                 fighters.forEachIndexed { at, i ->
-                    val species = RescueBase.roster[i].species
+                    val species = RescueBase.species(state, i)
                     strips.hop[species]?.let { stand(it, now + at * 0.25f, w * (at + 1) / (fighters.size + 1), h * 0.84f, scale * 3 / 2) }
                 }
                 label(measure, if (RescueBase.cleared(state)) "All floors cleared" else if (boss) "Boss, floor $floor" else "Floor $floor of ${RescueBase.FLOORS}", title, w / 2, 20.dp.toPx(), Pixel.Outline)
                 if (fighters.isEmpty()) label(measure, "Send a helper to battle", title, w / 2, h * 0.75f, Pixel.Outline)
             }
         } else {
-            pictures.getOrNull(state.stage.coerceAtMost(STAGE_PICTURES.lastIndex))?.let { image ->
-                val zoom = maxOf(w / image.width, h / image.height).let { kotlin.math.ceil(it).toInt() }
-                val dw = image.width * zoom
-                val dh = image.height * zoom
-                drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(((w - dw) / 2).roundToInt(), ((h - dh) / 2).roundToInt()), IntSize(dw, dh), filterQuality = FilterQuality.None)
-            }
-            if (strips != null) {
-                state.helpers.indices.filter { place == Place.BASE || state.helpers[it].job == RescueJob.GATHER }.forEach { i ->
-                    val species = RescueBase.roster[i].species
-                    val x = w * (0.5f + 0.36f * sin(now * (0.3f + i * 0.04f) + i * 1.9f))
-                    strips.walk[species]?.let { stand(it, now + i * 0.3f, x, h * (0.45f + (i % 3) * 0.17f), scale) }
+            val gathering = place == Place.GATHER
+            val image = if (gathering) meadow else pictures.getOrNull(state.stage.coerceAtMost(STAGE_PICTURES.lastIndex))
+            if (image != null) {
+                val zoom = kotlin.math.ceil(maxOf(w / image.width, h / image.height)).toInt()
+                val left = ((w - image.width * zoom) / 2).roundToInt()
+                val top = ((h - image.height * zoom) * if (gathering) 0.85f else 0.5f).roundToInt()
+                drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(left, top), IntSize(image.width * zoom, image.height * zoom), filterQuality = FilterQuality.None)
+                fun at(spot: Offset) = Offset(left + spot.x * zoom, top + spot.y * zoom)
+                if (strips != null) state.helpers.indices.filter { !gathering || state.helpers[it].job == RescueJob.GATHER }.forEach { i ->
+                    val (spot, way) = if (gathering) {
+                        val angle = now * (0.16f + i * 0.015f) * (if (i % 2 == 0) 1 else -1) + i * 1.05f
+                        val turn = if (i % 2 == 0) 1f else -1f
+                        val rx = 60f + (i % 3) * 20f
+                        val ry = 40f + (i % 3) * 14f
+                        Offset(228f + rx * cos(angle), 224f + ry * sin(angle)) to Offset(-rx * sin(angle) * turn, ry * cos(angle) * turn)
+                    } else onRoute(now * WALK_SPEED + i * ROUTE_LENGTH / RescueBase.roster.size)
+                    val heading = headingOf(way)
+                    strips.walk[RescueBase.species(state, i) to heading]?.let {
+                        val point = at(spot)
+                        stand(it, now + i * 0.3f, point.x, point.y, zoom + 1, mirror = way.x < 0 && heading != Heading.DOWN && heading != Heading.UP)
+                    }
                 }
-                if (state.helpers.isEmpty()) label(measure, "Tap for Apples", title, w / 2, h * 0.85f, Pixel.Outline)
             }
+            if (state.helpers.isEmpty()) label(measure, "Tap for Apples", title, w / 2, h * 0.88f, Pixel.Outline)
         }
         if (fresh) label(measure, gained, title, w / 2 + (tappedAt * 97f % 60f - 30f) * density, h * 0.3f - since * 80.dp.toPx(), Pixel.GateAdd, 1f - since * 2f)
     }

@@ -86,6 +86,42 @@ class RescueBaseTest {
     }
 
     @Test
+    fun bossesBringANewRecruitAndFarmingBringsNone() {
+        var s = RescueState(floor = 10, seed = 7)
+        s = RescueBase.hit(s, RescueBase.health(10))
+        assertTrue(s.arrivals.isNotEmpty())
+        assertTrue(s.recruited.all { it in RescueBase.recruits })
+        assertEquals(s, RescueBase.hit(s.copy(damage = 0.0), 0.0).copy(damage = s.damage))
+        val farming = RescueState(floor = 31, seed = 7)
+        assertTrue(RescueBase.hit(farming, RescueBase.health(31) * 500).arrivals.isEmpty())
+        val all = RescueState(floor = 10, seed = 7, recruited = RescueBase.recruits.toSet() - 912)
+        assertTrue(912 in RescueBase.hit(all, RescueBase.health(10)).arrivals)
+        assertEquals(38, RescueBase.recruits.toSet().size)
+    }
+
+    @Test
+    fun rollsCostMoreEachTimeAndResetWithANewTeam() {
+        val once = RescueBase.roll(RescueState(stones = 600.0, seed = 3))
+        assertEquals(400.0, once.stones)
+        assertEquals(300.0, RescueBase.rollCost(once))
+        assertEquals(1, once.arrivals.size)
+        assertEquals(once, RescueBase.roll(once.copy(stones = 10.0)).copy(stones = once.stones))
+        val again = RescueBase.restart(once.copy(floor = 31))
+        assertEquals(200.0, RescueBase.rollCost(again))
+        assertEquals(once.recruited, again.recruited)
+        assertEquals(once.arrivals, again.arrivals)
+    }
+
+    @Test
+    fun aRecruitTakesAPlaceAndNobodyStandsTwice() {
+        val s = RescueState(recruited = setOf(912))
+        assertEquals(912, RescueBase.species(RescueBase.choose(s, 0, 912), 0))
+        assertEquals(s, RescueBase.choose(s, 0, 393))
+        val swapped = RescueBase.choose(s, 0, 1)
+        assertEquals(listOf(1, 25), listOf(RescueBase.species(swapped, 0), RescueBase.species(swapped, 1)))
+    }
+
+    @Test
     fun theBaseNeedsItsBossAndItsStones() {
         val rich = start.copy(stones = 10_000.0, floor = 10)
         assertEquals(0, RescueBase.build(rich).stage)

@@ -179,8 +179,12 @@ fun GameStore.worldSettle(): WorldReport? {
     return report
 }
 
-fun GameStore.rescueSave(state: RescueState) {
-    update { d -> d.copy(world = d.world.copy(rescue = state)) }
+fun GameStore.rescueSave(state: RescueState): RescueState {
+    val kept = state.copy(arrivals = emptyList())
+    return commit { d ->
+        val after = state.arrivals.fold(d) { at, species -> grantIn(at, species, "rescue-base", Origin.How.RESCUE_BASE).first }
+        after.copy(world = after.world.copy(rescue = kept)) to kept
+    }
 }
 
 /** Credits a finished Game Corner round (WORLD 3.8) to [teamId]'s expedition once per [roundId]; returns the minutes credited, or null if nothing was. */

@@ -6,9 +6,18 @@ A standalone incremental game inside WORLD (REP-279). Decided, not built. Every 
 
 The owner said on 25 December 2026 that this game may break WORLD's rules. It has its own currency, a base to manage, real-time play, grinding and optional resets. These stay: no daily visits, streaks, expiring rewards or notifications, no flashing, Reduce motion.
 
-## Sealed economy
+## What leaves the game
 
-Nothing leaves the game: no Poké, items, candy, XP, Finds, Pokédex entries, trip time or ranks. Life events give it nothing.
+Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items, candy, XP, Finds, trip time or ranks. Life events give the game nothing.
+
+## Recruits
+
+- **Who (38):** the 27 starters of the nine generations, and Pikachu, Eevee, Meowth, Psyduck, Machop, Cubone, Skitty, Phanpy, Vulpix, Shinx and Riolu.
+- **Boss:** each boss beaten gives one of them not recruited yet, until all are.
+- **Luck:** 2% on each floor climbed, any of the 38. Floors farmed after 30, or while away, give nothing.
+- **Roll:** 200 Stones for any of the 38, repeats allowed, 1.5 times more each time, back to 200 after a prestige.
+- **A recruit joins the PC** at once, with the usual shiny chance, origin "Joined at the Rescue Base".
+- **In the game:** a recruit can take any of the six helper places. It does not change the place's numbers.
 
 ## First playable version
 
@@ -26,4 +35,8 @@ Nothing leaves the game: no Poké, items, candy, XP, Finds, Pokédex entries, tr
 
 ## Later
 
-Explore with Friend Areas, automation, more skills with Explore, challenge runs.
+Each step is one build, tried before the next.
+
+- **Step 2, growing a helper:** helpers evolve at level 25 and 50. **Gummis** drop from bosses and floors, as in Mystery Dungeon; a helper gains more IQ from its type's Gummi, and IQ unlocks that helper's own **IQ skills**. Each dungeon favours types. Buy x1, x10, max.
+- **Step 3:** floors past 30 in new dungeons, and **Explore** with the 57 Friend Areas.
+- **Step 4:** challenge runs, a second prestige layer, milestones.

@@ -5,6 +5,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.pow
+import kotlin.random.Random
 
 @Serializable
 enum class RescueJob { GATHER, BATTLE }
@@ -33,6 +34,12 @@ data class RescueState(
     val points: Int = 0,
     val teams: Int = 0,
     val skills: Map<RescueSkill, Int> = emptyMap(),
+    val recruited: Set<Int> = emptySet(),
+    val lineup: Map<Int, Int> = emptyMap(),
+    val arrivals: List<Int> = emptyList(),
+    val rolls: Int = 0,
+    val draws: Long = 0,
+    val seed: Long = 0,
 )
 
 object RescueBase {
@@ -42,6 +49,15 @@ object RescueBase {
         Kind(25, 10.0, 0.6), Kind(1, 120.0, 3.0), Kind(4, 1_200.0, 14.0),
         Kind(7, 12_000.0, 70.0), Kind(133, 120_000.0, 340.0), Kind(66, 1_200_000.0, 1_700.0),
     )
+    val starters = listOf(
+        1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656,
+        722, 725, 728, 810, 813, 816, 906, 909, 912,
+    )
+    val partners = listOf(25, 133, 52, 54, 66, 104, 300, 231, 37, 403, 447)
+    val recruits = starters + partners
+    const val LUCK = 0.02
+    const val ROLL_COST = 200.0
+    const val ROLL_GROWTH = 1.5
     const val FLOORS = 30
     const val BOSS_EVERY = 10
     const val STAGES = 3
@@ -98,24 +114,57 @@ object RescueBase {
     fun health(floor: Int): Double = FOE_HEALTH * FOE_GROWTH.pow(fought(floor) - 1) * if (isBoss(fought(floor))) BOSS_HEALTH else 1.0
     fun reward(floor: Int): Double = ceil(fought(floor).toDouble().pow(1.2)) * if (isBoss(fought(floor))) 10 else 1
 
+    private fun chance(state: RescueState): Random = Random(state.seed * 31 + state.draws)
+
+    private fun join(state: RescueState, species: Int): RescueState =
+        state.copy(recruited = state.recruited + species, arrivals = state.arrivals + species)
+
+    private fun climbed(state: RescueState, floorBeaten: Int): RescueState {
+        val random = chance(state)
+        var next = state.copy(draws = state.draws + 1)
+        if (isBoss(floorBeaten)) recruits.filter { it !in next.recruited }.takeIf { it.isNotEmpty() }?.let { next = join(next, it.random(random)) }
+        if (random.nextDouble() < LUCK) next = join(next, recruits.random(random))
+        return next
+    }
+
+    fun rollCost(state: RescueState): Double = ceil(ROLL_COST * ROLL_GROWTH.pow(state.rolls))
+
+    fun roll(state: RescueState): RescueState {
+        val cost = rollCost(state)
+        if (state.stones < cost) return state
+        val paid = state.copy(stones = state.stones - cost, rolls = state.rolls + 1, draws = state.draws + 1)
+        return join(paid, recruits.random(chance(state)))
+    }
+
+    fun species(state: RescueState, slot: Int): Int = state.lineup[slot] ?: roster[slot].species
+
+    fun available(state: RescueState): List<Int> = (roster.map { it.species } + state.recruited).distinct()
+
+    fun choose(state: RescueState, slot: Int, species: Int): RescueState {
+        if (slot !in roster.indices || species !in available(state)) return state
+        val places = roster.indices.associateWith { species(state, it) }.toMutableMap()
+        val old = places.getValue(slot)
+        places.entries.filter { it.value == species }.forEach { it.setValue(old) }
+        places[slot] = species
+        return state.copy(lineup = places)
+    }
+
     fun tapTree(state: RescueState): RescueState = state.copy(apples = state.apples + applesPerTap(state))
 
     fun hit(state: RescueState, amount: Double = damagePerTap(state)): RescueState {
-        var floorNow = state.floor
-        var stones = state.stones
+        var next = state
         var done = state.damage + amount
-        var steps = 0
-        while (done >= health(floorNow) && floorNow <= FLOORS && steps++ < FLOORS) {
-            done -= health(floorNow)
-            stones += reward(floorNow)
-            floorNow++
+        while (next.floor <= FLOORS && done >= health(next.floor)) {
+            val beaten = next.floor
+            done -= health(beaten)
+            next = climbed(next.copy(floor = beaten + 1, stones = next.stones + reward(beaten)), beaten)
         }
-        if (floorNow > FLOORS) {
-            val kills = floor(done / health(floorNow))
-            stones += kills * reward(floorNow)
-            done -= kills * health(floorNow)
+        if (next.floor > FLOORS) {
+            val kills = floor(done / health(next.floor))
+            next = next.copy(stones = next.stones + kills * reward(next.floor))
+            done -= kills * health(next.floor)
         }
-        return state.copy(floor = floorNow, stones = stones, damage = done)
+        return next.copy(damage = done)
     }
 
     fun hire(state: RescueState): RescueState {
@@ -143,11 +192,14 @@ object RescueBase {
 
     fun restart(state: RescueState): RescueState {
         val gain = restartGain(state)
-        return if (gain == 0) state else RescueState(lastAt = state.lastAt, points = state.points + gain, teams = state.teams + 1, skills = state.skills)
+        return if (gain == 0) state else RescueState(
+            lastAt = state.lastAt, points = state.points + gain, teams = state.teams + 1, skills = state.skills,
+            recruited = state.recruited, lineup = state.lineup, arrivals = state.arrivals, draws = state.draws, seed = state.seed,
+        )
     }
 
     fun tick(state: RescueState, now: Long): RescueState {
-        if (state.lastAt == 0L) return state.copy(lastAt = now)
+        if (state.lastAt == 0L) return state.copy(lastAt = now, seed = if (state.seed == 0L) now else state.seed)
         val elapsed = now - state.lastAt
         if (elapsed <= 0) return state
         if (elapsed < AWAY_AFTER) {

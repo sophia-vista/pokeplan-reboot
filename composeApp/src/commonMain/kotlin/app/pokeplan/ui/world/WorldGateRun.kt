@@ -100,15 +100,17 @@ internal suspend fun strip(id: Int, action: SpriteAction): Strip? {
     return sheet(animation.sheetName(false))?.let { Strip(animation, it) }
 }
 
-internal fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale: Int, alpha: Float = 1f) {
+internal fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale: Int, alpha: Float = 1f, mirror: Boolean = false) {
     val a = s.animation
     val w = a.width * scale
     val h = a.height * scale
-    drawImage(
-        s.sheet, IntOffset(s.frame(seconds) * a.width, 0), IntSize(a.width, a.height),
-        IntOffset((x - w / 2f).roundToInt(), (y - h * 0.75f).roundToInt()), IntSize(w, h),
-        alpha = alpha, filterQuality = FilterQuality.None,
-    )
+    scale(if (mirror) -1f else 1f, 1f, Offset(x, y)) {
+        drawImage(
+            s.sheet, IntOffset(s.frame(seconds) * a.width, 0), IntSize(a.width, a.height),
+            IntOffset((x - w / 2f).roundToInt(), (y - h * 0.75f).roundToInt()), IntSize(w, h),
+            alpha = alpha, filterQuality = FilterQuality.None,
+        )
+    }
 }
 
 internal fun DrawScope.label(measure: TextMeasurer, text: String, style: TextStyle, x: Float, y: Float, fill: Color, alpha: Float = 1f) {

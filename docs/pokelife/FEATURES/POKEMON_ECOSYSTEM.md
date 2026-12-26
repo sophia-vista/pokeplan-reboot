@@ -54,6 +54,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 
 | Module | Feature | Way | State |
 |---|---|---|---|
+| WORLD | Rescue Base | **Recruits:** starters and Mystery Dungeon partners, met by playing that game, with no real-life event. Rules in `../MODULES/RESCUE_BASE.md` | Built |
 | PLAN | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
 | PLAN | One-off events and countdowns | **Mystery Gift**, waiting until opened. Repeating ones, days since and phone-calendar events give none | Built |
