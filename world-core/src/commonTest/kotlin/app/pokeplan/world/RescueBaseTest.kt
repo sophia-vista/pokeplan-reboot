@@ -182,6 +182,17 @@ class RescueBaseTest {
     }
 
     @Test
+    fun tradingForStarsStartsTheRollPriceOverAndDearerPerStar() {
+        val team = RescueState(points = 200, stars = 1, rolls = 5, recruited = setOf(912))
+        val starred = RescueBase.ascend(team)
+        assertEquals(0, starred.rolls)
+        assertEquals(500.0, RescueBase.rollCost(starred))
+        assertEquals(team.recruited, starred.recruited)
+        assertEquals(750.0, RescueBase.rollCost(starred.copy(rolls = 1)))
+        assertEquals(5, RescueBase.ascend(team.copy(points = 99)).rolls)
+    }
+
+    @Test
     fun aBranchedEvolutionWaitsForTheChoice() {
         val s = RescueState(helpers = listOf(RescueHelper(25)), lineup = mapOf(0 to 133))
         assertEquals(133, RescueBase.look(s, 0))
