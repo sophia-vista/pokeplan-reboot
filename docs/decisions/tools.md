@@ -238,19 +238,23 @@ A form is derived only if some colour of its regular still moves by more than CH
 
 ### Derived shiny colour matching
 
-Each colour of a sheet takes a blend of the changes of the source's colours, weighted by closeness in CIELAB and balanced by area: `area_pull` rescales the source colours over AREA_ROUNDS rounds until each is used about as much as it covers in the source (AREA_PULL 1 would force it, 0 ignores it). Matching one nearest colour let small accents claim large areas: Alolan Meowth's pale body highlight took the purple of its white paws. Colours darker than DARKEST_KEPT are outlines and stay.
+Each colour of a sheet takes a blend of the changes of the still's colours, weighted by closeness in CIELAB and balanced by area: `area_pull` rescales the still's colours over AREA_ROUNDS rounds until each is used about as much as it covers in the still (AREA_PULL 1 would force it, 0 ignores it). Matching one nearest colour let small accents claim large areas: Alolan Meowth's pale body highlight took the purple of its white paws. DECISIVE raises the weights to a power, so one or two source colours win; a softer blend mixed colours that change with colours that do not and gave muddy shadows (Alolan Geodude). Colours darker than DARKEST_KEPT are outlines and stay.
 
 ### Derived shiny weights
 
-SHEET, PORTRAIT and PORTRAIT_FROM_SHEET are (lightness reach, colour reach, lightness strength, colour strength, lightness kept, colour kept). "Kept" is how much of a colour's own difference from the source's colour survives where the shiny really changes (by more than MOVED); lower lands nearer the shiny's own colour. They were tuned on the even-numbered forms that have a real SpriteCollab shiny and checked on the odd-numbered ones. Mean redmean distance to the real shiny there: sheets 41.2, portraits 44.28 from the stills and 41.39 from the sheet. Portrait strengths of 0.6 and 0.85 scored about 2 better, but looked washed out beside the official shiny, so portraits take the whole change. The first version, one nearest colour in HSV, scored 53.9 and 63.7 over all such forms.
+SHEET and PORTRAIT are (lightness reach, colour reach, lightness strength, colour strength, lightness kept, colour kept). "Kept" is how much of a colour's own difference from the still's colour survives where the shiny really changes (by more than MOVED); lower lands nearer the official colour. Mean redmean distance to the real SpriteCollab shinies, on a quarter of the forms that have one: sheets 42.59, portraits 43.62; the first version scored 53.9 and 63.7 over all of them. Softer settings score up to 3 better but look washed out: the owner judges a shiny against the official still, not against SpriteCollab.
 
-### Derived shiny portrait source
+### Derived shiny source
 
-A form with a real shiny sheet but no shiny portrait takes its portrait's colours from that sheet pair, since both are SpriteCollab palettes. Every other portrait uses the stills.
+Portraits take their colours from the official stills even where a real shiny sheet exists. The sheet scored better, but it brings the sheet artist's reading of the shiny: Fearow came out gold instead of green.
 
 ### Derived shiny backgrounds
 
-A portrait colour within BACKGROUND_NEAR of a colour that at least BACKGROUND_FORMS of all portraits have in a face's corners (CORNER pixels of each FACE square) is painted background and is never recoloured.
+Painted background is never recoloured. A portrait colour counts as background within BACKGROUND_NEAR of a colour that at least BACKGROUND_FORMS of all portraits have in a face's corners (CORNER pixels of each FACE square), or of a sky colour found by its dither: SpriteCollab skies fade between bands with a checkerboard row, so two `skylike` colours alternating for DITHER_RUN pixels are sky, in that portrait when DITHER_FACES of its faces show it and in every portrait when DITHER_FORMS forms do.
+
+### Derived shiny patches
+
+`assets/pmd/shiny-patches.tsv` corrects what no colour rule can, because one colour does two jobs (Alolan Meowth's eye whites and toes) or the still has no such colour (Fearow's pink beak). Columns: form, sprite or portrait, colour, partner, least, result. Each connected patch of the colour with at least `least` pixels that does not touch the partner colour (`-` for any patch) becomes the result; `keep` leaves it as drawn.
 
 ### Derived shiny scope
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import colorsys
 import io
 import math
 import os
@@ -15,12 +16,16 @@ DARKEST_KEPT = 40
 MOVED = 8.0
 AREA_PULL = 0.6
 AREA_ROUNDS = 30
-SHEET = (12.0, 12.0, 0.8, 1.0, 0.6, 0.1)
-PORTRAIT = (20.0, 12.0, 1.0, 1.0, 0.8, 0.4)
+DECISIVE = 4
+SHEET = (12.0, 12.0, 1.0, 1.0, 0.6, 0.1)
+PORTRAIT = (20.0, 12.0, 1.0, 1.0, 0.8, 0.1)
 BACKGROUND_FORMS = 0.01
 BACKGROUND_NEAR = 10.0
 FACE = 40
 CORNER = 3
+DITHER_RUN = 5
+DITHER_FACES = 0.3
+DITHER_FORMS = 2
 
 
 def distance(a, b):
@@ -108,6 +113,8 @@ def recolour_map(counts, table, weights):
         if max(c) < DARKEST_KEPT:
             continue
         blend = [k * v for k, v in zip(row, pull)]
+        most = max(blend)
+        blend = [(w / most) ** DECISIVE for w in blend]
         whole = sum(blend)
         before = [sum(w * a[i] for w, (a, _, _) in zip(blend, table)) / whole for i in range(3)]
         after = [sum(w * b[i] for w, (_, b, _) in zip(blend, table)) / whole for i in range(3)]
@@ -135,28 +142,99 @@ def corner_colours(image):
     return found
 
 
+def skylike(c):
+    hue, saturation, value = colorsys.rgb_to_hsv(*(v / 255 for v in c))
+    return value > 0.68 and 45 <= hue * 360 <= 205 and 0.1 <= saturation <= (0.36 if hue * 360 < 75 else 0.7)
+
+
+def dithered(image):
+    faces, seen = 0, {}
+    for top in range(0, image.height, FACE):
+        for left in range(0, image.width, FACE):
+            face = [p[:3] if p[3] > 0 else None for p in pixels(image.crop((left, top, left + FACE, top + FACE)))]
+            if not any(face):
+                continue
+            faces += 1
+            found = set()
+            for y in range(FACE):
+                run = 1
+                for x in range(2, FACE):
+                    here, last, before = face[y * FACE + x], face[y * FACE + x - 1], face[y * FACE + x - 2]
+                    run = run + 1 if here and last and here == before and here != last else 1
+                    if run >= DITHER_RUN - 1 and skylike(here) and skylike(last):
+                        found |= {here, last}
+            for c in found:
+                seen[c] = seen.get(c, 0) + 1
+    return {c for c, n in seen.items() if n >= DITHER_FACES * faces}
+
+
 def backgrounds(forms):
-    seen, count = {}, 0
+    seen, skies, count = {}, {}, 0
     for fid in forms:
         path = os.path.join(PMD, 'portraits', f'{fid}.png')
         if not os.path.exists(path):
             continue
         count += 1
-        for c in corner_colours(Image.open(path).convert('RGBA')):
+        image = Image.open(path).convert('RGBA')
+        for c in corner_colours(image):
             seen[c] = seen.get(c, 0) + 1
-    return [c for c, n in seen.items() if n >= BACKGROUND_FORMS * count]
+        for c in dithered(image):
+            skies[c] = skies.get(c, 0) + 1
+    common = [c for c, n in seen.items() if n >= BACKGROUND_FORMS * count]
+    return common + [c for c, n in skies.items() if n >= DITHER_FORMS and c not in common]
 
 
-def recolour(path, table, weights, painted=()):
+def lone_patches(image, colour, partner, least):
+    width, height = image.size
+    data = list(pixels(image))
+    seen, found = set(), []
+    for start, p in enumerate(data):
+        if p[3] == 0 or p[:3] != colour or start in seen:
+            continue
+        patch, queue, lone = [], [start], True
+        seen.add(start)
+        while queue:
+            at = queue.pop()
+            patch.append(at)
+            x, y = at % width, at // width
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if not (0 <= nx < width and 0 <= ny < height):
+                    continue
+                near = ny * width + nx
+                if data[near][3] > 0 and data[near][:3] == partner:
+                    lone = False
+                elif data[near][3] > 0 and data[near][:3] == colour and near not in seen:
+                    seen.add(near)
+                    queue.append(near)
+        if lone and len(patch) >= least:
+            found += patch
+    return found
+
+
+def read_patches():
+    out = {}
+    colour = lambda text: tuple(bytes.fromhex(text))
+    for fid, art, own, partner, least, like in read_table(os.path.join(PMD, 'shiny-patches.tsv')):
+        out.setdefault((int(fid), art), []).append((colour(own), None if partner == '-' else colour(partner), int(least), own if like == 'keep' else like))
+    return out
+
+
+def recolour(path, table, weights, painted=(), patches=()):
     image = Image.open(path).convert('RGBA')
     counts = {}
     for p in pixels(image):
         if p[3] > 0:
             counts[p[:3]] = counts.get(p[:3], 0) + 1
-    counts = {c: n for c, n in counts.items() if all(distance(c, k) > BACKGROUND_NEAR for k in painted)}
+    if painted:
+        sky = [*painted, *dithered(image)]
+        counts = {c: n for c, n in counts.items() if all(distance(c, k) > BACKGROUND_NEAR for k in sky)}
     mapping = recolour_map(counts, table, weights)
     out = Image.new('RGBA', image.size)
-    out.putdata([(*mapping.get(p[:3], p[:3]), p[3]) if p[3] > 0 else p for p in pixels(image)])
+    drawn = [(*mapping.get(p[:3], p[:3]), p[3]) if p[3] > 0 else p for p in pixels(image)]
+    for own, partner, least, like in patches:
+        for at in lone_patches(image, own, partner, least):
+            drawn[at] = (*tuple(bytes.fromhex(like)), drawn[at][3])
+    out.putdata(drawn)
     if out.getcolors(maxcolors=256) is not None:
         out = out.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
     buf = io.BytesIO()
@@ -194,21 +272,20 @@ def main():
     for fid, subs in earlier.items():
         todo[fid] = list(dict.fromkeys(todo.get(fid, []) + ['' if sub == 'idle' else sub for sub in subs]))
     painted = backgrounds([int(r[0]) for r in portraits])
+    patches = read_patches()
     skipped = []
     for fid in sorted(todo):
         table = anchors(STILLS, fid)
         if table is None:
             skipped.append(fid)
             continue
-        drawn = None if '' in todo[fid] else anchors(PMD, fid)
-        face = drawn or table
         for sub in todo[fid]:
             src = os.path.join(PMD, sub, f'{fid}.png')
             if not os.path.exists(src):
                 continue
             if not dry:
                 with open(os.path.join(PMD, sub, f'{fid}-shiny.png'), 'wb') as fh:
-                    fh.write(recolour(src, face, PORTRAIT, painted) if sub == 'portraits' else recolour(src, table, SHEET))
+                    fh.write(recolour(src, table, PORTRAIT, painted, patches.get((fid, 'portrait'), [])) if sub == 'portraits' else recolour(src, table, SHEET, (), patches.get((fid, 'sprite'), [])))
             derived.setdefault(fid, []).append(sub or 'idle')
             if sub == 'portraits':
                 for r in portraits:
