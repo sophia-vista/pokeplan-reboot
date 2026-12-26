@@ -16,7 +16,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 - **Missing means** fewer copies owned than the collection needs: one for each form and look a find can give, and one more for each Mega, Gigantamax and held-item form. Alcremie's shinies count once for each sweet. Female Frillish, Jellicent and Pyroar need a copy of their own. Any form of Rotom counts toward its appliance copies. Scatterbug's and Spewpa's patterns and Arceus's and Silvally's types do not count.
 - **Any evolution stage can be found,** not only the first. Each species is in its region at its line's rarity, weighted first stage 1, second 0.5, third 0.35 *(tune)*.
 - **Still missing something:** a species with an ordinary or a shiny copy missing is 12 times as likely as one with none *(tune)*. Its forms and looks come missing first, ordinary before shiny. A costume or rare form is as likely as any other.
-- **A shiny Lure,** rare, raises the shiny chance in its scope. Not built (REP-171).
+- **A shiny Lure,** rare, triples the shiny chance in its scope.
 - **Pace:** 95% of the shiny collection in 1.8 to 2.2 years of full use (six modules, 5 finds a day each). `./gradlew :plan-core:simulateCollection` checks it: 2.1 years. New Pokémon arrive about yearly, so the pace is not longer.
 
 ### What always holds
@@ -206,19 +206,38 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 ### Lures
 
-Decided, not built. Lures work everywhere, not only in Focus.
+Built (REP-171). Numbers are starting values *(tune)*. Lures work everywhere, not only in Focus.
 
-- A Lure narrows what can appear, by **type, rarity or region**.
-- It is set for a **scope**: one feature, one module or the whole app.
-- It lasts for **a number of finds** in its scope, then is used up. Days without the app cost nothing.
-- **Common Lures make a match likelier. Rare ones guarantee it.**
-- **One of each kind** can work together in the same scope: one type, one rarity, one region.
-- A **shiny Lure**, rare, raises the shiny chance.
-- A **special Lure**, rare, makes a legendary possible while it is active.
+| Lure | Common | Rare (guaranteed) |
+|---|---|---|
+| **Type** (18) | the type is 3 times as likely | every find has the type |
+| **Rarity** | Super Lure: Rare and Super Rare weigh 3 times as much | Rarity Max Lure: 90% Rare, 10% Super Rare |
+| **Region** (the six module regions) | 3 in 4 finds come from it | every find does |
+| **Shiny** | none | the shiny chance is 3 times as high |
+| **Special** | none | each find has a 5% chance to be a legendary of that region (not mythical, not one of WORLD's) |
+
+- **Length:** 10 finds. A pick of three is one find. Days without the app cost nothing.
+- **Scope:** one feature (a method, Focus, task eggs, outbreaks), one module or the whole app. It bends the roll, so it is used when the find is made, not when it is met. The shiny boost stays with a waiting find.
+- **Overlap:** one of each kind per scope. When scopes overlap, the narrowest one of a kind works and only that one is used up.
+- **No match for a guarantee:** rarity gives way first (to the nearest rarity, lower first), then region, never type. A Lure that could not hold is not used. The setup says so beforehand. A pick of three under a Type Max Lure may draw from other module regions to fill all three.
+- **Special Lure:** the 5% is per find, not per choice. A legendary not owned yet comes first. With a Type Max Lure it must have that type; where none does, the Special Lure keeps its use.
+- **Shiny Lure:** triples the whole shiny chance, growth included, up to certain.
+- **Not affected:** WORLD floors, Unown, Rotom, fossils, in-game trades, the Friend Safari, visitors and the first egg.
+- **Set from the Bag.** Each module's Today shows the Lures at work there.
+
+| Source | Gives |
+|---|---|
+| Task drops | each type Lure at weight 1, Super Lure 1, each region Lure 0.25 |
+| Module drops | one type Lure at weight 1: Care Fairy, Heal Water, Mint Steel, Base Normal, Link Flying |
+| WORLD Farm, level 2 | type Lures, as before |
+| Kecleon, daily shelf | type Lure 400 Poké, Super Lure and region Lures 600. Rare Lures are never sold |
+| Great outbreak claimed | 8% a Max Lure, 2% Shiny Lure, 1% Special Lure |
+| Gold treasure box | 4% a Max Lure, 1% Shiny Lure, 0.5% Special Lure |
+| Sure ones, once each | a module region half caught: 1 Shiny Lure. All caught: 1 Shiny and 1 Special Lure |
 
 ### Special Pokémon
 
-Built. Legendary, mythical, Ultra Beast and Paradox Pokémon each come by one way of their own, taken from the games. All numbers are *(tune)*. Every way finishes inside about 18 months for six modules in use.
+Built. Legendary, mythical, Ultra Beast and Paradox Pokémon each come by one way of their own, taken from the games. A special Lure is one more chance at some (see "Lures"). All numbers are *(tune)*. Every way finishes inside about 18 months for six modules in use.
 
 **A find** is one Pokémon a life module brings by its own actions: an egg, a method opening or an outbreak. Rewards off gives none, and one import gives at most one.
 
@@ -307,10 +326,6 @@ Checked in the code at 0.389.0.
 - The reward message of CARE, HEAL, MINT, BASE and LINK adds the progress to the module's next Pokémon.
 
 ## Decided, not built
-
-| What | Backlog |
-|---|---|
-| Lures that work everywhere | REP-171 |
 
 **More activities, wanted (owner, 24 December 2026):**
 

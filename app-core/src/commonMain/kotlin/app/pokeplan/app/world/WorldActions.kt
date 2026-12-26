@@ -599,6 +599,7 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
         val missing = app.pokeplan.core.pokemon.CosmeticForms.items.filter { id -> data.player.inventory[id] == 0 && data.player.pokemon.none { it.heldItem == id } && (data.world.items[id] ?: 0) == 0 }
         add((missing.ifEmpty { app.pokeplan.core.pokemon.CosmeticForms.items }).random(random), 1)
     }
+    if (tier >= 3) app.pokeplan.core.pokemon.Lures.rareDrop(random, 40, 10, 5)?.let { add(it, 1) }
     worldPay("World: treasure", "world:treasure:$tier:$nowMillis", "treasure:$tier", "treasure") { d ->
         d.copy(world = d.world.copy(
             treasure = d.world.treasure + (tier to d.world.treasure.getValue(tier) - 1),

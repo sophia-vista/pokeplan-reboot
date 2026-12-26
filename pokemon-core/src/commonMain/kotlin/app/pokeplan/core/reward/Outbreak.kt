@@ -1,11 +1,14 @@
 package app.pokeplan.core.reward
 
 import app.pokeplan.core.dex.HatchOption
-import app.pokeplan.core.dex.HatchRules
 import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.life.LifeModule
+import app.pokeplan.core.pokemon.ActiveLure
 import app.pokeplan.core.pokemon.CollectionNeeds
+import app.pokeplan.core.pokemon.LureKind
+import app.pokeplan.core.pokemon.LureSite
+import app.pokeplan.core.pokemon.Lures
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.PerkBucket
@@ -21,6 +24,7 @@ data class Outbreak(
     val options: List<OutbreakOption>,
     val shinyRolls: Int,
     val atMillis: Long,
+    val shinyBoost: Double = 1.0,
 ) {
     val module: LifeModule? get() = LifeModule.entries.firstOrNull { it.region == region }
 }
@@ -33,24 +37,28 @@ enum class OutbreakTier(val rarity: List<Pair<Rarity, Int>>, val shinyRolls: Int
 @Serializable
 data class OutbreakOption(val speciesId: Int, val formIdentifier: String)
 
-fun RewardEngine.outbreak(state: PlayerState, module: LifeModule, tier: OutbreakTier, id: String, nowMillis: Long, rng: Random): Outbreak? {
-    val options = outbreakOptions(state.needs(), module.region, tier, rng)
-    if (options.isEmpty()) return null
-    return Outbreak(id, module.region, options, tier.shinyRolls, nowMillis)
+data class OutbreakFound(val outbreak: Outbreak?, val state: PlayerState)
+
+fun RewardEngine.outbreak(state: PlayerState, module: LifeModule, tier: OutbreakTier, id: String, nowMillis: Long, rng: Random): Outbreak? =
+    outbreakFound(state, module, tier, id, nowMillis, rng).outbreak
+
+fun RewardEngine.outbreakFound(state: PlayerState, module: LifeModule, tier: OutbreakTier, id: String, nowMillis: Long, rng: Random): OutbreakFound {
+    val picked = Lures.at(state.lures, LureSite(Lures.OUTBREAK, module))
+    val used = mutableSetOf<ActiveLure>()
+    val options = outbreakOptions(state.needs(), module.region, tier, rng, picked, used)
+    if (options.isEmpty()) return OutbreakFound(null, state)
+    return OutbreakFound(Outbreak(id, module.region, options, tier.shinyRolls, nowMillis, Lures.shinyBoost(picked)), state.copy(lures = Lures.spend(state.lures, used)))
 }
 
-fun RewardEngine.outbreakOptions(needs: CollectionNeeds, region: Region, tier: OutbreakTier, rng: Random): List<OutbreakOption> {
-    val chosen = LinkedHashMap<Int, OutbreakOption>()
-    var tries = 0
-    while (chosen.size < OUTBREAK_OPTIONS && tries++ < 60) {
-        var pick = rng.nextInt(100)
-        var rarity = tier.rarity.last().first
-        for ((r, percent) in tier.rarity) { if (pick < percent) { rarity = r; break }; pick -= percent }
-        while (rarity.ordinal > 0 && HatchRules.pool(region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        val option = HatchRules.roll(region, rarity, rng, needs)
-        if (option.speciesId !in chosen) chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
-    }
-    return chosen.values.toList()
+fun RewardEngine.outbreakOptions(
+    needs: CollectionNeeds,
+    region: Region,
+    tier: OutbreakTier,
+    rng: Random,
+    picked: Map<LureKind, ActiveLure> = emptyMap(),
+    used: MutableSet<ActiveLure> = mutableSetOf(),
+): List<OutbreakOption> {
+    return Lures.choices(picked, OUTBREAK_OPTIONS, region, tier.rarity, rng, needs, used).map { OutbreakOption(it.speciesId, it.formIdentifier) }
 }
 
 fun RewardEngine.outbreakShinyMultiplier(state: PlayerState, partyId: String): Double {
@@ -66,13 +74,15 @@ fun RewardEngine.claimOutbreak(state: PlayerState, outbreak: Outbreak, speciesId
     val known = state.caught + state.pokemon.map { it.speciesId }
     val size = state.partyOf(partyId).size
     val shiny = outbreak.shinyRolls * outbreakShinyMultiplier(state, partyId)
-    val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny, state.needs()).copy(partyId = partyId)
+    val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), size, nowMillis, 0, rng, shiny, state.needs(), outbreak.shinyBoost).copy(partyId = partyId)
     val lead = state.lead(partyId)?.id ?: p.id.takeIf { p.inParty }
     val (bag, overflow, newRewards) = newSpecies(known, p.speciesId, state.inventory)
     val candies = if (outbreak.shinyRolls >= OutbreakTier.GREAT.shinyRolls) OUTBREAK_LEVEL_CANDIES else 0
     val (stocked, spare) = bag.addCapped(Items.LEVEL_CANDY, candies)
+    val lure = if (outbreak.shinyRolls >= OutbreakTier.GREAT.shinyRolls) Lures.rareDrop(rng, 80, 20, 10) else null
+    val (kept, lost) = if (lure == null) stocked to 0 else stocked.addCapped(lure, 1)
     return Outcome(
-        state.copy(pokemon = state.pokemon + p, inventory = stocked, coins = state.coins + overflow + spare, caught = known + p.speciesId).counted(p).withLead(partyId, lead),
-        listOf(Reward.Hatched(p, fromTask = true)) + newRewards + listOfNotNull(Reward.ItemDrop(Items.LEVEL_CANDY, candies).takeIf { candies > 0 }),
+        state.copy(pokemon = state.pokemon + p, inventory = kept, coins = state.coins + overflow + spare + lost, caught = known + p.speciesId).counted(p).withLead(partyId, lead),
+        listOf(Reward.Hatched(p, fromTask = true)) + newRewards + listOfNotNull(Reward.ItemDrop(Items.LEVEL_CANDY, candies).takeIf { candies > 0 }) + listOfNotNull(lure?.let { Reward.ItemDrop(it, 1) }),
     )
 }

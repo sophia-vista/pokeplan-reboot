@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 60 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 61 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -172,13 +172,15 @@ Deep Focus moves a session down one row. A session is at most 180 minutes, so th
 
 Within a rarity, a species is weighted by its evolution stage (first 1, second 0.5, third 0.35), and 12 times when a copy is still missing. Missing forms and looks come first. A shiny chance is the usual one plus `met since last shiny ÷ G` while a shiny copy is missing: G is Common 26, Uncommon 17, Rare 7, Super Rare 3. This holds for eggs, ways, outbreaks, the Safari, befriending and WORLD finds. The rules are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting".
 
-For a focus egg, the day's spotlight type is twice as likely, and a Lure's type three times (nothing uses a Lure yet).
+For a focus egg, the day's spotlight type is twice as likely.
+
+**Lures** last 10 finds in their scope and bend the roll of module finds, task and focus eggs, ways and outbreaks, never WORLD. Common: a type 3 times as likely, Rare and Super Rare weighing 3 times as much, 3 in 4 finds from a module region. Rare: a type or region every time, 90% Rare and 10% Super Rare, 3 times the shiny chance, or a 5% chance of a legendary of the region. Great outbreaks also give 8% a Max Lure, 2% Shiny, 1% Special; a Gold treasure box 4%, 1%, 0.5%. A module region half caught gives a Shiny Lure, all caught a Shiny and a Special Lure, once each. Full table: `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
 
 ## Items
 
-**Task drops,** by weight: a vitamin 8 each (six) · a berry 4 each (five) · Link Cord 2 · 1 each: 18 Lures, every evolution stone, trade and gender item, Lucky Egg, Oval Charm, Star Piece, Scope Lens, Leftovers, Amulet Coin · 0.5 each: Shiny Charm, Bottle Cap, Nature Mint, Ability Capsule · 0.1 each: 18 Tera Shards. Never: Ability Patch, Dynamax Band, Mega Stones.
+**Task drops,** by weight: a vitamin 8 each (six) · a berry 4 each (five) · Link Cord 2 · Super Lure 1 · 0.25 each: 6 region Lures · 1 each: 18 type Lures, every evolution stone, trade and gender item, Lucky Egg, Oval Charm, Star Piece, Scope Lens, Leftovers, Amulet Coin · 0.5 each: Shiny Charm, Bottle Cap, Nature Mint, Ability Capsule · 0.1 each: 18 Tera Shards. Never: Ability Patch, Dynamax Band, Mega Stones.
 
-**Module drops,** by weight:
+**Module drops,** by weight (each table also holds its type Lure at 1: Care Fairy, Heal Water, Mint Steel, Base Normal, Link Flying):
 
 | Module | Table |
 |---|---|

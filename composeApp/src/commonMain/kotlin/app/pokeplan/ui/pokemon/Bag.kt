@@ -73,6 +73,7 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     var tab by rememberSaveable { mutableStateOf<String?>(null) }
     val items = player.inventory.counts.entries.filter { it.value > 0 }.sortedWith(compareBy({ Items.category(it.key)?.ordinal ?: 99 }, { it.key }))
     if (items.isEmpty()) {
+        ActiveLures(model, player.lures)
         EmptyState("The bag is empty", icon = "seal-bag", sleeper = true, action = model.focusAction())
         return
     }
@@ -81,12 +82,13 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     val current = categories.firstOrNull { it.bagLabel() == tab } ?: categories.first()
     if (categories.size > 1) BagTabs(categories, current, { groups.getValue(it).first().key }) { tab = it.bagLabel() }
     else SectionLabel(current.bagLabel())
+    if (current == ItemCategory.LURE || current == categories.first()) ActiveLures(model, player.lures)
     TextBox {
         Column {
             groups.getValue(current).forEachIndexed { index, (id, n) ->
                 val action = bagAction(store, id)
-                val focus = ItemGuides.of(id).kind == ItemUseKind.FOCUS
-                val press = { if (focus) model.open(Place.FOCUS, true) else open = if (open == id) null else id }
+                val lure = ItemGuides.of(id).kind == ItemUseKind.LURE
+                val press = { open = if (open == id) null else id }
                 if (index > 0) HorizontalDivider(color = Pixel.Border)
                 Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
                     Row(
@@ -101,7 +103,7 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
                     if (action == null || open == id) Text(ItemGuides.of(id).how, Modifier.padding(start = Sizes.IconL + Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 if (open == id) Column(Modifier.padding(bottom = Spacing.S)) {
-                    WhomBox(model, id, openPokemon) { open = null }
+                    if (lure) LureSetup(model, id) { open = null } else WhomBox(model, id, openPokemon) { open = null }
                 }
             }
         }
@@ -196,7 +198,7 @@ internal fun WhomBox(model: AppModel, id: String, openPokemon: (String) -> Unit,
                         ItemUseKind.FEED -> feedCandy(model, p, 1)
                         ItemUseKind.HOLD -> if (store.holdItem(p.id, id)) { model.effect(Sfx.HEAL); model.say("${p.nickname} holds ${Items.name(id)}"); if (!store.data.player.inventory.has(id)) close() }
                         ItemUseKind.EVOLVE -> openPokemon(p.id)
-                        ItemUseKind.FOCUS -> Unit
+                        ItemUseKind.LURE -> Unit
                     }
                 },
                 onClickLabel = "${bagAction(store, id)} ${Items.name(id)} on ${p.nickname}",
@@ -232,7 +234,7 @@ private fun heading(kind: ItemUseKind): String = when (kind) {
     ItemUseKind.FEED -> "Feed to:"
     ItemUseKind.HOLD -> "Give to hold:"
     ItemUseKind.EVOLVE -> "Can evolve with it:"
-    ItemUseKind.FOCUS -> ""
+    ItemUseKind.LURE -> ""
 }
 
 private fun nobody(kind: ItemUseKind): String = when (kind) {

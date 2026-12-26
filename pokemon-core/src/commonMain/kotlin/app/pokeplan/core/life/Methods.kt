@@ -1,12 +1,14 @@
 package app.pokeplan.core.life
 
+import app.pokeplan.core.pokemon.ActiveLure
 import app.pokeplan.core.pokemon.CollectionNeeds
+import app.pokeplan.core.pokemon.LureKind
+import app.pokeplan.core.pokemon.LureSite
+import app.pokeplan.core.pokemon.Lures
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.Egg
 import app.pokeplan.core.dex.HatchOption
-import app.pokeplan.core.dex.HatchRules
-import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.dex.Region
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.reward.Outcome
@@ -68,6 +70,7 @@ data class Encounter(
     val options: List<OutbreakOption>,
     val foundAtMillis: Long,
     val readyAtMillis: Long = foundAtMillis,
+    val shinyBoost: Double = 1.0,
 ) {
     fun isReady(nowMillis: Long): Boolean = nowMillis >= readyAtMillis
 }
@@ -88,6 +91,22 @@ object Methods {
     private const val UNOWN_ID = 201
     const val ROTOM_ID = 479
 
+    data class Found(val encounter: Encounter?, val state: PlayerState)
+
+    fun openFound(state: PlayerState, method: PokemonMethod, region: Region, id: String, nowMillis: Long, rng: Random, waitingForms: Set<String> = emptySet()): Found {
+        if (!Lures.bends(method)) return Found(open(state, method, region, id, nowMillis, rng, waitingForms), state)
+        val picked = Lures.at(state.lures, LureSite(Lures.method(method), method.module))
+        val used = mutableSetOf<ActiveLure>()
+        val chosen = options(state.needs(), method, region, rng, picked, used)
+        if (chosen.isEmpty()) return Found(null, state)
+        return Found(encounter(method, chosen, id, nowMillis, rng, Lures.shinyBoost(picked)), state.copy(lures = Lures.spend(state.lures, used)))
+    }
+
+    private fun encounter(method: PokemonMethod, chosen: List<OutbreakOption>, id: String, nowMillis: Long, rng: Random, shinyBoost: Double): Encounter {
+        val wait = if (method.waitMinutes.last == 0) 0L else rng.nextInt(method.waitMinutes.first, method.waitMinutes.last + 1) * 60_000L
+        return Encounter(id, method, chosen, nowMillis, nowMillis + wait, shinyBoost)
+    }
+
     fun open(state: PlayerState, method: PokemonMethod, region: Region, id: String, nowMillis: Long, rng: Random, waitingForms: Set<String> = emptySet()): Encounter? {
         if (method == PokemonMethod.ROTOM) {
             val forms = Dex.formsOf(ROTOM_ID).map { it.identifier }
@@ -95,29 +114,29 @@ object Methods {
             return Encounter(id, method, listOf(OutbreakOption(ROTOM_ID, forms.filterNot { it in held }.ifEmpty { forms }.random(rng))), nowMillis, nowMillis)
         }
         if (method == PokemonMethod.UNOWN) return Encounter(id, method, listOf(OutbreakOption(UNOWN_ID, Dex.defaultForm(UNOWN_ID).identifier)), nowMillis, nowMillis)
+        if (Lures.bends(method)) return openFound(state, method, region, id, nowMillis, rng, waitingForms).encounter
         val chosen = options(state.needs(), method, region, rng)
         if (chosen.isEmpty()) return null
-        val wait = if (method.waitMinutes.last == 0) 0L else rng.nextInt(method.waitMinutes.first, method.waitMinutes.last + 1) * 60_000L
-        return Encounter(id, method, chosen, nowMillis, nowMillis + wait)
+        return encounter(method, chosen, id, nowMillis, rng, 1.0)
     }
 
-    fun options(needs: CollectionNeeds, method: PokemonMethod, region: Region, rng: Random): List<OutbreakOption> {
-        val chosen = LinkedHashMap<Int, OutbreakOption>()
-        var tries = 0
-        while (chosen.size < method.options && tries++ < 60) {
-            var rarity = Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).roll(rng)
-            while (rarity.ordinal > 0 && HatchRules.pool(region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-            val option = HatchRules.roll(region, rarity, rng, needs)
-            if (option.speciesId !in chosen) chosen[option.speciesId] = OutbreakOption(option.speciesId, option.formIdentifier)
-        }
-        return chosen.values.toList()
+    fun options(
+        needs: CollectionNeeds,
+        method: PokemonMethod,
+        region: Region,
+        rng: Random,
+        picked: Map<LureKind, ActiveLure> = emptyMap(),
+        used: MutableSet<ActiveLure> = mutableSetOf(),
+    ): List<OutbreakOption> {
+        return Lures.choices(picked, method.options, region, Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).weights, rng, needs, used)
+            .map { OutbreakOption(it.speciesId, it.formIdentifier) }
     }
 
     fun claim(state: PlayerState, encounter: Encounter, speciesId: Int, newPokemonId: String, nowMillis: Long, rng: Random): Outcome? {
         if (!encounter.isReady(nowMillis)) return null
         val option = encounter.options.firstOrNull { it.speciesId == speciesId } ?: return null
         val partyId = encounter.method.module.partyId
-        val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng, needs = state.needs())
+        val p = Hatching.create(newPokemonId, HatchOption(option.speciesId, option.formIdentifier), state.partyOf(partyId).size, nowMillis, RewardEngine.TASK_EGG_MINUTES, rng, needs = state.needs(), shinyBoost = encounter.shinyBoost)
             .copy(partyId = partyId)
             .let { if (encounter.method == PokemonMethod.UNOWN) it.copy(cosmeticForm = newLetter(state, rng)) else it }
         return RewardEngine.join(state, p, fromTask = false)

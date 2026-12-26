@@ -5,6 +5,7 @@ import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.FormRoutes
 import app.pokeplan.core.pokemon.HeldItems
 import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.pokemon.Lures
 import kotlin.random.Random
 
 data class ShopOffer(val itemId: String, val price: Int, val count: Int = 1)
@@ -18,6 +19,8 @@ object KecleonShop {
     const val MEGA_STONE_PRICE = 2_000
     const val FORM_ITEM_PRICE = 1_500
     const val POWER_ITEM_PRICE = 500
+    const val LURE_PRICE = 400
+    const val WIDE_LURE_PRICE = 600
 
     val fixed: List<ShopOffer> by lazy {
         Items.evolutionItems.map { ShopOffer(it, STONE_PRICE) } + Items.powerItems.keys.map { ShopOffer(it, POWER_ITEM_PRICE) } + listOf(
@@ -32,6 +35,8 @@ object KecleonShop {
         Items.tradeItems.map { ShopOffer(it, 500) } +
             Items.heldEvolutionItems.map { ShopOffer(it, 500) } +
             Items.vitamins.keys.map { ShopOffer(it, 100) } +
+            PokemonType.entries.map { ShopOffer(Items.lure(it), LURE_PRICE) } +
+            (listOf(Lures.SUPER_LURE) + Lures.commonRegionLures).map { ShopOffer(it, WIDE_LURE_PRICE) } +
             HeldItems.perks.keys.map { ShopOffer(it, if (it == "shiny-charm") 1_500 else 500) } +
             PokemonType.entries.map { ShopOffer(Items.teraShard(it), 1_000) } +
             listOf(

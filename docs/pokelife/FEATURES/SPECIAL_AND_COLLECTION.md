@@ -184,6 +184,10 @@ Each PR that changes pay or rolls raises `RewardRules.VERSION` (now 55), regener
 - Full collection pace: about **2 years**, not 5 (new Pokémon arrive roughly yearly). Target: 95% shiny at 1.8 to 2.2 years at full use. Tune the growing-shiny divisors in the simulator to hit it.
 - Every special way must finish inside about 18 months for a six-module user, so roughly halve the thresholds above (roamer sightings, seals, key items, wormholes, past and future points, milestones) and check the load table again.
 
+## Built: Lures (26 December 2026)
+
+Section 4, PRs 3 and 4, are built. The table in `POKEMON_ECOSYSTEM.md`, "Lures", wins over section 2. The simulator's three-module profile with a region Lure always at work reaches 95% of ordinary in 2.2 years and 95% of shinies in 3.4; without one it never gets past the three regions.
+
 ## Built: the collection odds (25 December 2026)
 
 Section 4, PRs 1 and 2, are built. The numbers in `POKEMON_ECOSYSTEM.md` and `economy.md` win over the ones above.

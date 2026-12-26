@@ -84,6 +84,8 @@ class CollectionNeeds(private val metSinceShiny: Map<Int, Int> = emptyMap()) {
 
     fun add(p: OwnedPokemon) = add(p.speciesId, p.formIdentifier, p.cosmeticForm, p.gender == Gender.FEMALE, p.isShiny)
 
+    fun owns(speciesId: Int): Boolean = speciesId in ordinary || speciesId in shiny
+
     fun filled(speciesId: Int, isShiny: Boolean): Int {
         val slots = CollectionSlots.of(speciesId)
         val wanted = if (isShiny) slots.shiny else slots.ordinary

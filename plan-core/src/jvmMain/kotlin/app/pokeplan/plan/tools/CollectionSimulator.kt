@@ -7,6 +7,10 @@ import app.pokeplan.core.dex.Rarity
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.Methods
 import app.pokeplan.core.life.PokemonMethod
+import app.pokeplan.core.dex.Region
+import app.pokeplan.core.pokemon.ActiveLure
+import app.pokeplan.core.pokemon.LureKind
+import app.pokeplan.core.pokemon.Lures
 import app.pokeplan.core.pokemon.CollectionNeeds
 import app.pokeplan.core.pokemon.CollectionRules
 import app.pokeplan.core.pokemon.CollectionSlots
@@ -66,12 +70,13 @@ private val SPECIAL_WAYS = listOf(
     SpecialWay("Galarian birds (assumed)", 3, 10.0),
 )
 
-private class CollectionProfile(val name: String, val modules: List<LifeModule>, val finds: Int)
+private class CollectionProfile(val name: String, val modules: List<LifeModule>, val finds: Int, val regionLures: Boolean = false)
 
 private val COLLECTION_PROFILES = listOf(
     CollectionProfile("6 modules, 5 finds a day each", LifeModule.entries, 5),
     CollectionProfile("6 modules, 3 finds a day each", LifeModule.entries, 3),
     CollectionProfile("3 modules, 5 finds a day each", LifeModule.entries.take(3), 5),
+    CollectionProfile("3 modules, 5 finds a day each, always a region Lure", LifeModule.entries.take(3), 5, regionLures = true),
 )
 
 private class Extra(val speciesId: Int, val form: String, val from: Int)
@@ -125,6 +130,7 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
             day++
             if (day % 7 == 0) continue
             active++
+            if (profile.regionLures) picked = mapOf(LureKind.REGION to ActiveLure(LureKind.REGION, neediestRegion().name))
             for (module in profile.modules) repeat(profile.finds) { i -> moduleFind(module, i) }
             if (active % (6 / OUTBREAKS_PER_WEEK) == 0) outbreak(profile.modules[rng.nextInt(profile.modules.size)])
             worldFind()
@@ -136,23 +142,25 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
         return this
     }
 
+    private var picked: Map<LureKind, ActiveLure> = emptyMap()
+
+    private fun neediestRegion(): Region = Lures.regions.maxBy { region -> Dex.regionDex(region).count { !it.isSpecial && needs.missing(it.id, true) } }
+
     private fun mark(at: HashMap<Int, Int>, have: Int, total: Int, day: Int) {
         for (m in SHARE_MARKS) if (m !in at && have * 100 >= total * m) at[m] = day
     }
 
     private fun moduleFind(module: LifeModule, index: Int) {
         if (index % METHOD_EVERY == METHOD_EVERY - 1) {
-            take(Methods.options(needs, PokemonMethod.of(module), module.region, rng), 1.0)
+            take(Methods.options(needs, PokemonMethod.of(module), module.region, rng, picked), 1.0)
             return
         }
-        var rarity = Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).roll(rng)
-        while (rarity.ordinal > 0 && HatchRules.pool(module.region, rarity).isEmpty()) rarity = Rarity.entries[rarity.ordinal - 1]
-        join(HatchRules.roll(module.region, rarity, rng, needs), 1.0)
+        join(Lures.roll(picked, module.region, Egg.rates(RewardEngine.TASK_EGG_MINUTES, false).weights, rng, needs).option, 1.0)
     }
 
     private fun outbreak(module: LifeModule) {
         val tier = if (rng.nextInt(4) == 0) OutbreakTier.GREAT else OutbreakTier.GOOD
-        take(RewardEngine.outbreakOptions(needs, module.region, tier, rng), tier.shinyRolls.toDouble())
+        take(RewardEngine.outbreakOptions(needs, module.region, tier, rng, picked), tier.shinyRolls.toDouble())
     }
 
     private fun take(options: List<OutbreakOption>, shinyRolls: Double) {
@@ -262,7 +270,7 @@ fun main(args: Array<String>) {
     line()
     line("$ordinaryTotal ordinary and $shinyTotal shiny slots, of them $specialCount special species. Regional ${allRegionalForms.size} (${regionalForms.size} from WORLD finds), by evolution ${evolutionForms.size}.")
     line("Divisors: ${Rarity.entries.joinToString(", ") { "${it.label} ${CollectionRules.divisor(it)}" }}. Missing weight ${CollectionRules.MISSING_WEIGHT}.")
-    line("6 of 7 days active, $COLLECTION_SEEDS seeds, one WORLD find a day (${(REGIONAL_SHARE * 100).toInt()}% of them a regional form, missing ones first), $OUTBREAKS_PER_WEEK outbreaks a week, one find in $METHOD_EVERY is the module's method. No Lures and no perks.")
+    line("6 of 7 days active, $COLLECTION_SEEDS seeds, one WORLD find a day (${(REGIONAL_SHARE * 100).toInt()}% of them a regional form, missing ones first), $OUTBREAKS_PER_WEEK outbreaks a week, one find in $METHOD_EVERY is the module's method. Special ways use the real thresholds. Lures only where a profile says so (a common region Lure for the region with most shinies missing), no perks.")
     for (profile in COLLECTION_PROFILES) for (evolve in listOf(false, true)) {
         val runs = (1..COLLECTION_SEEDS).map { CollectionRun(profile, it, evolve).play() }
         line()

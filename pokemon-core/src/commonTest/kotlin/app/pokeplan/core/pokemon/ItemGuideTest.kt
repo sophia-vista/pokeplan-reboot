@@ -13,7 +13,8 @@ class ItemGuideTest {
             addAll(Items.vitamins.keys); addAll(Items.evolutionItems); addAll(Items.tradeItems); addAll(Items.heldEvolutionItems)
             addAll(Items.megaStones); addAll(HeldItems.perks.keys); addAll(FormRoutes.formItems.map { it.id })
             Items.flavors.values.forEach { add(Items.berry(it)) }
-            app.pokeplan.core.dex.PokemonType.entries.forEach { add(Items.lure(it)); add(Items.teraShard(it)) }
+            app.pokeplan.core.dex.PokemonType.entries.forEach { add(Items.teraShard(it)) }
+            addAll(Lures.all)
         }.distinct()
     }
 
@@ -31,7 +32,7 @@ class ItemGuideTest {
         assertEquals(ItemUseKind.USE, ItemGuides.of("protein").kind)
         assertEquals(ItemUseKind.USE, ItemGuides.of(Items.berry("sweet")).kind)
         assertEquals(ItemUseKind.USE, ItemGuides.of(Items.BOTTLE_CAP).kind)
-        assertEquals(ItemUseKind.FOCUS, ItemGuides.of(Items.lure(app.pokeplan.core.dex.PokemonType.FIRE)).kind)
+        assertEquals(ItemUseKind.LURE, ItemGuides.of(Items.lure(app.pokeplan.core.dex.PokemonType.FIRE)).kind)
         assertEquals(ItemUseKind.EVOLVE, ItemGuides.of("thunder-stone").kind)
         assertEquals(ItemUseKind.EVOLVE, ItemGuides.of(Items.LINK_CORD).kind)
         assertEquals(ItemUseKind.HOLD, ItemGuides.of(Items.EVERSTONE).kind)

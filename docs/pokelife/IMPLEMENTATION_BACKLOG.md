@@ -24,9 +24,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it |
 | REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders are built, not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |
 | REP-170 | **Safety copy, everything encrypted.** The daily copy to a chosen folder stays (the owner points it at a cloud app's folder); the app uploads nothing itself. Zip archives with photos and sealed private documents are built. Left: seal the rest (BASE, PLAN outside notes, the database) with the same passphrase, and a notification that says a copy is old | Ask first: sealed data |
-| REP-171 | **Lures that work everywhere:** by type, rarity or region, for a feature, a module or the whole app, lasting a number of finds. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures". Starts at 10 finds; a common Lure triples the match, a rare one guarantees it | Where rare and special ones come from, and their odds: a simulation first
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
-| REP-175 | **The full collection, what is left:** the odds, met count and simulator are built, with the special thresholds (95% of shinies in 2.1 years). Left: the simulator plays Lures once REP-171 is built, and the odds are checked again. Plan in `FEATURES/SPECIAL_AND_COLLECTION.md` | REP-171 |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes, Berry plots text off its frame. Fewer frames (BASE, CARE, LINK and WORLD not done). One form style (only MINT's add forms are built). Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. Dimmed scenes in dark mode. "Log care" and "Log maintenance done" reworded to the verb rule. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout", "Forms and typed values" and "Wording" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
 | REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
@@ -45,9 +43,9 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 4. REP-048, done.
 5. REP-044 and REP-063 (built).
 6. REP-136 (built).
-7. REP-171.
+7. REP-171 (built).
 8. REP-172 (built).
-9. REP-175: the simulation first (built; the odds are checked again after 171 and 172).
+9. REP-175 (built; the odds were checked again after 171 and 172).
 10. REP-263 (built).
 11. REP-264 (built).
 
