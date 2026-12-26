@@ -16,7 +16,7 @@ internal fun TownChirps(model: AppModel, life: TownLife, residents: List<OwnedPo
         val random = Random(residents.hashCode())
         while (true) {
             delay(CHIRP_MIN_MILLIS + random.nextLong(CHIRP_SPREAD_MILLIS))
-            if (model.phone?.inCall == true || model.phone?.screenOff == true || model.data.settings.criesLevel <= 0f) continue
+            if (!model.data.settings.townCalls || model.phone?.screenOff == true || model.phone?.otherAudio == true || model.phoneQuiet || model.data.settings.criesLevel <= 0f) continue
             val dark = BuddyScene.darkness(model.store.now.hour, model.store.now.minute)
             val awake = residents.filter { life.free(it.id) && !TownBehavior.asleep(it, dark) }
             if (awake.isEmpty()) continue

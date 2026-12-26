@@ -202,8 +202,10 @@ internal fun LookSettings(model: AppModel) {
         TrainerNameLine(model)
     }
     SettingsSection("Sound") {
+        SettingSwitch("Sound", settings.sound, "Always silent in calls and on vibrate") { store.changeSettings { s -> s.copy(sound = it) } }
         VolumeRow("Sound effects", settings.effectsVolume) { v -> store.changeSettings { s -> s.copy(effectsVolume = v, sound = true) } }
         VolumeRow("Pokémon cries", if (settings.criesVolume < 0) settings.effectsVolume else settings.criesVolume) { v -> store.changeSettings { s -> s.copy(criesVolume = v, sound = true) } }
+        SettingSwitch("Town calls", settings.townCalls, "Pokémon calling out on Home") { store.changeSettings { s -> s.copy(townCalls = it) } }
         SettingSwitch("Vibration", settings.haptics) { store.changeSettings { s -> s.copy(haptics = it) } }
     }
 }

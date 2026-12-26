@@ -85,7 +85,7 @@ internal class Strip(val animation: Animation, val sheet: ImageBitmap) {
     private val total = animation.times.sum().coerceAtLeast(1)
 
     fun frame(seconds: Float): Int {
-        var left = (seconds * 60f).toInt() % total
+        var left = (seconds * 1000f).toLong().mod(total.toLong()).toInt()
         for (i in 0 until animation.frames) {
             left -= animation.times[i]
             if (left < 0) return i
