@@ -124,7 +124,7 @@ fun Glyph(name: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 2
 }
 
 @Composable
-fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = 96.dp, silhouette: Color? = null, cosmetic: String? = null) {
+fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = 96.dp, silhouette: Color? = null, cosmetic: String? = null, featured: Boolean = false) {
     val look = rememberLook(formId, shiny, cosmetic)
     if (look == null) {
         Box(modifier.size(size))
@@ -148,11 +148,13 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
     val pmd by produceState(loadedAnimations()?.get(id), id) { value = animations()[id] }
     val a = pmd?.takeIf { it.shows(shiny) }
     val frame = key(a, shiny) { produceState(a?.let { loadedSheet(it.sheetName(shiny)) }) { value = a?.let { sheet(it.sheetName(shiny)) } }.value }
+    val screenPixel = rememberScreenPixel()
     if (a != null && frame != null) {
         Canvas(modifier.size(size).semantics { contentDescription = description }) {
-            val scale = pixelScale(min(this.size.width, this.size.height), a)
+            val scale = pixelScale(min(this.size.width, this.size.height), a, screenPixel, featured)
             val w = a.width * scale
             val h = a.height * scale
+            if (silhouette == null) spriteShadow(this.size.width / 2f, ((this.size.height - h) / 2).toInt() + h.toFloat(), a.width, scale)
             drawImage(
                 frame, srcOffset = IntOffset.Zero, srcSize = IntSize(a.width, a.height),
                 dstOffset = IntOffset(((this.size.width - w) / 2).toInt(), ((this.size.height - h) / 2).toInt()), dstSize = IntSize(w, h),

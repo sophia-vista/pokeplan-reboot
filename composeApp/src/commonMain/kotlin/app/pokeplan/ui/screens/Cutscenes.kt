@@ -289,7 +289,7 @@ private fun VisitorLeavesEggScene(model: AppModel, visitor: app.pokeplan.app.Vis
                 AnimatedSprite(
                     app.pokeplan.core.dex.Dex.defaultForm(visitor.speciesId).id, false, name,
                     Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).offset(x = (-walk.value * 300).dp),
-                    size = 160.dp, animate = !still,
+                    size = 160.dp, animate = !still, featured = true,
                     action = if (walk.value > 0f) SpriteAction.WALK_SIDE else SpriteAction.IDLE, mirror = walk.value > 0f,
                 )
             }
@@ -375,7 +375,7 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
             } else if (arrived || kind != Acquisition.LEDGER || t > 0f) {
                 val walking = !arrived && t < 1f && kind != Acquisition.LEDGER
                 AnimatedSprite(
-                    p.shownForm.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(enter), size = 176.dp, animate = !still,
+                    p.shownForm.id, shiny, name, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.XL).then(enter), size = 176.dp, featured = true, animate = !still,
                     action = if (walking) SpriteAction.WALK_SIDE else SpriteAction.IDLE, mirror = walking && kind == Acquisition.FIELD, cosmetic = CosmeticForms.artKey(p),
                 )
             }
@@ -537,7 +537,7 @@ private fun WorldMomentScene(model: AppModel, moment: app.pokeplan.world.WorldMo
                 val form = q.grantedForm()
                 LaunchedEffect(q.id) { model.cry(q.speciesId) }
                 Stage("bw08", 260.dp) {
-                    AnimatedSprite(form.id, model.data.player.ownsShiny(q), q.displayName(), Modifier.align(Alignment.Center), size = 176.dp, animate = !still)
+                    AnimatedSprite(form.id, model.data.player.ownsShiny(q), q.displayName(), Modifier.align(Alignment.Center), size = 176.dp, featured = true, animate = !still)
                 }
                 SceneText(
                     text = if (q.afterGuardian) "${q.displayName()} joined you! ${q.layer.label}'s Guardian has answered." else "${q.displayName()} joined you as a Guardian of ${q.layer.label}!",

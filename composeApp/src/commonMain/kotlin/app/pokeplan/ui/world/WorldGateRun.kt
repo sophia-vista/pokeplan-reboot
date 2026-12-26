@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.spriteShadow
 import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -105,6 +106,7 @@ internal fun DrawScope.stand(s: Strip, seconds: Float, x: Float, y: Float, scale
     val a = s.animation
     val w = a.width * scale
     val h = a.height * scale
+    spriteShadow(x, y + h * 0.25f, a.width, scale, alpha)
     scale(if (mirror) -1f else 1f, 1f, Offset(x, y)) {
         drawImage(
             s.sheet, IntOffset(s.frame(seconds) * a.width, 0), IntSize(a.width, a.height),
