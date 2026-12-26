@@ -21,7 +21,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 ## Rooms and growth
 
-- **Special floors (3):** a monster house, Kecleon's shop, a treasure room or an event.
+- **Special floors:** a monster house and Kecleon's shop are built (`## Kecleon Shops and Monster Houses`); treasure rooms and events come in slice 3.
 - **Upgrades in a run (2):** pick 1 of 3 on a level, after a monster house and after a boss. They end with the run.
 - **Evolution chamber (3):** after the bosses of floors 5 and 10. It changes species, types and moves; with several branches you choose. A Pokémon that cannot evolve gets a strong upgrade instead. In the run only.
 - **Allies (3):** a beaten foe sometimes asks to join, and some events offer one. At most 2.
@@ -49,6 +49,14 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 - **Rooms (1):** entering a room shows all of it and its doorways. In a hallway you see 2 squares around you. Foes in sight move on screen; items and stairs stay on the map once seen.
 - **Map (1):** drawn over the floor as in the games, with room and hallway shapes, the stairs, items, allies and foes each in their own colour. A tap on it makes it bigger or hides it.
+
+## Kecleon Shops and Monster Houses (owner, 26 December 2026)
+
+Never on floor 1 or a boss floor, and never both on one floor. Each turns up on about 1 floor in 8 *(tune)*.
+
+- **Shop:** the games' carpet, a Kecleon keeper and three things for sale: Apple 50, Geo Pebble 30, sometimes a Gummi 150 *(tune)*. A thing picked up goes on a tab. Stepping off the carpet pays it from the run's treasure (from Poké once slice 2 adds it). **Put it back** returns what you still hold.
+- **Theft:** with too little treasure, the first step off only warns. The next one is theft: the keeper and two more Kecleon attack, more arrive until the stairs, and they move twice as fast. What still lies on the carpet is then free. A Gummi not yet paid for is not kept by fainting.
+- **Monster House:** a room that fills with foes as you walk in, with extra items and traps. Its foes are of the dungeon's own kinds.
 
 ## Dungeons until slice 2
 

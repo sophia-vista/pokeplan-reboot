@@ -35,6 +35,66 @@ class DeepDiveTest {
         return ends.count { it.status == DiveStatus.CLEARED }.also { println("Dungeon $dungeon cleared $it of 100 (iq ${progress.iq})") }
     }
 
+    private val carpet = DiveRoom(4, 3, 6, 5)
+
+    private fun inShop(treasure: Int): DiveState {
+        val s = DeepDive.start(hall, stairs, 5, 393, shop = carpet)
+        val ware = s.items.first { it.price > 0 }
+        val beside = listOf(-1, 1).map { DiveSpot(ware.spot.x + it, ware.spot.y) }.first { it in carpet && it != s.keeper }
+        val ready = s.copy(foes = emptyList(), traps = emptyList(), treasure = treasure, hero = s.hero.copy(spot = beside), partner = s.partner.copy(hp = 0))
+        return DeepDive.step(ready, ware.spot)
+    }
+
+    private fun walkOut(from: DiveState): DiveState {
+        var s = from
+        var at = s.hero.spot
+        while (at.x < carpet.x + carpet.w - 1) { at = DiveSpot(at.x + 1, at.y); s = s.copy(hero = s.hero.copy(spot = at), keeper = s.keeper?.let { DiveSpot(carpet.x, carpet.y) }) }
+        return DeepDive.step(s, DiveSpot(at.x + 1, at.y))
+    }
+
+    @Test
+    fun aShopItemGoesOnATabAndIsPaidOnTheWayOut() {
+        val bought = inShop(500)
+        assertEquals(DiveNote.SHOP_TAB, bought.note)
+        val out = walkOut(bought)
+        assertEquals(500 - DeepDive.tab(bought), out.treasure)
+        assertTrue(out.owed.isEmpty() && !out.thief)
+    }
+
+    @Test
+    fun leavingUnpaidWarnsOnceThenIsTheft() {
+        val warned = walkOut(inShop(0))
+        assertEquals(DiveNote.SHOP_SHORT, warned.note)
+        assertTrue(warned.hero.spot in carpet && !warned.thief)
+        val gone = DeepDive.step(warned, DiveSpot(warned.hero.spot.x + 1, warned.hero.spot.y))
+        assertTrue(gone.thief && gone.keeper == null)
+        assertTrue(gone.foes.count { it.species == DeepDive.KECLEON } >= DeepDive.GUARDS)
+    }
+
+    @Test
+    fun aShopItemCanBePutBack() {
+        val bought = inShop(0)
+        val back = DeepDive.putBack(bought)
+        assertTrue(back.owed.isEmpty())
+        assertEquals(bought.items.size + 1, back.items.size)
+    }
+
+    @Test
+    fun aMonsterHouseWakesOnceOnEntering() {
+        val s = DeepDive.start(hall, stairs, 5, 393, house = carpet)
+        val inside = s.copy(foes = emptyList(), traps = emptyList(), hero = s.hero.copy(spot = DiveSpot(6, 5)), partner = s.partner.copy(hp = 0))
+        val woke = DeepDive.wait(inside)
+        assertEquals(DiveNote.HOUSE, woke.note)
+        assertTrue(woke.foes.size >= 6 && woke.foes.all { it.spot in carpet })
+        assertTrue(woke.house == null)
+    }
+
+    @Test
+    fun theFirstFloorHasNoShopOrMonsterHouse() {
+        assertTrue((1L..200L).none { DeepDive.hasShop(it, 0, 1) || DeepDive.hasHouse(it, 0, 1) })
+        assertTrue((1L..200L).any { DeepDive.hasShop(it, 0, 2) } && (1L..200L).any { DeepDive.hasHouse(it, 0, 2) })
+    }
+
     @Test
     fun eachDungeonCanBeWonAndLost() {
         val grown = DiveProgress(iq = 15, upgrades = mapOf(DiveUpgrade.HEALTH to 4, DiveUpgrade.PACKED to 1))
