@@ -70,7 +70,7 @@ class AndroidMessageCapture(private val activity: ComponentActivity) : MessageCa
     }
 
     override suspend fun done(refs: Set<String>) {
-        if (refs.isNotEmpty()) withContext(Dispatchers.IO) { MintCaptureBox.done(activity, refs) }
+        withContext(Dispatchers.IO) { MintCaptureBox.doneOnceSaved(activity, refs) }
     }
 
     override suspend fun erase() {

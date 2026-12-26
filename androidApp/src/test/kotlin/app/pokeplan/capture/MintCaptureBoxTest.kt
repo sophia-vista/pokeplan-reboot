@@ -2,10 +2,13 @@ package app.pokeplan.capture
 
 import app.pokeplan.AndroidTestBase
 import app.pokeplan.FakeAndroidKeyStore
+import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.mint.CaptureCandidate
 import app.pokeplan.mint.CaptureChannel
 import app.pokeplan.mint.TxType
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -115,6 +118,25 @@ class MintCaptureBoxTest : AndroidTestBase() {
         MintCaptureBox.done(context, setOf("placed"))
         assertEquals(listOf("unplaced"), MintCaptureBox.waiting(context).map { it.ref })
         assertTrue(box().readText().startsWith("m1."))
+    }
+
+    @Test
+    fun anAlertStaysUntilItsRecordIsOnTheDisk() {
+        MintCaptureBox.add(context, listOf(alert("one")))
+        app.pokeplan.LiveStore.writeFailed = true
+        try { MintCaptureBox.doneOnceSaved(context, setOf("one")) } finally { app.pokeplan.LiveStore.writeFailed = false }
+        assertEquals(listOf("one"), MintCaptureBox.waiting(context).map { it.ref })
+        MintCaptureBox.doneOnceSaved(context, setOf("one"))
+        assertTrue(captureFiles().isEmpty())
+    }
+
+    @Test
+    fun anExpiredAlertLeavesABoxThatStillHoldsANewOne() {
+        val both = listOf(alert("old", at = System.currentTimeMillis() - 8L * 86_400_000L), alert("new"))
+        val items = Json.encodeToString(ListSerializer(CaptureCandidate.serializer()), both)
+        box().writeText(KeystoreMintKey.cipher().seal("{\"items\":$items}"))
+        assertEquals(listOf("new"), MintCaptureBox.waiting(context).map { it.ref })
+        assertFalse("\"old\"" in KeystoreMintKey.cipher().open(box().readText())!!, "it is gone from the file too")
     }
 
     @Test

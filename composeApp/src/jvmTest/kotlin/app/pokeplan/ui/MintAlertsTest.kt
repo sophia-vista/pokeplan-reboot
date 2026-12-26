@@ -38,7 +38,8 @@ class MintAlertsTest {
         override fun requestAlertNotifications(done: (Boolean) -> Unit) {}
         override fun watch(notifications: Boolean, messages: Boolean, scope: CaptureScope) {}
         override suspend fun waiting() = held
-        override suspend fun done(refs: Set<String>) { if (works) held = held.filter { it.ref !in refs } }
+        var onDone: (Set<String>) -> Unit = {}
+        override suspend fun done(refs: Set<String>) { onDone(refs); if (works) held = held.filter { it.ref !in refs } }
         override suspend fun erase() { held = emptyList() }
     }
 
@@ -64,9 +65,12 @@ class MintAlertsTest {
     fun anAlertStaysInTheBoxUntilItIsRemovedAndIsRecordedOnce() {
         val box = Box(listOf(alert("a")), works = false)
         val model = model(box, account = true)
+        val early = mutableListOf<String>()
+        box.onDone = { refs -> early += refs.filter { ref -> model.mintData.transactions.none { it.captureRef == ref } } }
         repeat(2) { show(model) { settle, _ -> settle() } }
         assertEquals(1, model.mintData.transactions.count { it.captureRef == "a" })
         assertEquals(1, box.held.size, "still held while the box cannot be written")
+        assertEquals(emptyList(), early, "it is recorded before it is removed")
         box.works = true
         show(model) { settle, _ -> settle() }
         assertTrue(box.held.isEmpty())

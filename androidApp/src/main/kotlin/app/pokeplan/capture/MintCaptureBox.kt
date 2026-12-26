@@ -2,6 +2,8 @@ package app.pokeplan.capture
 
 import android.content.Context
 import android.util.Log
+import app.pokeplan.LiveStore
+import app.pokeplan.app.storage.StoreWrites
 import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.mint.CaptureCandidate
 import kotlinx.serialization.Serializable
@@ -47,11 +49,18 @@ internal object MintCaptureBox {
     fun done(context: Context, refs: Set<String>) {
         for (f in files(context)) {
             val held = read(f) ?: continue
-            val left = held.filter { it.ref !in refs }
-            when {
-                left.isEmpty() -> f.delete()
-                left.size < held.size -> seal(left)?.let { write(f, it) }
-            }
+            leave(f, held, held.filter { it.ref !in refs })
+        }
+    }
+
+    fun doneOnceSaved(context: Context, refs: Set<String>) {
+        if (refs.isNotEmpty() && StoreWrites.flush() && !StoreWrites.failed && !LiveStore.writeFailed) done(context, refs)
+    }
+
+    private fun leave(f: File, held: List<CaptureCandidate>, left: List<CaptureCandidate>) {
+        when {
+            left.isEmpty() -> f.delete()
+            left.size < held.size -> seal(left)?.let { write(f, it) }
         }
     }
 
@@ -59,7 +68,8 @@ internal object MintCaptureBox {
         temp(file(context)).delete()
         for (f in files(context)) {
             val held = read(f)
-            if (if (held == null) f.lastModified() < now - KEEP_MILLIS else held.none { it.atMillis >= now - KEEP_MILLIS }) f.delete()
+            if (held != null) leave(f, held, held.filter { it.atMillis >= now - KEEP_MILLIS })
+            else if (f.lastModified() < now - KEEP_MILLIS) f.delete()
         }
     }
 
