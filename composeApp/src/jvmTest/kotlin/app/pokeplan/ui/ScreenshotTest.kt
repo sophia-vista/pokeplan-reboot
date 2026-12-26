@@ -717,7 +717,14 @@ class ScreenshotTest {
             val (map, stairs) = app.pokeplan.ui.world.diveFloor(7, 1)
             val dive = app.pokeplan.world.DeepDive.start(map, stairs, 7, 393)
             val near = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 2 }.keys.first()
-            store.diveSave(dive.copy(turn = 1, foes = dive.foes + app.pokeplan.world.DiveUnit(98, near, 8, 13, 99)))
+            val round = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it in 2..3 }.keys.filter { it != near }.take(3)
+            val things = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE, app.pokeplan.world.DiveKind.TREASURE)
+            store.diveSave(dive.copy(
+                turn = 1, foes = dive.foes + app.pokeplan.world.DiveUnit(98, near, 8, 13, 99), treasure = 34,
+                bag = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE),
+                items = round.zip(things).map { app.pokeplan.world.DiveItem(it.second, it.first, 10) },
+                traps = listOf(app.pokeplan.world.DiveTrap(app.pokeplan.world.DiveSnare.WARP, app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 4 }.keys.first(), seen = true)),
+            ))
             val model = AppModel(store)
             render(name, height = 1100, frames = 60) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }
         }

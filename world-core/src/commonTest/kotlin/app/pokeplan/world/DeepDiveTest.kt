@@ -13,6 +13,8 @@ class DeepDiveTest {
         var guard = 0
         while (s.status == DiveStatus.PLAYING && guard++ < 600) {
             if (s.atStairs) { s = DeepDive.descend(s, hall, stairs); continue }
+            val apple = s.bag.indexOf(DiveKind.APPLE)
+            if (apple >= 0 && s.hero.hp <= s.hero.maxHp - DeepDive.APPLE_HEAL) { s = DeepDive.use(s, apple); continue }
             val far = DeepDive.distances(hall, s.stairs)
             val here = s.hero.spot
             val foe = s.foes.firstOrNull { DeepDive.canStep(hall, here, it.spot) }
@@ -49,6 +51,38 @@ class DeepDiveTest {
         assertTrue(after.foes.single().hp < 50)
         assertTrue(after.hero.hp < set.hero.hp)
         assertEquals(1, after.turn)
+    }
+
+    @Test
+    fun leavingKeepsTheTreasureAndFaintingKeepsHalf() {
+        val s = DeepDive.start(hall, stairs, 1, 393, banked = 100).copy(treasure = 41)
+        val left = DeepDive.leave(s.copy(atStairs = true))
+        assertEquals(DiveStatus.LEFT, left.status)
+        assertEquals(141, left.banked)
+        assertEquals(left, DeepDive.leave(left))
+        val beside = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
+        val doomed = s.copy(hero = s.hero.copy(hp = 1), foes = listOf(DiveUnit(98, beside, 50, 50, 1)), partner = s.partner.copy(hp = 0))
+        val fainted = DeepDive.wait(doomed)
+        assertEquals(DiveStatus.FAINTED, fainted.status)
+        assertEquals(120, fainted.banked)
+    }
+
+    @Test
+    fun itemsArePickedUpAndUsedAndTrapsSpring() {
+        val s = DeepDive.start(hall, stairs, 1, 393).copy(foes = emptyList(), items = emptyList(), traps = emptyList(), stairs = DiveSpot(18, 12))
+        val to = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
+        val got = DeepDive.step(s.copy(items = listOf(DiveItem(DiveKind.APPLE, to))), to)
+        assertEquals(listOf(DiveKind.APPLE), got.bag)
+        val ate = DeepDive.use(got.copy(hero = got.hero.copy(hp = 5)), 0)
+        assertTrue(ate.hero.hp in 25..26)
+        assertTrue(ate.bag.isEmpty())
+        val full = DeepDive.step(s.copy(bag = List(DeepDive.BAG_SIZE) { DiveKind.APPLE }, items = listOf(DiveItem(DiveKind.PEBBLE, to))), to)
+        assertEquals(1, full.items.size)
+        val hurt = DeepDive.step(s.copy(traps = listOf(DiveTrap(DiveSnare.POISON, to))), to)
+        assertEquals(DeepDive.HERO_HP - DeepDive.POISON_DAMAGE, hurt.hero.hp)
+        assertTrue(hurt.traps.single().seen)
+        val none = DeepDive.use(s.copy(bag = listOf(DiveKind.PEBBLE)), 0)
+        assertEquals(listOf(DiveKind.PEBBLE), none.bag)
     }
 
     @Test

@@ -11,9 +11,19 @@ data class DiveSpot(val x: Int, val y: Int)
 @Serializable
 data class DiveUnit(val species: Int, val spot: DiveSpot, val hp: Int, val maxHp: Int, val id: Int = 0)
 
-enum class DiveStatus { PLAYING, CLEARED, FAINTED }
+enum class DiveStatus { PLAYING, CLEARED, FAINTED, LEFT }
 
-enum class DiveNote { NONE, HIT, HURT, BEAT, PARTNER_DOWN, STAIRS }
+enum class DiveKind { APPLE, PEBBLE, TREASURE }
+
+enum class DiveSnare { POISON, WARP, SLUMBER, TRIP }
+
+@Serializable
+data class DiveItem(val kind: DiveKind, val spot: DiveSpot, val amount: Int = 0)
+
+@Serializable
+data class DiveTrap(val kind: DiveSnare, val spot: DiveSpot, val seen: Boolean = false)
+
+enum class DiveNote { NONE, HIT, HURT, BEAT, PARTNER_DOWN, STAIRS, FOUND, BAG_FULL, ATE, THREW, NO_TARGET, POISON, WARP, SLUMBER, TRIP }
 
 @Serializable
 data class DiveState(
@@ -29,6 +39,11 @@ data class DiveState(
     val note: DiveNote = DiveNote.NONE,
     val noteSpecies: Int = 0,
     val atStairs: Boolean = false,
+    val items: List<DiveItem> = emptyList(),
+    val traps: List<DiveTrap> = emptyList(),
+    val bag: List<DiveKind> = emptyList(),
+    val treasure: Int = 0,
+    val banked: Int = 0,
 )
 
 object DeepDive {
@@ -39,6 +54,12 @@ object DeepDive {
     const val STAIRS_HEAL = 12
     const val SIGHT = 6
     const val SAFE_DISTANCE = 6
+    const val BAG_SIZE = 4
+    const val APPLE_HEAL = 20
+    const val PEBBLE_DAMAGE = 12
+    const val PEBBLE_RANGE = 4
+    const val POISON_DAMAGE = 8
+    const val TRAPS = 3
     val heroes = listOf(393, 390, 387)
     val foeSpecies = listOf(422, 98, 90, 140, 222)
 
@@ -63,10 +84,10 @@ object DeepDive {
         return far
     }
 
-    fun start(map: List<String>, stairs: DiveSpot, seed: Long, hero: Int): DiveState {
+    fun start(map: List<String>, stairs: DiveSpot, seed: Long, hero: Int, banked: Int = 0): DiveState {
         val lead = DiveUnit(hero, stairs, HERO_HP, HERO_HP)
         val friend = DiveUnit(partnerFor(hero), stairs, PARTNER_HP, PARTNER_HP)
-        return lay(DiveState(1, map, stairs, lead, friend, emptyList(), seed), 1, map, stairs)
+        return lay(DiveState(1, map, stairs, lead, friend, emptyList(), seed, banked = banked), 1, map, stairs)
     }
 
     fun descend(state: DiveState, map: List<String>, stairs: DiveSpot): DiveState =
@@ -84,9 +105,17 @@ object DeepDive {
         val hp = 8 + 3 * floor
         val foes = room.take(2 + floor / 2).mapIndexed { i, spot -> DiveUnit(foeSpecies.random(random), spot, hp, hp, i + 1) }
         val partner = state.partner.copy(spot = beside, hp = if (state.partner.hp <= 0) PARTNER_HP else state.partner.hp)
+        val taken = foes.map { it.spot }.toSet() + entry + beside + stairs
+        val spots = cells.filter { it !in taken && around(map, it).size >= 5 }.shuffled(random).toMutableList()
+        fun spot(): DiveSpot? = spots.removeFirstOrNull()
+        val kinds = listOfNotNull(DiveKind.TREASURE, DiveKind.TREASURE, DiveKind.APPLE, DiveKind.PEBBLE.takeIf { random.nextBoolean() })
+        val items = kinds.mapNotNull { kind ->
+            spot()?.let { DiveItem(kind, it, if (kind == DiveKind.TREASURE) floor * 10 + random.nextInt(10) else 0) }
+        }
+        val traps = (1..TRAPS).mapNotNull { spot()?.let { DiveTrap(DiveSnare.entries.random(random), it) } }
         return state.copy(
             floor = floor, map = map, stairs = stairs, hero = state.hero.copy(spot = entry), partner = partner, foes = foes,
-            atStairs = false, note = DiveNote.NONE,
+            atStairs = false, note = DiveNote.NONE, items = items, traps = traps,
         )
     }
 
@@ -102,11 +131,68 @@ object DeepDive {
             val partner = if (now.partner.spot == to && now.partner.hp > 0) now.partner.copy(spot = from) else now.partner
             now = now.copy(hero = now.hero.copy(spot = to), partner = partner)
             if (to == now.stairs) {
-                return if (now.floor >= FLOORS) now.copy(status = DiveStatus.CLEARED, turn = now.turn + 1)
+                return if (now.floor >= FLOORS) end(now.copy(turn = now.turn + 1), DiveStatus.CLEARED)
                 else now.copy(atStairs = true, note = DiveNote.STAIRS, turn = now.turn + 1)
             }
+            now = pickUp(now)
+            val trap = now.traps.firstOrNull { it.spot == to }
+            if (trap != null) return spring(now, trap, random)
         }
         return others(now, random)
+    }
+
+    private fun pickUp(state: DiveState): DiveState {
+        val item = state.items.firstOrNull { it.spot == state.hero.spot } ?: return state
+        val rest = state.items - item
+        return when {
+            item.kind == DiveKind.TREASURE -> state.copy(items = rest, treasure = state.treasure + item.amount, note = DiveNote.FOUND)
+            state.bag.size >= BAG_SIZE -> state.copy(note = DiveNote.BAG_FULL)
+            else -> state.copy(items = rest, bag = state.bag + item.kind, note = DiveNote.FOUND)
+        }
+    }
+
+    private fun spring(state: DiveState, trap: DiveTrap, random: Random): DiveState {
+        val shown = state.copy(traps = state.traps.map { if (it.spot == trap.spot) it.copy(seen = true) else it })
+        return when (trap.kind) {
+            DiveSnare.POISON -> others(shown.copy(hero = shown.hero.copy(hp = (shown.hero.hp - POISON_DAMAGE).coerceAtLeast(1))), random)
+                .let { it.copy(note = if (it.status == DiveStatus.PLAYING) DiveNote.POISON else it.note) }
+            DiveSnare.WARP -> {
+                val taken = shown.foes.map { it.spot }.toSet() + shown.partner.spot + shown.stairs + shown.hero.spot
+                val to = distances(shown.map, shown.stairs).keys.filter { it !in taken }.sortedWith(compareBy({ it.y }, { it.x })).random(random)
+                others(shown.copy(hero = shown.hero.copy(spot = to)), random).let { it.copy(note = DiveNote.WARP) }
+            }
+            DiveSnare.SLUMBER -> {
+                var asleep = shown
+                repeat(3) { if (asleep.status == DiveStatus.PLAYING) asleep = others(asleep, random) }
+                if (asleep.status == DiveStatus.PLAYING) asleep.copy(note = DiveNote.SLUMBER) else asleep
+            }
+            DiveSnare.TRIP -> others(shown.copy(bag = shown.bag.dropLast(1)), random).let { it.copy(note = DiveNote.TRIP) }
+        }
+    }
+
+    private fun end(state: DiveState, status: DiveStatus): DiveState {
+        val kept = if (status == DiveStatus.FAINTED) state.treasure / 2 else state.treasure
+        return state.copy(status = status, atStairs = false, treasure = kept, banked = state.banked + kept)
+    }
+
+    fun leave(state: DiveState): DiveState =
+        if (!state.atStairs || state.status != DiveStatus.PLAYING) state else end(state, DiveStatus.LEFT)
+
+    fun use(state: DiveState, slot: Int): DiveState {
+        if (state.status != DiveStatus.PLAYING || state.atStairs) return state
+        val kind = state.bag.getOrNull(slot) ?: return state
+        val random = Random(state.seed * 7919 + state.floor * 100_000L + state.turn)
+        val bag = state.bag.filterIndexed { i, _ -> i != slot }
+        return when (kind) {
+            DiveKind.APPLE -> others(state.copy(bag = bag, hero = state.hero.copy(hp = (state.hero.hp + APPLE_HEAL).coerceAtMost(state.hero.maxHp)), note = DiveNote.ATE), random)
+            DiveKind.PEBBLE -> {
+                val foe = state.foes.filter { apart(it.spot, state.hero.spot) <= PEBBLE_RANGE }.minByOrNull { apart(it.spot, state.hero.spot) }
+                    ?: return state.copy(note = DiveNote.NO_TARGET)
+                val hit = strike(state.copy(bag = bag), foe, PEBBLE_DAMAGE, random)
+                others(hit.copy(note = if (hit.note == DiveNote.HIT) DiveNote.THREW else hit.note), random)
+            }
+            DiveKind.TREASURE -> state
+        }
     }
 
     fun next(state: DiveState, target: DiveSpot): DiveSpot? {
@@ -156,7 +242,7 @@ object DeepDive {
             if (adjacent(now.map, foe.spot, now.hero.spot)) {
                 val hp = (now.hero.hp - damage).coerceAtLeast(0)
                 now = now.copy(hero = now.hero.copy(hp = hp), note = DiveNote.HURT, noteSpecies = foe.species)
-                if (hp == 0) return now.copy(status = DiveStatus.FAINTED, turn = now.turn + 1)
+                if (hp == 0) return end(now.copy(turn = now.turn + 1), DiveStatus.FAINTED)
             } else if (partnerUp && adjacent(now.map, foe.spot, now.partner.spot)) {
                 val hp = (now.partner.hp - damage).coerceAtLeast(0)
                 now = now.copy(partner = now.partner.copy(hp = hp), note = if (hp == 0) DiveNote.PARTNER_DOWN else now.note)
