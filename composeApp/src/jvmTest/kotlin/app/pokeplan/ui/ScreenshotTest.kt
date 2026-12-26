@@ -763,8 +763,9 @@ class ScreenshotTest {
     fun worldDeepDive() {
         fun shot(name: String, dark: Boolean) {
             val store = started()
-            val (map, stairs) = app.pokeplan.ui.world.diveFloor(7, 1)
-            val dive = app.pokeplan.world.DeepDive.start(map, stairs, 7, 393)
+            val made = app.pokeplan.ui.world.diveFloor(7, 1)
+            val map = made.map
+            val dive = app.pokeplan.world.DeepDive.start(map, made.stairs, 7, 393, rooms = made.rooms)
             val near = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 2 }.keys.first()
             val round = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it in 2..3 }.keys.filter { it != near }.take(3)
             val things = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE, app.pokeplan.world.DiveKind.TREASURE)
@@ -781,6 +782,21 @@ class ScreenshotTest {
         camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0)) }
         val rested = AppModel(camp)
         render("deep-dive-camp", height = 1300, frames = 30) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) {} } } }
+        render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), "Beach Cave", {}, {}) } } }
+        fun special(name: String, shop: Boolean) {
+            val store = started()
+            val seed = (1L..500L).first { if (shop) app.pokeplan.world.DeepDive.hasShop(it, 0, 2) else app.pokeplan.world.DeepDive.hasHouse(it, 0, 2) }
+            val made = app.pokeplan.ui.world.diveFloor(seed, 2)
+            val dive = app.pokeplan.world.DeepDive.start(made.map, made.stairs, seed, 393, shop = made.shop, house = made.house, rooms = made.rooms)
+            val area = requireNotNull(if (shop) made.shop else made.house)
+            val inside = app.pokeplan.world.DeepDive.distances(made.map, made.stairs).keys.filter { it in area && it != dive.keeper && dive.items.none { item -> item.spot == it } }.first()
+            val here = dive.copy(turn = 1, treasure = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
+            store.diveSave(if (shop) app.pokeplan.world.DeepDive.wait(here).copy(owed = dive.items.filter { it.price > 0 }.take(1), bag = listOf(app.pokeplan.world.DiveKind.APPLE)) else app.pokeplan.world.DeepDive.wait(here))
+            val model = AppModel(store)
+            render(name, height = 1100, frames = 60) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }
+        }
+        special("deep-dive-shop", true)
+        special("deep-dive-house", false)
         shot("deep-dive-light", false)
         shot("deep-dive-dark", true)
     }
@@ -796,7 +812,7 @@ class ScreenshotTest {
             val model = AppModel(store)
             render(name, height = 1100, frames = 60, interact = { scene ->
                 if (tap) {
-                    val at = androidx.compose.ui.geometry.Offset(203f, 425f)
+                    val at = androidx.compose.ui.geometry.Offset(203f, 534f)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                 }
@@ -805,6 +821,12 @@ class ScreenshotTest {
         shot("rescue-gather-light", false, false)
         shot("rescue-battle-light", false, true)
         shot("rescue-gather-dark", true, false)
+        val strong = started()
+        strong.rescueSave(app.pokeplan.world.RescueState(apples = 940.0, stones = 320.0, floor = 12, lastAt = clock.millis, lineup = mapOf(0 to 4, 1 to 155, 2 to 252), boosts = mapOf(0 to app.pokeplan.world.RescueBoost(10196, clock.millis + 30_000, clock.millis + 630_000)), helpers = listOf(
+            app.pokeplan.world.RescueHelper(50), app.pokeplan.world.RescueHelper(50), app.pokeplan.world.RescueHelper(50),
+        )))
+        val forms = AppModel(strong)
+        render("rescue-forms-light", height = 1100, frames = 60) { PixelTheme(false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(forms, {}) {} } } }
         val explorer = started()
         explorer.rescueSave(app.pokeplan.world.RescueState(apples = 3000.0, lastAt = clock.millis, areas = 4))
         val scouting = AppModel(explorer)
@@ -904,6 +926,29 @@ class ScreenshotTest {
             model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
             model.store.worldContestStart(kind, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
             render("contest-hall-${kind.name.lowercase()}-dark", height = 1500, density = 2.625f, width = 945, interact = tap(name)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+        model.store.worldContestQuit()
+        run {
+            val longest = store.data.player.pokemon.mapIndexed { i, p -> p.copy(nickname = "Longest Nickname Of ${i + 1}", level = if (i == 0) 5 else p.level) }
+            val crowded = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(pokemon = longest)))), clock)
+            val lone = started()
+            fun shoot(shot: String, on: GameStore, still: Boolean, vararg taps: String) {
+                on.worldContestQuit()
+                val shown = AppModel(on).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
+                render("contest-audit-$shot", height = 1900, fontScale = 1.3f, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
+            }
+            val long = longest.maxByOrNull { it.level }!!
+            val set = long.activeMoves.map { it.name }
+            shoot("long-picker", crowded, false, "Cool")
+            shoot("long-backstage", crowded, false, "Cool", long.nickname)
+            shoot("long-show", crowded, false, "Cool", long.nickname, "Start the show")
+            shoot("long-acting", crowded, false, "Cool", long.nickname, "Start the show", set[0])
+            shoot("long-result", crowded, true, "Cool", long.nickname, "Start the show", set[0], set[1 % set.size], set[0], set[1 % set.size], set[0])
+            shoot("lone-picker", lone, false, "Cool")
+            shoot("lone-show", lone, false, "Cool", lone.data.player.pokemon.first().nickname, "Start the show")
+            val weak = lone.data.player.pokemon.first()
+            val only = weak.activeMoves.first().name
+            shoot("lone-result", lone, true, "Cool", weak.nickname, "Start the show", only, only, only, only, only)
         }
         model.worldSection = app.pokeplan.ui.world.WorldSection.ATHLON
         render("athlon-picker-dark", height = 1700, interact = tap("Speed course")) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }

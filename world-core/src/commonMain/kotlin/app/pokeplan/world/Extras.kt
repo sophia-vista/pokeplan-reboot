@@ -1,10 +1,8 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
-import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.special.SpecialWays
 import kotlinx.serialization.Serializable
@@ -119,68 +117,5 @@ object MaxLair {
     fun claim(data: WorldData, now: Long): WorldData? {
         val run = data.lair ?: return null
         return if (now - run.startedAt < MILLIS) null else data.copy(lair = null, lairAt = now)
-    }
-}
-
-enum class Course(val label: String, val event: String, val stat: String, val help: String) {
-    SPEED("Speed", "Hurdle Dash", "Speed", "Tap Jump just before each hurdle. A trip costs time."),
-    POWER("Power", "Block Smash", "Attack", "Tap fast to break blocks. Swap in a teammate when one tires."),
-    SKILL("Skill", "Snow Throw", "Sp. Atk", "Tap a target to throw. The middle counts most."),
-    STAMINA("Stamina", "Relay Run", "HP", "Swap before a runner tires."),
-    JUMP("Jump", "Lamp Jump", "Sp. Def", "Tap as soon as the lamp lights.");
-
-    fun base(p: OwnedPokemon): Int = p.form.stats.let {
-        when (this) {
-            SPEED -> it.speed
-            POWER -> it.attack
-            SKILL -> it.spAttack
-            STAMINA -> it.hp
-            JUMP -> it.spDefense
-        }
-    }
-}
-
-data class CourseResult(val scores: List<Int>, val total: Int, val rivals: List<Int>, val medals: List<Int>) {
-    val place: Int get() = 1 + rivals.count { it > total }
-}
-
-object Pokeathlon {
-    const val ENTRANTS = 3
-    const val ON_THEIR_OWN = 0.5
-    const val MAX_STARS = 5
-    val MEDALS = listOf("Bronze", "Silver", "Gold")
-    val MARKS = listOf(200, 300, 380)
-    val TEAM_MARKS = listOf(600, 900, 1_140)
-    private val PRIZES = listOf(400, 800, 1_600)
-    private val rivalTeams = listOf("Team Persian", "Team Pidgeot", "Team Azumarill", "Team Ledian", "Team Furret", "Team Raticate")
-
-    fun rivalNames(seed: Long): List<String> = rivalTeams.shuffled(Random(seed)).take(3)
-
-    fun stars(course: Course, p: OwnedPokemon, fed: Boolean = false): Int = (course.base(p) / 30 + if (fed) 1 else 0).coerceIn(1, MAX_STARS)
-
-    fun score(course: Course, p: OwnedPokemon, performance: Double, fed: Boolean = false): Int =
-        ((stars(course, p, fed) * 50 + p.level / 2) * (0.5 + performance.coerceIn(0.0, 1.0))).toInt()
-
-    fun run(course: Course, team: List<OwnedPokemon>, performance: Double, seed: Long, fed: Set<String> = emptySet()): CourseResult {
-        val scores = team.map { score(course, it, performance, it.id in fed) }
-        val random = Random(seed * 17 + course.ordinal)
-        val rivals = List(3) { 450 + random.nextInt(500) }
-        return CourseResult(scores, scores.sum(), rivals, scores.map { s -> MARKS.count { s >= it } })
-    }
-
-    fun best(data: WorldData, course: Course): Int = data.courseMedals[course.name] ?: 0
-
-    private fun reached(total: Int): Int = TEAM_MARKS.count { total >= it }
-
-    fun prize(data: WorldData, course: Course, total: Int): Int = (best(data, course) until reached(total)).sumOf { PRIZES[it] }
-
-    fun awarded(data: WorldData, course: Course, team: List<OwnedPokemon>, result: CourseResult): WorldData {
-        var out = data
-        team.forEachIndexed { i, p -> out = out.honour(listOf(p.id)) { it.copy(medals = it.medals + (course.name to maxOf(result.medals[i], it.medals[course.name] ?: 0))) } }
-        val level = reached(result.total)
-        return out.copy(
-            courseMedals = if (level > best(data, course)) data.courseMedals + (course.name to level) else data.courseMedals,
-            pokeEarned = data.pokeEarned + prize(data, course, result.total),
-        )
     }
 }

@@ -4,12 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,6 +75,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.typeWash
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.ContestPrize
+import app.pokeplan.world.ContestEffect
 import app.pokeplan.world.ContestShow
 import app.pokeplan.world.Contests
 import app.pokeplan.world.RivalHabit
@@ -82,7 +83,6 @@ import app.pokeplan.world.RivalHabit
 private val PLACES = listOf("1st", "2nd", "3rd", "4th")
 private const val ACT_MILLIS = 900L
 private const val SCREEN_WIDTH = 240f
-private const val SCREEN_HEIGHT = 160f
 
 private fun mascot(kind: ContestKind): Int = when (kind) {
     ContestKind.COOL -> 448
@@ -291,7 +291,7 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
         else -> "$name appealed with ${turn.move}!"
     }
     WorldHead("${Contests.RANKS[show.rank]} ${show.kind.label}, turn ${show.turns.size} of ${Contests.TURNS}")
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(SCREEN_WIDTH / SCREEN_HEIGHT).clickable(role = Role.Button, onClickLabel = "Skip", onClick = end)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Skip", onClick = end)) {
         val px = maxWidth / SCREEN_WIDTH
         Box(Modifier.size(px * 148, px * 112).clip(PixelShape)) {
             SceneImage("contest-${show.kind.name.lowercase()}", Modifier.matchParentSize(), scale = 2, drop = 48)
@@ -320,9 +320,9 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
                 }
             }
         }
-        Box(Modifier.offset(y = px * 112).size(px * 148, px * 48), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.padding(top = px * 112).width(px * 148).heightIn(min = px * 48), contentAlignment = Alignment.CenterStart) {
             Art("message", Modifier.matchParentSize())
-            Text(message, Modifier.padding(horizontal = px * 7), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk, maxLines = 2)
+            Text(message, Modifier.padding(horizontal = px * 7, vertical = px * 6), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
         }
     }
     Soft("Tap to skip.")
@@ -459,10 +459,12 @@ private fun Results(p: OwnedPokemon, show: ContestShow, prize: ContestPrize?, ag
     Column {
         WorldHead("Your turns")
         FactRow("Appeal round", value = "♥ ${show.appeal}")
-        show.turns.forEach { t ->
+        show.turns.forEachIndexed { n, t ->
             val notes = listOfNotNull(
                 if (t.burst) "Crowd burst" else null, if (t.combo) "Combo" else if (t.fitting) "Suited" else "Did not suit",
                 if (t.jammed) "Jammed" else null, t.effect?.label,
+                if (show.turns.getOrNull(n - 1)?.move == t.move) "Repeated, 2 fewer" else null,
+                if (show.turns.getOrNull(n - 1)?.effect == ContestEffect.SHOWSTOPPER) "Tired, 1 fewer" else null,
             )
             FactRow(t.move, notes.joinToString(". "), value = "♥ ${t.hearts.first()}")
         }

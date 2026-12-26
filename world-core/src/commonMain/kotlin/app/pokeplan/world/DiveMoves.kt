@@ -1,27 +1,11 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.dex.PokemonType
-import app.pokeplan.core.dex.PokemonType.BUG
-import app.pokeplan.core.dex.PokemonType.DARK
-import app.pokeplan.core.dex.PokemonType.DRAGON
-import app.pokeplan.core.dex.PokemonType.ELECTRIC
-import app.pokeplan.core.dex.PokemonType.FAIRY
-import app.pokeplan.core.dex.PokemonType.FIGHTING
-import app.pokeplan.core.dex.PokemonType.FIRE
-import app.pokeplan.core.dex.PokemonType.FLYING
-import app.pokeplan.core.dex.PokemonType.GHOST
-import app.pokeplan.core.dex.PokemonType.GRASS
-import app.pokeplan.core.dex.PokemonType.GROUND
-import app.pokeplan.core.dex.PokemonType.ICE
-import app.pokeplan.core.dex.PokemonType.NORMAL
-import app.pokeplan.core.dex.PokemonType.POISON
-import app.pokeplan.core.dex.PokemonType.PSYCHIC
-import app.pokeplan.core.dex.PokemonType.ROCK
-import app.pokeplan.core.dex.PokemonType.STEEL
-import app.pokeplan.core.dex.PokemonType.WATER
+import app.pokeplan.core.dex.TypeChart
 
 enum class DiveRange(val title: String, val reach: Int) {
     FRONT("Front", 1), LUNGE("Lunge", 2), LINE("Line", 4), AROUND("Around", 1), ROOM("Room", 3),
@@ -44,58 +28,13 @@ object DiveMoves {
     private val poisons = setOf("poison-sting", "acid", "sludge", "poison-fang", "smog", "poison-tail", "cross-poison", "poison-jab")
     private val numbs = setOf("thunder-shock", "spark", "discharge", "nuzzle", "lick", "body-slam", "force-palm", "thunder-punch", "thunder-fang")
 
-    private val strong: Map<PokemonType, Set<PokemonType>> = mapOf(
-        FIRE to setOf(GRASS, ICE, BUG, STEEL),
-        WATER to setOf(FIRE, GROUND, ROCK),
-        ELECTRIC to setOf(WATER, FLYING),
-        GRASS to setOf(WATER, GROUND, ROCK),
-        ICE to setOf(GRASS, GROUND, FLYING, DRAGON),
-        FIGHTING to setOf(NORMAL, ICE, ROCK, DARK, STEEL),
-        POISON to setOf(GRASS, FAIRY),
-        GROUND to setOf(FIRE, ELECTRIC, POISON, ROCK, STEEL),
-        FLYING to setOf(GRASS, FIGHTING, BUG),
-        PSYCHIC to setOf(FIGHTING, POISON),
-        BUG to setOf(GRASS, PSYCHIC, DARK),
-        ROCK to setOf(FIRE, ICE, FLYING, BUG),
-        GHOST to setOf(PSYCHIC, GHOST),
-        DRAGON to setOf(DRAGON),
-        DARK to setOf(PSYCHIC, GHOST),
-        STEEL to setOf(ICE, ROCK, FAIRY),
-        FAIRY to setOf(FIGHTING, DRAGON, DARK),
-    )
-
-    private val weak: Map<PokemonType, Set<PokemonType>> = mapOf(
-        NORMAL to setOf(ROCK, STEEL),
-        FIRE to setOf(FIRE, WATER, ROCK, DRAGON),
-        WATER to setOf(WATER, GRASS, DRAGON),
-        ELECTRIC to setOf(ELECTRIC, GRASS, DRAGON),
-        GRASS to setOf(FIRE, GRASS, POISON, FLYING, BUG, DRAGON, STEEL),
-        ICE to setOf(FIRE, WATER, ICE, STEEL),
-        FIGHTING to setOf(POISON, FLYING, PSYCHIC, BUG, FAIRY),
-        POISON to setOf(POISON, GROUND, ROCK, GHOST),
-        GROUND to setOf(GRASS, BUG),
-        FLYING to setOf(ELECTRIC, ROCK, STEEL),
-        PSYCHIC to setOf(PSYCHIC, STEEL),
-        BUG to setOf(FIRE, FIGHTING, POISON, FLYING, GHOST, STEEL, FAIRY),
-        ROCK to setOf(FIGHTING, GROUND, STEEL),
-        GHOST to setOf(DARK),
-        DRAGON to setOf(STEEL),
-        DARK to setOf(FIGHTING, DARK, FAIRY),
-        STEEL to setOf(FIRE, WATER, ELECTRIC, STEEL),
-        FAIRY to setOf(FIRE, POISON, STEEL),
-    )
-
-    private val none: Map<PokemonType, PokemonType> = mapOf(
-        NORMAL to GHOST, ELECTRIC to GROUND, FIGHTING to GHOST, POISON to STEEL, GROUND to FLYING, PSYCHIC to DARK, GHOST to NORMAL, DRAGON to FAIRY,
-    )
-
     fun against(attack: PokemonType, defender: Int, sharp: Double = 1.4): Double =
         Dex.defaultForm(defender).types.fold(1.0) { so, type ->
-            so * when {
-                none[attack] == type -> 0.5
-                type in strong[attack].orEmpty() -> sharp
-                type in weak[attack].orEmpty() -> 0.7
-                else -> 1.0
+            so * when (TypeChart.against(attack, type)) {
+                Effectiveness.IMMUNE -> 0.5
+                Effectiveness.SUPER -> sharp
+                Effectiveness.NOT_VERY -> 0.7
+                Effectiveness.NEUTRAL -> 1.0
             }
         }
 

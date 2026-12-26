@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-323.** REP-277 to 297 are left free for sessions that were already claiming ids.
+- One row per item. Ids are never reused. **Next free id: REP-325.** REP-277 to 297 are left free for sessions that were already claiming ids.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -33,8 +33,9 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
 | REP-278 | **Two more Game Corner games:** Level Tower and Flow Shooter. Logic built and tested, screens not (Gate Run is built). Rules in `MODULES/WORLD.md` | New looks the owner likes |
 | REP-279 | **Rescue Base:** first version built (Gather, Battle, base stages, New Rescue Team). Skills, recruits, evolving, Gummis and IQ, endless floors, Explore, challenges, stars and milestones built. `MODULES/RESCUE_BASE.md` | The owner tries it on the phone |
-| REP-280 | **Guild Expedition:** built: moves, items, traps, leaving, IQ skills, upgrades, four dungeons, recruits. `MODULES/DEEP_DIVE.md` | The owner tries it on the phone |
+| REP-280 | **Guild Expedition:** built: moves, items, traps, leaving, IQ skills, upgrades, four dungeons, recruits, shops, Monster Houses, and roguelike slice 1 (starter pick, room reveal, map). Open: slices 2 to 4. `MODULES/DEEP_DIVE.md` | The owner tries it on the phone |
 | REP-281 | **Region games:** ten deep side games, one per region, opened from the map. `MODULES/REGION_GAMES.md` | In its build order. Done: doors on the map (#809), engine test. In progress: Sinnoh, first slice |
+| REP-323 | **Pokéathlon:** festival of three events, ten events, campaign and long goal. `MODULES/POKEATHLON.md` | In progress: logic built; screens next, pictures first |
 | REP-231 | **Trim the long spec files** (`MODULES/WORLD.md`, `MINT.md`, `PLAN.md`, `HEAL.md`, `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`): all are near 5,000 words or over | - |
 
 ## Pokémon batch, order of work
@@ -61,7 +62,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 |---|---|---|---|
 | REP-038 | **Search across every module.** No private text may leave its module's screen. The today part, the share sheet and the Add task, Focus and Camera tiles are built | A spec first | T2.23 |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: a card put off stays put off until tomorrow (a small stored field, approved), and more card types (MINT imports to confirm). CARE and HEAL have no cards | - | - |
-| REP-260 | **Sound controls:** one mute, audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - | - |
+| REP-260 | **Sound controls:** audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - | - |
 | REP-261 | **Smarter updates:** a background check, and art kept apart from the app download (was REP-075, REP-077). Small patch updates are built | - | - |
 | REP-304 | **Swipe left to delete in every list,** as `FEATURES/DESIGN_SYSTEM.md`, "Lists", says. Only CARE's journal and BASE's recipes have it | - | - |
 | REP-305 | **PokéLife Calendar and PokéLife Notes,** each with its own app icon and card in the app switcher, like the camera. Same data and rewards as PLAN | - | - |

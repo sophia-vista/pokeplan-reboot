@@ -280,7 +280,7 @@ class DungeonFloorTest {
             val life = TownLife()
             life.floor = geo
             val walls = (1 until f.rows - 1).flatMap { y -> (1 until f.cols - 3).map { Cell(it, y) } }
-                .filter { f.isFloor(it) && !f.isFloor(Cell(it.x + 1, it.y)) && f.isFloor(Cell(it.x + 2, it.y)) }
+                .filter { f.isFloor(it) && f.map.at(it.x + 1, it.y) == TownCell.WALL && f.isFloor(Cell(it.x + 2, it.y)) }
             val pair = walls.firstOrNull() ?: continue
             life.spots["l"] = { geo.spotOf(pair) }
             life.spots["r"] = { geo.spotOf(Cell(pair.x + 2, pair.y)) }

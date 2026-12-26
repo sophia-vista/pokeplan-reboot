@@ -346,7 +346,8 @@ class PetAction : ActionCallback {
         val store = widgetStore(context)
         store.pet()
         if (store.data.settings.haptics) app.pokeplan.platform.AndroidHaptics(context).tick()
-        store.data.player.buddy?.takeIf { store.data.settings.criesLevel > 0f }?.let { AndroidCryPlayer(context).play(it.speciesId, store.data.settings.criesLevel) }
+        store.data.player.buddy?.takeIf { store.data.settings.criesLevel > 0f && !app.pokeplan.platform.AndroidPhoneState(context).hushed }
+            ?.let { AndroidCryPlayer.shared(context).play(it.speciesId, store.data.settings.criesLevel * app.pokeplan.ui.Loudness.cry(it.speciesId)) }
         BuddyTalk.show(context, store.data.player.buddy?.let { BuddyReaction.pet(it, store.now.hour, avoid = BuddyTalk.last(context)) } ?: ReactionIcon.HEART)
         updateWidgets(context)
         BuddyTalk.settleLater(context)

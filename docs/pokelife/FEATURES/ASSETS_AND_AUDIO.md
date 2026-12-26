@@ -127,11 +127,13 @@ Checked in the code at 0.389.0, not on a phone.
 
 **Sound**
 
-- Two sliders, **Sound effects** and **Pokémon cries**, 0 to 100. No ambience or music channel, and no single mute key.
-- Android only; the desktop build is silent. At most three cries at once and six short effects. A cry and an effect do not cut each other off. A missing file is silent.
+- A **Sound** switch mutes everything. Two sliders, **Sound effects** and **Pokémon cries**, 0 to 100, and a **Town calls** switch for the Pokémon on Home. No ambience or music channel.
+- Clips are levelled as they play: a louder clip is turned down towards the rest (`tools/sprites/measure_loudness.py` makes the table), and the files are never changed.
+- Silent in a call, on silent or vibrate, and in Do Not Disturb, in the app, on Home and in widgets.
+- Android only; the desktop build is silent. At most two cries at once and three short effects, and the same effect does not repeat within 120 ms. A cry and an effect do not cut each other off. A missing file is silent.
 - The app does not request audio focus.
 - Cries are per species; regional forms and Megas use the base cry. Pitch and speed vary slightly per Pokémon and with its mood.
-- Town Pokémon call out quietly every 30 to 90 seconds, but not during a call, with the screen off or with cries at 0.
+- Town Pokémon call out quietly every 30 to 90 seconds, but not while the phone is hushed, the screen is off, other audio is playing, Town calls is off or cries are at 0.
 - The Mystery Dungeon clips rendered from the ROMs are approximate and have not been listened to. Some interface clips were chosen by length and pitch and are marked `guessed` in `assets/sfx/provenance.tsv`.
 
 **Credits and checks**

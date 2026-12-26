@@ -992,7 +992,6 @@ private fun TownMeetings(model: AppModel, life: TownLife, residents: List<OwnedP
 internal fun snap(value: Float, pixel: Int): Int = (value / pixel).roundToInt() * pixel
 
 
-private val atlases = BitmapCache(CacheBudget.TILES)
 
 @Composable
 internal fun TownBackdrop(scene: String, modifier: Modifier = Modifier, darkness: Float = 0f, weather: Weather = Weather.CLEAR) {
@@ -1001,7 +1000,7 @@ internal fun TownBackdrop(scene: String, modifier: Modifier = Modifier, darkness
 
 @Composable
 private fun TileTown(name: String, modifier: Modifier, darkness: Float, weather: Weather) {
-    val atlas = rememberCachedImage(atlases, name) { orNull { Res.readBytes("files/tiles/$name.png").decodeToImageBitmap() } }
+    val atlas = floorImage(name)
     val shown by produceState(atlas, atlas, weather) { value = atlas?.let { gradedFor(name, it, weather) } }
     val fade by rememberFadeIn(atlas != null)
     Box(

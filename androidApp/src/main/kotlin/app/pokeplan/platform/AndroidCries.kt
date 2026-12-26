@@ -14,8 +14,9 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
     private val ids = mutableMapOf<String, Int>()
     private val ready = mutableSetOf<Int>()
     private val waiting = mutableMapOf<Int, Float>()
+    private val played = mutableMapOf<String, Long>()
     private val pool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(6)
+        .setMaxStreams(3)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
         .build()
         .also { pool ->
@@ -51,6 +52,9 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
 
     @Synchronized
     override fun effect(sound: Sfx, volume: Float) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - (played[sound.file] ?: -REPEAT_GAP_MILLIS) < REPEAT_GAP_MILLIS) return
+        played[sound.file] = now
         if (sound.streams) {
             worker.execute {
                 val next = start("sfx/${sound.file}.ogg", "sfx-${sound.file}.ogg", volume)
@@ -102,7 +106,12 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
         }
     }
 
-    private companion object {
-        const val MAX_CRIES = 3
+    companion object {
+        private const val MAX_CRIES = 2
+        private const val REPEAT_GAP_MILLIS = 120L
+        private var process: AndroidCryPlayer? = null
+
+        @Synchronized
+        fun shared(context: Context): AndroidCryPlayer = process ?: AndroidCryPlayer(context.applicationContext).also { process = it }
     }
 }
