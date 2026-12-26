@@ -1,5 +1,8 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.world.Avenue
+import app.pokeplan.world.AvenueDay
+import app.pokeplan.world.AvenueState
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveStatus
 import app.pokeplan.world.DiveProgress
@@ -243,6 +246,20 @@ fun GameStore.safariEgg(): OwnedPokemon? {
         after.copy(world = after.world.copy(safari = Safari.takeEgg(after.world.safari, week))) to hatched
     }
 }
+
+fun GameStore.avenueCamp(change: (AvenueState) -> AvenueState) {
+    val seed = nowMillis
+    update { d -> d.copy(world = d.world.copy(avenue = change(d.world.avenue.let { if (it.seed == 0L) Avenue.start(seed) else it }))) }
+}
+
+fun GameStore.avenueSave(day: AvenueDay): AvenueDay = commit { d ->
+    val kept = d.world.avenueDay?.takeIf { it.books != null && it.day == day.day } ?: day
+    if (kept.books == null && kept.day != d.world.avenue.day) return@commit d to kept
+    val (avenue, settled) = Avenue.close(d.world.avenue, kept)
+    d.copy(world = d.world.copy(avenue = avenue, avenueDay = settled)) to settled
+}
+
+fun GameStore.avenueNextDay() = update { d -> if (d.world.avenueDay?.books == null) d else d.copy(world = d.world.copy(avenueDay = null)) }
 
 private const val SAFARI_EGG_SOURCE = "Safari Zone"
 private const val DIVE_BERRY = "sweet"

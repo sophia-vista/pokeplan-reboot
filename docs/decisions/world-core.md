@@ -353,3 +353,7 @@ The swarm moves at most one lane between gates. With free choice the biggest gat
 ### Safari Zone day
 
 A day's guests, routes and troubles all come from one seed, so an open day is saved as a few numbers and looks the same after a restart. `Safari.close` pays only the park's current day, which is what stops a second payment when a day is saved twice. The week of the last egg is kept as the date it began and compared by 7 days, not by "is it another week": turning the clock back or changing the first day of the week then never gives a second egg.
+
+### Join Avenue day
+
+The rush is worked out from a list of shoppers fixed when the day opens, so it plays the same at any tick length and after a restart, and a price changed in the rush counts only for shoppers who have not decided yet. The open day carries its own copy of the shops and money and `Avenue.close` writes them back only for the current day, so a day saved twice pays once. Emptying a shelf before an upgrade or a keeper change refunds it at the price it cost, otherwise a cheaper buyer or a better good would turn old stock into money. A restock arrives after 6 seconds rather than costing more, so buying well in the morning matters and the price on the key is the price in the morning.

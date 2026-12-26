@@ -787,3 +787,7 @@ The bold font's degree glyph had two stray pixels 15 units to the right and an a
 ## `tools/sprites/compose_safari_zone.py`
 
 Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at the commit of `fetch_kanto_map.py`) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. Guests are cut down to their three back-view frames, since they never turn round.
+
+## `tools/sprites/compose_join_avenue.py`
+
+Renders Black 2's Join Avenue (fuddlesworth/pokebw2 at 0d9be10) from its own models, seen from above: the hall floor, the twelve shop fronts and the two back-view frames of eight people. Give it the path of a checkout to read from disk; run it with `python3 -I`. Roof materials of the hall are skipped, so the shops can be seen. The fronts keep their own roofs, also the flat blue one of the higher Market levels.

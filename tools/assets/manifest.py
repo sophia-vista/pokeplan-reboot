@@ -63,6 +63,7 @@ SOURCES = {
     'map-johto': ('https://github.com/pret/pokecrystal @ 3c813b0', *PRIVATE),
     'map-hoenn': ('https://github.com/pret/pokeemerald @ 731ad5b', *PRIVATE),
     'map-sinnoh': ('https://github.com/pret/pokeplatinum @ c668969', *PRIVATE),
+    'join-avenue': ('https://github.com/fuddlesworth/pokebw2 @ 0d9be10', *PRIVATE),
     'platinum-mining': ('https://github.com/pret/pokeplatinum @ fe02bc64', *PRIVATE),
     'heartgold-athlon': ('https://github.com/pret/pokeheartgold @ 8b64f1e', *PRIVATE),
     'pmd-red': ('https://github.com/pret/pmd-red @ 013475a', *PRIVATE),
@@ -119,6 +120,7 @@ def packaged():
         ('tiles', ['*.png'], 'files/tiles'),
         ('underground', ['*.png'], 'files/underground'),
         ('safari', ['*.png'], 'files/safari'),
+        ('avenue', ['*.png'], 'files/avenue'),
         ('cries', ['*.ogg'], 'files/cries'),
         ('water', ['*.png'], 'files/water'),
         ('weather', ['*.png', 'ramps.tsv'], 'files/weather'),
@@ -266,6 +268,8 @@ class Classifier:
             return 'mining', '-', 'platinum-mining', GAME
         if folder == 'safari':
             return 'park', '-', 'map-kanto', GAME
+        if folder == 'avenue':
+            return 'avenue', '-', 'join-avenue', GAME
         if folder == 'tiles':
             if re.match(r'rr-\d', stem):
                 return 'tileset', '-', 'rescue-rom', MYSTERY

@@ -18,7 +18,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 - **Every region is open from the first day**, with places at entry level. A dungeon, chapter or Guardian may need a rank or progress. A region never does.
 - Regions can be played in any order. No region needs another one finished.
-- **No humans** and no human institutions. Every role is held by Pokémon. Two exceptions (`REGION_GAMES.md`): a team in Paldea's tournament is labelled with its owner's name, and humans visit Kanto's Safari Zone as silent guests seen from behind (owner, 26 December 2026).
+- **No humans** and no human institutions. Every role is held by Pokémon. Two exceptions (`REGION_GAMES.md`): a team in Paldea's tournament is labelled with its owner's name, and humans visit Kanto's Safari Zone as silent guests and Unova's Join Avenue as silent shoppers, seen from behind (owner, 26 December 2026).
 - **Nothing is lost.** No stamina, streaks, expiring rewards, injury, recovery time, item loss, durability or Pokémon loss. Nothing can be missed because of time, weather or season.
 - No location, account or network is ever needed.
 - **Life activity never moves a trip or a WORLD rank**, and WORLD receives no private record from another module. GEAR may only open WORLD.
