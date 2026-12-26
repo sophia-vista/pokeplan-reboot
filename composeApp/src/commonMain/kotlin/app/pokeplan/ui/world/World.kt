@@ -163,8 +163,10 @@ enum class WorldSection(val label: String, val icon: String) {
     SHOP("Kecleon", "rare-candy"),
     RAID("Raid den", "exp-share"),
     ALL_TEAMS("All teams", "exp-share"),
-    RESCUE("Rescue Base", "oran-berry"),
+    RESCUE("Rescue Base", "pmd2-021"),
     DIVE("Guild Expedition", "town-map"),
+    CONTESTS("Contests", "pokeblock-case"),
+    ATHLON("Pokéathlon", "medal-box"),
 }
 
 @Composable
@@ -191,6 +193,7 @@ private fun WorldBody(model: AppModel, openPokemon: (String) -> Unit) {
 @Composable
 private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (String) -> Unit) {
     val toToday = { model.worldSection = null }
+    val toMap = { model.worldSection = WorldSection.EXPLORE }
     val color = Module.WORLD.look.header
     when (section) {
         null -> {
@@ -247,8 +250,10 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             WorldRaidView(model, app.pokeplan.world.WorldLayer.entries.firstOrNull { it.id == model.worldRaidLayer } ?: app.pokeplan.world.WorldLayer.RESCUE)
         }
         WorldSection.ALL_TEAMS -> SectionScaffold(section.label, null, onBack = { model.worldSection = WorldSection.TEAMS }, color = color, trailing = { WorldMenuKey(model) }) { WorldAllTeamsView(model) }
-        WorldSection.RESCUE -> RescueBaseView(model, onBack = toToday) { WorldMenuKey(model) }
-        WorldSection.DIVE -> DeepDiveView(model, onBack = toToday) { WorldMenuKey(model) }
+        WorldSection.RESCUE -> RescueBaseView(model, onBack = toMap) { WorldMenuKey(model) }
+        WorldSection.DIVE -> DeepDiveView(model, onBack = toMap) { WorldMenuKey(model) }
+        WorldSection.CONTESTS -> SectionScaffold(section.label, null, onBack = toMap, color = color, trailing = { WorldMenuKey(model) }) { WorldContestView(model) }
+        WorldSection.ATHLON -> SectionScaffold(section.label, null, onBack = toMap, color = color, trailing = { WorldMenuKey(model) }) { WorldAthlonView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
@@ -269,7 +274,7 @@ private fun WorldMenuKey(model: AppModel) {
     fun entry(s: WorldSection, tint: Color = ModuleAccent.WORLD.accent) = MenuEntry(s.name, s.icon, s.label, tint = tint)
     val sections = listOf(
         entry(WorldSection.EXPLORE), entry(WorldSection.TEAMS), entry(WorldSection.TOWN),
-        entry(WorldSection.ARCHIVE), entry(WorldSection.GAMES), entry(WorldSection.RESCUE), entry(WorldSection.DIVE), entry(WorldSection.SETTINGS, Pixel.InkSoft),
+        entry(WorldSection.ARCHIVE), entry(WorldSection.GAMES), entry(WorldSection.SETTINGS, Pixel.InkSoft),
     )
     val here = model.worldSection
     val extras: (@Composable (close: () -> Unit) -> Unit)? = when (here) {
@@ -518,7 +523,7 @@ internal var sendSlotToOpen: Int? = null
 
 private var journalPageToOpen by mutableStateOf<JournalPage?>(null)
 
-private enum class TownPage(val title: String? = null) { CAMP("Camp"), LAB("Research Lab"), CAFE("Café"), SWAP("Swap Shop"), DOJO("Dojo"), CONTEST("Contest Hall"), ATHLON("Pokéathlon") }
+private enum class TownPage(val title: String? = null) { CAMP("Camp"), LAB("Research Lab"), CAFE("Café"), SWAP("Swap Shop"), DOJO("Dojo") }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -548,8 +553,6 @@ private fun WorldTownView(model: AppModel) {
             val fossils = app.pokeplan.core.pokemon.Items.fossils.keys.sumOf { model.data.player.inventory[it] }
             place("Research Lab", if (fossils > 0) "$fossils ${if (fossils == 1) "fossil" else "fossils"} to revive" else next(Facility.LAB), "heart-scale") { page = TownPage.LAB }
             place("Camp", next(Facility.CAMP), "leftovers") { page = TownPage.CAMP }
-            place("Contest Hall", "${world.ribbons.values.sum()} of 20 ribbons", "red-scarf") { page = TownPage.CONTEST }
-            place("Pokéathlon", "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} courses with a medal", "choice-scarf") { page = TownPage.ATHLON }
         }
         return
     }
@@ -559,8 +562,6 @@ private fun WorldTownView(model: AppModel) {
     when (open) {
         TownPage.CAMP -> WorldCampView(model)
         TownPage.LAB -> WorldLabView(model)
-        TownPage.CONTEST -> WorldContestView(model)
-        TownPage.ATHLON -> WorldAthlonView(model)
         TownPage.CAFE -> SectionGroup {
     WorldBanner("map:sky-p01p04a", "Spinda's Café", null, sky = Color(0xFF29180F), top = true, height = 150.dp)
     var steam by remember { mutableStateOf(0) }

@@ -266,7 +266,7 @@ object RescueBase {
         return if (challenge != null && floorBeaten >= CHALLENGE_FLOOR) next.copy(challenge = null, won = next.won + challenge) else next
     }
 
-    fun rollCost(state: RescueState): Double = ceil(ROLL_COST * ROLL_GROWTH.pow(state.rolls))
+    fun rollCost(state: RescueState): Double = ceil(ROLL_COST * (1 + state.stars * STAR_BONUS) * ROLL_GROWTH.pow(state.rolls))
 
     fun roll(state: RescueState): RescueState {
         val cost = rollCost(state)
@@ -367,7 +367,7 @@ object RescueBase {
 
     fun ascend(state: RescueState): RescueState {
         val gain = starGain(state)
-        return if (gain == 0) state else newRun(state).copy(stars = state.stars + gain, points = 0, skills = emptyMap())
+        return if (gain == 0) state else newRun(state).copy(stars = state.stars + gain, points = 0, skills = emptyMap(), rolls = 0)
     }
 
     fun hire(state: RescueState): RescueState {

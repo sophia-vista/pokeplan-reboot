@@ -176,6 +176,8 @@ internal fun WorldContestView(model: AppModel) {
     }
 }
 
+private val courseHosts = mapOf(Course.SPEED to 135, Course.POWER to 68, Course.SKILL to 215, Course.STAMINA to 242, Course.JUMP to 187)
+
 @Composable
 internal fun WorldAthlonView(model: AppModel) {
     var course by remember { mutableStateOf<Course?>(null) }
@@ -190,7 +192,7 @@ internal fun WorldAthlonView(model: AppModel) {
             WorldHead("Five courses")
             Course.entries.forEach { c ->
                 val best = Pokeathlon.best(world, c)
-                FactRow("${c.label} course", "${c.event}. " + if (best == 0) "No medal yet" else "Best: ${Pokeathlon.MEDALS[best - 1]}", chevron = true, onClick = { course = c; result = null })
+                FactRow("${c.label} course", "${c.event}. " + if (best == 0) "No medal yet" else "Best: ${Pokeathlon.MEDALS[best - 1]}", lead = { Theirs(courseHosts.getValue(c)) }, chevron = true, onClick = { course = c; result = null })
             }
         }
         return
