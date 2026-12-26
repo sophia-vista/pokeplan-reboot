@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import app.pokeplan.core.pokemon.ApricornBall
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -148,8 +153,10 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
             }
         }
     }
+    var ball by remember(e.id) { mutableStateOf<ApricornBall?>(null) }
+    if (pick && !trade) BallPick(model, ball) { ball = it }
     fun accept(speciesId: Int) {
-        if (model.store.meet(e.id, speciesId) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(speciesId) }
+        if (model.store.meet(e.id, speciesId, ball) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(speciesId) }
     }
     if (trade) {
         val option = e.options.first()

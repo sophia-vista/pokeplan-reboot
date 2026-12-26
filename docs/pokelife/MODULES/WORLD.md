@@ -83,6 +83,8 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner.
 - **Daily board:** eight offers made from any dungeon the player has open, each asked by a Pokémon. A new day fills only the empty places; an offer stays until it is taken or dismissed, so nothing is missed by time. Once a day the oldest offer can be swapped for a new one. Half ask for a type, which pays half as much again.
 - **Chains:** one three-step request in each region, taken in order. The last step pays a gold box, an Ability Patch and a Pokémon of that region.
 - **Guild jobs:** the fixed list, as before.
+- **Errand jobs:** four repeatable jobs in Kanto, Johto, Hoenn and Sinnoh that pay apricorns as well as Poké.
+- **Photo jobs:** six jobs ask for a photo of a Pokémon that lives in a dungeon. Reaching the named floor takes it. Claiming the job keeps the photo, shown in Journal's Records, and pays Poké and an apricorn.
 - **Claim all** takes every finished job at once.
 
 | Kind | Done when |
@@ -272,9 +274,19 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 | Z-Move | Holding a Z-Crystal and a damaging move of its type | 8% more power. The 18 type Z-Crystals turn up in silver (5%) and gold (10%) treasure boxes |
 | Terastal | A Tera type (from a Tera Shard) and holding a Tera Orb | Counts its Tera type too. Kecleon sells the Orb for 1,000 Poké |
 
+**Dynamax.** A fourth transformation: holding the Dynamax Band, a Pokémon adds 8% of its level to power. It is last in the order above.
+
+**Choosing.** Where a fight offers more than one transformation (a Battle team or a raid), the player picks one before it. The pick is kept for that team or for raids, and there is still only one in a fight. Without a pick, the order above decides. A change made during a trip counts from the next fight.
+
+**Apricorns and Balls.** Apricorns come in seven colours, from an apricorn tree on a floor, one Farm haul in 12, and some jobs. At the Camp one apricorn makes one Ball of its colour. What a Ball does is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "Apricorn Balls".
+
+**Picnic.** At the Camp, 4 berries give one party a picnic: each Pokémon in it gains friendship, as a small fixed source. No limit beyond the berries, and nothing is lost by never having one.
+
+**Ranger field moves.** Four more floor events, each opened by a member of a type, never by a learned move: Burn (Fire, dry brush, berries), Soak (Water, embers, Exploration XP), Recharge (Electric, a stopped lift, Poké) and Tackle (Normal or Fighting, an apricorn tree, one apricorn). Like every floor event, a team that cannot open one walks around it at no cost.
+
 **Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon, with no wait.
 
-**Cooking.** At the Camp, three berries make a curry for one team. It waits until that team next sets out, then gives 10% more Pokémon XP on its first 30 floors.
+**Cooking.** At the Camp, three berries make a curry for one team. It waits until that team next sets out, then gives 10% more Pokémon XP on its first 30 floors. Six berries make a big curry, which lasts 60 floors. One meal waits for a team at a time.
 
 **Raids.** Each of the twelve regions has one den with a strong Pokémon that is not legendary. All teams that are free fight together for 1 hour. The fight can start only when their power together reaches the den's. The first win: the Pokémon waits in Finds, 400 Poké and a gold box. A later win: 150 Poké and a silver box.
 

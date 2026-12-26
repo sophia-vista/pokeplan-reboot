@@ -68,7 +68,7 @@ class PursuitsTest {
             assertTrue(three.size > one.size, "$style")
             assertTrue(three.all { it == Gathering.NEWCOMER || app.pokeplan.core.pokemon.Items.get(it) != null }, "$style $three")
         }
-        assertEquals(5, Gathering.table(site, GatherStyle.FARM, 1).size, "berries only")
+        assertEquals(5 + app.pokeplan.core.pokemon.ApricornBall.apricorns.size, Gathering.table(site, GatherStyle.FARM, 1).size, "berries and apricorns")
         assertEquals(listOf(1, 2, 3), listOf(0, 40, 200).map { Gathering.mastery(it) })
         assertEquals(1, Gathering.haulSize(1))
         assertEquals(3, Gathering.haulSize(5))
