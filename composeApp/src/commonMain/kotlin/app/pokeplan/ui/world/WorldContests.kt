@@ -296,6 +296,11 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
     LaunchedEffect(show.turns.size) {
         for (i in 0..show.rivals.size) {
             act = i
+            val turn = show.turns.last()
+            if (i == 0) {
+                model.cry(p)
+                model.effect(if (turn.jammed) Sfx.DAMAGE else if (turn.burst) Sfx.SURPRISE else if (turn.combo) Sfx.RANK_UP else Sfx.CONFIRM)
+            } else model.cry(show.rivals[i - 1])
             delay(ACT_MILLIS)
         }
         end()
@@ -463,7 +468,10 @@ private fun Results(model: AppModel, p: OwnedPokemon, show: ContestShow, prize: 
     var detail by remember(show) { mutableStateOf(false) }
     val totals = show.grand
     val order = totals.indices.sortedByDescending { totals[it] }
-    LaunchedEffect(show) { if (show.won) model.cry(p) }
+    LaunchedEffect(show) {
+        model.effect(if (show.won) Sfx.MISSION_SUCCESS else Sfx.SAD)
+        if (show.won) model.cry(p)
+    }
     WorldHead(if (show.won) "${p.nickname} won" else "${p.nickname} did not win")
     HallStage(show.kind, 216.dp) {
         AnimatedSprite(
