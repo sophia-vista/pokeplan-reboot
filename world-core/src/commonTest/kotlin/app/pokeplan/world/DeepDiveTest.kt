@@ -119,7 +119,9 @@ class DeepDiveTest {
         val inside = s.copy(foes = emptyList(), traps = emptyList(), hero = s.hero.copy(spot = DiveSpot(6, 5)))
         val woke = DeepDive.wait(inside)
         assertEquals(DiveNote.HOUSE, woke.note)
-        assertTrue(woke.foes.size >= 6 && woke.foes.all { it.spot in carpet })
+        assertTrue(woke.foes.size in 1..5 && woke.foes.all { it.spot in carpet && it.asleep })
+        assertTrue(woke.foes.all { maxOf(kotlin.math.abs(it.spot.x - 6), kotlin.math.abs(it.spot.y - 5)) >= DeepDive.HOUSE_GAP })
+        assertEquals(woke.hero.maxHp, woke.hero.hp)
         assertTrue(woke.house == null)
     }
 

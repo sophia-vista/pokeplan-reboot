@@ -773,18 +773,31 @@ fun GameStore.worldContestPlay(choice: Int): Pair<app.pokeplan.world.ContestShow
         update { it.copy(world = it.world.copy(contest = next)) }
         return next to null
     }
-    val done = { d: AppData -> d.copy(world = d.world.copy(contest = null, rivalsMet = d.world.rivalsMet + next.rivals)) }
+    if (next.between) {
+        update { it.copy(world = it.world.copy(contest = app.pokeplan.world.Contests.nextShow(it.world, next, entrant), rivalsMet = it.world.rivalsMet + next.rivals)) }
+        return next to null
+    }
+    val done = { d: AppData -> d.copy(world = app.pokeplan.world.Contests.recorded(d.world, next, entrant).copy(contest = null, rivalsMet = d.world.rivalsMet + next.rivals)) }
     val prize = app.pokeplan.world.Contests.prize(data.world, next)
     if (prize == null) {
         update { done(it) }
         return next to null
     }
-    worldPay("World: contest", "world:contest:${next.kind.name}:${next.entrantId}:${next.rank}", "contest:${next.kind.name}", "contest") { d ->
-        val awarded = done(d).let { it.copy(world = app.pokeplan.world.Contests.awarded(it.world, next)) }
-        if (next.rank != app.pokeplan.world.Contests.RANKS.lastIndex) awarded
+    val event = if (next.festival) "world:festival:${next.season}" else "world:contest:${next.kind.name}:${next.entrantId}:${next.rank}"
+    val ref = if (next.festival) "contest:festival" else "contest:${next.kind.name}"
+    worldPay("World: contest", event, ref, "contest") { d ->
+        val awarded = done(d.copy(world = app.pokeplan.world.Contests.awarded(d.world, next)))
+        if (next.festival || next.rank != app.pokeplan.world.Contests.RANKS.lastIndex) awarded
         else SpecialFinds.add(awarded, SpecialWay.CONTEST, listOf(SpecialWays.contest))
     }
     return next to prize
+}
+
+fun GameStore.worldContestFestival(entrantId: String): app.pokeplan.world.ContestShow? {
+    val entrant = data.player.pokemon.firstOrNull { it.id == entrantId } ?: return null
+    val show = app.pokeplan.world.Contests.festival(data.world, entrant, nowMillis) ?: return null
+    update { it.copy(world = it.world.copy(contest = show)) }
+    return show
 }
 
 fun GameStore.worldContestBlend(kind: app.pokeplan.world.ContestKind, entrantId: String, perfect: Boolean): Boolean {

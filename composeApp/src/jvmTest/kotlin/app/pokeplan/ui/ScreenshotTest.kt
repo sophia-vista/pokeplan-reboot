@@ -1109,6 +1109,32 @@ class ScreenshotTest {
         }
         run {
             val star = store.data.player.pokemon.maxByOrNull { it.level }!!
+            val world = store.data.world.copy(
+                contest = null,
+                ribbons = mapOf("COOL" to 4, "BEAUTY" to 4, "CUTE" to 4, "SMART" to 2),
+                honours = store.data.world.honours + (star.id to app.pokeplan.world.Honours(ribbons = mapOf("COOL" to 4, "BEAUTY" to 2))),
+                winners = listOf(
+                    app.pokeplan.world.ContestWin(star.nickname, star.shownForm.id, false, app.pokeplan.world.ContestKind.COOL, 3),
+                    app.pokeplan.world.ContestWin(star.nickname, star.shownForm.id, false, season = 1),
+                ),
+            )
+            val champion = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(world = world))), clock)
+            fun shoot(shot: String, still: Boolean, scale: Float, vararg taps: String) {
+                champion.worldContestQuit()
+                val shown = AppModel(champion).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
+                render("contest-grand-$shot", height = 2000, fontScale = scale, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
+            }
+            val move = star.activeMoves.map { it.name }
+            shoot("hall", false, 1f)
+            shoot("case", false, 1f, "Ribbon case")
+            shoot("winners", false, 1f, "Hall of winners")
+            shoot("entry", false, 1f, "Grand Festival", star.nickname)
+            shoot("show", false, 1.3f, "Grand Festival", star.nickname, "Start the festival")
+            val five = Array(15) { move[it % move.size] }
+            shoot("result", true, 1f, "Grand Festival", star.nickname, "Start the festival", *five)
+        }
+        run {
+            val star = store.data.player.pokemon.maxByOrNull { it.level }!!
             val stocked = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(inventory = store.data.player.inventory.add(app.pokeplan.core.pokemon.Items.berry("spicy"), 7))))), clock)
             fun shoot(shot: String, scale: Float, vararg taps: String) {
                 stocked.worldContestQuit()
