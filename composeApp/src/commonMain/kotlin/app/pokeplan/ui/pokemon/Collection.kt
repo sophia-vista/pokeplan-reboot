@@ -61,6 +61,7 @@ import app.pokeplan.app.PcPlace
 import app.pokeplan.app.PcSort
 import app.pokeplan.app.Places
 import app.pokeplan.app.PcView
+import app.pokeplan.app.rememberPcView
 import app.pokeplan.app.PcHighlight
 import app.pokeplan.app.PcSpares
 import app.pokeplan.ui.Sfx
@@ -124,7 +125,8 @@ fun CollectionScreen(
 ) {
     var section by rememberSaveable { mutableStateOf(if (startParty) Section.PARTY else Section.entries.getOrNull(startSection)) }
     var selected by rememberSaveable { mutableStateOf(startOpen) }
-    var pcView by remember { mutableStateOf(PcView(everyone = startPcEveryone)) }
+    var pcView by remember { mutableStateOf(model.data.settings.pcView.let { if (startPcEveryone) it.cleared().copy(everyone = true) else it }) }
+    LaunchedEffect(pcView) { model.store.rememberPcView(pcView) }
     var picking by remember { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(section, selected) { if (section != Section.PC || selected != null) picking = null }
     var dexView by remember { mutableStateOf(DexView()) }

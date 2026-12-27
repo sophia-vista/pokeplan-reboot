@@ -294,7 +294,7 @@ If paying for something would need private details, it does not pay. Notificatio
 
 **Small parts the rules above do not name**
 
-- **PC:** sorting, and filters for shiny, starred and duplicates. **Pokédex:** search, and All, Caught or Not caught.
+- **PC:** sorting, and filters for shiny, starred and duplicates. **Pokédex:** search, and All, Caught or Not caught. The PC view (not the search) is remembered between visits (owner, 27 December 2026).
 - **A Pokémon** can be renamed and starred.
 - **Party perks** shows each kind of help a party gives, and which Pokémon it comes from.
 - **Welcome back:** a card on Home after 7 days or more away, with a gift: 5 Exp. Candy and 2 berries. Kept (owner). It never says what was missed.
