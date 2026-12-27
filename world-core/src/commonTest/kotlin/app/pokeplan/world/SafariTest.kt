@@ -141,7 +141,7 @@ class SafariTest {
         assertEquals(68, Safari.species(seasoned, SafariWorker.MACHOP))
         assertEquals(242, Safari.species(seasoned, SafariWorker.CHANSEY))
         val day = Safari.open(seasoned, 3)
-        assertEquals(listOf(4_000, 3_200, 5_000), SafariWorker.entries.map(day::workMillis))
+        assertEquals(listOf(4_000, 3_200, 5_000, 5_000), SafariWorker.entries.map(day::workMillis))
         val almost = fresh.copy(jobs = SafariWorker.entries.associateWith { 39 })
         val (after, closed) = Safari.close(almost, helped(almost, 9), 700)
         assertEquals(closed.books!!.evolved, SafariWorker.entries.filter { after.jobs.getValue(it) >= 40 })

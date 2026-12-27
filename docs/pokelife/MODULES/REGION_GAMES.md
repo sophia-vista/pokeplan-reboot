@@ -5,7 +5,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 ## What always holds
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
-- Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
+- Kanto and Alola are kept and built up; their days move on only when played. Kanto also earns a little while away (below). No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone and the shoppers of Unova's Join Avenue (owner, 26 December 2026). Both face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers).
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
@@ -95,8 +95,16 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 - **Shiny residents** (owner): a new resident is shiny at the 60-minute egg odds (about 1 in 114), plus 0.5 percentage points for each resident invited since the last shiny one. A shiny one brings 2 more guests, who prefer its home, and raises tickets and stall takings by 10%, at most 30% together. It wears its shiny colours and a star. The roll is fixed per park, so reloading changes nothing.
 - **Eggs** (owner): a resident happy for 3 park days in a row can leave an egg on the map. The player takes it home and it hatches at once, as every egg does, into the first stage of its line. At most one a calendar week: none is laid while one waits or until 7 days after the start of the week of the last one. A waiting egg never goes away. Shiny odds are those of a 60-minute egg.
 - **Kept apart:** park money buys only park things. No Bag items, no Poké and no PC Pokémon in the park.
-- **The park moves only when a day is played.** An open day pauses when the app is left. A day pays once.
-- **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 62 and 73, earns about 60 a day at first and 200 to 280 at the end, and reaches the stars on days 2, 8 and 20. A careless one invites 16 to 20 residents, reaches three stars around day 32 to 42 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
+- **Days move only by playing** (ratings, moods, eggs, growing up). An open day pauses when the app is left. A day pays once.
+- **While away** (owner, 27 December 2026), once a day has been played. Nothing is lost by staying away.
+  - **The park keeps selling:** takings build up over 24 hours to 30% of the last day's takings, 35% with a food stall, and wait to be collected.
+  - **Courier trips:** Pidgey (Pidgeotto after 5 trips, Pidgeot after 15) goes out for 1, 4 or 8 hours and brings 5, 15 or 25% of the last day's takings and a postcard. Dratini's line joins at three stars for 4 or 8 hours (20 or 35%).
+  - **Visitors leave gifts:** one every 6 hours, up to 3 waiting on the path, each a keepsake and 3%.
+  - **All idle money together** is at most half of the last day's takings until another day is played. What does not fit waits; postcards and keepsakes still come.
+  - **Album:** postcards and keepsakes found, with who brought each. A collection only.
+  - A clock set back pays nothing.
+- **Lunch orders:** with a food stall, a home can order lunch during a day. A fourth helper, Pidgey, flies it over from the stall. It waits, can be missed and counts for the rating like any other job. A courier on a trip takes no orders.
+- **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 62 and 73, earns about 60 a day at first and 200 to 280 at the end, and reaches the stars on days 2, 8 and 20 (measured before idle play; taking every idle coin once a day, everything is had between day 41 and 51). A careless one invites 16 to 20 residents, reaches three stars around day 32 to 42 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
 - **Next slices:** more zones and rides; then the perfect park and Mew.
 
 ### Unova in detail

@@ -14,6 +14,7 @@ import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariDay
+import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.Underground
 import app.pokeplan.world.RescueState
@@ -260,12 +261,18 @@ fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
     update { d -> d.copy(world = d.world.copy(safari = change(d.world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }))) }
 }
 
+fun GameStore.safariIdle(change: (SafariPark, Long) -> SafariPark) {
+    val now = nowMillis
+    safariCamp { change(SafariIdle.wake(it, now), now) }
+}
+
 fun GameStore.safariSave(day: SafariDay): SafariDay {
+    val now = nowMillis
     val week = weekStart.toEpochDays().toLong()
     return commit { d ->
         val kept = d.world.safariDay?.takeIf { it.books != null && it.day == day.day } ?: day
         if (kept.books == null && kept.day != d.world.safari.day) return@commit d to kept
-        val (park, settled) = Safari.close(d.world.safari, kept, week)
+        val (park, settled) = Safari.close(SafariIdle.settle(d.world.safari, now), kept, week)
         d.copy(world = d.world.copy(safari = park, safariDay = settled)) to settled
     }
 }
