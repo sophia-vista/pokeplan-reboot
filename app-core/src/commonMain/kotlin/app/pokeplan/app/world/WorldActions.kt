@@ -281,7 +281,9 @@ fun GameStore.safariSave(day: SafariDay): SafariDay {
         val (park, settled) = Safari.close(SafariIdle.settle(d.world.safari, now), kept, week, date)
         val prize = settled.books?.prize?.takeIf { kept.books == null }
         val player = if (prize == null) d.player else d.player.copy(inventory = d.player.inventory.addCapped(prize, 1).first)
-        d.copy(world = d.world.copy(safari = park, safariDay = settled), player = player) to settled
+        val after = d.copy(world = d.world.copy(safari = park, safariDay = settled), player = player)
+        val joined = if (kept.books == null && settled.books?.mew == true) grantIn(after, Safari.MEW_SPECIES, SAFARI_EGG_SOURCE, Origin.How.WORLD).first else after
+        joined to settled
     }
 }
 

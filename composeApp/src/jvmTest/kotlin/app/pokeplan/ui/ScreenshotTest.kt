@@ -809,6 +809,74 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldStadium() {
+        pinDay()
+        val base = started()
+        val begun = app.pokeplan.world.Stadium.start(app.pokeplan.world.StadiumState(), 9, app.pokeplan.world.StadiumTrainee.SCORBUNNY, app.pokeplan.world.StadiumSupporter.entries.take(6), emptyList())
+        val career = begun.career!!.copy(turn = 6, badges = 1, stamina = 55, mood = 3, knacks = listOf(app.pokeplan.world.StadiumKnack.BRICK_BREAK, app.pokeplan.world.StadiumKnack.GUARD), note = "Speed +14")
+        val due = career.copy(turn = 8)
+        val shots = listOf(
+            "setup" to app.pokeplan.world.StadiumState(),
+            "training" to begun.copy(career = career),
+            "event" to begun.copy(career = career.copy(event = app.pokeplan.world.StadiumEvent.CURRY)),
+            "gym" to begun.copy(career = due),
+            "battle" to begun.copy(career = due.copy(battle = app.pokeplan.world.StadiumBattle(shown = 2, dynamaxAt = 1))),
+            "over" to begun.copy(career = career.copy(over = true)),
+        )
+        for ((name, state) in shots) for (dark in listOf(true, false)) {
+            val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(stadium = state)))), clock)
+            val model = AppModel(store)
+            render("stadium-$name-${if (dark) "dark" else "light"}", width = 1080, height = 2280, density = 3f, frames = 40) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.StadiumView(model, {}) } }
+            }
+        }
+    }
+
+    @Test
+    fun worldAce() {
+        pinDay()
+        val base = started()
+        val team = listOf(6, 448, 445).map { base.grantPokemon(it, "Quest: team") }
+        listOf(130, 94).forEach { base.grantPokemon(it, "Quest: team") }
+        val drawn = app.pokeplan.world.AceTournament.draw(app.pokeplan.world.AceState(seed = 11), clock.millis).let { it.copy(foes = listOf("iono") + it.foes.filter { id -> id != "iono" }.take(6)) }
+        val fighting = app.pokeplan.world.AceTournament.start(drawn, team.map(app.pokeplan.world.AceTournament::copy))
+        val second = app.pokeplan.world.AceTournament.leave(app.pokeplan.world.AceTournament.settle(fighting, true))
+        val champion = (0 until 3).fold(drawn) { state, _ -> app.pokeplan.world.AceTournament.leave(app.pokeplan.world.AceTournament.settle(app.pokeplan.world.AceTournament.start(state, emptyList()), true)) }
+        val out = app.pokeplan.world.AceTournament.leave(app.pokeplan.world.AceTournament.settle(fighting, false))
+        kotlinx.coroutines.runBlocking {
+            app.pokeplan.world.AceTournament.run(app.pokeplan.ui.world.ShowdownEngine, app.pokeplan.world.AceTournament.request(fighting, emptyList())!!)
+        }
+        fun shot(name: String, state: app.pokeplan.world.AceState, dark: Boolean = true, scale: Float = 1f, vararg taps: String) {
+            val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(ace = state)))), clock)
+            val model = AppModel(store)
+            render("ace-$name", frames = 100, width = 1080, height = 2280, density = 3f, fontScale = scale, interact = { scene ->
+                fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+                var nanos = frameNanos
+                taps.forEach { label ->
+                    val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                        androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
+                            tree(n).any { c ->
+                                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                                    c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
+                            }
+                    }
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                    repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+                }
+                frameNanos = nanos
+            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.AceTournamentView(model, {}) } } }
+        }
+        for ((tag, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) {
+            shot("bracket-$tag", app.pokeplan.world.AceTournament.leave(fighting), dark, scale)
+            shot("battle-$tag", fighting, dark, scale)
+            shot("team-$tag", drawn, dark, scale, "Battle Iono")
+        }
+        shot("bracket-second-dark", second)
+        shot("champion-dark", champion)
+        shot("out-dark", out)
+    }
+
+    @Test
     fun worldPelago() {
         pinDay()
         val base = started()
@@ -851,6 +919,46 @@ class ScreenshotTest {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.PelagoView(model, {}) } }
             }
         }
+    }
+
+    @Test
+    fun worldVillage() {
+        pinDay()
+        val rules = app.pokeplan.world.Village
+        var planned = rules.start(9, guestForm = 25).copy(wave = 3, supplies = 500)
+        listOf(
+            app.pokeplan.world.VillageDefender.GUEST to 5, app.pokeplan.world.VillageDefender.OSHAWOTT to 2,
+            app.pokeplan.world.VillageDefender.CYNDAQUIL to 0, app.pokeplan.world.VillageDefender.ROWLET to 6,
+        ).forEach { (kind, post) -> planned = rules.place(planned, kind, post) }
+        var fight = rules.begin(planned)
+        repeat(120) { fight = rules.tick(fight) }
+        fun show(name: String, dark: Boolean, run: app.pokeplan.world.VillageRun?, post: Int? = null) {
+            val base = started()
+            val state = app.pokeplan.world.VillageState(run = run, best = 6, stars = 2, wins = 1)
+            val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(village = state)))), clock)
+            val model = AppModel(store)
+            render("village-$name", width = 1080, height = 2280, density = 3f, frames = 50, interact = { scene ->
+                if (post != null) {
+                    fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+                    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                    val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Post ${post + 1},") }
+                    }
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                    var nanos = 3_000_000_000L
+                    repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+                }
+            }) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.VillageView(model, {}) } }
+            }
+        }
+        show("start", true, null)
+        show("plan", true, planned)
+        show("recruit", true, planned, post = 3)
+        show("train", false, planned, post = 2)
+        show("fight", true, fight)
+        show("boost", false, fight.copy(phase = app.pokeplan.world.VillagePhase.BOOST, walkers = emptyList()))
+        show("won", true, planned.copy(wave = 10, gate = 14, phase = app.pokeplan.world.VillagePhase.WON))
     }
 
     @Test
@@ -987,6 +1095,10 @@ class ScreenshotTest {
         shot("avenue-books-dark", true, mock, millis = 60_000)
         shot("avenue-books-light", false, full, millis = 60_000)
         shot("avenue-books-large-dark", true, mock, 1.5f, millis = 60_000)
+        val visiting = started()
+        visiting.avenueCamp { mock.copy(cards = mapOf(app.pokeplan.world.AvenueRegular.LADY to app.pokeplan.world.AvenueCard("potion", stamps = 4, full = 1))) }
+        val visited = AppModel(visiting)
+        render("avenue-regular-dark", height = 1180) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.AvenueView(visited, {}, app.pokeplan.world.AvenueRegular.LADY) } } }
         val map = AppModel(started())
         map.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
         map.worldLayer = app.pokeplan.world.WorldLayer.UNOVA
@@ -1047,6 +1159,15 @@ class ScreenshotTest {
         shot("safari-plan-dark", true, built)
         shot("safari-plan-light", false, built)
         shot("safari-plan-large-dark", true, built, 1.5f)
+        val wide = dressed.copy(
+            fame = 120, money = 900, rides = setOf(app.pokeplan.world.SafariResident.TAUROS),
+            plots = dressed.plots - 5 + (8 to plot(app.pokeplan.world.SafariResident.TAUROS)) + (13 to plot(app.pokeplan.world.SafariResident.DODUO)),
+        )
+        shot("safari-zones-dark", true, wide)
+        shot("safari-zones-light", false, wide)
+        shot("safari-zones-large-dark", true, wide, 1.5f)
+        shot("safari-zones-north-dark", true, wide, taps = listOf(270f to 160f))
+        shot("safari-rides-open-dark", true, wide.copy(plots = wide.plots - 8 + (1 to plot(app.pokeplan.world.SafariResident.TAUROS))), seconds = 8)
         shot("safari-home-dark", true, built, taps = pen)
         shot("safari-home-large-dark", true, built, 1.5f, taps = pen)
         shot("safari-change-dark", true, built, taps = listOf(420f to 790f))

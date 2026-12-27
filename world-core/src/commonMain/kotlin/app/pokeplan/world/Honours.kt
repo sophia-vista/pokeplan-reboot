@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Honours(
     val ribbons: Map<String, Int> = emptyMap(), val medals: Map<String, Int> = emptyMap(),
-    val tower: Int = 0, val clears: Int = 0, val title: String = "",
+    val tower: Int = 0, val clears: Int = 0, val title: String = "", val ace: Boolean = false,
 ) {
     val towerMark: Int get() = TOWER_MARKS.count { tower >= it }
 

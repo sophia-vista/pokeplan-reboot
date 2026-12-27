@@ -63,6 +63,7 @@ internal fun HonoursBox(model: AppModel, p: OwnedPokemon) {
                 RibbonIcon("tower-$floor", "Battle Tower floor $floor, ${if (i < own.towerMark) "earned" else "not earned"}", earned = i < own.towerMark)
             }
             RibbonIcon("explorer", "Explorer, ${if (own.explorer) "earned" else "not earned"}", earned = own.explorer)
+            RibbonIcon("champion", "Ace Tournament, ${if (own.ace) "earned" else "not earned"}", earned = own.ace)
         }
         Text(
             "A full set adds 2% to its World power, 10% at most. " + if (own.sets == 0) "No set yet." else "${own.sets} ${if (own.sets == 1) "set" else "sets"}, ${(own.bonus * 100).toInt()}% now.",

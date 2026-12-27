@@ -171,10 +171,13 @@ enum class WorldSection(val label: String, val icon: String) {
     AVENUE("Join Avenue", "amulet-coin"),
     MAISON("Battle Maison", "power-bracer"),
     PELAGO("Poké Pelago", "berry-sweet"),
+    STADIUM("Stadium League", "dynamax-band"),
+    VILLAGE("Village Defence", "timer-ball"),
+    ACE("Ace Tournament", "tera-orb"),
     CONTESTS("Contests", "pokeblock-case"),
     ATHLON("Pokéathlon", "medal-box");
 
-    val isRegionGame: Boolean get() = this == UNDERGROUND || this == SAFARI || this == AVENUE || this == MAISON || this == PELAGO || this == CONTESTS || this == ATHLON
+    val isRegionGame: Boolean get() = this == UNDERGROUND || this == SAFARI || this == AVENUE || this == MAISON || this == PELAGO || this == VILLAGE || this == ACE || this == STADIUM || this == CONTESTS || this == ATHLON
 }
 
 @Composable
@@ -265,6 +268,9 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.AVENUE -> AvenueView(model, onBack = toMap)
         WorldSection.MAISON -> MaisonView(model, onBack = toMap)
         WorldSection.PELAGO -> PelagoView(model, onBack = toMap)
+        WorldSection.STADIUM -> StadiumView(model, onBack = toMap)
+        WorldSection.VILLAGE -> VillageView(model, onBack = toMap)
+        WorldSection.ACE -> AceTournamentView(model, onBack = toMap)
         WorldSection.CONTESTS -> SectionScaffold(section.label, "Ribbons ${Contests.ribbons(model.data.world)} of ${Contests.RIBBONS}", onBack = toMap, color = color, region = true) { WorldContestView(model) }
         WorldSection.ATHLON -> SectionScaffold(section.label, "Medals ${Pokeathlon.medals(model.data.world)} of ${Pokeathlon.ALL_MEDALS}", onBack = toMap, color = color, region = true) { WorldAthlonView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }

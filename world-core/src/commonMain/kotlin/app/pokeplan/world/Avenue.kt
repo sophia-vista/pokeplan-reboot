@@ -110,7 +110,9 @@ data class AvenueState(
     val bought: Int = 0,
     val settled: Long = 0,
     val doubled: Int = 0,
+    val cards: Map<AvenueRegular, AvenueCard> = emptyMap(),
 ) {
+    fun card(regular: AvenueRegular): AvenueCard = cards[regular] ?: AvenueCard()
     val rank: Int get() = Avenue.RANK_POINTS.count { points >= it }
 }
 

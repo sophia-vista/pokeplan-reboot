@@ -354,6 +354,10 @@ The swarm moves at most one lane between gates. With free choice the biggest gat
 
 A day's guests, routes and troubles all come from one seed, so an open day is saved as a few numbers and looks the same after a restart. `Safari.close` pays only the park's current day, which is what stops a second payment when a day is saved twice. The week of the last egg is kept as the date it began and compared by 7 days, not by "is it another week": turning the clock back or changing the first day of the week then never gives a second egg.
 
+### Safari zones, rides and Mew
+
+The six zones are kept as plots 0 to 23 of one park, so a save from before has its eight plots as the first two zones and nothing moves. A map is those plots eight at a time, and `Safari.page` hands the drawing code an eight-plot park of its own. Neighbours never cross a map, because the player cannot see two maps at once. Stars four and five open zones but raise no ticket or wish, so the measured takings of the first eight plots stay as they were; the extra zones pay through more guests instead. A perfect park asks for happy homes, not for every friend next door: the friends form one chain longer than a map, and Dratini's friend avoids ponds, so a full mood everywhere cannot be reached.
+
 ### Underground fossils to the Bag
 
 `DigProgress.bagged` records how many of each fossil have been sent to the Bag, so a wall saved twice never pays twice. It is null on a save from before fossils could be revived: the first visit then gives one of each already found and counts the rest as sent. The four Galar halves are kept out of `Items.fossils`, so treasure boxes, gathering and Rock digging roll exactly as before.
@@ -365,6 +369,10 @@ The rush is worked out from a list of shoppers fixed when the day opens, so it p
 ### Join Avenue away sales
 
 `Avenue.settle` walks fixed ten-minute slots counted from the epoch, each with its own seed, and keeps the last slot in `AvenueState.settled`. So settling every minute or once a month gives the same avenue, and a clock set back pays nothing and keeps the later mark. The keeper's cut is taken per sale, because a cut of each settle's total would round differently by how often it ran. The first settle only marks the time, so old saves are not paid for the past. `GameStore.avenueAway` waits while a rush is open, since `Avenue.close` writes that day's shops and money back over the avenue.
+
+### Join Avenue regulars
+
+A regular takes one stamp a calendar date, which is what bounds the Bag items: three regulars fill at most three cards in five days. The wish is saved as the good's id, not drawn when shown, so opening a shop or building a level never changes what a regular already waits for. They pay the Fair price whatever the sign says, so switching to Dear for the hand-over earns nothing. The last stamp is refused while the Bag cannot take the item, so a full card is never lost.
 
 ### Safari three-star prize
 
@@ -381,3 +389,17 @@ A pass is taken on a win, not on entry, because nothing in WORLD is lost by fail
 ### Poké Pelago
 
 The isles are worked out an hour at a time from the park seed and the hour's number, so settling often pays the same as one long settle. The time already counted is never moved back, so a clock set back pays nothing twice. The 8 hour store is counted against what is still waiting, not against time away, so opening the screen without collecting does not restart it. A resident who is released or traded leaves the isle on the next settle.
+
+### Village Defence
+
+A wave is stepped a tenth of a second at a time with no random numbers, and the whole wave (walkers, waits, hits) is in the save, so leaving in the middle neither rerolls nor skips it. Boost offers are seeded from the defence and the wave number, so reopening shows the same three. A save only replaces the defence with the same seed, so a screen left behind cannot overwrite a newer defence. Sending a defender back pays everything spent on it, only between waves: a mistake in the first placing costs nothing, and a wave cannot be exploited by moving people ahead of the walkers. Nothing leaves the game, so there is no reward to farm by restarting.
+
+### Stadium League
+
+A battle is not saved as rounds: it is worked out from the season seed, the turn and the round the Dynamax call was made, so leaving mid-battle and returning shows the same fight, and the call changes only the rounds after it. Supporter spots are worked out the same way. Type matchups are read at 2, 0.6 and 0.3 because the app's softened chart made preparing for the next Gym matter too little. A lost goal ends the season rather than allowing a retry, which keeps one career short and gives the next one a reason through mentors. The season pays nothing outside the stadium, so it needs no reward rule.
+
+### Ace Tournament
+
+The battles run on Pokémon Showdown's simulator, not on an engine of our own: it knows every move, ability and Terastallizing. A battle is saved as its seed, its team snapshot and the player's choices, and the engine replays them, so a closed app resumes exactly and no engine state is stored. If an engine update makes a saved choice illegal, the screen says the battle could not load and the player goes back to the bracket. The team is a copy taken at the start, so levelling or releasing a Pokémon never changes a battle under way.
+
+Opponents' teams are three Pokémon each from that trainer's teams in the games, rematches and later tournaments included. Where their own team is smaller (Viola, Grant and a few more) the third comes from the same Gym or family. Their moves are the strongest attacks of each Pokémon's learnset, the same picker the Battle Maison uses, so no status moves and no held items yet. Rounds get harder in two ways: the opponent's IVs rise from 12 to 22 to 31, and it picks a random move 30, 15 and then 0 times in 100. The opponent never looks at the player's choice and does not Terastallize. The other three matches of a round are a seeded coin flip.

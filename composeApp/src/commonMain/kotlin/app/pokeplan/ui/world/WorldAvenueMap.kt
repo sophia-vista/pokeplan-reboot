@@ -52,11 +52,14 @@ import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.world.Avenue
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueKeeper
 import app.pokeplan.world.AvenueKind
+import app.pokeplan.world.AvenueRegular
 import app.pokeplan.world.AvenueShop
+import app.pokeplan.world.wished
 import kotlin.math.abs
 
 private const val MAP_WIDTH = 336
@@ -84,6 +87,8 @@ private const val SHOPPER = 32
 private const val BACK_STEP = 1
 private val SIDE_STEPS = intArrayOf(4, 5, 4, 6)
 private const val GOOD = 24f
+private const val REGULAR_WIDE = 48
+private const val REGULAR_TALL = 64
 
 private val SHOPPERS = listOf("backpacker_f", "gentleman", "lass", "hiker", "dancer", "cyclist_m", "lady", "backpacker_m")
 
@@ -92,6 +97,8 @@ private val avenueArt = BitmapCache(4 * 1024 * 1024)
 private fun rowTop(lot: Int): Int = FIRST_ROW + ROW_HEIGHT * (lot / 2) + if (lot % 2 == 1) RIGHT_DROP else 0
 
 private fun lotLeft(lot: Int): Int = if (lot % 2 == 0) 0 else MAP_WIDTH - LOT_WIDTH
+
+private fun regularFoot(regular: AvenueRegular): Float = rowTop(regular.ordinal * 2) + SHOP_DOWN
 
 private fun frontName(shop: AvenueShop): String = "avenue/${shop.kind.name.lowercase()}_${shop.level}"
 
@@ -176,7 +183,8 @@ private fun DrawScope.shopper(image: ImageBitmap, walker: Walker, step: Int) {
 @Composable
 internal fun AvenueMap(
     shops: Map<Int, AvenueShop>, shiny: Set<AvenueKeeper>, day: AvenueDay?, clock: State<Float>, dayTime: () -> Float, still: Boolean,
-    closed: Boolean, selected: Int?, moving: Boolean, lowAt: Int, scroll: ScrollState, modifier: Modifier, onLot: (Int) -> Unit,
+    closed: Boolean, selected: Int?, moving: Boolean, lowAt: Int, scroll: ScrollState, modifier: Modifier,
+    regulars: Map<AvenueRegular, String>, picked: AvenueRegular?, onRegular: (AvenueRegular) -> Unit, onLot: (Int) -> Unit,
 ) {
     val art = rememberAvenueArt(shops)
     val keepers = rememberKeepers(shops, shiny)
@@ -209,6 +217,14 @@ internal fun AvenueMap(
                             stand(s, if (still) 0f else clock.value + lot * 0.3f, x, rowTop(lot) + KEEPER_DOWN - s.animation.height * 0.25f, 1)
                         }
                     }
+                    regulars.forEach { (regular, wish) ->
+                        val foot = regularFoot(regular)
+                        art["avenue/shopper_${regular.look}"]?.let { pixels(it, AISLE - SHOPPER / 2, foot - SHOPPER, SHOPPER, SHOPPER) }
+                        art["items/$wish"]?.let { bubble(it, AISLE, foot - SHOPPER, null) }
+                        if (regular == picked) drawRect(
+                            Pixel.Yellow, Offset(AISLE - REGULAR_WIDE / 2, foot - REGULAR_TALL), Size(REGULAR_WIDE.toFloat(), REGULAR_TALL + 2f), style = Stroke(2.5f),
+                        )
+                    }
                     if (day != null) {
                         val walking = walkers(day, seconds, still).sortedBy { it.y }
                         walking.forEach { w ->
@@ -222,6 +238,13 @@ internal fun AvenueMap(
             }
             for (lot in 0 until Avenue.LOTS) LotKey(lot, shops[lot], day != null || closed, moving, unit) { onLot(lot) }
             shops.forEach { (lot, shop) -> StockChip(lot, shop, day, lowAt, unit) }
+            regulars.forEach { (regular, wish) ->
+                val wants = Avenue.wished(wish)?.let { "wants ${it.label}" } ?: "no wish today"
+                Box(
+                    Modifier.offset(unit * (AISLE - REGULAR_WIDE / 2), unit * (regularFoot(regular) - REGULAR_TALL)).size(unit * REGULAR_WIDE, unit * REGULAR_TALL)
+                        .semantics { contentDescription = "${regular.label} regular, $wants" }.quietClickable { onRegular(regular) },
+                )
+            }
             shops.forEach { (lot, shop) ->
                 if (shop.keeper in shiny) SafariStar(
                     Pixel.Yellow, unit * 12,

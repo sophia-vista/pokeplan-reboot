@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild engine.js --bundle --format=iife --minify --target=es2020 --legal-comments=none --outfile=../../assets/paldea/showdown.js"
+  },
+  "devDependencies": {
+    "@pkmn/sim": "0.11.3",
+    "esbuild": "0.28.2"
+  }
+}

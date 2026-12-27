@@ -6,7 +6,9 @@ source	battle-maison	https://github.com/pret/pokeemerald @ d2e25d2	private use o
 source	dialogue-font	Rip of the game's dialogue font	private use only	private-use
 source	emerald	https://github.com/pret/pokeemerald @ 9103e52	private use only	private-use
 source	fusion-pixel	@fontsource package of Fusion Pixel Font 12px Proportional SC	SIL OFL 1.1	open-licence
+source	galar-league	https://archives.bulbagarden.net File:Turffield_Stadium_SwSh.png, Hammerlocke_Stadium_battlefield.png and the Galar badge images (27 December 2026, not pinned)	private use only	private-use
 source	heartgold-athlon	https://github.com/pret/pokeheartgold @ 8b64f1e	private use only	private-use
+source	hisui-village	https://archives.bulbagarden.net File:Jubilife_Village_Map.png (27 December 2026, not pinned), cropped to the south road	private use only	private-use
 source	item-sheet	Owner's item sheet	private use only	private-use
 source	join-avenue	https://github.com/fuddlesworth/pokebw2 @ 0d9be10	private use only	private-use
 source	map-hoenn	https://github.com/pret/pokeemerald @ 731ad5b	private use only	private-use
@@ -14,6 +16,7 @@ source	map-johto	https://github.com/pret/pokecrystal @ 3c813b0	private use only	
 source	map-kanto	https://github.com/pret/pokefirered @ ce6406d	private use only	private-use
 source	map-sinnoh	https://github.com/pret/pokeplatinum @ c668969	private use only	private-use
 source	owner-rips	Owner's rips from Explorers of Sky and Rescue Team	private use only	private-use
+source	paldea-pictures	https://archives.bulbagarden.net Scarlet and Violet pictures (27 December 2026, not pinned), cropped	private use only	private-use
 source	pixelarticons	https://github.com/halfmage/pixelarticons @ c9ecc2d	MIT	open-licence
 source	pkhex	https://github.com/kwsch/PKHeX @ bfe89c7 (GPL-3 covers the package, not the game art)	private use only	private-use
 source	platinum-mining	https://github.com/pret/pokeplatinum @ fe02bc64	private use only	private-use
@@ -26,6 +29,7 @@ source	pokesprite	https://github.com/msikma/pokesprite misc/ribbon (master, 23 D
 source	rescue-rom	Red Rescue Team (USA), owner's ROM	private use only	private-use
 source	rescue-sound-dump	Red Rescue Team sound dump, not in the repository	private use only	private-use
 source	showdown-backdrops	https://github.com/smogon/pokemon-showdown-client @ ab4b77b	unknown	unknown
+source	showdown-sim	https://www.npmjs.com/package/@pkmn/sim 0.11.3, bundled by tools/paldea	MIT	open-licence
 source	showdown-sprites	https://play.pokemonshowdown.com/sprites/gen5 (live site, not pinned)	private use only	private-use
 source	sky-rom	Explorers of Sky (USA), owner's ROM	private use only	private-use
 source	spritecollab	https://github.com/PMDCollab/SpriteCollab @ cf6c95f, 709f2e3, 6ecdf17	CC BY-NC 4.0	non-commercial
@@ -1603,6 +1607,17 @@ asset	files/cries/998.ogg	cries	cry	998	pokeapi-cries	Nintendo, Game Freak, Crea
 asset	files/cries/999.ogg	cries	cry	999	pokeapi-cries	Nintendo, Game Freak, Creatures	assets/cries/999.ogg	b1645b2850652ac6f7c367f8fde43fd8ad30ff88410a95ecdb36c413a4764e1d	22030
 asset	files/fonts/pmd-dialogue.png	fonts	font	-	dialogue-font	Chunsoft, Nintendo; ripped by John2k4	assets/fonts/pmd-dialogue.png	e059f9a3e44f8b7641b29b18f14a52633401138fc4708ed9add8e956c749a452	4350
 asset	files/fonts/pmd-dialogue.tsv	fonts	font	-	dialogue-font	Chunsoft, Nintendo; ripped by John2k4	assets/fonts/pmd-dialogue.tsv	a8ee2524385b50ae20414b498a8e45e28f8bc63098dbb3d49f0e4aae6ff041ad	1423
+asset	files/galar/badge-1.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-1.png	1e1ec0c40b222b4b52ec245cfcc18d4e8c08ad8870f03ca2a023451e664a905e	7839
+asset	files/galar/badge-2.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-2.png	931aaeea867cd28ad5f311baf36573e6c928b4d24b26862ceefab0a4d3655479	6326
+asset	files/galar/badge-3.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-3.png	db4ed856333554b6d6a4cc2f838270bb6aa5a66e31ec22557da2392e8719d345	8568
+asset	files/galar/badge-4.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-4.png	ac27e78c4f766c07c83cf1b4327774ba6b2bc9c5314722c222e189c29b8fe7ec	8847
+asset	files/galar/badge-5.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-5.png	9019112c9c8e6b2173e7aa8acb2f0d8c229caba16b10351f80428fac308cee01	4940
+asset	files/galar/badge-6.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-6.png	5a53a077b2df320f7d833751242efbad711a7442f7d63c9b62cb4ba0585342a6	6609
+asset	files/galar/badge-7.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-7.png	0401d5e7333aa0b5d041b8044de2714d660f66ed17f8f9337e7e04a91bb9351e	7438
+asset	files/galar/badge-8.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-8.png	654b75ff2f20c7d06915e513aab326544b368111f96d4939b37bc17b00b2a7c5	7760
+asset	files/galar/field.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/field.png	34d3874ec9bc67c5d796614c70b4d2ac950cbbb6aaf36905084266bd77f5ac88	64715
+asset	files/galar/stadium.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/stadium.png	f5b49c0590394a5b792f19f09920b2e54231c51d04f1abf3381326dbc3a6a71e	63779
+asset	files/hisui/village.png	hisui	village	-	hisui-village	Nintendo, Game Freak, Creatures	assets/hisui/village.png	a83facb898c3c68d16c8dad9c5079af9321037bc8b67459141aad6dbf542067b	136884
 asset	files/hoenn/plots/aspear.png	hoenn	berry-plot	-	emerald	Nintendo, Game Freak, Creatures	assets/hoenn/plots/aspear.png	135726980a87e6a2ae2a44e94a3c2bd5af1aa989017c0e8a3d5e954ba168dfa4	767
 asset	files/hoenn/plots/cheri.png	hoenn	berry-plot	-	emerald	Nintendo, Game Freak, Creatures	assets/hoenn/plots/cheri.png	bb85bf8560d3f695232c2e264a6bb67bcf93d5037218a8ba5c0a8a9084a674e2	894
 asset	files/hoenn/plots/chesto.png	hoenn	berry-plot	-	emerald	Nintendo, Game Freak, Creatures	assets/hoenn/plots/chesto.png	55aea8185d52dcce34b1228c58a7f2de0684568565d6e7a59b8f83d004104d6d	909
@@ -2223,6 +2238,9 @@ asset	files/move-fx/258-00.png	move-fx	attack-effect	-	sky-rom	Chunsoft, Nintend
 asset	files/move-fx/fx.tsv	move-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/move-fx/fx.tsv	b6fac23cdc13e0a8e7e3db943ae1585bac85670558d4374cd841fbf5a487999e	17469
 asset	files/move-fx/moves.tsv	move-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/move-fx/moves.tsv	8bee5d7a59fa995a6ee3a0337704bdbc4b8c79b5cfdc5353ae84234d548c67b0	4243
 asset	files/npc/kecleon-purple.png	npc	sprite	0352	spritecollab-keeper	Chunsoft, Top_Kec	assets/npc/kecleon-purple.png	7ea4844375b5810236c9340c6aa2fd895b25d3f247e13d5d239c7ae857eba85c	1051
+asset	files/paldea/court.png	paldea	tournament	-	paldea-pictures	Nintendo, Game Freak, Creatures	assets/paldea/court.png	8a0cd30473827c12f6b951dd83502b7179c58787e81a8112001272203806e12c	70125
+asset	files/paldea/league.png	paldea	tournament	-	paldea-pictures	Nintendo, Game Freak, Creatures	assets/paldea/league.png	19a8b41344607ba4588a0cefba034ab8deead44fc9fd3d74e995dc986037e323	870580
+asset	files/paldea/showdown.js	paldea	engine	-	showdown-sim	Guangcong Luo and Pokemon Showdown contributors	assets/paldea/showdown.js	d19b8cda9a09df3c33f2f8c9d74acaf1249c2aba560cdce36fa3e13bd688a5ff	6568563
 asset	files/pelago/bean.png	pelago	pelago	-	poke-pelago	Nintendo, Game Freak, Creatures	assets/pelago/bean.png	32bb3836245dcdadf96467451defd05203e473adff9976d58c5657f50df8b8c0	1366
 asset	files/pelago/beans.png	pelago	pelago	-	poke-pelago	Nintendo, Game Freak, Creatures	assets/pelago/beans.png	58e61efd60a0e6ab3429e8a0b8371878235fd41753001e4ac2b59336a8b98a27	141014
 asset	files/pelago/berries.png	pelago	pelago	-	poke-pelago	Nintendo, Game Freak, Creatures	assets/pelago/berries.png	fc7798530392297ca73c5e033ddae79db1938ebf714d9ed951af5acd1d240257	139491

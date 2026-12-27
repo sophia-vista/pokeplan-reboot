@@ -1,17 +1,14 @@
 package app.pokeplan.ui.world
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +38,6 @@ import app.pokeplan.app.world.pelagoSettle
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.pokemon.PartyIds
-import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.rememberInForeground
@@ -63,7 +58,6 @@ import kotlinx.coroutines.delay
 
 private const val PLATE_WIDE = 320
 private const val PLATE_HIGH = 240
-private const val MON_BOX = 48
 private const val SPRITE_EXTRA = 2
 private const val TICK_MILLIS = 60_000L
 
@@ -155,21 +149,8 @@ private fun Beans(count: Int) = Row(horizontalArrangement = Arrangement.spacedBy
 
 @Composable
 private fun IsleScene(isle: Isle, grown: Boolean, residents: List<OwnedPokemon>, still: Boolean) {
-    val plate = gamePicture(isle.plate(grown))
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(PLATE_WIDE / PLATE_HIGH.toFloat()).clipToBounds().background(Pixel.Shade)) {
-        val wide = constraints.maxWidth
-        val scale = (wide / PLATE_WIDE).coerceAtLeast(1)
-        plate?.let { Image(it, isle.label, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) }
-        val size = scale + SPRITE_EXTRA
-        val box = MON_BOX * size
-        spots.getValue(isle).zip(residents).sortedBy { it.first.second }.forEach { (spot, p) ->
-            val left = spot.first * wide / PLATE_WIDE - box / 2
-            val top = spot.second * wide / PLATE_WIDE - box
-            Box(Modifier.offset(pixelsDp(left), pixelsDp(top))) {
-                AnimatedSprite(p.shownForm.id, p.isShiny, nameOf(p), size = pixelsDp(box), animate = !still, ground = pixelsDp(0), fixedScale = size)
-            }
-        }
-    }
+    val here = spots.getValue(isle).zip(residents).map { (spot, p) -> SceneSpot(p.shownForm.id, p.isShiny, nameOf(p), spot.first, spot.second) }
+    GameScene(gamePicture(isle.plate(grown)), isle.label, PLATE_WIDE, PLATE_HIGH, here, still) { wide -> (wide / PLATE_WIDE).coerceAtLeast(1) + SPRITE_EXTRA }
 }
 
 @Composable

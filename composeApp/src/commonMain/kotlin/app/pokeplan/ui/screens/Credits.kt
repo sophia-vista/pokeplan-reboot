@@ -20,6 +20,8 @@ internal val CREDITS: List<Credit> = listOf(
     Credit("Mystery Dungeon maps, tiles, items, effects and sounds", "Pokémon Mystery Dungeon: Red Rescue Team and Explorers of Sky (Chunsoft), item sheet ripped by redblueyellow", "Private use"),
     Credit("Older Explorers of Sky dungeon tilesets", "Sheets by SilverDeoxys563 on The Spriters Resource", "Game Freak's art, private use"),
     Credit("PC box wallpapers", "PKHeX", "Game Freak's art, private use"),
+    Credit("Ace Tournament battle engine", "Pokémon Showdown by Guangcong Luo and contributors (@pkmn/sim), run by QuickJS through quickjs-kt", "MIT and Apache 2.0"),
+    Credit("Ace Tournament pictures", "Scarlet and Violet, from Bulbagarden Archives", "Game Freak's art, private use"),
     Credit("Dialogue font", "Ripped by John2k4", "Game Freak's art, private use"),
     Credit("Chinese and Japanese pixel letters", "Fusion Pixel Font by TakWolf", "SIL Open Font License 1.1"),
     Credit("Display font and sound effects", "hexparrot and itsjavi pokemon-assets", "MIT for the package, game files private use"),

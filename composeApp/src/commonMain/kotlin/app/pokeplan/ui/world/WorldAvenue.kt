@@ -42,6 +42,8 @@ import app.pokeplan.app.world.avenueAway
 import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueNextDay
 import app.pokeplan.app.world.avenueSave
+import app.pokeplan.app.world.avenueServe
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.PlainItemIcon
@@ -60,6 +62,14 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Avenue
 import app.pokeplan.world.AvenueAway
+import app.pokeplan.world.AVENUE_CARD_STAMPS
+import app.pokeplan.world.AvenueRegular
+import app.pokeplan.world.AvenueServed
+import app.pokeplan.world.exclusive
+import app.pokeplan.world.fills
+import app.pokeplan.world.greet
+import app.pokeplan.world.holder
+import app.pokeplan.world.wished
 import app.pokeplan.world.add
 import app.pokeplan.world.enlarge
 import app.pokeplan.world.lasts
@@ -90,13 +100,16 @@ private const val RAN_OUT_SHOWN = 5
 private enum class AvenueStep { LOOK, CHOOSE, MOVE }
 
 @Composable
-internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
+internal fun AvenueView(model: AppModel, onBack: () -> Unit, opened: AvenueRegular? = null) {
     val entered = remember {
         val away = model.store.avenueAway()
-        model.store.avenueCamp { it }
+        val today = model.store.today.toEpochDays().toInt()
+        model.store.avenueCamp { Avenue.greet(it, today) }
         away
     }
-    var away by remember { mutableStateOf(entered.takeIf { it.sold > 0 }) }
+    var away by remember { mutableStateOf(entered.takeIf { it.sold > 0 && opened == null }) }
+    var regular by remember { mutableStateOf(opened) }
+    var served by remember { mutableStateOf<AvenueServed?>(null) }
     var state by remember { mutableStateOf(model.data.world.avenue) }
     var day by remember { mutableStateOf(model.data.world.avenueDay) }
     var selected by remember { mutableStateOf(state.shops.keys.minOrNull()) }
@@ -133,8 +146,17 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
 
     fun comeBack() {
         val since = model.store.avenueAway()
+        val today = model.store.today.toEpochDays().toInt()
+        model.store.avenueCamp { Avenue.greet(it, today) }
         state = model.data.world.avenue
         if (since.sold > 0) away = since
+    }
+
+    fun give(who: AvenueRegular) {
+        val done = model.store.avenueServe(who) ?: return
+        state = model.data.world.avenue
+        served = done
+        model.tap(if (done.item != null) Sfx.MISSION_SUCCESS else Sfx.ITEM_GET)
     }
 
     GameSession(model, foreground, save = { day?.let(::keep) }, leave = { day?.let { model.store.avenueSave(it) } }) { comeBack() }
@@ -168,9 +190,19 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
                 if (open != null) DayBar(open.millis / Avenue.RUSH_MILLIS.toFloat()) else if (books == null) TrendLine(state.seed, date)
                 AvenueMap(
                     shops, state.shiny, open, clock, { clock.value - openedAt.floatValue }, still,
-                    books != null, selected.takeIf { books == null }, step == AvenueStep.MOVE, LOW_STOCK, scroll, Modifier.fillMaxWidth().weight(1f),
+                    books != null, selected.takeIf { books == null && (open != null || regular == null) }, step == AvenueStep.MOVE, LOW_STOCK, scroll, Modifier.fillMaxWidth().weight(1f),
+                    if (open == null && books == null && step != AvenueStep.MOVE) AvenueRegular.entries.associateWith { state.card(it).wish } else emptyMap(),
+                    regular,
+                    { who ->
+                        model.tap(Sfx.CURSOR)
+                        regular = who
+                        served = null
+                        away = null
+                        step = AvenueStep.LOOK
+                    },
                 ) { lot ->
                     model.tap(Sfx.CURSOR)
+                    regular = null
                     val from = selected
                     when {
                         books != null -> Unit
@@ -211,6 +243,10 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
                                 Text("Tap the new spot", style = MaterialTheme.typography.bodyLarge)
                                 PixelButton("Stay here", { step = AvenueStep.LOOK }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
                             }
+                            regular != null -> regular?.let { who ->
+                                val full = Avenue.fills(state, who) && model.data.player.inventory.addCapped(Avenue.exclusive(state, who), 1).second > 0
+                                RegularSheet(state, who, served?.takeIf { it.regular == who }, full) { give(who) }
+                            }
                             else -> if (lot != null) state.shops[lot]?.let { shop ->
                                 ShopSheet(
                                     state, lot, shop, date, { step = AvenueStep.CHOOSE },
@@ -230,7 +266,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
                     } else if (books == null && open == null && step == AvenueStep.LOOK) {
                         val ready = state.shops.values.any { it.worth > 0 } || state.money < Avenue.FLOOR
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            val shop = lot?.let { state.shops[it] }
+                            val shop = lot?.takeIf { regular == null }?.let { state.shops[it] }
                             if (lot != null && shop != null) {
                                 PixelButton(
                                     "Stock up", { change { Avenue.stockUp(it, lot) } }, Modifier.weight(1f),
@@ -483,6 +519,32 @@ private fun Books(day: AvenueDay, books: AvenueBooks, state: AvenueState, onNext
     BookLine("This rush", if (books.net > 0) "+${amount(books.net)}" else amount(books.net), true)
     if (books.help > 0) BookLine("Help from the neighbours", "+${amount(books.help)}")
     PixelButton("Done", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
+}
+
+@Composable
+private fun RegularSheet(state: AvenueState, regular: AvenueRegular, served: AvenueServed?, bagFull: Boolean, onGive: () -> Unit) {
+    val card = state.card(regular)
+    SheetHead("${regular.label}, a regular", "${card.stamps} of $AVENUE_CARD_STAMPS stamps")
+    served?.let { done ->
+        Text("Stamped. +${amount(done.pay)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
+        done.item?.let { Text("Card full! ${Items.name(it)} is in your Bag.", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green) }
+    }
+    val good = Avenue.wished(card.wish)
+    if (good == null) Soft("A new wish comes another day.") else {
+        val held = Avenue.holder(state, good.item) != null
+        FactRow(
+            good.label, if (bagFull) "Make room in your Bag first" else if (held) "Pays ${amount(good.fair)}, less the keeper's share" else "None in stock",
+            lead = { PlainItemIcon(good.item, size = Sizes.IconL, description = null) },
+            action = "Give".takeIf { held && !bagFull },
+            onClick = if (held && !bagFull) onGive else null,
+        )
+    }
+    val prize = Items.name(Avenue.exclusive(state, regular))
+    FactRow(
+        "Full card", "A keepsake, and $prize for your Bag",
+        lead = { PlainItemIcon(regular.keepsake, size = Sizes.IconL, description = null) },
+        value = if (card.full > 0) "${Items.name(regular.keepsake)} ×${card.full}" else "",
+    )
 }
 
 @Composable
