@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.screens.stillMotion
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,6 +84,18 @@ internal fun BudgetsView(model: AppModel) {
     val currency = data.settings.currency
     val budgets = data.budgets.filter { it.status != PlanStatus.ARCHIVED }
     val page = LocalMintPage.current
+    fun deleteBudget(id: String) {
+        val before = model.mintData
+        mint.deleteBudget(id)
+        openId = null
+        model.offerUndo("Deleted: budget", mint.undoTo(before))
+    }
+    fun deleteTarget(id: String) {
+        val before = model.mintData
+        mint.deleteSavingsTarget(id)
+        openTargetId = null
+        model.offerUndo("Deleted: savings target", mint.undoTo(before))
+    }
     SectionGroup {
     if (budgets.isNotEmpty()) Column {
             budgets.forEachIndexed { i, b ->
@@ -89,27 +103,33 @@ internal fun BudgetsView(model: AppModel) {
                 val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
                 val label = (data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything") + if (b.period != BudgetPeriod.MONTHLY) ", ${b.period.label.lowercase()}" else ""
                 Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    MintLine(
-                        trail = {
-                            Text(
-                                if (b.status == PlanStatus.PAUSED) "paused"
-                                else if (p.remainingMinor >= 0) "${mint.show(b.plannedMinor + p.carriedMinor - p.remainingMinor, b.currency)} of ${mint.show(b.plannedMinor + p.carriedMinor, b.currency)}"
-                                else "${mint.show(-p.remainingMinor, b.currency)} over",
-                                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                            )
-                        },
-                        onClick = { openId = if (openId == b.id) null else b.id; newAmount = null; newPeriod = b.period; newExcluded = b.excluded; leaveOpen = false; editMessage = null }, onClickLabel = "Show options",
-                    ) { Text(label, style = MaterialTheme.typography.bodyLarge) }
-                    PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
-                    if (p.carriedMinor != 0L) Text(
-                        if (p.carriedMinor > 0) "Carried from the period before: ${mint.show(p.carriedMinor, b.currency)}" else "Overspent the period before by ${mint.show(-p.carriedMinor, b.currency)}",
-                        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                    )
-                    MintRules.pace(p, today)?.takeIf { it > b.plannedMinor || openId == b.id }?.let { pace ->
-                        Text(
-                            "At this pace the period reaches ${mint.show(pace, b.currency)}" + if (pace > b.plannedMinor) ", over the plan." else ".",
-                            style = MaterialTheme.typography.bodyMedium, color = if (pace > b.plannedMinor) Pixel.Warning else Pixel.InkSoft,
-                        )
+                    androidx.compose.runtime.key(b.id) {
+                        app.pokeplan.ui.screens.SwipeRow({ deleteBudget(b.id) }, "Delete budget", model.stillMotion()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                MintLine(
+                                    trail = {
+                                        Text(
+                                            if (b.status == PlanStatus.PAUSED) "paused"
+                                            else if (p.remainingMinor >= 0) "${mint.show(b.plannedMinor + p.carriedMinor - p.remainingMinor, b.currency)} of ${mint.show(b.plannedMinor + p.carriedMinor, b.currency)}"
+                                            else "${mint.show(-p.remainingMinor, b.currency)} over",
+                                            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                                        )
+                                    },
+                                    onClick = { openId = if (openId == b.id) null else b.id; newAmount = null; newPeriod = b.period; newExcluded = b.excluded; leaveOpen = false; editMessage = null }, onClickLabel = "Show options",
+                                ) { Text(label, style = MaterialTheme.typography.bodyLarge) }
+                                PixelBar((p.percent ?: 0) / 100f, color = ModuleAccent.MINT.accent, label = "$label: ${p.percent ?: 0} percent used")
+                                if (p.carriedMinor != 0L) Text(
+                                    if (p.carriedMinor > 0) "Carried from the period before: ${mint.show(p.carriedMinor, b.currency)}" else "Overspent the period before by ${mint.show(-p.carriedMinor, b.currency)}",
+                                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                                )
+                                MintRules.pace(p, today)?.takeIf { it > b.plannedMinor || openId == b.id }?.let { pace ->
+                                    Text(
+                                        "At this pace the period reaches ${mint.show(pace, b.currency)}" + if (pace > b.plannedMinor) ", over the plan." else ".",
+                                        style = MaterialTheme.typography.bodyMedium, color = if (pace > b.plannedMinor) Pixel.Warning else Pixel.InkSoft,
+                                    )
+                                }
+                            }
+                        }
                     }
                     if (openId == b.id) {
                         FormStack {
@@ -125,7 +145,12 @@ internal fun BudgetsView(model: AppModel) {
                             large = true, prefix = b.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else "0.00",
                         )
                         FormDivider()
-                        PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) newPeriod = it }, label = "Period", key = accent)
+                        var line by remember(b.id) { mutableStateOf<String?>(null) }
+                        Column {
+                            FormSetting("Period", newPeriod.label, line, { line = it }) {
+                                PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) { newPeriod = it; line = null } }, label = "Period", key = accent)
+                            }
+                        }
                         val current = data.budgets.firstOrNull { it.id == b.id } ?: b
                         if (b.categoryId == null) LeaveOut(data, newExcluded, leaveOpen, { leaveOpen = !leaveOpen }) { newExcluded = it }
                         ToggleRow("Carry what is left into the next period", current.rollover) { mint.setBudgetRollover(b.id, it) }
@@ -139,7 +164,7 @@ internal fun BudgetsView(model: AppModel) {
                         }, ModuleAccent.MINT.accent, enabled = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues) != null)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBudgetStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { val before = model.mintData; mint.deleteBudget(b.id); openId = null; model.offerUndo("Deleted: budget", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete", { deleteBudget(b.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                         }
                     }
@@ -154,38 +179,55 @@ internal fun BudgetsView(model: AppModel) {
                 if (index > 0) Rule()
                 val progress = MintRules.savingsProgress(data, target)
                 Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    MintLine(
-                        trail = { Text(if (target.status == PlanStatus.PAUSED) "paused" else "${progress.percent}%") },
-                        onClick = {
-                            openTargetId = if (openTargetId == target.id) null else target.id
-                            editTargetName = target.name
-                            editTargetAmount = null
-                            editTargetAccounts = target.accountIds
-                            editTargetHasDay = target.targetDay != null
-                            editTargetDay = target.targetDay ?: today
-                            editTargetMessage = null
-                        },
-                        onClickLabel = "Show savings target options",
-                    ) { Text(target.name, style = MaterialTheme.typography.bodyLarge) }
-                    val contributed = mint.savingsContributed(target.id)
-                    Text(
-                        "${mint.show(progress.savedMinor, target.currency)} of ${mint.show(target.targetMinor, target.currency)}" +
-                            (target.targetDay?.let { ", by ${it.short()}" } ?: "") +
-                            (if (contributed > 0) ", moved in " + mint.show(contributed, target.currency) + " in 30 days" else ""),
-                        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-                    )
-                    PixelBar(progress.percent / 100f, color = ModuleAccent.MINT.accent, label = "${target.name}: ${progress.percent} percent saved")
+                    androidx.compose.runtime.key(target.id) {
+                        app.pokeplan.ui.screens.SwipeRow({ deleteTarget(target.id) }, "Delete savings target", model.stillMotion()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                MintLine(
+                                    trail = { Text(if (target.status == PlanStatus.PAUSED) "paused" else "${progress.percent}%") },
+                                    onClick = {
+                                        openTargetId = if (openTargetId == target.id) null else target.id
+                                        editTargetName = target.name
+                                        editTargetAmount = null
+                                        editTargetAccounts = target.accountIds
+                                        editTargetHasDay = target.targetDay != null
+                                        editTargetDay = target.targetDay ?: today
+                                        editTargetMessage = null
+                                    },
+                                    onClickLabel = "Show savings target options",
+                                ) { Text(target.name, style = MaterialTheme.typography.bodyLarge) }
+                                val contributed = mint.savingsContributed(target.id)
+                                Text(
+                                    "${mint.show(progress.savedMinor, target.currency)} of ${mint.show(target.targetMinor, target.currency)}" +
+                                        (target.targetDay?.let { ", by ${it.short()}" } ?: "") +
+                                        (if (contributed > 0) ", moved in " + mint.show(contributed, target.currency) + " in 30 days" else ""),
+                                    style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+                                )
+                                PixelBar(progress.percent / 100f, color = ModuleAccent.MINT.accent, label = "${target.name}: ${progress.percent} percent saved")
+                            }
+                        }
+                    }
                     if (openTargetId == target.id) {
                         FormStack {
-                            PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
-                            DecimalField(
-                                amountShown(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues), { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
-                                prefix = target.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else null,
-                            )
-                            Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                            SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
-                            ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
-                            if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
+                            PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true, large = true)
+                            var line by remember(target.id) { mutableStateOf<String?>(null) }
+                            Column {
+                                val typed = editTargetAmount
+                                val shownAmount = typed?.takeUnless { untouched(it, data.settings.hideValues) }?.let { if (it.isBlank()) "" else "${target.currency} $it" } ?: mint.show(target.targetMinor, target.currency)
+                                FormSetting("Target amount", shownAmount, line, { line = it }) {
+                                    DecimalField(
+                                        amountShown(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues), { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
+                                        prefix = target.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else null,
+                                    )
+                                }
+                                FormSetting("Accounts", if (editTargetAccounts.isEmpty()) "" else "${editTargetAccounts.size} chosen", line, { line = it }, "Choose") {
+                                    Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                    SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
+                                }
+                                FormSetting("Target date", if (editTargetHasDay) AppFormats.date(editTargetDay) else "", line, { line = it }, "None") {
+                                    ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
+                                    if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
+                                }
+                            }
                             FormSave("Save target", {
                                 val amountMinor = amountEdited(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues)
                                 val result = if (amountMinor == null) null else mint.updateSavingsTarget(
@@ -211,12 +253,7 @@ internal fun BudgetsView(model: AppModel) {
                                     if (editTargetMessage == null) openTargetId = null
                                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             }
-                            PixelButton("Delete target", {
-                                val before = model.mintData
-                                mint.deleteSavingsTarget(target.id)
-                                openTargetId = null
-                                model.offerUndo("Deleted: savings target", mint.undoTo(before))
-                            }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete target", { deleteTarget(target.id) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         }
                     }
                 }
@@ -271,10 +308,10 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
         if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { if (data.settings.hideValues) { usualPick = usual; amount = "" } else amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         Column {
             val categories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
-            MintSetting("Category", categories.firstOrNull { it.id == categoryId }?.name ?: "Everything", editing, { editing = it }) {
+            FormSetting("Category", categories.firstOrNull { it.id == categoryId }?.name ?: "Everything", editing, { editing = it }) {
                 PixelDropdown(listOf<String?>(null) + categories.map { it.id }, categoryId, { id -> categories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = ""; usualPick = null; editing = null }, Modifier.fillMaxWidth(), key = accent)
             }
-            MintSetting("Period", period.label, editing, { editing = it }) {
+            FormSetting("Period", period.label, editing, { editing = it }) {
                 PixelChoice(BudgetPeriod.entries.toList(), period, { it?.label ?: "" }, { if (it != null) { period = it; editing = null } }, key = accent)
             }
         }
@@ -311,14 +348,14 @@ internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
         Column {
-            MintSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
+            FormSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
                 DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount", large = true, prefix = currency, placeholder = "0.00")
             }
-            MintSetting("Accounts", if (accounts.isEmpty()) "" else "${accounts.size} chosen", editing, { editing = it }, "Choose") {
+            FormSetting("Accounts", if (accounts.isEmpty()) "" else "${accounts.size} chosen", editing, { editing = it }, "Choose") {
                 Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 SavingsAccountChoices(model, currency, accounts) { accounts = it }
             }
-            MintSetting("Target date", if (hasDay) AppFormats.date(day) else "", editing, { editing = it }, "None") {
+            FormSetting("Target date", if (hasDay) AppFormats.date(day) else "", editing, { editing = it }, "None") {
                 ToggleRow("Set a target date", hasDay) { hasDay = it }
                 if (hasDay) PixelDateField(day, today, accent, { day = it ?: day }, min = today)
             }

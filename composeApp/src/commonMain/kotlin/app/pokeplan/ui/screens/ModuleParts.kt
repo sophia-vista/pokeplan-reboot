@@ -96,17 +96,21 @@ internal fun RecordRow(
 @Composable
 internal fun <T> ArchivedRecords(
     items: List<T>, shown: Boolean, onToggle: () -> Unit, name: (T) -> String, accent: Color,
-    onRestore: (T) -> Unit, onDelete: (T) -> Unit,
+    onRestore: (T) -> Unit, still: Boolean, onDelete: (T) -> Unit,
 ) {
     if (items.isEmpty()) return
     PixelButton(if (shown) "Hide archived" else "Archived (${items.size})", onToggle, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (shown) items.forEach { item ->
-        RecordRow(name(item), "Archived", trail = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                PixelButton("Restore", { onRestore(item) }, color = accent, compact = true)
-                PixelIconButton("trash", "Delete ${name(item)}", { onDelete(item) }, Pixel.InkSoft)
+        androidx.compose.runtime.key(item) {
+            SwipeRow({ onDelete(item) }, "Delete ${name(item)}", still) {
+                RecordRow(name(item), "Archived", trail = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        PixelButton("Restore", { onRestore(item) }, color = accent, compact = true)
+                        PixelIconButton("trash", "Delete ${name(item)}", { onDelete(item) }, Pixel.InkSoft)
+                    }
+                })
             }
-        })
+        }
     }
 }
 

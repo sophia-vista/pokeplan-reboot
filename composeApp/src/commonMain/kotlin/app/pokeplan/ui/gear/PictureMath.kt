@@ -30,7 +30,7 @@ object PictureMath {
 
     fun videoDelayMs(fps: Int): Int = (100.0 / fps).roundToInt().coerceAtLeast(2) * 10
 
-    fun clock(ms: Long): String = "${ms / 60_000}:${(ms / 1000 % 60).toString().padStart(2, '0')}"
+    fun clock(ms: Long): String = formatHms(ms / 1000)
 
     fun fit(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {
         val longest = max(width, height)

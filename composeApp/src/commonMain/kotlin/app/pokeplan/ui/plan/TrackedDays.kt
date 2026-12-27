@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
@@ -178,9 +180,13 @@ internal fun TrackersPage(model: AppModel, editing: String?, edit: (String?) -> 
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.M)) {
                 if (trackers.isEmpty()) Text("Name what a day can be, such as Office or WFH, and see it in Month.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 trackers.forEach { t ->
-                    Column(Modifier.fillMaxWidth().rowTap(null) { edit(t.id) }.semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M)) {
-                        Text(t.name, style = MaterialTheme.typography.bodyLarge)
-                        Text(t.states.joinToString(", ") { it.word }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    androidx.compose.runtime.key(t.id) {
+                        SwipeRow({ deleteTracker(model, t.id) }, "Delete tracker", model.stillMotion()) {
+                            Column(Modifier.fillMaxWidth().rowTap(null) { edit(t.id) }.semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M)) {
+                                Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                                Text(t.states.joinToString(", ") { it.word }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            }
+                        }
                     }
                     Rule()
                 }
@@ -189,6 +195,14 @@ internal fun TrackersPage(model: AppModel, editing: String?, edit: (String?) -> 
         PageFoot { FormSave("New tracker", { edit(NEW_TRACKER) }, ModuleAccent.PLAN.accent, Modifier.weight(1f)) }
         if (inset > 0.dp) Spacer(Modifier.height(inset))
     }
+}
+
+private fun deleteTracker(model: AppModel, id: String) {
+    val store = model.store
+    val shown = store.data.settings.monthTracker == id
+    val gone = store.data.trackers.firstOrNull { it.id == id }
+    store.deleteTracker(id)
+    gone?.let { model.offerUndo("Deleted: tracker") { store.restoreTracker(it, shown) } }
 }
 
 private const val NEW_TRACKER = "new"
@@ -252,10 +266,8 @@ private fun TrackerForm(model: AppModel, existing: Tracker?, done: () -> Unit) {
             }
             PixelButton("Add a word", { words.add("" to "") }, color = Pixel.InkSoft, compact = true)
             if (existing != null) PixelButton("Delete tracker", {
-                val shown = store.data.settings.monthTracker == existing.id
-                val gone = store.data.trackers.firstOrNull { it.id == existing.id }
-                store.deleteTracker(existing.id); done()
-                gone?.let { model.offerUndo("Deleted: tracker") { store.restoreTracker(it, shown) } }
+                done()
+                deleteTracker(model, existing.id)
             }, color = Pixel.InkSoft, compact = true)
         }
     }

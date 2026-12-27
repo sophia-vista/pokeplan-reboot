@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
@@ -32,6 +33,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.SectionScaffold
@@ -73,10 +75,20 @@ internal fun GoalsPage(model: AppModel) {
         if (goals.isEmpty()) Text("No goals yet.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
         else Column {
             goals.forEach { g ->
-                GoalRow(model, g) { open = if (open == g.id) null else g.id }
+                fun delete() {
+                    val before = model.healData
+                    model.heal.deleteGoal(g.id)
+                    model.offerUndo("Deleted: goal", model.heal.undoTo(before))
+                    if (open == g.id) open = null
+                }
+                androidx.compose.runtime.key(g.id) {
+                    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete goal", model.stillMotion()) {
+                        GoalRow(model, g) { open = if (open == g.id) null else g.id }
+                    }
+                }
                 if (open == g.id) Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { model.heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { val before = model.healData; model.heal.deleteGoal(g.id); model.offerUndo("Deleted: goal", model.heal.undoTo(before)); open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", ::delete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
         }
@@ -130,10 +142,15 @@ private fun GoalForm(model: AppModel, onDone: () -> Unit) {
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     var kind by draft.kept("kind") { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
     var target by draft.kept("target") { mutableStateOf("") }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
         FormGroup {
-            PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
-            DigitsField(target, { target = it }, 6, Modifier.fillMaxWidth(), label = "Target (${kind.unit})")
+            DigitsField(target, { target = it }, 6, Modifier.fillMaxWidth(), label = "Target (${kind.unit})", large = true)
+        }
+        Column {
+            FormSetting("New goal", kind.label, editing, { editing = it }) {
+                PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k; editing = null }, Modifier.fillMaxWidth(), label = "New goal")
+            }
         }
         FormSave("Add goal", { target.toIntOrNull()?.let { if (model.heal.addGoal(kind, it) == null) model.refusedSave(null) else { model.saved(); onDone() } } }, ModuleAccent.HEAL.accent, enabled = HealRules.goalTargetOk(kind, target.toIntOrNull() ?: 0))
     }

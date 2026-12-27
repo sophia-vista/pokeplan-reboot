@@ -45,7 +45,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A module's menu | `ModuleMenuKey` | |
 | A bar | `PixelBar` | |
 | A date, a clock time | `AppFormats` | |
-| A length of time | `formatHms` | |
+| A length of time | `formatHms`; a fixed `mm:ss` reading `formatClock` | |
 | A moving scene's clock | `rememberRunningSeconds` | |
 | A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
 | One line of a game's books | `BookLine` | |
@@ -193,7 +193,7 @@ A section's icon starts its header, or ends it when the header has Back. A heade
 
 ### Spacing
 
-Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
+Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys sit at least `S` (8 dp) from each other and from the text above or below them; a field label over its own control and the days of a calendar grid are the exceptions. `LayoutSpacingTest` checks every place the search opens.
 
 | Name | dp | Use |
 |---|---|---|
@@ -305,7 +305,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
 7. A form box has 16 dp inside instead of 24. Short pairs (a time and "Now") share a line.
 8. An error replaces the helper line under its field and is announced. What was typed is kept.
 
-**One style for every form** (not built, REP-177). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
+**One style for every form** (built 27 December 2026 with `FormSetting`; not yet the food form, memory form, routine steps, tracker, question sets and quick add). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
 
 **Exact entry.** Every date, time and length can be typed, not only picked. One input per value: a date is a row of keys whose last one opens the calendar and a typed box; a time or a length is its keys and one typed box. No nudge keys and no second line echoing the value. A valid value applies at once and is rewritten in the app's own spelling when the box loses focus. A text that is not a value says what the box takes. A number that could be read two ways is never guessed. A record's date can be corrected later; that never pays and never takes back.
 
@@ -426,7 +426,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **WORLD's page** has its own order (region, expeditions) and no party.
 - **Search:** some lists also show a visible Search key that opens the pull-down: Tasks, the CARE journal, the LINK timeline and GEAR.
 - **Focus from a task** is a clock key on the task's row, one of the few row keys.
-- **Swipe to delete** is on the CARE journal and on BASE recipes. Other lists follow one at a time.
+- **Swipe to delete** is on saved records in every module that offers Undo. Deletes that ask first, cannot be undone, or remove an installment plan have no swipe.
 - **Typed dates** follow the phone's day and month order.
 - **Wording:** some keys still say Log, such as **Log care** and **Log maintenance done** in BASE.
 - **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap. Not looked at on a phone.

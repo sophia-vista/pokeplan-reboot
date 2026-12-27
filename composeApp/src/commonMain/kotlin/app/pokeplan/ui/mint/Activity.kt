@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
@@ -558,7 +559,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         }, color = if (t.id in selected) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
                         Box(Modifier.weight(1f)) { TransactionRow(model, t, false) {} }
                     } else {
-                        TransactionRow(model, t, openId == t.id) { openId = if (openId == t.id) null else t.id }
+                        val row: @Composable () -> Unit = { TransactionRow(model, t, openId == t.id) { openId = if (openId == t.id) null else t.id } }
+                        if (mint.planOfPurchase(t.id) != null) row() else androidx.compose.runtime.key(t.id) {
+                            app.pokeplan.ui.screens.SwipeRow(
+                                { deleteRecord(model, t.id) { if (openId == t.id) openId = null }?.let { model.refused(it) } },
+                                "Delete record", model.stillMotion(),
+                            ) { row() }
+                        }
                         if (openId == t.id) TransactionOptions(model, t) { openId = null }
                     }
                 }
@@ -640,6 +647,15 @@ private fun TransactionRow(model: AppModel, t: Transaction, open: Boolean, onCli
     }
 }
 
+private fun deleteRecord(model: AppModel, id: String, onDone: () -> Unit): String? {
+    val mint = model.mint
+    val before = model.mintData
+    if (!mint.deleteTransaction(id)) return "A purchase with a plan cannot be deleted."
+    onDone()
+    model.offerUndo("Deleted: record", mint.undoTo(before))
+    return null
+}
+
 @Composable
 private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Unit) {
     val mint = model.mint
@@ -666,6 +682,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
     var refundAmount by remember(t.id) { mutableStateOf<String?>(null) }
     var actions by remember(t.id) { mutableStateOf(false) }
     var historyOpen by remember(t.id) { mutableStateOf(false) }
+    var line by remember(t.id) { mutableStateOf<String?>(null) }
     // The kind can change on a plain record only (MINT.md 5.7): a transfer then also needs its second account.
     val canRetype = !planPurchase && remember(t.id, model.mintData) { mint.kindCanChange(t.id) }
     var kind by remember(t.id) { mutableStateOf(t.type) }
@@ -687,28 +704,38 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     )
                     amountError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                 }
-                FormDivider()
-                FormGroup {
-                    if (canRetype) PixelChoice(mainTypes, kind, { it?.label ?: "" }, { k ->
-                        if (k != null && k != kind) {
-                            kind = k; categoryId = null; splitEnabled = false
-                            if (k == TxType.TRANSFER && toId == null) toId = accounts.firstOrNull { it.id != accountId && it.status == AccountStatus.ACTIVE }?.id
-                        }
-                    }, label = "Kind", key = accent)
-                    if (kind == TxType.TRANSFER) {
+                if (!planPurchase && kind == TxType.TRANSFER) {
+                    DecimalField(
+                        fee ?: if (hide || t.feeMinor <= 0) "" else Money.plain(t.feeMinor, t.currency), { fee = it; feeError = null }, 16, Modifier.fillMaxWidth(), label = "Fee (optional)",
+                        prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
+                    )
+                    feeError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
+                }
+                Column {
+                    if (canRetype) FormSetting("Kind", kind.label, line, { line = it }) {
+                        PixelChoice(mainTypes, kind, { it?.label ?: "" }, { k ->
+                            if (k != null && k != kind) {
+                                kind = k; categoryId = null; splitEnabled = false
+                                if (k == TxType.TRANSFER && toId == null) toId = accounts.firstOrNull { it.id != accountId && it.status == AccountStatus.ACTIVE }?.id
+                            }
+                            line = null
+                        }, label = "Kind", key = accent)
+                    }
+                    if (kind == TxType.TRANSFER && canRetype) {
                         val targets = accounts.filter { it.id != accountId && it.status == AccountStatus.ACTIVE }
-                        if (canRetype) {
-                            if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
-                            else PixelDropdown(targets.map { it.id }, toId?.takeIf { id -> targets.any { it.id == id } } ?: targets.first().id, { id -> targets.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) toId = id }, Modifier.fillMaxWidth(), key = accent, label = "To")
+                        if (targets.isEmpty()) Text("Add a second account in the same currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+                        else {
+                            val target = targets.firstOrNull { it.id == toId } ?: targets.first()
+                            FormSetting("To", target.name, line, { line = it }) {
+                                PixelDropdown(targets.map { it.id }, target.id, { id -> targets.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) toId = id; line = null }, Modifier.fillMaxWidth(), key = accent, label = "To")
+                            }
                         }
-                        DecimalField(
-                            fee ?: if (hide || t.feeMinor <= 0) "" else Money.plain(t.feeMinor, t.currency), { fee = it; feeError = null }, 16, Modifier.fillMaxWidth(), label = "Fee (optional)",
-                            prefix = t.currency, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
-                        )
-                        feeError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                     }
                     if (!planPurchase && accounts.size > 1 && (kind != TxType.TRANSFER || canRetype)) {
-                        PixelDropdown(accounts.map { it.id }, accountId, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id }, Modifier.fillMaxWidth(), key = accent, label = if (kind == TxType.TRANSFER) "From" else "Account")
+                        val accountRow = if (kind == TxType.TRANSFER) "From" else "Account"
+                        FormSetting(accountRow, accounts.firstOrNull { it.id == accountId }?.name.orEmpty(), line, { line = it }) {
+                            PixelDropdown(accounts.map { it.id }, accountId, { id -> accounts.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) accountId = id; line = null }, Modifier.fillMaxWidth(), key = accent, label = accountRow)
+                        }
                     }
                     if (kind != TxType.TRANSFER && kind != TxType.ADJUSTMENT) {
                         val categoryKind = if (kind == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
@@ -719,15 +746,26 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             if (it) categoryId = null
                         }
                         if (!splitEnabled || !canSplit) {
-                            PixelDropdown(listOf<String?>(null) + pickable.map { it.id }, categoryId, { id -> pickable.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it }, Modifier.fillMaxWidth(), key = accent, label = "Category")
+                            FormSetting("Category", pickable.firstOrNull { it.id == categoryId }?.name ?: "None", line, { line = it }) {
+                                PixelDropdown(listOf<String?>(null) + pickable.map { it.id }, categoryId, { id -> pickable.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it; line = null }, Modifier.fillMaxWidth(), key = accent, label = "Category")
+                            }
                         } else SplitFields(splitParts, t.currency, pickable.map { it.id to it.name }, hide) { splitParts = it }
                     }
+                    val editZone = kotlinx.datetime.TimeZone.currentSystemDefault()
+                    val editDay = at.toLocalDateTime(editZone).date
+                    FormSetting("When", if (editDay == model.store.today) "Today" else editDay.short(), line, { line = it }) {
+                        PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
+                    }
                 }
-                PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.MINT.accent, label = "When")
                 FormDisclosure("Additional details", moreTx, { moreTx = !moreTx }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = if (planPurchase) "Purchase name" else "Payee or source", singleLine = true)
-                        PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+                    Column {
+                        val payeeLabel = if (planPurchase) "Purchase name" else "Payee or source"
+                        FormSetting(payeeLabel, payee, line, { line = it }) {
+                            PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = payeeLabel, singleLine = true)
+                        }
+                        FormSetting("Note", note, line, { line = it }) {
+                            PixelField(note, { note = it.take(MintRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+                        }
                     }
                 }
                 FormSave("Save", {
@@ -838,13 +876,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             }
                         }
                     }
-                    if (!planPurchase) PixelButton("Delete", {
-                        val before = model.mintData
-                        if (mint.deleteTransaction(t.id)) {
-                            onDone()
-                            model.offerUndo("Deleted: record", mint.undoTo(before))
-                        } else refused = "A purchase with a plan cannot be deleted."
-                    }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
+                    if (!planPurchase) PixelButton("Delete", { deleteRecord(model, t.id, onDone)?.let { refused = it } }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
                 }
             }
         }

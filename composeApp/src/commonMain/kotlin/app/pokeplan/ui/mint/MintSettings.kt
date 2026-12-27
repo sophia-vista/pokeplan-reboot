@@ -46,6 +46,7 @@ import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.PermissionBox
 import app.pokeplan.ui.screens.ChoiceChip
 import app.pokeplan.ui.screens.label
+import app.pokeplan.ui.screens.stillMotion
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -158,6 +159,12 @@ private fun CategoriesContent(model: AppModel) {
     var draft by remember { mutableStateOf("") }
     var openId by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
+    fun delete(c: app.pokeplan.mint.Category) {
+        val before = model.mintData
+        note = mint.deleteCategory(c.id)
+        if (note == null) model.offerUndo("Deleted: ${c.name}", mint.undoTo(before))
+        openId = null
+    }
     run {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -167,8 +174,12 @@ private fun CategoriesContent(model: AppModel) {
             Column {
                 data.categories.filter { it.kind == kind }.sortedBy { it.archived }.forEachIndexed { i, c ->
                     if (i > 0) Rule()
-                    MintLine(onClick = { openId = if (openId == c.id) null else c.id; editing = null }, onClickLabel = "Show options") {
-                        Text(if (c.archived) "${c.name} (put away)" else c.name, style = MaterialTheme.typography.bodyLarge, color = if (c.archived) Pixel.InkSoft else Pixel.Ink)
+                    androidx.compose.runtime.key(c.id) {
+                        app.pokeplan.ui.screens.SwipeRow({ delete(c) }, "Delete category", model.stillMotion()) {
+                            MintLine(onClick = { openId = if (openId == c.id) null else c.id; editing = null }, onClickLabel = "Show options") {
+                                Text(if (c.archived) "${c.name} (put away)" else c.name, style = MaterialTheme.typography.bodyLarge, color = if (c.archived) Pixel.InkSoft else Pixel.Ink)
+                            }
+                        }
                     }
                     if (openId == c.id) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         if (editing == c.id) {
@@ -179,7 +190,7 @@ private fun CategoriesContent(model: AppModel) {
                         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                             PixelButton("Rename", { editing = c.id; draft = c.name }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                             PixelButton(if (c.archived) "Bring back" else "Put away", { mint.setCategoryArchived(c.id, !c.archived); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                            PixelButton("Delete", { val before = model.mintData; note = mint.deleteCategory(c.id); if (note == null) model.offerUndo("Deleted: ${c.name}", mint.undoTo(before)); openId = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete", { delete(c) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         }
                     }
                 }

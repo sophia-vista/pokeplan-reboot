@@ -222,7 +222,7 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
                 if (picked.isNotEmpty()) {
                     Text("$frames frames, in this order (up to ${PictureMath.GIF_MAX_FRAMES})", style = MaterialTheme.typography.titleSmall)
                     picked.forEachIndexed { i, p ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             Text("${i + 1}. ${p.name}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                             PixelIconButton("arrow-up", "Move picture ${i + 1} earlier", { picked.add(i - 1, picked.removeAt(i)); result = null }, Pixel.InkSoft, enabled = i > 0 && !busy)
                             PixelIconButton("arrow-down", "Move picture ${i + 1} later", { picked.add(i + 1, picked.removeAt(i)); result = null }, Pixel.InkSoft, enabled = i < picked.lastIndex && !busy)

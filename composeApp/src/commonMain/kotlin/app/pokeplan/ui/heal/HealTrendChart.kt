@@ -40,6 +40,7 @@ import app.pokeplan.heal.SleepDay
 import app.pokeplan.heal.Trend
 import app.pokeplan.heal.TrendKind
 import app.pokeplan.heal.TrendView
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.short
@@ -323,7 +324,7 @@ internal fun SleepChart(model: AppModel, range: Int) {
     }
 }
 
-private fun stripLabel(d: LocalDate): String = d.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }.take(3) + " " + d.dayOfMonth
+private fun stripLabel(d: LocalDate): String = AppFormats.weekdayShort(d) + " " + d.dayOfMonth
 
 private val DAY_LABEL = 68.dp
 private val STRIP_HEIGHT = 18.dp

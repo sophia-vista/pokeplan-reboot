@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.integrations.aboutPrompt
 import app.pokeplan.ui.integrations.startJournal
 import app.pokeplan.ui.integrations.canStart
@@ -136,16 +138,21 @@ internal fun EventEnrichmentSection(model: AppModel, key: String, snapshot: Sour
         // Checklist.
         FieldLabel("Checklist")
         saved?.checklist.orEmpty().forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                app.pokeplan.ui.theme.TickButton(if (line.done) "Untick ${line.text}" else "Tick ${line.text}", { store.tickLine(key, line.id) }, if (line.done) Pixel.Green else Pixel.InkSoft, done = line.done)
-                Text(
-                    line.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-                    color = if (line.done) Pixel.InkSoft else Pixel.Ink, textDecoration = if (line.done) TextDecoration.LineThrough else TextDecoration.None,
-                )
-                PixelIconButton("trash", "Remove ${line.text}", {
-                    store.removeLine(key, line.id)
-                    model.offerUndo("Removed: ${line.text}") { store.addLine(key, line.text, line.id, snapshot); if (line.done) store.tickLine(key, line.id) }
-                }, Pixel.InkSoft)
+            fun remove() {
+                store.removeLine(key, line.id)
+                model.offerUndo("Removed: ${line.text}") { store.addLine(key, line.text, line.id, snapshot); if (line.done) store.tickLine(key, line.id) }
+            }
+            androidx.compose.runtime.key(line.id) {
+                SwipeRow({ remove() }, "Remove line", model.stillMotion()) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                        app.pokeplan.ui.theme.TickButton(if (line.done) "Untick ${line.text}" else "Tick ${line.text}", { store.tickLine(key, line.id) }, if (line.done) Pixel.Green else Pixel.InkSoft, done = line.done)
+                        Text(
+                            line.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                            color = if (line.done) Pixel.InkSoft else Pixel.Ink, textDecoration = if (line.done) TextDecoration.LineThrough else TextDecoration.None,
+                        )
+                        PixelIconButton("trash", "Remove ${line.text}", { remove() }, Pixel.InkSoft)
+                    }
+                }
             }
         }
         if ((saved?.checklist?.size ?: 0) < IntegrationStore.MAX_LINES) {

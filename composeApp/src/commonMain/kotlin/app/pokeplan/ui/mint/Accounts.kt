@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.plan.EventTitleField
@@ -167,29 +168,29 @@ internal fun AccountsView(model: AppModel) {
             PixelButton("?", { typesInfo = true }, Modifier.semantics { contentDescription = "How account types work" }, Pixel.InkSoft, compact = true)
         }
         Column {
-            MintSetting("Type", type.label, editing, { editing = it }) {
+            FormSetting("Type", type.label, editing, { editing = it }) {
                 PixelDropdown(AccountType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) { type = t; editing = null } }, Modifier.fillMaxWidth(), key = accent)
             }
-            MintSetting("Currency", currency, editing, { editing = it }) {
+            FormSetting("Currency", currency, editing, { editing = it }) {
                 PixelDropdown(Money.common.take(6), currency, { it ?: "" }, { c -> if (c != null) { currency = c; editing = null } }, Modifier.fillMaxWidth(), key = accent)
             }
             val balance = if (card5) "Starting balance owed" else if (type.liability) "Amount owed now" else "Balance now"
-            MintSetting(balance, opening, editing, { editing = it }, "0") { DecimalField(opening, { opening = it }, 16, Modifier.fillMaxWidth(), label = balance) }
+            FormSetting(balance, opening, editing, { editing = it }, "0") { DecimalField(opening, { opening = it }, 16, Modifier.fillMaxWidth(), label = balance) }
             if (card5) {
-                MintSetting("Credit limit", limit, editing, { editing = it }) { DecimalField(limit, { limit = it }, 16, Modifier.fillMaxWidth(), label = "Credit limit") }
-                MintSetting("Statement day", statementDay, editing, { editing = it }) {
+                FormSetting("Credit limit", limit, editing, { editing = it }) { DecimalField(limit, { limit = it }, 16, Modifier.fillMaxWidth(), label = "Credit limit") }
+                FormSetting("Statement day", statementDay, editing, { editing = it }) {
                     PixelField(statementDay, { statementDay = dayInput(it) }, Modifier.fillMaxWidth(), label = "Statement day", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
-                MintSetting("Due day", dueDay, editing, { editing = it }) {
+                FormSetting("Due day", dueDay, editing, { editing = it }) {
                     PixelField(dueDay, { dueDay = dayInput(it) }, Modifier.fillMaxWidth(), label = "Due day", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
-                MintSetting("Annual rate (%)", annualApr, editing, { editing = it }) {
+                FormSetting("Annual rate (%)", annualApr, editing, { editing = it }) {
                     DecimalField(annualApr, { annualApr = it }, 6, Modifier.fillMaxWidth(), label = "Annual rate for estimated interest (%)")
                     Text("Simple APR/365 estimate; not a lender quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
-                MintSetting("Grace period (days)", interestGraceDays, editing, { editing = it }) { DigitsField(interestGraceDays, { interestGraceDays = it }, 3, Modifier.fillMaxWidth(), label = "Grace period (days)") }
+                FormSetting("Grace period (days)", interestGraceDays, editing, { editing = it }) { DigitsField(interestGraceDays, { interestGraceDays = it }, 3, Modifier.fillMaxWidth(), label = "Grace period (days)") }
             }
-            if (canEarn(type)) MintSetting("Interest earned", if (earn.schedule == EarnSchedule.OFF) "Off" else "On", editing, { editing = it }) { EarnFields(type, earn) }
+            if (canEarn(type)) FormSetting("Interest earned", if (earn.schedule == EarnSchedule.OFF) "Off" else "On", editing, { editing = it }) { EarnFields(type, earn) }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
@@ -212,15 +213,6 @@ private fun AccountPage(model: AppModel, a: FinancialAccount, close: () -> Unit)
     Column {
         androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(top))
         androidx.compose.runtime.key(a.id) { AccountOptions(model, a, onDone = close) }
-    }
-}
-
-@Composable
-internal fun MintSetting(label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add", editor: @Composable () -> Unit) {
-    val shown = open == label
-    SettingLine(label, value, { setOpen(if (shown) null else label) }, placeholder = placeholder)
-    app.pokeplan.ui.theme.Reveal(shown) {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { editor() }
     }
 }
 
@@ -290,46 +282,55 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
     var moreEdit by remember(a.id) { mutableStateOf(a.institution.isNotEmpty() || a.group.isNotEmpty() || a.suffix.isNotEmpty()) }
     val credit = Installments.allowedFor(a.type)
     var tab by remember(a.id) { mutableStateOf(0) }
+    var line by remember(a.id) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
         if (editing) {
             val locked = mint.hasHistory(a.id)
             val hide = model.mintData.settings.hideValues
             val limitStored = a.limitMinor.takeIf { it > 0 }
             FormStack {
-                PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-                FormGroup {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelDropdown(accountTypes, type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.weight(2f), key = accent, label = "Type")
-                        if (!locked) PixelDropdown(
+                PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                Column {
+                    val card5 = Installments.allowedFor(type)
+                    FormSetting("Type", type.label, line, { line = it }) {
+                        PixelDropdown(accountTypes, type, { it?.label ?: "" }, { t -> if (t != null) { type = t; line = null } }, Modifier.fillMaxWidth(), key = accent, label = "Type")
+                    }
+                    if (!locked) FormSetting("Currency", currency, line, { line = it }) {
+                        PixelDropdown(
                             Money.common.take(6), currency, { it ?: "" },
-                            { c -> if (c != null && c != currency) { opening = opening?.let { o -> Money.parse(o.ifBlank { "0" }, currency)?.let { m -> Money.plain(m, c) } ?: o }; currency = c } },
-                            Modifier.weight(1f), key = accent, label = "Currency",
+                            { c -> if (c != null && c != currency) { opening = opening?.let { o -> Money.parse(o.ifBlank { "0" }, currency)?.let { m -> Money.plain(m, c) } ?: o }; currency = c }; line = null },
+                            Modifier.fillMaxWidth(), key = accent, label = "Currency",
                         )
                     }
-                    DecimalField(
-                        amountShown(opening, a.openingMinor, currency, hide), { opening = it }, 16, Modifier.fillMaxWidth(), placeholder = if (hide) HIDDEN_AMOUNT else null,
-                        label = if (Installments.allowedFor(type)) "Starting balance owed" else if (type.liability) "Amount owed when you started tracking" else "Balance when you started tracking",
-                    )
-                    if (Installments.allowedFor(type)) DecimalField(
-                        amountShown(limit, limitStored, currency, hide), { limit = it }, 16, Modifier.fillMaxWidth(), placeholder = if (hide && limitStored != null) HIDDEN_AMOUNT else null,
-                        label = "Credit limit",
-                    )
-                    if (Installments.allowedFor(type)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelField(statementDay, { statementDay = dayInput(it) }, Modifier.weight(1f), label = "Statement day", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                        PixelField(dueDay, { dueDay = dayInput(it) }, Modifier.weight(1f), label = "Due day", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    }
-                    if (Installments.allowedFor(type)) {
+                    val balanceLine = if (card5) "Starting balance owed" else if (type.liability) "Amount owed at the start" else "Balance at the start"
+                    FormSetting(balanceLine, opening?.takeUnless { untouched(it, hide) } ?: mint.show(a.openingMinor, currency), line, { line = it }) {
                         DecimalField(
-                            annualApr, { annualApr = it }, 6, Modifier.fillMaxWidth(),
-                            label = "Annual rate for estimated interest (%)",
+                            amountShown(opening, a.openingMinor, currency, hide), { opening = it }, 16, Modifier.fillMaxWidth(), placeholder = if (hide) HIDDEN_AMOUNT else null,
+                            label = if (card5) "Starting balance owed" else if (type.liability) "Amount owed when you started tracking" else "Balance when you started tracking",
                         )
-                        DigitsField(
-                            interestGraceDays, { interestGraceDays = it }, 3, Modifier.fillMaxWidth(),
-                            label = "Grace period (days)",
-                        )
-                        Text("Simple APR/365 estimate; not a lender quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
-                    EarnFields(type, earn)
+                    if (card5) {
+                        FormSetting("Credit limit", limit?.takeUnless { untouched(it, hide) } ?: limitStored?.let { mint.show(it, currency) }.orEmpty(), line, { line = it }) {
+                            DecimalField(
+                                amountShown(limit, limitStored, currency, hide), { limit = it }, 16, Modifier.fillMaxWidth(), placeholder = if (hide && limitStored != null) HIDDEN_AMOUNT else null,
+                                label = "Credit limit",
+                            )
+                        }
+                        FormSetting("Statement day", statementDay, line, { line = it }) {
+                            PixelField(statementDay, { statementDay = dayInput(it) }, Modifier.fillMaxWidth(), label = "Statement day", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        }
+                        FormSetting("Due day", dueDay, line, { line = it }) {
+                            PixelField(dueDay, { dueDay = dayInput(it) }, Modifier.fillMaxWidth(), label = "Due day", singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        }
+                        FormSetting("Annual rate (%)", annualApr, line, { line = it }) {
+                            DecimalField(annualApr, { annualApr = it }, 6, Modifier.fillMaxWidth(), label = "Annual rate for estimated interest (%)")
+                            Text("Simple APR/365 estimate; not a lender quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        }
+                        FormSetting("Grace period (days)", interestGraceDays, line, { line = it }) {
+                            DigitsField(interestGraceDays, { interestGraceDays = it }, 3, Modifier.fillMaxWidth(), label = "Grace period (days)")
+                        }
+                    }
+                    if (canEarn(type)) FormSetting("Interest earned", if (earn.schedule == EarnSchedule.OFF) "Off" else "On", line, { line = it }) { EarnFields(type, earn) }
                 }
                 ToggleRow("Hide from total", hideTotal) { hideTotal = it }
                 FormDisclosure("Additional details", moreEdit, { moreEdit = !moreEdit }) {
@@ -337,9 +338,17 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                         CardColorPicker(card) { card = it }
                         if (model.images != null) ReceiveMoneyEdit(model, a) { refused = it }
                         model.appLauncher?.let { AppPick(it, appPackage) { appPackage = it } }
-                        PixelField(institution, { institution = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Bank or provider", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-                        PixelField(group, { group = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-                        PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
+                        Column {
+                            FormSetting("Bank or provider", institution, line, { line = it }) {
+                                PixelField(institution, { institution = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Bank or provider", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                            }
+                            FormSetting("Group", group, line, { line = it }) {
+                                PixelField(group, { group = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                            }
+                            FormSetting("Last ${MintRules.SUFFIX_MAX} digits", suffix, line, { line = it }) {
+                                PixelField(suffix, { suffix = it.filter(Char::isLetterOrDigit).take(MintRules.SUFFIX_MAX) }, Modifier.fillMaxWidth(), label = "Last ${MintRules.SUFFIX_MAX} digits", singleLine = true)
+                            }
+                        }
                     }
                 }
             }
@@ -403,7 +412,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("Records", { model.mintFilterAccount = a.id; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    PixelButton("Delete", { val before = model.mintData; refused = mint.deleteAccount(a.id); if (refused == null) { model.offerUndo("Deleted: ${a.name}", mint.undoTo(before)); onDone() } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", { refused = deleteAccount(model, a); if (refused == null) onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
                 if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 mint.accountDeletionReason(a.id)?.let { reason -> Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }

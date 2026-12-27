@@ -163,7 +163,7 @@ private fun EveryRow(repeat: Repeat, onChange: (Repeat?) -> Unit) {
 @Composable
 private fun WeekdayKeys(weekly: Repeat.Weekly, start: LocalDate, weekStart: DayOfWeek, onChange: (Repeat?) -> Unit) {
     val on = weekly.days.ifEmpty { setOf(start.dayOfWeek) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PlanDays.week(weekStart).forEach { d ->
             ChoiceKey(dayNames[d.ordinal].take(2), d in on, Modifier.weight(1f).semantics { contentDescription = d.titleCased }, Role.Checkbox) {
                 val next = if (d in on) on - d else on + d

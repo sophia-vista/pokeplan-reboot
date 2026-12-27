@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.platform.LocalDensity
@@ -155,7 +156,7 @@ internal fun BreathPage(model: AppModel) {
             Spacer(Modifier.weight(1f))
             BreathCircle(inhale, still = reduce)
             Text(if (inhale) "Breathe in" else "Breathe out", style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Text("${left / 60}:${(left % 60).toString().padStart(2, '0')} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.HushInk)
+            Text("${formatHms(left.toLong())} left", style = MaterialTheme.typography.bodyMedium, color = Pixel.HushInk)
             Spacer(Modifier.weight(1f))
         }
         PageFoot { PixelButton("End", { finish((elapsed / 1000).toInt()) }, Modifier.weight(1f), Pixel.InkSoft) }

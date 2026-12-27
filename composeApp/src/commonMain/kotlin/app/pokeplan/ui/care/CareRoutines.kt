@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.background
@@ -94,9 +95,9 @@ internal class RoutineDraft(routine: Routine?) {
         )
         SettingLine("Time", time?.let { AppFormats.time(it) }.orEmpty(), { timeOpen = !timeOpen }, placeholder = "Any time")
         if (timeOpen) PixelTimeField(time, { time = it }, ModuleAccent.CARE.accent, label = "Time", noneLabel = "No time")
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FormLabel("Days")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 app.pokeplan.ui.AppFormats.display.week().forEach { d ->
                     TabButton(
                         dayNames[d.ordinal].take(2), d in days, { days = if (d in days) days - d else days + d },
@@ -201,7 +202,7 @@ internal fun RoutineStepsPage(model: AppModel, page: CarePage.Steps) {
         StepBars(routine.title, index + 1, routine.steps.size, "${routine.title}: step ${index + 1} of ${routine.steps.size}")
         Text(step.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (total > 0) {
-            Text("${left / 60}:${(left % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.displaySmall, color = Pixel.Ink)
+            Text(formatHms(left.toLong()), style = MaterialTheme.typography.displaySmall, color = Pixel.Ink)
             if (over) Text("Time is up.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             else PixelButton(if (startedAt == null) "Start timer" else "Start again", { startedAt = model.now }, color = Pixel.InkSoft, compact = true)
         }

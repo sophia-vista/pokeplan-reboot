@@ -48,6 +48,7 @@ class CountdownsPageTest {
             tap("New countdown")
             nodes().first { "Title" in it.words() && SemanticsActions.SetText in it.config }.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("Japan trip"))
             settle()
+            tap("Reminder")
             nodes().filter { SemanticsActions.OnClick in it.config && "None" in it.words() }.last().config[SemanticsActions.OnClick].action!!.invoke()
             settle()
             tap("A week before")

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.PixelIconButton
@@ -211,7 +212,13 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
             val rows = entries.filter { it.slot == slot }
             if (rows.isNotEmpty()) Column {
                 PixelTitle(FoodRules.slotLabel(data.settings, slot))
-                rows.forEach { e -> Line(entryText(e), kcalText(e.total[Nutrient.KCAL]), foodIcon(e.name), { open(FoodScreen.Entry(e.id), e.slot) }) }
+                rows.forEach { e ->
+                    androidx.compose.runtime.key(e.id) {
+                        app.pokeplan.ui.screens.SwipeRow({ deleteEntry(model, e) }, "Delete entry", model.stillMotion()) {
+                            Line(entryText(e), kcalText(e.total[Nutrient.KCAL]), foodIcon(e.name), { open(FoodScreen.Entry(e.id), e.slot) })
+                        }
+                    }
+                }
                 if (rows.size > 1) Line("Save as a meal", onClick = { open(FoodScreen.NameMeal(slot), slot) })
             }
         }
@@ -353,7 +360,12 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
                         added(e.name, before, out.record != null, out.refused)
                     }
                 }
-                data.foods.filter { f -> matches(f.name) && recent.none { it.foodId == f.id } }.sortedBy { it.name.lowercase() }.forEach { rows++; ownFood(it) }
+                data.foods.filter { f -> matches(f.name) && recent.none { it.foodId == f.id } }.sortedBy { it.name.lowercase() }.forEach { f ->
+                    rows++
+                    androidx.compose.runtime.key(f.id) {
+                        app.pokeplan.ui.screens.SwipeRow({ deleteOwnFood(model, f) }, "Delete food", model.stillMotion()) { ownFood(f) }
+                    }
+                }
                 if (query.isNotBlank()) data.foodTable.asSequence()
                     .filter { matches(it.name) }
                     .filter { t -> data.foods.none { it.name.equals(t.name, ignoreCase = true) && it.serving.equals(t.serving, ignoreCase = true) } }
@@ -370,20 +382,25 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
                     }
             } else data.savedMeals.filter { matches(it.name) }.forEach { m ->
                 rows++
+                fun delete() {
+                    val before = model.healData
+                    model.heal.deleteSavedMeal(m.id)
+                    model.offerUndo("Removed: ${m.name}", model.heal.undoTo(before))
+                }
                 val kcal = FoodRules.total(m.parts.map { p -> data.foods.firstOrNull { it.id == p.foodId }?.nutrients?.times(p.portions) ?: Nutrients() })
                 val energy = kcal.known[Nutrient.KCAL]?.let { amount(Nutrient.KCAL, it) + if (Nutrient.KCAL in kcal.incomplete) ", incomplete" else "" }
-                Line(m.name, "${m.parts.size} ${if (m.parts.size == 1) "food" else "foods"}${energy?.let { ", $it" }.orEmpty()}", foodIcon(m.name)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Remove", {
-                            val before = model.healData
-                            model.heal.deleteSavedMeal(m.id)
-                            model.offerUndo("Removed: ${m.name}", model.heal.undoTo(before))
-                        }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("+", {
-                            val before = model.healData
-                            val out = model.heal.logSavedMeal(m.id, slot, momentOn(model, day))
-                            added(m.name, before, !out.record.isNullOrEmpty(), out.refused)
-                        }, color = Pixel.InkSoft, compact = true)
+                androidx.compose.runtime.key(m.id) {
+                    app.pokeplan.ui.screens.SwipeRow(::delete, "Remove meal", model.stillMotion()) {
+                        Line(m.name, "${m.parts.size} ${if (m.parts.size == 1) "food" else "foods"}${energy?.let { ", $it" }.orEmpty()}", foodIcon(m.name)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                PixelButton("Remove", ::delete, color = Pixel.InkSoft, compact = true)
+                                PixelButton("+", {
+                                    val before = model.healData
+                                    val out = model.heal.logSavedMeal(m.id, slot, momentOn(model, day))
+                                    added(m.name, before, !out.record.isNullOrEmpty(), out.refused)
+                                }, color = Pixel.InkSoft, compact = true)
+                            }
+                        }
                     }
                 }
             }
@@ -463,9 +480,7 @@ private fun PortionPage(model: AppModel, foodId: String, day: LocalDate, slot: M
         Column {
             Line("Change this food", onClick = { open(FoodScreen.Edit(food)) })
             Line("Delete this food", onClick = {
-                val before = model.healData
-                model.heal.deleteFood(food.id)
-                model.offerUndo("Deleted: ${food.name}", model.heal.undoTo(before))
+                deleteOwnFood(model, food)
                 onDone()
             })
         }
@@ -518,6 +533,18 @@ private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: Strin
     }
 }
 
+private fun deleteEntry(model: AppModel, entry: MealEntry) {
+    val before = model.healData
+    model.heal.deleteMeal(entry.id)
+    model.offerUndo("Deleted: ${entry.name}", model.heal.undoTo(before))
+}
+
+private fun deleteOwnFood(model: AppModel, food: Food) {
+    val before = model.healData
+    model.heal.deleteFood(food.id)
+    model.offerUndo("Deleted: ${food.name}", model.heal.undoTo(before))
+}
+
 @Composable
 private fun EntryPage(model: AppModel, id: String, onDone: () -> Unit) {
     val entry = model.healData.meals.firstOrNull { it.id == id } ?: run { onDone(); return }
@@ -534,9 +561,7 @@ private fun EntryPage(model: AppModel, id: String, onDone: () -> Unit) {
         PortionChoice(entry.serving, typed) { typed = it }
         Figures(entry.perPortion.times(portions ?: 1.0))
         Line("Delete", onClick = {
-            val before = model.healData
-            model.heal.deleteMeal(id)
-            model.offerUndo("Deleted: ${entry.name}", model.heal.undoTo(before))
+            deleteEntry(model, entry)
             onDone()
         })
     }

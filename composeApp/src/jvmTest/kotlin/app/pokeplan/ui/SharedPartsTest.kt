@@ -22,7 +22,7 @@ class SharedPartsTest {
 
     private val shared = setOf(
         "screens/Components.kt", "screens/Form.kt", "screens/Menu.kt", "screens/ModuleNav.kt", "screens/ModuleParts.kt",
-        "screens/SideMenu.kt", "screens/Tabs.kt", "world/WorldGameKit.kt",
+        "screens/SideMenu.kt", "screens/Tabs.kt", "world/WorldGameKit.kt", "gear/TimeFormat.kt",
     )
 
     private fun count(lines: List<String>, job: Job): Int =

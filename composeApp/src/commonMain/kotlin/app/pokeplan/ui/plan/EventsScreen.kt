@@ -312,7 +312,7 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                                                 { t -> lists.firstOrNull { it.id == t.listId }?.let { androidx.compose.ui.graphics.Color(it.color) } ?: tone },
                                                 ::eventColor, { app.pokeplan.ui.integrations.eventWith(model, it) },
                                             )
-                                            EventList(withCountdowns(entries, model.data.dayCounts, today, to, tone), today, { e ->
+                                            EventList(model, withCountdowns(entries, model.data.dayCounts, today, to, tone), today, { e ->
                                                 if (e.key.startsWith(COUNTDOWN_KEY)) countdowns = true else openEntry(e)
                                             }) { listDays += LIST_STEP_DAYS }
                                         }

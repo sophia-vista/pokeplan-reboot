@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.caption
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +37,7 @@ import app.pokeplan.ui.theme.focusRing
 
 @Composable
 fun FormLabel(text: String, modifier: Modifier = Modifier, color: Color = Pixel.InkSoft) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = color)
+    Text(text, modifier.semantics { caption = true }, style = MaterialTheme.typography.bodyMedium, color = color)
 }
 
 @Composable
@@ -142,6 +143,15 @@ fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: 
 }
 
 private val SettingLabelWidth = 100.dp
+
+@Composable
+fun FormSetting(label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add", editor: @Composable () -> Unit) {
+    val shown = open == label
+    SettingLine(label, value, { setOpen(if (shown) null else label) }, placeholder = placeholder)
+    app.pokeplan.ui.theme.Reveal(shown) {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { editor() }
+    }
+}
 
 /**
  * The foot of a page, above the tab bar: one main key filling the row, or two keys of equal weight. Put it after a

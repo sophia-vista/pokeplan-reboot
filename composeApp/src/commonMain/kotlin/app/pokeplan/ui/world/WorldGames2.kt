@@ -229,7 +229,7 @@ internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
         BallBoard(board, seed, reduce, ::go)
         if (over) ResultCard(model, roundId, teamId, board.points, onDone)
         else {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Left", { go(BallMerge.Dir.LEFT) }, Modifier.weight(1f), compact = true)
                 PixelButton("Up", { go(BallMerge.Dir.UP) }, Modifier.weight(1f), compact = true)
                 PixelButton("Down", { go(BallMerge.Dir.DOWN) }, Modifier.weight(1f), compact = true)
@@ -325,7 +325,7 @@ internal fun GuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: Strin
             ResultCard(model, roundId, teamId, round.points, onDone)
         } else {
             Text("Ask a question", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 round.questions.forEach { q ->
                     val said = round.asked.indexOf(q).takeIf { it >= 0 }?.let { GuessThePokemon.answer(q, round.target) }
                     val text = when (q) { is GuessThePokemon.Question.OfType -> "${q.type.name.lowercase().replaceFirstChar { it.uppercase() }} type?"; GuessThePokemon.Question.TwoTypes -> "Two types?"; GuessThePokemon.Question.CanEvolve -> "Can evolve?" }
@@ -524,7 +524,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
             Text(if (solved) "Solved!" else "Out of hearts.", style = MaterialTheme.typography.bodyMedium)
             ResultCard(model, roundId, teamId, Sudoku.points(solved, mistakes, hints, placed.size - puzzle.given.size, blanks), onDone)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelButton("Undo", { history.lastOrNull()?.let { (p, n) -> placed = p; notes = n; history = history.dropLast(1) } }, Modifier.weight(1f), Pixel.InkSoft, enabled = history.isNotEmpty(), compact = true)
                 PixelButton("Erase", { pick?.let { c -> if (notes[c] != null) { history = history + (placed to notes); notes = notes - c } } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton(if (noting) "Notes on" else "Notes", { noting = !noting }, Modifier.weight(1f), if (noting) Pixel.Green else Pixel.InkSoft, compact = true)

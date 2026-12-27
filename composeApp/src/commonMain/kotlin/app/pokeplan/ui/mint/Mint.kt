@@ -176,7 +176,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
 
 @Composable
 private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<String, MintSection>) {
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         views.forEach { (label, section) -> TabButton(label, current == section, { model.mintSection = section }, Modifier.weight(1f)) }
     }
 }
