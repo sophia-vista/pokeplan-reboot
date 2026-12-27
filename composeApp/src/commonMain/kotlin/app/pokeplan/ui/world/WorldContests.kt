@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.Emotion
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -87,13 +89,6 @@ private const val SCREEN_WIDTH = 240f
 private fun showTitle(show: ContestShow) =
     if (show.festival) "Show ${show.stage + 1}, ${show.kind.label}" else "${Contests.RANKS[show.rank]} ${show.kind.label}"
 
-private fun mascot(kind: ContestKind): Int = when (kind) {
-    ContestKind.COOL -> 448
-    ContestKind.BEAUTY -> 350
-    ContestKind.CUTE -> 25
-    ContestKind.SMART -> 65
-    ContestKind.TOUGH -> 68
-}
 
 @Composable
 private fun Soft(text: String, color: androidx.compose.ui.graphics.Color = Pixel.InkSoft) = Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
@@ -146,7 +141,7 @@ internal fun WorldContestView(model: AppModel) {
         }
         done != null && entrant != null -> {
             UpTo { finished = null }
-            Results(entrant, done.first, done.second, again = { if (done.first.festival) festival(entrant) else begin(done.first.kind, entrant.id) }, moves = { finished = null }, leave = { finished = null; entrantId = null; kind = null })
+            Results(model, entrant, done.first, done.second, again = { if (done.first.festival) festival(entrant) else begin(done.first.kind, entrant.id) }, moves = { finished = null }, leave = { finished = null; entrantId = null; kind = null })
         }
         playing && saved != null && model.data.player.pokemon.any { it.id == saved.entrantId } -> {
             UpTo { playing = false; entrantId = null; kind = null }
@@ -185,16 +180,13 @@ private fun Hall(model: AppModel, resume: () -> Unit, pages: (ContestPage) -> Un
         FactRow("${waiting.nickname}, ${if (saved.festival) "Grand Festival" else saved.kind.label}", (if (saved.festival) "Show ${saved.stage + 1}, turn " else "Turn ") + "${saved.turns.size + 1} of ${Contests.TURNS}", lead = { OwnedFace(waiting) }, chevron = true, onClick = resume)
         PixelButton("Give up the show", { model.store.worldContestQuit() }, color = Pixel.InkSoft, compact = true)
     }
-    Column {
-        WorldHead("Five contests")
-        ContestKind.entries.forEach { k ->
-            val best = Contests.rank(world, k)
-            FactRow(
-                k.label, if (best == 0) "No ribbon yet" else "Best ribbon: ${Contests.RANKS[best - 1]}",
-                lead = { Portrait(Dex.defaultForm(mascot(k)).id, false, Dex.species(mascot(k)).name, size = pagePortraitSize()) },
-                trail = { if (best > 0) RibbonIcon(ribbon(k, best), null) }, chevron = true, below = { Types(k.types) }, onClick = { open(k) },
-            )
-        }
+    WorldHead("Five contests")
+    ContestKind.entries.forEach { k ->
+        val best = Contests.rank(world, k)
+        HallCard(
+            k, "${k.label} contest", if (best == 0) "No ribbon yet" else "Best ribbon: ${Contests.RANKS[best - 1]}", { open(k) },
+            badge = { if (best > 0) RibbonIcon(ribbon(k, best), null, size = 56.dp) }, below = { Types(k.types) },
+        )
     }
     FestivalRows(model, pages)
 }
@@ -239,13 +231,16 @@ internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, star
     val chosen = moves.map { it.identifier }
     fun save(next: List<String>) = model.store.worldContestSet(kind, p.id, next)
     val rank = Contests.rank(world, kind, p.id).coerceAtMost(Contests.RANKS.lastIndex)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-        OwnedFace(p)
-        Column(Modifier.weight(1f)) {
-            Text(p.nickname, style = MaterialTheme.typography.bodyLarge)
-            Soft("${Contests.RANKS[rank]} rank, level ${p.level}")
-        }
-        RibbonIcon(ribbon(kind, rank + 1), "Playing for the ${Contests.RANKS[rank]} ribbon")
+    HallStage(kind, 184.dp) {
+        AnimatedSprite(
+            p.shownForm.id, p.isShiny, p.nickname, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S), size = 144.dp,
+            action = SpriteAction.POSE, cosmetic = CosmeticForms.artKey(p),
+        )
+        RibbonIcon(ribbon(kind, rank + 1), "Playing for the ${Contests.RANKS[rank]} ribbon", Modifier.align(Alignment.TopEnd).padding(Spacing.S), size = 56.dp)
+    }
+    Column {
+        Text(p.nickname, style = MaterialTheme.typography.bodyLarge)
+        Soft("${Contests.RANKS[rank]} rank, level ${p.level}")
     }
     Types(kind.types)
     if (!choosing) {
@@ -390,9 +385,9 @@ private fun Stage(model: AppModel, p: OwnedPokemon, show: ContestShow) {
 
 @Composable
 private fun Score(who: String, hearts: Int, mine: Boolean = false, modifier: Modifier = Modifier) {
-    Column(modifier.background(Pixel.Panel, PixelShape).padding(horizontal = Spacing.S).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("♥ $hearts", style = MaterialTheme.typography.titleSmall, color = if (mine) Module.WORLD.look.accent else Pixel.Ink)
-        Text(who, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+    Column(modifier.background(Pixel.Panel.copy(alpha = 0.85f), PixelShape).padding(horizontal = Spacing.XS).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("♥ $hearts", style = MaterialTheme.typography.bodyMedium, color = if (mine) Module.WORLD.look.accent else Pixel.Ink)
+        Text(who, style = MaterialTheme.typography.labelSmall, color = Pixel.Ink, textAlign = TextAlign.Center)
     }
 }
 
@@ -469,35 +464,63 @@ private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
 }
 
 @Composable
-private fun Results(p: OwnedPokemon, show: ContestShow, prize: ContestPrize?, again: () -> Unit, moves: () -> Unit, leave: () -> Unit) {
-    WorldHead(if (show.won) "${p.nickname} won" else "${p.nickname} did not win")
-    if (show.festival && show.won) Text(if (prize != null) "Season ${show.season}: ${prize.poke} Poké." else "Season ${show.season} is yours.", style = MaterialTheme.typography.bodyLarge)
-    else if (prize != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        RibbonIcon(ribbon(show.kind, show.rank + 1), null, size = 64.dp)
-        Text("${Contests.RANKS[show.rank]} ribbon and ${prize.poke} Poké" + if (prize.candy) ", and an Exp. Candy." else ".", style = MaterialTheme.typography.bodyLarge)
-    }
+private fun Results(model: AppModel, p: OwnedPokemon, show: ContestShow, prize: ContestPrize?, again: () -> Unit, moves: () -> Unit, leave: () -> Unit) {
+    var detail by remember(show) { mutableStateOf(false) }
     val totals = show.grand
-    Column {
-        totals.indices.sortedByDescending { totals[it] }.forEachIndexed { place, i ->
-            val name = if (i == 0) p.nickname else Dex.species(show.rivals[i - 1]).name
-            FactRow(name, if (i == 0) "" else show.habits(show.rivals[i - 1]).joinToString(". ") { "${it.label}: ${it.help.lowercase()}" }, value = "${PLACES[place]}, ♥ ${totals[i]}")
-        }
+    val order = totals.indices.sortedByDescending { totals[it] }
+    LaunchedEffect(show) { if (show.won) model.cry(p) }
+    WorldHead(if (show.won) "${p.nickname} won" else "${p.nickname} did not win")
+    HallStage(show.kind, 216.dp) {
+        AnimatedSprite(
+            p.shownForm.id, p.isShiny, p.nickname, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), size = 160.dp,
+            action = if (show.won) SpriteAction.POSE else SpriteAction.HURT, actionKey = show.turns.size, cosmetic = CosmeticForms.artKey(p),
+        )
+        if (show.won) FxBurst("welcome", 1, 192.dp, Modifier.align(Alignment.Center), play = !model.stillMotion())
+        if (show.won && !show.festival) RibbonIcon(ribbon(show.kind, show.rank + 1), "${Contests.RANKS[show.rank]} ribbon", Modifier.align(Alignment.TopEnd).padding(Spacing.S), size = 80.dp)
     }
-    Column {
-        WorldHead(if (show.festival) "Your last show" else "Your turns")
-        if (show.festival) FactRow("Earlier shows", value = "♥ ${show.banked.firstOrNull() ?: 0}")
-        FactRow("Appeal round", value = "♥ ${show.appeal}")
-        show.turns.forEachIndexed { n, t ->
-            val notes = listOfNotNull(
-                if (t.burst) "Crowd burst" else null, if (t.combo) "Combo" else if (t.fitting) "Suited" else "Did not suit",
-                if (t.jammed) "Jammed" else null, t.effect?.label,
-                if (show.turns.getOrNull(n - 1)?.move == t.move) "Repeated, 2 fewer" else null,
-                if (show.turns.getOrNull(n - 1)?.effect == ContestEffect.SHOWSTOPPER) "Tired, 1 fewer" else null,
-            )
-            FactRow(t.move, notes.joinToString(". "), value = "♥ ${t.hearts.first()}")
-        }
-    }
+    if (show.festival && show.won) Text(if (prize != null) "Season ${show.season}: ${prize.poke} Poké." else "Season ${show.season} is yours.", style = MaterialTheme.typography.bodyLarge)
+    else if (prize != null) Text("${Contests.RANKS[show.rank]} ribbon and ${prize.poke} Poké" + if (prize.candy) ", and an Exp. Candy." else ".", style = MaterialTheme.typography.bodyLarge)
     PixelButton("Play again", again, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        order.forEachIndexed { place, i ->
+            val rival = if (i == 0) null else show.rivals[i - 1]
+            val name = if (rival == null) p.nickname else Dex.species(rival).name
+            val face = if (place == 0) Emotion.JOYOUS else if (place == 1) Emotion.HAPPY else Emotion.SAD
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(PLACES[place], style = MaterialTheme.typography.titleSmall, color = if (i == 0) Module.WORLD.look.accent else Pixel.Ink)
+                Portrait(rival?.let { Dex.defaultForm(it).id } ?: p.shownForm.id, rival == null && p.isShiny, name, emotion = face, size = 72.dp, cosmetic = if (rival == null) CosmeticForms.artKey(p) else null)
+                Text("♥ ${totals[i]}", style = MaterialTheme.typography.bodyLarge)
+                Text(name, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+                rival?.let { r -> Text(show.habits(r).joinToString("\n") { it.label }, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, textAlign = TextAlign.Center) }
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        WorldHead(if (show.festival) "Your last show" else "Your turns")
+        val infos = show.moveInfos()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            show.turns.forEach { t ->
+                val type = infos.firstOrNull { it.name == t.move }?.type ?: PokemonType.NORMAL
+                Column(Modifier.weight(1f).background(typeWash(type), PixelShape).padding(vertical = Spacing.S).semantics(mergeDescendants = true) { contentDescription = t.move }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("♥ ${t.hearts.first()}", style = MaterialTheme.typography.titleSmall, color = Pixel.PickInk)
+                }
+            }
+        }
+        PixelButton(if (detail) "Hide turns" else "Why these hearts", { detail = !detail }, color = Pixel.InkSoft, compact = true)
+        if (detail) Column {
+            if (show.festival) FactRow("Earlier shows", value = "♥ ${show.banked.firstOrNull() ?: 0}")
+            FactRow("Appeal round", value = "♥ ${show.appeal}")
+            show.turns.forEachIndexed { n, t ->
+                val notes = listOfNotNull(
+                    if (t.burst) "Crowd burst" else null, if (t.combo) "Combo" else if (t.fitting) "Suited" else "Did not suit",
+                    if (t.jammed) "Jammed" else null, t.effect?.label,
+                    if (show.turns.getOrNull(n - 1)?.move == t.move) "Repeated, 2 fewer" else null,
+                    if (show.turns.getOrNull(n - 1)?.effect == ContestEffect.SHOWSTOPPER) "Tired, 1 fewer" else null,
+                )
+                FactRow(t.move, notes.joinToString(". "), value = "♥ ${t.hearts.first()}")
+            }
+        }
+    }
     if (!show.festival) PixelButton("Change moves", moves, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Done", leave, Modifier.fillMaxWidth(), Pixel.InkSoft)
 }

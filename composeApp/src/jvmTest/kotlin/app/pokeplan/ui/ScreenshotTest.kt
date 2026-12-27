@@ -1027,10 +1027,10 @@ class ScreenshotTest {
             frameNanos = nanos
         }
         val name = store.data.player.pokemon.maxByOrNull { it.level }!!.nickname
-        val turn = arrayOf("Cool", name, "Start the show")
+        val turn = arrayOf("Cool contest", name, "Start the show")
         val move = store.data.player.pokemon.maxByOrNull { it.level }!!.activeMoves.map { it.name }
         val shots = listOf(
-            "hall" to arrayOf(), "picker" to arrayOf("Cool"), "backstage" to arrayOf("Cool", name), "moves" to arrayOf("Cool", name, "Change moves"), "show" to turn,
+            "hall" to arrayOf(), "picker" to arrayOf("Cool contest"), "backstage" to arrayOf("Cool contest", name), "moves" to arrayOf("Cool contest", name, "Change moves"), "show" to turn,
             "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0]),
         )
         for ((look, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("xl", true, 1.3f))) {
@@ -1041,7 +1041,7 @@ class ScreenshotTest {
         }
         model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
         model.store.worldContestQuit()
-        render("contest-acting-dark", height = 1300, interact = tap("Cool", name, "Start the show", move[0])) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        render("contest-acting-dark", height = 1300, interact = tap("Cool contest", name, "Start the show", move[0])) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         model.store.worldContestStart(app.pokeplan.world.ContestKind.COOL, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
         render("contest-resume-dark", height = 1700) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         for (kind in app.pokeplan.world.ContestKind.entries) {
@@ -1074,6 +1074,12 @@ class ScreenshotTest {
             shoot("show", false, 1.3f, "Grand Festival", star.nickname, "Start the festival")
             val five = Array(15) { move[it % move.size] }
             shoot("result", true, 1f, "Grand Festival", star.nickname, "Start the festival", *five)
+            val normal = arrayOf("Tough contest", star.nickname, "Start the show", *Array(5) { move[it % move.size] })
+            shoot("won", true, 1f, *normal)
+            shoot("won-xl", true, 1.3f, *normal)
+            champion.worldContestQuit()
+            val light = AppModel(champion).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
+            render("contest-grand-hall-light", height = 1400) { PixelTheme(false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(light) } } }
         }
         run {
             val star = store.data.player.pokemon.maxByOrNull { it.level }!!
@@ -1083,11 +1089,11 @@ class ScreenshotTest {
                 val shown = AppModel(stocked).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
                 render("contest-blend-$shot", height = 1500, fontScale = scale, interact = tap(*taps)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } }
             }
-            shoot("backstage", 1f, "Cool", star.nickname)
-            shoot("start", 1f, "Cool", star.nickname, "Condition 0 of 5")
-            shoot("machine", 1f, "Cool", star.nickname, "Condition 0 of 5", "Blend it yourself")
-            shoot("start-xl", 1.3f, "Cool", star.nickname, "Condition 0 of 5")
-            shoot("done", 1f, "Cool", star.nickname, "Condition 0 of 5", "Let it blend for 1")
+            shoot("backstage", 1f, "Cool contest", star.nickname)
+            shoot("start", 1f, "Cool contest", star.nickname, "Condition 0 of 5")
+            shoot("machine", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Blend it yourself")
+            shoot("start-xl", 1.3f, "Cool contest", star.nickname, "Condition 0 of 5")
+            shoot("done", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Let it blend for 1")
         }
         model.store.worldContestQuit()
         run {
@@ -1101,16 +1107,16 @@ class ScreenshotTest {
             }
             val long = longest.maxByOrNull { it.level }!!
             val set = long.activeMoves.map { it.name }
-            shoot("long-picker", crowded, false, "Cool")
-            shoot("long-backstage", crowded, false, "Cool", long.nickname)
-            shoot("long-show", crowded, false, "Cool", long.nickname, "Start the show")
-            shoot("long-acting", crowded, false, "Cool", long.nickname, "Start the show", set[0])
-            shoot("long-result", crowded, true, "Cool", long.nickname, "Start the show", set[0], set[1 % set.size], set[0], set[1 % set.size], set[0])
-            shoot("lone-picker", lone, false, "Cool")
-            shoot("lone-show", lone, false, "Cool", lone.data.player.pokemon.first().nickname, "Start the show")
+            shoot("long-picker", crowded, false, "Cool contest")
+            shoot("long-backstage", crowded, false, "Cool contest", long.nickname)
+            shoot("long-show", crowded, false, "Cool contest", long.nickname, "Start the show")
+            shoot("long-acting", crowded, false, "Cool contest", long.nickname, "Start the show", set[0])
+            shoot("long-result", crowded, true, "Cool contest", long.nickname, "Start the show", set[0], set[1 % set.size], set[0], set[1 % set.size], set[0])
+            shoot("lone-picker", lone, false, "Cool contest")
+            shoot("lone-show", lone, false, "Cool contest", lone.data.player.pokemon.first().nickname, "Start the show")
             val weak = lone.data.player.pokemon.first()
             val only = weak.activeMoves.first().name
-            shoot("lone-result", lone, true, "Cool", weak.nickname, "Start the show", only, only, only, only, only)
+            shoot("lone-result", lone, true, "Cool contest", weak.nickname, "Start the show", only, only, only, only, only)
         }
     }
 

@@ -1,5 +1,21 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.SpriteAction
+import app.pokeplan.ui.Emotion
+import app.pokeplan.ui.AnimatedSprite
+import app.pokeplan.core.pokemon.CosmeticForms
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,16 +73,25 @@ private fun Ribbons(kind: ContestKind, best: Int) = Row(horizontalArrangement = 
 @Composable
 internal fun RibbonCase(model: AppModel) {
     val world = model.data.world
-    Column {
-        WorldHead("Ribbon case")
-        ContestKind.entries.forEach { k -> FactRow(k.label, below = { Ribbons(k, Contests.rank(world, k)) }) }
+    WorldHead("Ribbon case")
+    ContestKind.entries.forEach { k ->
+        HallStage(k, 128.dp) {
+            Mascot(mascot(k), 80.dp, Modifier.align(Alignment.TopCenter))
+            Box(Modifier.align(Alignment.BottomCenter).padding(Spacing.S).background(Pixel.Panel, PixelShape).padding(horizontal = Spacing.M, vertical = Spacing.XS)) {
+                Ribbons(k, Contests.rank(world, k))
+            }
+        }
     }
     val holders = model.data.player.pokemon.map { p -> p to ContestKind.entries.filter { Contests.rank(world, it, p.id) > 0 } }
         .filter { it.second.isNotEmpty() }.sortedByDescending { (p, kinds) -> kinds.sumOf { Contests.rank(world, it, p.id) } }
     if (holders.isNotEmpty()) Column {
         WorldHead("Your Pokémon")
         holders.forEach { (p, kinds) ->
-            FactRow(p.nickname, kinds.joinToString(", ") { "${it.label} ${Contests.RANKS[Contests.rank(world, it, p.id) - 1]}" }, lead = { OwnedFace(p) })
+            FactRow(
+                p.nickname, kinds.joinToString(", ") { "${it.label} ${Contests.RANKS[Contests.rank(world, it, p.id) - 1]}" },
+                lead = { Portrait(p.shownForm.id, p.isShiny, p.nickname, emotion = Emotion.HAPPY, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p)) },
+                below = { Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { kinds.forEach { RibbonIcon(ribbon(it, Contests.rank(world, it, p.id)), null) } } },
+            )
         }
     }
 }
@@ -74,11 +99,27 @@ internal fun RibbonCase(model: AppModel) {
 @Composable
 internal fun WinnersHall(model: AppModel) {
     val wins = model.data.world.winners
-    Column {
-        WorldHead("Hall of winners")
-        if (wins.isEmpty()) Soft("Your winners will hang here.")
-        wins.forEach { win ->
-            FactRow(win.name, winTitle(win), lead = { Portrait(win.form, win.shiny, win.name, size = pagePortraitSize()) })
+    WorldHead("Hall of winners")
+    if (wins.isEmpty()) {
+        HallStage(ContestKind.CUTE, 168.dp) { Mascot(mascot(ContestKind.CUTE), 128.dp, Modifier.align(Alignment.BottomCenter)) }
+        Soft("Your winners will hang here.")
+    }
+    wins.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            pair.forEach { win ->
+                Column(
+                    Modifier.weight(1f).background(Pixel.Panel, PixelShape).padding(Spacing.S).semantics(mergeDescendants = true) {},
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Portrait(win.form, win.shiny, win.name, emotion = Emotion.JOYOUS, size = 112.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        win.kind?.let { RibbonIcon(ribbon(it, win.rank + 1), null, size = 32.dp) }
+                        Text(win.name, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    Text(winTitle(win), style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -98,6 +139,12 @@ internal fun FestivalEntry(model: AppModel, start: (OwnedPokemon) -> Unit) {
         return
     }
     WorldHead("Grand Festival, season $season")
+    HallStage(kinds.first(), 168.dp) {
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = Spacing.S), horizontalArrangement = Arrangement.SpaceEvenly) {
+            if (entrant == null) kinds.forEach { Mascot(mascot(it), 104.dp) }
+            else AnimatedSprite(entrant.shownForm.id, entrant.isShiny, entrant.nickname, size = 144.dp, action = SpriteAction.POSE, cosmetic = CosmeticForms.artKey(entrant))
+        }
+    }
     Soft("Three shows. Most hearts wins.")
     Contests.FESTIVAL_PRIZES.getOrNull(season - 1)?.let { Soft("A first win pays $it Poké.") }
     if (entrant == null) {
@@ -108,16 +155,14 @@ internal fun FestivalEntry(model: AppModel, start: (OwnedPokemon) -> Unit) {
         return
     }
     UpTo { entrantId = null }
-    FactRow(entrant.nickname, "Level ${entrant.level}", lead = { OwnedFace(entrant) })
-    Column {
-        WorldHead("The three shows")
-        kinds.forEach { k ->
-            val suits = Contests.suits(world, k, entrant)
-            FactRow(
-                k.label, "$suits ${if (suits == 1) "move suits" else "moves suit"}, condition ${Contests.condition(world, k, entrant.id)}",
-                chevron = true, onClick = { editing = k },
-            )
-        }
+    Soft("${entrant.nickname}, level ${entrant.level}")
+    WorldHead("The three shows")
+    kinds.forEach { k ->
+        val suits = Contests.suits(world, k, entrant)
+        HallCard(
+            k, k.label, "$suits ${if (suits == 1) "move suits" else "moves suit"}", { editing = k },
+            below = { ConditionBlocks(k, Contests.condition(world, k, entrant.id)) },
+        )
     }
     if (world.contest != null) Soft("Starting ends your saved show.")
     PixelButton("Start the festival", { start(entrant) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
