@@ -47,7 +47,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import app.pokeplan.app.world.athlonChampion
 import app.pokeplan.app.world.athlonHeat
+import app.pokeplan.app.world.athlonJuice
 import app.pokeplan.app.world.athlonLeave
 import app.pokeplan.app.world.athlonStart
 import app.pokeplan.core.dex.Dex
@@ -72,13 +74,20 @@ import app.pokeplan.world.AthlonEvent
 import app.pokeplan.world.AthlonFinish
 import app.pokeplan.world.AthlonGame
 import app.pokeplan.world.AthlonRun
+import app.pokeplan.world.AthlonWeather
+import app.pokeplan.world.CircleGame
 import app.pokeplan.world.Course
+import app.pokeplan.world.DiscGame
+import app.pokeplan.world.GoalGame
 import app.pokeplan.world.HurdleGame
 import app.pokeplan.world.LampGame
+import app.pokeplan.world.PennantGame
 import app.pokeplan.world.Pokeathlon
 import app.pokeplan.world.RelayGame
+import app.pokeplan.world.RingGame
 import app.pokeplan.world.SmashGame
 import app.pokeplan.world.SnowGame
+import app.pokeplan.world.Spot
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -88,9 +97,10 @@ import kotlinx.coroutines.delay
 private val courseHosts = mapOf(Course.SPEED to 78, Course.POWER to 68, Course.SKILL to 215, Course.STAMINA to 242, Course.JUMP to 187)
 private val courtNames = mapOf(
     AthlonEvent.HURDLE_DASH to "hurdle", AthlonEvent.RELAY_RUN to "relay", AthlonEvent.BLOCK_SMASH to "smash",
-    AthlonEvent.SNOW_THROW to "snow", AthlonEvent.LAMP_JUMP to "lamp",
+    AthlonEvent.SNOW_THROW to "snow", AthlonEvent.LAMP_JUMP to "lamp", AthlonEvent.PENNANT_CAPTURE to "pennant",
+    AthlonEvent.CIRCLE_PUSH to "circle", AthlonEvent.GOAL_ROLL to "goal", AthlonEvent.DISC_CATCH to "disc", AthlonEvent.RING_DROP to "ring",
 )
-private val PRACTICE = courtNames.keys.toList()
+private val championSpecies = listOf(149, 6, 130)
 private const val SHOWN = 20
 private const val LARGE_TEXT = 1.3f
 private const val HOP = 0.4
@@ -102,6 +112,7 @@ private val rivalRings = listOf(0, 2, 3)
 private val propFrames = mapOf(
     "snowball" to 1, "shadow" to 1, "burst" to 4, "hit" to 1, "slab" to 1, "gold" to 1, "rubble" to 3, "fist" to 1,
     "dust" to 3, "daze" to 3, "laps" to 1, "digits" to 10, "switch" to 1, "switch-off" to 1, "lamp" to 1, "stars" to 3, "ring" to 4,
+    "flag" to 4, "circle" to 4, "goalball" to 1, "frisbee" to 3,
 )
 
 private class Props(private val images: Map<String, ImageBitmap>) {
@@ -117,7 +128,7 @@ private class Props(private val images: Map<String, ImageBitmap>) {
 
 private sealed interface Athlon {
     data object Courses : Athlon
-    data class Pick(val course: Course) : Athlon
+    data class Pick(val course: Course, val champion: Boolean = false) : Athlon
     data object Festival : Athlon
     data object Records : Athlon
     data class Practice(val event: AthlonEvent?) : Athlon
@@ -133,7 +144,7 @@ internal fun WorldAthlonView(model: AppModel) {
     var page by remember { mutableStateOf<Athlon>(if (model.data.world.athlon != null) Athlon.Festival else Athlon.Courses) }
     when (val at = page) {
         Athlon.Courses -> CourseList(model, { page = it })
-        is Athlon.Pick -> TeamPick(model, at.course, { page = it })
+        is Athlon.Pick -> TeamPick(model, at.course, at.champion, { page = it })
         Athlon.Festival -> Festival(model, { page = it })
         Athlon.Records -> {
             UpTo { page = Athlon.Courses }
@@ -158,33 +169,42 @@ private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
         if (givingUp) Confirm("Give up? Berries fed are lost.", "Give up", "Keep it", { givingUp = false; model.store.athlonLeave() }, { givingUp = false })
         else PixelButton("Give up this festival", { givingUp = true }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
+    if (run == null && Pokeathlon.championOpen(world)) {
+        Column {
+            WorldHead("Champion's relay")
+            FactRow("Three legs, one champion", if (world.athlonProgress.champion) "Won" else "Win it to meet Celebi", lead = { Theirs(251) }, chevron = true, onClick = { go(Athlon.Pick(Course.STAMINA, true)) })
+        }
+    }
     Column {
         WorldHead("Five courses")
         Course.entries.forEach { c ->
-            val events = eventNames(Pokeathlon.lineup(c))
+            val events = eventNames(Pokeathlon.lineup(c, Pokeathlon.opened(world)))
             val medal = medalName(Pokeathlon.best(world, c))
             FactRow("${c.label} course", if (large) "$events. $medal" else events, lead = { Theirs(courseHosts.getValue(c)) }, value = if (large) "" else medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
         Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
+        Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at medals.") }
     }
     PixelButton("Practice one event", { go(Athlon.Practice(null)) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Records", { go(Athlon.Records) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
 }
 
 @Composable
-private fun TeamPick(model: AppModel, course: Course, go: (Athlon) -> Unit) {
+private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (Athlon) -> Unit) {
     UpTo { go(Athlon.Courses) }
     val roster = model.data.player.pokemon
+    val world = model.data.world
     val last = remember { model.data.world.athlonProgress.lastTeam.filter { id -> roster.any { it.id == id } } }
     val remembered = last.size == Pokeathlon.ENTRANTS
-    val picked = remember { mutableStateListOf<String>().apply { addAll(if (remembered) last else Pokeathlon.suggest(course, roster).map { it.id }) } }
+    val picked = remember { mutableStateListOf<String>().apply { addAll(if (remembered) last else Pokeathlon.suggest(course, roster, world).map { it.id }) } }
     var changing by remember { mutableStateOf(false) }
     val fed = remember { mutableStateListOf<String>() }
     val seed = remember { model.store.nowMillis }
     val berries = model.data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
-    val best = remember(roster, course) { roster.sortedWith(compareByDescending<OwnedPokemon> { Pokeathlon.stars(course, it) }.thenByDescending { it.level }) }
+    val best = remember(roster, course) { roster.sortedWith(compareByDescending<OwnedPokemon> { Pokeathlon.stars(course, it, juice = Pokeathlon.juiced(world, course, it.id)) }.thenByDescending { it.level }) }
     val team = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
-    Soft("${eventNames(Pokeathlon.lineup(course))}. Stars come from ${course.stat}.")
+    val events = if (champion) Pokeathlon.CHAMPION_EVENTS else Pokeathlon.lineup(course, Pokeathlon.opened(world))
+    Soft("${eventNames(events)}. Stars come from ${course.stat}.")
     if (roster.size < Pokeathlon.ENTRANTS) {
         Text("You need three Pokémon. You have ${roster.size}.", style = MaterialTheme.typography.bodyLarge)
         return
@@ -200,21 +220,34 @@ private fun TeamPick(model: AppModel, course: Course, go: (Athlon) -> Unit) {
         WorldHead(if (changing || team.size < Pokeathlon.ENTRANTS) "Pick ${Pokeathlon.ENTRANTS}" else if (remembered) "Your team, picked from last time" else "Your team, the strongest three")
         team.forEach { p ->
             val eats = p.id in fed
-            Entrant(course, p, eats, true) { toggle(p.id) }
-            if (!eats && berries > fed.size) PixelButton("Feed ${p.nickname} a berry", { fed.add(p.id) }, color = Pixel.InkSoft, compact = true)
+            val juice = Pokeathlon.juiced(world, course, p.id)
+            Entrant(course, p, eats, juice, true) { toggle(p.id) }
+            if (!champion && !eats && berries > fed.size) PixelButton("Feed ${p.nickname} a berry", { fed.add(p.id) }, color = Pixel.InkSoft, compact = true)
+            if (juice < Pokeathlon.JUICE_MOST && Pokeathlon.apricorns(world) >= Pokeathlon.JUICE_COST) PixelButton("Aprijuice: ${Pokeathlon.JUICE_COST} apricorns, one star", { model.store.athlonJuice(course, p.id) }, color = Pixel.InkSoft, compact = true)
         }
     }
-    val rivals = Pokeathlon.rivalsFor(course, seed)
-    Column {
+    if (!champion) {
+        val (weather, favoured) = Pokeathlon.forecast(seed)
+        val rivals = Pokeathlon.rivalsFor(course, seed)
+        Column {
+            WorldHead("Today")
+            FactRow(weather.label, if (favoured != null) "${favoured.name.lowercase().replaceFirstChar { it.uppercase() }} ${weather.note}" else weather.note)
+        }
+        Column {
+            WorldHead("Against")
+            FactRow(rivals.joinToString { it.name }, "${rivals.maxBy { it.strength.getValue(course) }.name} is strongest on this course")
+        }
+    } else Column {
         WorldHead("Against")
-        FactRow(rivals.joinToString { it.name }, "${rivals.maxBy { it.strength.getValue(course) }.name} is strongest on this course")
+        FactRow(Pokeathlon.CHAMPION, "No berries help here")
     }
+    fun begin(): Boolean = if (champion) model.store.athlonChampion(picked.toList()) else model.store.athlonStart(course, picked.toList(), fed.toSet(), seed)
     val ready = picked.size == Pokeathlon.ENTRANTS
-    PixelButton("Start the festival", {
-        if (model.store.athlonStart(course, picked.toList(), fed.toSet(), seed)) go(Athlon.Festival)
+    PixelButton(if (champion) "Start the relay" else "Start the festival", {
+        if (begin()) go(Athlon.Festival)
     }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, enabled = ready, main = true)
     PixelButton("Let them do it", {
-        if (model.store.athlonStart(course, picked.toList(), fed.toSet(), seed)) {
+        if (begin()) {
             var finish: AthlonFinish? = null
             while (model.data.world.athlon != null) finish = model.store.athlonHeat(Pokeathlon.ON_THEIR_OWN)
             model.confirmFeel(Sfx.CONFIRM)
@@ -228,16 +261,16 @@ private fun TeamPick(model: AppModel, course: Course, go: (Athlon) -> Unit) {
         PixelButton("Pick the strongest three", {
             picked.clear()
             fed.clear()
-            picked.addAll(Pokeathlon.suggest(course, roster).map { it.id })
+            picked.addAll(Pokeathlon.suggest(course, roster, world).map { it.id })
         }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-        Column { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, false) { toggle(p.id) } } }
+        Column { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
     }
 }
 
 @Composable
-private fun Entrant(course: Course, p: OwnedPokemon, fed: Boolean, on: Boolean, tap: () -> Unit) {
+private fun Entrant(course: Course, p: OwnedPokemon, fed: Boolean, juice: Int, on: Boolean, tap: () -> Unit) {
     FactRow(
-        p.nickname, "★".repeat(Pokeathlon.stars(course, p, fed)) + " level ${p.level}" + if (fed) ", fed a berry" else "",
+        p.nickname, "★".repeat(Pokeathlon.stars(course, p, fed, juice)) + " level ${p.level}" + if (fed) ", fed a berry" else "",
         lead = { Box(Modifier.border(Sizes.Line * 2, if (on) Module.WORLD.look.accent else Color.Transparent).padding(Sizes.Line * 2)) { OwnedFace(p) } },
         value = if (on) "Picked" else "", onClick = tap,
     )
@@ -265,8 +298,8 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
     val event = run.next ?: return
     if (playing) {
         UpTo { asking = true }
-        val stars = team.map { Pokeathlon.stars(run.course, it, it.id in run.fed) }
-        val game = remember(run.heats.size) { AthlonGame.of(event, stars, run.energy, run.seed * 7 + run.heats.size) } ?: return
+        val stars = team.map { Pokeathlon.stars(run.course, it, it.id in run.fed, Pokeathlon.juiced(model.data.world, run.course, it.id)) }
+        val game = remember(run.heats.size) { AthlonGame.of(event, stars, run.energy, run.seed * 7 + run.heats.size) }
         Soft("${run.course.label} course, event ${run.heats.size + 1} of ${run.events.size}: ${event.label}")
         if (asking) Confirm("Leave this event? It starts over.", "Leave", "Keep playing", { asking = false; playing = false }, { asking = false })
         Play(model, game, event, run.course, team, run, asking) { finish(game.performance, game.energy.toList()) }
@@ -282,7 +315,8 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         WorldHead("Energy")
         Team(team, run.energy.map { it.toFloat() }, -1, -1) {}
-        if (run.heats.isNotEmpty()) Soft("Everyone rests a quarter.")
+        if (run.weather.note.isNotEmpty() && run.weather != AthlonWeather.CROWD) Soft("${run.weather.label}. ${run.weather.note}")
+        else if (run.heats.isNotEmpty()) Soft("Everyone rests a quarter.")
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         WorldHead("Next: ${event.label}")
@@ -306,9 +340,12 @@ private fun Results(model: AppModel, over: Athlon.Over, go: (Athlon) -> Unit) {
     UpTo { go(Athlon.Courses) }
     val result = over.finish.result
     val team = over.entrants.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
-    WorldHead("${over.course.label} course finished")
+    val relay = over.finish.rivalNames == listOf(Pokeathlon.CHAMPION)
+    WorldHead(if (relay) "Champion's relay finished" else "${over.course.label} course finished")
     Standings(result.total, over.finish.rivalNames, result.rivals, if (over.finish.record) "New course record" else "")
     if (over.finish.prize > 0) Text("New team medal, ${over.finish.prize} Poké.", style = MaterialTheme.typography.bodyLarge)
+    if (over.finish.book > 0) Text("Medal book reward, ${over.finish.book} Poké.", style = MaterialTheme.typography.bodyLarge)
+    if (over.finish.celebi) Text("Celebi came to join you!", style = MaterialTheme.typography.bodyLarge)
     Column {
         WorldHead("Medals")
         team.forEachIndexed { i, p ->
@@ -316,7 +353,7 @@ private fun Results(model: AppModel, over: Athlon.Over, go: (Athlon) -> Unit) {
             FactRow(p.nickname, (if (medal == 0) "No medal" else Pokeathlon.MEDALS[medal - 1]) + ", ${result.scores.getOrElse(i) { 0 }}", lead = { OwnedFace(p) })
         }
     }
-    PixelButton("Rematch, same team", {
+    if (!relay) PixelButton("Rematch, same team", {
         if (model.store.athlonStart(over.course, over.entrants)) go(Athlon.Festival)
     }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
     PixelButton("Choose a course", { go(Athlon.Courses) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
@@ -335,7 +372,13 @@ private fun Records(model: AppModel) {
     }
     Column {
         WorldHead("Events")
-        PRACTICE.forEach { e -> FactRow(e.label, value = world.athlonProgress.bestEvent[e]?.toString() ?: "Not played") }
+        Pokeathlon.playable(world).forEach { e -> FactRow(e.label, value = world.athlonProgress.bestEvent[e]?.toString() ?: "Not played") }
+    }
+    Column {
+        WorldHead("Medal book")
+        val species = world.athlonProgress.medalSpecies.size
+        val next = Pokeathlon.BOOK.firstOrNull { it.first > species }
+        FactRow("Species with a medal", if (next != null) "${next.second} Poké at ${next.first}" else "Every reward claimed", value = species.toString())
     }
 }
 
@@ -348,7 +391,7 @@ private fun Practice(model: AppModel, event: AthlonEvent?, go: (Athlon) -> Unit)
         Column {
             WorldHead("Practice")
             val enough = model.data.player.pokemon.size >= Pokeathlon.ENTRANTS
-            PRACTICE.forEach { e -> FactRow(e.label, e.help, chevron = enough, onClick = if (enough) ({ go(Athlon.Practice(e)) }) else null) }
+            Pokeathlon.playable(model.data.world).forEach { e -> FactRow(e.label, e.help, chevron = enough, onClick = if (enough) ({ go(Athlon.Practice(e)) }) else null) }
             Soft(if (enough) "No pay, no berries and no medals." else "Practice needs three Pokémon.")
         }
         return
@@ -356,7 +399,7 @@ private fun Practice(model: AppModel, event: AthlonEvent?, go: (Athlon) -> Unit)
     UpTo { go(Athlon.Practice(null)) }
     var round by remember(event) { mutableIntStateOf(0) }
     var result by remember(event, round) { mutableStateOf<Int?>(null) }
-    val game = remember(event, round) { AthlonGame.of(event, team.map { Pokeathlon.stars(course, it) }, List(Pokeathlon.ENTRANTS) { 1.0 }, round + 1L) } ?: return
+    val game = remember(event, round) { AthlonGame.of(event, team.map { Pokeathlon.stars(course, it) }, List(Pokeathlon.ENTRANTS) { 1.0 }, round + 1L) }
     Soft("Practice: ${event.label}")
     val scored = result
     if (scored == null) {
@@ -396,7 +439,9 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
         done()
     }
     val court by produceState<ImageBitmap?>(null, event) { value = decodeAsset("files/athlon/${courtNames.getValue(event)}.png") }
-    val rivalSpecies = remember(run) { run?.rivals?.mapNotNull { name -> Pokeathlon.rivals.firstOrNull { it.name == name }?.species?.first() } ?: listOf(53, 18, 162) }
+    val rivalSpecies = remember(run) {
+        if (run?.champion == true) championSpecies else run?.rivals?.mapNotNull { name -> Pokeathlon.rivals.firstOrNull { it.name == name }?.species?.first() } ?: listOf(53, 18, 162)
+    }
     val cast by produceState<Athletes?>(null, team, rivalSpecies) {
         value = Athletes(
             team.map { athlete(it.shownForm.id, it.isShiny, SpriteAction.WALK_SIDE) },
@@ -409,13 +454,21 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
     val seconds = if (model.stillMotion()) 0f else game.time.toFloat()
     val heat = remember(run) { run?.let { Pokeathlon.rivalHeat(it) } }
     val projected = (game.performance / game.progress.coerceAtLeast(0.2)).coerceAtMost(1.0)
-    val mine = team.mapIndexed { i, p -> Pokeathlon.score(course, p, projected, p.id in (run?.fed ?: emptySet())) }.sum()
+    val mine = team.sumOf { p -> if (run != null) Pokeathlon.entrantScore(model.data.world, run, p, projected) else Pokeathlon.score(course, p, projected) }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
         Text(if (count > 0) "Get ready, $count" else status(game), style = MaterialTheme.typography.bodyMedium)
         Text("${game.left} s", style = MaterialTheme.typography.bodyMedium)
     }
-    val touch = if (game is SnowGame) Modifier.pointerInput(game) {
-        detectTapGestures { spot -> if (count == 0) game.throwAt(spot.x.toDouble() / size.width, spot.y.toDouble() / size.height) }
+    val aim: ((Double, Double) -> Unit)? = when (game) {
+        is SnowGame -> game::throwAt
+        is PennantGame -> game::tap
+        is GoalGame -> game::tap
+        is DiscGame -> game::tap
+        is RingGame -> game::tap
+        else -> null
+    }
+    val touch = if (aim != null) Modifier.pointerInput(game) {
+        detectTapGestures { spot -> if (count == 0 && !held) aim(spot.x.toDouble() / size.width, spot.y.toDouble() / size.height) }
     } else Modifier
     Canvas(Modifier.fillMaxWidth().aspectRatio(4f / 3f).border(Sizes.Line, Pixel.Ink).clipToBounds().then(touch).semantics { contentDescription = "${event.label} court, ${status(game)}" }) {
         if (now < 0) return@Canvas
@@ -431,6 +484,7 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
     }
     if (heat != null) Soft("${PLACES[heat.count { it > mine }]} place")
     if (game is LampGame) PixelBar(game.charge / 3f, Modifier.fillMaxWidth(), Pixel.Yellow)
+    if (game is CircleGame) PixelBar(game.hold.toFloat().coerceIn(0f, 1f), Modifier.fillMaxWidth(), Pixel.Green)
     Controls(model, game, count == 0 && !paused)
     Soft(event.help)
     Team(team, game.energy.map { it.toFloat() }, game.active, (game as? RelayGame)?.next ?: -1) { game.swap(it) }
@@ -442,6 +496,11 @@ private fun status(game: AthlonGame): String = when (game) {
     is SmashGame -> "${game.blocks.toInt()} blocks, rhythm x${game.rhythm}"
     is SnowGame -> "${game.hits} hits" + if (game.dazed > 0.0) ", dazed" else ""
     is LampGame -> "${game.points} points" + if (game.held != null) ", height ${game.charge} of 3" else ""
+    is PennantGame -> "${game.banked} flags home, carrying ${game.carried}"
+    is CircleGame -> "Score ${game.points}" + if (game.open) ", worth ${game.value}" else ""
+    is GoalGame -> "Score ${game.points}"
+    is DiscGame -> "Score ${game.points}"
+    is RingGame -> "${game.drops} knocked in" + if (game.stuck > 0.0) ", off balance" else ""
 }
 
 private fun DrawScope.ground(picture: ImageBitmap, game: AthlonGame) {
@@ -580,6 +639,75 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, art: Props, lead: 
                 draw("snowball", x, h * (0.3f + 0.55f * near), pixel * (0.4f + 0.8f * near))
             }
         }
+        is PennantGame -> {
+            fun at(s: Spot) = Offset(w * s.x.toFloat(), h * s.y.toFloat())
+            draw("ring", w * PennantGame.BASE.x.toFloat(), h * PennantGame.BASE.y.toFloat(), pixel * 2f, YOURS)
+            game.flags.forEach { draw("flag", at(it).x, at(it).y, pixel + 1f) }
+            game.rivals.forEachIndexed { i, rival ->
+                theirs(i, at(rival).x, at(rival).y)
+                run(cast.rivals.getOrNull(i), seconds, at(rival).x, at(rival).y, scale)
+            }
+            val p = at(game.runner)
+            yours(p.x, p.y)
+            run(cast.walk.getOrNull(active), if (game.runner == game.target) 0f else seconds, p.x, p.y, scale + 1, left = game.target.x <= game.runner.x)
+            repeat(game.carried) { draw("flag", p.x + (it - 1) * w * 0.06f, p.y - h * 0.26f, pixel, 1) }
+        }
+        is CircleGame -> {
+            val frame = CircleGame.VALUES.indexOf(game.value)
+            if (game.open) draw("circle", w * 0.5f, h * 0.52f, pixel, frame)
+            val lean = (game.hold.toFloat() - 0.5f) * w * 0.24f
+            theirs(0, w * 0.6f + lean, h * 0.58f)
+            run(cast.rivals.getOrNull(0), if (game.open) seconds else 0f, w * 0.6f + lean, h * 0.58f, scale + 1)
+            yours(w * 0.4f + lean, h * 0.58f)
+            run(cast.walk.getOrNull(active), if (game.open) seconds else 0f, w * 0.4f + lean, h * 0.58f, scale + 1, left = false)
+            if (!game.open && game.won) draw("stars", w * 0.5f, h * 0.3f, pixel + 1f, looping(3))
+        }
+        is GoalGame -> {
+            GoalGame.GOALS.forEachIndexed { i, goal -> if (i == game.gold) draw("stars", w * goal.x.toFloat(), h * goal.y.toFloat(), pixel + 1f, looping(3)) }
+            val angle = game.keeper
+            val kx = w * 0.5f + w * 0.24f * cos(angle).toFloat()
+            val ky = h * 0.55f + h * 0.24f * sin(angle).toFloat()
+            theirs(0, kx, ky)
+            run(cast.rivals.getOrNull(0), seconds, kx, ky, scale, left = cos(angle) < 0)
+            yours(w * 0.5f, h * 0.62f)
+            run(cast.walk.getOrNull(active), 0f, w * 0.5f, h * 0.62f, scale + 1)
+            val flying = game.shot
+            if (flying != null) {
+                val gone = 1f - (flying.flight / GoalGame.FLIGHT).toFloat()
+                val goal = GoalGame.GOALS[flying.goal]
+                draw("goalball", w * (0.5f + (goal.x.toFloat() - 0.5f) * gone), h * (0.55f + (goal.y.toFloat() - 0.55f) * gone), pixel)
+            } else draw("goalball", w * 0.5f, h * 0.7f, pixel)
+            if (game.last >= 0 && game.age < BADGE) {
+                val goal = GoalGame.GOALS[game.last]
+                if (game.scored) draw("hit", w * goal.x.toFloat(), h * goal.y.toFloat(), pixel) else draw("dust", w * goal.x.toFloat(), h * goal.y.toFloat(), pixel, frame(game.age, BADGE, 3))
+            }
+        }
+        is DiscGame -> {
+            game.discs.forEach { draw("frisbee", w * it.x.toFloat(), h * it.y.toFloat(), pixel, looping(3)) }
+            val x = w * game.spot.x.toFloat()
+            val y = h * game.spot.y.toFloat()
+            yours(x, y)
+            run(cast.walk.getOrNull(active), if (game.spot == game.target) 0f else seconds, x, y, scale + 1, left = game.target.x <= game.spot.x)
+            game.caught?.let { if (game.caughtAge < SPLASH) draw("stars", w * it.x.toFloat(), h * it.y.toFloat() - h * 0.2f, pixel, frame(game.caughtAge, SPLASH, 3)) }
+        }
+        is RingGame -> {
+            repeat(RingGame.RIVALS) { i ->
+                val spot = game.at(i)
+                val x = w * spot.x.toFloat()
+                val y = h * spot.y.toFloat() + h * 0.08f
+                if (game.away[i] == 0.0) {
+                    theirs(i, x, y)
+                    run(cast.rivals.getOrNull(i), seconds, x, y, scale, left = game.side(i) < 0)
+                    if (game.open(i)) dazed(x, y)
+                } else if (game.splash == i && game.splashAge < SPLASH) {
+                    draw("burst", x, y, pixel, frame(game.splashAge, SPLASH, 4))
+                    draw("hit", x, y - h * 0.2f, pixel)
+                }
+            }
+            yours(w * 0.5f, h * 0.9f)
+            run(cast.walk.getOrNull(active), 0f, w * 0.5f, h * 0.9f, scale + 1)
+            if (game.stuck > 0.0) dazed(w * 0.5f, h * 0.9f)
+        }
         is LampGame -> {
             fun level(n: Int): Float = h * (0.82f - 0.22f * n)
             fun across(at: Double): Float = w * (0.12f + 0.76f * at.toFloat())
@@ -615,6 +743,11 @@ private fun Controls(model: AppModel, game: AthlonGame, live: Boolean) {
             PixelButton("Dodge left", { if (live) game.dodge(-1) }, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Dodge right", { if (live) game.dodge(1) }, Modifier.weight(1f), Pixel.InkSoft)
         }
+        is CircleGame -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Push", { if (live) game.push() }, Modifier.weight(2f), accent, main = true)
+            PixelButton("Let it go", { if (live) game.skip() }, Modifier.weight(1f), Pixel.InkSoft)
+        }
+        is PennantGame, is GoalGame, is DiscGame, is RingGame -> Unit
         is LampGame -> {
             val ready by rememberUpdatedState(live)
             Box(

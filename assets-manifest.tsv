@@ -72,13 +72,21 @@ asset	files/animated/616.png	animated	front	616	pokeapi-sprites	Nintendo, Game F
 asset	files/animated/626-shiny.png	animated	shiny	626	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/626-shiny.png	6c14dbf6746336321f7c5b2de778957f7dacd4b7e66883d9a98e928ea41645c3	14527
 asset	files/animated/626.png	animated	front	626	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/626.png	9c0b10ad8934cff497f2d0e989136c9cecae245354274a784ee6e1a9bbc46088	14560
 asset	files/animated/animated.tsv	animated	table	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/animated.tsv	1039baeabbc90e9062d178b59b452980b92dce5d155ef4b70ce8d2a77ee69661	186945
+asset	files/athlon/circle.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/circle.png	321c09fedc33bdefb36b34d581ea0421938cec850121598a1e5258121553c113	2943
+asset	files/athlon/disc.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/disc.png	e311fa4766ff641b53fa95b47cfd57db88b60087172e4989e3b39b444b74bf6e	2969
+asset	files/athlon/goal.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/goal.png	943e9efef125256a47b27c93a10d5bd460dfe47db0ad4d2e240e68ffc5570e4f	2502
 asset	files/athlon/hurdle.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/hurdle.png	057e7f1ed7eac141ca00dbf395f45ef2a3de37506cfea5a9ab1c87af7ee9e040	4540
 asset	files/athlon/lamp.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/lamp.png	c47d80daae32b3cc622b378598b3db9c6c1ed262ccc86fd4345069da340e5171	4993
+asset	files/athlon/pennant.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/pennant.png	e131d4d04259272066b4391f45e21c0820911b348d02ed8abade7da07c6abdba	1443
 asset	files/athlon/prop-burst.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-burst.png	e7f8a6d1cad88cc9e2d58036d7f5570d6b99bb64e29c4651a87e5971185ffdf8	1386
+asset	files/athlon/prop-circle.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-circle.png	eabd9b6df0b81a5ac195368d85c9250e4d08cab501cbbeae2206a98faa17c80a	2224
 asset	files/athlon/prop-daze.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-daze.png	e718ac57d34f94703796dbcc05205c2c3807e5f7f835abeba2cc8f6439039642	721
 asset	files/athlon/prop-digits.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-digits.png	07875e2ad2107caff23091d0f893675492869e083ea46aec902492dd3aea008f	577
 asset	files/athlon/prop-dust.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-dust.png	a1a179d81ae5cc0bdd361346ded423bfaffdaca1a8ed2c48489cfc60a381aa1f	997
 asset	files/athlon/prop-fist.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-fist.png	367d6e24fd07a7ea1e537273ba4f185b2e11d9d648e5819cebf1c1be895d4672	460
+asset	files/athlon/prop-flag.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-flag.png	28af6d47fa37361b1436b62b3d5633eaf2b0267710882441eb5a8bd299aa6ae2	472
+asset	files/athlon/prop-frisbee.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-frisbee.png	d88ac9baf27fb1db202386d9a7f471b8936edc5f963ed0b3aad566b2508255cb	1072
+asset	files/athlon/prop-goalball.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-goalball.png	6fecf66b66c9cba0edb7485a2edc12366f96088e70fccf2667e32bd38758b2fa	392
 asset	files/athlon/prop-gold.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-gold.png	9ef38e83c94ec0723368d7154ebda9b95635f8f17a0f149730db56c30c2a51ae	206
 asset	files/athlon/prop-hit.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-hit.png	55d1d1e4e786e8effe72441585bedfe6061a81e07c6f6697debf1e93f6e744bc	202
 asset	files/athlon/prop-lamp.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-lamp.png	783914688ee076126d5b76a8008f44dfc29b582da0c6dcec08d44730c94fd4c0	301
@@ -92,6 +100,7 @@ asset	files/athlon/prop-stars.png	athlon	prop	-	heartgold-athlon	Game Freak (Hea
 asset	files/athlon/prop-switch-off.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-switch-off.png	ee9e690a35abf04f1bd8a6932c3b3ae566b39de7c5f689884dce2f3ad5207ceb	450
 asset	files/athlon/prop-switch.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-switch.png	4bac9044977eca1252f38297859cbde0999e166125e891fbc876ad8fcc28e64a	437
 asset	files/athlon/relay.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/relay.png	ed8d7db5f9f9c3d601f59caf4faef7594cd8b36c9c50c11064515e9efc736855	5416
+asset	files/athlon/ring.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/ring.png	b0821df0afb0b587b0341558ee340b53956b1116ab8b6f02345de51032d75b6a	9703
 asset	files/athlon/smash.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/smash.png	7f7350eadfba0b955bb8d3f5927126ca65a6d09620e625b1b930fa668d866d7b	3628
 asset	files/athlon/snow.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/snow.png	e5894eb0463ff05b85280f2ac15a6f6d6fb7470842f4f89f42b8287c8533d19d	5695
 asset	files/backgrounds/bw01.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw01.png	4afc5689cc407ed1b47e57b1ae3b91d4efb897e3feec729eeaa8d269f85efef4	245
