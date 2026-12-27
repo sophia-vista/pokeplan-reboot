@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -312,7 +312,7 @@ private fun WeekStrip(today: LocalDate, chosen: Int, onChoose: (Int) -> Unit) {
                 }
             }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

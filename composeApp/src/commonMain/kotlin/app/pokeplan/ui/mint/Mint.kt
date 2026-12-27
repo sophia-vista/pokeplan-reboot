@@ -1,7 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.DisposableEffect
 import app.pokeplan.ui.screens.LabelValueRow
 import androidx.compose.foundation.layout.Arrangement
@@ -314,7 +314,7 @@ internal fun OverviewCard(model: AppModel) {
         val statements = if (data.settings.overviewUpcoming) mint.cardObligationsWithin(days).take(3) else emptyList()
         val due = if (data.settings.overviewUpcoming) upcoming else emptyList()
         if (due.isNotEmpty() || statements.isNotEmpty()) Column {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             Text(data.settings.overviewWindow.label, style = MaterialTheme.typography.titleSmall)
             val open = { model.mintSection = MintSection.PLANS }
             due.forEach { o ->

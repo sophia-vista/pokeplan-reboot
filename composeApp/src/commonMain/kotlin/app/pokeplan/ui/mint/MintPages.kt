@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import kotlin.math.roundToInt
@@ -18,7 +19,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -188,7 +188,7 @@ internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () 
             Text(label, style = MaterialTheme.typography.bodyLarge)
             Text("$value >", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

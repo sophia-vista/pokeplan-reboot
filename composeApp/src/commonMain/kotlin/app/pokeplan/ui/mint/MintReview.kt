@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
@@ -144,7 +144,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
                 Text("Nothing needs you right now.", style = MaterialTheme.typography.bodyLarge)
             } else {
                 items.forEach { item ->
-                    HorizontalDivider(color = Pixel.Border)
+                    Rule()
                     MintLine(
                         onClick = { if (item.kind == app.pokeplan.mint.ReviewInbox.Kind.BALANCE) checking = item.id.removePrefix("balance:") else openReviewItem(model, item) },
                         onClickLabel = "Open",
@@ -174,7 +174,7 @@ internal fun MintReviewView(model: AppModel, reports: Boolean) {
                     }
                 }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             val first = model.data.settings.weekStart
             val weekDone = data.reviews.any { Periods.weekStartOf(it.day, first) == Periods.weekStartOf(today, first) }
             PixelButton(if (weekDone) "Reviewed this week" else "Mark this week reviewed", { mint.finishReview(); model.effect(Sfx.ITEM_GET); model.say("Saved.") }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, enabled = !weekDone && data.accounts.isNotEmpty())
@@ -233,7 +233,7 @@ private fun ReconcileCard(model: AppModel, start: String? = null) {
         }, if (check?.takeIf { it.account.id == account.id && it.reportedMinor == parsed } == null) ModuleAccent.MINT.accent else Pixel.InkSoft, enabled = parsed != null)
         val shown = check?.takeIf { it.account.id == account.id && it.reportedMinor == parsed }
         if (shown != null) {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             if (shown.matches) {
                 Text("They match: Mint has " + mint.show(shown.bookMinor, cur) + ".", style = MaterialTheme.typography.bodyLarge)
                 PixelButton("Save reconciliation", {
@@ -264,7 +264,7 @@ private fun ReconcileCard(model: AppModel, start: String? = null) {
             }
         }
         if (history.isNotEmpty()) {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             SectionLabel("Earlier checks")
             history.forEach { r ->
                 val adjusted = r.adjustmentTxId != null

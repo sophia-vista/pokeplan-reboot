@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.care.CareTrends
 import androidx.compose.foundation.clickable
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -184,7 +184,7 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
                     if (under.isNotEmpty()) Text(under, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
     if (days.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -300,7 +300,7 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
             }
         }
         Column {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             val rated = urges.count { it.key in tracked }
             CheckRow("Urges", if (rated == 0) "None" else "$rated", open == "urges") { toggle("urges") }
             if (open == "urges") Urges(model, urges) { save(u = it) }
@@ -374,7 +374,7 @@ private fun CheckRow(label: String, value: String, open: Boolean, onClick: () ->
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

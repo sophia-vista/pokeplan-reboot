@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.kit.Periods
@@ -19,7 +20,6 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -551,7 +551,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     if (i == 0 || onPage[i - 1].day != t.day) Text(
                         if (t.day == model.store.today) "Today" else t.day.short(),
                         Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Spacing.M).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
-                    ) else HorizontalDivider(color = Pixel.Border)
+                    ) else Rule()
                     if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton(if (t.id in selected) "Selected" else "Select", {
                             selected = if (t.id in selected) selected - t.id else selected + t.id
@@ -858,7 +858,7 @@ private fun ActionRow(label: String, onClick: () -> Unit) {
         MintLine(onClick = onClick, trail = { Text(">", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

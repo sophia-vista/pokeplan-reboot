@@ -1,12 +1,12 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +63,7 @@ internal fun CareFoundRows(model: AppModel) {
     listOf(PokemonMethod.HOT_SPRING to CareSection.CALM, PokemonMethod.DREAM_WORLD to CareSection.DREAM).forEach { (method, section) ->
         if (careFound(model, method) == null) return@forEach
         Column {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             Row(
                 Modifier.fillMaxWidth().clickable(onClickLabel = "Go to ${method.label}", role = Role.Button) { model.careSection = section }.heightIn(min = Spacing.Target),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),

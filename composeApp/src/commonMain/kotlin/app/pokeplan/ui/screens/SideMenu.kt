@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,15 +124,15 @@ internal fun androidx.compose.foundation.layout.ColumnScope.SideMenuRows(
                     e.group, Modifier.fillMaxWidth().padding(start = Spacing.L, end = Spacing.L, top = Spacing.L, bottom = Spacing.XS).semantics { heading() },
                     style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft,
                 )
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
             SideMenuRow(module, e, e.key == current, onOpen)
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
         if (page != null) Column(Modifier.fillMaxWidth().padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { page() }
     }
     entries.firstOrNull { it.key == SETTINGS_KEY }?.let {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         SideMenuRow(module, it, it.key == current, onOpen)
     }
 }

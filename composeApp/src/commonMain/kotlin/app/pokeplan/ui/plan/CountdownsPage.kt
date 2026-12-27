@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,7 +113,7 @@ private fun CountLine(row: CountdownRow, today: LocalDate, open: () -> Unit) {
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
 }
 
 private val REPEATS = listOf<Int?>(0, 1, 3, 6, 12)

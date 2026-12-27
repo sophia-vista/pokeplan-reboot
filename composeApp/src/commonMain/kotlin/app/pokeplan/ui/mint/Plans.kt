@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.screens.LabelValueRow
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -246,7 +246,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
 private fun PlanRow(model: AppModel, v: PlanView, open: Boolean, toggle: () -> Unit, problem: (String?) -> Unit) {
     val mint = model.mint
     val cur = v.plan.currency
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
     MintLine(onClick = toggle, onClickLabel = if (open) "Hide plan" else "Show plan") {
         Text(v.plan.name, style = MaterialTheme.typography.bodyLarge)
         if (v.plan.purchaseTxId == null) Text("Existing schedule", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -270,7 +270,7 @@ internal fun BillRow(model: AppModel, bill: MonthlyBill, open: Boolean, toggle: 
     val mint = model.mint
     val cur = bill.currency
     var inspect by remember(bill.accountId, bill.month) { mutableStateOf<String?>(null) }
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
     MintLine(onClick = toggle, onClickLabel = if (open) "Hide bill" else "Show bill", trail = { Text(mint.show(bill.remainingMinor, cur), style = MaterialTheme.typography.titleSmall) }) {
         Text(bill.month.label(), style = MaterialTheme.typography.bodyLarge)
         Text(
@@ -290,7 +290,7 @@ internal fun BillRow(model: AppModel, bill: MonthlyBill, open: Boolean, toggle: 
             }
             if (inspect == l.planId) PlanOptions(model, l.planId, problem)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         PayForm(model, "${bill.accountId}${bill.month}", cur, bill.remainingMinor, bill.remainingMinor, caption = null, onResult = problem) { minor, source, day ->
             mint.payBill(bill.accountId, bill.month, minor, source, day).note()
         }
@@ -362,7 +362,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         if (next != null && !editingPlan && !renaming) {
             PayArea(model, v, next.remainingMinor, next.no) { refused = it; problem(it) }
             Text("Not a lender's early-settlement quote.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
         if (editingPlan || renaming) app.pokeplan.ui.screens.UpTo { editingPlan = false; renaming = false }
         when {
@@ -400,7 +400,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
             }
         }
         v.installments.forEach { i ->
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             val actionable = i.state != InstallmentState.PAID && i.state != InstallmentState.CANCELLED
             MintLine(
                 onClick = if (actionable) ({ row = if (row == i.no) null else i.no; action = null }) else null,
@@ -454,13 +454,13 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
             it.type == TxType.TRANSFER && (it.planId == planId || it.planAllocations.any { allocation -> allocation.planId == planId })
         }.sortedByDescending { it.atMillis }
         if (history.isNotEmpty()) {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             SectionLabel("Payments")
             history.forEach { t ->
                 LabelValueRow("${t.day.compact()}, ${data.accounts.firstOrNull { it.id == t.accountId }?.name.orEmpty()}", mint.show(t.amountMinor, t.currency), soft = true)
             }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         if (deleting) {
             val preview = mint.planDeletion(planId)
             if (preview != null) {
@@ -662,9 +662,9 @@ private fun ScheduleTable(model: AppModel, rows: List<app.pokeplan.mint.Installm
         }
     }
     line(listOf("No", "Due", "Principal", "Fee", "Total"), bold = true)
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
     rows.forEach { r -> line(listOf("${r.no}", r.dueDay.compact(), mint.show(r.principalMinor, cur), mint.show(r.feeMinor, cur), mint.show(r.principalMinor + r.feeMinor, cur))) }
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
     val p = rows.sumOf { it.principalMinor }
     val f = rows.sumOf { it.feeMinor }
     line(listOf("", "Total", mint.show(p, cur), mint.show(f, cur), mint.show(p + f, cur)), bold = true)
@@ -693,7 +693,7 @@ private fun ExistingScheduleForm(model: AppModel, a: FinancialAccount, amounts: 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Schedule name", singleLine = true)
         rows.forEachIndexed { i, r ->
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PixelDateField(r.due, today, ModuleAccent.MINT.accent, { d -> if (d != null) rows[i] = rows[i].copy(due = d) }, presets = emptyList()) }
                 if (rows.size > 1) PixelIconButton("close", "Remove month ${i + 1}", { rows.removeAt(i) }, Pixel.InkSoft)
@@ -758,7 +758,7 @@ internal fun CardStatementsDueBox(model: AppModel) {
             PixelTitle("Card statements due")
             due.forEach { (account, cycle) ->
                 val state = cycle.state(today)
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
                 MintLine(trail = { Text(mint.show(cycle.remainingMinor, account.currency), style = MaterialTheme.typography.titleSmall) }) {
                     Text(account.name, style = MaterialTheme.typography.bodyLarge)
                     Text(
@@ -791,7 +791,7 @@ internal fun InstallmentsDueBox(model: AppModel, startOpenFirst: Boolean = false
             PixelTitle("Credit bills due")
             due.forEachIndexed { i, d ->
                 val key = keyOf(d)
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 MintLine(
                     onClick = { open = if (open == key) null else key },
                     onClickLabel = if (open == key) "Hide options" else "Show options",

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -232,9 +232,9 @@ private fun TitleAndNote(model: AppModel, task: Task, content: @Composable (note
     val note: @Composable () -> Unit = {
         if (open) FlatField(notes, { notes = it }, "Add a note", Modifier.fillMaxWidth())
         else if (task.notes.isNotBlank()) Column {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             PlainField(notes, {}, "Add a note", MaterialTheme.typography.bodyLarge, Modifier.fillMaxWidth(), enabled = false)
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (open || task.subtasks.isNotEmpty()) Spacing.L else Spacing.S)) {
@@ -395,7 +395,7 @@ private fun Steps(model: AppModel, task: Task, step: String, onStep: (String) ->
                     style = MaterialTheme.typography.bodyLarge, color = if (sub.done) Pixel.InkSoft else Pixel.Ink,
                 )
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
     if (open && task.subtasks.size < GameStore.MAX_SUBTASKS) {

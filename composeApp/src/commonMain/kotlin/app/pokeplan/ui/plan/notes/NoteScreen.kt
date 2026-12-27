@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -388,7 +388,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
 @Composable
 private fun FormatRow(signs: @Composable RowScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(Pixel.InkSoft.copy(alpha = 0.12f))) {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.S, vertical = Spacing.XS), content = signs)
     }
 }
@@ -417,7 +417,7 @@ private fun NoteLine(
             val words = if (count == null) "Quiz" else "Quiz, ${plural(count, "question")}"
             val open = if (onQuiz == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = "Change the questions", onClick = onQuiz)
             Column(Modifier.fillMaxWidth().then(open).padding(top = Spacing.S)) {
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
                 Row(Modifier.fillMaxWidth().heightIn(min = Spacing.Target), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text(words, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     if (onQuiz != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)

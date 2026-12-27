@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,6 @@ import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
-import androidx.compose.material3.HorizontalDivider
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -183,7 +183,7 @@ private fun PeriodStartsList(model: AppModel) {
                 model.offerUndo("Deleted: period start", model.heal.undoTo(before))
                 open = null
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
     if (starts.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.HorizontalDivider
 import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.focusRing
@@ -405,7 +405,7 @@ fun CompositionCamera(
                 }
             }
             if (template != null) {
-                HorizontalDivider(color = Pixel.CameraLine)
+                Rule(Pixel.CameraLine)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(template.name, style = MaterialTheme.typography.titleSmall, color = Color.White)
@@ -494,7 +494,7 @@ private fun SettingSwitch(label: String, detail: String?, on: Boolean, onChange:
                 Box(Modifier.size(16.dp).background(tone))
             }
         }
-        HorizontalDivider(color = Pixel.CameraLine)
+        Rule(Pixel.CameraLine)
     }
 }
 
@@ -509,7 +509,7 @@ private fun CameraRow(label: String, value: String, onClick: () -> Unit) {
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
-        HorizontalDivider(color = Pixel.CameraLine)
+        Rule(Pixel.CameraLine)
     }
 }
 

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.foundation.layout.offset
@@ -46,7 +47,6 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.CosmeticForms
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.app.ExactInput
 import app.pokeplan.plan.toLocalDateTime
@@ -208,7 +208,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
             Text("Spend time", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         timeWith?.let { chosen ->
             androidx.compose.runtime.key(chosen) { PlayView(model, chosen.ifEmpty { null }) }
             PixelButton("Close", { timeWith = null }, color = Pixel.InkSoft, compact = true)
@@ -277,7 +277,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
             meadow.forEachIndexed { i, v ->
                 val species = Dex.species(v.speciesId)
                 val resting = care.resting(v)
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 PlainRow(
                     lead = {
                         AnimatedSprite(
@@ -330,7 +330,7 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
                 PixelButton(if (showAway) "Hide sent away" else "Sent away (${away.size})", { showAway = !showAway }, color = Pixel.InkSoft, compact = true)
                 if (showAway) away.asReversed().forEachIndexed { i, v ->
                     val species = Dex.species(v.speciesId)
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    if (i > 0) Rule()
                     PlainRow(
                         lead = { Sprite(Dex.form(v.formIdentifier)?.id ?: Dex.defaultForm(v.speciesId).id, false, species.name, size = Sizes.IconL, cosmetic = CosmeticForms.visitorArtKey(v.speciesId, v.id)) },
                         trail = { PixelButton("Ask back", { say(if (care.restore(v.id)) "${species.name} is back, waiting for a place." else "No room just now.") }, color = Pixel.InkSoft, compact = true) },

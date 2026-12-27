@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.PixelIconButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,7 +125,7 @@ internal fun TableLines(raw: String, onOpen: () -> Unit) {
             Row(Modifier.fillMaxWidth().background(if (i == 0) Pixel.Shade else Pixel.Panel)) {
                 cells.forEach { Text(it, Modifier.weight(1f).padding(Spacing.S), style = if (i == 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium) }
             }
-            if (i < rows.lastIndex) HorizontalDivider(color = Pixel.Border)
+            if (i < rows.lastIndex) Rule()
         }
     }
 }

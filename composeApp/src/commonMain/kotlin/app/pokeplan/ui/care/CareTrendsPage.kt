@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.SectionLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -167,7 +167,7 @@ private fun Line(icon: String, title: String, summary: String, content: @Composa
                 Glyph(if (open) "chevron-up" else "chevron-down", Pixel.InkSoft, size = Spacing.L)
             }
             if (open) content()
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
 }

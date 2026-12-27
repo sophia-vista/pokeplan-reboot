@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
@@ -82,7 +83,6 @@ import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.PageFoot
 import app.pokeplan.ui.screens.TypedValueField
 import app.pokeplan.app.ExactInput
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.app.plan.dismissFocusEnd
 import app.pokeplan.app.FocusEnd
@@ -297,7 +297,7 @@ private fun ColumnScope.SetupView(model: AppModel, openPokemon: ((String) -> Uni
             )
         }
         Column(Modifier.fillMaxWidth()) {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular", end = true)
             if (eggs && (countUp || minutes >= FocusRules.RETRY_MINUTES)) {
                 Row(
@@ -307,11 +307,11 @@ private fun ColumnScope.SetupView(model: AppModel, openPokemon: ((String) -> Uni
                     Text("Reward", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     Text(if (countUp) "Focus Egg from ${FocusRules.RETRY_MINUTES} min" else "Focus Egg", style = MaterialTheme.typography.bodyLarge)
                 }
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
             ToggleRow("Deep Focus", deep, Modifier.padding(vertical = Spacing.M), detail = "Ends if the phone moves") { deep = it }
             ToggleRow("Count up", countUp, Modifier.padding(bottom = Spacing.M), detail = "Stop when you are done") { countUp = it }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
         }
         }

@@ -122,13 +122,13 @@ fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String
     val ui = app.pokeplan.ui.LocalUiSound.current
     Column {
         entries.forEachIndexed { i, e ->
-            if (i > 0) androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
+            if (i > 0) Rule()
             if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
                 Text(
                     e.group.uppercase(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft,
                     modifier = Modifier.fillMaxWidth().padding(top = Spacing.S).semantics { heading() },
                 )
-                androidx.compose.material3.HorizontalDivider(color = Pixel.Border, modifier = Modifier.padding(top = Spacing.S))
+                Rule(modifier = Modifier.padding(top = Spacing.S))
             }
             Row(
                 Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
