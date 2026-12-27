@@ -233,6 +233,10 @@ data class WorldData(
 
     val assigned: Set<String> get() = teams.flatMap { it.members }.toSet()
 
+    fun benched(ids: Set<String>): WorldData =
+        if (teams.none { it.expedition == null && !raiding(it.id) && it.members.any { m -> m in ids } }) this
+        else copy(teams = teams.map { if (it.expedition == null && !raiding(it.id)) it.copy(members = it.members - ids) else it })
+
     private fun replace(team: WorldTeam) = copy(teams = (teams.filter { it.id != team.id } + team).sortedBy { it.id })
 
     fun assign(id: Int, members: List<String>): WorldData? {

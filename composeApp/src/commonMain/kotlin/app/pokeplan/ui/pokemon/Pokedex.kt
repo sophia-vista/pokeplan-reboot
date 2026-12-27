@@ -276,7 +276,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
                 AnimatedSprite(
                     form.id, shiny, form.name,
                     Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
-                    size = 160.dp, animate = !model.stillMotion(), featured = true,
+                    size = 160.dp, animate = !model.stillMotion(), featured = true, scene = true,
                     cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
                 )
                 Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
