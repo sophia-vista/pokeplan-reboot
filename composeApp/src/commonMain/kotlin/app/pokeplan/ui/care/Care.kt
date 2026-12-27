@@ -280,7 +280,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 Column {
                     today.forEachIndexed { i, r ->
                         if (i > 0) Rule()
-                        RoutineLine(model, r, onToday = true) { open = if (open == r.id) null else r.id }
+                        SwipeRoutine(model, r) { RoutineLine(model, r, onToday = true) { open = if (open == r.id) null else r.id } }
                         if (open == r.id) RoutineOptions(model, r) { open = null }
                     }
                 }
@@ -390,7 +390,7 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
             if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             listed.forEachIndexed { i, r ->
                 if (i > 0) Rule()
-                RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
+                SwipeRoutine(model, r) { RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id } }
                 if (open == r.id) RoutineOptions(model, r) { open = null }
             }
         }
@@ -401,7 +401,7 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
             Column {
                 archived.forEachIndexed { i, r ->
                     if (i > 0) Rule()
-                    RoutineLine(model, r) { open = if (open == r.id) null else r.id }
+                    SwipeRoutine(model, r) { RoutineLine(model, r) { open = if (open == r.id) null else r.id } }
                     if (open == r.id) RoutineOptions(model, r) { open = null }
                 }
             }
@@ -413,6 +413,19 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
 private fun RoutinesFoot(model: AppModel) {
     if (model.careData.routines.none { !it.archived }) return
     PageFoot { PixelButton("Add routine", { model.carePage = CarePage.Edit() }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true) }
+}
+
+private fun deleteRoutine(model: AppModel, routine: Routine) {
+    val before = model.careData
+    model.care.deleteRoutine(routine.id)
+    model.offerUndo("Deleted: ${routine.title}", model.care.undoTo(before))
+}
+
+@Composable
+private fun SwipeRoutine(model: AppModel, routine: Routine, line: @Composable () -> Unit) {
+    androidx.compose.runtime.key(routine.id) {
+        SwipeRow({ deleteRoutine(model, routine) }, "Delete routine", model.stillMotion()) { line() }
+    }
 }
 
 @Composable
@@ -429,9 +442,7 @@ internal fun RoutineOptions(model: AppModel, routine: Routine, onDone: () -> Uni
         PixelButton("History", { onDone(); model.carePage = CarePage.History(routine.id, model.carePage) }, color = Pixel.InkSoft, compact = true)
         PixelButton(if (routine.archived) "Bring back" else "Put away", { model.care.archiveRoutine(routine.id, !routine.archived); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         PixelIconButton("trash", "Delete", {
-            val before = model.careData
-            model.care.deleteRoutine(routine.id)
-            model.offerUndo("Deleted: ${routine.title}", model.care.undoTo(before))
+            deleteRoutine(model, routine)
             onDone()
         }, Pixel.InkSoft)
     }

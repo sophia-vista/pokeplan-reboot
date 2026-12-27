@@ -201,12 +201,17 @@ internal fun DayPage(model: AppModel, page: CarePage.Day) {
         care.deleteEntry(id)
         model.offerUndo("Deleted: journal entry", care.undoTo(before))
     }
+    fun deleteCheckIn(id: String) {
+        val before = model.careData
+        care.deleteDiary(id)
+        model.offerUndo("Deleted: check-in", care.undoTo(before))
+    }
     CareScroll(foot = { WritingFoot(model, day) }) {
         care.diaryOn(day)?.let { c ->
-            ListRow(
+            androidx.compose.runtime.key(c.id) { SwipeRow({ deleteCheckIn(c.id) }, "Delete check-in", model.stillMotion()) { ListRow(
                 onClick = { model.carePage = CarePage.CheckIn(day, page) }, onClickLabel = "Open this check-in to edit",
                 trail = {
-                    PixelIconButton("trash", "Delete", { val before = model.careData; care.deleteDiary(c.id); model.offerUndo("Deleted: check-in", care.undoTo(before)) }, Pixel.InkSoft)
+                    PixelIconButton("trash", "Delete", { deleteCheckIn(c.id) }, Pixel.InkSoft)
                 },
             ) {
                 Text("Check in", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -216,7 +221,7 @@ internal fun DayPage(model: AppModel, page: CarePage.Day) {
                 if (c.skills.isNotEmpty()) Text("Skills: " + c.skills.mapNotNull { Skills.byId(it)?.name }.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
                 if (c.tags.isNotEmpty()) Text(c.tags.sorted().joinToString(", "), style = MaterialTheme.typography.bodyMedium)
                 c.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            }
+            } } }
         }
         data.journal.filter { it.day == day }.sortedByDescending { it.atMillis }.forEach { e ->
             androidx.compose.runtime.key(e.id) {

@@ -238,15 +238,19 @@ internal fun EventPanel(model: AppModel, event: PlanEvent, follow: (String) -> U
     }
 }
 
+internal fun deleteEventWithUndo(model: AppModel, event: PlanEvent, one: Boolean) {
+    val store = model.store
+    val before = model.data.events
+    if (one) store.deleteOccurrence(event.id) else store.deleteEvent(event.id)
+    model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
+}
+
 @Composable
 internal fun EventDeleteKey(model: AppModel, event: PlanEvent, close: () -> Unit) {
-    val store = model.store
     var asking by remember(event.id) { mutableStateOf(false) }
     fun delete(one: Boolean) {
-        val before = model.data.events
-        if (one) store.deleteOccurrence(event.id) else store.deleteEvent(event.id)
         close()
-        model.offerUndo("Deleted: ${event.title}") { store.restoreEvents(before) }
+        deleteEventWithUndo(model, event, one)
     }
     GlyphKey("trash", "Delete event", { if (event.repeat != null) asking = true else delete(false) })
     if (asking) NavSheet("Delete event", { asking = false }) {

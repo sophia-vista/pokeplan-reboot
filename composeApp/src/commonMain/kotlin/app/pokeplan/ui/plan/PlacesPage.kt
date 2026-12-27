@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.saved
@@ -66,7 +68,11 @@ internal fun PlacesPage(model: AppModel, open: String?, show: (String?) -> Unit)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (place != null) PlaceDetail(model, place) { show(null) }
             else {
-                model.placesData.places.forEach { p -> PlaceRow(p.name, model.about(p)) { show(p.id) } }
+                model.placesData.places.forEach { p ->
+                    androidx.compose.runtime.key(p.id) {
+                        SwipeRow({ deletePlace(model, p) }, "Delete place", model.stillMotion()) { PlaceRow(p.name, model.about(p)) { show(p.id) } }
+                    }
+                }
                 Text(
                     if (model.placeServices?.available == false) "This phone has no Google services, so places cannot be noticed."
                     else if (model.placesData.places.isNotEmpty() && model.placeServices?.watching() == false) "Nothing is noticed until Location is set to Allow all the time. Open a place to allow it."
@@ -125,6 +131,21 @@ private fun NewPlace(model: AppModel, done: () -> Unit) {
     }
 }
 
+private fun deletePlace(model: AppModel, place: Place) {
+    val before = model.placesData
+    val at = before.places.indexOfFirst { it.id == place.id }
+    model.changePlaces { it.without(place.id) }
+    model.offerUndo("Deleted: ${place.name}") {
+        model.changePlaces { now ->
+            if (now.place(place.id) != null) now else now.copy(
+                places = now.places.toMutableList().apply { add(at.coerceIn(0, size), before.places[at]) },
+                marks = now.marks + before.marks.filter { it.placeId == place.id },
+                reminders = now.reminders + before.reminders.filter { r -> r.placeId == place.id && now.reminders.none { it.taskId == r.taskId && it.arrive == r.arrive } },
+            )
+        }
+    }
+}
+
 @Composable
 private fun PlaceDetail(model: AppModel, place: Place, done: () -> Unit) {
     Text(place.name, Modifier.padding(top = Spacing.M), style = MaterialTheme.typography.titleMedium)
@@ -140,18 +161,7 @@ private fun PlaceDetail(model: AppModel, place: Place, done: () -> Unit) {
     }
     if (model.placeServices?.watching() == false) PixelButton("Allow all the time", { model.placeServices?.ask { ok -> if (ok) model.placeServices?.watch(model.placesData.places) } }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Delete", {
-        val before = model.placesData
-        val at = before.places.indexOfFirst { it.id == place.id }
-        model.changePlaces { it.without(place.id) }
-        model.offerUndo("Deleted: ${place.name}") {
-            model.changePlaces { now ->
-                if (now.place(place.id) != null) now else now.copy(
-                    places = now.places.toMutableList().apply { add(at.coerceIn(0, size), before.places[at]) },
-                    marks = now.marks + before.marks.filter { it.placeId == place.id },
-                    reminders = now.reminders + before.reminders.filter { r -> r.placeId == place.id && now.reminders.none { it.taskId == r.taskId && it.arrive == r.arrive } },
-                )
-            }
-        }
+        deletePlace(model, place)
         done()
     }, Modifier.fillMaxWidth(), Pixel.InkSoft)
 }

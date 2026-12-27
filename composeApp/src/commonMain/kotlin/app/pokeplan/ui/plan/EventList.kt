@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
@@ -162,7 +164,27 @@ internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
 }
 
 @Composable
-internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (AgendaEntry) -> Unit, later: () -> Unit) {
+internal fun AgendaItem(model: AppModel, entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
+    val delete = agendaDelete(model, entry)
+    if (delete == null) AgendaRow(entry, open)
+    else SwipeRow(delete, "Delete", model.stillMotion()) { AgendaRow(entry, open) }
+}
+
+private fun agendaDelete(model: AppModel, entry: AgendaEntry): (() -> Unit)? {
+    if (entry.key.startsWith(COUNTDOWN_KEY)) {
+        val countdown = model.data.dayCounts.firstOrNull { COUNTDOWN_KEY + it.id == entry.key }
+        return countdown?.let { { deleteCountdown(model, it) } }
+    }
+    if (entry.taskId != null) {
+        val task = model.data.tasks.firstOrNull { it.id == entry.taskId }
+        return task?.let { { deleteTaskWithUndo(model, it) } }
+    }
+    val event = model.data.events.firstOrNull { it.id == entry.eventId && it.repeat == null }
+    return event?.let { { deleteEventWithUndo(model, it, one = false) } }
+}
+
+@Composable
+internal fun EventList(model: AppModel, entries: List<AgendaEntry>, today: LocalDate, open: (AgendaEntry) -> Unit, later: () -> Unit) {
     val dateWidth = 48.dp * LocalDensity.current.fontScale
     Column(Modifier.fillMaxWidth()) {
         if (entries.isEmpty()) Text("Nothing coming up.", Modifier.padding(vertical = Spacing.M), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
@@ -181,7 +203,7 @@ internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (Agen
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    rows.forEach { AgendaRow(it, open) }
+                    rows.forEach { androidx.compose.runtime.key(it.key) { AgendaItem(model, it, open) } }
                 }
             }
             Rule()

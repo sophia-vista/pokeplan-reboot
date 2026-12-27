@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.ui.graphics.Color
@@ -200,7 +201,11 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
                 if (shelf != NotesShelf.TRASH) item(key = "heading $heading") {
                     Text(heading, Modifier.padding(top = Spacing.M, bottom = Spacing.XS).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
                 }
-                items(notes, key = { it.id }) { n -> NoteRow(n, onRestore = { store.restore(n.id) }) { model.notesAt = NotesAt.Reading(n.id) } }
+                items(notes, key = { it.id }) { n ->
+                    val row: @Composable () -> Unit = { NoteRow(n, onRestore = { store.restore(n.id) }) { model.notesAt = NotesAt.Reading(n.id) } }
+                    if (n.trashed) row()
+                    else SwipeRow({ trashNote(model, store, n.id) }, "Delete note", model.stillMotion()) { row() }
+                }
             }
         }
     }
@@ -216,6 +221,12 @@ private fun NoteList(model: AppModel, store: NotesStore, list: ListState, back: 
     if (emptying) NavSheet("Trash", { emptying = false }) {
         app.pokeplan.ui.screens.Confirm("Delete these notes for good? This cannot be undone.", "Delete", "Keep them", { store.emptyTrash(); emptying = false }, { emptying = false })
     }
+}
+
+internal fun trashNote(model: AppModel, store: NotesStore, id: String) {
+    val pinned = store.note(id)?.pinned == true
+    store.trash(id)
+    model.offerUndo("Moved to the Trash.") { store.restore(id); if (pinned) store.pin(id, true) }
 }
 
 @Composable

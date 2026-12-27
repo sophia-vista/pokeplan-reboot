@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
@@ -173,17 +174,22 @@ private fun PeriodStartsList(model: AppModel) {
     var open by remember { mutableStateOf<LocalDate?>(null) }
     Column {
         starts.take(shown).forEach { p ->
-            HistoryRow(onClick = { open = if (open == p.day) null else p.day }, onClickLabel = "Show options") {
-                Text(p.day.short(), style = MaterialTheme.typography.bodyLarge)
-                Text(p.cycleDays?.let { "Cycle of $it days" } ?: "Length not known", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-            if (open == p.day) PeriodDaysRow(model, p.day)
-            if (open == p.day) RowKeys(null) {
+            fun delete() {
                 val before = model.healData
                 model.heal.unmarkPeriodStart(p.day)
                 model.offerUndo("Deleted: period start", model.heal.undoTo(before))
-                open = null
+                if (open == p.day) open = null
             }
+            androidx.compose.runtime.key(p.day) {
+                app.pokeplan.ui.screens.SwipeRow(::delete, "Delete period start", model.stillMotion()) {
+                    HistoryRow(onClick = { open = if (open == p.day) null else p.day }, onClickLabel = "Show options") {
+                        Text(p.day.short(), style = MaterialTheme.typography.bodyLarge)
+                        Text(p.cycleDays?.let { "Cycle of $it days" } ?: "Length not known", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    }
+                }
+            }
+            if (open == p.day) PeriodDaysRow(model, p.day)
+            if (open == p.day) RowKeys(null, ::delete)
             Rule()
         }
     }

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.titleCased
@@ -199,7 +201,7 @@ internal fun TaskGroup(
         val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.theme.REVEAL_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
         Column(Modifier.fillMaxWidth().then(steps)) {
             if (!folded) tasks.forEach { t ->
-                card(t, dayOf)
+                androidx.compose.runtime.key(t.id) { card(t, dayOf) }
                 Rule()
             }
         }
@@ -250,22 +252,24 @@ internal fun repeatsMarker(store: GameStore, task: Task): String? =
 internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList: Boolean = true, reorder: Boolean = false, nextOnly: Boolean = false) {
     val store = model.store
     val list = task.listId?.takeIf { showList }?.let { id -> model.data.lists.firstOrNull { it.id == id } }
-    Row(
-        Modifier.fillMaxWidth().rowTap("Open task") { model.openTask(task.id, reorder) }
-            .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        // The check square lines up with the headings.
-        TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
-        Column(Modifier.weight(1f).offset(x = -Spacing.M)) {
-            Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
-            val series = if (nextOnly && task.isOpen) store.seriesOf(task)?.recurrence else null
-            val line = if (series != null) seriesLine(series.repeat.words(series.start, app.pokeplan.ui.AppFormats.weekStart), task, store.today) else rowMeta(
-                task, day, store.today, list?.name, if (task.isOpen) repeatsMarker(store, task) else null,
-                picked = task.id == model.data.pickedTaskId,
-            )
-            val late = task.isOpen && TaskViews.overdue(listOf(task), store.now).isNotEmpty()
-            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    SwipeRow({ deleteTaskWithUndo(model, task) }, "Delete task", model.stillMotion()) {
+        Row(
+            Modifier.fillMaxWidth().rowTap("Open task") { model.openTask(task.id, reorder) }
+                .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+        ) {
+            // The check square lines up with the headings.
+            TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
+            Column(Modifier.weight(1f).offset(x = -Spacing.M)) {
+                Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
+                val series = if (nextOnly && task.isOpen) store.seriesOf(task)?.recurrence else null
+                val line = if (series != null) seriesLine(series.repeat.words(series.start, app.pokeplan.ui.AppFormats.weekStart), task, store.today) else rowMeta(
+                    task, day, store.today, list?.name, if (task.isOpen) repeatsMarker(store, task) else null,
+                    picked = task.id == model.data.pickedTaskId,
+                )
+                val late = task.isOpen && TaskViews.overdue(listOf(task), store.now).isNotEmpty()
+                if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

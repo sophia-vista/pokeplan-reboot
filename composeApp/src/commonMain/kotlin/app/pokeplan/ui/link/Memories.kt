@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
@@ -182,12 +183,30 @@ private fun ChapterPage(model: AppModel, era: Era, openPokemon: (String) -> Unit
             LinkColumn {
                 group.forEach { m ->
                     val label = link.memoryLabel(m)
-                    RecordRow(label, LinkRules.memoryContext(data, m, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(data, m, label, 48.dp) }, onClick = { onMemory(m.id) }, onClickLabel = "Open the memory")
+                    androidx.compose.runtime.key(m.id) {
+                        SwipeRow({ deleteMemory(model, m) }, "Delete memory", model.stillMotion()) {
+                            RecordRow(label, LinkRules.memoryContext(data, m, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(data, m, label, 48.dp) }, onClick = { onMemory(m.id) }, onClickLabel = "Open the memory")
+                        }
+                    }
                 }
             }
         }
         PixelButton("Edit chapter", { editing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
+}
+
+internal fun deleteMemory(model: AppModel, memory: Memory) {
+    val link = model.link
+    val before = model.linkData
+    val label = link.memoryLabel(memory)
+    link.deleteMemory(memory.id)
+    model.offerUndo("Deleted: $label", link.undoTo(before))
+}
+
+private fun deleteEra(model: AppModel, era: Era) {
+    val before = model.linkData
+    model.link.deleteEra(era.id)
+    model.offerUndo("Deleted: ${era.title}", model.link.undoTo(before))
 }
 
 private fun eraLine(data: LinkData, era: Era): String {
@@ -336,7 +355,11 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, y
                 if (first) Modifier.bringIntoViewRequester(jumps.getValue(year)) else Modifier,
             )
             group.forEach { memory ->
-                TimelineRow(data, memory, model.link.memoryLabel(memory)) { onOpen(memory.id) }
+                androidx.compose.runtime.key(memory.id) {
+                    SwipeRow({ deleteMemory(model, memory) }, "Delete memory", model.stillMotion()) {
+                        TimelineRow(data, memory, model.link.memoryLabel(memory)) { onOpen(memory.id) }
+                    }
+                }
                 Rule()
             }
         }
@@ -588,7 +611,11 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
             else {
                 LinkColumn {
                     eras.forEach { era ->
-                        RecordRow(era.title, eraLine(data, era), onClick = { openEraId = era.id }, onClickLabel = "Open the chapter")
+                        androidx.compose.runtime.key(era.id) {
+                            SwipeRow({ deleteEra(model, era) }, "Delete chapter", model.stillMotion()) {
+                                RecordRow(era.title, eraLine(data, era), onClick = { openEraId = era.id }, onClickLabel = "Open the chapter")
+                            }
+                        }
                     }
                 }
             }
@@ -778,11 +805,8 @@ internal fun MemoryForm(
             message = null; photoProblem = null; model.saved(); onSaved?.invoke(out.record!!); onDone()
         }, accent, enabled = title.isNotBlank() || note.isNotBlank() || date.value().year != null || photoCount > 0)
         if (existing != null) PixelButton("Delete", {
-            val before = model.linkData
-            val label = link.memoryLabel(existing)
-            link.deleteMemory(existing.id)
             onDone()
-            model.offerUndo("Deleted: $label", link.undoTo(before))
+            deleteMemory(model, existing)
         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
@@ -833,10 +857,8 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
             if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { message = null; model.saved(); onDone() }
         }, accent, enabled = title.isNotBlank())
         if (existing != null) PixelButton("Delete", {
-            val before = model.linkData
-            link.deleteEra(existing.id)
             onDone()
-            model.offerUndo("Deleted: ${existing.title}", link.undoTo(before))
+            deleteEra(model, existing)
         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }

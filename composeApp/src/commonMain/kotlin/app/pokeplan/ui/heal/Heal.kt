@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
@@ -384,7 +385,11 @@ private fun ActivityView(model: AppModel) {
                     month = of
                     SectionLabel(AppFormats.month(a.day) + if (a.day.year == today.year) "" else " ${a.day.year}")
                 } else Rule()
-                ActivityRow(model, a) { open = if (open == a.id) null else a.id }
+                androidx.compose.runtime.key(a.id) {
+                    app.pokeplan.ui.screens.SwipeRow({ deleteActivityRecord(model, a); if (open == a.id) open = null }, "Delete activity", model.stillMotion()) {
+                        ActivityRow(model, a) { open = if (open == a.id) null else a.id }
+                    }
+                }
                 if (open == a.id) ActivityOptions(model, a) { open = null }
             }
         }
@@ -423,12 +428,21 @@ private fun TemplateList(model: AppModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         SectionLabel("Templates")
         model.healData.workoutTemplates.forEach { t ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Column(Modifier.weight(1f)) {
-                    Text(t.name, style = MaterialTheme.typography.bodyLarge)
-                    Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            fun delete() {
+                val before = model.healData
+                model.heal.deleteTemplate(t.id)
+                model.offerUndo("Deleted: template", model.heal.undoTo(before))
+            }
+            androidx.compose.runtime.key(t.id) {
+                app.pokeplan.ui.screens.SwipeRow(::delete, "Delete template ${t.name}", model.stillMotion()) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(t.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(listOf(t.type.label, HealRules.duration(t.minutes), t.exercises.size.takeIf { it > 0 }?.let { "$it exercises" }).filterNotNull().joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        }
+                        app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", ::delete, Pixel.InkSoft)
+                    }
                 }
-                app.pokeplan.ui.theme.PixelIconButton("trash", "Delete template ${t.name}", { val before = model.healData; model.heal.deleteTemplate(t.id); model.offerUndo("Deleted: template", model.heal.undoTo(before)) }, Pixel.InkSoft)
             }
         }
     }
@@ -481,6 +495,12 @@ internal fun WeekBars(days: List<LocalDate>, values: List<Int?>, today: LocalDat
 }
 
 private val WEEK_BAR = 64.dp
+
+private fun deleteActivityRecord(model: AppModel, a: ActivityRecord) {
+    val before = model.healData
+    model.heal.deleteActivity(a.id)
+    model.offerUndo("Deleted: activity", model.heal.undoTo(before))
+}
 
 @Composable
 private fun ActivityRow(model: AppModel, a: ActivityRecord, onClick: () -> Unit) {
@@ -543,7 +563,7 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
             LinkedRecordsSection(model, RecordRef(RecordRef.ACTIVITY, a.id), listOf(RecordRef.MEMORY, RecordRef.EVENT, RecordRef.JOURNAL))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Edit", { editing = true }, Modifier.weight(1f), Pixel.Tone, compact = true)
-            PixelButton("Delete", { val before = model.healData; model.heal.deleteActivity(a.id); model.offerUndo("Deleted: activity", model.heal.undoTo(before)); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { deleteActivityRecord(model, a); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Close", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
@@ -626,7 +646,7 @@ private fun HydrationView(model: AppModel) {
             if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             var openDrink by remember { mutableStateOf<String?>(null) }
             drinks.forEach { d ->
-                DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id }
+                androidx.compose.runtime.key(d.id) { DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id } }
                 Rule()
             }
         }
@@ -677,11 +697,18 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
     var at by remember(d.id) { mutableStateOf(d.atMillis) }
     var error by remember(d.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
-    RowWithChevron(onToggle, "moomoo-milk") {
-        Text("${d.drink.ifBlank { "Water" }}, ${ml(d.ml)}", style = MaterialTheme.typography.bodyLarge)
-        Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    fun delete() {
+        val before = model.healData
+        heal.deleteDrink(d.id)
+        model.offerUndo("Deleted: drink", heal.undoTo(before))
     }
-    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteDrink(d.id); model.offerUndo("Deleted: drink", heal.undoTo(before)) }
+    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete drink", model.stillMotion()) {
+        RowWithChevron(onToggle, "moomoo-milk") {
+            Text("${d.drink.ifBlank { "Water" }}, ${ml(d.ml)}", style = MaterialTheme.typography.bodyLarge)
+            Text(clockText(d.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+    }
+    if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         DigitsField(ml, { ml = it }, 4, Modifier.fillMaxWidth(), label = "Amount (ml)")
         PixelField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = "What was it?", singleLine = true)
@@ -749,7 +776,7 @@ private fun SleepView(model: AppModel) {
             var openNight by remember { mutableStateOf<String?>(null) }
             val mainNight = nights.filter { it.day == model.store.today }.maxByOrNull { it.minutes }?.id
             nights.take(shown).forEach { s ->
-                NightRow(model, s, s.day == model.store.today && s.id != mainNight, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
+                androidx.compose.runtime.key(s.id) { NightRow(model, s, s.day == model.store.today && s.id != mainNight, openNight == s.id) { openNight = if (openNight == s.id) null else s.id } }
                 Rule()
             }
         }
@@ -784,11 +811,18 @@ private fun NightRow(model: AppModel, s: SleepRecord, nap: Boolean, open: Boolea
     var error by remember(s.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
     val today = model.store.today
-    RowWithChevron(onToggle, null) {
-        Text(if (nap) "Nap today" else if (s.day == today) "Last night" else s.day.short(), style = MaterialTheme.typography.bodyLarge)
-        Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, ${HealRules.duration(s.minutes)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    fun delete() {
+        val before = model.healData
+        heal.deleteSleep(s.id)
+        model.offerUndo("Deleted: sleep", heal.undoTo(before))
     }
-    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteSleep(s.id); model.offerUndo("Deleted: sleep", heal.undoTo(before)) }
+    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete sleep", model.stillMotion()) {
+        RowWithChevron(onToggle, null) {
+            Text(if (nap) "Nap today" else if (s.day == today) "Last night" else s.day.short(), style = MaterialTheme.typography.bodyLarge)
+            Text("${clockText(s.startMillis.localTime())} to ${clockText(s.endMillis.localTime())}, ${HealRules.duration(s.minutes)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+    }
+    if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         PixelMomentField(asleep, { asleep = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep")
         PixelMomentField(woke, { woke = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
@@ -909,7 +943,7 @@ private fun BodyView(model: AppModel) {
         if (own.isNotEmpty()) Accordion("Entries", summary = entries(own.size)) {
             Column {
                 own.take(shown).forEach { m ->
-                    MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id }
+                    androidx.compose.runtime.key(m.id) { MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id } }
                     Rule()
                 }
                 if (own.size > shown) ShowOlder { shown += PAGE }
@@ -967,10 +1001,20 @@ private fun ReadingList(model: AppModel, group: ReadingGroup) {
         Column {
             SectionLabel("Days")
             days.take(shown).forEach { d ->
-                HistoryRow(onClick = { openDay = if (openDay == d.day) null else d.day }, onClickLabel = "Show options", trail = { Text(d.line, style = MaterialTheme.typography.bodyLarge) }) {
-                    Text(d.day.short(), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                fun delete() {
+                    val before = model.healData
+                    heal.deleteReadingDay(group, d.day)
+                    model.offerUndo("Deleted: ${group.label.lowercase()}", heal.undoTo(before))
+                    if (openDay == d.day) openDay = null
                 }
-                if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}", heal.undoTo(before)); openDay = null }
+                androidx.compose.runtime.key(d.day) {
+                    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete day", model.stillMotion()) {
+                        HistoryRow(onClick = { openDay = if (openDay == d.day) null else d.day }, onClickLabel = "Show options", trail = { Text(d.line, style = MaterialTheme.typography.bodyLarge) }) {
+                            Text(d.day.short(), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                        }
+                    }
+                }
+                if (openDay == d.day) RowKeys(null, ::delete)
                 Rule()
             }
         }
@@ -988,11 +1032,18 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
     var at by remember(m.id) { mutableStateOf(m.atMillis) }
     var error by remember(m.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open) { if (!open) editing = false }
-    HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
-        Text((m.label.takeIf { it.isNotBlank() }?.let { "$it: " }.orEmpty()) + HealUnits.show(m, m.unit), style = MaterialTheme.typography.bodyLarge)
-        Text(m.day.short() + " " + clockText(m.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    fun delete() {
+        val before = model.healData
+        heal.deleteMeasurement(m.id)
+        model.offerUndo("Deleted: measurement", heal.undoTo(before))
     }
-    if (open && !editing) RowKeys({ editing = true }) { val before = model.healData; heal.deleteMeasurement(m.id); model.offerUndo("Deleted: measurement", heal.undoTo(before)) }
+    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete measurement", model.stillMotion()) {
+        HistoryRow(onClick = onToggle, onClickLabel = "Show options") {
+            Text((m.label.takeIf { it.isNotBlank() }?.let { "$it: " }.orEmpty()) + HealUnits.show(m, m.unit), style = MaterialTheme.typography.bodyLarge)
+            Text(m.day.short() + " " + clockText(m.atMillis.localTime()), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+    }
+    if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             DecimalField(value, { value = it }, 8, Modifier.weight(1f), label = "Value")
@@ -1076,8 +1127,12 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                     if (added == null) { message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING; model.refusedSave(out.refused) }
                     else model.done("${status.label}: ${m.name}") { model.heal.deleteDose(added.id) }
                 }
-                HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { PixelButton("Taken now", { log(DoseStatus.TAKEN) }, color = ModuleAccent.HEAL.accent, compact = true) }) {
-                    Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+                androidx.compose.runtime.key(m.id) {
+                    app.pokeplan.ui.screens.SwipeRow({ deleteMedicationRecord(model, m) }, "Delete medication", model.stillMotion()) {
+                        HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { PixelButton("Taken now", { log(DoseStatus.TAKEN) }, color = ModuleAccent.HEAL.accent, compact = true) }) {
+                            Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                 }
                 if (open == key) PixelButton("Skip now", { log(DoseStatus.SKIPPED) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 options(m, key)
@@ -1088,8 +1143,12 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
             app.pokeplan.ui.screens.SettingLine("All medicines", if (medications.size == 1) "1 medicine" else "${medications.size} medicines", { listed = !listed }, placeholder = "")
             if (listed || query.isNotBlank()) medications.forEach { m ->
                 val key = "all:${m.id}"
-                HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { Text(medicationFigure(m) + " >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
-                    Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+                androidx.compose.runtime.key(m.id) {
+                    app.pokeplan.ui.screens.SwipeRow({ deleteMedicationRecord(model, m) }, "Delete medication", model.stillMotion()) {
+                        HistoryRow(onClick = { toggle(key) }, onClickLabel = "Show options", trail = { Text(medicationFigure(m) + " >", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) {
+                            Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
                 }
                 options(m, key)
                 Rule()
@@ -1150,6 +1209,12 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
     }
 }
 
+private fun deleteMedicationRecord(model: AppModel, m: Medication) {
+    val before = model.healData
+    model.heal.deleteMedication(m.id)
+    model.offerUndo("Deleted: medication", model.heal.undoTo(before))
+}
+
 @Composable
 private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit, onMessage: (Pair<String, NoticeTone>) -> Unit) {
     val heal = model.heal
@@ -1181,11 +1246,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
             if (m.status != MedicationStatus.STOPPED) {
                 PixelButton("Stop", { heal.setMedicationStatus(m.id, MedicationStatus.STOPPED) }, color = Pixel.InkSoft, compact = true)
             }
-            PixelButton("Delete", {
-                val before = model.healData
-                heal.deleteMedication(m.id)
-                model.offerUndo("Deleted: medication", heal.undoTo(before))
-            }, color = Pixel.InkSoft, compact = true)
+            PixelButton("Delete", { deleteMedicationRecord(model, m) }, color = Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -1199,17 +1260,22 @@ private fun MedicationLog(model: AppModel) {
     Accordion("Earlier doses") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             doses.forEachIndexed { i, d ->
+                fun delete() {
+                    val before = model.healData
+                    heal.deleteDose(d.id)
+                    model.offerUndo("Deleted: dose", heal.undoTo(before))
+                }
                 if (i > 0) Rule()
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(vertical = Spacing.XS)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(data.medications.firstOrNull { it.id == d.medicationId }?.name ?: "Removed medication", style = MaterialTheme.typography.bodyMedium)
-                        Text("${app.pokeplan.ui.AppFormats.date(d.day)} ${clockText(d.time)}, ${d.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.runtime.key(d.id) {
+                    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete dose", model.stillMotion()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(vertical = Spacing.XS)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(data.medications.firstOrNull { it.id == d.medicationId }?.name ?: "Removed medication", style = MaterialTheme.typography.bodyMedium)
+                                Text("${app.pokeplan.ui.AppFormats.date(d.day)} ${clockText(d.time)}, ${d.status.label.lowercase()}", style = MaterialTheme.typography.bodyMedium)
+                            }
+                            PixelButton("Delete", ::delete, color = Pixel.InkSoft, compact = true)
+                        }
                     }
-                    PixelButton("Delete", {
-                        val before = model.healData
-                        heal.deleteDose(d.id)
-                        model.offerUndo("Deleted: dose", heal.undoTo(before))
-                    }, color = Pixel.InkSoft, compact = true)
                 }
             }
         }

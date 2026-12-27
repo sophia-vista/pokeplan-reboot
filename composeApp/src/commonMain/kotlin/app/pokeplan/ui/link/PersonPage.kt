@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -122,7 +124,11 @@ private fun PersonMemories(model: AppModel, p: Person) {
         PixelButton("Add memory", { adding = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         link.memoriesOf(p.id).forEach { m ->
             val label = link.memoryLabel(m)
-            RecordRow(label, LinkRules.dateLabel(m.date, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(model.linkData, m, label, 48.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+            androidx.compose.runtime.key(m.id) {
+                SwipeRow({ deleteMemory(model, m) }, "Delete memory", model.stillMotion()) {
+                    RecordRow(label, LinkRules.dateLabel(m.date, app.pokeplan.ui.AppFormats.display), lead = { MemoryLead(model.linkData, m, label, 48.dp) }, onClick = { openMemory(model, m.id) }, onClickLabel = "Open the memory")
+                }
+            }
         }
     }
 }
@@ -172,9 +178,17 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
                 val years = u.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "turns $n" else "$n years" }
                 listOfNotNull(dayMonth(u.day), years).joinToString(", ")
             }
-            LinkLine(d.title, value); Rule()
+            androidx.compose.runtime.key(d.id) {
+                SwipeRow({ deleteDate(model, d) }, "Delete date", model.stillMotion()) { LinkLine(d.title, value) }
+            }
+            Rule()
         }
-        toDos.forEach { f -> LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) }; Rule() }
+        toDos.forEach { f ->
+            androidx.compose.runtime.key(f.id) {
+                SwipeRow({ deleteFollowUp(model, f) }, "Delete to do", model.stillMotion()) { LinkLine(f.title, dueText(f, today) ?: "No day", chevron = false) { onPage(PersonSub.TODO) } }
+            }
+            Rule()
+        }
     }
 
     Column(Modifier.fillMaxWidth()) {

@@ -72,6 +72,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.screens.stillMotion
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -147,6 +148,11 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
         }
         paidOn = null; openKey = null
         model.done((if (from == null) label else "$label and recorded") + ": ${o.bill.name}", mint.undoTo(before))
+    }
+    fun delete(b: app.pokeplan.mint.Bill) {
+        val before = model.mintData
+        mint.deleteBill(b.id)
+        model.offerUndo("Deleted: ${b.name}", mint.undoTo(before))
     }
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
@@ -250,15 +256,19 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             }
             if (manage) data.bills.forEachIndexed { i, b ->
                 if (i > 0) Rule()
-                MintLine(
-                    trail = { Text(b.expectedMinor?.let { (if (b.estimate) "≈ " else "") + mint.show(it, b.currency) } ?: "varies", style = MaterialTheme.typography.titleSmall) },
-                    onClick = { if (editId == b.id) editId = null else startEdit(b) }, onClickLabel = "Edit",
-                ) {
-                    Text(b.name, style = MaterialTheme.typography.bodyLarge)
-                    Text("${if (b.income) "income, " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) ", ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    if (b.frequency == Frequency.SEMI_MONTHLY || b.workday) {
-                        val next = MintRules.upcoming(data, today, 60).filter { it.bill.id == b.id }.take(4)
-                        if (next.isNotEmpty()) Text("Next: " + next.joinToString(", ") { it.payDay.short() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                androidx.compose.runtime.key(b.id) {
+                    app.pokeplan.ui.screens.SwipeRow({ delete(b) }, "Delete bill", model.stillMotion()) {
+                        MintLine(
+                            trail = { Text(b.expectedMinor?.let { (if (b.estimate) "≈ " else "") + mint.show(it, b.currency) } ?: "varies", style = MaterialTheme.typography.titleSmall) },
+                            onClick = { if (editId == b.id) editId = null else startEdit(b) }, onClickLabel = "Edit",
+                        ) {
+                            Text(b.name, style = MaterialTheme.typography.bodyLarge)
+                            Text("${if (b.income) "income, " else ""}${b.frequency.label.lowercase()}${if (b.status != PlanStatus.ACTIVE) ", ${b.status.name.lowercase()}" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            if (b.frequency == Frequency.SEMI_MONTHLY || b.workday) {
+                                val next = MintRules.upcoming(data, today, 60).filter { it.bill.id == b.id }.take(4)
+                                if (next.isNotEmpty()) Text("Next: " + next.joinToString(", ") { it.payDay.short() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            }
+                        }
                     }
                 }
                 if (editId == b.id) {
@@ -298,7 +308,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton(if (b.status == PlanStatus.PAUSED) "Resume" else "Pause", { mint.setBillStatus(b.id, if (b.status == PlanStatus.PAUSED) PlanStatus.ACTIVE else PlanStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                         if (data.settings.billReminders) PixelButton(if (b.remind) "Reminders on" else "Reminders off", { mint.setBillRemind(b.id, !b.remind) }, Modifier.weight(1f), if (b.remind) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
                         PixelButton("Payments", { model.mintFilterQuery = b.name; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Delete", { val before = model.mintData; mint.deleteBill(b.id); model.offerUndo("Deleted: ${b.name}", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Delete", { delete(b) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }

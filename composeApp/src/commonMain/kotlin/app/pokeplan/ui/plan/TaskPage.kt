@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.background
@@ -368,32 +370,40 @@ private fun Steps(model: AppModel, task: Task, step: String, onStep: (String) ->
     var editing by remember(task.id) { mutableStateOf<String?>(null) }
     if (task.subtasks.isNotEmpty()) Column {
         task.subtasks.forEach { sub ->
+            fun remove() {
+                val before = task.subtasks
+                store.removeSubtask(task.id, sub.id)
+                if (editing == sub.id) editing = null
+                model.offerUndo("Removed: ${sub.title}") { store.restoreSubtasks(task.id, before) }
+            }
+            val line: @Composable () -> Unit = {
+                Row(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TickButton(
+                        if (sub.done) "Untick step: ${sub.title}" else "Step done: ${sub.title}",
+                        { if (sub.done) store.reopenSubtask(task.id, sub.id) else store.completeSubtask(task.id, sub.id) },
+                        Pixel.Green, done = sub.done, enabled = open, modifier = Modifier.bleedStart(Spacing.M),
+                    )
+                    Text(
+                        sub.title,
+                        Modifier.weight(1f).offset(x = -Spacing.M)
+                            .then(if (open) Modifier.clickable(role = Role.Button, onClickLabel = "Edit step") { editing = sub.id } else Modifier)
+                            .padding(vertical = Spacing.M),
+                        style = MaterialTheme.typography.bodyLarge, color = if (sub.done) Pixel.InkSoft else Pixel.Ink,
+                    )
+                }
+            }
             if (editing == sub.id && open) {
                 var text by remember(sub.id) { mutableStateOf(sub.title) }
                 Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     FlatField(text, { text = it }, "Step", Modifier.weight(1f), singleLine = true)
                     PixelIconButton("check", "Save step", { store.renameSubtask(task.id, sub.id, text); editing = null }, Pixel.Green, enabled = text.isNotBlank())
-                    PixelIconButton("trash", "Remove step", {
-                        val before = task.subtasks
-                        store.removeSubtask(task.id, sub.id); editing = null
-                        model.offerUndo("Removed: ${sub.title}") { store.restoreSubtasks(task.id, before) }
-                    }, Pixel.InkSoft)
+                    PixelIconButton("trash", "Remove step", { remove() }, Pixel.InkSoft)
                 }
-            } else Row(
-                Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TickButton(
-                    if (sub.done) "Untick step: ${sub.title}" else "Step done: ${sub.title}",
-                    { if (sub.done) store.reopenSubtask(task.id, sub.id) else store.completeSubtask(task.id, sub.id) },
-                    Pixel.Green, done = sub.done, enabled = open, modifier = Modifier.bleedStart(Spacing.M),
-                )
-                Text(
-                    sub.title,
-                    Modifier.weight(1f).offset(x = -Spacing.M)
-                        .then(if (open) Modifier.clickable(role = Role.Button, onClickLabel = "Edit step") { editing = sub.id } else Modifier)
-                        .padding(vertical = Spacing.M),
-                    style = MaterialTheme.typography.bodyLarge, color = if (sub.done) Pixel.InkSoft else Pixel.Ink,
-                )
+            } else androidx.compose.runtime.key(sub.id) {
+                if (open) SwipeRow({ remove() }, "Remove step", model.stillMotion()) { line() }
+                else line()
             }
             Rule()
         }
@@ -409,6 +419,11 @@ private fun Steps(model: AppModel, task: Task, step: String, onStep: (String) ->
             if (step.isNotBlank()) PixelIconButton("plus", "Add step", ::add, Pixel.InkSoft)
         }
     }
+}
+
+internal fun deleteTaskWithUndo(model: AppModel, task: Task) {
+    model.store.deleteTask(task.id)
+    model.deletedTask = task
 }
 
 @Composable
@@ -447,6 +462,6 @@ private fun MoreActions(model: AppModel, task: Task, close: () -> Unit) {
                 Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
-        Action("Delete", "trash", tint = Pixel.Danger) { store.deleteTask(task.id); model.deletedTask = task; leave() }
+        Action("Delete", "trash", tint = Pixel.Danger) { deleteTaskWithUndo(model, task); leave() }
     }
 }
