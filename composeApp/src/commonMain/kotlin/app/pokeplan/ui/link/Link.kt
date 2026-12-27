@@ -318,7 +318,7 @@ private fun HitRow(model: AppModel, h: app.pokeplan.link.Hit, query: String, onC
         }
     }
     Row(
-        Modifier.fillMaxWidth().rowTap("Open", onClick).padding(vertical = Spacing.S),
+        Modifier.fillMaxWidth().rowTap("Open", onClick = onClick).padding(vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (person != null) Avatar(person.avatar, 48.dp, LinkRules.displayName(person))

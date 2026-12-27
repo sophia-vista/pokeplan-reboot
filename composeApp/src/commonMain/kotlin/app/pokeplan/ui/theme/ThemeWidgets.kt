@@ -330,13 +330,15 @@ fun Accordion(
     memory: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>? = null,
     content: @Composable () -> Unit,
 ) {
+    val ui = app.pokeplan.ui.LocalUiSound.current
     var local by remember { mutableStateOf(startOpen) }
     val open = memory?.get(title) ?: local
     val toggle = { if (memory != null) memory[title] = !open else local = !open }
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(DialogueShape)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { toggle() }
+                .focusRing(DialogueShape)
+                .clickable(role = Role.Button, onClickLabel = if (open) "Hide $title" else "Show $title") { ui(app.pokeplan.ui.Sfx.CURSOR); toggle() }
                 .semantics { stateDescription = if (open) "Shown" else "Hidden" },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {

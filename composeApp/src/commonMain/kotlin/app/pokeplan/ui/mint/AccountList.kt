@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.platform.AppLauncher
 import androidx.compose.foundation.background
@@ -248,7 +249,7 @@ internal fun AppChooser(launcher: AppLauncher, onClose: () -> Unit, onPick: (Str
                         items(found, key = { it.packageName }) { app ->
                             Rule()
                             Text(
-                                app.label, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { onPick(app.packageName) }.padding(vertical = Spacing.S),
+                                app.label, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { onPick(app.packageName) }.padding(vertical = Spacing.S),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         }

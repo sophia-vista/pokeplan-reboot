@@ -1,8 +1,8 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,7 +107,7 @@ internal fun QuestionList(model: AppModel, id: String) {
             if (read is QuizRead.Bad) Text(read.problem, Modifier.padding(vertical = Spacing.M), style = MaterialTheme.typography.bodyLarge, color = Pixel.Warning)
             else if (questions.isEmpty()) Text("No questions yet", Modifier.padding(vertical = Spacing.M), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
             questions.forEachIndexed { i, q ->
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Change this question") { model.notesAt = NotesAt.Asking(id, i) }) {
+                Column(Modifier.fillMaxWidth().rowTap("Change this question") { model.notesAt = NotesAt.Asking(id, i) }) {
                     Column(Modifier.padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         Text("${i + 1}. ${q.q}", style = MaterialTheme.typography.bodyLarge)
                         val unsaved = model.questionDrafts[draftKey(id, q)].let { it != null && it != QuestionDraft.of(q) }

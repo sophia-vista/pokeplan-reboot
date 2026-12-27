@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.focusAction
@@ -201,7 +202,7 @@ internal fun CareScene(model: AppModel, openPokemon: (String) -> Unit, stage: Ca
     if (stage == CareStage.VISITORS) PixelButton("Notebook", { model.carePage = CarePage.Notebook() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     if (stage == CareStage.CALM) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "Spend time with them", role = Role.Button) { model.carePage = CarePage.Visitors }.heightIn(min = Spacing.Target),
+            Modifier.fillMaxWidth().rowTap("Spend time with them") { model.carePage = CarePage.Visitors }.heightIn(min = Spacing.Target),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(if (meadow.size == 1) "1 visitor" else "${meadow.size} visitors", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

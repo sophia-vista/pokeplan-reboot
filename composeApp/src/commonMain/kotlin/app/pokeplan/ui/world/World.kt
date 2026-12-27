@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -12,7 +13,6 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -1032,7 +1032,7 @@ private fun ChoicesCard(model: AppModel) {
                 val time = "${left / 60} h ${left % 60} min"
                 if (i > 0) Rule()
                 if (p.id != shown.id) {
-                    Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "Show floor ${p.floor} of $place") { picked = p.id }, verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Show floor ${p.floor} of $place") { picked = p.id }, verticalArrangement = Arrangement.Center) {
                         Text("Floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
                         Text("$time left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }

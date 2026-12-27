@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.screens.EmptyState
@@ -250,7 +251,7 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
     val store = model.store
     val list = task.listId?.takeIf { showList }?.let { id -> model.data.lists.firstOrNull { it.id == id } }
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open task", role = Role.Button) { model.openTask(task.id, reorder) }
+        Modifier.fillMaxWidth().rowTap("Open task") { model.openTask(task.id, reorder) }
             .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {

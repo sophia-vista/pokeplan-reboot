@@ -1,7 +1,7 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -67,7 +67,7 @@ internal fun CareHistoryView(model: AppModel) {
             val opens = r.entries > 0 || r.checkedIn
             Row(
                 Modifier.fillMaxWidth()
-                    .then(if (opens) Modifier.clickable(onClickLabel = "Open this day", role = Role.Button) { model.carePage = CarePage.Day(r.day) } else Modifier)
+                    .then(if (opens) Modifier.rowTap("Open this day") { model.carePage = CarePage.Day(r.day) } else Modifier)
                     .semantics(mergeDescendants = true) {}.heightIn(min = Spacing.Target).padding(vertical = Spacing.S),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
             ) {

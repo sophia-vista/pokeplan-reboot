@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
@@ -43,7 +44,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
@@ -97,7 +97,7 @@ internal fun ListRows(lists: List<TaskList>, tasks: List<Task>, selected: String
             val count = tasks.count { it.isOpen && it.listId == l.id }
             Row(
                 Modifier.fillMaxWidth().background(if (l.id == selected) Color(l.color).copy(alpha = 0.16f) else Color.Transparent)
-                    .clickable(role = Role.Button, onClickLabel = "Open ${l.name}") { open(l.id) }
+                    .rowTap("Open ${l.name}") { open(l.id) }
                     .semantics { if (l.id == selected) stateDescription = "Chosen" }
                     .defaultMinSize(minHeight = 56.dp).padding(horizontal = Spacing.M, vertical = Spacing.S),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),

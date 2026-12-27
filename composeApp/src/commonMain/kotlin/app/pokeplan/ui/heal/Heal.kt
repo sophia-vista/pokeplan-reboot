@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -22,7 +23,6 @@ import app.pokeplan.heal.SourceKind
 import app.pokeplan.kit.Periods
 import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.UpTo
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -248,7 +248,7 @@ private fun NextVisit(model: AppModel) {
     Column {
         Rule()
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open records", role = androidx.compose.ui.semantics.Role.Button) { model.healSection = HealSection.RECORDS },
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Open records") { model.healSection = HealSection.RECORDS },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             Text("Next visit", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -260,7 +260,7 @@ private fun NextVisit(model: AppModel) {
 @Composable
 internal fun HistoryRow(onClick: (() -> Unit)? = null, onClickLabel: String? = null, trail: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = onClickLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S),
+        Modifier.fillMaxWidth().let { if (onClick != null) it.defaultMinSize(minHeight = Spacing.Target).rowTap(onClickLabel, onClick = onClick) else it }.padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         Column(Modifier.weight(1f)) { content() }
@@ -451,7 +451,7 @@ private fun ActivityWeek(model: AppModel) {
     }
     app.pokeplan.ui.theme.LeadBox {
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Goals", role = androidx.compose.ui.semantics.Role.Button) { model.healGoalsOpen = true },
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Goals") { model.healGoalsOpen = true },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PixelTitle("This week", Modifier.weight(1f))
@@ -1141,7 +1141,7 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
         ) {
             Box(Modifier.size(24.dp).border(2.dp, accent).background(if (taken) accent else androidx.compose.ui.graphics.Color.Transparent))
         }
-        Column(Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Show options", role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Column(Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).rowTap("Show options", onClick = onOpen).padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
             val state = dose?.let { if (taken) "taken ${clockText(it.atMillis.localTime())}" else "skipped" }
             Text(listOfNotNull(clockText(time), state).joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

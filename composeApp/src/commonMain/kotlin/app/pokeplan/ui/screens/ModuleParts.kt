@@ -55,9 +55,9 @@ internal fun Actions(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-internal fun Modifier.rowTap(onClickLabel: String?, onClick: () -> Unit): Modifier {
+internal fun Modifier.rowTap(onClickLabel: String?, enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val ui = LocalUiSound.current
-    return clip(PixelShape).focusRing(PixelShape).clickable(onClickLabel = onClickLabel, role = Role.Button) { ui(Sfx.CURSOR); onClick() }
+    return clip(PixelShape).focusRing(PixelShape).clickable(enabled = enabled, onClickLabel = onClickLabel, role = Role.Button) { ui(Sfx.CURSOR); onClick() }
 }
 
 @Composable
@@ -75,7 +75,7 @@ internal fun RecordRow(
             }
         }; Box { trail() } },
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-            .let { if (onClick != null) it.rowTap(onClickLabel, onClick) else it }
+            .let { if (onClick != null) it.rowTap(onClickLabel, onClick = onClick) else it }
             .padding(vertical = Spacing.XS),
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth

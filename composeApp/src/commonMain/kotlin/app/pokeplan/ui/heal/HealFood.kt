@@ -1,10 +1,10 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -150,7 +150,7 @@ private fun Line(
     Column {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-                .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
+                .let { if (onClick != null) it.rowTap(null, onClick = onClick) else it }
                 .padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {

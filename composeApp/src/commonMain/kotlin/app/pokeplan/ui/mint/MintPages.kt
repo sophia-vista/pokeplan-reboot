@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
@@ -182,7 +183,7 @@ internal fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () -> Unit) {
     Column {
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = if (open) "Close $label" else "Change $label", role = Role.Button, onClick = onToggle),
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(if (open) "Close $label" else "Change $label", onClick = onToggle),
             horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.bodyLarge)

@@ -1,9 +1,9 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.care.CareTrends
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -170,7 +170,7 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
             val line = entry?.text?.lineSequence()?.firstOrNull() ?: "Checked in, nothing written"
             val under = summary(cards.firstOrNull { it.day == d })
             Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Open this day", role = Role.Button) { model.carePage = CarePage.Day(d) }
+                Modifier.fillMaxWidth().rowTap("Open this day") { model.carePage = CarePage.Day(d) }
                     .semantics(mergeDescendants = true) { contentDescription = listOf(d.long(), line, under).filter { it.isNotEmpty() }.joinToString(", ") }
                     .heightIn(min = Spacing.Target).padding(vertical = Spacing.S),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
@@ -243,7 +243,7 @@ private fun DayLine(model: AppModel, day: LocalDate, choose: (LocalDate) -> Unit
     val today = model.care.today
     val name = if (day == today) "Today, ${dayNames[day.dayOfWeek.ordinal]} ${day.dayMonth()}" else day.long()
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Choose the day", role = Role.Button) { open = !open }.heightIn(min = Spacing.Target),
+        Modifier.fillMaxWidth().rowTap("Choose the day") { open = !open }.heightIn(min = Spacing.Target),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
@@ -366,7 +366,7 @@ private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
 private fun CheckRow(label: String, value: String, open: Boolean, onClick: () -> Unit) {
     Column {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close $label" else "Open $label", role = Role.Button, onClick = onClick)
+            Modifier.fillMaxWidth().rowTap(if (open) "Close $label" else "Open $label", onClick = onClick)
                 .heightIn(min = Spacing.Target).padding(vertical = Spacing.S),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -1,6 +1,5 @@
 package app.pokeplan.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,7 +59,7 @@ internal fun OpenRow(
 ) {
     Row(
         Modifier.fillMaxWidth().clip(DialogueShape)
-            .let { if (onClick == null) it else it.focusRing(DialogueShape).clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) }
+            .let { if (onClick == null) it else it.focusRing(DialogueShape).rowTap(onClickLabel, onClick = onClick) }
             .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {

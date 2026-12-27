@@ -1,7 +1,7 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +82,7 @@ private fun MethodLine(icon: String, title: String, detail: String, onClick: (()
     Column {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-                .let { if (onClick != null) it.clickable(onClickLabel = "See who it is", role = Role.Button, onClick = onClick) else it }
+                .let { if (onClick != null) it.rowTap("See who it is", onClick = onClick) else it }
                 .padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -106,7 +106,7 @@ internal fun WaitingLine(model: AppModel) {
     Column {
         Rule()
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             ItemIcon(first.method.icon, description = null)

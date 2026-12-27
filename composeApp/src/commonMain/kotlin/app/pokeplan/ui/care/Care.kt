@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.stillMotion
@@ -80,7 +81,6 @@ import app.pokeplan.care.Skills
 import app.pokeplan.care.Visitors
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.Sfx
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.ui.Sprite
 import app.pokeplan.care.JournalEntry
@@ -337,7 +337,7 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
     val due = routine.isDueOn(day)
     Row(
         Modifier.fillMaxWidth()
-            .let { if (onOpen != null) it.clickable(onClickLabel = "Show options", role = Role.Button, onClick = onOpen) else it }
+            .let { if (onOpen != null) it.rowTap("Show options", onClick = onOpen) else it }
             .padding(vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -453,7 +453,7 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
                         Skills.inGroup(group).forEach { k ->
                             Rule()
                             Column(
-                                Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
+                                Modifier.fillMaxWidth().rowTap("Open ${k.name}") { onOpen(k.id) }.padding(vertical = Spacing.S),
                             ) {
                                 Text(k.name, style = MaterialTheme.typography.bodyLarge)
                                 Text(if (k.id in practised) "Practised today" else k.use, style = MaterialTheme.typography.bodyMedium)
