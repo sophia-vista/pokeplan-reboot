@@ -8,6 +8,7 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -129,5 +130,28 @@ class ContestsTest {
         assertEquals(Honours.SET_BONUS, data.honours[champion.id]!!.bonus)
         assertNotNull(data.pickTitle(champion.id, "Cool Master"))
         assertNull(data.pickTitle(champion.id, "Tower 50"))
+    }
+
+    @Test
+    fun conditionGrowsToFiveAndLiftsOnlyItsOwnAppeal() {
+        val star = mon("a", 6, 50)
+        var data = WorldData()
+        data = assertNotNull(Contests.blended(data, ContestKind.COOL, star.id, perfect = false))
+        assertEquals(1, Contests.condition(data, ContestKind.COOL, star.id))
+        repeat(2) { data = assertNotNull(Contests.blended(data, ContestKind.COOL, star.id, perfect = true)) }
+        assertEquals(Contests.CONDITION_MAX, Contests.condition(data, ContestKind.COOL, star.id))
+        assertNull(Contests.blended(data, ContestKind.COOL, star.id, perfect = true))
+        assertEquals(0, Contests.condition(data, ContestKind.BEAUTY, star.id))
+        assertEquals(Contests.APPEAL + Contests.CONDITION_MAX, Contests.start(data, ContestKind.COOL, star, 3L).appeal)
+        assertEquals(Contests.APPEAL, Contests.start(data, ContestKind.BEAUTY, star, 3L).appeal)
+    }
+
+    @Test
+    fun theBlenderHitsOnlyAtItsArrow() {
+        val there = (Blender.TURN_MILLIS * Blender.TARGET / 360f).toLong()
+        assertTrue(Blender.hit(there))
+        assertTrue(Blender.hit(there + Blender.TURN_MILLIS * 3))
+        assertFalse(Blender.hit(0))
+        assertFalse(Blender.hit(there + Blender.TURN_MILLIS / 2))
     }
 }

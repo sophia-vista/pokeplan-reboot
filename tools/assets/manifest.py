@@ -262,6 +262,8 @@ class Classifier:
                 return 'region-map', '-', stem, GAME
             return 'picture', '-', 'owner-rips', f'{MYSTERY}; ripped by redblueyellow'
         if folder == 'contest-fx':
+            if stem in ('row', 'row-mine', 'message') or stem.startswith(('blender', 'pokeblock-')):
+                return 'picture', '-', 'emerald', GAME
             return 'attack-effect', '-', 'sky-rom', MYSTERY
         if folder == 'pmd-items':
             return 'item', '-', 'item-sheet', f'{MYSTERY}; sheet by Null, ripped by redblueyellow'
