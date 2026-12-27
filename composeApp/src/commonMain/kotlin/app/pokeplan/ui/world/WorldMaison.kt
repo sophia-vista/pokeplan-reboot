@@ -3,7 +3,7 @@ package app.pokeplan.ui.world
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import app.pokeplan.ui.theme.quietClickable
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -287,7 +286,7 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
             PixelBar(if (open) state.streak(line) / goal.toFloat() else 0f)
         }
     }
-    Column(Modifier.width(wide).clickable(role = Role.Button, onClick = onPick).semantics { contentDescription = "${line.label}, $words"; this.selected = selected }) {
+    Column(Modifier.width(wide).quietClickable(onClick = onPick).semantics { contentDescription = "${line.label}, $words"; this.selected = selected }) {
         Box(Modifier.size(wide, pixelsDp(ROOM_HIGH * scale)).clipToBounds()) {
             Canvas(Modifier.fillMaxSize()) {
                 back?.let { pixels(it, 0, 0, scale) }
@@ -371,7 +370,7 @@ private fun aim(state: MaisonState, line: MaisonLine): String {
 @Composable
 private fun AwayCard(state: MaisonState, away: MaisonAway, still: Boolean, onCollect: () -> Unit) {
     val banner = picture("banner")
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).clickable(interactionSource = null, indication = null) {}, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).quietClickable {}, contentAlignment = Alignment.Center) {
         Column(
             Modifier.fillMaxWidth().padding(Spacing.L).background(Pixel.Panel).border(Sizes.Frame, Module.WORLD.look.accent).verticalScroll(rememberScrollState()).padding(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -403,7 +402,7 @@ private fun AwayCard(state: MaisonState, away: MaisonAway, still: Boolean, onCol
 @Composable
 private fun VisitorCard(model: AppModel, onClose: () -> Unit) {
     LaunchedEffect(Unit) { model.tap(Sfx.MISSION_SUCCESS) }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).clickable(interactionSource = null, indication = null) {}, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).quietClickable {}, contentAlignment = Alignment.Center) {
         Column(
             Modifier.fillMaxWidth().padding(Spacing.L).background(Pixel.Panel).border(Sizes.Frame, Module.WORLD.look.accent).verticalScroll(rememberScrollState()).padding(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -494,7 +493,7 @@ private fun TeamPage(
 private fun Slot(mon: MaisonMon, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val name = Dex.species(mon.species).name
     Column(
-        modifier.background(Pixel.Panel).border(Sizes.Line, if (on) Pixel.Gold else Pixel.Border).clickable(role = Role.Button, onClick = onClick)
+        modifier.background(Pixel.Panel).border(Sizes.Line, if (on) Pixel.Gold else Pixel.Border).quietClickable(onClick = onClick)
             .semantics { selected = on }.padding(Spacing.XS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -553,7 +552,7 @@ private fun PickPage(state: MaisonState, line: MaisonLine, draft: List<MaisonMon
         items(choices) { (p, form) ->
             val name = Dex.species(form.speciesId).name
             Row(
-                Modifier.fillMaxWidth().background(Pixel.Panel).border(Sizes.Line, Pixel.Border).clickable(role = Role.Button) { onPick(MaisonTeams.copy(p, form)) }.padding(Spacing.S),
+                Modifier.fillMaxWidth().background(Pixel.Panel).border(Sizes.Line, Pixel.Border).quietClickable { onPick(MaisonTeams.copy(p, form)) }.padding(Spacing.S),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
             ) {
                 Portrait(form.id, p.isShiny, "", size = Sizes.SpriteS)
