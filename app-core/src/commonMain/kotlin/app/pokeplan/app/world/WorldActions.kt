@@ -1,13 +1,16 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.core.dex.SpeciesInfo
 import app.pokeplan.world.Avenue
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueState
 import app.pokeplan.world.DiveState
-import app.pokeplan.world.DiveStatus
+import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
+import app.pokeplan.world.DeepSeam
 import app.pokeplan.world.DigProgress
+import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariDay
@@ -154,10 +157,19 @@ fun GameStore.worldReport(): ReportSummary? = worldSummary?.takeIf { !it.isEmpty
 fun GameStore.worldReportDismiss() { worldSummary = null }
 
 fun GameStore.worldSettle(): WorldReport? {
+    val report = worldSettleTrips()
+    val legends = data.player.pokemon.filter { it.species.isLegend }.map { it.id }.toSet()
+    val benched = data.world.benched(legends)
+    if (benched !== data.world) update { it.copy(world = benched, player = Places.leads(it.player)) }
+    return report
+}
+
+private fun GameStore.worldSettleTrips(): WorldReport? {
     worldClaimRaid()
     worldClaimLair()
     val kept = data.world.pruned(data.player.pokemon.map { it.id }.toSet())
     if (kept !== data.world) update { it.copy(world = kept) }
+    if (data.world.digProgress.finds.isNotEmpty() && bagFossils(data) != data) update(::bagFossils)
     val before = data.world
     val report = WorldSim.settle(before, data.player.pokemon, nowMillis)
     val worked = !report.isEmpty || report.memberFloors.isNotEmpty() || report.data.gatherXp != before.gatherXp || report.data.battleXp != before.battleXp ||
@@ -198,14 +210,15 @@ fun GameStore.diveSave(state: DiveState): DiveState = commit { d ->
     val run = d.world.dive?.takeIf { it.settled && it.seed == state.seed } ?: state
     val (progress, settled) = DeepDive.settle(before, run)
     var after = d
-    val first = settled.settled && settled.status == DiveStatus.CLEARED && state.dungeon !in before.cleared
-    val recruit = DeepDive.dungeons[state.dungeon].recruit
-    if (first && recruit > 0) {
+    for (place in run.bosses - before.cleared) {
+        val recruit = DiveRun.places[place].recruit
+        if (recruit <= 0) continue
         after = gameGrant(after, recruit, "deep-dive", Origin.How.DEEP_DIVE)
         val (bag, overflow) = after.player.inventory.addCapped(Items.berry(DIVE_BERRY), DIVE_BERRIES)
         after = after.copy(player = after.player.copy(inventory = bag, coins = after.player.coins + overflow))
     }
-    after.copy(world = after.world.copy(dive = settled, diveProgress = progress)) to settled
+    val grown = progress.copy(cleared = progress.cleared + run.bosses, deepest = maxOf(progress.deepest, run.floor))
+    after.copy(world = after.world.copy(dive = settled, diveProgress = grown)) to settled
 }
 
 fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {
@@ -213,8 +226,29 @@ fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {
 }
 
 fun GameStore.digSave(state: DigState): DigState = commit { d ->
-    val (progress, paid) = Underground.collect(d.world.digProgress, state)
-    d.copy(world = d.world.copy(dig = paid, digProgress = progress)) to paid
+    val ready = bagFossils(d)
+    val stored = ready.world.dig?.takeIf { it.seed == state.seed }
+    val owed = if (stored == null) state else state.copy(paid = maxOf(state.paid, stored.paid), bonusPaid = maxOf(state.bonusPaid, stored.bonusPaid))
+    val (progress, paid) = Underground.collect(ready.world.digProgress, owed)
+    val kept = bagFossils(ready.copy(world = ready.world.copy(dig = paid, digProgress = progress)))
+    if (!DeepSeam.wakes(kept.world.digProgress, paid)) return@commit kept to paid
+    val woken = kept.copy(world = kept.world.copy(digProgress = kept.world.digProgress.copy(giant = true)))
+    grantIn(woken, DeepSeam.GIANT, GameStore.WORLD_SOURCE, Origin.How.WORLD).first to paid
+}
+
+private fun bagFossils(d: AppData): AppData {
+    val progress = d.world.digProgress
+    val found = progress.finds.filterKeys { it.sort == DigSort.FOSSIL }
+    var bag = d.player.inventory
+    val bagged = progress.bagged?.toMutableMap() ?: mutableMapOf()
+    found.forEach { (find, count) ->
+        val owed = if (progress.bagged == null) 1 else count - (bagged[find] ?: 0)
+        if (owed <= 0) return@forEach
+        val (next, overflow) = bag.addCapped(find.item, owed)
+        bag = next
+        bagged[find] = (if (progress.bagged == null) count else (bagged[find] ?: 0) + owed) - overflow
+    }
+    return d.copy(world = d.world.copy(digProgress = progress.copy(bagged = bagged)), player = d.player.copy(inventory = bag))
 }
 
 fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
@@ -386,6 +420,7 @@ fun GameStore.worldAssign(team: Int, members: List<String>): Boolean {
     val already = data.world.team(team)?.members.orEmpty().toSet()
     val incoming = members.filter { it !in already }
     if (incoming.any { !Places.movable(data, it) }) return false
+    if (incoming.any { id -> data.player.pokemon.any { it.id == id && it.species.isLegend } }) return false
     if (incoming.fold(data) { d, id -> Places.vacate(d, id) }.world.assign(team, members) == null) return false
     update { d ->
         val moved = incoming.fold(d) { m, id -> Places.vacate(m, id) }
@@ -422,7 +457,7 @@ fun GameStore.worldRestorePreset(preset: TeamPreset, index: Int) = update { d ->
 
 fun GameStore.worldApplyPreset(team: Int, name: String): Boolean {
     val onTeam = data.world.team(team)?.members.orEmpty().toSet()
-    val owned = data.player.pokemon.map { it.id }.filter { it in onTeam || Places.of(data, it) == Place.Pc }.toSet()
+    val owned = data.player.pokemon.filterNot { it.species.isLegend }.map { it.id }.filter { it in onTeam || Places.of(data, it) == Place.Pc }.toSet()
     val next = data.world.applyPreset(team, name, owned) ?: return false
     update { it.copy(world = next) }
     return true
@@ -500,14 +535,14 @@ fun GameStore.worldRecallAll(): Int {
     return out.size
 }
 
-fun GameStore.worldCanJoin(id: String): Boolean = when (Places.of(data, id)) {
+fun GameStore.worldCanJoin(id: String): Boolean = if (data.player.pokemon.any { it.id == id && it.species.isLegend }) false else when (Places.of(data, id)) {
     Place.Pc -> data.player.pokemon.any { it.id == id }
     is Place.WorldTeam -> Places.movable(data, id)
     else -> false
 }
 
 fun GameStore.worldIdle(): List<OwnedPokemon> = data.player.pokemon
-    .filter { Places.of(data, it.id) == Place.Pc }
+    .filter { Places.of(data, it.id) == Place.Pc && !it.species.isLegend }
     .sortedWith(compareByDescending<OwnedPokemon> { it.level }.thenBy { it.id })
 
 fun GameStore.worldChoose(id: String, option: Int): Boolean {
@@ -746,6 +781,18 @@ fun GameStore.worldRevive(fossil: String): OwnedPokemon? {
     return mon
 }
 
+fun GameStore.worldRevivePair(first: String, second: String): OwnedPokemon? {
+    val species = Items.fossilPairs[first to second] ?: return null
+    val cost = app.pokeplan.world.Fossils.REVIVE_COST
+    var mon: OwnedPokemon? = null
+    update { d ->
+        if (!d.player.inventory.has(first) || !d.player.inventory.has(second) || d.player.coins < cost) return@update d
+        val bag = d.player.inventory.remove(first).remove(second)
+        grantIn(d.copy(player = d.player.copy(inventory = bag, coins = d.player.coins - cost)), species, GameStore.WORLD_SOURCE, Origin.How.WORLD).also { mon = it.second }.first
+    }
+    return mon
+}
+
 fun GameStore.worldCook(team: Int, big: Boolean = false): Boolean {
     val w = data.world
     if (team in w.meals || data.player.pokemon.isEmpty()) return false
@@ -891,3 +938,5 @@ fun GameStore.athlonLeave() {
 fun GameStore.worldPickTitle(id: String, title: String) {
     data.world.pickTitle(id, title)?.let { next -> update { it.copy(world = next) } }
 }
+
+private val SpeciesInfo.isLegend: Boolean get() = isLegendary || isMythical

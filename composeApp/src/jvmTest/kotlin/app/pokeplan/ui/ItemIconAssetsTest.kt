@@ -24,7 +24,7 @@ class ItemIconAssetsTest {
         val written = Regex("\"([a-z0-9]+(?:-[a-z0-9]+)*)\"")
         val sources = File("../pokemon-core/src/commonMain/kotlin/app/pokeplan/core/pokemon").walkTopDown().filter { it.extension == "kt" }
         val ids = (sources.flatMap { f -> written.findAll(f.readText()).map { it.groupValues[1] } } +
-            Items.vitamins.keys + Items.feathers.keys + Items.powerItems.keys + Items.zCrystals.keys + Items.fossils.keys + HeldItems.perks.keys +
+            Items.vitamins.keys + Items.feathers.keys + Items.powerItems.keys + Items.zCrystals.keys + Items.fossils.keys + Items.fossilHalves + app.pokeplan.world.DigFind.entries.filter { it.bag }.map { it.item } + HeldItems.perks.keys +
             Items.evolutionItems + Items.tradeItems + Items.heldEvolutionItems + ApricornBall.apricorns + PokemonType.entries.map { "tera-shard-${it.name.lowercase()}" } +
             listOf("spicy", "dry", "sweet", "bitter", "sour").map(Items::berry) + Lures.all)
             .filter { Items.get(it) != null && !it.endsWith("-") }.toSortedSet()

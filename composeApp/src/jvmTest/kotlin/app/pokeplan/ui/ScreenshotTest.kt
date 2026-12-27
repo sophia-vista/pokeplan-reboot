@@ -737,7 +737,7 @@ class ScreenshotTest {
             val model = AppModel(store)
             render(name, height = 1100, frames = 40, fontScale = scale, interact = { scene ->
                 if (tab != null) {
-                    val at = androidx.compose.ui.geometry.Offset(tab, 307f)
+                    val at = androidx.compose.ui.geometry.Offset(tab, 713f)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                     repeat(30) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
@@ -765,6 +765,46 @@ class ScreenshotTest {
         shot("underground-light", false, 1f) { dug(false) }
         shot("underground-cleared-dark", true, 1f) { dug(true) }
         shot("underground-large-dark", true, 1.5f) { dug(false) }
+        app.pokeplan.world.DigCave.entries.drop(1).forEach { cave ->
+            shot("underground-${cave.name.lowercase()}-dark", true, 1f) {
+                val done = dug(true)
+                var s = under.next(done.copy(tunnels = listOf(app.pokeplan.world.DigTunnel(app.pokeplan.world.DigSort.FOSSIL, false, cave))), progress, 0)
+                repeat(12) { i -> s = under.hit(s.copy(holds = s.holdsMax, tool = app.pokeplan.world.DigTool.HAMMER), progress, app.pokeplan.world.DigSpot(1 + i % 4 * 3, 2 + i / 4 * 4)) }
+                s
+            }
+        }
+        fun laid(vararg finds: app.pokeplan.world.DigFind) = dug(false).let { s ->
+            var x = 0
+            var y = 0
+            var tall = 0
+            val buried = finds.map { f ->
+                val wide = f.rows.maxOf { it.length }
+                if (x + wide > app.pokeplan.world.Underground.WIDTH) { x = 0; y += tall; tall = 0 }
+                app.pokeplan.world.DigBuried(f, app.pokeplan.world.DigSpot(x, y)).also { x += wide; tall = maxOf(tall, f.rows.size) }
+            }
+            s.copy(buried = buried, rocks = emptyList(), layers = s.layers.map { "0".repeat(app.pokeplan.world.Underground.WIDTH) })
+        }
+        shot("underground-newfossils-dark", true, 1f) { laid(app.pokeplan.world.DigFind.COVER, app.pokeplan.world.DigFind.PLUME, app.pokeplan.world.DigFind.JAW, app.pokeplan.world.DigFind.SAIL, app.pokeplan.world.DigFind.BIRD, app.pokeplan.world.DigFind.FISH, app.pokeplan.world.DigFind.DRAKE, app.pokeplan.world.DigFind.DINO) }
+        shot("underground-newstones-dark", true, 1f) { laid(app.pokeplan.world.DigFind.DUSK_STONE, app.pokeplan.world.DigFind.DAWN_STONE, app.pokeplan.world.DigFind.SHINY_STONE, app.pokeplan.world.DigFind.ICE_STONE, app.pokeplan.world.DigFind.ROCKY_HELMET, app.pokeplan.world.DigFind.BIG_NUGGET, app.pokeplan.world.DigFind.RELIC_STATUE, app.pokeplan.world.DigFind.RELIC_CROWN, app.pokeplan.world.DigFind.FLOAT_STONE, app.pokeplan.world.DigFind.RELIC_VASE, app.pokeplan.world.DigFind.RELIC_GOLD, app.pokeplan.world.DigFind.COMET_SHARD, app.pokeplan.world.DigFind.NUGGET, app.pokeplan.world.DigFind.MAX_REVIVE) }
+        val lab = started()
+        listOf("fossilized-bird", "fossilized-drake", "fossilized-fish", "cover-fossil", "helix-fossil").forEach { lab.grant(it, 1) }
+        render("underground-lab-dark", height = 1100, frames = 40) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.foundation.layout.Column(Modifier.padding(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.world.WorldLabView(AppModel(lab)) } } } }
+        fun page(name: String, content: @androidx.compose.runtime.Composable () -> Unit) =
+            render(name, height = 1100, frames = 40) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } } }
+        val grown = progress.copy(
+            best = 12, spheres = 640, finds = progress.finds + mapOf(app.pokeplan.world.DigFind.HELIX to 3, app.pokeplan.world.DigFind.DOME to 1),
+            base = mapOf(0 to app.pokeplan.world.DigFind.HELIX, 2 to app.pokeplan.world.DigFind.RELIC_STATUE, 5 to app.pokeplan.world.DigFind.LARGE_PRISM, 7 to app.pokeplan.world.DigFind.OLD_AMBER),
+        )
+        page("underground-museum-dark") { app.pokeplan.ui.world.DigMuseum(grown) }
+        page("underground-seam-dark") { app.pokeplan.ui.world.DigSeam(grown) {} }
+        page("underground-base-dark") { app.pokeplan.ui.world.DigBase(grown) {} }
+        render("underground-tools-dark", height = 1100, frames = 40) {
+            val store = started()
+            store.digCamp { progress.copy(tools = app.pokeplan.world.DigTool.entries.toSet()) }
+            store.digSave(dug(false).copy(holds = 40))
+            PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.UndergroundView(AppModel(store), {}) {} } }
+        }
+        shot("underground-fallen-dark", true, 1f) { dug(false).copy(status = app.pokeplan.world.DigStatus.FALLEN, note = app.pokeplan.world.DigNote.FALLEN) }
     }
 
     @Test
@@ -912,15 +952,16 @@ class ScreenshotTest {
         camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0)) }
         val rested = AppModel(camp)
         render("deep-dive-camp", height = 1300, frames = 30) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) {} } } }
-        render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), "Beach Cave", {}, {}) } } }
+        render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), {}, {}) } } }
         fun special(name: String, shop: Boolean) {
             val store = started()
-            val seed = (1L..500L).first { if (shop) app.pokeplan.world.DeepDive.hasShop(it, 0, 2) else app.pokeplan.world.DeepDive.hasHouse(it, 0, 2) }
-            val made = app.pokeplan.ui.world.diveFloor(seed, 2)
+            val door = if (shop) app.pokeplan.world.DiveDoor.SHOP else app.pokeplan.world.DiveDoor.HOUSE
+            val seed = (1L..500L).first { val f = app.pokeplan.ui.world.diveFloor(it, 2, door); (if (shop) f.shop else f.house) != null }
+            val made = app.pokeplan.ui.world.diveFloor(seed, 2, door)
             val dive = app.pokeplan.world.DeepDive.start(made.map, made.stairs, seed, 393, shop = made.shop, house = made.house, rooms = made.rooms)
             val area = requireNotNull(if (shop) made.shop else made.house)
             val inside = app.pokeplan.world.DeepDive.distances(made.map, made.stairs).keys.filter { it in area && it != dive.keeper && dive.items.none { item -> item.spot == it } }.first()
-            val here = dive.copy(turn = 1, treasure = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
+            val here = dive.copy(turn = 1, poke = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
             store.diveSave(if (shop) app.pokeplan.world.DeepDive.wait(here).copy(owed = dive.items.filter { it.price > 0 }.take(1), bag = listOf(app.pokeplan.world.DiveKind.APPLE)) else app.pokeplan.world.DeepDive.wait(here))
             val model = AppModel(store)
             render(name, height = 1100, frames = 60) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }
@@ -1094,10 +1135,10 @@ class ScreenshotTest {
             frameNanos = nanos
         }
         val name = store.data.player.pokemon.maxByOrNull { it.level }!!.nickname
-        val turn = arrayOf("Cool", name, "Start the show")
+        val turn = arrayOf("Cool contest", name, "Start the show")
         val move = store.data.player.pokemon.maxByOrNull { it.level }!!.activeMoves.map { it.name }
         val shots = listOf(
-            "hall" to arrayOf(), "picker" to arrayOf("Cool"), "backstage" to arrayOf("Cool", name), "moves" to arrayOf("Cool", name, "Change moves"), "show" to turn,
+            "hall" to arrayOf(), "picker" to arrayOf("Cool contest"), "backstage" to arrayOf("Cool contest", name), "moves" to arrayOf("Cool contest", name, "Change moves"), "show" to turn,
             "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0]),
         )
         for ((look, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("xl", true, 1.3f))) {
@@ -1108,7 +1149,7 @@ class ScreenshotTest {
         }
         model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
         model.store.worldContestQuit()
-        render("contest-acting-dark", height = 1300, interact = tap("Cool", name, "Start the show", move[0])) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        render("contest-acting-dark", height = 1300, interact = tap("Cool contest", name, "Start the show", move[0])) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         model.store.worldContestStart(app.pokeplan.world.ContestKind.COOL, store.data.player.pokemon.maxByOrNull { it.level }!!.id)
         render("contest-resume-dark", height = 1700) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         for (kind in app.pokeplan.world.ContestKind.entries) {
@@ -1138,9 +1179,16 @@ class ScreenshotTest {
             shoot("case", false, 1f, "Ribbon case")
             shoot("winners", false, 1f, "Hall of winners")
             shoot("entry", false, 1f, "Grand Festival", star.nickname)
+            shoot("pick", false, 1f, "Grand Festival")
             shoot("show", false, 1.3f, "Grand Festival", star.nickname, "Start the festival")
             val five = Array(15) { move[it % move.size] }
             shoot("result", true, 1f, "Grand Festival", star.nickname, "Start the festival", *five)
+            val normal = arrayOf("Tough contest", star.nickname, "Start the show", *Array(5) { move[it % move.size] })
+            shoot("won", true, 1f, *normal)
+            shoot("won-xl", true, 1.3f, *normal)
+            champion.worldContestQuit()
+            val light = AppModel(champion).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
+            render("contest-grand-hall-light", height = 1400) { PixelTheme(false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(light) } } }
         }
         run {
             val star = store.data.player.pokemon.maxByOrNull { it.level }!!
@@ -1150,11 +1198,11 @@ class ScreenshotTest {
                 val shown = AppModel(stocked).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
                 render("contest-blend-$shot", height = 1500, fontScale = scale, interact = tap(*taps)) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } }
             }
-            shoot("backstage", 1f, "Cool", star.nickname)
-            shoot("start", 1f, "Cool", star.nickname, "Condition 0 of 5")
-            shoot("machine", 1f, "Cool", star.nickname, "Condition 0 of 5", "Blend it yourself")
-            shoot("start-xl", 1.3f, "Cool", star.nickname, "Condition 0 of 5")
-            shoot("done", 1f, "Cool", star.nickname, "Condition 0 of 5", "Let it blend for 1")
+            shoot("backstage", 1f, "Cool contest", star.nickname)
+            shoot("start", 1f, "Cool contest", star.nickname, "Condition 0 of 5")
+            shoot("machine", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Blend it yourself for 2")
+            shoot("start-xl", 1.3f, "Cool contest", star.nickname, "Condition 0 of 5")
+            shoot("done", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Let it blend for 1")
         }
         model.store.worldContestQuit()
         run {
@@ -1168,16 +1216,16 @@ class ScreenshotTest {
             }
             val long = longest.maxByOrNull { it.level }!!
             val set = long.activeMoves.map { it.name }
-            shoot("long-picker", crowded, false, "Cool")
-            shoot("long-backstage", crowded, false, "Cool", long.nickname)
-            shoot("long-show", crowded, false, "Cool", long.nickname, "Start the show")
-            shoot("long-acting", crowded, false, "Cool", long.nickname, "Start the show", set[0])
-            shoot("long-result", crowded, true, "Cool", long.nickname, "Start the show", set[0], set[1 % set.size], set[0], set[1 % set.size], set[0])
-            shoot("lone-picker", lone, false, "Cool")
-            shoot("lone-show", lone, false, "Cool", lone.data.player.pokemon.first().nickname, "Start the show")
+            shoot("long-picker", crowded, false, "Cool contest")
+            shoot("long-backstage", crowded, false, "Cool contest", long.nickname)
+            shoot("long-show", crowded, false, "Cool contest", long.nickname, "Start the show")
+            shoot("long-acting", crowded, false, "Cool contest", long.nickname, "Start the show", set[0])
+            shoot("long-result", crowded, true, "Cool contest", long.nickname, "Start the show", set[0], set[1 % set.size], set[0], set[1 % set.size], set[0])
+            shoot("lone-picker", lone, false, "Cool contest")
+            shoot("lone-show", lone, false, "Cool contest", lone.data.player.pokemon.first().nickname, "Start the show")
             val weak = lone.data.player.pokemon.first()
             val only = weak.activeMoves.first().name
-            shoot("lone-result", lone, true, "Cool", weak.nickname, "Start the show", only, only, only, only, only)
+            shoot("lone-result", lone, true, "Cool contest", weak.nickname, "Start the show", only, only, only, only, only)
         }
     }
 

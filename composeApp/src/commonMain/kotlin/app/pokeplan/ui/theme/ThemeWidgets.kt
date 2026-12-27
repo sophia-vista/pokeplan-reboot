@@ -149,14 +149,15 @@ fun SlimHeader(onBack: () -> Unit, color: Color, trailing: @Composable () -> Uni
 }
 
 @Composable
-fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit) {
+fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit, footer: (@Composable () -> Unit)? = null) {
     val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = true)
     val chrome = LocalChromeColor.current
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
-    Row(
+    Column(
         Modifier.fillMaxWidth().clip(shape).background(color, shape).padding(start = Spacing.Page, end = Spacing.L, top = Spacing.S, bottom = Spacing.S),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(Spacing.Target).semantics { contentDescription = "Back" }.clickable(role = Role.Button, onClick = onBack),
             contentAlignment = Alignment.CenterStart,
@@ -170,6 +171,8 @@ fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Co
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
         }
         trailing()
+    }
+    footer?.invoke()
     }
 }
 

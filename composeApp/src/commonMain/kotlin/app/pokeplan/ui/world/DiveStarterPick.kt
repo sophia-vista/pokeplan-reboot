@@ -28,9 +28,9 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.DiveMoves
 
 @Composable
-internal fun DiveStarterPick(offer: List<Int>, place: String, onPick: (Int) -> Unit, onBack: () -> Unit) {
+internal fun DiveStarterPick(offer: List<Int>, onPick: (Int) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Who goes into $place?", style = MaterialTheme.typography.titleMedium)
+        Text("Who goes on the expedition?", style = MaterialTheme.typography.titleMedium)
         offer.forEach { species ->
             val form = Dex.defaultForm(species)
             val name = Dex.species(species).name

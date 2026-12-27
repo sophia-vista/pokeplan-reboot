@@ -112,7 +112,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - A team has up to four Pokémon. A Pokémon is on one team at a time, across all three views, and nothing moves one off another team silently.
 - Each view has its own teams, and a team only does its own view's trips.
 - Twelve saved teams, each with a name. A saved team skips members who are gone or busy. Teams have a name of up to 16 characters and one of six colours.
-- A Pokémon that leaves the collection leaves its team. A legendary may join a team when it is in the PC.
+- A Pokémon that leaves the collection leaves its team. No legendary or mythical Pokémon joins a World team (Ultra Beasts and Paradox Pokémon may) (owner, 27 December 2026). One already on a team goes back to the PC when its trip ends.
 - **Send my strongest** is the quick way: the best team for the place from the PC, favoured types included.
 - **Recommend team** is for choosing by hand: Pokémon with a favoured type first, then strength. It gives a reason for each pick, and says so when nobody matches. It is a suggestion, and every pick can be changed.
 - **The last team is never cleared for the player.** If under a third of it has a favoured type, the app says it suits the place poorly. **Replace team** swaps the whole team at once.
@@ -296,7 +296,7 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Ranger field moves.** Four more floor events, each opened by a member of a type, never by a learned move: Burn (Fire, dry brush, berries), Soak (Water, embers, Exploration XP), Recharge (Electric, a stopped lift, Poké) and Tackle (Normal or Fighting, an apricorn tree, one apricorn). Like every floor event, a team that cannot open one walks around it at no cost.
 
-**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon, with no wait.
+**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon, with no wait. The Underground (`REGION_GAMES.md`) gives those 11 and Galar's four halves, which come from nowhere else. The Lab joins two halves for 500 Poké: Bird and Drake make Dracozolt, Bird and Dino Arctozolt, Fish and Drake Dracovish, Fish and Dino Arctovish.
 
 **Cooking.** At the Camp, three berries make a curry for one team. It waits until that team next sets out, then gives 10% more Pokémon XP on its first 30 floors. Six berries make a big curry, which lasts 60 floors. One meal waits for a team at a time.
 

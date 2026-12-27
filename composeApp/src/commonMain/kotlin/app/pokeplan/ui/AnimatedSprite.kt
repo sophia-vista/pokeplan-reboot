@@ -169,6 +169,7 @@ fun AnimatedSprite(
     keepHead: Boolean = false,
     shadow: Boolean = true,
     featured: Boolean = false,
+    scene: Boolean = false,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
@@ -236,7 +237,7 @@ fun AnimatedSprite(
     val screenPixel = rememberScreenPixel()
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
-        val scale = fixedScale ?: pixelScale(box, idle, screenPixel, featured)
+        val scale = fixedScale ?: pixelScale(box, idle, screenPixel, featured, scene)
         val w = a.width * scale
         val h = a.height * scale
         val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }

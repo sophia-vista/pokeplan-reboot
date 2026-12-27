@@ -234,6 +234,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Story text, one file per arc or region | `story/`, listed in `story/StoryCatalog.kt` |
 | Story scene model and staging | `story/StoryModels.kt`, `story/SceneState.kt`, `story/ScriptDsl.kt` |
 | Economy simulation, printed story script | `./gradlew :world-core:simulateWorldEconomy`, `./gradlew :world-core:storyScript` |
+| Guild Expedition: turns, sections and doors, run upgrades | `world-core` `DeepDive.kt`, `DiveRun.kt`, `DivePerks.kt`, `DiveGrid.kt` (fights on `grid/GridBattle.kt`); `composeApp` `ui/world/WorldDeepDive.kt`, `DiveChoice.kt`, `DiveHud.kt`, `DiveMinimap.kt` |
 
 **Store:** `GameStore`, through the `world...` functions in `app-core` `world/WorldActions.kt`.
 
@@ -391,7 +392,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Contests.kt`, Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` and `AthlonGamesMore.kt` |
 | Battle systems: grid turns, move effects | `world-core` `grid/GridBattle.kt` (move rules from `DiveMoves.kt`); `composeApp` `ui/battle/MoveEffects.kt`; `tools/sprites/extract_sky_moves.py` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
-| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
+| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldContestArt.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |

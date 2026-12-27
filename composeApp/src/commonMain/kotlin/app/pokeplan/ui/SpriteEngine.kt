@@ -17,11 +17,11 @@ private const val SHADOW_ALPHA = 0.32f
 @Composable
 internal fun rememberScreenPixel(): Int = (LocalDensity.current.density * SCREEN_PIXELS_PER_DP).roundToInt().coerceAtLeast(1)
 
-internal fun pixelScale(boxPx: Float, a: Animation, screenPixel: Int, featured: Boolean = false): Int {
+internal fun pixelScale(boxPx: Float, a: Animation, screenPixel: Int, featured: Boolean = false, scene: Boolean = false): Int {
     val fit = min(boxPx / a.width, boxPx / a.height).toInt()
     if (!a.dir.startsWith("pmd")) return fit.coerceAtLeast(1)
     val most = if (featured) screenPixel * 2 else screenPixel
-    return minOf(fit, (boxPx / PMD_REFERENCE_PIXELS).toInt(), most).coerceAtLeast(1)
+    return minOf(if (scene) Int.MAX_VALUE else fit, (boxPx / PMD_REFERENCE_PIXELS).toInt(), most).coerceAtLeast(1)
 }
 
 internal fun DrawScope.spriteShadow(centreX: Float, feetY: Float, frameWidth: Int, pixel: Int, alpha: Float = 1f) {

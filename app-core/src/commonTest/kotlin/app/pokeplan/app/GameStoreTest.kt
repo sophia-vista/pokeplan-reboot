@@ -684,8 +684,7 @@ class GameStoreTest {
         assertFalse(s.data.player.pokemon.first { it.id == mew.id }.inParty)
         assertTrue(s.setInParty(mew.id, true, PartyIds.CARE), "joining a party takes it out of the slot")
         assertEquals(null, s.guardianOf(PartyIds.PLAN))
-        assertTrue(s.worldAssign(1, listOf(mew.id)), "and it can be on a World team")
-        assertEquals(app.pokeplan.app.Place.WorldTeam(1), app.pokeplan.app.Places.of(s.data, mew.id))
+        assertFalse(s.worldAssign(1, listOf(mew.id)), "but never on a World team")
     }
 
     @Test

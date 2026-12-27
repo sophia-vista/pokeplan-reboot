@@ -164,9 +164,9 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
     var finished by remember { mutableStateOf(false) }
     val cast by produceState<Cast?>(null, seed) {
         val walk = swarm.distinct().mapNotNull { id -> strip(id, SpriteAction.WALK_UP)?.let { id to it } }.toMap()
-        val wild = (WILD + FRIENDS).mapNotNull { n -> strip(Dex.defaultForm(n).id, SpriteAction.WALK_DOWN)?.let { n to it } }.toMap()
+        val wild = (WILD + FRIENDS).mapNotNull { n -> strip(Dex.defaultForm(n).id, SpriteAction.WALK_DOWN, n in WILD && app.pokeplan.app.passingShiny(seed * 1_009L + n))?.let { n to it } }.toMap()
         val boss = Dex.defaultForm(bossSpecies).id
-        value = Cast(walk, wild, strip(Dex.defaultForm(SPINNER).id, SpriteAction.ROTATE), strip(boss, SpriteAction.WALK_DOWN), strip(boss, SpriteAction.HURT))
+        value = Cast(walk, wild, strip(Dex.defaultForm(SPINNER).id, SpriteAction.ROTATE), strip(boss, SpriteAction.WALK_DOWN, app.pokeplan.app.passingShiny(seed)), strip(boss, SpriteAction.HURT, app.pokeplan.app.passingShiny(seed)))
     }
     val atlas = floorImage(TILES)
     val foreground = rememberInForeground()

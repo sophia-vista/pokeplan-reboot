@@ -15,6 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.pokeplan.world.PmdArt
+import app.pokeplan.ui.theme.TextBox
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,6 +34,7 @@ import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveUnit
 
@@ -60,6 +66,36 @@ internal fun DiveHealth(unit: DiveUnit) {
             Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(color))
         }
         Text("${unit.hp}/${unit.maxHp} HP", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun DiveTitle(run: DiveState?, list: () -> Unit) {
+    val white = Color.White
+    if (run == null) {
+        Text("Guild Expedition", style = MaterialTheme.typography.titleMedium, color = white)
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).clickable(onClickLabel = "Show your upgrades", role = Role.Button, onClick = list),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Guild Expedition", style = MaterialTheme.typography.titleMedium, color = white)
+            Text(
+                "Lv. ${DeepDive.level(run)}   Belly ${run.belly}   B${run.floor}F",
+                style = MaterialTheme.typography.bodySmall, color = if (run.belly <= DeepDive.PECKISH) Pixel.Amber else white,
+            )
+        }
+        ItemIcon(PmdArt.POKE_COIN, size = Sizes.Icon, description = "Poké")
+        Text("${run.poke}", style = MaterialTheme.typography.titleMedium, color = white)
+    }
+}
+
+@Composable
+internal fun DiveSays(text: String, loud: Boolean, modifier: Modifier = Modifier) {
+    TextBox(modifier) {
+        Text(text, style = if (loud) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge)
     }
 }
 

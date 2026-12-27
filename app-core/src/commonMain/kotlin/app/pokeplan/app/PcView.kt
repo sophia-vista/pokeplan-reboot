@@ -29,6 +29,7 @@ enum class PcPlace(val label: String) {
     }
 }
 
+@kotlinx.serialization.Serializable
 data class PcView(
     val sort: PcSort = PcSort.NEWEST,
     val type: PokemonType? = null,

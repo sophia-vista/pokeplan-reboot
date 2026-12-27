@@ -11,6 +11,8 @@ All numbers are starting values *(tune)*. Nothing was written to the repo. Paths
 - **Offer order:** missing ordinary first, then missing shiny, then any.
 - **Gate:** keep the current trainer rank 2 feature (`Feature.LEGENDARY_QUESTS`), renamed "Special Pokémon". It covers the module ways only. No other rank or Pokédex-share gate.
 
+A passing encounter that joins nothing (the start-up Eevee, a Rescue Base foe, a wild one in Gate Run) is shiny 1 in 512, for looks only (owner, 27 December 2026).
+
 ## 1. One way for every special Pokémon
 
 I enumerated these from `species.json`, `SpecialSpecies.kt` and `Legends.kt`: **71 legendary + 23 mythical + 11 Ultra Beasts + 20 Paradox = 125 species.** A script checked the table: 125 names, 125 unique, no difference from the app's set. WORLD already covers 29 of them; the other 96 get new ways.
