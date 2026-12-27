@@ -82,13 +82,17 @@ enum class AvenueTrend(val words: String, val hint: String, val kind: AvenueKind
 @Serializable
 data class AvenueShop(
     val kind: AvenueKind, val keeper: AvenueKeeper, val level: Int = 1, val shelves: List<Int> = emptyList(), val price: AvenuePrice = AvenuePrice.FAIR,
+    val stored: List<Int> = emptyList(), val storeroom: Int = 0,
 ) {
     val goods: List<AvenueGood> get() = kind.goods.take(level.coerceIn(1, Avenue.LEVEL_MOST) + 1)
     val capacity: Int get() = Avenue.CAPACITY[level.coerceIn(1, Avenue.LEVEL_MOST) - 1]
     val stocked: Int get() = goods.indices.sumOf { stock(it) }
-    val worth: Int get() = goods.indices.sumOf { stock(it) * cost(it) }
+    val worth: Int get() = goods.indices.sumOf { (stock(it) + kept(it)) * cost(it) }
+    val room: Int get() = Avenue.ROOM[storeroom.coerceIn(0, Avenue.ROOM.lastIndex)] + if (AvenueKnack.FRESH in keeper.knacks) Avenue.FRESH_ROOM else 0
     val lowest: Int get() = goods.indices.minBy { stock(it) }
     fun stock(good: Int): Int = shelves.getOrElse(good) { 0 }
+    fun kept(good: Int): Int = stored.getOrElse(good) { 0 }
+    fun keeping(good: Int, count: Int): AvenueShop = copy(stored = goods.indices.map { if (it == good) count else kept(it) })
     fun cost(good: Int): Int = goods[good].cost.let { if (AvenueKnack.THRIFT in keeper.knacks) it * (100 - Avenue.THRIFT_PERCENT) / 100 else it }
     fun holding(good: Int, count: Int): AvenueShop = copy(shelves = goods.indices.map { if (it == good) count else stock(it) })
 }
@@ -104,6 +108,7 @@ data class AvenueState(
     val shiny: Set<AvenueKeeper> = emptySet(),
     val sinceShiny: Int = 0,
     val bought: Int = 0,
+    val settled: Long = 0,
 ) {
     val rank: Int get() = Avenue.RANK_POINTS.count { points >= it }
 }
@@ -160,6 +165,12 @@ object Avenue {
     const val SHINY_MINUTES = 60
     const val SHINY_GROWTH = 0.005
     const val HINT_RIGHT = 4
+    const val SLOT_MILLIS = 600_000L
+    const val SLOTS_PER_CROWD = 24
+    const val KEEPER_CUT = 10
+    const val FRESH_ROOM = 3
+    val ROOM = listOf(3, 9, 15)
+    val ROOM_PRICES = listOf(600, 2_500)
     val CAPACITY = listOf(3, 3, 4)
     val PAY = listOf(15, 60, 160)
     val RANK_POINTS = listOf(0, 40, 120, 280, 520, 900, 1_500, 2_300, 3_400, 5_000)
@@ -222,7 +233,7 @@ object Avenue {
 
     private fun emptied(state: AvenueState, lot: Int): AvenueState {
         val shop = state.shops[lot] ?: return state
-        return state.copy(money = state.money + shop.worth, bought = state.bought - shop.worth, shops = state.shops + (lot to shop.copy(shelves = emptyList())))
+        return state.copy(money = state.money + shop.worth, bought = state.bought - shop.worth, shops = state.shops + (lot to shop.copy(shelves = emptyList(), stored = emptyList())))
     }
 
     fun upgrade(state: AvenueState, lot: Int): AvenueState {
@@ -321,7 +332,7 @@ object Avenue {
 
     fun extra(state: AvenueState): Int = CHEAP_EXTRA * state.shops.values.count { it.price == AvenuePrice.CHEAP }
 
-    private fun passing(state: AvenueState, trend: AvenueTrend): Int {
+    internal fun passing(state: AvenueState, trend: AvenueTrend): Int {
         val shops = state.shops.values
         val drawn = shops.sumOf {
             (it.level - 1) + (if (AvenueKnack.DRAWS in it.keeper.knacks) 2 else 0) + (if (it.keeper in state.shiny) 2 else 0) + (if (trend.kind == it.kind) 3 else 0)
@@ -346,7 +357,7 @@ object Avenue {
         return passing(state, trend) * appeal(state, lot, trend) / total + if (shop.price == AvenuePrice.CHEAP) CHEAP_EXTRA else 0
     }
 
-    private fun <T> pick(from: List<T>, weights: List<Double>, random: Random): T {
+    internal fun <T> pick(from: List<T>, weights: List<Double>, random: Random): T {
         var left = random.nextDouble() * weights.sum()
         var at = 0
         while (at < from.lastIndex && left >= weights[at]) left -= weights[at++]
