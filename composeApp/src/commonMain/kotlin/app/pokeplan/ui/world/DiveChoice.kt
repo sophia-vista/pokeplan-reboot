@@ -35,6 +35,17 @@ private fun DiveChoiceKey(title: String, does: String, pick: () -> Unit) {
 }
 
 @Composable
+internal fun DivePerkList(state: DiveState, close: () -> Unit) {
+    Text("Your upgrades", style = MaterialTheme.typography.titleMedium)
+    val held = DivePerk.entries.filter { DivePerks.rank(state, it) > 0 }
+    if (held.isEmpty()) Text("None yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    held.forEach { perk ->
+        Text("${perk.title} ${DivePerks.rank(state, perk)}: ${perk.does}", style = MaterialTheme.typography.bodyMedium)
+    }
+    PixelButton("Close", close, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+}
+
+@Composable
 internal fun DivePerkPick(state: DiveState, pick: (DivePerk) -> Unit) {
     Text("Pick an upgrade", style = MaterialTheme.typography.titleMedium)
     DivePerks.choices(state).forEach { perk ->
@@ -47,5 +58,5 @@ internal fun DivePerkPick(state: DiveState, pick: (DivePerk) -> Unit) {
 internal fun DiveDoors(state: DiveState, enter: (DiveDoor) -> Unit, leave: () -> Unit) {
     val won = DiveRun.won(state)
     DiveRun.doors(state.seed, state.floor).forEach { door -> DiveChoiceKey(door.title, door.does) { enter(door) } }
-    PixelButton(if (won) "Finish with your treasure" else "Leave with your treasure", leave, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+    PixelButton("${if (won) "Finish" else "Leave"} with ${state.treasure} treasure", leave, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
 }

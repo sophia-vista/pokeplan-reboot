@@ -72,6 +72,8 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 - **Rooms (1):** entering a room shows all of it and its doorways. In a hallway you see 2 squares around you. Foes in sight move on screen; items and stairs stay on the map once seen.
 - **Map (1):** drawn over the floor as in the games, with room and hallway shapes, the stairs, items, allies and foes each in their own colour. A tap on it makes it bigger or hides it.
+- **Top bar (owner, 27 December 2026):** "Guild Expedition", the level, the belly, the floor and the Poké. Tapping it lists the run's upgrades.
+- **Messages:** in the games' dialogue box over the floor, away from the leader, letting taps through. Doors and upgrade picks are drawn over the floor too.
 
 ## Kecleon Shops and Monster Houses (owner, 26 December 2026)
 
