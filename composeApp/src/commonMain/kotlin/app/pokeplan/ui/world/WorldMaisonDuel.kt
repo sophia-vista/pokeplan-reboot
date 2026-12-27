@@ -75,12 +75,12 @@ internal fun OfferPage(state: MaisonState, model: AppModel, now: Long, onChallen
     val still = model.stillMotion()
     val team = MaisonTeams.filled(state, MaisonLine.SINGLES)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        MaisonPanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
+        GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
             Text("${challenger.label} waits", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             Team(MaisonChallenge.species(challenger), still)
             Text(challenger.habit.line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        MaisonPanel(Modifier.fillMaxWidth()) {
+        GamePanel(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ItemIcon(prize, size = Sizes.IconL, description = null)
                 Text("Prize: ${Items.name(prize)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
@@ -147,13 +147,13 @@ internal fun DuelPage(duel: MaisonDuel, still: Boolean, onAct: (DuelAction, Int)
     val foe = Dex.species(MaisonChallenge.foeForm(duel).speciesId).name
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Stage(duel, still)
-        MaisonPanel(Modifier.fillMaxWidth()) {
+        GamePanel(Modifier.fillMaxWidth()) {
             Health(foe, duel.foeHp[duel.foe], duel.foeHp.count { it > 0 }, duel.foeHp.size)
             Health(mine, duel.hp[duel.active], duel.hp.count { it > 0 }, duel.hp.size)
         }
         if (duel.told.isNotEmpty()) Text(duel.told.joinToString(" "), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
         if (duel.over) {
-            MaisonPanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
+            GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
                 Text(if (duel.won) "You won!" else "${duel.challenger.label} won", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                 Text(
                     when {
@@ -166,7 +166,7 @@ internal fun DuelPage(duel: MaisonDuel, still: Boolean, onAct: (DuelAction, Int)
             }
             PixelButton("Back to the Maison", onDone, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
         } else {
-            MaisonPanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
+            GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
                 Text("$foe ${MaisonChallenge.tell(duel.shown)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             }
             if (choosing) {

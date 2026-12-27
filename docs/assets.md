@@ -97,6 +97,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
 | `athlon/` | Pokéathlon courts (hurdle track, relay loop, jumping wall, stage, snow court) and `prop-*` art: snowball, slabs, lamps, team rings, dust, stars, SWITCH and LAPS | HeartGold, `fetch_athlon.py` |
 | `maison/lobby.png`, `room.png`, `stage.png` | The Battle Maison's lobby and battle hall, flattened from the game's 3D maps. Nintendo art, private use only | X and Y maps supplied by the owner (not in the repo), `compose_maison_xy.py` |
+| `pelago/*.png` | The five Poké Pelago isles (Training has a grown stage) and the Poké Bean. Nintendo art, private use only | Sun and Moon screenshots from Bulbagarden Archives, the games' own marks painted out by hand |
 | `maison/banner.png`, `person_*.png` | Trophy banner and people | Emerald, `compose_maison.py` |
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
 | `hoenn/room/` | Six finished rooms and 42 see-through decorations, for BASE. In the app | `compose_secret_base.py` |

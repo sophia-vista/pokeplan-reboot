@@ -3,7 +3,9 @@ package app.pokeplan.ui.world
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,16 +21,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.quietClickable
 
 @Composable
 internal fun GameSession(model: AppModel, foreground: Boolean, save: () -> Unit, leave: () -> Unit, awake: suspend () -> Unit = {}) {
@@ -77,4 +86,34 @@ internal fun KeyFrame(on: Boolean, modifier: Modifier, content: @Composable () -
         modifier.pickFrame(on).padding(Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
     ) { content() }
+}
+
+private val gameArt = mutableMapOf<String, ImageBitmap>()
+
+@Composable
+internal fun gamePicture(path: String): ImageBitmap? {
+    val loaded by produceState(gameArt[path], path) { value = gameArt[path] ?: decodeAsset("files/$path.png")?.also { gameArt[path] = it } }
+    return loaded
+}
+
+@Composable
+internal fun pixelsDp(count: Int): Dp = with(LocalDensity.current) { count.toDp() }
+
+@Composable
+internal fun GamePanel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {
+    Column(modifier.background(fill).border(Sizes.Line, edge).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
+}
+
+@Composable
+internal fun GamePokemonRow(formId: Int, shiny: Boolean, name: String, note: String, picked: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().pickFrame(picked).quietClickable(onClick = onClick).semantics(mergeDescendants = true) { selected = picked }.padding(Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Portrait(formId, shiny, "", size = Sizes.SpriteS)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+            Text(note, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+        }
+    }
 }
