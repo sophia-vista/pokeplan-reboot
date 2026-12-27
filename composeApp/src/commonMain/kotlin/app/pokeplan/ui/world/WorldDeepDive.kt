@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -92,6 +93,9 @@ import app.pokeplan.world.DiveSpot
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveStarters
 import app.pokeplan.world.DiveStatus
+import app.pokeplan.world.DiveDoor
+import app.pokeplan.world.DivePerks
+import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -109,22 +113,26 @@ private const val STEP_MILLIS = 140
 private const val REPEAT_MILLIS = 220L
 private const val SAVE_TURNS = 5
 private const val CONTROLS_SHARE = 0.45f
+private const val BOX_CLEAR = 0.2f
 
 private enum class CampSection { UPGRADES, SKILLS }
 
-private val LOUD = setOf(DiveNote.HOUSE, DiveNote.SHOP_THIEF, DiveNote.SHOP_SHORT, DiveNote.BOSS_FIRST, DiveNote.SURVIVED)
+private val LOUD = setOf(DiveNote.HOUSE, DiveNote.SHOP_THIEF, DiveNote.SHOP_SHORT, DiveNote.BOSS_FIRST, DiveNote.SURVIVED, DiveNote.HUNGRY, DiveNote.STARVING)
+private const val TREASURE_BOX = "pmd2-067"
 
 private val DiveKind.title: String get() = when (this) {
     DiveKind.APPLE -> "Apple"
     DiveKind.PEBBLE -> "Geo Pebble"
     DiveKind.TREASURE -> "Treasure"
+    DiveKind.POKE -> "Poké"
     DiveKind.GUMMI -> "Gummi"
 }
 
 private val DiveKind.icon: String get() = when (this) {
     DiveKind.APPLE -> "pmd2-021"
     DiveKind.PEBBLE -> "pmd2-033"
-    DiveKind.TREASURE -> app.pokeplan.world.PmdArt.POKE_COIN
+    DiveKind.TREASURE -> TREASURE_BOX
+    DiveKind.POKE -> app.pokeplan.world.PmdArt.POKE_COIN
     DiveKind.GUMMI -> "pmd2-045"
 }
 
@@ -137,10 +145,10 @@ private val DiveSnare.tile: Int get() = when (this) {
 
 internal class DiveFloor(val map: List<String>, val stairs: DiveSpot, val shop: DiveRoom?, val house: DiveRoom?, val rooms: List<DiveRoom>)
 
-internal fun diveFloor(seed: Long, floor: Int, dungeon: Int = 0): DiveFloor {
+internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN): DiveFloor {
     val made = DungeonFloor.build(
         2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0,
-        shop = DeepDive.hasShop(seed, dungeon, floor), house = DeepDive.hasHouse(seed, dungeon, floor),
+        shop = door == DiveDoor.SHOP, house = door == DiveDoor.HOUSE,
     )
     val map = (0 until made.rows).map { y -> (0 until made.cols).joinToString("") { x -> if (made.map.at(x, y) == TownCell.GROUND) "." else "#" } }
     fun room(r: app.pokeplan.world.floor.FloorRect?) = r?.let { DiveRoom(it.x, it.y, it.w, it.h) }
@@ -157,16 +165,17 @@ private val FACINGS = listOf(SpriteAction.WALK_DOWN, SpriteAction.WALK_SIDE, Spr
 @Composable
 internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
     var progress by remember { mutableStateOf(model.data.world.diveProgress) }
-    fun fresh(dungeon: Int, hero: Int): DiveState {
+    fun fresh(hero: Int): DiveState {
         val seed = model.store.nowMillis
-        val made = diveFloor(seed, 1, dungeon)
-        return DeepDive.start(made.map, made.stairs, seed, hero, dungeon, model.data.world.diveProgress, made.shop, made.house, made.rooms)
+        val made = diveFloor(seed, 1)
+        return DeepDive.start(made.map, made.stairs, seed, hero, model.data.world.diveProgress, made.shop, made.house, made.rooms)
     }
     var state by remember { mutableStateOf(model.data.world.dive?.let { DeepDive.prepared(it) }) }
     var before by remember { mutableStateOf(state) }
     var camp by remember { mutableStateOf(state?.let { it.status != DiveStatus.PLAYING } ?: true) }
-    var picking by remember { mutableStateOf<Int?>(null) }
+    var picking by remember { mutableStateOf(false) }
     var mapSize by remember { mutableStateOf(DiveMapSize.CORNER) }
+    var listing by remember { mutableStateOf(false) }
     fun change(edit: (DiveProgress) -> DiveProgress) {
         model.store.diveCamp(edit)
         progress = model.data.world.diveProgress
@@ -176,6 +185,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         progress = model.data.world.diveProgress
         if (saved != run && state == run) state = saved
     }
+    LaunchedEffect(Unit) { state?.takeIf { it != model.data.world.dive }?.let(::keep) }
     val latest by rememberUpdatedState(state)
     val foreground = rememberInForeground()
     LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) }
@@ -190,13 +200,13 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         before = old
         state = next
         when {
-            next.status == DiveStatus.CLEARED -> model.tap(Sfx.MISSION_SUCCESS)
+            next.status == DiveStatus.CLEARED || (next.atStairs && next.floor == DiveRun.WIN_FLOOR && old?.atStairs == false) -> model.tap(Sfx.MISSION_SUCCESS)
             next.note == DiveNote.BEAT -> { model.haptic(); model.tap(Sfx.ITEM_GET) }
             next.note == DiveNote.HIT || next.note == DiveNote.HURT -> model.haptic()
             next.note == DiveNote.HOUSE || next.note == DiveNote.SHOP_THIEF -> { model.haptic(); model.tap(Sfx.SURPRISE) }
             next.note == DiveNote.SHOP_PAID -> model.tap(Sfx.ITEM_GET)
         }
-        if (old == null || next.floor != old.floor || next.status != DiveStatus.PLAYING || next.turn % SAVE_TURNS == 0) keep(next)
+        if (old == null || next.floor != old.floor || next.bosses != old.bosses || next.status != DiveStatus.PLAYING || next.turn % SAVE_TURNS == 0) keep(next)
     }
 
     fun toward(target: DiveSpot) {
@@ -205,84 +215,104 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         else DeepDive.next(now, target)?.let { take(DeepDive.step(now, it)) }
     }
 
-    fun deeper() {
+    fun deeper(door: DiveDoor) {
         val now = state?.takeIf { it.atStairs } ?: return
         model.tap(Sfx.STAIRS_DOWN)
-        val made = diveFloor(now.seed, now.floor + 1, now.dungeon)
+        val made = diveFloor(now.seed, now.floor + 1, door)
         take(DeepDive.descend(now, made.map, made.stairs, made.shop, made.house, made.rooms))
     }
 
-    SectionScaffold("Guild Expedition", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false, slim = { Text("Guild Expedition", style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White) }) {
+    SectionScaffold("Guild Expedition", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false, slim = { DiveTitle(state?.takeIf { !camp && !picking }) { listing = !listing } }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
         val tall = maxHeight
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val now = state
-            val choosing = picking
-            if (choosing != null && progress.offer.isNotEmpty()) {
-                DiveStarterPick(progress.offer, DeepDive.dungeons[choosing].title, onPick = { species ->
+            if (picking && progress.offer.isNotEmpty()) {
+                DiveStarterPick(progress.offer, onPick = { species ->
                     change(DiveStarters::taken)
-                    take(fresh(choosing, species))
+                    take(fresh(species))
                     before = null
-                    picking = null
+                    picking = false
                     camp = false
-                }, onBack = { picking = null })
+                }, onBack = { picking = false })
                 return@Column
             }
             if (camp || now == null) {
-                DiveCamp(progress, onDive = { dungeon -> change { DiveStarters.offer(it, model.store.nowMillis) }; picking = dungeon }, onChange = { change(it); model.tap(Sfx.SELECT) })
+                DiveCamp(progress, onDive = { change { DiveStarters.offer(it, model.store.nowMillis) }; picking = true }, onChange = { change(it); model.tap(Sfx.SELECT) })
                 return@Column
-            }
-            val dungeon = DeepDive.dungeons[now.dungeon]
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-                Text("${dungeon.title} B${now.floor}F, Lv. ${DeepDive.level(now)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                ItemIcon(DiveKind.TREASURE.icon, size = Sizes.Icon, description = "Treasure")
-                Text("${now.treasure}", style = MaterialTheme.typography.titleMedium)
             }
             DiveHealth(now.hero)
             now.partner?.let { DiveHealth(it) }
-            DiveScene(now, before, Modifier.fillMaxWidth().weight(1f), mapSize, { mapSize = mapSize.next() }, ::toward)
-            Column(Modifier.fillMaxWidth().heightIn(max = tall * CONTROLS_SHARE).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (now.note in LOUD) {
-                    Text(message(now), Modifier.fillMaxWidth().border(Sizes.Line, Module.WORLD.look.accent).background(Pixel.Panel).padding(Spacing.S), style = MaterialTheme.typography.titleMedium)
-                } else Text(message(now), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                if (now.status == DiveStatus.PLAYING && now.owed.isNotEmpty() && now.shop?.contains(now.hero.spot) == true) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        Text("To pay: ${DeepDive.tab(now)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        PixelButton("Put it back", { state?.let { take(DeepDive.putBack(it)) } }, color = Pixel.InkSoft, compact = true)
+            val playing = now.status == DiveStatus.PLAYING
+            val picking = playing && DivePerks.waiting(now)
+            val choosing = picking || (playing && now.atStairs) || listing
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                        DiveScene(now, before, Modifier.fillMaxSize(), mapSize, { mapSize = mapSize.next() }, ::toward)
+                        if (playing && !choosing && now.note != DiveNote.NONE) {
+                            val width = constraints.maxWidth.toFloat()
+                            val tile = zoom(width) * TILE
+                            val down = constraints.maxHeight.toFloat() / tile
+                            val low = now.hero.spot.y - diveCamera(now, width / tile, down).y > down * BOX_CLEAR
+                            DiveSays(message(now), now.note in LOUD, Modifier.align(if (low) Alignment.TopCenter else Alignment.BottomCenter).padding(Spacing.XS))
+                        }
                     }
-                }
-                when {
-                now.status != DiveStatus.PLAYING -> TextBox {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Text(ending(now), style = MaterialTheme.typography.titleMedium)
-                        Text("Kept ${now.treasure} treasure, ${now.gummis} ${if (now.gummis == 1) "Gummi" else "Gummis"}.", style = MaterialTheme.typography.bodyMedium)
-                        PixelButton("Back to camp", { camp = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
-                    }
-                }
-                now.atStairs -> {
-                    PixelButton("Go deeper", ::deeper, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
-                    PixelButton("Leave with the bag", { state?.let { take(DeepDive.leave(it)) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
-                }
-                else -> {
-                    DeepDive.attacks(now).chunked(2).forEachIndexed { row, pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                            pair.forEachIndexed { at, attack ->
-                                val slot = row * 2 + at
-                                MoveKey(attack, now.pp.getOrElse(slot) { 0 }, DeepDive.targets(now, slot).isNotEmpty(), Modifier.weight(1f)) { state?.let { take(DeepDive.cast(it, slot)) } }
+                    Column(Modifier.fillMaxWidth().heightIn(max = tall * CONTROLS_SHARE).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        if (playing && now.owed.isNotEmpty() && now.shop?.contains(now.hero.spot) == true) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                                Text("To pay: ${DeepDive.tab(now)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                PixelButton("Put it back", { state?.let { take(DeepDive.putBack(it)) } }, color = Pixel.InkSoft, compact = true)
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        now.bag.forEachIndexed { slot, kind ->
-                            DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { state?.let { take(DeepDive.use(it, slot)) } }
+                        when {
+                        now.status != DiveStatus.PLAYING -> TextBox {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                                Text(ending(now), style = MaterialTheme.typography.titleMedium)
+                                Text("Kept ${now.treasure} treasure, ${now.gummis} ${if (now.gummis == 1) "Gummi" else "Gummis"}.", style = MaterialTheme.typography.bodyMedium)
+                                PixelButton("Back to camp", { camp = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
+                            }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                            PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
-                            PixelButton("Map", { mapSize = mapSize.next() }, color = Pixel.InkSoft, compact = true)
+                        else -> {
+                            DeepDive.attacks(now).chunked(2).forEachIndexed { row, pair ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                    pair.forEachIndexed { at, attack ->
+                                        val slot = row * 2 + at
+                                        MoveKey(attack, now.pp.getOrElse(slot) { 0 }, DeepDive.targets(now, slot).isNotEmpty(), Modifier.weight(1f)) { state?.let { take(DeepDive.cast(it, slot)) } }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                now.bag.forEachIndexed { slot, kind ->
+                                    DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { state?.let { take(DeepDive.use(it, slot)) } }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                    PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
+                                    PixelButton("Map", { mapSize = mapSize.next() }, color = Pixel.InkSoft, compact = true)
+                                }
+                            }
+                        }
                         }
                     }
                 }
+                if (choosing) {
+                    Column(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Pixel.Paper).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        when {
+                            listing -> DivePerkList(now) { listing = false }
+                            picking -> {
+                                DiveSays(message(now), true)
+                                DivePerkPick(now) { perk -> model.tap(Sfx.SELECT); state?.let { take(DivePerks.pick(it, perk)); state?.let(::keep) } }
+                            }
+                            else -> {
+                                DiveSays(message(now), true)
+                                DiveDoors(now, ::deeper) { state?.let { take(DeepDive.leave(it)) } }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -310,7 +340,7 @@ private fun MoveKey(attack: DiveAttack, left: Int, inReach: Boolean, modifier: M
 }
 
 private fun ending(state: DiveState): String = when (state.status) {
-    DiveStatus.CLEARED -> "You cleared ${DeepDive.dungeons[state.dungeon].title}!"
+    DiveStatus.CLEARED -> "You won the expedition on B${state.floor}F!"
     DiveStatus.LEFT -> "You left on B${state.floor}F."
     else -> "${name(state.hero)} fainted on B${state.floor}F."
 }
@@ -324,7 +354,9 @@ private fun message(state: DiveState): String {
         DiveNote.HURT -> "$who hit you."
         DiveNote.BEAT -> "$who fainted."
         DiveNote.PARTNER_DOWN -> "${state.partner?.let(::name).orEmpty()} fainted. Back next floor."
-        DiveNote.STAIRS -> "You found the stairs."
+        DiveNote.STAIRS -> if (state.floor == DiveRun.WIN_FLOOR) "Expedition won! Go on, or finish here." else "You found the stairs. Where next?"
+        DiveNote.HUNGRY -> "Your belly is rumbling."
+        DiveNote.STARVING -> "Starving! Eat an Apple."
         DiveNote.NONE -> "Find the stairs."
         DiveNote.SHOP_WELCOME -> "Welcome! Welcome! ♪"
         DiveNote.SHOP_TAB -> "Added to your tab."
@@ -359,12 +391,12 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val reduce = LocalReduceMotion.current
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(!reduce && foreground)
-    val atlas = floorImage(DeepDive.dungeons[state.dungeon].tiles)
+    val atlas = floorImage(DiveRun.places[state.dungeon].tiles)
     val things = floorImage("floor-traps")
     val icons by produceState(emptyMap<DiveKind, ImageBitmap>()) {
         value = DiveKind.entries.mapNotNull { kind -> decodeAsset("files/pmditems/${kind.icon}.png")?.let { kind to it } }.toMap()
     }
-    val species = DeepDive.dungeons[state.dungeon].let { listOfNotNull(state.hero.species, state.partner?.species, DeepDive.KECLEON) + it.foes + listOf(it.boss).filter { boss -> boss > 0 } }
+    val species = DiveRun.places[state.dungeon].let { listOfNotNull(state.hero.species, state.partner?.species, DeepDive.KECLEON) + it.foes + it.boss + state.foes.map { foe -> foe.species } }.distinct()
     val cast by produceState<DiveCast?>(null, species) {
         value = DiveCast(species.flatMap { n -> FACINGS.mapNotNull { a -> strip(Dex.defaultForm(n).id, a)?.let { (n to a) to it } } }.toMap())
     }
@@ -486,7 +518,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         }
         state.items.filter { it.price > 0 && known(it.spot.x, it.spot.y) }.forEach { item ->
             val bottom = at(Offset(item.spot.x.toFloat(), item.spot.y + 0.5f))
-            val text = measure.measure("${item.price}", small)
+            val text = measure.measure("${item.price}", small.copy(fontSize = small.fontSize / maxOf(1f, fontScale)))
             val corner = Offset(bottom.x - text.size.width / 2f, bottom.y - text.size.height)
             drawRect(Pixel.Outline, corner - Offset(Spacing.Tight.toPx(), 0f), Size(text.size.width + Spacing.Tight.toPx() * 2, text.size.height.toFloat()))
             drawText(text, Color.White, corner)
@@ -498,23 +530,19 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DiveCamp(progress: DiveProgress, onDive: (Int) -> Unit, onChange: ((DiveProgress) -> DiveProgress) -> Unit) {
+private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((DiveProgress) -> DiveProgress) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
             ItemIcon(DiveKind.TREASURE.icon, size = Sizes.Icon, description = "Treasure")
-            Text("${progress.treasure}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("Treasure ${progress.treasure}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             ItemIcon(DiveKind.GUMMI.icon, size = Sizes.Icon, description = "IQ")
             Text("IQ ${progress.iq}", style = MaterialTheme.typography.titleMedium)
         }
-        val up = DeepDive.dungeons.indices.filter { DeepDive.unlocked(progress, it) }
-        val next = up.firstOrNull { it !in progress.cleared } ?: up.last()
-        DeepDive.dungeons.forEachIndexed { i, dungeon ->
-            val open = DeepDive.unlocked(progress, i)
-            val detail = if (dungeon.floors > 0) "${dungeon.floors} floors" else "Endless"
-            val label = "${dungeon.title}, $detail" + if (i in progress.cleared) ", cleared" else ""
-            if (open) PixelButton(label, { onDive(i) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = i == next)
-            else DiveLocked(dungeon.title)
-        }
+        PixelButton("Start expedition", onDive, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
+        Text(
+            if (progress.deepest > 0) "Deepest floor: B${progress.deepest}F" else "Beat floor 15 to win.",
+            style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft,
+        )
         var opened by remember { mutableStateOf<CampSection?>(null) }
         CampSection.entries.forEach { section ->
             val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills, ${DeepDive.SKILLS_ON} at once"
