@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.Sizes
@@ -121,54 +122,65 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
     var kind by remember { mutableStateOf(list?.kind ?: ListKind.TASKS) }
     var reset by remember { mutableStateOf(list?.reset ?: ChecklistReset.NEVER) }
     var startFrom by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
     val templates = model.data.lists.filter { it.template.isNotEmpty() && it.id != list?.id }
     FormBox {
         FormStack {
             PixelField(
                 name, { name = it.take(TaskList.MAX_NAME) }, Modifier.fillMaxWidth(), singleLine = true,
-                label = "Name",
+                label = "Name", large = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             )
-            PixelChoice(ListKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) kind = k }, label = "Kind")
-            if (kind == ListKind.CHECKLIST) {
-                PixelChoice(ChecklistReset.entries.toList(), reset, { it?.label ?: "" }, { r -> if (r != null) reset = r }, label = "Untick")
-                if (list == null && templates.isNotEmpty()) PixelChoice(
-                    listOf<String?>(null) + templates.map { it.id }, startFrom, { id -> templates.firstOrNull { it.id == id }?.let { "${it.name} (${it.template.size})" } ?: "Empty" },
-                    { startFrom = it }, label = "Start from",
-                )
-                if (list != null) PixelButton(
-                    if (list.template.isEmpty()) "Save items as template" else "Update template (${list.template.size})",
-                    { store.saveTemplate(list.id); model.say("Template saved.") }, color = Pixel.InkSoft, compact = true,
-                )
-            }
-            FieldLabel("Colour")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                TaskList.COLORS.forEachIndexed { i, c ->
-                    val on = c == color
-                    Box(
-                        Modifier.size(Spacing.Target).clip(DialogueShape)
-                            .selectable(on, role = Role.RadioButton) { color = c }
-                            .semantics { contentDescription = taskColorNames[i] },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(Modifier.size(Sizes.Icon).background(Color(c), DialogueShape).border(if (on) 3.dp else 0.dp, if (on) Pixel.Ink else Color.Transparent, DialogueShape))
+            Column {
+                FormSetting("Kind", kind.label, editing, { editing = it }) {
+                    PixelChoice(ListKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; editing = null } }, label = "Kind")
+                }
+                if (kind == ListKind.CHECKLIST) {
+                    FormSetting("Untick", reset.label, editing, { editing = it }) {
+                        PixelChoice(ChecklistReset.entries.toList(), reset, { it?.label ?: "" }, { r -> if (r != null) { reset = r; editing = null } }, label = "Untick")
+                    }
+                    if (list == null && templates.isNotEmpty()) FormSetting("Start from", templates.firstOrNull { it.id == startFrom }?.let { "${it.name} (${it.template.size})" } ?: "Empty", editing, { editing = it }) {
+                        PixelChoice(
+                            listOf<String?>(null) + templates.map { it.id }, startFrom, { id -> templates.firstOrNull { it.id == id }?.let { "${it.name} (${it.template.size})" } ?: "Empty" },
+                            { startFrom = it; editing = null }, label = "Start from",
+                        )
+                    }
+                }
+                FormSetting("Colour", taskColorNames.getOrNull(TaskList.COLORS.indexOf(color)).orEmpty(), editing, { editing = it }) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        TaskList.COLORS.forEachIndexed { i, c ->
+                            val on = c == color
+                            Box(
+                                Modifier.size(Spacing.Target).clip(DialogueShape)
+                                    .selectable(on, role = Role.RadioButton) { color = c; editing = null }
+                                    .semantics { contentDescription = taskColorNames[i] },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(Modifier.size(Sizes.Icon).background(Color(c), DialogueShape).border(if (on) 3.dp else 0.dp, if (on) Pixel.Ink else Color.Transparent, DialogueShape))
+                            }
+                        }
+                    }
+                }
+                FormSetting("Icon", icon.replace('-', ' '), editing, { editing = it }) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        TaskList.ICONS.forEach { id ->
+                            val on = id == icon
+                            Box(
+                                Modifier.size(Spacing.Target).clip(PixelShape)
+                                    .background(if (on) Color(color).copy(alpha = 0.2f) else Color.Transparent)
+                                    .border(if (on) 2.dp else 0.dp, if (on) Color(color) else Color.Transparent, PixelShape)
+                                    .selectable(on, role = Role.RadioButton) { icon = id; editing = null }
+                                    .semantics { contentDescription = id.replace('-', ' ') },
+                                contentAlignment = Alignment.Center,
+                            ) { ItemIcon(id, size = 36.dp, description = null) }
+                        }
                     }
                 }
             }
-            FieldLabel("Icon")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                TaskList.ICONS.forEach { id ->
-                    val on = id == icon
-                    Box(
-                        Modifier.size(Spacing.Target).clip(PixelShape)
-                            .background(if (on) Color(color).copy(alpha = 0.2f) else Color.Transparent)
-                            .border(if (on) 2.dp else 0.dp, if (on) Color(color) else Color.Transparent, PixelShape)
-                            .selectable(on, role = Role.RadioButton) { icon = id }
-                            .semantics { contentDescription = id.replace('-', ' ') },
-                        contentAlignment = Alignment.Center,
-                    ) { ItemIcon(id, size = 36.dp, description = null) }
-                }
-            }
+            if (kind == ListKind.CHECKLIST && list != null) PixelButton(
+                if (list.template.isEmpty()) "Save items as template" else "Update template (${list.template.size})",
+                { store.saveTemplate(list.id); model.say("Template saved.") }, color = Pixel.InkSoft, compact = true,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 PixelButton(if (list == null) "Add list" else "Save", {
                     if (list == null) done(store.addList(name, color, icon, kind, startFrom)?.let { made -> if (made.kind == ListKind.CHECKLIST && reset != ChecklistReset.NEVER) store.updateList(made.copy(reset = reset)); made.id })

@@ -51,6 +51,7 @@ import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormLabel
 import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
@@ -332,7 +333,9 @@ private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: 
     }
 }
 
-/** The recipe form. A name is all it needs; everything else sits under More, which opens by itself when there is something to check (an import, an edit). */
+private fun lineCount(n: Int) = if (n == 0) "" else if (n == 1) "1 line" else "$n lines"
+
+/** The recipe form. A name is all it needs; everything else sits under Additional details, which opens by itself when there is something to check (an import, an edit). */
 @Composable
 private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved: (Recipe) -> Unit, onCancel: () -> Unit) {
     val draft = model.formDraft("base:recipe:" + if (isNew) "new:${start.source}" else start.id)
@@ -349,22 +352,37 @@ private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved
     var note by draft.kept("note") { mutableStateOf(start.note) }
     var more by draft.kept("more") { mutableStateOf(start.name.isNotBlank()) }
     var message by remember(start) { mutableStateOf<String?>(null) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         FormGroup {
-            PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", placeholder = "Add a recipe", singleLine = true, keyboardOptions = sentenceKeys)
+            PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", placeholder = "Add a recipe", singleLine = true, large = true, keyboardOptions = sentenceKeys)
         }
-        FormDisclosure("More", more, { more = !more }) {
-            FormGroup {
-                PixelField(category, { category = it.take(app.pokeplan.base.BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    DigitsField(servings, { servings = it }, 3, Modifier.weight(1f), label = "Servings")
-                    DigitsField(prep, { prep = it }, 4, Modifier.weight(1f), label = "Prep, min")
-                    DigitsField(cook, { cook = it }, 4, Modifier.weight(1f), label = "Cook, min")
+        FormDisclosure("Additional details", more, { more = !more }) {
+            Column {
+                FormSetting("Category", category, editing, { editing = it }) {
+                    PixelField(category, { category = it.take(app.pokeplan.base.BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
                 }
-                PixelField(ingredients, { ingredients = it }, Modifier.fillMaxWidth(), label = "Ingredients, one per line", minLines = 4, long = true)
-                PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, one per line", minLines = 4, keyboardOptions = sentenceKeys, long = true)
-                PixelField(note, { note = it.take(app.pokeplan.base.BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note, optional", minLines = 2, keyboardOptions = sentenceKeys, long = true)
-                PixelField(source, { source = it.take(RecipeRules.LINK_MAX) }, Modifier.fillMaxWidth(), label = "Web address, optional", singleLine = true, keyboardOptions = linkKeys)
+                FormSetting("Servings", servings, editing, { editing = it }) {
+                    DigitsField(servings, { servings = it }, 3, Modifier.fillMaxWidth(), label = "Servings")
+                }
+                FormSetting("Prep", if (prep.isEmpty()) "" else "$prep min", editing, { editing = it }) {
+                    DigitsField(prep, { prep = it }, 4, Modifier.fillMaxWidth(), label = "Prep, min")
+                }
+                FormSetting("Cook", if (cook.isEmpty()) "" else "$cook min", editing, { editing = it }) {
+                    DigitsField(cook, { cook = it }, 4, Modifier.fillMaxWidth(), label = "Cook, min")
+                }
+                FormSetting("Ingredients", lineCount(RecipeRules.ingredientLines(ingredients).size), editing, { editing = it }) {
+                    PixelField(ingredients, { ingredients = it }, Modifier.fillMaxWidth(), label = "Ingredients, one per line", minLines = 4, long = true)
+                }
+                FormSetting("Steps", lineCount(RecipeRules.stepLines(steps).size), editing, { editing = it }) {
+                    PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, one per line", minLines = 4, keyboardOptions = sentenceKeys, long = true)
+                }
+                FormSetting("Note", note, editing, { editing = it }) {
+                    PixelField(note, { note = it.take(app.pokeplan.base.BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note, optional", minLines = 2, keyboardOptions = sentenceKeys, long = true)
+                }
+                FormSetting("Web address", source, editing, { editing = it }) {
+                    PixelField(source, { source = it.take(RecipeRules.LINK_MAX) }, Modifier.fillMaxWidth(), label = "Web address, optional", singleLine = true, keyboardOptions = linkKeys)
+                }
             }
         }
         FormSave(if (isNew) "Add recipe" else "Save", {

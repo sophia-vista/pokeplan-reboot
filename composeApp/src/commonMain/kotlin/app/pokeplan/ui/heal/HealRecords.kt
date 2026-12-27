@@ -27,7 +27,8 @@ import app.pokeplan.plan.toLocalDateTime
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelTimeField
-import app.pokeplan.ui.screens.SettingLine
+import app.pokeplan.ui.screens.FormGroup
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
@@ -161,7 +162,7 @@ private fun SymptomFields(model: AppModel, record: SymptomRecord?, register: (()
     var endDay by remember { mutableStateOf(ended?.date) }
     var endTime by remember { mutableStateOf(ended?.time ?: started.time) }
     var note by remember { mutableStateOf(record?.note.orEmpty()) }
-    var openWhen by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
     fun moment(day: LocalDate, time: LocalTime) = "${day.short()}, ${app.pokeplan.ui.AppFormats.time(time)}"
     register {
         val start = LocalDateTime(startDay, startTime).toEpochMillis(zone)
@@ -169,30 +170,34 @@ private fun SymptomFields(model: AppModel, record: SymptomRecord?, register: (()
             SymptomRecord(record?.id.orEmpty(), name, start, startDay, severity, endDay?.let { LocalDateTime(it, endTime).toEpochMillis(zone) }, note),
         ).refused
     }
-    PixelField(name, { name = it.take(HealRules.SYMPTOM_NAME_MAX) }, Modifier.fillMaxWidth(), label = "What", singleLine = true)
-    val recent = HealRules.recentSymptomNames(model.healData)
-    if (recent.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        recent.forEach { r -> PixelButton(r, { name = r }, Modifier.weight(1f), Pixel.InkSoft, compact = true) }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("How strong, if you want", style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Severity.entries.forEach { s ->
-                PixelButton(s.label, { severity = if (severity == s) null else s }, Modifier.weight(1f), if (severity == s) ModuleAccent.HEAL.accent else Pixel.InkSoft, compact = true, main = severity == s)
-            }
+    FormGroup {
+        PixelField(name, { name = it.take(HealRules.SYMPTOM_NAME_MAX) }, Modifier.fillMaxWidth(), label = "What", singleLine = true, large = true)
+        val recent = HealRules.recentSymptomNames(model.healData)
+        if (recent.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            recent.forEach { r -> PixelButton(r, { name = r }, Modifier.weight(1f), Pixel.InkSoft, compact = true) }
         }
     }
-    SettingLine("Started", moment(startDay, startTime), { openWhen = if (openWhen == "Started") null else "Started" })
-    if (openWhen == "Started") {
-        PixelDateField(startDay, today, ModuleAccent.HEAL.accent, { it?.let { d -> startDay = d } }, presets = PAST, max = today)
-        PixelTimeField(startTime, { it?.let { t -> startTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
+    Column {
+        FormSetting("Strength", severity?.label.orEmpty(), editing, { editing = it }) {
+            Text("How strong, if you want", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Severity.entries.forEach { s ->
+                    PixelButton(s.label, { severity = if (severity == s) null else s; editing = null }, Modifier.weight(1f), if (severity == s) ModuleAccent.HEAL.accent else Pixel.InkSoft, compact = true, main = severity == s)
+                }
+            }
+        }
+        FormSetting("Started", moment(startDay, startTime), editing, { editing = it }) {
+            PixelDateField(startDay, today, ModuleAccent.HEAL.accent, { it?.let { d -> startDay = d } }, presets = PAST, max = today)
+            PixelTimeField(startTime, { it?.let { t -> startTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
+        }
+        FormSetting("Ended", endDay?.let { moment(it, endTime) } ?: "Not set", editing, { editing = it }) {
+            PixelDateField(endDay, today, ModuleAccent.HEAL.accent, { endDay = it }, presets = PAST, noneLabel = "Not set", max = today)
+            if (endDay != null) PixelTimeField(endTime, { it?.let { t -> endTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
+        }
+        FormSetting("Note", note, editing, { editing = it }) {
+            PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+        }
     }
-    SettingLine("Ended", endDay?.let { moment(it, endTime) } ?: "Not set", { openWhen = if (openWhen == "Ended") null else "Ended" })
-    if (openWhen == "Ended") {
-        PixelDateField(endDay, today, ModuleAccent.HEAL.accent, { endDay = it }, presets = PAST, noneLabel = "Not set", max = today)
-        if (endDay != null) PixelTimeField(endTime, { it?.let { t -> endTime = t } }, ModuleAccent.HEAL.accent, label = "Time")
-    }
-    PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
 }
 
 @Composable
@@ -204,11 +209,22 @@ private fun VisitFields(model: AppModel, record: Appointment?, register: (() -> 
     var place by remember { mutableStateOf(record?.place.orEmpty()) }
     var note by remember { mutableStateOf(record?.note.orEmpty()) }
     register { model.heal.saveAppointment(Appointment(record?.id.orEmpty(), name, day, time, place, note)).refused }
-    PixelField(name, { name = it.take(HealRules.SYMPTOM_NAME_MAX) }, Modifier.fillMaxWidth(), label = "What", singleLine = true)
-    PixelDateField(day, today, ModuleAccent.HEAL.accent, { it?.let { d -> day = d } })
-    PixelTimeField(time, { time = it }, ModuleAccent.HEAL.accent, label = "Time, if you know it")
-    PixelField(place, { place = it.take(HealRules.PLACE_MAX) }, Modifier.fillMaxWidth(), label = "Place", singleLine = true)
-    PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+    var editing by remember { mutableStateOf<String?>(null) }
+    PixelField(name, { name = it.take(HealRules.SYMPTOM_NAME_MAX) }, Modifier.fillMaxWidth(), label = "What", singleLine = true, large = true)
+    Column {
+        FormSetting("Date", day.short(), editing, { editing = it }) {
+            PixelDateField(day, today, ModuleAccent.HEAL.accent, { it?.let { d -> day = d } })
+        }
+        FormSetting("Time", time?.let { clockText(it) }.orEmpty(), editing, { editing = it }) {
+            PixelTimeField(time, { time = it }, ModuleAccent.HEAL.accent, label = "Time, if you know it")
+        }
+        FormSetting("Place", place, editing, { editing = it }) {
+            PixelField(place, { place = it.take(HealRules.PLACE_MAX) }, Modifier.fillMaxWidth(), label = "Place", singleLine = true)
+        }
+        FormSetting("Note", note, editing, { editing = it }) {
+            PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+        }
+    }
 }
 
 @Composable
@@ -217,6 +233,11 @@ private fun NoteFields(model: AppModel, record: HealthNote?, register: (() -> St
     var day by remember { mutableStateOf(record?.day ?: today) }
     var text by remember { mutableStateOf(record?.text.orEmpty()) }
     register { model.heal.saveHealthNote(HealthNote(record?.id.orEmpty(), day, text)).refused }
-    PixelDateField(day, today, ModuleAccent.HEAL.accent, { it?.let { d -> day = d } }, presets = PAST, max = today)
+    var editing by remember { mutableStateOf<String?>(null) }
     PixelField(text, { text = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+    Column {
+        FormSetting("Date", day.short(), editing, { editing = it }) {
+            PixelDateField(day, today, ModuleAccent.HEAL.accent, { it?.let { d -> day = d } }, presets = PAST, max = today)
+        }
+    }
 }

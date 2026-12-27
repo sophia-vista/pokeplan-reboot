@@ -1,5 +1,8 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.screens.FormSetting
+import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.TextBox
@@ -306,16 +309,20 @@ private fun PayForm(
     val hide = model.mintData.settings.hideValues
     var from by remember(key) { mutableStateOf(sources.firstOrNull()?.id) }
     var payDay by remember(key) { mutableStateOf(today) }
+    var line by remember(key) { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         DecimalField(
             amountShown(amount, defaultMinor, cur, hide), { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
             large = true, prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
         )
-        if (sources.isNotEmpty()) {
-            PixelDropdown(sources.map { it.id }, from, { id -> sources.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) from = id }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay from")
+        Column {
+            if (sources.isNotEmpty()) FormSetting("Pay from", sources.firstOrNull { it.id == from }?.name.orEmpty(), line, { line = it }, "Choose") {
+                PixelDropdown(sources.map { it.id }, from, { id -> sources.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) from = id; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay from")
+            }
+            FormSetting("Paid on", if (payDay == today) "Today" else payDay.short(), line, { line = it }) {
+                PixelDateField(payDay, today, ModuleAccent.MINT.accent, { payDay = it ?: today }, max = today)
+            }
         }
-        FieldLabel("Paid on")
-        PixelDateField(payDay, today, ModuleAccent.MINT.accent, { payDay = it ?: today }, max = today)
         if (caption != null) Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         FormSave("Pay", {
             val m = amountEdited(amount, defaultMinor, cur, hide)
@@ -359,7 +366,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         if (editingPlan || renaming) app.pokeplan.ui.screens.UpTo { editingPlan = false; renaming = false }
         when {
             editingPlan -> {
-                DecimalField(amountShown(editAmount, v.plan.totalMinor, cur, hide), { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Purchase amount", prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else null)
+                DecimalField(amountShown(editAmount, v.plan.totalMinor, cur, hide), { editAmount = it }, 16, Modifier.fillMaxWidth(), label = "Purchase amount", large = true, prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else null)
                 InstallmentTerms(model, planAccount, editTerms, amountEdited(editAmount, v.plan.totalMinor, cur, hide), data.transactions.firstOrNull { it.id == v.plan.purchaseTxId }?.day ?: v.plan.startDay)
                 Text("Only the schedule changes: the purchase stays one expense, and nothing already recorded is moved.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 FormSave("Save plan", {
@@ -572,20 +579,23 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
     var date by remember { mutableStateOf(today) }
     val terms = remember { TermsState(startCount, startFee) }
     var refused by remember { mutableStateOf<String?>(null) }
+    var line by remember { mutableStateOf<String?>(null) }
     val total = Money.parse(amount, cur)?.takeIf { it > 0 }
     FormStack {
         if (titled) PixelTitle("Add purchase plan")
-        PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Purchase or order name", singleLine = true)
+        PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Purchase or order name", singleLine = true, large = true)
         DecimalField(
             amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
             large = true, prefix = cur, placeholder = "0.00",
         )
-        FormDivider()
-        FormGroup {
+        Column {
             val expenseCategories = model.mintData.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
-            PixelDropdown(listOf<String?>(null) + expenseCategories.map { it.id }, categoryId, { id -> expenseCategories.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Category")
-            FieldLabel("Date")
-            PixelDateField(date, today, ModuleAccent.MINT.accent, { date = it ?: today }, max = today)
+            FormSetting("Category", expenseCategories.firstOrNull { it.id == categoryId }?.name ?: "None", line, { line = it }) {
+                PixelDropdown(listOf<String?>(null) + expenseCategories.map { it.id }, categoryId, { id -> expenseCategories.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Category")
+            }
+            FormSetting("Date", if (date == today) "Today" else date.short(), line, { line = it }) {
+                PixelDateField(date, today, ModuleAccent.MINT.accent, { date = it ?: today }, max = today)
+            }
         }
         InstallmentTerms(model, a, terms, total, date)
         refused?.let { Report(model, it, NoticeTone.WARNING) }
@@ -615,22 +625,38 @@ internal fun InstallmentTerms(model: AppModel, a: FinancialAccount, t: TermsStat
     val fee = t.fee(cur)
     val firstDue = t.firstDue(a, date)
     val schedule = if (total != null && total > 0 && count != null && fee != null && Installments.checkRequest(a.type, total, count, fee) == app.pokeplan.kit.Check.Ok) Installments.generate(total, count, t.every, firstDue, fee) else null
+    var line by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            DigitsField(t.countText, { t.countText = it }, 2, Modifier.weight(1f), label = "Installments (1 to ${Installments.MAX_COUNT})")
-            PixelDropdown(PlanEvery.entries.toList(), t.every, { it?.label ?: "" }, { e -> if (e != null) t.every = e }, Modifier.weight(1f), key = ModuleAccent.MINT.accent, label = "Every")
-        }
-        FieldLabel("First due")
-        PixelDateField(firstDue, today, ModuleAccent.MINT.accent, { t.firstOverride = it }, min = date)
-        PixelDropdown(FeeChoice.entries.toList(), t.choice, { it?.label ?: "" }, { c -> if (c != null) t.choice = c }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Fee")
-        if (t.choice != FeeChoice.NONE) {
-            PixelField(
-                if (t.choice == FeeChoice.RATE) t.typedFee.orEmpty() else amountShown(t.typedFee, t.storedFee, cur, t.hide), { t.typedFee = if (t.choice == FeeChoice.RATE) it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(6) else money(it) }, Modifier.fillMaxWidth(),
-                label = when (t.choice) { FeeChoice.PER -> "Fee on each installment"; FeeChoice.TOTAL -> "Total fee"; else -> "Percent each period" }, singleLine = true,
-                placeholder = if (t.hide && t.storedFee != null && t.choice != FeeChoice.RATE) HIDDEN_AMOUNT else null,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-            PixelChoice(listOf(false, true), t.interest, { if (it == true) "Interest" else "Fee" }, { if (it != null) t.interest = it }, label = "Charged as", key = ModuleAccent.MINT.accent)
+        Column {
+            FormSetting("Installments", t.countText, line, { line = it }) {
+                DigitsField(t.countText, { t.countText = it }, 2, Modifier.fillMaxWidth(), label = "Installments (1 to ${Installments.MAX_COUNT})")
+            }
+            FormSetting("Every", t.every.label, line, { line = it }) {
+                PixelDropdown(PlanEvery.entries.toList(), t.every, { it?.label ?: "" }, { e -> if (e != null) t.every = e; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Every")
+            }
+            FormSetting("First due", AppFormats.date(firstDue), line, { line = it }) {
+                PixelDateField(firstDue, today, ModuleAccent.MINT.accent, { t.firstOverride = it }, min = date)
+            }
+            FormSetting("Fee", t.choice.label, line, { line = it }) {
+                PixelDropdown(FeeChoice.entries.toList(), t.choice, { it?.label ?: "" }, { c -> if (c != null) t.choice = c; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Fee")
+            }
+            if (t.choice != FeeChoice.NONE) {
+                val feeLabel = when (t.choice) { FeeChoice.PER -> "Fee on each installment"; FeeChoice.TOTAL -> "Total fee"; else -> "Percent each period" }
+                val storedFee = t.storedFee
+                val shownFee = if (t.choice == FeeChoice.RATE) t.typedFee.orEmpty()
+                    else t.typedFee?.takeUnless { untouched(it, t.hide) } ?: storedFee?.let { model.mint.show(it, cur) }.orEmpty()
+                FormSetting(feeLabel, shownFee, line, { line = it }) {
+                    PixelField(
+                        if (t.choice == FeeChoice.RATE) t.typedFee.orEmpty() else amountShown(t.typedFee, t.storedFee, cur, t.hide), { t.typedFee = if (t.choice == FeeChoice.RATE) it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(6) else money(it) }, Modifier.fillMaxWidth(),
+                        label = feeLabel, singleLine = true,
+                        placeholder = if (t.hide && t.storedFee != null && t.choice != FeeChoice.RATE) HIDDEN_AMOUNT else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
+                FormSetting("Charged as", if (t.interest) "Interest" else "Fee", line, { line = it }) {
+                    PixelChoice(listOf(false, true), t.interest, { if (it == true) "Interest" else "Fee" }, { if (it != null) t.interest = it; line = null }, label = "Charged as", key = ModuleAccent.MINT.accent)
+                }
+            }
         }
         if (schedule != null) {
             FieldLabel("Schedule")
