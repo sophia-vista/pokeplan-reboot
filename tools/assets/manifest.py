@@ -96,7 +96,7 @@ def packaged():
     items = {p.name for p in top('items', '*.png')}
     for path in top('items', '*.png'):
         name = path.name
-        if not name.endswith('-berry.png') and (not name.endswith('-mail.png') or name == 'tropic-mail.png'):
+        if not name.endswith('-berry.png') and (not name.endswith('-mail.png') or name.removesuffix('-mail.png') in ('grass', 'bloom', 'wave', 'tropic', 'air', 'snow', 'flame', 'space')):
             yield f'files/items/{name}', path
     for stem in gradle_list('from(rootProject.file("assets/items-all")) { include(listOf(', ').map'):
         if f'{stem}.png' not in items:
