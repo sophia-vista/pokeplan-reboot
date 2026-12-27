@@ -24,7 +24,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 - **Strength** follows the floor number only, so any place can come first.
 - **A turn:** tap a square to step towards it, in any of eight directions; everyone else then moves once. Walking into a foe attacks it. A corner cannot be cut. A turn can also be waited out. No timer.
 - **Doors:** at the stairs choose 1 of 2 next floors (plain, Kecleon shop, Monster House), or leave with the treasure. A boss floor has one door.
-- **Foes:** each place has its own. They chase what is near and wander otherwise. More of them, and stronger, on each floor. Each has one move of its own type. About 1 in 4 starts asleep and wakes when you come within 2 squares or hit it.
+- **Foes:** each place has its own. They chase what is near and wander otherwise. More of them, and stronger, on each floor. Each has one move of its own type. About 1 in 4 starts asleep and wakes when you stand beside it or hit it.
 - **Health:** the leader gets 1 back every 2 turns. An ally who faints is back on the next floor. If the leader faints the run is over. Real Pokémon are never harmed.
 - **Belly:** 100, falling 1 every 2 turns. An Apple fills it. At 0 you lose 1 health a turn.
 - **Saved** after every turn, so a run can be left and resumed.
@@ -40,7 +40,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 | Power | 2 more damage | 5 |
 | Focus | moves of your own type hit a quarter harder | 2 |
 | Deep PP | 2 more uses for each move | 2 |
-| Reach | Line and Room moves go 1 square further | 2 |
+| Reach | Line moves go 1 square further | 2 |
 | Leech | 4 health back when a foe is beaten | 3 |
 | Thorns | a foe that hits you takes 3 | 3 |
 | Snack | the belly falls slower | 2 |
@@ -60,9 +60,10 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 ## Moves, growth and base
 
 - **Moves:** the leader and each ally have up to four damaging moves from their own learnset, different types first, refilled each floor. Uses: 6 up to 50 power, 5 up to 70, else 3.
-- **Ranges:** Front (one foe beside), Lunge (straight, 2 squares), Line (straight, 4 squares), Around (every foe beside), Room (every foe within 3). A move aims itself; with nothing in range it is not spent.
+- **Fights run on the grid engine** (`FEATURES/BATTLE_SYSTEMS.md`): ranges, sight, walls and how foes think are its rules. A move aims itself; with nothing in range it is not spent.
+- **Damage:** the engine's formula from base stats held between 50 and 80. A foe hits at 0.2 plus 0.02 a floor of it; the leader adds its level and Power. *(tune)*
 - **Types:** the games' type chart. Super effective x1.4, not very x0.7, no effect x0.5, each of a foe's two types counting.
-- **Status:** some moves burn or poison (2 damage a turn for 3 turns) or paralyse a foe (acts every other turn, 4 turns). The leader can be burnt or poisoned, never paralysed, and it never takes the last health.
+- **Status:** some moves burn or poison (3 turns) or paralyse a foe (acts every other turn, 4 turns). A foe loses a twelfth of its health a turn, the leader 2. The leader can be burnt or poisoned, never paralysed, and it never takes the last health.
 - **Levels:** every 5 foes beaten in a run give a level: 4 health, 1 damage and an upgrade.
 - **Gummis:** about 2 floors in 5 hold one. Each is 1 IQ, kept even after fainting.
 - **IQ skills**, 3 on at once: Trap Seer (IQ 3), Type Master (6, super effective hits x1.6), Survivor (10), PP Saver (15).

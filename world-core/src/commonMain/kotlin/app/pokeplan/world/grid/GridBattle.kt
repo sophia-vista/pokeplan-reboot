@@ -70,6 +70,7 @@ class Fighter(
     var asleep: Boolean = false,
 ) {
     var hp = maxHp
+    var reach = 0
     var facing = Cell(0, 1)
     var ailment: DiveAilment? = null
     var ailmentTurns = 0
@@ -107,7 +108,7 @@ class GridBattle(val map: GridMap, val fighters: List<Fighter>, private val mult
     fun targets(who: Fighter, move: DiveAttack, dir: Cell): List<Fighter> = when (move.range) {
         DiveRange.FRONT -> listOfNotNull(near(who, who.cell, dir))
         DiveRange.LUNGE -> listOfNotNull(near(who, who.cell, dir) ?: if (map.canStep(who.cell, dir) && at(who.cell + dir) == null) near(who, who.cell + dir, dir) else null)
-        DiveRange.LINE -> listOfNotNull(along(who, dir, move.range.reach))
+        DiveRange.LINE -> listOfNotNull(along(who, dir, move.range.reach + who.reach))
         DiveRange.AROUND -> foesOf(who).filter { it.cell.distance(who.cell) == 1 }
         DiveRange.ROOM -> foesOf(who).filter { map.sees(who.cell, it.cell) }
     }

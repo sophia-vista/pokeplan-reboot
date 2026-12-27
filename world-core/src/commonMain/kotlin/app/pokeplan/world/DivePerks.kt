@@ -7,7 +7,7 @@ enum class DivePerk(val title: String, val does: String, val most: Int) {
     POWER("Power", "2 more damage", 5),
     FOCUS("Focus", "Your own type hits harder", 2),
     DEEP_PP("Deep PP", "2 more uses for each move", 2),
-    REACH("Reach", "Line and Room moves go further", 2),
+    REACH("Reach", "Line moves go further", 2),
     LEECH("Leech", "Heal 4 when a foe faints", 3),
     THORNS("Thorns", "Foes that hit you take 3", 3),
     SNACK("Snack", "Your belly falls slower", 2),
