@@ -108,6 +108,10 @@ object Contests {
     val FESTIVAL_PRIZES = listOf(600, 800, 1_000, 1_200, 1_500)
     internal val rivalPool = listOf(25, 35, 39, 52, 113, 133, 172, 175, 300, 311, 312, 351, 417, 427, 572)
 
+    val RIBBONS: Int get() = ContestKind.entries.size * RANKS.size
+
+    fun ribbons(world: WorldData): Int = ContestKind.entries.sumOf { rank(world, it) }
+
     fun rank(data: WorldData, kind: ContestKind): Int = data.ribbons[kind.name] ?: 0
 
     fun rank(data: WorldData, kind: ContestKind, entrantId: String): Int = data.honours[entrantId]?.ribbons?.get(kind.name) ?: 0
