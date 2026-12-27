@@ -558,7 +558,7 @@ private fun SwapPicker(state: RescueState, slot: Int, name: String, close: () ->
                     Area("Next", RescueBase.nextTheme(state).title, RescueBase.nextTheme(state).types)
                 }
                 Column(Modifier.heightIn(max = PANEL).verticalScroll(rememberScrollState())) {
-                    Faces(order, state.takeIf { battling }, state, pick)
+                    Faces(order, state.takeIf { battling }, state, { RescueBase.wouldBe(state, slot, it) }, pick)
                 }
                 PixelButton("Close", close, Modifier.fillMaxWidth(), compact = true)
             }
@@ -625,14 +625,15 @@ private fun IqPicks(state: RescueState, slot: Int, pick: (RescueIq) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Faces(species: List<Int>, against: RescueState? = null, team: RescueState? = null, pick: (Int) -> Unit) {
+private fun Faces(species: List<Int>, against: RescueState? = null, team: RescueState? = null, becomes: (Int) -> Int = { it }, pick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         species.forEach {
-            val name = RescueBase.form(it).name
+            val look = becomes(it)
+            val name = RescueBase.form(look).name
             Column(Modifier.width(Sizes.SpriteM).clickable(onClickLabel = "Pick $name", role = Role.Button) { pick(it) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Portrait(it, false, name, size = Sizes.SpriteS)
+                Portrait(look, false, name, size = Sizes.SpriteS)
                 Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                against?.let { state -> MATCH_WORDS[RescueBase.match(state, it)]?.let { word -> Text(word, style = MaterialTheme.typography.bodySmall, color = if (word == "Strong") Module.WORLD.look.accent else Pixel.InkSoft) } }
+                against?.let { state -> MATCH_WORDS[RescueBase.match(state, look)]?.let { word -> Text(word, style = MaterialTheme.typography.bodySmall, color = if (word == "Strong") Module.WORLD.look.accent else Pixel.InkSoft) } }
                 team?.let { state ->
                     val note = when {
                         state.helpers.indices.any { slot -> RescueBase.species(state, slot) == it } -> "In team"

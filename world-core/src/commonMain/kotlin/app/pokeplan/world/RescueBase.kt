@@ -465,6 +465,8 @@ object RescueBase {
         )
     }
 
+    fun wouldBe(state: RescueState, slot: Int, species: Int): Int = evolved(species, state.helpers.getOrNull(slot)?.level ?: 1, state.forms)
+
     fun nextTheme(state: RescueState): RescueTheme = theme(state, ((state.floor - 1) / BOSS_EVERY + 1) * BOSS_EVERY + 1)
 
     fun bestTeam(state: RescueState): RescueState =
