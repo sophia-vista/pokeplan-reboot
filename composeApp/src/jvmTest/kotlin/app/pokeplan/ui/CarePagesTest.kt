@@ -72,16 +72,9 @@ class CarePagesTest {
     }
 
     @Test
-    fun aMoodIsOneTapAndAddMoreOpensTheSameDaysCheckIn() {
-        val m = model()
-        screen(m) {
-            assertTrue(!has("Add more"))
-            click("Good")
-            assertEquals(4, m.care.diaryToday()?.mood)
-            click("Add more")
-            assertEquals(CarePage.CheckIn(), m.carePage)
-            assertTrue(has("Leave out anything you like. It saves by itself."))
-        }
+    fun todayAsksNoMoodQuestion() = screen(model()) {
+        assertTrue(has("Write") && has("Calm"))
+        assertTrue(!has("How is today?") && !has("Good"))
     }
 
     @Test

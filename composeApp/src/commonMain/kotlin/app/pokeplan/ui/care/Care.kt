@@ -80,7 +80,6 @@ import app.pokeplan.care.Skill
 import app.pokeplan.care.Skills
 import app.pokeplan.care.Visitors
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.ui.Sfx
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.ui.Sprite
 import app.pokeplan.care.JournalEntry
@@ -97,7 +96,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelBar
-import androidx.compose.ui.graphics.Color
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.ScreenHeader
@@ -142,7 +140,6 @@ import app.pokeplan.ui.screens.UpProvider
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.rememberUpSlot
 import app.pokeplan.ui.screens.StageGuest
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.PageTabs
 import app.pokeplan.ui.screens.PageFoot
 import app.pokeplan.core.pokemon.PartyIds
@@ -283,7 +280,6 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         },
         actions = {
-            MoodRow(model)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (today.isEmpty()) PixelButton("Add routine", { model.careSection = CareSection.ROUTINES }, Modifier.weight(1f), Pixel.InkSoft)
                 PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
@@ -504,25 +500,3 @@ internal fun JournalEditor(model: AppModel, e: JournalEntry, onDelete: () -> Uni
 }
 
 internal val moodNames = listOf("Rough", "Low", "Okay", "Good", "Great")
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun MoodKeys(chosen: Int?, key: Color = ModuleAccent.CARE.accent, onPick: (Int?) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        moodNames.forEachIndexed { i, name ->
-            val level = i + 1
-            TabButton(name, chosen == level, { onPick(if (chosen == level) null else level) }, Modifier.weight(name.length + 2f), key = key, horizontal = Spacing.XS)
-        }
-    }
-}
-
-@Composable
-private fun MoodRow(model: AppModel) {
-    model.careData
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        FormLabel("How is today?")
-        val mood = model.care.diaryToday()?.mood
-        MoodKeys(mood, Pixel.InkSoft) { val before = model.careData; model.care.setMood(it); model.confirmFeel(Sfx.SELECT); model.offerUndo("Mood set", model.care.undoTo(before)) }
-        if (mood != null) PixelButton("Add more", { model.carePage = CarePage.CheckIn() }, color = Pixel.InkSoft, compact = true)
-    }
-}
