@@ -3,6 +3,9 @@ package app.pokeplan.ui.world
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +35,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -70,11 +72,8 @@ import app.pokeplan.world.SafariPlace
 import app.pokeplan.world.SafariResident
 import app.pokeplan.world.SafariTrouble
 import app.pokeplan.world.SafariWorker
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.sin
 import kotlin.random.Random
 
 private const val CELL = 16
@@ -584,18 +583,11 @@ private fun BoxScope.MoodMark(mood: Int, plot: Int, unit: Dp) = Box(
 ) { Box(Modifier.size(Spacing.M).background(if (mood >= Safari.HAPPY) Pixel.Green else Pixel.Warning)) }
 
 @Composable
-internal fun SafariStar(color: Color, size: Dp, modifier: Modifier = Modifier) = Canvas(modifier.size(size)) {
-    val middle = this.size.minDimension / 2
-    val path = Path()
-    repeat(10) { i ->
-        val far = if (i % 2 == 0) middle else middle * 0.45f
-        val turn = PI.toFloat() * (i / 5f - 0.5f)
-        val x = middle + far * cos(turn)
-        val y = middle + far * sin(turn)
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+internal fun SafariStar(color: Color, size: Dp, modifier: Modifier = Modifier) {
+    val star by produceState(safariArt["safari/star"]) { value = safariArt["safari/star"] ?: decodeAsset("files/safari/star.png")?.also { safariArt["safari/star"] = it } }
+    Box(modifier.size(size)) {
+        star?.let { Image(it, null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(color), filterQuality = FilterQuality.None) }
     }
-    path.close()
-    drawPath(path, color)
 }
 
 @Composable

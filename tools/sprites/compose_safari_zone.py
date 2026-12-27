@@ -308,6 +308,10 @@ def emotes():
         write(cutout(image, (x, y, x + CELL, y + CELL)), f'emote_{name}')
 
 
+def star():
+    write(cutout(sheet('graphics/summary_screen/shiny_star.png'), (0, 8, 8, 16)), 'star')
+
+
 def main():
     metatiles, cut = Metatiles(), center()
     park(metatiles, cut, random.Random(SEED))
@@ -315,6 +319,7 @@ def main():
     places(metatiles, cut)
     guests()
     emotes()
+    star()
 
 
 main()
