@@ -1047,6 +1047,9 @@ fun App(
     }
 }
 
+internal fun hidesBar(model: AppModel, tab: Tab): Boolean =
+    model.playing || (tab == Tab.MODULES && model.module == app.pokeplan.ui.screens.Module.WORLD && model.worldSection?.isRegionGame == true)
+
 private fun AppModel.applyTargetNamed(name: String) {
     app.pokeplan.ui.launcher.PanelTarget.of(name)?.let { app.pokeplan.ui.launcher.applyPanelTarget(this, it) }
 }
@@ -1173,7 +1176,7 @@ private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches
             page(Modifier.weight(1f).fillMaxHeight())
         } else Column(Modifier.fillMaxSize()) {
             page(Modifier.weight(1f).fillMaxWidth())
-            if (model.playing) Spacer(Modifier.fillMaxWidth().background(chrome.value).windowInsetsBottomHeight(WindowInsets.navigationBars))
+            if (hidesBar(model, tab)) Spacer(Modifier.fillMaxWidth().background(chrome.value).windowInsetsBottomHeight(WindowInsets.navigationBars))
             else Column(Modifier.fillMaxWidth().background(chrome.value)) {
                 CompositionLocalProvider(LocalDensity provides navDensity) {
                     Row(
