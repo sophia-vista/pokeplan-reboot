@@ -7,7 +7,7 @@ Shared pieces any fight in the app can use (REP-326).
 - The attacker plays Attack, Shoot or Charge as the game says, falling back to a hop.
 
 ## Grid engine
-Built on its own, to be applied to Guild Expedition later. Move types, ranges, uses and ailments are Guild Expedition's (`DiveMoves`).
+Guild Expedition runs on it. Move types, ranges, uses and ailments are Guild Expedition's (`DiveMoves`).
 
 - Eight directions. No step and no close attack cuts a wall corner.
 - Sight: the whole room a Pokémon stands in, two squares in a hallway.

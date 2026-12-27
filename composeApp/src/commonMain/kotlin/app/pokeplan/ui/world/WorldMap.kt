@@ -187,7 +187,7 @@ private fun RegionDoor(model: AppModel, layer: WorldLayer) {
     val world = model.data.world
     val state = when (game) {
         WorldSection.RESCUE -> "Floor ${world.rescue.floor}"
-        WorldSection.DIVE -> "${world.diveProgress.cleared.size} of ${app.pokeplan.world.DeepDive.dungeons.size} dungeons cleared"
+        WorldSection.DIVE -> if (world.diveProgress.deepest > 0) "Deepest floor B${world.diveProgress.deepest}F" else "No expedition yet"
         WorldSection.UNDERGROUND -> if (world.digProgress.best == 0) "No wall cleared yet" else "Best: wall ${world.digProgress.best}"
         WorldSection.SAFARI -> "Day ${world.safari.day}, ${world.safari.stars} of ${app.pokeplan.world.Safari.STAR_FAME.size} stars"
         WorldSection.AVENUE -> "Day ${world.avenue.day}, rank ${world.avenue.rank}"
