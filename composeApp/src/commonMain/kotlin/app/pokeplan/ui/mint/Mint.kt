@@ -244,19 +244,21 @@ private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 today = {
                     if (empty) app.pokeplan.ui.screens.TodayBox {
                         Text("See what you have and owe.", style = MaterialTheme.typography.bodyLarge)
-                        PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
                     } else {
                         OverviewCard(model)
                         PendingReview(model)
                     }
                 },
-                actions = { if (!empty && active) MintKeys(model) },
+                actions = {
+                    if (empty) PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
+                    else if (active) MintKeys(model)
+                },
                 lines = {
                     app.pokeplan.ui.screens.QuickFillEntry(model, Module.MINT, line = true)
                     if (!empty && active) MintMore(model)
                     if (!empty) app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, line = true, found = false)
                 },
-                party = { if (!empty) MintPartyPanel(model, openPokemon) },
+                party = { MintPartyPanel(model, openPokemon) },
                 found = {
                     if (!empty) {
                         app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, found = true)

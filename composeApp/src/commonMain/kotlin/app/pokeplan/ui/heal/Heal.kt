@@ -231,7 +231,7 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     WaitingLine(model)
                     app.pokeplan.ui.pokemon.LuresAtWork(model, app.pokeplan.core.life.LifeModule.HEAL)
                 },
-                party = { if (!empty || model.data.player.partyOf(PartyIds.HEAL).isNotEmpty()) HealPartyPanel(model, openPokemon) },
+                party = { HealPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.mint.OutbreakPanel(model, app.pokeplan.core.life.LifeModule.HEAL) },
             )
             val inset = app.pokeplan.ui.LocalOverlayInset.current

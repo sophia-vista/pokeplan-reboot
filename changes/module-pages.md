@@ -1,3 +1,3 @@
 feature
 
-- **Every module opens the same way:** its scene with a Pokémon, then a box titled Today, then the quick keys.
+- **Every module opens the same way:** its scene with a Pokémon, then a box titled Today, then the quick keys in one row, then the party.

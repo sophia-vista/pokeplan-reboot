@@ -216,7 +216,8 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
                     ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = app.pokeplan.ui.theme.Sizes.TodayScene, keep = 166f / 336f)
                     FirstRecordEgg(model, app.pokeplan.app.Tutorials.PLAN_FOCUS, model.data.tasks.count { it.completedAtMillis != null })
                 },
-                today = { app.pokeplan.ui.plan.PlanToday(model, focusTab) },
+                today = { app.pokeplan.ui.plan.PlanToday(model) },
+                actions = { app.pokeplan.ui.plan.PlanKeys(model, focusTab) },
                 lines = {
                     QuickFillEntry(model, Module.PLAN, line = true)
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN, line = true, found = false)

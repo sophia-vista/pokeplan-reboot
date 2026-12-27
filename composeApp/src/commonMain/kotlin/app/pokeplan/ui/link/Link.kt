@@ -251,7 +251,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true, found = false)
                 },
-                party = { if (data.people.isNotEmpty() || data.followUps.isNotEmpty() || model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.LINK).isNotEmpty()) LinkPartyPanel(model, openPokemon) },
+                party = { LinkPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, found = true) },
             )
     }

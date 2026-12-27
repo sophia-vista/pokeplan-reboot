@@ -270,7 +270,6 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             if (today.isEmpty()) {
                 app.pokeplan.ui.screens.TodayBox {
                     Text(if (data.routines.none { !it.archived }) "No routines yet." else "Nothing planned for today.", style = MaterialTheme.typography.bodyLarge)
-                    PixelButton("Add routine", { model.careSection = CareSection.ROUTINES }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
             } else app.pokeplan.ui.screens.TodayBox(trailing = if (done > 0) ({ Text("$done done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) else null) {
                 Column {
@@ -283,21 +282,18 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         },
         actions = {
-            TextBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    MoodRow(model)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
-                        PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
-                    }
-                }
+            MoodRow(model)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (today.isEmpty()) PixelButton("Add routine", { model.careSection = CareSection.ROUTINES }, Modifier.weight(1f), Pixel.InkSoft)
+                PixelButton("Write", { model.carePage = CarePage.Write() }, Modifier.weight(1f), Pixel.InkSoft)
+                PixelButton("Calm", { model.careSection = CareSection.CALM }, Modifier.weight(1f), ModuleAccent.CARE.accent, main = true)
             }
         },
         lines = {
             app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
-        party = { if (model.data.player.partyOf(PartyIds.CARE).isNotEmpty()) CarePartyPanel(model, openPokemon) },
+        party = { CarePartyPanel(model, openPokemon) },
         found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, found = true) },
     )
 }

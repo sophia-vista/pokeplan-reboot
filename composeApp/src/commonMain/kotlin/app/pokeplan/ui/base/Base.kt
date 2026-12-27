@@ -362,7 +362,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
                     Rewards(model)
                 },
-                party = { if (!fresh || model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.BASE).isNotEmpty()) BasePartyPanel(model, openPokemon) },
+                party = { BasePartyPanel(model, openPokemon) },
                 found = {
                     app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, found = true)
                     RockFind(model)

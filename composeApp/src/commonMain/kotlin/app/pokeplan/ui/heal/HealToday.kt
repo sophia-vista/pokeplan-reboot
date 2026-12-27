@@ -80,13 +80,15 @@ internal fun EmptyToday() {
 internal fun EmptyKeys(model: AppModel) {
     var choosing by remember { mutableStateOf(false) }
     val ml = HealRules.nextDrinkMl(model.healData)
+    app.pokeplan.ui.screens.Actions {
     PixelButton("+ $ml ml water", {
         val out = model.heal.logDrink(ml)
         val added = out.record
         if (added == null) model.refusedSave(out.refused)
         else model.done("Added: $ml ml") { model.heal.deleteDrink(added.id) }
-    }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true, main = true)
-    PixelButton("Add something else", { choosing = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    }, Modifier.weight(1f), Pixel.Tone, main = true)
+    PixelButton("Add other", { choosing = true }, Modifier.weight(1f), Pixel.InkSoft)
+    }
     if (choosing) NavSheet("Add something else", { choosing = false }) {
         listOf<Pair<String, () -> Unit>>(
             "Activity" to { model.openHealForm(HealSection.ACTIVITY) },
