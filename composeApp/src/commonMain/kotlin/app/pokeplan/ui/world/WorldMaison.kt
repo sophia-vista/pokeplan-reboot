@@ -119,25 +119,17 @@ private val rooms = mapOf(
 
 private val queue = listOf(Guest("lass", 180, 104), Guest("man_1", 180, 128), Guest("hiker", 180, 152), Guest("expert_m", 96, 152), Guest("woman_1", 120, 156))
 
-private val art = mutableMapOf<String, ImageBitmap>()
-
 @Composable
 internal fun maisonPicture(name: String): ImageBitmap? = picture(name)
 
 @Composable
-private fun picture(name: String): ImageBitmap? {
-    val loaded by produceState(art[name], name) { value = art[name] ?: decodeAsset("files/maison/$name.png")?.also { art[name] = it } }
-    return loaded
-}
+private fun picture(name: String): ImageBitmap? = gamePicture("maison/$name")
 
 internal fun DrawScope.maisonBackdrop(image: ImageBitmap, wide: Int, high: Int, scale: Int) =
     drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset.Zero, IntSize(wide * scale, high * scale), filterQuality = FilterQuality.High)
 
 private fun DrawScope.pixels(image: ImageBitmap, x: Int, y: Int, scale: Int) =
     drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(x * scale, y * scale), IntSize(image.width * scale, image.height * scale), filterQuality = FilterQuality.None)
-
-@Composable
-private fun pixelsDp(count: Int): Dp = with(LocalDensity.current) { count.toDp() }
 
 @Composable
 internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
@@ -261,11 +253,6 @@ private fun GameStore.maisonArrive(): MaisonState {
 private fun amount(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
-internal fun MaisonPanel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {
-    Column(modifier.background(fill).border(Sizes.Line, edge).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
-}
-
-@Composable
 private fun MaisonFloor(state: MaisonState, selected: MaisonLine, still: Boolean, now: Long, scroll: ScrollState, onPick: (MaisonLine) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth().background(Pixel.Shade)) {
         val wide = constraints.maxWidth
@@ -349,7 +336,7 @@ private fun Lobby(state: MaisonState, scale: Int, now: Long, scroll: ScrollState
             hall?.let { maisonBackdrop(it, LOBBY_WIDE, LOBBY_HIGH, scale) }
             people.forEach { (guest, image) -> image?.let { pixels(it, guest.x - PERSON_WIDE / 2, guest.foot - PERSON_HIGH, scale) } }
         }
-        MaisonPanel(Modifier.offset { IntOffset(0, -(scroll.maxValue - scroll.value).coerceIn(0, (LOBBY_HIGH * scale - high).coerceAtLeast(0))) }.onSizeChanged { high = it.height }.padding(Spacing.M)) {
+        GamePanel(Modifier.offset { IntOffset(0, -(scroll.maxValue - scroll.value).coerceIn(0, (LOBBY_HIGH * scale - high).coerceAtLeast(0))) }.onSizeChanged { high = it.height }.padding(Spacing.M)) {
             Text("Next in $minutes min", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
             Text(if (ahead == 0) "A ${type.label} regular" else "${type.label} regular in ${ahead + 1}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         }
@@ -360,7 +347,7 @@ private fun Lobby(state: MaisonState, scale: Int, now: Long, scroll: ScrollState
 private fun Record(state: MaisonState, line: MaisonLine, onSuper: (Boolean) -> Unit) {
     val open = Maison.open(state, line)
     val goal = Maison.goal(state, line)
-    MaisonPanel(Modifier.fillMaxWidth()) {
+    GamePanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("${line.label} record", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             if (open) Text(if (state.streak(line) > goal) "${state.streak(line)} wins" else "${state.streak(line)} of $goal", style = MaterialTheme.typography.titleMedium, color = Pixel.Gold)
@@ -486,7 +473,7 @@ private fun TeamPage(
             }
             val at = focus.coerceIn(0, shown.lastIndex)
             val mon = shown[at]
-            MaisonPanel(Modifier.fillMaxWidth()) {
+            GamePanel(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(Dex.species(mon.species).name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                     Text(typesOf(mon.info), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
@@ -575,18 +562,8 @@ private fun PickPage(state: MaisonState, line: MaisonLine, draft: List<MaisonMon
             Text("No Pokémon to add. Rentals fill in.", Modifier.padding(vertical = Spacing.L), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
         }
         items(choices) { (p, form) ->
-            val name = Dex.species(form.speciesId).name
-            Row(
-                Modifier.fillMaxWidth().background(Pixel.Panel).border(Sizes.Line, Pixel.Border).quietClickable { onPick(MaisonTeams.copy(p, form)) }.padding(Spacing.S),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Portrait(form.id, p.isShiny, "", size = Sizes.SpriteS)
-                Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-                    val from = if (form.speciesId == p.speciesId) "" else ", a copy of your ${p.nickname.ifBlank { Dex.species(p.speciesId).name }}"
-                    Text("${typesOf(form)}$from", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                }
-            }
+            val from = if (form.speciesId == p.speciesId) "" else ", a copy of your ${p.nickname.ifBlank { Dex.species(p.speciesId).name }}"
+            GamePokemonRow(form.id, p.isShiny, Dex.species(form.speciesId).name, "${typesOf(form)}$from") { onPick(MaisonTeams.copy(p, form)) }
         }
     }
 }
@@ -596,7 +573,7 @@ private fun BuildPage(state: MaisonState, onBuy: (MaisonUpgrade) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Text("Build", style = MaterialTheme.typography.titleLarge, color = Pixel.Ink)
         MaisonUpgrade.entries.forEach { upgrade ->
-            MaisonPanel(Modifier.fillMaxWidth()) {
+            GamePanel(Modifier.fillMaxWidth()) {
                 Text(upgrade.label, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                 Text(upgrade.effect, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 Text("Level ${state.level(upgrade)} of ${upgrade.prices.size}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
@@ -626,7 +603,7 @@ private fun TrophyPage(state: MaisonState) {
             val best = state.styleBest(style)
             Bonus(style.label, standing(best, Maison.STYLE_TROPHY), best >= Maison.STYLE_TROPHY)
         }
-        MaisonPanel(Modifier.fillMaxWidth()) {
+        GamePanel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Sprite(Maison.DIANCIE, false, if (state.diancie) "Diancie" else "A Pokémon still hidden", size = Sizes.SpriteL, silhouette = if (state.diancie) null else Pixel.InkSoft)
                 Text(

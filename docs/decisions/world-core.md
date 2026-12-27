@@ -377,3 +377,7 @@ The state keeps the time it has been settled to and never moves it back, so a cl
 ### Special challenger
 
 A pass is taken on a win, not on entry, because nothing in WORLD is lost by failing. The prize is fixed when the battle starts so the one shown is the one paid. Each battle has its own seed from a count of battles started, so leaving and returning does not reroll a turn, while a new attempt is different.
+
+### Poké Pelago
+
+The isles are worked out an hour at a time from the park seed and the hour's number, so settling often pays the same as one long settle. The time already counted is never moved back, so a clock set back pays nothing twice. The 8 hour store is counted against what is still waiting, not against time away, so opening the screen without collecting does not restart it. A resident who is released or traded leaves the isle on the next settle.

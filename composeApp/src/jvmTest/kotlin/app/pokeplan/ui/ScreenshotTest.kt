@@ -809,6 +809,51 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldPelago() {
+        pinDay()
+        val base = started()
+        val mine = listOf(722, 25, 759, 302, 74, 524, 447, 133, 131, 79).map { base.grantPokemon(it, "Quest: team") }
+        val places = mapOf(
+            app.pokeplan.world.Isle.BEANS to mine.slice(listOf(7, 1)),
+            app.pokeplan.world.Isle.BERRIES to mine.slice(listOf(0, 2)),
+            app.pokeplan.world.Isle.CAVE to mine.slice(listOf(3, 4, 5)),
+            app.pokeplan.world.Isle.TRAINING to mine.slice(listOf(6)),
+            app.pokeplan.world.Isle.SPRING to mine.slice(listOf(8, 9)),
+        ).mapValues { (_, all) -> all.map { it.id } }
+        val before = clock.millis - 6 * app.pokeplan.world.Pelago.HOUR
+        val state = app.pokeplan.world.Pelago.start(9, before).copy(beans = 312, residents = places)
+        val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(pelago = state)))), clock)
+        fun press(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+            fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+            var nanos = 3_000_000_000L
+            labels.forEach { label ->
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                    androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
+                        tree(n).any { c ->
+                            c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
+                        }
+                }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }
+        }
+        for ((name, dark, taps) in listOf(
+            Triple("berries", true, listOf("Isle Aplenny")),
+            Triple("cave", true, listOf("Isle Aphun")),
+            Triple("grow", true, listOf("Isle Evelup", "Grow")),
+            Triple("spring", false, listOf("Isle Avue")),
+            Triple("residents", true, listOf("Isle Aplenny", "Residents")),
+        )) {
+            val model = AppModel(store)
+            render("pelago-$name", width = 1080, height = 2280, density = 3f, frames = 50, interact = press(*taps.toTypedArray())) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.PelagoView(model, {}) } }
+            }
+        }
+    }
+
+    @Test
     fun worldMaison() {
         pinDay()
         val base = started()

@@ -5,10 +5,10 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 ## What always holds
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
-- Kanto and Alola are kept and built up; their days move on only when played. Kanto also earns a little while away (below), and Unova's Join Avenue sells while away. No energy timers, and nothing is lost by staying away.
+- Kanto is kept and built up; its days move on only when played. It also earns a little while away (below), Unova's Join Avenue sells while away, and Alola's isles gather while away (owner, 27 December 2026). No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
-- The player's own Pokémon play in Contests, Pokéathlon and Paldea, and as borrowed copies in the Battle Maison. Elsewhere each game has its own cast, with the buddy as a guest.
+- The player's own Pokémon play in Contests, Pokéathlon and Paldea, as borrowed copies in the Battle Maison, and as the residents of Poké Pelago. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
 - Real art only: the region's own 2D art first, then other regions' and Mystery Dungeon art.
@@ -37,7 +37,7 @@ Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one up
 | **Alola: Poké Pelago** | An island day: place Pokémon, then watch beans, berries, ore and visitors pass from isle to isle | Five islands to grow, chains between them, bonds and hobbies, expeditions, decorating | All islands complete, every resident's story, rare visitors | Manaphy |
 | **Unova: Join Avenue** | A trading day: buy stock, set prices, then work the rush | Eight kinds of shop, suppliers, trends you can read ahead, rival streets, staff, a loyalty club | A rank 100 avenue, exclusive goods, a second street | Victini |
 
-**How the similar ones stay different:** Kalos is about which team holds which line. Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all. In Paldea you choose every move; in Galar you raise the fighter and watch.
+**How the similar ones stay different:** Kalos is about which team holds which line. Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all, only Poké Beans for building. In Paldea you choose every move; in Galar you raise the fighter and watch.
 
 ### Kalos in detail
 
@@ -185,6 +185,26 @@ The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play b
 - **Measured** (bot, 8 avenues of 100 days, pricing by the trend, 1 to 3 visits a day): rank 10 around day 80 to 97 with away sales alone and day 60 to 69 with one Rush Hour a day, which adds 23 to 40% to the money. Everything is bought between day 65 and 92.
 - **Regulars** (next slice, the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods. A full card also puts one item in the Bag (owner, 27 December 2026).
 - **Next slices:** after the regulars, the other four shop kinds, suppliers, rival streets and staff; then the rank 100 avenue and Victini.
+
+### Alola in detail
+
+First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pelago.kt`, numbers *(tune)*.
+
+- **Residents** are the player's own Pokémon, on one isle each. Living there changes nothing about where else they can be used. 4 places an isle, 8 once grown.
+- **Isles gather on their own,** also while the app is closed, for at most 8 hours until collected. A clock set back pays nothing twice.
+
+| Isle | On its own |
+|---|---|
+| Abeens (Beans) | 3 Poké Beans an hour, and 1 more for each resident |
+| Aplenny (Berries) | A Berry from each resident every 4 hours |
+| Aphun (Cave) | With anyone there, one find every 8 hours: Pearl, Stardust, Big Pearl or Nugget |
+| Evelup (Training) | 5 experience an hour for each resident |
+| Avue (Spring) | A little friendship for each resident every 4 hours |
+
+- **By hand:** each isle has 3 turns, all back after 8 hours. Pick beans (6), shake the tree (a Berry), dig (a find 1 time in 3), cheer (10 experience each), splash (friendship).
+- **Poké Beans** only build on the isles. Growing an isle costs 200 and doubles its places.
+- **Art:** the five isles from Sun and Moon, the Poké Bean, and Mystery Dungeon sprites.
+- **Next slices:** more stages, expeditions, trophies, rare visitors and Manaphy.
 
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
