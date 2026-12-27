@@ -1,5 +1,6 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.core.dex.SpeciesInfo
 import app.pokeplan.world.Avenue
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueState
@@ -156,6 +157,14 @@ fun GameStore.worldReport(): ReportSummary? = worldSummary?.takeIf { !it.isEmpty
 fun GameStore.worldReportDismiss() { worldSummary = null }
 
 fun GameStore.worldSettle(): WorldReport? {
+    val report = worldSettleTrips()
+    val legends = data.player.pokemon.filter { it.species.isLegend }.map { it.id }.toSet()
+    val benched = data.world.benched(legends)
+    if (benched !== data.world) update { it.copy(world = benched, player = Places.leads(it.player)) }
+    return report
+}
+
+private fun GameStore.worldSettleTrips(): WorldReport? {
     worldClaimRaid()
     worldClaimLair()
     val kept = data.world.pruned(data.player.pokemon.map { it.id }.toSet())
@@ -410,6 +419,7 @@ fun GameStore.worldAssign(team: Int, members: List<String>): Boolean {
     val already = data.world.team(team)?.members.orEmpty().toSet()
     val incoming = members.filter { it !in already }
     if (incoming.any { !Places.movable(data, it) }) return false
+    if (incoming.any { id -> data.player.pokemon.any { it.id == id && it.species.isLegend } }) return false
     if (incoming.fold(data) { d, id -> Places.vacate(d, id) }.world.assign(team, members) == null) return false
     update { d ->
         val moved = incoming.fold(d) { m, id -> Places.vacate(m, id) }
@@ -446,7 +456,7 @@ fun GameStore.worldRestorePreset(preset: TeamPreset, index: Int) = update { d ->
 
 fun GameStore.worldApplyPreset(team: Int, name: String): Boolean {
     val onTeam = data.world.team(team)?.members.orEmpty().toSet()
-    val owned = data.player.pokemon.map { it.id }.filter { it in onTeam || Places.of(data, it) == Place.Pc }.toSet()
+    val owned = data.player.pokemon.filterNot { it.species.isLegend }.map { it.id }.filter { it in onTeam || Places.of(data, it) == Place.Pc }.toSet()
     val next = data.world.applyPreset(team, name, owned) ?: return false
     update { it.copy(world = next) }
     return true
@@ -524,14 +534,14 @@ fun GameStore.worldRecallAll(): Int {
     return out.size
 }
 
-fun GameStore.worldCanJoin(id: String): Boolean = when (Places.of(data, id)) {
+fun GameStore.worldCanJoin(id: String): Boolean = if (data.player.pokemon.any { it.id == id && it.species.isLegend }) false else when (Places.of(data, id)) {
     Place.Pc -> data.player.pokemon.any { it.id == id }
     is Place.WorldTeam -> Places.movable(data, id)
     else -> false
 }
 
 fun GameStore.worldIdle(): List<OwnedPokemon> = data.player.pokemon
-    .filter { Places.of(data, it.id) == Place.Pc }
+    .filter { Places.of(data, it.id) == Place.Pc && !it.species.isLegend }
     .sortedWith(compareByDescending<OwnedPokemon> { it.level }.thenBy { it.id })
 
 fun GameStore.worldChoose(id: String, option: Int): Boolean {
@@ -927,3 +937,5 @@ fun GameStore.athlonLeave() {
 fun GameStore.worldPickTitle(id: String, title: String) {
     data.world.pickTitle(id, title)?.let { next -> update { it.copy(world = next) } }
 }
+
+private val SpeciesInfo.isLegend: Boolean get() = isLegendary || isMythical

@@ -61,6 +61,8 @@ private val eeveelutions = listOf(
 
 private val evolution = eeveelutions.random()
 
+private val startupShiny = app.pokeplan.app.passingShiny(kotlin.random.Random.nextLong())
+
 private const val EVOLVE_MS = 1_600
 private const val EVOLVED_HOLD_MS = 700L
 private const val FADE_MS = 700
@@ -134,11 +136,11 @@ fun StartupLoading(
             val evolved = evolvedAt(morph)
             val at = Modifier.align(Alignment.Center).padding(top = Spacing.XXL)
             AnimatedSprite(
-                STARTUP_POKEMON, false, "Eevee", at.alpha(if (evolved) 0f else 1f).whitened { whiteAt(progress.value) },
+                STARTUP_POKEMON, startupShiny, "Eevee", at.alpha(if (evolved) 0f else 1f).whitened { whiteAt(progress.value) },
                 size = SPRITE_BOX, fixedScale = pixel,
             )
             if (morph > 0f) AnimatedSprite(
-                evolution.formId, false, evolution.name, at.alpha(if (evolved) 1f else 0f).whitened { whiteAt(progress.value) },
+                evolution.formId, startupShiny, evolution.name, at.alpha(if (evolved) 1f else 0f).whitened { whiteAt(progress.value) },
                 size = SPRITE_BOX, fixedScale = pixel,
             )
             Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(Spacing.L).widthIn(max = 480.dp).alpha(lit.value)) {
