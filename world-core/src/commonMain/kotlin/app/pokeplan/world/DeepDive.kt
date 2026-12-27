@@ -46,6 +46,8 @@ data class DiveProgress(
     val upgrades: Map<DiveUpgrade, Int> = emptyMap(),
     val cleared: Set<Int> = emptySet(),
     val offer: List<Int> = emptyList(),
+    val unlocked: Set<Int> = emptySet(),
+    val fresh: Int = 0,
     val deepest: Int = 0,
     val lastStart: Int = -1,
 )

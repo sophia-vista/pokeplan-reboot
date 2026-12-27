@@ -121,7 +121,7 @@ private const val GUILD_MASTER = 40
 private const val MASTER_SIZE = 0.34f
 private const val MASTER_DOWN = 0.1f
 
-private enum class CampSection { UPGRADES, SKILLS }
+private enum class CampSection(val title: String) { UPGRADES("Upgrades"), SKILLS("IQ skills"), PARTNERS("Partners") }
 
 private val LOUD = setOf(DiveNote.HOUSE, DiveNote.SHOP_THIEF, DiveNote.SHOP_SHORT, DiveNote.BOSS_FIRST, DiveNote.SURVIVED, DiveNote.HUNGRY, DiveNote.STARVING)
 private const val TREASURE_BOX = "pmd2-067"
@@ -563,8 +563,16 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
         var opened by remember { mutableStateOf<CampSection?>(null) }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             CampSection.entries.forEach { section ->
-                val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills"
-                PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+                PixelButton("${section.title}  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+            }
+        }
+        if (opened == CampSection.PARTNERS) {
+            Text("A new partner is offered on your next expedition.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            DiveStarters.partners.forEach { species ->
+                val joined = species in progress.unlocked
+                GamePokemonRow(Dex.defaultForm(species).id, false, Dex.species(species).name, if (joined) "Joined" else "${DiveStarters.PRICE} treasure", picked = joined) {
+                    onChange { DiveStarters.unlock(it, species) }
+                }
             }
         }
         if (opened == CampSection.SKILLS) Text("${DeepDive.SKILLS_ON} skills at once", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)

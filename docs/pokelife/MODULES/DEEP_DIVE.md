@@ -2,12 +2,12 @@
 
 Explorers' own small game (owner's choice, 26 December 2026): turn-based Mystery Dungeon runs as a roguelike. Rescue Team's is `RESCUE_BASE.md`.
 
-The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter (built), **2** the run, **3** rooms and growth, **4** base. Slices 1 to 3 are built. A rule marked with slice 3 or 4 is not built until that slice ships.
+The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter (built), **2** the run, **3** rooms and growth, **4** base. All four slices are built.
 
 ## Start
 
 - **Starter (1):** a run offers 3 Pokémon drawn from your unlocked pool; you pick 1 and go in alone. The offer is saved, so leaving does not draw it again. A new offer is drawn when a run starts.
-- **Pool (1):** the first partners of all nine regions that can be drawn walking. Unlocks (4) add other first-stage Pokémon.
+- **Pool (1):** the first partners of all nine regions that can be drawn walking. Unlocks (4) add other young Pokémon: Pikachu, Eevee, Meowth, Psyduck, Machop, Growlithe, Vulpix, Phanpy, Skitty, Shinx, Riolu and Rockruff.
 
 ## The run
 
@@ -70,7 +70,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 - **Levels and experience:** a beaten foe gives 4 plus twice its level, a boss five times that. Each level raises health, attack and defense by the Pokémon's own base stats and gives an upgrade. These curves are ours: the games' tables were not read. *(tune)*
 - **Gummis:** about 2 floors in 5 hold one. Each is 1 IQ, kept even after fainting.
 - **IQ skills**, 3 on at once: Trap Seer (IQ 3), Type Master (6, super effective hits x1.6), Survivor (10), PP Saver (15).
-- **Base:** saved treasure buys upgrades (health, bag space, an Apple to start) and, in slice 4, new starters.
+- **Base:** saved treasure buys upgrades (health, bag space, an Apple to start) and new starters, 200 treasure each *(tune)*. A new starter is one of the three offered on the next expedition, then joins the pool.
 
 ## Seeing and the map
 

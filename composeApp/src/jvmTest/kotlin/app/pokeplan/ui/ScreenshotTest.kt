@@ -1215,9 +1215,18 @@ class ScreenshotTest {
             render(name, height = 1100, frames = 60) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }
         }
         val camp = started()
-        camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0)) }
+        camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0), unlocked = setOf(133)) }
         val rested = AppModel(camp)
         render("deep-dive-camp", height = 1300, frames = 30) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) {} } } }
+        render("deep-dive-partners", height = 2200, frames = 40, interact = { scene ->
+            fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+            val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && tree(n).any { c -> c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith("Partners") } }
+            }
+            node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+            var nanos = 3_000_000_000L
+            repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) {} } } }
         render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), {}, {}) } } }
         fun special(name: String, shop: Boolean) {
             val store = started()
