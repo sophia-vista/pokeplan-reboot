@@ -32,11 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -55,6 +58,7 @@ import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.actionAnimation
 import app.pokeplan.ui.animations
 import app.pokeplan.ui.decodeAsset
+import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.stillMotion
@@ -88,6 +92,8 @@ private val courtNames = mapOf(
 )
 private val PRACTICE = courtNames.keys.toList()
 private const val SHOWN = 20
+private const val LARGE_TEXT = 1.3f
+private const val HOP = 0.4
 
 private sealed interface Athlon {
     data object Courses : Athlon
@@ -122,19 +128,24 @@ internal fun WorldAthlonView(model: AppModel) {
 private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
     val world = model.data.world
     val run = world.athlon
+    val large = LocalDensity.current.fontScale >= LARGE_TEXT
+    var givingUp by remember { mutableStateOf(false) }
     if (run != null) {
         Column {
             WorldHead("Waiting for you")
             FactRow("${run.course.label} festival", "Event ${run.heats.size + 1} of ${run.events.size}: ${run.next?.label.orEmpty()}", lead = { Theirs(courseHosts.getValue(run.course)) }, chevron = true, onClick = { go(Athlon.Festival) })
         }
-        PixelButton("Give up this festival", { model.store.athlonLeave() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+        if (givingUp) Confirm("Give up? Berries fed are lost.", "Give up", "Keep it", { givingUp = false; model.store.athlonLeave() }, { givingUp = false })
+        else PixelButton("Give up this festival", { givingUp = true }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
     Column {
         WorldHead("Five courses")
         Course.entries.forEach { c ->
-            FactRow("${c.label} course", eventNames(Pokeathlon.lineup(c)), lead = { Theirs(courseHosts.getValue(c)) }, value = medalName(Pokeathlon.best(world, c)), onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
+            val events = eventNames(Pokeathlon.lineup(c))
+            val medal = medalName(Pokeathlon.best(world, c))
+            FactRow("${c.label} course", if (large) "$events. $medal" else events, lead = { Theirs(courseHosts.getValue(c)) }, value = if (large) "" else medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
-        Soft("Three events with one team.")
+        Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
     }
     PixelButton("Practice one event", { go(Athlon.Practice(null)) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Records", { go(Athlon.Records) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
@@ -145,32 +156,34 @@ private fun TeamPick(model: AppModel, course: Course, go: (Athlon) -> Unit) {
     UpTo { go(Athlon.Courses) }
     val roster = model.data.player.pokemon
     val last = remember { model.data.world.athlonProgress.lastTeam.filter { id -> roster.any { it.id == id } } }
-    val picked = remember { mutableStateListOf<String>().apply { addAll(last) } }
+    val remembered = last.size == Pokeathlon.ENTRANTS
+    val picked = remember { mutableStateListOf<String>().apply { addAll(if (remembered) last else Pokeathlon.suggest(course, roster).map { it.id }) } }
+    var changing by remember { mutableStateOf(false) }
     val fed = remember { mutableStateListOf<String>() }
     val seed = remember { model.store.nowMillis }
     val berries = model.data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
     val best = remember(roster, course) { roster.sortedWith(compareByDescending<OwnedPokemon> { Pokeathlon.stars(course, it) }.thenByDescending { it.level }) }
     val team = picked.mapNotNull { id -> roster.firstOrNull { it.id == id } }
     Soft("${eventNames(Pokeathlon.lineup(course))}. Stars come from ${course.stat}.")
+    if (roster.size < Pokeathlon.ENTRANTS) {
+        Text("You need three Pokémon. You have ${roster.size}.", style = MaterialTheme.typography.bodyLarge)
+        return
+    }
+    fun toggle(id: String) {
+        if (id in picked) {
+            picked.remove(id)
+            fed.remove(id)
+            changing = true
+        } else if (picked.size < Pokeathlon.ENTRANTS) picked.add(id)
+    }
     Column {
-        WorldHead(if (last.size == Pokeathlon.ENTRANTS) "Your team, picked from last time" else "Pick ${Pokeathlon.ENTRANTS}")
-        (team + best.filterNot { it.id in picked }.take(SHOWN)).forEach { p ->
-            val on = p.id in picked
+        WorldHead(if (changing || team.size < Pokeathlon.ENTRANTS) "Pick ${Pokeathlon.ENTRANTS}" else if (remembered) "Your team, picked from last time" else "Your team, the strongest three")
+        team.forEach { p ->
             val eats = p.id in fed
-            FactRow(p.nickname, "★".repeat(Pokeathlon.stars(course, p, eats)) + " level ${p.level}" + if (eats) ", fed a berry" else "", lead = { OwnedFace(p) }, value = if (on) "Picked" else "", onClick = {
-                if (on) {
-                    picked.remove(p.id)
-                    fed.remove(p.id)
-                } else if (picked.size < Pokeathlon.ENTRANTS) picked.add(p.id)
-            })
-            if (on && !eats && berries > fed.size) PixelButton("Feed ${p.nickname} a berry", { fed.add(p.id) }, color = Pixel.InkSoft, compact = true)
+            Entrant(course, p, eats, true) { toggle(p.id) }
+            if (!eats && berries > fed.size) PixelButton("Feed ${p.nickname} a berry", { fed.add(p.id) }, color = Pixel.InkSoft, compact = true)
         }
     }
-    PixelButton("Pick the strongest three", {
-        picked.clear()
-        fed.clear()
-        picked.addAll(Pokeathlon.suggest(course, roster).map { it.id })
-    }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     val rivals = Pokeathlon.rivalsFor(course, seed)
     Column {
         WorldHead("Against")
@@ -188,6 +201,26 @@ private fun TeamPick(model: AppModel, course: Course, go: (Athlon) -> Unit) {
             finish?.let { go(Athlon.Over(course, picked.toList(), it)) }
         }
     }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = ready)
+    val open = changing || !ready
+    PixelButton(if (open) "Done changing" else "Change team", { changing = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = ready)
+    if (open) {
+        if (ready) Soft("Team full. Tap one to swap out.")
+        PixelButton("Pick the strongest three", {
+            picked.clear()
+            fed.clear()
+            picked.addAll(Pokeathlon.suggest(course, roster).map { it.id })
+        }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+        Column { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, false) { toggle(p.id) } } }
+    }
+}
+
+@Composable
+private fun Entrant(course: Course, p: OwnedPokemon, fed: Boolean, on: Boolean, tap: () -> Unit) {
+    FactRow(
+        p.nickname, "★".repeat(Pokeathlon.stars(course, p, fed)) + " level ${p.level}" + if (fed) ", fed a berry" else "",
+        lead = { Box(Modifier.border(Sizes.Line * 2, if (on) Module.WORLD.look.accent else Color.Transparent).padding(Sizes.Line * 2)) { OwnedFace(p) } },
+        value = if (on) "Picked" else "", onClick = tap,
+    )
 }
 
 @Composable
@@ -202,6 +235,7 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
         return
     }
     var playing by remember(run.heats.size) { mutableStateOf(false) }
+    var asking by remember(run.heats.size) { mutableStateOf(false) }
     fun finish(performance: Double, energy: List<Double>?) {
         val done = model.store.athlonHeat(performance, energy)
         playing = false
@@ -210,13 +244,15 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
     }
     val event = run.next ?: return
     if (playing) {
-        UpTo { playing = false }
+        UpTo { asking = true }
         val stars = team.map { Pokeathlon.stars(run.course, it, it.id in run.fed) }
         val game = remember(run.heats.size) { AthlonGame.of(event, stars, run.energy, run.seed * 7 + run.heats.size) } ?: return
-        Soft("Event ${run.heats.size + 1} of ${run.events.size}: ${event.label}")
-        Play(model, game, event, run.course, team, run) { finish(game.performance, game.energy.toList()) }
+        Soft("${run.course.label} course, event ${run.heats.size + 1} of ${run.events.size}: ${event.label}")
+        if (asking) Confirm("Leave this event? It starts over.", "Leave", "Keep playing", { asking = false; playing = false }, { asking = false })
+        Play(model, game, event, run.course, team, run, asking) { finish(game.performance, game.energy.toList()) }
         return
     }
+    Soft("${run.course.label} course, event ${run.heats.size + 1} of ${run.events.size}")
     run.heats.lastOrNull()?.let { heat ->
         Column {
             WorldHead("${heat.event.label} done")
@@ -291,8 +327,9 @@ private fun Practice(model: AppModel, event: AthlonEvent?, go: (Athlon) -> Unit)
         UpTo { go(Athlon.Courses) }
         Column {
             WorldHead("Practice")
-            PRACTICE.forEach { e -> FactRow(e.label, e.help, chevron = true, onClick = { go(Athlon.Practice(e)) }) }
-            Soft("No pay, no berries and no medals.")
+            val enough = model.data.player.pokemon.size >= Pokeathlon.ENTRANTS
+            PRACTICE.forEach { e -> FactRow(e.label, e.help, chevron = enough, onClick = if (enough) ({ go(Athlon.Practice(e)) }) else null) }
+            Soft(if (enough) "No pay, no berries and no medals." else "Practice needs three Pokémon.")
         }
         return
     }
@@ -300,10 +337,10 @@ private fun Practice(model: AppModel, event: AthlonEvent?, go: (Athlon) -> Unit)
     var round by remember(event) { mutableIntStateOf(0) }
     var result by remember(event, round) { mutableStateOf<Int?>(null) }
     val game = remember(event, round) { AthlonGame.of(event, team.map { Pokeathlon.stars(course, it) }, List(Pokeathlon.ENTRANTS) { 1.0 }, round + 1L) } ?: return
-    Soft("Practice: ${event.label}. ${event.help}")
+    Soft("Practice: ${event.label}")
     val scored = result
     if (scored == null) {
-        Play(model, game, event, course, team, null) { result = (game.performance * 100).roundToInt() }
+        Play(model, game, event, course, team, null, false) { result = (game.performance * 100).roundToInt() }
     } else {
         Text("You played it at $scored of 100.", style = MaterialTheme.typography.bodyLarge)
         PixelButton("Again", { round++ }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
@@ -318,10 +355,11 @@ private suspend fun athlete(form: Int, shiny: Boolean, action: SpriteAction): St
 }
 
 @Composable
-private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: Course, team: List<OwnedPokemon>, run: AthlonRun?, finish: () -> Unit) {
+private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: Course, team: List<OwnedPokemon>, run: AthlonRun?, paused: Boolean, finish: () -> Unit) {
     var frame by remember(game) { mutableIntStateOf(0) }
     var count by remember(game) { mutableIntStateOf(3) }
     val done by rememberUpdatedState(finish)
+    val held by rememberUpdatedState(paused)
     LaunchedEffect(game) {
         while (count > 0) {
             delay(700)
@@ -330,7 +368,7 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
         var last = 0L
         while (!game.done) {
             withFrameNanos { now ->
-                if (last != 0L) game.step((now - last) / 1_000_000_000.0)
+                if (last != 0L && !held) game.step((now - last) / 1_000_000_000.0)
                 last = now
                 frame++
             }
@@ -370,16 +408,18 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
         }
     }
     if (heat != null) Soft("${PLACES[heat.count { it > mine }]} place")
-    Controls(game, count == 0)
+    if (game is LampGame) PixelBar(game.charge / 3f, Modifier.fillMaxWidth(), Pixel.Yellow)
+    Controls(game, count == 0 && !paused)
+    Soft(event.help)
     Team(team, game.energy.map { it.toFloat() }, game.active, (game as? RelayGame)?.next ?: -1) { game.swap(it) }
 }
 
 private fun status(game: AthlonGame): String = when (game) {
-    is HurdleGame -> "${game.cleared} of ${game.passed} hurdles cleared"
-    is RelayGame -> "Lap ${game.lap}"
+    is HurdleGame -> "Hurdle ${game.passed + 1}, ${game.cleared} of ${HurdleGame.CLEARS} cleared"
+    is RelayGame -> "Lap ${game.lap}" + if (game.lap <= RelayGame.LAPS) " of ${RelayGame.LAPS}" else ""
     is SmashGame -> "${game.blocks.toInt()} blocks, rhythm x${game.rhythm}"
     is SnowGame -> "${game.hits} hits" + if (game.dazed > 0.0) ", dazed" else ""
-    is LampGame -> "${game.points} points" + if (game.held != null) ", height ${game.charge}" else ""
+    is LampGame -> "${game.points} points" + if (game.held != null) ", height ${game.charge} of 3" else ""
 }
 
 private fun DrawScope.ground(picture: ImageBitmap, game: AthlonGame) {
@@ -396,13 +436,37 @@ private fun DrawScope.ground(picture: ImageBitmap, game: AthlonGame) {
     if (first < window) drawImage(picture, IntOffset.Zero, IntSize(window - first, picture.height), IntOffset(split, 0), IntSize(whole.width - split, whole.height), filterQuality = FilterQuality.None)
 }
 
+private fun DrawScope.mine(x: Float, y: Float) {
+    val half = size.width * 0.035f
+    val top = y + size.height * 0.025f
+    val arrow = Path().apply {
+        moveTo(x, top)
+        lineTo(x + half, top + half * 1.3f)
+        lineTo(x - half, top + half * 1.3f)
+        close()
+    }
+    drawPath(arrow, Pixel.Yellow)
+    drawPath(arrow, Pixel.Outline, style = Stroke(size.width / 130f))
+}
+
+private fun DrawScope.hurdle(x: Float, y: Float) {
+    val width = size.width * 0.08f
+    val height = size.height * 0.13f
+    val leg = size.width * 0.016f
+    drawRect(Pixel.Outline, Offset(x, y - height), Size(leg, height))
+    drawRect(Pixel.Outline, Offset(x + width - leg, y - height), Size(leg, height))
+    drawRect(Color.White, Offset(x, y - height), Size(width, height * 0.3f))
+    drawRect(Pixel.Red, Offset(x + width * 0.33f, y - height), Size(width * 0.34f, height * 0.3f))
+    drawRect(Pixel.Outline, Offset(x, y - height), Size(width, height * 0.3f), style = Stroke(size.width / 250f))
+}
+
 private fun DrawScope.run(strip: Strip?, seconds: Float, x: Float, y: Float, scale: Int, left: Boolean = false) {
     if (strip != null) stand(strip, seconds, x, y, scale, mirror = !left)
 }
 
 private fun DrawScope.ball(x: Float, y: Float, radius: Float) {
     drawCircle(Pixel.Outline, radius + size.width / 160f, Offset(x, y))
-    drawCircle(androidx.compose.ui.graphics.Color.White, radius, Offset(x, y))
+    drawCircle(Color.White, radius, Offset(x, y))
 }
 
 private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>, seconds: Float, scale: Int) {
@@ -416,10 +480,11 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
             lanes.forEachIndexed { lane, y ->
                 val x = if (lane == 3) at else at + w * lead.getOrElse(lane) { 0f }
                 val hurdle = x + w * 0.6f * game.gap.toFloat()
-                drawRect(Pixel.Outline, Offset(hurdle, h * y - h * 0.07f), Size(w * 0.02f, h * 0.1f))
+                hurdle(hurdle, h * y + h * 0.03f)
                 if (lane == 3) {
                     drawRect(Pixel.Green, Offset(at, h * y + h * 0.04f), Size(w * 0.6f * game.window.toFloat(), h * 0.025f))
                     val lift = if (game.air > 0.0) sin(PI * game.air / HurdleGame.AIR).toFloat() * h * 0.14f else 0f
+                    mine(x, h * y)
                     run(cast.walk.getOrNull(active), seconds, x, h * y - lift, scale)
                 } else run(cast.rivals.getOrNull(lane), seconds, x, h * y - if (game.gap < 0.2) h * 0.08f else 0f, scale)
             }
@@ -430,7 +495,7 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
             val radius = w * 74f / 256f
             fun spot(around: Double): Offset {
                 val angle = PI / 2 + around * 2 * PI
-                return Offset(cx + radius * cos(angle).toFloat(), cy + radius * sin(angle).toFloat())
+                return Offset(cx + radius * cos(angle).toFloat(), (cy + radius * sin(angle).toFloat()).coerceAtLeast(h * 0.22f))
             }
             drawArc(Pixel.Yellow, 90f - 360f * RelayGame.ZONE.toFloat(), 360f * RelayGame.ZONE.toFloat(), false, Offset(cx - radius, cy - radius), Size(radius * 2, radius * 2), style = Stroke(w * 0.05f))
             lead.forEachIndexed { i, ahead ->
@@ -438,6 +503,7 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
                 run(cast.rivals.getOrNull(i), seconds, p.x, p.y, scale, left = p.y > cy)
             }
             val p = spot(game.around)
+            mine(p.x, p.y)
             run(cast.walk.getOrNull(active), seconds, p.x, p.y, scale + 1, left = p.y > cy)
             run(cast.walk.getOrNull(game.next), 0f, w * 0.14f, h * 0.88f, scale)
         }
@@ -449,7 +515,9 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
                 drawRect(if (golden) Pixel.Yellow else Pixel.Gray, top, Size(w * 0.18f, height))
                 drawRect(Pixel.Outline, top, Size(w * 0.18f, height), style = Stroke(w / 200f))
             }
-            run(cast.hop.getOrNull(active), seconds * 2, w * 0.4f, h * 0.8f, scale + 1)
+            mine(w * 0.4f, h * 0.8f)
+            val swinging = game.sinceHit < HOP
+            run((if (swinging) cast.hop else cast.walk).getOrNull(active), if (swinging && seconds > 0f) game.sinceHit.toFloat() else 0f, w * 0.4f, h * 0.8f, scale + 1)
             cast.rivals.forEachIndexed { i, rival -> run(rival, seconds, w * (0.3f + 0.2f * i), h * (0.4f - 0.02f * lead.getOrElse(i) { 0f }), scale) }
         }
         is SnowGame -> {
@@ -460,6 +528,7 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
                 if (game.stunned[i] > 0.0) ball(x, y - h * 0.06f, w * 0.015f)
             }
             val at = w * (0.5f + 0.28f * game.lane)
+            mine(at, h * 0.88f)
             run(cast.walk.getOrNull(active), if (game.dazed > 0.0) 0f else seconds, at, h * 0.88f, scale + 1)
             game.ball?.let {
                 val gone = 1f - (it.flight / SnowGame.FLIGHT).toFloat()
@@ -481,7 +550,9 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
             }
             val lift = if (game.air > 0.0) sin(PI * game.air / LampGame.AIR).toFloat() else 0f
             val top = level(game.height.coerceAtLeast(1))
-            run(cast.hop.getOrNull(active), seconds, w * 0.5f, h * 0.86f - (h * 0.86f - top) * lift, scale + 1)
+            mine(w * 0.5f, h * 0.86f)
+            val jumping = game.air > 0.0
+            run((if (jumping) cast.hop else cast.walk).getOrNull(active), if (jumping && seconds > 0f) (LampGame.AIR - game.air).toFloat() else 0f, w * 0.5f, h * 0.86f - (h * 0.86f - top) * lift, scale + 1)
             cast.rivals.forEachIndexed { i, rival -> run(rival, seconds, w * listOf(0.14f, 0.3f, 0.84f)[i % 3], h * (0.9f - 0.02f * lead.getOrElse(i) { 0f }), scale) }
         }
     }
@@ -523,7 +594,7 @@ private fun Controls(game: AthlonGame, live: Boolean) {
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { Text("Hold, then let go to jump", style = MaterialTheme.typography.bodyLarge, color = androidx.compose.ui.graphics.Color.White) }
+            ) { Text("Hold, then let go to jump", style = MaterialTheme.typography.bodyLarge, color = Color.White) }
         }
     }
 }

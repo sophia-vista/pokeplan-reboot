@@ -42,6 +42,11 @@ def kind(path: Path) -> str:
     return first
 
 
+def published_in(root: Path, path: Path) -> list[tuple[int, int, int]]:
+    added = git(root, "log", "--first-parent", "--diff-merges=first-parent", "--diff-filter=A", "--no-patch", "--format=%H", "--", str(path.relative_to(root))).split()
+    return versions(git(root, "tag", "--contains", added[-1])) if added else []
+
+
 def next_version(root: Path) -> str:
     here = versions(git(root, "tag", "--points-at", "HEAD"))
     if here:
@@ -71,8 +76,7 @@ def notes(root: Path, limit: int) -> str:
     upcoming = tuple(map(int, next_version(root).split(".")))
     for path in fragments(root):
         kind(path)
-        added = git(root, "log", "--diff-filter=A", "--format=%H", "--", str(path.relative_to(root))).split()
-        published = versions(git(root, "tag", "--contains", added[-1])) if added else []
+        published = published_in(root, path)
         body = path.read_text(encoding="utf-8").split("\n", 1)[1].strip()
         sections.setdefault(published[0] if published else upcoming, []).append(body)
     return "".join(f"## {text(v)}\n\n" + "\n".join(sections[v]) + "\n\n" for v in sorted(sections, reverse=True)[:limit])
@@ -83,8 +87,7 @@ def collect(root: Path, write: bool) -> str:
     used = []
     for path in fragments(root):
         kind(path)
-        added = git(root, "log", "--diff-filter=A", "--format=%H", "--", str(path.relative_to(root))).split()
-        published = versions(git(root, "tag", "--contains", added[-1])) if added else []
+        published = published_in(root, path)
         if not published:
             continue
         body = path.read_text(encoding="utf-8").split("\n", 1)[1].strip()
