@@ -58,6 +58,7 @@ import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -74,7 +75,7 @@ import kotlin.math.roundToInt
 
 private const val TICK_MILLIS = 100
 private const val SAVE_MILLIS = 10_000
-private const val MONEY = "\u20B1"
+private const val MONEY = "\u20BD"
 private const val FAST = 2
 private const val FRIEND_DAYS = 3
 
@@ -137,7 +138,9 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
         onDispose { model.playing = false; latest?.let { model.store.safariSave(it) } }
     }
 
-    SectionScaffold("Day ${day?.day ?: park.day}", null, onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false) {
+    val count = day?.takeIf { it.books == null }?.let { now -> "Helped ${now.troubles.count { it.sentAt != null }} of ${now.troubles.size}" }
+        ?: "Guests ${day?.guests ?: Safari.guests(park)}"
+    SectionScaffold("Safari Zone", "Day ${day?.day ?: park.day}   $count", onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false) {
         if (selected != null) UpTo { if (step == SafariStep.LOOK) selected = null else step = SafariStep.LOOK }
         Column(Modifier.fillMaxSize()) {
             val now = day
@@ -238,13 +241,15 @@ private fun feeling(park: SafariPark, plot: Int, resident: SafariResident): Stri
     else -> "Loves working here"
 }
 
+private fun money(value: Int): String {
+    val digits = kotlin.math.abs(value).toString().reversed().chunked(3).joinToString(",").reversed()
+    return if (value < 0) "-$MONEY$digits" else "$MONEY$digits"
+}
+
 @Composable
 private fun ParkPurse(park: SafariPark) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "${park.money} park money" }) {
-            Text("$MONEY${park.money}", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = MaterialTheme.typography.titleMedium.fontSize), color = Color.White)
-            if (LocalDensity.current.fontScale < LARGE_TEXT) Text("park money", style = MaterialTheme.typography.bodySmall, color = Color.White)
-        }
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text(money(park.money), Modifier.semantics { contentDescription = "${money(park.money)} park money" }, style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
         StarRow(park.stars, "${park.stars} of ${Safari.STAR_FAME.size} park stars", Pixel.Yellow, Color.White)
     }
 }
@@ -252,25 +257,22 @@ private fun ParkPurse(park: SafariPark) {
 @Composable
 private fun StarRow(stars: Int, spoken: String, on: Color, off: Color) {
     Row(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
-        repeat(Safari.STAR_FAME.size) { i -> SafariStar(if (i < stars) on else off, Spacing.XXL, Modifier.padding(Spacing.Tight).alpha(if (i < stars) 1f else FAINT)) }
+        repeat(Safari.STAR_FAME.size) { i -> SafariStar(if (i < stars) on else off, Spacing.L, Modifier.padding(Spacing.Tight).alpha(if (i < stars) 1f else FAINT)) }
     }
 }
 
 private const val FAINT = 0.35f
-private const val LARGE_TEXT = 1.25f
 
 @Composable
-private fun DayBar(part: Float) {
-    Box(Modifier.fillMaxWidth().height(Spacing.S).background(Pixel.Shade).semantics { contentDescription = "Open, ${(part * 100).toInt()} percent of the day" }) {
-        Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).height(Spacing.S).background(Module.WORLD.look.accent))
-    }
-}
+private fun DayBar(part: Float) = PixelBar(
+    part, Modifier.fillMaxWidth().padding(Spacing.S).semantics { contentDescription = "Open, ${(part * 100).toInt()} percent of the day" }, color = Pixel.Green,
+)
 
 @Composable
 private fun WishLine(park: SafariPark) {
     val met = Safari.met(park)
     Row(Modifier.semantics(mergeDescendants = true) { if (met) contentDescription = words(park.wish) + ", ready" }, horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Text("${words(park.wish)}, $MONEY${Safari.wishPays(park)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text("${words(park.wish)}, ${money(Safari.wishPays(park))}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (met) Glyph("check", Pixel.Green, size = Sizes.IconS)
     }
 }
@@ -400,7 +402,7 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
         books.star?.let { Text("The park has $it ${if (it == 1) "star" else "stars"} now!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green) }
         listOf("Tickets" to books.tickets, "Food stall" to books.stalls, "Shiny resident" to books.shiny, "Wish granted" to books.wish, "Meals and pay" to -books.pay, "Upkeep" to -books.upkeep)
             .filter { it.second != 0 }.forEach { (label, amount) -> BookLine(label, if (amount > 0) "+$amount" else "$amount") }
-        BookLine("Today", if (books.net > 0) "+$MONEY${books.net}" else "${books.net}", true)
+        BookLine("Today", if (books.net > 0) "+${money(books.net)}" else "${books.net}", true)
         if (books.rating < Safari.STAR_FAME.size) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Plan day ${park.day}", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
     }
