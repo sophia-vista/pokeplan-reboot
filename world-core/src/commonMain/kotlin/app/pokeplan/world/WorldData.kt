@@ -137,6 +137,8 @@ data class WorldData(
     val contestLast: Map<String, String> = emptyMap(),
     val rivalsMet: Set<Int> = emptySet(),
     val condition: Map<String, Int> = emptyMap(),
+    val winners: List<ContestWin> = emptyList(),
+    val festivalWins: Int = 0,
     val safari: SafariPark = SafariPark(),
     val safariDay: SafariDay? = null,
     val athlon: AthlonRun? = null,
