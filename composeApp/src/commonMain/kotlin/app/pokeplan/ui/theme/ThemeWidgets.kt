@@ -149,6 +149,31 @@ fun SlimHeader(onBack: () -> Unit, color: Color, trailing: @Composable () -> Uni
 }
 
 @Composable
+fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit) {
+    val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = true)
+    val chrome = LocalChromeColor.current
+    if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(color, shape).padding(start = Spacing.Page, end = Spacing.L, top = Spacing.S, bottom = Spacing.S),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(Spacing.Target).semantics { contentDescription = "Back" }.clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(Modifier.size(Sizes.IconL).background(Pixel.Outline).border(Sizes.Line, Color.White), contentAlignment = Alignment.Center) {
+                app.pokeplan.ui.Glyph("chevron-left", Color.White, size = Sizes.IconS)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Color.White)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        }
+        trailing()
+    }
+}
+
+@Composable
 fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     GlyphKey("chevron-left", "Back", onBack, modifier)
 }

@@ -730,6 +730,8 @@ private fun HoldButton(label: String, color: androidx.compose.ui.graphics.Color,
 private const val ATTACK_SECONDS = 1.6f
 private const val LUNGE_SECONDS = 0.15f
 
+internal suspend fun attackMove(form: Int): Int? = signatureMove(RescueBase.form(form).speciesId)
+
 private fun giant(form: Int): Int = if (RescueBase.form(form).kind == FormKind.GMAX) 2 else 1
 
 @Composable
@@ -754,7 +756,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
     }
     val attackers = if (place == Place.BATTLE) state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE } else emptyList()
     val attackerForms = attackers.map { RescueBase.shown(state, it) }
-    val effects by produceState(emptyList<app.pokeplan.ui.battle.MoveEffect?>(), attackerForms) { value = attackerForms.map { moveEffect(signatureMove(it)) } }
+    val effects by produceState(emptyList<app.pokeplan.ui.battle.MoveEffect?>(), attackerForms) { value = attackerForms.map { moveEffect(attackMove(it)) } }
     val meadow by produceState<ImageBitmap?>(null) { value = decodeAsset("files/rescue-maps/FRIEND_AREA_SKY_BLUE_PLAINS.png") }
     var tappedAt by remember { mutableFloatStateOf(-10f) }
     var gained by remember { mutableStateOf("") }
