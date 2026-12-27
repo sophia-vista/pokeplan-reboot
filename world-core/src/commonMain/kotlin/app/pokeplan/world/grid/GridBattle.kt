@@ -8,6 +8,8 @@ import app.pokeplan.world.floor.FloorRect
 import app.pokeplan.world.floor.FloorTile
 import app.pokeplan.world.floor.GeneratedFloor
 import kotlin.math.abs
+import kotlin.math.sign
+import kotlin.random.Random
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -16,9 +18,12 @@ data class Cell(val x: Int, val y: Int) {
     fun distance(other: Cell) = max(abs(x - other.x), abs(y - other.y))
 }
 
+private val CIRCLE = listOf(Cell(0, 1), Cell(1, 1), Cell(1, 0), Cell(1, -1), Cell(0, -1), Cell(-1, -1), Cell(-1, 0), Cell(-1, 1))
+
 val DIRECTIONS = listOf(Cell(0, 1), Cell(1, 0), Cell(0, -1), Cell(-1, 0), Cell(1, 1), Cell(1, -1), Cell(-1, -1), Cell(-1, 1))
 
 private const val HALLWAY_SIGHT = 2
+const val REGULAR = 0
 
 class GridMap(val floor: GeneratedFloor) {
     fun walkable(cell: Cell) = floor.at(cell.x, cell.y) == FloorTile.FLOOR
@@ -97,7 +102,13 @@ sealed interface GridAction {
     data object Wait : GridAction
 }
 
-class GridBattle(val map: GridMap, val fighters: List<Fighter>, private val multiplier: (Fighter, Fighter, DiveAttack) -> Double = { _, _, _ -> 1.0 }) {
+class GridBattle(
+    val map: GridMap,
+    val fighters: List<Fighter>,
+    private val random: Random = Random(0),
+    private val base: (Fighter, Fighter, DiveAttack) -> Double = { by, to, move -> move.power * by.attack / max(1, to.defense) / 5.0 },
+    private val multiplier: (Fighter, Fighter, DiveAttack) -> Double = { _, _, _ -> 1.0 },
+) {
     var turn = 0
         private set
 
@@ -127,7 +138,7 @@ class GridBattle(val map: GridMap, val fighters: List<Fighter>, private val mult
     }
 
     fun damage(by: Fighter, to: Fighter, move: DiveAttack): Int =
-        max(1, (move.power * by.attack / max(1, to.defense) / 5.0 * DiveMoves.against(move.type, to.species) * multiplier(by, to, move)).roundToInt())
+        max(1, (base(by, to, move) * (if (move.id == REGULAR) 1.0 else DiveMoves.against(move.type, to.species)) * multiplier(by, to, move)).roundToInt())
 
     fun act(who: Fighter, action: GridAction): List<GridEvent> {
         val events = mutableListOf<GridEvent>()
@@ -193,14 +204,42 @@ class GridBattle(val map: GridMap, val fighters: List<Fighter>, private val mult
     }
 
     fun choose(who: Fighter): GridAction {
-        best(who)?.let { return it }
+        (if (who.friend) best(who) else roll(who))?.let { return it }
         val seen = foesOf(who).filter { map.sees(who.cell, it.cell) }.minByOrNull { it.cell.distance(who.cell) }
-        if (seen != null) who.lastSeen = seen.cell
+        if (seen != null) {
+            who.lastSeen = seen.cell
+            if (who.cell.distance(seen.cell) > 1) toward(who, seen.cell)?.let { return GridAction.Step(it) }
+        }
         if (who.lastSeen == who.cell) who.lastSeen = null
+        if (who.lastSeen == null) who.lastSeen = exit(who)
         val taken = fighters.filter { it.alive && it !== who }.map { it.cell }.toSet()
-        val goal = who.lastSeen ?: wander(who)
-        val dir = goal?.let { map.firstStep(who.cell, it, taken) }
-        return if (dir != null && at(who.cell + dir) == null) GridAction.Step(dir) else GridAction.Wait
+        val goal = who.lastSeen
+        val dir = if (goal != null) map.firstStep(who.cell, goal, taken) else wander(who)
+        if (dir == null || at(who.cell + dir) != null) {
+            if (seen == null) who.lastSeen = null
+            return GridAction.Wait
+        }
+        return GridAction.Step(dir)
+    }
+
+    private fun toward(who: Fighter, goal: Cell): Cell? {
+        val ahead = Cell((goal.x - who.cell.x).sign, (goal.y - who.cell.y).sign)
+        val at = CIRCLE.indexOf(ahead)
+        return intArrayOf(0, 1, -1, 2, -2).map { CIRCLE[(at + it + CIRCLE.size) % CIRCLE.size] }
+            .filter { (who.cell + it).distance(goal) <= who.cell.distance(goal) }
+            .firstOrNull { map.canStep(who.cell, it) && at(who.cell + it) == null }
+    }
+
+    private fun aim(who: Fighter, move: DiveAttack): GridAction.Use? {
+        val slot = who.moves.indexOf(move)
+        return DIRECTIONS.map { it to targets(who, move, it).sumOf { hit -> damage(who, hit, move) } }
+            .filter { it.second > 0 }.maxByOrNull { it.second }?.let { GridAction.Use(slot, it.first) }
+    }
+
+    private fun roll(who: Fighter): GridAction.Use? {
+        val options = who.moves.indices.filter { who.usesLeft(it) > 0 }.map { who.moves[it] }
+            .map { it to aim(who, it) }.filter { it.first.id == REGULAR || it.second != null }
+        return options.randomOrNull(random)?.second
     }
 
     private fun best(who: Fighter): GridAction.Use? {
@@ -216,18 +255,19 @@ class GridBattle(val map: GridMap, val fighters: List<Fighter>, private val mult
         return chosen
     }
 
+    private fun exit(who: Fighter): Cell? {
+        val room = map.roomAt(who.cell) ?: return null
+        val exits = (room.x - 1..room.right).flatMap { listOf(Cell(it, room.y - 1), Cell(it, room.bottom)) } +
+            (room.y until room.bottom).flatMap { listOf(Cell(room.x - 1, it), Cell(room.right, it)) }
+        return exits.filter { map.walkable(it) && it != who.cell }.randomOrNull(random)
+    }
+
     private fun wander(who: Fighter): Cell? {
-        val room = map.roomAt(who.cell)
-        if (room != null) {
-            val exits = (room.x - 1..room.right).flatMap { listOf(Cell(it, room.y - 1), Cell(it, room.bottom)) } +
-                (room.y until room.bottom).flatMap { listOf(Cell(room.x - 1, it), Cell(room.right, it)) }
-            val open = exits.filter { map.walkable(it) && it != who.cell }
-            val behind = Cell(who.cell.x - who.facing.x, who.cell.y - who.facing.y)
-            return open.filter { it.distance(behind) > 1 }.ifEmpty { open }.minByOrNull { it.distance(who.cell) }
-        }
         val back = Cell(-who.facing.x, -who.facing.y)
-        val ahead = listOf(who.facing) + DIRECTIONS.filter { it != who.facing && it != back && (it.x == 0 || it.y == 0) } + back
-        return ahead.firstOrNull { map.canStep(who.cell, it) }?.let { who.cell + it }
+        val straight = DIRECTIONS.filter { it.x == 0 || it.y == 0 }
+        val open = straight.filter { map.canStep(who.cell, it) }
+        if (open.size > 2) return open.filter { it != back }.randomOrNull(random)
+        return (listOf(who.facing) + straight.filter { it != who.facing && it != back } + back).firstOrNull { map.canStep(who.cell, it) }
     }
 
     fun foeTurn(): List<GridEvent> {

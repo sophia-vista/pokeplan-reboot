@@ -296,6 +296,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                                     DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { state?.let { take(DeepDive.use(it, slot)) } }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                    PixelButton("Attack", { state?.let { take(DeepDive.swing(it)) } }, color = Module.WORLD.look.accent, compact = true)
                                     PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
                                     PixelButton("Map", { mapSize = mapSize.next() }, color = Pixel.InkSoft, compact = true)
                                 }

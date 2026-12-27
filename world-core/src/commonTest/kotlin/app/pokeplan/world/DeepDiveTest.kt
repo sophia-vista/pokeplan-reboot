@@ -9,6 +9,16 @@ import kotlin.test.assertTrue
 
 class DeepDiveTest {
     @Test
+    fun aLevelRaisesHealthAndTheAttackKeyHitsTheFoeBeside() {
+        val s = DeepDive.start(hall, stairs, 1, 393).copy(traps = emptyList(), exp = 15)
+        val to = DiveSpot(s.hero.spot.x, if (s.hero.spot.y > 1) s.hero.spot.y - 1 else s.hero.spot.y + 1)
+        val after = DeepDive.swing(s.copy(foes = listOf(DiveUnit(98, to, 1, 1, 1))))
+        assertEquals(2, DeepDive.level(after))
+        assertTrue(after.hero.maxHp > s.hero.maxHp)
+        assertEquals(DiveNote.NO_TARGET, DeepDive.swing(s.copy(foes = emptyList())).note)
+    }
+
+    @Test
     fun aRunNeverStartsWhereTheLastOneDid() {
         for (seed in 1L..200L) for (last in DiveRun.places.indices) assertTrue(DiveRun.place(seed, 1, last) != last)
     }
@@ -175,10 +185,10 @@ class DeepDiveTest {
     fun aLevelAHouseAndABossEachGiveAnUpgradePick() {
         val s = DeepDive.start(hall, stairs, 1, 393).copy(traps = emptyList())
         val foe = DiveUnit(98, beside(s), 1, 1, 1)
-        val levelled = DeepDive.step(s.copy(foes = listOf(foe), beaten = DeepDive.BEATS_PER_LEVEL - 1), foe.spot)
+        val levelled = DeepDive.step(s.copy(foes = listOf(foe), exp = 15), foe.spot)
         assertEquals(1, levelled.picks)
         val boss = DeepDive.step(s.copy(foes = listOf(foe.copy(boss = true))), foe.spot)
-        assertEquals(1, boss.picks)
+        assertEquals(2, boss.picks)
         assertEquals(setOf(boss.dungeon), boss.bosses)
         val swept = DeepDive.step(s.copy(foes = listOf(foe.copy(id = 100)), raided = true), foe.spot)
         assertEquals(1, swept.picks)
@@ -316,7 +326,7 @@ class DeepDiveTest {
         assertEquals(emptySet(), DeepDive.active(DeepDive.toggle(progress, DiveSkill.TRAP_SEER)))
         val bought = DeepDive.buy(progress, DiveUpgrade.HEALTH)
         assertEquals(61, bought.treasure)
-        assertEquals(55, DeepDive.start(hall, stairs, 1, 393, progress = bought).hero.maxHp)
+        assertEquals(DiveStats.heroHp(393, 1) + 5, DeepDive.start(hall, stairs, 1, 393, progress = bought).hero.maxHp)
     }
 
     @Test
@@ -354,7 +364,7 @@ class DeepDiveTest {
         assertEquals(1, full.items.size)
         assertEquals(1, DeepDive.step(s.copy(items = listOf(DiveItem(DiveKind.GUMMI, to))), to).gummis)
         val hurt = DeepDive.step(s.copy(traps = listOf(DiveTrap(DiveSnare.POISON, to))), to)
-        assertEquals(DeepDive.HERO_HP - DeepDive.POISON_DAMAGE, hurt.hero.hp)
+        assertEquals(s.hero.maxHp - DeepDive.POISON_DAMAGE, hurt.hero.hp)
         assertTrue(hurt.traps.single().seen)
     }
 
