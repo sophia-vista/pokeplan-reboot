@@ -47,6 +47,11 @@ object EvolutionRules {
     private fun targetForm(e: Evolution, from: FormInfo): FormInfo =
         e.evolvedForm?.let { Dex.form(it) } ?: FormRoutes.carryOver(from, e.to) ?: Dex.defaultForm(e.to)
 
+    fun finals(form: FormInfo): List<FormInfo> {
+        val stages = stagesFrom(form)
+        return stages.flatten().filter { from -> applicable(from.speciesId, from.identifier).map { targetForm(it, from) }.none { it != from } }.ifEmpty { stages.last() }
+    }
+
     fun line(form: FormInfo): List<List<FormInfo>> {
         val root = Dex.lineRoot(form.speciesId)
         val roots = listOf(Dex.defaultForm(root)) + Dex.forms.filter { it.speciesId == root }

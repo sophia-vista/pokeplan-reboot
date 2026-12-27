@@ -792,6 +792,10 @@ Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at 
 
 Renders Black 2's Join Avenue (fuddlesworth/pokebw2 at 0d9be10) from its own models, seen from above: the hall floor, the twelve shop fronts and eight people. A person's strip is back, back stepping, front, front stepping, then three side frames facing left (mirrored in the app to walk right). Give it the path of a checkout to read from disk; run it with `python3 -I`. Roof materials of the hall are skipped, so the shops can be seen. The fronts keep their own roofs, except the flat blue one of Market level 2: the faces inside the roof slab (the box in `ROOFS`, model units) are left out so the inside shows. Market level 3 keeps its roof, because its model has nothing below it and the cut left a hole with the hall floor showing. Nothing is painted.
 
+## `tools/sprites/compose_maison.py`
+
+Renders Emerald's Battle Frontier rooms, the Tower lobby, the Dome banner and nine people from pret/pokeemerald at d2e25d2, from the game's own metatiles and palettes. Each person is the single frame facing away, because challengers are only seen from behind. Give it the path of a checkout; run it with `python3 -I`. Nothing is painted.
+
 ## `tools/fonts/add_ruble.py`
 
 ### The ruble sign for Join Avenue money

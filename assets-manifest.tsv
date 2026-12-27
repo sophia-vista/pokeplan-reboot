@@ -2,6 +2,7 @@
 # source	key	origin	licence	rights
 # asset	id	family	role	pokemon	source	creators	path	sha256	size
 source	app-icon	Android launcher icon; origin not recorded	unknown	unknown
+source	battle-maison	https://github.com/pret/pokeemerald @ d2e25d2	private use only	private-use
 source	dialogue-font	Rip of the game's dialogue font	private use only	private-use
 source	emerald	https://github.com/pret/pokeemerald @ 9103e52	private use only	private-use
 source	fusion-pixel	@fontsource package of Fusion Pixel Font 12px Proportional SC	SIL OFL 1.1	open-licence
@@ -1914,6 +1915,21 @@ asset	files/items/yellow-nectar.png	items-all	item	-	pokeapi-sprites	Nintendo, G
 asset	files/items/zap-plate.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/zap-plate.png	bccba97e45978335d14a67b8e58419df63581ddba77a58dd81ba6ce99cdf17ce	241
 asset	files/items/zinc.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/zinc.png	e4fb055053a9e95782271676b98feb549d6d697562f5d3285eabfc740ad9bc0a	288
 asset	files/items/zoom-lens.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/zoom-lens.png	2009a2d4bf752a16595a010a6c8a5ac82933f936ec3c76e19236f1699e058da4	282
+asset	files/maison/banner.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/banner.png	2fd13352c4a2df897e2dbfaf361d94dd4df6f728965253b99d2ab330ba81b8c8	2371
+asset	files/maison/lobby.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/lobby.png	3ab138b1e19ad0b22a6d028c8156e264b1389e1bf297f0e6b8568e8ad1816d0f	5378
+asset	files/maison/person_beauty.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_beauty.png	842948a765422394799d31d3d68322c544ca32171c325ab3a8b43ef0ba6cf37a	470
+asset	files/maison/person_black_belt.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_black_belt.png	40ff8d5f51083ab68fa045b7e45a75b17955622cd40436f90f8ef391b546ecd8	513
+asset	files/maison/person_expert_m.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_expert_m.png	014714c458b03c0e7653b37af0f8a661116e4ed8afc2d387d6a21b9796cf3746	428
+asset	files/maison/person_gentleman.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_gentleman.png	d71c299953d791c7ec548e45a5714940471ed88e0cac5dbc6aeaa42cab8b415c	468
+asset	files/maison/person_hiker.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_hiker.png	685c06039c62c7cb942f5e0bed33ebf7bfdc4303a7491ce5ef061db6993bda5b	483
+asset	files/maison/person_lass.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_lass.png	53c39e658762947d3446c7664cdc519732f93fb69e37e269d62fef7baeb902bb	463
+asset	files/maison/person_man_1.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_man_1.png	9056a0fef69db1ef29f7702988f3a2f1f4354e6b1911bea9ad96aff3d04d6911	413
+asset	files/maison/person_woman_1.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_woman_1.png	3f1e98987ef05cda95df7ea8140825fa5e475f0f9a6bf82d1ec50551ef6e6a7d	470
+asset	files/maison/person_youngster.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/person_youngster.png	d655a23395de52b320afba69acd552106adc646f173eeb7e922fb77b124e829c	420
+asset	files/maison/room_doubles.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/room_doubles.png	90f3b71fc78a20548c57bf8f55e097222620f0571049f03d4f183e9bca55775e	4287
+asset	files/maison/room_rotation.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/room_rotation.png	fc7ca377023effb7f03b241a2d73a3f3327abe36f1def6a455c6be940d741348	2220
+asset	files/maison/room_singles.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/room_singles.png	a9cc905eb5d1a80b1931acf639a62e6a8ac568617b1c298f67bf4137f0ddec18	2576
+asset	files/maison/room_triples.png	maison	maison	-	battle-maison	Nintendo, Game Freak, Creatures	assets/maison/room_triples.png	622dee9e6833bce214cce5cf5a63371cefcfe7f45d190ca0b67ab66fb7ba82f4	2012
 asset	files/maps-collision/pokemon-square.txt	rescue-maps	collision	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/collision/POKEMON_SQUARE.txt	dbbeb7e445e4ec11c19814395eac36438fd3f31bb01e97a49d217c989d84ccab	10899
 asset	files/maps-collision/sky-t00p01.txt	sky-maps	collision	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/collision/T00P01.txt	20b78b0e40f6c86a2228731d188a75f9a59ec73a43c73d442a4776abc0451c1f	10899
 asset	files/maps-collision/sky-t01p01a.txt	sky-maps	collision	-	sky-rom	Chunsoft, Nintendo	assets/sky-maps/collision/T01P01A.txt	cc383dca337d13663d7640e47b93846d7d9f27fa5b5608822ddb1fe095f51a50	5363
