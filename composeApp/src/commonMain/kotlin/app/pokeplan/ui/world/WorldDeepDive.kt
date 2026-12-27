@@ -58,6 +58,9 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.aspectRatio
+import app.pokeplan.ui.AnimatedSprite
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
@@ -114,6 +117,11 @@ private const val REPEAT_MILLIS = 220L
 private const val SAVE_TURNS = 5
 private const val CONTROLS_SHARE = 0.45f
 private const val BOX_CLEAR = 0.2f
+private const val ROOM_WIDE = 542
+private const val ROOM_TALL = 340
+private const val GUILD_MASTER = 40
+private const val MASTER_SIZE = 0.34f
+private const val MASTER_DOWN = 0.1f
 
 private enum class CampSection { UPGRADES, SKILLS }
 
@@ -532,21 +540,28 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
 @Composable
 private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((DiveProgress) -> DiveProgress) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        GuildScene()
+        DiveSays("Ready to explore? Yoomtah!", false, Modifier.fillMaxWidth())
+        PixelButton("Start expedition", onDive, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
             ItemIcon(DiveKind.TREASURE.icon, size = Sizes.Icon, description = "Treasure")
-            Text("Treasure ${progress.treasure}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("${progress.treasure}", style = MaterialTheme.typography.titleMedium)
             ItemIcon(DiveKind.GUMMI.icon, size = Sizes.Icon, description = "IQ")
-            Text("IQ ${progress.iq}", style = MaterialTheme.typography.titleMedium)
+            Text("IQ ${progress.iq}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (progress.deepest > 0) "Best B${progress.deepest}F" else "Beat floor 15 to win.",
+                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+            )
         }
-        PixelButton("Start expedition", onDive, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
-        Text(
-            if (progress.deepest > 0) "Deepest floor: B${progress.deepest}F" else "Beat floor 15 to win.",
-            style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft,
-        )
         var opened by remember { mutableStateOf<CampSection?>(null) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            CampSection.entries.forEach { section ->
+                val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills"
+                PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+            }
+        }
+        if (opened == CampSection.SKILLS) Text("${DeepDive.SKILLS_ON} skills at once", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         CampSection.entries.forEach { section ->
-            val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills, ${DeepDive.SKILLS_ON} at once"
-            PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.fillMaxWidth(), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
             if (section == CampSection.UPGRADES && opened == section) DiveUpgrade.entries.forEach { upgrade ->
             val price = DeepDive.price(progress, upgrade)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -569,5 +584,21 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
             }
         }
         }
+    }
+}
+
+
+@Composable
+private fun GuildScene() {
+    val room by produceState<ImageBitmap?>(null) { value = decodeAsset("files/world/guild-room.png") }
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(ROOM_WIDE.toFloat() / ROOM_TALL)) {
+        val art = room ?: return@BoxWithConstraints
+        Canvas(Modifier.fillMaxSize()) {
+            drawImage(art, IntOffset.Zero, IntSize(ROOM_WIDE, ROOM_TALL), IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.None)
+        }
+        AnimatedSprite(
+            Dex.defaultForm(GUILD_MASTER).id, false, "Wigglytuff",
+            Modifier.align(Alignment.Center).offset(y = maxHeight * MASTER_DOWN), size = maxHeight * MASTER_SIZE,
+        )
     }
 }
