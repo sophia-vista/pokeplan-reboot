@@ -18,6 +18,30 @@ COURTS = {
     "smash": ("2/3/2", 2),
     "snow": ("2/1/7", 2),
 }
+PROPS = {
+    "snowball": ("2/1/7", 20, [1]),
+    "shadow": ("2/1/7", 20, [2]),
+    "burst": ("2/1/7", 20, [6, 7, 8, 9]),
+    "hit": ("2/1/7", 16, [9]),
+    "slab": ("2/3/2", 9, [8]),
+    "gold": ("2/3/2", 13, [8]),
+    "rubble": ("2/3/2", 9, [5, 6, 7]),
+    "fist": ("2/3/2", 9, [28]),
+    "dust": ("2/3/2", 9, [14, 15, 16]),
+    "daze": ("1/7/8", 12, [15, 16, 17]),
+    "laps": ("1/7/8", 16, [23]),
+    "switch": ("1/7/8", 16, [24]),
+    "switch-off": ("1/7/8", 16, [27]),
+    "lamp": ("1/6/8", 2, [7]),
+    "digits": ("2/3/5", 25, list(range(6, 16))),
+    "stars": ("1/6/8", 2, [9, 10, 11]),
+    "ring": ("2/2/4", 12, [12, 13, 14, 15]),
+}
+OBJECTS = {
+    0: [(8, 8), (16, 16), (32, 32), (64, 64)],
+    1: [(16, 8), (32, 8), (32, 16), (64, 32)],
+    2: [(8, 16), (8, 32), (16, 32), (32, 64)],
+}
 
 
 def get(rel):
@@ -122,10 +146,68 @@ def court(archive, index):
     return image.crop((0, 0, image.width, 192))
 
 
+def bank(ncer, graphic, colours, index):
+    count, extended, offset, mapping = struct.unpack_from("<HHII", ncer, 0x18)
+    base = 0x18 + offset
+    step = 16 if extended & 1 else 8
+    parts_at = base + count * step
+    depth = struct.unpack_from("<I", graphic, 0x1C)[0]
+    size = struct.unpack_from("<I", graphic, 0x28)[0]
+    start = 0x18 + struct.unpack_from("<I", graphic, 0x2C)[0]
+    raw = graphic[start:start + size]
+    if depth == 3:
+        raw = bytes(n for b in raw for n in (b & 15, b >> 4))
+    boundary = (64 if depth == 3 else 32) << mapping
+    total, _, first = struct.unpack_from("<HHI", ncer, base + index * step)
+    parts = []
+    for i in range(total):
+        a, b, c = struct.unpack_from("<HHH", ncer, parts_at + first + 6 * i)
+        if a >> 14 == 3:
+            continue
+        width, height = OBJECTS[a >> 14][b >> 14]
+        y = (a & 255) - (256 if a & 128 else 0)
+        x = (b & 511) - (512 if b & 256 else 0)
+        parts.append((x, y, width, height, c & 1023, c >> 12, b & 0x1000, b & 0x2000))
+    left = min(p[0] for p in parts)
+    top = min(p[1] for p in parts)
+    image = Image.new("RGBA", (max(p[0] + p[2] for p in parts) - left, max(p[1] + p[3] for p in parts) - top))
+    for x, y, width, height, tile, row, flip, flop in reversed(parts):
+        part = Image.new("RGBA", (width, height))
+        pixels = part.load()
+        for block in range(width // 8 * (height // 8)):
+            at = tile * boundary + block * 64
+            for n, value in enumerate(raw[at:at + 64]):
+                colour = (row * 16 if depth == 3 else 0) + value
+                if value and colour < len(colours):
+                    pixels[block % (width // 8) * 8 + n % 8, block // (width // 8) * 8 + n // 8] = colours[colour] + (255,)
+        if flip:
+            part = part.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        if flop:
+            part = part.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        image.alpha_composite(part, (x - left, y - top))
+    return image.crop(image.getbbox())
+
+
+def prop(archive, index, banks):
+    members = narc(get(archive))
+    ncer = members[index]
+    graphic = next(members[i] for i in (index + 1, index - 1, index + 2, index - 2) if members[i][:4] == b"RGCN")
+    colours = palette(next(m for m in reversed(members[:index]) if m[:4] == b"RLCN"))
+    frames = [bank(ncer, graphic, colours, b) for b in banks]
+    width = max(f.width for f in frames)
+    height = max(f.height for f in frames)
+    strip = Image.new("RGBA", (width * len(frames), height))
+    for i, frame in enumerate(frames):
+        strip.alpha_composite(frame, (i * width + (width - frame.width) // 2, (height - frame.height) // 2))
+    return strip
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (archive, index) in COURTS.items():
         court(archive, index).save(OUT / f"{name}.png", optimize=True)
+    for name, (archive, index, banks) in PROPS.items():
+        prop(archive, index, banks).save(OUT / f"prop-{name}.png", optimize=True)
 
 
 if __name__ == "__main__":
