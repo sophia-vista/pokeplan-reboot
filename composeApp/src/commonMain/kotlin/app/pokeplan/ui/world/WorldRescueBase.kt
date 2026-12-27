@@ -144,7 +144,7 @@ private enum class Heading(val action: SpriteAction) {
     DOWN(SpriteAction.WALK_DOWN), SIDE(SpriteAction.WALK_SIDE), UP(SpriteAction.WALK_UP), DIAG_DOWN(SpriteAction.WALK_DIAG_DOWN), DIAG_UP(SpriteAction.WALK_DIAG_UP)
 }
 
-private class Scene(val walk: Map<Pair<Int, Heading>, Strip>, val hop: Map<Int, Strip>, val foes: Map<Int, Strip>, val hurt: Map<Int, Strip>)
+private class Scene(val walk: Map<Pair<Int, Heading>, Strip>, val hop: Map<Int, Strip>, val foes: Map<Int, Strip>, val hurt: Map<Int, Strip>, val attack: Map<Int, Strip>)
 
 private val ROUTE = listOf("H", "Y", "C", "E", "C", "D", "J", "W", "J", "C", "Y", "H")
 private val SPOTS = mapOf(
@@ -750,7 +750,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
         suspend fun all(forms: List<Pair<Int, Int>>, action: SpriteAction) = forms.mapNotNull { (shown, base) -> (strip(shown, action) ?: strip(base, action))?.let { shown to it } }.toMap()
         val foes = listOf(Dex.defaultForm(wild).id to Dex.defaultForm(wild).id)
         val walk = Heading.entries.flatMap { heading -> all(team, heading.action).map { (it.key to heading) to it.value } }.toMap()
-        value = Scene(walk, all(team, SpriteAction.HOP), all(foes, SpriteAction.WALK_DOWN), all(foes, SpriteAction.HURT))
+        value = Scene(walk, all(team, SpriteAction.HOP), all(foes, SpriteAction.WALK_DOWN), all(foes, SpriteAction.HURT), all(team, SpriteAction.ATTACK_UP))
     }
     val attackers = if (place == Place.BATTLE) state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE } else emptyList()
     val attackerForms = attackers.map { RescueBase.shown(state, it) }
@@ -839,14 +839,16 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                 val acting = if (reduce || fighters.isEmpty()) -1 else beat % fighters.size
                 fighters.forEachIndexed { at, i ->
                     val species = RescueBase.shown(state, i)
-                    (strips.walk[species to Heading.UP] ?: strips.hop[species])?.let {
-                        val zoom = minOf(scale, (w * 0.18f / it.animation.width).toInt(), (h * 0.26f / it.animation.height).toInt()).coerceAtLeast(1) * giant(species)
+                    val attack = if (at == acting) strips.attack[species]?.takeIf { into < it.animation.times.sum() / 1000f } else null
+                    (strips.walk[species to Heading.UP] ?: strips.hop[species])?.let { steady ->
+                        val zoom = minOf(scale, (w * 0.18f / steady.animation.width).toInt(), (h * 0.26f / steady.animation.height).toInt()).coerceAtLeast(1) * giant(species)
+                        val it = attack ?: steady
                         val row = if (fighters.size <= 3) 0 else at / 3
                         val inRow = if (fighters.size <= 3) fighters.size else if (row == 0) 3 else fighters.size - 3
                         val x = w * (0.5f + 0.19f * ((if (fighters.size <= 3) at else at % 3) - (inRow - 1) / 2f))
                         val bottom = h * (if (fighters.size <= 3) 0.78f else if (row == 0) 0.66f else 0.88f)
                         val lunge = if (struck && row == 0 || at == acting && into < LUNGE_SECONDS) 6.dp.toPx() else 0f
-                        stand(it, now + at * 0.25f, x, bottom - 0.25f * it.animation.height * zoom - lunge, zoom)
+                        stand(it, if (attack != null) into else now + at * 0.25f, x, bottom - 0.25f * it.animation.height * zoom - lunge, zoom)
                     }
                 }
                 effects.getOrNull(acting)?.let { moveEffect(it, ((into - LUNGE_SECONDS) * 1000).toInt(), w * 0.5f, h * 0.36f, scale) }
