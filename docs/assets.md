@@ -94,7 +94,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `scenes/spring.png` | CARE's hot spring: whole tiles of Lavaridge Town, rearranged | Emerald, `compose_hot_spring.py` |
 | `backgrounds/` | Black/White PC box wallpapers 01, 07, 08, 11, 12 and 15, drawn tiled and mirrored at a whole-number scale | PKHeX (licence file beside them), no script |
 | `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
-| `athlon/` | Pokéathlon courts: hurdle track, relay loop, jumping wall, stage, snow court | HeartGold, `fetch_athlon.py` |
+| `athlon/` | Pokéathlon courts (hurdle track, relay loop, jumping wall, stage, snow court) and `prop-*` art: snowball, slabs, lamps, team rings, dust, stars, SWITCH and LAPS | HeartGold, `fetch_athlon.py` |
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
 | `hoenn/room/` | Six finished rooms and 42 see-through decorations, for BASE. In the app | `compose_secret_base.py` |
 | `hoenn/plots/` | Five Berry trees (Cheri, Aspear, Pecha, Chesto, Rawst), dirt pile and sprout, for BASE. In the app | `prepare_berry_trees.py` |

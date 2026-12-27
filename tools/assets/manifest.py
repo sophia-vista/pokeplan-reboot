@@ -290,7 +290,7 @@ class Classifier:
                 return 'table', '-', 'pmd-red', MYSTERY
             return 'weather', '-', 'weather-sheets', MYSTERY
         if folder == 'athlon':
-            return 'court', '-', 'heartgold-athlon', 'Game Freak (HeartGold and SoulSilver)'
+            return 'prop' if stem.startswith('prop-') else 'court', '-', 'heartgold-athlon', 'Game Freak (HeartGold and SoulSilver)'
         if folder == 'npc' and stem == 'kecleon-purple':
             return 'sprite', '0352', 'spritecollab-keeper', 'Chunsoft, Top_Kec'
         if folder == 'status':
