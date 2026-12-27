@@ -1,5 +1,13 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.SpriteAction
+import app.pokeplan.ui.Portrait
+import app.pokeplan.ui.Emotion
+import app.pokeplan.ui.AnimatedSprite
+import app.pokeplan.core.pokemon.CosmeticForms
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,7 +57,7 @@ internal fun ConditionRow(model: AppModel, kind: ContestKind, p: OwnedPokemon, o
     val full = condition >= Contests.CONDITION_MAX
     FactRow(
         "Condition $condition of ${Contests.CONDITION_MAX}", if (full) "As good as it gets" else "Make a ${flavour(kind)} Pokéblock",
-        lead = { ContestArt("pokeblock-${kind.flavor}", Modifier.size(Spacing.XL)) }, chevron = !full, open = if (full) null else open,
+        below = { ConditionBlocks(kind, condition) }, chevron = !full, open = if (full) null else open,
     )
 }
 
@@ -72,23 +80,30 @@ internal fun WorldBlenderView(model: AppModel, kind: ContestKind, p: OwnedPokemo
     val gained = made
     when {
         gained != null -> {
-            ContestArt("pokeblock-${kind.flavor}", Modifier.size(Spacing.Target))
+            HallStage(kind, 176.dp) {
+                AnimatedSprite(
+                    p.shownForm.id, p.isShiny, p.nickname, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S), size = 144.dp,
+                    action = SpriteAction.EAT, cosmetic = CosmeticForms.artKey(p),
+                )
+                ContestArt("pokeblock-${kind.flavor}", Modifier.align(Alignment.TopEnd).padding(Spacing.M).size(Spacing.Target))
+                Portrait(p.shownForm.id, p.isShiny, p.nickname, Modifier.align(Alignment.TopStart).padding(Spacing.M), Emotion.JOYOUS, 72.dp, cosmetic = CosmeticForms.artKey(p))
+            }
             Text(if (gained > 1) "A perfect blend!" else "A good blend.", style = MaterialTheme.typography.bodyLarge)
-            Soft("${p.nickname}'s condition is $condition of ${Contests.CONDITION_MAX}.")
+            ConditionBlocks(kind, condition)
             PixelButton("Done", leave, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
         }
         spinning -> Machine(model, kind, ::finish)
         else -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                ItemIcon(berry)
+            Blades(0f)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                repeat(held.coerceAtMost(Contests.BLOCK_BERRIES)) { ItemIcon(berry, size = 48.dp, description = null) }
                 Text("$held held, ${Contests.BLOCK_BERRIES} needed", style = MaterialTheme.typography.bodyLarge)
             }
             if (held < Contests.BLOCK_BERRIES) Soft("Teams bring berries home.")
             else {
                 val still = model.stillMotion()
                 if (!still) {
-                    Soft("Hit all three for 2 condition.")
-                    PixelButton("Blend it yourself", { spinning = true }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+                    PixelButton("Blend it yourself for 2", { spinning = true }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
                 }
                 PixelButton("Let it blend for 1", { finish(false) }, Modifier.fillMaxWidth(), if (still) Module.WORLD.look.accent else Pixel.InkSoft)
             }
@@ -120,14 +135,23 @@ private fun Machine(model: AppModel, kind: ContestKind, finish: (Boolean) -> Uni
     }
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(MACHINE_WIDTH / MACHINE_HEIGHT).clickable(role = Role.Button, onClickLabel = "Tap", onClick = ::tap)) {
         val px = maxWidth / MACHINE_WIDTH
-        ContestArt("blender", Modifier.fillMaxWidth().aspectRatio(MACHINE_WIDTH / MACHINE_HEIGHT))
-        Box(Modifier.offset(px * 72, px * 32).size(px * 96).graphicsLayer { rotationZ = Blender.angle(elapsed) }) {
-            ContestArt("blender-wheel", Modifier.size(px * 96))
-        }
+        Wheel(px, Blender.angle(elapsed))
         ContestArt("blender-arrow", Modifier.offset(px * 149, px * 109).size(px * 32))
         repeat(HITS) { if (it < hits) ContestArt("pokeblock-${kind.flavor}", Modifier.offset(px * (18 + it * 14), px * 46).size(px * 12)) }
     }
     Text("Hit $hits of $HITS", style = MaterialTheme.typography.titleSmall)
-    Soft("Tap as the point meets the arrow.")
     PixelButton("Tap", ::tap, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+}
+
+@Composable
+private fun Wheel(px: Dp, angle: Float) {
+    ContestArt("blender", Modifier.fillMaxWidth().aspectRatio(MACHINE_WIDTH / MACHINE_HEIGHT))
+    Box(Modifier.offset(px * 72, px * 32).size(px * 96).graphicsLayer { rotationZ = angle }) {
+        ContestArt("blender-wheel", Modifier.size(px * 96))
+    }
+}
+
+@Composable
+private fun Blades(angle: Float) = BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(MACHINE_WIDTH / MACHINE_HEIGHT)) {
+    Wheel(maxWidth / MACHINE_WIDTH, angle)
 }

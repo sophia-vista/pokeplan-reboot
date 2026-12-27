@@ -163,7 +163,7 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composa
     val wall = now?.takeIf { page == DigPage.WALL }
     val large = LocalDensity.current.fontScale > LARGE_FONT
     SectionScaffold(
-        page.title, digLine(page, wall, progress), onBack = onBack, color = Pixel.Night, scroll = false,
+        page.title, digLine(page, wall, progress), onBack = onBack, color = Pixel.Night, scroll = false, region = true,
         trailing = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { if (!large) SphereCount(progress.spheres); menu() } },
         headFoot = if (wall == null && !large) null else ({
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
