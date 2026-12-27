@@ -291,10 +291,8 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
                             MenuLine(if (stored.archived) "Unarchive" else "Archive", glyph = "layout") { save(); store.archive(id, !stored.archived); close() }
                             MenuLine("Delete", glyph = "trash", tint = Pixel.Danger) {
                                 close(); save()
-                                val pinned = store.note(id)?.pinned == true
-                                store.trash(id)
                                 model.notesAt = NotesAt.Listing
-                                model.offerUndo("Moved to the Trash.") { store.restore(id); if (pinned) store.pin(id, true) }
+                                trashNote(model, store, id)
                             }
                             FormLabel("Type")
                             NoteType.entries.forEach { t -> MenuLine(t.label, selected = type == t) { save(); store.setType(id, t); close() } }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-private fun monthName(day: LocalDate) = day.month.name.lowercase().replaceFirstChar { it.uppercase() }
+private fun monthName(day: LocalDate) = AppFormats.month(day)
 
 private fun many(n: Int, one: String, more: String) = if (n == 0) null else "$n ${if (n == 1) one else more}"
 

@@ -141,7 +141,7 @@ internal fun MonthView(
                 PixelButton("Open day", { openDay(chosen) }, color = Pixel.InkSoft, compact = true)
             }
             if (entries.isEmpty()) Text("Nothing planned", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-            entries.forEach { AgendaRow(it, open) }
+            entries.forEach { androidx.compose.runtime.key(it.key) { AgendaItem(model, it, open) } }
         }
     }
 }

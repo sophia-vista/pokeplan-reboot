@@ -45,7 +45,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A module's menu | `ModuleMenuKey` | |
 | A bar | `PixelBar` | |
 | A date, a clock time | `AppFormats` | |
-| A length of time | `formatHms` | |
+| A length of time | `formatHms`; a fixed `mm:ss` reading `formatClock` | |
 | A moving scene's clock | `rememberRunningSeconds` | |
 | A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
 | One line of a game's books | `BookLine` | |
@@ -425,7 +425,7 @@ Read from the code at 0.389.0, not looked at on a phone.
 - **WORLD's page** has its own order (region, expeditions) and no party.
 - **Search:** some lists also show a visible Search key that opens the pull-down: Tasks, the CARE journal, the LINK timeline and GEAR.
 - **Focus from a task** is a clock key on the task's row, one of the few row keys.
-- **Swipe to delete** is on the CARE journal and on BASE recipes. Other lists follow one at a time.
+- **Swipe to delete** is on saved records in every module that offers Undo. Deletes that ask first, cannot be undone, or remove an installment plan have no swipe.
 - **Typed dates** follow the phone's day and month order.
 - **Wording:** some keys still say Log, such as **Log care** and **Log maintenance done** in BASE.
 - **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap. Not looked at on a phone.

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
@@ -107,13 +109,20 @@ internal fun QuestionList(model: AppModel, id: String) {
             if (read is QuizRead.Bad) Text(read.problem, Modifier.padding(vertical = Spacing.M), style = MaterialTheme.typography.bodyLarge, color = Pixel.Warning)
             else if (questions.isEmpty()) Text("No questions yet", Modifier.padding(vertical = Spacing.M), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
             questions.forEachIndexed { i, q ->
-                Column(Modifier.fillMaxWidth().rowTap("Change this question") { model.notesAt = NotesAt.Asking(id, i) }) {
-                    Column(Modifier.padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        Text("${i + 1}. ${q.q}", style = MaterialTheme.typography.bodyLarge)
-                        val unsaved = model.questionDrafts[draftKey(id, q)].let { it != null && it != QuestionDraft.of(q) }
-                        Text(kindWords(q) + if (unsaved) ", changes not saved" else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                androidx.compose.runtime.key(i, q) {
+                    SwipeRow({
+                        model.questionDrafts.remove(draftKey(id, q))
+                        model.openNotes()?.let { deleteQuestion(model, it, id, i) }
+                    }, "Delete question", model.stillMotion()) {
+                        Column(Modifier.fillMaxWidth().rowTap("Change this question") { model.notesAt = NotesAt.Asking(id, i) }) {
+                            Column(Modifier.padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                Text("${i + 1}. ${q.q}", style = MaterialTheme.typography.bodyLarge)
+                                val unsaved = model.questionDrafts[draftKey(id, q)].let { it != null && it != QuestionDraft.of(q) }
+                                Text(kindWords(q) + if (unsaved) ", changes not saved" else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            }
+                            Rule()
+                        }
                     }
-                    Rule()
                 }
             }
             if (model.questionDrafts[draftKey(id, null)] != null) Text(
@@ -121,6 +130,13 @@ internal fun QuestionList(model: AppModel, id: String) {
             )
         }
     }
+}
+
+private fun deleteQuestion(model: AppModel, store: NotesStore, id: String, at: Int) {
+    val before = store.note(id) ?: return
+    val body = Quizzes.edited(before.body, at, null) ?: return
+    store.write(before.copy(body = body))
+    model.offerUndo("Question deleted") { store.note(id)?.takeIf { it.body == body }?.let { store.import(it.copy(body = before.body), replace = true) } }
 }
 
 @Composable
@@ -160,10 +176,7 @@ internal fun QuestionPage(model: AppModel, store: NotesStore, id: String, at: In
             if (kept != blank) model.offerUndo("Question thrown away") { model.questionDrafts[key] = kept }
             return
         }
-        val before = store.note(id) ?: return
-        val body = Quizzes.edited(before.body, at, null) ?: return
-        store.write(before.copy(body = body))
-        model.offerUndo("Question deleted") { store.note(id)?.takeIf { it.body == body }?.let { store.import(it.copy(body = before.body), replace = true) } }
+        deleteQuestion(model, store, id, at)
     }
 
     NotePage(

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
@@ -91,11 +93,15 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
             Heading("To do")
             open.forEach { f ->
                 val task = planTask(model, f)
-                RecordRow(
-                    f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today)).joinToString(", "),
-                    lead = { if (task == null) TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
-                    onClick = { openTodo = if (openTodo == f.id) null else f.id }, onClickLabel = if (openTodo == f.id) "Hide options" else "Show options",
-                )
+                androidx.compose.runtime.key(f.id) {
+                    SwipeRow({ deleteFollowUp(model, f) }, "Delete to do", model.stillMotion()) {
+                        RecordRow(
+                            f.title, listOfNotNull(task?.let(::planWord), todoLine(data, f, today)).joinToString(", "),
+                            lead = { if (task == null) TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
+                            onClick = { openTodo = if (openTodo == f.id) null else f.id }, onClickLabel = if (openTodo == f.id) "Hide options" else "Show options",
+                        )
+                    }
+                }
                 if (openTodo == f.id) FollowUpOptions(model, f) { openTodo = null }
                 Rule()
             }
@@ -110,17 +116,21 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
                     val day = u?.day ?: LinkRules.observed(d.month, d.day, d.year ?: today.year)
                     val years = u?.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "Turns $n" else "${d.kind.label}, $n years" }
                     val who = LinkRules.dateWho(data, d)?.takeIf { it !in LinkRules.dateTitle(data, d) }
-                    RecordRow(
-                        LinkRules.dateTitle(data, d), listOfNotNull(who, years ?: if (d.annual) "Every year" else null).joinToString(", "),
-                        lead = {
-                            Column(Modifier.widthIn(min = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(weekdayShort(day), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                                Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-                            }
-                        },
-                        trail = { Text(d.remindDays?.takeIf { u != null }?.let(::remindLabel) ?: "Off", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
-                        onClick = { openDate = if (openDate == d.id) null else d.id }, onClickLabel = if (openDate == d.id) "Close the date" else "Open the date",
-                    )
+                    androidx.compose.runtime.key(d.id) {
+                        SwipeRow({ deleteDate(model, d) }, "Delete date", model.stillMotion()) {
+                            RecordRow(
+                                LinkRules.dateTitle(data, d), listOfNotNull(who, years ?: if (d.annual) "Every year" else null).joinToString(", "),
+                                lead = {
+                                    Column(Modifier.widthIn(min = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(weekdayShort(day), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                                        Text("${day.dayOfMonth}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+                                    }
+                                },
+                                trail = { Text(d.remindDays?.takeIf { u != null }?.let(::remindLabel) ?: "Off", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
+                                onClick = { openDate = if (openDate == d.id) null else d.id }, onClickLabel = if (openDate == d.id) "Close the date" else "Open the date",
+                            )
+                        }
+                    }
                     if (openDate == d.id) Column(Modifier.padding(bottom = app.pokeplan.ui.theme.Spacing.S)) { DateForm(model, d, onDone = { openDate = null }) }
                     Rule()
                 }

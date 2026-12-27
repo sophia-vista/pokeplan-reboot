@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.NavSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,7 @@ private const val SCRUB_DEBOUNCE_MS = 150L
 
 private fun clock(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
-    return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+    return formatHms(s.toLong())
 }
 
 @Composable

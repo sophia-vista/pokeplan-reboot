@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.gear.formatClock
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.unit.Dp
@@ -476,7 +477,7 @@ private fun RunningView(model: AppModel) {
 
 private fun clock(millis: Long): String {
     val total = (millis + 999) / 1000
-    return "${(total / 60).toString().padStart(2, '0')}:${(total % 60).toString().padStart(2, '0')}"
+    return formatClock(total.toLong())
 }
 
 @Composable

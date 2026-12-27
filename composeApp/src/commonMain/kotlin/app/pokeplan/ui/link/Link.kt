@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
@@ -469,7 +470,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                     if (people.size > upTo) PixelButton("Show ${minOf(DIRECTORY_PAGE, people.size - upTo)} more of ${people.size - upTo}", { shown = upTo + DIRECTORY_PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
                 val archivedPeople = remember(data) { link.directory(archivedOnly = true) }
-                if (archivedPeople.isNotEmpty()) app.pokeplan.ui.screens.ArchivedRecords(archivedPeople, showArchivedPeople, { showArchivedPeople = !showArchivedPeople }, { LinkRules.displayName(it) }, accent, { link.setArchived(it.id, false) }) { p ->
+                if (archivedPeople.isNotEmpty()) app.pokeplan.ui.screens.ArchivedRecords(archivedPeople, showArchivedPeople, { showArchivedPeople = !showArchivedPeople }, { LinkRules.displayName(it) }, accent, { link.setArchived(it.id, false) }, model.stillMotion()) { p ->
                     val before = model.linkData
                     link.deletePerson(p.id, true, true)
                     model.offerUndo("Deleted: ${LinkRules.displayName(p)}", link.undoTo(before))
@@ -499,26 +500,38 @@ private fun GroupsManager(model: AppModel) {
     var message by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         data.settings.groups.forEach { g ->
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (renaming == g.id) {
-                    PixelField(text, { text = it.take(LinkRules.TAG_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = wordKeys)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Save", {
-                            val out = link.renameGroup(g.id, text)
-                            if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { renaming = null; message = null; model.saved() }
-                        }, Modifier.weight(1f), accent, compact = true, enabled = text.isNotBlank(), main = true)
-                        PixelButton("Cancel", { renaming = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                } else {
-                    val at = data.settings.groups.indexOf(g)
-                    Text(g.name, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 1)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Up", { link.moveGroup(g.id, -1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0, compact = true)
-                        PixelButton("Down", { link.moveGroup(g.id, 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at < data.settings.groups.lastIndex, compact = true)
-                        PixelButton("Rename", { renaming = g.id; text = g.name; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Delete", { val before = model.linkData; link.deleteGroup(g.id); renaming = null; model.offerUndo("Deleted: ${g.name}", link.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            fun delete() {
+                val before = model.linkData
+                link.deleteGroup(g.id)
+                renaming = null
+                model.offerUndo("Deleted: ${g.name}", link.undoTo(before))
+            }
+            val group: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (renaming == g.id) {
+                        PixelField(text, { text = it.take(LinkRules.TAG_MAX) }, Modifier.fillMaxWidth(), label = "Group", singleLine = true, keyboardOptions = wordKeys)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            PixelButton("Save", {
+                                val out = link.renameGroup(g.id, text)
+                                if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { renaming = null; message = null; model.saved() }
+                            }, Modifier.weight(1f), accent, compact = true, enabled = text.isNotBlank(), main = true)
+                            PixelButton("Cancel", { renaming = null; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        }
+                    } else {
+                        val at = data.settings.groups.indexOf(g)
+                        Text(g.name, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink, maxLines = 1)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                            PixelButton("Up", { link.moveGroup(g.id, -1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at > 0, compact = true)
+                            PixelButton("Down", { link.moveGroup(g.id, 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = at < data.settings.groups.lastIndex, compact = true)
+                            PixelButton("Rename", { renaming = g.id; text = g.name; message = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                            PixelButton("Delete", { delete() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        }
                     }
                 }
+            }
+            androidx.compose.runtime.key(g.id) {
+                if (renaming == g.id) group()
+                else SwipeRow({ delete() }, "Delete group", model.stillMotion()) { group() }
             }
         }
         val unused = LinkRules.STARTING_GROUPS.filter { s -> data.settings.groups.none { it.name.equals(s, ignoreCase = true) } }
@@ -555,16 +568,26 @@ internal fun PersonNotes(model: AppModel, p: Person) {
     if (notes.isEmpty()) Text("No notes yet. Write one above, like what you talked about.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     notes.forEachIndexed { i, n ->
         if (i > 0) Rule()
-        RecordRow(
-            n.text.lineSequence().first(), "${dayOf(n.atMillis).short()}${if (n.text.contains('\n')) ", …" else ""}",
-            onClick = { editing = if (editing == n.id) null else n.id; draft = n.text }, onClickLabel = if (editing == n.id) "Close the note" else "Open the note",
-        )
+        fun delete() {
+            val before = model.linkData
+            link.deleteNote(n.id)
+            if (editing == n.id) editing = null
+            model.offerUndo("Deleted: note", link.undoTo(before))
+        }
+        androidx.compose.runtime.key(n.id) {
+            SwipeRow({ delete() }, "Delete note", model.stillMotion()) {
+                RecordRow(
+                    n.text.lineSequence().first(), "${dayOf(n.atMillis).short()}${if (n.text.contains('\n')) ", …" else ""}",
+                    onClick = { editing = if (editing == n.id) null else n.id; draft = n.text }, onClickLabel = if (editing == n.id) "Close the note" else "Open the note",
+                )
+            }
+        }
         if (editing == n.id) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
             PixelField(draft, { draft = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 4, keyboardOptions = sentenceKeys, long = true)
             Actions {
                 PixelButton("Save", { val out = link.updateNote(n.id, draft); if (out.record != null) { editing = null; model.saved() } else out.refused?.let(model::refused) }, Modifier.weight(1f), accent, enabled = draft.isNotBlank(), compact = true, main = true)
                 PixelButton("Cancel", { editing = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Delete", { val before = model.linkData; link.deleteNote(n.id); editing = null; model.offerUndo("Deleted: note", link.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Delete", { delete() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -591,11 +614,15 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     if (open.isEmpty() && history.isEmpty()) Text("Nothing to do. Add one above if you owe this person a call or a reply.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     open.forEach { f ->
         val task = planTask(model, f)
-        RecordRow(
-            f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(", "),
-            lead = { if (task == null) TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
-            onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
-        )
+        androidx.compose.runtime.key(f.id) {
+            SwipeRow({ deleteFollowUp(model, f) }, "Delete to do", model.stillMotion()) {
+                RecordRow(
+                    f.title, listOfNotNull(task?.let(::planWord), dueText(f, today)).joinToString(", "),
+                    lead = { if (task == null) TickButton("Mark ${f.title} done", { completeFollowUp(model, f.id, f.title) }) },
+                    onClick = { openId = if (openId == f.id) null else f.id }, onClickLabel = if (openId == f.id) "Hide options" else "Show options",
+                )
+            }
+        }
         if (openId == f.id) FollowUpOptions(model, f) { openId = null }
     }
     history.forEach { f ->
@@ -756,11 +783,8 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
         }, accent, enabled = title.isNotBlank() && month.isNotBlank() && day.isNotBlank())
         if (title.isBlank() || month.isBlank() || day.isBlank()) Text("A title, a month and a day are needed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (initial != null) PixelButton("Delete", {
-            val before = model.linkData
-            val label = LinkRules.dateTitle(before, initial)
-            link.deleteDate(initial.id)
             onDone()
-            model.offerUndo("Deleted: $label", link.undoTo(before))
+            deleteDate(model, initial)
         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         message?.let { Report(model, it, NoticeTone.WARNING) }
     }
@@ -817,10 +841,8 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
         Actions {
             if (f.status == FollowUpStatus.OPEN && planTask(model, f) == null) PixelButton("Cancel it", { link.cancel(f.id); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton("Delete", {
-                val before = model.linkData
-                link.deleteFollowUp(f.id)
                 onDone()
-                model.offerUndo("Deleted: ${f.title}", link.undoTo(before))
+                deleteFollowUp(model, f)
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         val task = planTask(model, f)
@@ -850,6 +872,19 @@ private fun LinkSettingsView(model: AppModel, onQuestions: () -> Unit) {
     ArchiveCheckBox(model)
     app.pokeplan.ui.screens.InMe(model, if (data.settings.reminders) "On, ${app.pokeplan.ui.AppFormats.hour(data.settings.reminderHour)}" else "Off", data.settings.postcardTrail, app.pokeplan.ui.screens.Module.LINK.name in model.data.settings.lockedModules)
     app.pokeplan.ui.screens.CopyModulePrompt(model, app.pokeplan.ui.screens.Module.LINK)
+}
+
+internal fun deleteDate(model: AppModel, date: ImportantDate) {
+    val before = model.linkData
+    val label = LinkRules.dateTitle(before, date)
+    model.link.deleteDate(date.id)
+    model.offerUndo("Deleted: $label", model.link.undoTo(before))
+}
+
+internal fun deleteFollowUp(model: AppModel, f: FollowUp) {
+    val before = model.linkData
+    model.link.deleteFollowUp(f.id)
+    model.offerUndo("Deleted: ${f.title}", model.link.undoTo(before))
 }
 
 internal fun completeFollowUp(model: AppModel, id: String, title: String) {

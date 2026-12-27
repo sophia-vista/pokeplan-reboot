@@ -45,11 +45,20 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.screens.short
+import app.pokeplan.ui.screens.stillMotion
 
 private class AccountGroup(val name: String, val rows: List<AccountBalance>)
 
 private fun groupsOf(active: List<AccountBalance>): List<AccountGroup> =
     active.groupBy { it.account.group.trim() }.map { (g, rows) -> AccountGroup(g, rows) }
+
+internal fun deleteAccount(model: AppModel, a: app.pokeplan.mint.FinancialAccount): String? {
+    val mint = model.mint
+    val before = model.mintData
+    val refused = mint.deleteAccount(a.id)
+    if (refused == null) model.offerUndo("Deleted: ${a.name}", mint.undoTo(before))
+    return refused
+}
 
 @Composable
 internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean = false, setOpen: (String?) -> Unit) {
@@ -189,25 +198,30 @@ private fun AccountRow(
 ) {
     val mint = model.mint
     val a = b.account
-    MintLine(
-        trail = {
-            if (arranging) Row {
-                MoveKey("arrow-up", "Move ${a.name} up", canUp, up)
-                MoveKey("arrow-down", "Move ${a.name} down", canDown, down)
-            } else Text(balanceText(mint, a, b.postedMinor), style = MaterialTheme.typography.titleSmall)
-        },
-        onClick = if (arranging) null else ({ setOpen(a.id) }), onClickLabel = "Open account",
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            app.pokeplan.ui.ItemIcon(accountIcon(a.type), size = 28.dp, description = null)
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (CardStyle.customRgb(a.card) != null || CardStyle.of(a.card) != CardStyle.PLAIN) Box(Modifier.size(10.dp).background(accountColor(a.card)))
-                    Text(a.name, style = MaterialTheme.typography.bodyLarge)
+    val line: @Composable () -> Unit = {
+        MintLine(
+            trail = {
+                if (arranging) Row {
+                    MoveKey("arrow-up", "Move ${a.name} up", canUp, up)
+                    MoveKey("arrow-down", "Move ${a.name} down", canDown, down)
+                } else Text(balanceText(mint, a, b.postedMinor), style = MaterialTheme.typography.titleSmall)
+            },
+            onClick = if (arranging) null else ({ setOpen(a.id) }), onClickLabel = "Open account",
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                app.pokeplan.ui.ItemIcon(accountIcon(a.type), size = 28.dp, description = null)
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        if (CardStyle.customRgb(a.card) != null || CardStyle.of(a.card) != CardStyle.PLAIN) Box(Modifier.size(10.dp).background(accountColor(a.card)))
+                        Text(a.name, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    Text(if (arranging) balanceText(mint, a, b.postedMinor) else shortLine(model, b), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
-                Text(if (arranging) balanceText(mint, a, b.postedMinor) else shortLine(model, b), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
+    }
+    if (arranging) line() else androidx.compose.runtime.key(a.id) {
+        app.pokeplan.ui.screens.SwipeRow({ deleteAccount(model, a)?.let { model.refused(it) } }, "Delete account", model.stillMotion()) { line() }
     }
 }
 

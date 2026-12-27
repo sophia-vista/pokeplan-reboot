@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
@@ -73,10 +74,20 @@ internal fun GoalsPage(model: AppModel) {
         if (goals.isEmpty()) Text("No goals yet.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
         else Column {
             goals.forEach { g ->
-                GoalRow(model, g) { open = if (open == g.id) null else g.id }
+                fun delete() {
+                    val before = model.healData
+                    model.heal.deleteGoal(g.id)
+                    model.offerUndo("Deleted: goal", model.heal.undoTo(before))
+                    if (open == g.id) open = null
+                }
+                androidx.compose.runtime.key(g.id) {
+                    app.pokeplan.ui.screens.SwipeRow(::delete, "Delete goal", model.stillMotion()) {
+                        GoalRow(model, g) { open = if (open == g.id) null else g.id }
+                    }
+                }
                 if (open == g.id) Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelButton(if (g.status == GoalStatus.PAUSED) "Resume" else "Pause", { model.heal.setGoalStatus(g.id, if (g.status == GoalStatus.PAUSED) GoalStatus.ACTIVE else GoalStatus.PAUSED) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Delete", { val before = model.healData; model.heal.deleteGoal(g.id); model.offerUndo("Deleted: goal", model.heal.undoTo(before)); open = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", ::delete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
             }
         }

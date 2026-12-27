@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -157,24 +158,29 @@ internal fun HealConnectionsView(model: AppModel) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 PixelTitle("Might be the same")
                 flagged.forEach { (id, family) ->
-                    ListRow {
-                        Text(duplicateLine(model, id, family), style = MaterialTheme.typography.bodyLarge)
+                    fun delete() {
+                    val before = model.healData
+                    model.offerUndo("Deleted: import", heal.undoTo(before))
+                    when (family) {
+                        HealKindOf.ACTIVITY -> heal.deleteActivity(id)
+                        HealKindOf.SLEEP -> heal.deleteSleep(id)
+                        HealKindOf.MEASUREMENTS -> heal.deleteMeasurement(id)
+                        HealKindOf.HYDRATION -> heal.deleteDrink(id)
+                        HealKindOf.STEPS -> heal.deleteSteps(id)
+                        HealKindOf.VITALS -> heal.deleteVital(id)
+                        HealKindOf.PERIODS -> heal.deletePeriod(id)
+                    }
+                    }
+                    androidx.compose.runtime.key(id, family) {
+                        app.pokeplan.ui.screens.SwipeRow(::delete, "Delete the import", model.stillMotion()) {
+                            ListRow {
+                                Text(duplicateLine(model, id, family), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         PixelButton("Keep both", { heal.keepBoth(id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Delete the import", {
-                            val before = model.healData
-                            model.offerUndo("Deleted: import", heal.undoTo(before))
-                            when (family) {
-                                HealKindOf.ACTIVITY -> heal.deleteActivity(id)
-                                HealKindOf.SLEEP -> heal.deleteSleep(id)
-                                HealKindOf.MEASUREMENTS -> heal.deleteMeasurement(id)
-                                HealKindOf.HYDRATION -> heal.deleteDrink(id)
-                                HealKindOf.STEPS -> heal.deleteSteps(id)
-                                HealKindOf.VITALS -> heal.deleteVital(id)
-                                HealKindOf.PERIODS -> heal.deletePeriod(id)
-                            }
-                        }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                        PixelButton("Delete the import", ::delete, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
             }

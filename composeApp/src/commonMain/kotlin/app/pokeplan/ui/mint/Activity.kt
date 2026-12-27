@@ -558,7 +558,13 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         }, color = if (t.id in selected) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
                         Box(Modifier.weight(1f)) { TransactionRow(model, t, false) {} }
                     } else {
-                        TransactionRow(model, t, openId == t.id) { openId = if (openId == t.id) null else t.id }
+                        val row: @Composable () -> Unit = { TransactionRow(model, t, openId == t.id) { openId = if (openId == t.id) null else t.id } }
+                        if (mint.planOfPurchase(t.id) != null) row() else androidx.compose.runtime.key(t.id) {
+                            app.pokeplan.ui.screens.SwipeRow(
+                                { deleteRecord(model, t.id) { if (openId == t.id) openId = null }?.let { model.refused(it) } },
+                                "Delete record", model.stillMotion(),
+                            ) { row() }
+                        }
                         if (openId == t.id) TransactionOptions(model, t) { openId = null }
                     }
                 }
@@ -638,6 +644,15 @@ private fun TransactionRow(model: AppModel, t: Transaction, open: Boolean, onCli
             }
         }
     }
+}
+
+private fun deleteRecord(model: AppModel, id: String, onDone: () -> Unit): String? {
+    val mint = model.mint
+    val before = model.mintData
+    if (!mint.deleteTransaction(id)) return "A purchase with a plan cannot be deleted."
+    onDone()
+    model.offerUndo("Deleted: record", mint.undoTo(before))
+    return null
 }
 
 @Composable
@@ -838,13 +853,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                             }
                         }
                     }
-                    if (!planPurchase) PixelButton("Delete", {
-                        val before = model.mintData
-                        if (mint.deleteTransaction(t.id)) {
-                            onDone()
-                            model.offerUndo("Deleted: record", mint.undoTo(before))
-                        } else refused = "A purchase with a plan cannot be deleted."
-                    }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
+                    if (!planPurchase) PixelButton("Delete", { deleteRecord(model, t.id, onDone)?.let { refused = it } }, Modifier.fillMaxWidth().padding(top = Spacing.S), Pixel.Danger, compact = true)
                 }
             }
         }

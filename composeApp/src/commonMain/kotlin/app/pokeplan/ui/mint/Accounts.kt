@@ -403,7 +403,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                     PixelButton("Records", { model.mintFilterAccount = a.id; model.mintSection = MintSection.ACTIVITY }, Modifier.weight(1f), ModuleAccent.MINT.accent, compact = true)
-                    PixelButton("Delete", { val before = model.mintData; refused = mint.deleteAccount(a.id); if (refused == null) { model.offerUndo("Deleted: ${a.name}", mint.undoTo(before)); onDone() } }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                    PixelButton("Delete", { refused = deleteAccount(model, a); if (refused == null) onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
                 if (a.status == AccountStatus.CLOSED) Text("Archived", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 mint.accountDeletionReason(a.id)?.let { reason -> Text(reason, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }

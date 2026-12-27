@@ -1,6 +1,7 @@
 package app.pokeplan.ui.base
 
 import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.height
@@ -141,7 +142,12 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
             rows.forEachIndexed { i, row ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(row.id) {
-                    DueRow(model, row, openId == row.id) { if (row.chore != null) onOpen(row.id) else openId = if (openId == row.id) null else row.id }
+                    app.pokeplan.ui.screens.SwipeRow(
+                        { row.chore?.let { deleteWithUndo(model, it.chore) } ?: deleteWithUndo(model, row.upkeep!!.schedule) },
+                        if (row.chore != null) "Delete chore" else "Delete upkeep", model.stillMotion(),
+                    ) {
+                        DueRow(model, row, openId == row.id) { if (row.chore != null) onOpen(row.id) else openId = if (openId == row.id) null else row.id }
+                    }
                     if (openId == row.id && row.upkeep != null) ScheduleOptions(model, row.upkeep!!.schedule) { openId = null }
                 }
             }
@@ -224,14 +230,14 @@ internal fun StockPage(model: AppModel, onOpen: (String) -> Unit) {
             supplies.forEachIndexed { i, s ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(s.id) {
-                    SupplyRow(model, s, s.id in onList) { onOpen(s.id) }
+                    app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, s) }, "Delete supply", model.stillMotion()) {
+                        SupplyRow(model, s, s.id in onList) { onOpen(s.id) }
+                    }
                 }
             }
         }
     }
-    ArchivedRecords(data.supplies.filter { it.archived }, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setSupplyArchived(it.id, false) }) { s ->
-        val before = model.baseData; home.deleteSupply(s.id); model.offerUndo("Deleted: ${s.name}", home.undoTo(before))
-    }
+    ArchivedRecords(data.supplies.filter { it.archived }, showArchived, { showArchived = !showArchived }, { it.name }, accent, { home.setSupplyArchived(it.id, false) }, model.stillMotion()) { deleteWithUndo(model, it) }
 }
 
 val LocalShareText = staticCompositionLocalOf<((String) -> Unit)?> { null }
@@ -332,7 +338,7 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
             SectionLabel(group.title)
             lines.forEachIndexed { i, line ->
                 if (i > 0) Rule()
-                ShoppingLine(model, line, ticked = false)
+                androidx.compose.runtime.key(BaseRules.basketKey(line)) { ShoppingLine(model, line, ticked = false) }
             }
         }
     }
@@ -341,7 +347,7 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
         SectionLabel("In the basket, ${basket.size}")
         basket.forEachIndexed { i, line ->
             if (i > 0) Rule()
-            ShoppingLine(model, line, ticked = true)
+            androidx.compose.runtime.key(BaseRules.basketKey(line)) { ShoppingLine(model, line, ticked = true) }
         }
     }
 }
@@ -355,23 +361,32 @@ private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
     val recipe = entry?.recipeId?.let { id -> data.recipes.firstOrNull { it.id == id }?.name }
     val detail = recipe?.let { "for $it" } ?: line.supply?.quantityMilli?.let { "${Quantity.format(it)} left" }
     fun toggle() = home.setInBasket(key, !ticked)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", ::toggle, done = ticked)
-        Row(
-            Modifier.weight(1f).heightIn(min = Spacing.Target).rowTap(if (ticked) "Take out of the basket" else "Put in the basket", onClick = ::toggle).padding(vertical = Spacing.S),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                line.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-                color = if (ticked) Pixel.InkSoft else Pixel.Ink, textDecoration = if (ticked) TextDecoration.LineThrough else null,
-            )
-            if (detail != null) Text(detail, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
+    val clear: (() -> Unit)? = if (entry == null || line.low) null else {
+        {
+            val before = model.baseData
+            home.removeRestock(entry.id)
+            model.offerUndo("Cleared: ${line.name}", home.undoTo(before))
         }
-        if (entry != null && !line.low) app.pokeplan.ui.theme.PixelIconButton(
-            "close", "Clear ${line.name} from the list",
-            { val before = model.baseData; home.removeRestock(entry.id); model.offerUndo("Cleared: ${line.name}", home.undoTo(before)) }, Pixel.InkSoft,
-        )
     }
+    @Composable
+    fun row() {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", ::toggle, done = ticked)
+            Row(
+                Modifier.weight(1f).heightIn(min = Spacing.Target).rowTap(if (ticked) "Take out of the basket" else "Put in the basket", onClick = ::toggle).padding(vertical = Spacing.S),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    line.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                    color = if (ticked) Pixel.InkSoft else Pixel.Ink, textDecoration = if (ticked) TextDecoration.LineThrough else null,
+                )
+                if (detail != null) Text(detail, Modifier.widthIn(max = 140.dp), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End)
+            }
+            if (clear != null) app.pokeplan.ui.theme.PixelIconButton("close", "Clear ${line.name} from the list", clear, Pixel.InkSoft)
+        }
+    }
+    if (clear == null) row()
+    else app.pokeplan.ui.screens.SwipeRow(clear, "Clear ${line.name} from the list", model.stillMotion()) { row() }
 }
 
 /** Behind "Done before": what is paused, what was done, and what is archived. Nothing here is due. */
@@ -408,12 +423,20 @@ internal fun DoneBeforePage(model: AppModel) {
     if (pausedChores.isNotEmpty() || pausedUpkeep.isNotEmpty()) SectionGroup {
         SectionLabel("Paused")
         pausedChores.forEach { v ->
-            RecordRow(v.chore.title, trail = { PixelButton("Resume", { home.setChoreStatus(v.chore.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) }, onClick = { openId = if (openId == v.chore.id) null else v.chore.id }, onClickLabel = "Show options")
-            if (openId == v.chore.id) ChoreOptions(model, v, today) { openId = null }
+            androidx.compose.runtime.key(v.chore.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, v.chore) }, "Delete chore", model.stillMotion()) {
+                    RecordRow(v.chore.title, trail = { PixelButton("Resume", { home.setChoreStatus(v.chore.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) }, onClick = { openId = if (openId == v.chore.id) null else v.chore.id }, onClickLabel = "Show options")
+                }
+                if (openId == v.chore.id) ChoreOptions(model, v, today) { openId = null }
+            }
         }
         pausedUpkeep.forEach { v ->
-            RecordRow(v.schedule.title, trail = { PixelButton("Resume", { home.setScheduleStatus(v.schedule.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) }, onClick = { openId = if (openId == v.schedule.id) null else v.schedule.id }, onClickLabel = "Show options")
-            if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
+            androidx.compose.runtime.key(v.schedule.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, v.schedule) }, "Delete upkeep", model.stillMotion()) {
+                    RecordRow(v.schedule.title, trail = { PixelButton("Resume", { home.setScheduleStatus(v.schedule.id, RecordStatus.ACTIVE) }, color = Pixel.InkSoft, compact = true) }, onClick = { openId = if (openId == v.schedule.id) null else v.schedule.id }, onClickLabel = "Show options")
+                }
+                if (openId == v.schedule.id) ScheduleOptions(model, v.schedule) { openId = null }
+            }
         }
     }
     DoneByWeek(BaseRules.doneByWeek(data, today, app.pokeplan.ui.AppFormats.weekStart))
@@ -431,9 +454,7 @@ internal fun DoneBeforePage(model: AppModel) {
             }
             RecordRow(title, listOfNotNull("$word, ${e.day.short()}", e.note.takeIf { it.isNotBlank() }).joinToString(", "))
         }
-        ArchivedRecords(data.chores.filter { it.status == RecordStatus.ARCHIVED }, showArchived, { showArchived = !showArchived }, { it.title }, accent, { home.setChoreStatus(it.id, RecordStatus.ACTIVE) }) { c ->
-            val before = model.baseData; home.deleteChore(c.id); model.offerUndo("Deleted: ${c.title}", home.undoTo(before))
-        }
+        ArchivedRecords(data.chores.filter { it.status == RecordStatus.ARCHIVED }, showArchived, { showArchived = !showArchived }, { it.title }, accent, { home.setChoreStatus(it.id, RecordStatus.ACTIVE) }, model.stillMotion()) { deleteWithUndo(model, it) }
     }
     UpkeepHistory(model)
 }

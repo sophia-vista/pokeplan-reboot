@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -55,14 +56,28 @@ internal fun OtherRecords(model: AppModel, query: String, onForm: (RecordForm) -
     val notes = data.healthNotes.filter { HealRules.matches(query, it.text) }.sortedByDescending { it.day }
     if (visits.isNotEmpty()) RecordSection("Visits") {
         visits.forEach { v ->
-            RecordLine("town-map", v.name, listOfNotNull(v.day.short(), v.time?.let { clockText(it) }, v.place.takeIf { it.isNotBlank() }).joinToString(", ")) { onForm(RecordForm.Visit(v)) }
+            androidx.compose.runtime.key(v.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteRecord(model, RecordForm.Visit(v)) }, "Delete visit", model.stillMotion()) {
+                    RecordLine("town-map", v.name, listOfNotNull(v.day.short(), v.time?.let { clockText(it) }, v.place.takeIf { it.isNotBlank() }).joinToString(", ")) { onForm(RecordForm.Visit(v)) }
+                }
+            }
         }
     }
     if (symptoms.isNotEmpty() || notes.isNotEmpty()) RecordSection("Symptoms and notes") {
         symptoms.forEach { s ->
-            RecordLine("pretty-wing", s.name, listOfNotNull(s.day.short(), s.severity?.label).joinToString(", ")) { onForm(RecordForm.Symptom(s)) }
+            androidx.compose.runtime.key(s.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteRecord(model, RecordForm.Symptom(s)) }, "Delete symptom", model.stillMotion()) {
+                    RecordLine("pretty-wing", s.name, listOfNotNull(s.day.short(), s.severity?.label).joinToString(", ")) { onForm(RecordForm.Symptom(s)) }
+                }
+            }
         }
-        notes.forEach { n -> RecordLine("journal", n.text.lineSequence().first(), n.day.short()) { onForm(RecordForm.Note(n)) } }
+        notes.forEach { n ->
+            androidx.compose.runtime.key(n.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteRecord(model, RecordForm.Note(n)) }, "Delete note", model.stillMotion()) {
+                    RecordLine("journal", n.text.lineSequence().first(), n.day.short()) { onForm(RecordForm.Note(n)) }
+                }
+            }
+        }
     }
 }
 
@@ -117,16 +132,20 @@ internal fun RecordFormPage(model: AppModel, form: RecordForm, onDone: () -> Uni
             is RecordForm.Note -> NoteFields(model, form.record, register)
         }
         if (exists) PixelButton("Delete", {
-            val before = model.healData
-            when (form) {
-                is RecordForm.Symptom -> model.heal.deleteSymptom(form.record!!.id)
-                is RecordForm.Visit -> model.heal.deleteAppointment(form.record!!.id)
-                is RecordForm.Note -> model.heal.deleteHealthNote(form.record!!.id)
-            }
-            model.offerUndo("Deleted", model.heal.undoTo(before))
+            deleteRecord(model, form)
             onDone()
         }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
+}
+
+private fun deleteRecord(model: AppModel, form: RecordForm) {
+    val before = model.healData
+    when (form) {
+        is RecordForm.Symptom -> model.heal.deleteSymptom(form.record!!.id)
+        is RecordForm.Visit -> model.heal.deleteAppointment(form.record!!.id)
+        is RecordForm.Note -> model.heal.deleteHealthNote(form.record!!.id)
+    }
+    model.offerUndo("Deleted", model.heal.undoTo(before))
 }
 
 @Composable

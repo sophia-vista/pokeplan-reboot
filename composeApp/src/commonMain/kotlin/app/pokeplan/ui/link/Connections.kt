@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.stillMotion
+import app.pokeplan.ui.screens.SwipeRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,11 +46,15 @@ internal fun PersonConnections(model: AppModel, p: Person) {
     FieldLabel("Connections")
     rows.forEach { (c, other) ->
         if (editing == c.id) ConnectionEditor(model, c, LinkRules.displayName(other)) { editing = null }
-        else RecordRow(
-            LinkRules.displayName(other), c.label,
-            trail = { PixelButton("Change", { editing = c.id }, color = Pixel.InkSoft, compact = true) },
-            onClick = { openPerson(model, other.id) }, onClickLabel = "Open the profile",
-        )
+        else androidx.compose.runtime.key(c.id) {
+            SwipeRow({ removeConnection(model, c.id) }, "Remove connection", model.stillMotion()) {
+                RecordRow(
+                    LinkRules.displayName(other), c.label,
+                    trail = { PixelButton("Change", { editing = c.id }, color = Pixel.InkSoft, compact = true) },
+                    onClick = { openPerson(model, other.id) }, onClickLabel = "Open the profile",
+                )
+            }
+        }
     }
     if (adding) ConnectionAdder(model, p) { adding = false }
     else if (model.linkData.people.size > 1) PixelButton("Connect to someone", { adding = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -95,14 +101,19 @@ private fun ConnectionEditor(model: AppModel, c: PersonConnection, otherName: St
                     if (result.record != null) { model.saved(); onDone() } else { problem = result.refused; result.refused?.let(model::refused) }
                 }, Modifier.weight(1f), accent, compact = true, main = true)
                 PixelButton("Remove", {
-                    val before = model.linkData
-                    model.link.removeConnection(c.id); onDone()
-                    model.offerUndo("Removed a connection", model.link.undoTo(before))
+                    onDone()
+                    removeConnection(model, c.id)
                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Cancel", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }
+}
+
+private fun removeConnection(model: AppModel, id: String) {
+    val before = model.linkData
+    model.link.removeConnection(id)
+    model.offerUndo("Removed a connection", model.link.undoTo(before))
 }
 
 @OptIn(ExperimentalLayoutApi::class)

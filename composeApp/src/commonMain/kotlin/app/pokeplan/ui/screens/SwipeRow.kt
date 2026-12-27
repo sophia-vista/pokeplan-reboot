@@ -39,7 +39,7 @@ fun SwipeRow(onSwipe: () -> Unit, swipeLabel: String, reduceMotion: Boolean, mod
     var dragged by remember { mutableFloatStateOf(0f) }
     val shown by animateFloatAsState(if (dragging) dragged else 0f, if (dragging || reduceMotion) snap() else tween(120), label = "swipe")
     Box(
-        modifier.fillMaxWidth().clipToBounds().semantics { customActions = listOf(CustomAccessibilityAction(swipeLabel) { onSwipe(); true }) },
+        modifier.fillMaxWidth().then(if (shown < 0f) Modifier.clipToBounds() else Modifier).semantics { customActions = listOf(CustomAccessibilityAction(swipeLabel) { onSwipe(); true }) },
     ) {
         if (shown < 0f) Box(Modifier.matchParentSize().padding(end = Spacing.M), contentAlignment = Alignment.CenterEnd) {
             Glyph("trash", Pixel.InkSoft, size = 24.dp)

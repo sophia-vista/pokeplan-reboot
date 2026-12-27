@@ -1,12 +1,3 @@
-1 date care/CareHistory.kt
-1 date care/CareLog.kt
-1 date care/CarePages.kt
-2 date care/CareTrendsPage.kt
-2 date gear/GearClock.kt
-2 date heal/Heal.kt
-1 date heal/HealMetric.kt
-1 date heal/HealTrendChart.kt
-1 date link/LinkPages.kt
 1 popup gear/GearLight.kt
 1 popup media/PhotoViewerScreen.kt
 2 tap AppBackdrop.kt
@@ -85,12 +76,5 @@
 3 tap world/WorldUnderground.kt
 1 tap world/WorldUndergroundCamp.kt
 2 tap world/WorldUndergroundPages.kt
-1 timer base/CookView.kt
-1 timer care/CareCalm.kt
-1 timer care/CareRoutines.kt
-1 timer gear/PictureMath.kt
 1 timer gear/WorldClock.kt
 1 timer launcher/PanelTiles.kt
-1 timer link/VideoFramePicker.kt
-1 timer plan/Focus.kt
-1 timer world/WorldRescueBase.kt

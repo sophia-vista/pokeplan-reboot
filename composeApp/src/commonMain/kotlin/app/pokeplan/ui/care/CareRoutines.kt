@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.background
@@ -201,7 +202,7 @@ internal fun RoutineStepsPage(model: AppModel, page: CarePage.Steps) {
         StepBars(routine.title, index + 1, routine.steps.size, "${routine.title}: step ${index + 1} of ${routine.steps.size}")
         Text(step.text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (total > 0) {
-            Text("${left / 60}:${(left % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.displaySmall, color = Pixel.Ink)
+            Text(formatHms(left.toLong()), style = MaterialTheme.typography.displaySmall, color = Pixel.Ink)
             if (over) Text("Time is up.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             else PixelButton(if (startedAt == null) "Start timer" else "Start again", { startedAt = model.now }, color = Pixel.InkSoft, compact = true)
         }
