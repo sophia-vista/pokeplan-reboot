@@ -134,6 +134,65 @@ class UndergroundTest {
         assertEquals(null, Json.decodeFromString(DigProgress.serializer(), "{}").bagged)
     }
 
+    @Test
+    fun aSkeletonNeedsThreeOfEachFossilAndPaysOnce() {
+        assertEquals(15, Museum.exhibits.size)
+        val pair = Museum.exhibits.first { it.species == 880 }
+        val half = DigProgress(finds = mapOf(DigFind.BIRD to 9, DigFind.DRAKE to 2))
+        assertEquals(5, Museum.pieces(half, pair))
+        assertEquals(half, Museum.reward(half))
+        val whole = Museum.reward(half.copy(finds = half.finds + (DigFind.DRAKE to 3)))
+        assertEquals(Museum.REWARD, whole.spheres)
+        assertEquals(whole, Museum.reward(whole))
+    }
+
+    @Test
+    fun boughtToolsDoTheirOwnThing() {
+        assertFalse(fresh.has(DigTool.DRILL))
+        val owner = Underground.buyTool(DigProgress(spheres = 400), DigTool.DRILL).let { Underground.buyTool(it, DigTool.DOWSER) }
+        assertTrue(owner.has(DigTool.DRILL) && owner.has(DigTool.DOWSER))
+        assertEquals(0, owner.spheres)
+        val s = Underground.start(fresh, 5)
+        val rock = s.rocks.first()
+        val at = Underground.cells(rock.rock.rows, rock.at).first()
+        val drilled = Underground.hit(s.copy(tool = DigTool.DRILL), owner, at)
+        assertFalse(rock in drilled.rocks)
+        assertEquals(0, Underground.layer(drilled, at))
+        val near = Underground.cells(s.buried.first().find.rows, s.buried.first().at).first()
+        val dowsed = Underground.hit(s.copy(tool = DigTool.DOWSER), owner, near)
+        assertTrue(dowsed.buried.first().shown)
+        assertEquals(s.layers, dowsed.layers)
+        assertEquals(s.holds - 6, dowsed.holds)
+    }
+
+    @Test
+    fun theDeepSeamIsHarderPaysMoreAndHidesAGiant() {
+        assertFalse(DeepSeam.open(DigProgress(best = 9)))
+        assertTrue(DeepSeam.open(DigProgress(best = 10)))
+        val plain = Underground.dive(fresh, 3, emptySet())
+        assertTrue(plain.deep)
+        assertTrue(plain.holds < Underground.start(fresh, 3).holds)
+        val hard = Underground.dive(fresh, 3, DigMod.entries.toSet())
+        assertTrue(hard.holds < plain.holds && hard.crew.isEmpty() && hard.rocks.size > plain.rocks.size)
+        val plates = DigProgress(finds = DigFind.entries.filter { it.sort == DigSort.PLATE }.associateWith { 1 })
+        val third = plain.copy(wall = DeepSeam.GIANT_WALL, status = DigStatus.CLEARED)
+        assertTrue(DeepSeam.wakes(plates, third))
+        assertFalse(DeepSeam.wakes(plates, third.copy(deep = false)))
+        assertFalse(DeepSeam.wakes(plates.copy(giant = true), third))
+        assertFalse(DeepSeam.wakes(fresh, third))
+        assertEquals(0, Underground.collect(fresh, third).first.best)
+        assertEquals(DeepSeam.GIANT_WALL, Underground.collect(fresh, third).first.deepBest)
+    }
+
+    @Test
+    fun theBaseHoldsOnlyWhatWasDugOncePerThing() {
+        val owned = DigProgress(finds = mapOf(DigFind.HELIX to 1))
+        assertEquals(owned, SecretBase.place(owned, 0, DigFind.DOME))
+        val twice = SecretBase.place(SecretBase.place(owned, 0, DigFind.HELIX), 3, DigFind.HELIX)
+        assertEquals(mapOf(3 to DigFind.HELIX), twice.base)
+        assertTrue(SecretBase.place(twice, 3, null).base.isEmpty())
+    }
+
     private fun play(progress: DigProgress, seed: Long): Pair<DigState, Int> {
         val random = Random(seed)
         var s = Underground.start(progress, seed)

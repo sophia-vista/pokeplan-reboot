@@ -235,6 +235,7 @@ fun SectionScaffold(
     foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
     footModifier: Modifier = Modifier,
     slim: (@Composable () -> Unit)? = null,
+    headFoot: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val slot = rememberUpSlot()
@@ -243,7 +244,7 @@ fun SectionScaffold(
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {
         if (slim != null) app.pokeplan.ui.theme.SlimHeader(back, color, trailing ?: {}, slim)
-        else ScreenHeader(title, subtitle = subtitle, icon = icon, onBack = back, color = color, trailing = trailing ?: {})
+        else ScreenHeader(title, subtitle = subtitle, icon = icon, footer = headFoot, onBack = back, color = color, trailing = trailing ?: {})
         UpProvider(slot) {
             if (scroll) Column(
                 Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).pageFrame(),

@@ -76,6 +76,9 @@ import app.pokeplan.world.DigStatus
 import app.pokeplan.world.DigTool
 import app.pokeplan.world.DigTunnel
 import app.pokeplan.world.Underground
+import app.pokeplan.world.Museum
+import app.pokeplan.world.DeepSeam
+import app.pokeplan.ui.screens.UpTo
 import kotlin.math.roundToInt
 
 private const val CELL = 16
@@ -86,20 +89,27 @@ private const val SWING_MILLIS = 220
 private const val LOW_WALL = 0.3f
 private const val SHADE = 0.3f
 private const val GLIMPSE = 0.55f
+private const val CRACKS = 5
+private const val CRACK_ALPHA = 0.4f
 private const val LARGE_FONT = 1.2f
+
+internal enum class DigPage(val title: String) { WALL("Underground"), CAMP("Underground"), MUSEUM("Museum"), SEAM("Deep seam"), BASE("Secret base") }
 
 @Composable
 internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
     var state by remember { mutableStateOf(model.data.world.dig) }
     var progress by remember { mutableStateOf(model.data.world.digProgress) }
-    var camp by remember { mutableStateOf(state?.status?.let { it == DigStatus.FALLEN } ?: true) }
+    var page by remember { mutableStateOf(if (state?.status?.let { it == DigStatus.FALLEN } != false) DigPage.CAMP else DigPage.WALL) }
     var aiming by remember { mutableStateOf<DigHelper?>(null) }
     var last by remember { mutableStateOf<DigSpot?>(null) }
     var hits by remember { mutableStateOf(0) }
+    var woke by remember { mutableStateOf(false) }
     val latest by rememberUpdatedState(state)
     fun keep(run: DigState) {
+        val slept = !progress.giant
         state = model.store.digSave(run)
         progress = model.data.world.digProgress
+        if (slept && progress.giant) { woke = true; model.confirmFeel(Sfx.UNLOCK) }
     }
     val foreground = rememberInForeground()
     LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) }
@@ -136,54 +146,93 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composa
         if (Underground.aims(helper)) aiming = if (aiming == helper) null else helper else take(Underground.help(now, helper))
     }
 
-    SectionScaffold("Underground", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false) {
-        val now = state
-        if (camp || now == null) {
-            DigCamp(
-                progress, now?.takeIf { it.status != DigStatus.FALLEN },
-                onDig = { last = null; take(Underground.start(progress, model.store.nowMillis)); camp = false },
-                onResume = { camp = false },
-                onChange = { change -> model.store.digCamp(change); progress = model.data.world.digProgress; model.tap(Sfx.SELECT) },
+    fun change(next: (DigProgress) -> DigProgress) {
+        model.store.digCamp(next)
+        progress = model.data.world.digProgress
+        model.tap(Sfx.SELECT)
+    }
+
+    fun enter(run: DigState) {
+        last = null
+        woke = false
+        take(run)
+        page = DigPage.WALL
+    }
+
+    val now = state
+    val wall = now?.takeIf { page == DigPage.WALL }
+    val large = LocalDensity.current.fontScale > LARGE_FONT
+    SectionScaffold(
+        page.title, digLine(page, wall, progress), onBack = onBack, color = Pixel.Night, scroll = false,
+        trailing = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { if (!large) SphereCount(progress.spheres); menu() } },
+        headFoot = if (wall == null && !large) null else ({
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                if (large) SphereCount(progress.spheres)
+                wall?.let { run ->
+                    val share = run.holds.toFloat() / run.holdsMax
+                    PixelBar(share, color = if (share < LOW_WALL) Pixel.Red else Pixel.Green, label = "Wall strength")
+                }
+            }
+        }),
+    ) {
+        if (page == DigPage.MUSEUM || page == DigPage.SEAM || page == DigPage.BASE) UpTo { page = DigPage.CAMP }
+        when {
+            wall != null -> DigWall(
+                wall, last, hits, aiming, progress, woke, onStrike = ::strike, onCall = ::call,
+                onTool = { tool -> state = wall.copy(tool = tool); aiming = null; model.tap(Sfx.CURSOR) },
+                onNext = { choice -> last = null; take(Underground.next(wall, progress, choice)) },
+                onCamp = { keep(wall); page = DigPage.CAMP },
             )
-        } else {
-            DigWall(
-                now, last, hits, aiming, onStrike = ::strike, onCall = ::call,
-                onTool = { tool -> state = now.copy(tool = tool); aiming = null; model.tap(Sfx.CURSOR) },
-                onNext = { choice -> last = null; take(Underground.next(now, progress, choice)) },
-                onCamp = { keep(now); camp = true },
+            page == DigPage.MUSEUM -> DigMuseum(progress)
+            page == DigPage.SEAM -> DigSeam(progress) { mods -> enter(Underground.dive(progress, model.store.nowMillis, mods)) }
+            page == DigPage.BASE -> DigBase(progress, ::change)
+            else -> DigCamp(
+                progress, now?.takeIf { it.status != DigStatus.FALLEN },
+                onDig = { enter(Underground.start(progress, model.store.nowMillis)) },
+                onResume = { page = DigPage.WALL },
+                onOpen = { page = it },
+                onChange = ::change,
             )
         }
     }
 }
 
+private fun digLine(page: DigPage, wall: DigState?, progress: DigProgress): String = when {
+    wall != null -> listOfNotNull(
+        if (wall.deep) "Seam wall ${wall.wall}" else "Wall ${wall.wall}",
+        wall.cave.label.takeIf { wall.cave != DigCave.EARTH },
+        "${wall.haul.size} found",
+    ).joinToString("   ")
+    page == DigPage.MUSEUM -> "${Museum.exhibits.count { Museum.complete(progress, it) }} of ${Museum.exhibits.size} skeletons"
+    page == DigPage.BASE -> "Your own corner"
+    progress.best == 0 -> "No wall cleared yet"
+    else -> "Best: wall ${progress.best}"
+}
+
 @Composable
 private fun DigWall(
-    state: DigState, last: DigSpot?, hits: Int, aiming: DigHelper?,
+    state: DigState, last: DigSpot?, hits: Int, aiming: DigHelper?, progress: DigProgress, woke: Boolean,
     onStrike: (DigSpot) -> Unit, onCall: (DigHelper) -> Unit, onTool: (DigTool) -> Unit, onNext: (Int) -> Unit, onCamp: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (state.cave == DigCave.EARTH) "Wall ${state.wall}" else "Wall ${state.wall}, ${state.cave.label}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            state.haul.takeLast(4).forEach { DigPicture(it, Sizes.IconS) }
-            Text("${state.haul.size} found", style = MaterialTheme.typography.bodyMedium)
-        }
         Box(Modifier.fillMaxWidth().weight(1f).border(Sizes.Line, Pixel.Outline).clipToBounds(), contentAlignment = Alignment.Center) {
             CaveBackdrop(state.cave, Modifier.matchParentSize())
             Box(Modifier.padding(Spacing.M)) { DigBoard(state, last, hits, onStrike) }
         }
-        val share = state.holds.toFloat() / state.holdsMax
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Row {
-                Text("Wall strength", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("${(share * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium)
-            }
-            PixelBar(share, color = if (share < LOW_WALL) Pixel.Red else Pixel.Green, label = "Wall strength")
-        }
-        Text(if (aiming != null) "Tap where ${name(aiming)} should strike." else message(state), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text(
+            when {
+                aiming != null -> "Tap where ${name(aiming)} should strike."
+                woke -> "Regigigas woke! It is in your PC."
+                state.deep && DeepSeam.giantStirs(progress) -> "Something huge stirs. Clear wall ${DeepSeam.GIANT_WALL}."
+                else -> message(state)
+            },
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+        )
         when (state.status) {
             DigStatus.DIGGING -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    DigTool.entries.forEach { tool -> ToolKey(tool, tool == state.tool && aiming == null, Modifier.weight(1f)) { onTool(tool) } }
+                    val owned = DigTool.entries.filter(progress::has)
+                    owned.forEach { tool -> ToolKey(tool, tool == state.tool && aiming == null, owned.size > 2, Modifier.weight(1f)) { onTool(tool) } }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     state.crew.forEach { helper -> HelperKey(helper, helper !in state.used, aiming == helper, state.wall, Modifier.weight(1f)) { onCall(helper) } }
@@ -215,7 +264,7 @@ private fun message(state: DigState): String {
 private fun DigBoard(state: DigState, last: DigSpot?, hits: Int, onStrike: (DigSpot) -> Unit) {
     val reduce = LocalReduceMotion.current
     val finds = remember(state.seed, state.wall) { state.buried.map { it.find }.distinct() }
-    val names = remember(state.seed, state.wall) { state.rocks.map { it.rock.art } + listOf("wall", "tool_pick", "tool_hammer") }
+    val names = remember(state.seed, state.wall) { state.rocks.map { it.rock.art } + listOf("wall", "tool_pick", "tool_hammer", "cracks", "sparkle") }
     val art by produceState(emptyMap<String, ImageBitmap>(), names) {
         value = names.distinct().mapNotNull { name -> loadDig(name)?.let { name to it } }.toMap()
     }
@@ -265,6 +314,12 @@ private fun DigBoard(state: DigState, last: DigSpot?, hits: Int, onStrike: (DigS
                 if (at.y > 0 && Underground.layer(state, DigSpot(at.x, at.y - 1)) > depth) drawRect(shade, Offset(at.x * cell, at.y * cell), Size(cell, cell / 5))
                 if (at.x > 0 && Underground.layer(state, DigSpot(at.x - 1, at.y)) > depth) drawRect(shade, Offset(at.x * cell, at.y * cell), Size(cell / 6, cell))
             }
+            art["cracks"]?.let { cracks ->
+                val worn = 1f - state.holds.toFloat() / state.holdsMax
+                repeat((worn * CRACKS).toInt()) { i ->
+                    picture(cracks, IntOffset.Zero, IntSize(cracks.width, cracks.height), Underground.WIDTH - (i + 1) * 2.75f, 0f, IntSize(cracks.width, cracks.height), cell, CRACK_ALPHA)
+                }
+            }
             state.buried.filter { it.shown && !it.found }.forEach { b ->
                 val wide = b.find.rows.maxOf { it.length }
                 val tall = b.find.rows.size
@@ -275,7 +330,14 @@ private fun DigBoard(state: DigState, last: DigSpot?, hits: Int, onStrike: (DigS
                     picture(a.image, a.from, a.size, x, y, a.units, cell, GLIMPSE, ColorFilter.tint(glint))
                 }
             }
-            if (last != null && swing.value > 0f) art["tool_${state.tool.name.lowercase()}"]?.let { whole(it, last) }
+            art["sparkle"]?.let { spark ->
+                state.buried.filter { it.shown && !it.found }.forEach { b ->
+                    val x = b.at.x + b.find.rows.maxOf { it.length } / 2f - 0.5f
+                    val y = b.at.y + b.find.rows.size / 2f - 0.5f
+                    picture(spark, IntOffset(0, CELL), IntSize(CELL, CELL), x, y, IntSize(CELL, CELL), cell)
+                }
+            }
+            if (last != null && swing.value > 0f) art[state.tool.art]?.let { whole(it, last) }
         }
     }
 }
@@ -289,14 +351,19 @@ private fun DrawScope.picture(image: ImageBitmap, from: IntOffset, size: IntSize
 }
 
 @Composable
-private fun ToolKey(tool: DigTool, on: Boolean, modifier: Modifier, pick: () -> Unit) {
-    val roomy = LocalDensity.current.fontScale <= LARGE_FONT
-    val hint = if (tool == DigTool.PICK) "Small, gentle" else "Wide, rough"
-    KeyFrame(on, modifier.semantics { selected = on; if (!roomy) stateDescription = hint }.clickable(role = Role.Button, onClick = pick)) {
-        DigPicture("tool_${tool.name.lowercase()}", Sizes.IconL)
-        Column {
-            Text(tool.label, style = MaterialTheme.typography.bodyMedium)
-            if (roomy) Text(hint, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+private fun ToolKey(tool: DigTool, on: Boolean, many: Boolean, modifier: Modifier, pick: () -> Unit) {
+    val roomy = !many && LocalDensity.current.fontScale <= LARGE_FONT
+    val key = modifier.semantics(mergeDescendants = true) { selected = on; stateDescription = tool.detail }.clickable(role = Role.Button, onClick = pick)
+    KeyFrame(on, key) {
+        if (many) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ToolPicture(tool, Sizes.IconL)
+            Text(tool.label, style = MaterialTheme.typography.bodySmall)
+        } else {
+            ToolPicture(tool, Sizes.IconL)
+            Column {
+                Text(tool.label, style = MaterialTheme.typography.bodyMedium)
+                if (roomy) Text(tool.detail, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            }
         }
     }
 }

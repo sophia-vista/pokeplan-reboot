@@ -60,7 +60,12 @@ First slice, the session (26 December 2026). Rules in `world-core` `Underground.
 | Lava | 6 | Every tool hit wears 2 more; spheres worth 2x |
 | Ruins | 8 | One more Plate or Odd Keystone |
 
-- **Next slices:** tools and the secret base; then the museum, deep seams and Regigigas.
+- **Museum** (owner, 27 December 2026): a skeleton for each of the 15 revivable fossil Pokémon. It stands once each of its fossils has been dug 3 times, and pays 50 spheres once.
+- **Deep seam:** opens after wall 10 is cleared, with no daily limit. Its walls are as hard as wall 10 from the start. Thin walls (+50% spheres), no helpers (+50%) and heavy rock (+25%) may be switched on.
+- **Regigigas:** once all 16 Plates have been dug, clearing the third wall of a deep seam wakes it. It joins the PC, once.
+- **Tools:** the pick and hammer, then a drill (250 spheres: one square to the floor, breaking its rock, wear 12) and a dowser (150 spheres: shows finds in a 3 by 3 area without digging, wear 6, nothing in an ice cave).
+- **Secret base:** 12 spots on a stone floor for things dug up. Looks only.
+- **Art** (owner, 27 December 2026): Diamond, Pearl and Platinum art. Platinum's furniture exists only as 3D models, so the base has no furniture.
 
 ### Kanto in detail
 

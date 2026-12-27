@@ -2,7 +2,18 @@ package app.pokeplan.ui.world
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.pokeplan.ui.ItemIcon
+import app.pokeplan.ui.theme.Sizes
+import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.DigTool
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,6 +85,26 @@ internal fun DigPicture(find: DigFind, size: Dp, known: Boolean = true) {
 internal fun DigPicture(name: String, size: Dp) {
     val image = rememberCachedImage(digArt, name) { loadDig(name) }
     DigImage(image?.let(::whole), size, true)
+}
+
+@Composable
+internal fun ToolPicture(tool: DigTool, size: Dp) {
+    when (tool) {
+        DigTool.PICK -> DigPicture("button_pick", size)
+        DigTool.HAMMER -> DigPicture("button_hammer", size)
+        DigTool.DRILL, DigTool.DOWSER -> ItemIcon(tool.art, size = size, description = null)
+    }
+}
+
+@Composable
+internal fun SphereCount(count: Int) {
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = "$count spheres" },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
+    ) {
+        DigPicture(DigFind.SMALL_PRISM, Sizes.IconS)
+        Text("$count", style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
+    }
 }
 
 @Composable

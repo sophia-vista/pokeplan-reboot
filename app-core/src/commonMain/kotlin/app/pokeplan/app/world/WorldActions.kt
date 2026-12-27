@@ -4,6 +4,7 @@ import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveStatus
 import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
+import app.pokeplan.world.DeepSeam
 import app.pokeplan.world.DigProgress
 import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
@@ -216,7 +217,10 @@ fun GameStore.digSave(state: DigState): DigState = commit { d ->
     val stored = ready.world.dig?.takeIf { it.seed == state.seed }
     val owed = if (stored == null) state else state.copy(paid = maxOf(state.paid, stored.paid), bonusPaid = maxOf(state.bonusPaid, stored.bonusPaid))
     val (progress, paid) = Underground.collect(ready.world.digProgress, owed)
-    bagFossils(ready.copy(world = ready.world.copy(dig = paid, digProgress = progress))) to paid
+    val kept = bagFossils(ready.copy(world = ready.world.copy(dig = paid, digProgress = progress)))
+    if (!DeepSeam.wakes(kept.world.digProgress, paid)) return@commit kept to paid
+    val woken = kept.copy(world = kept.world.copy(digProgress = kept.world.digProgress.copy(giant = true)))
+    grantIn(woken, DeepSeam.GIANT, GameStore.WORLD_SOURCE, Origin.How.WORLD).first to paid
 }
 
 private fun bagFossils(d: AppData): AppData {

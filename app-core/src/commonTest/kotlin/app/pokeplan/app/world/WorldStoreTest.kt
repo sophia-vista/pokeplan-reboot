@@ -67,6 +67,18 @@ class WorldStoreTest {
     }
 
     @Test
+    fun theGiantWakesOnceInTheDeepSeam() {
+        val store = store()
+        val plates = app.pokeplan.world.DigFind.entries.filter { it.sort == app.pokeplan.world.DigSort.PLATE }.associateWith { 1 }
+        store.digCamp { it.copy(finds = plates) }
+        val cleared = app.pokeplan.world.Underground.dive(store.data.world.digProgress, 1, emptySet())
+            .copy(wall = app.pokeplan.world.DeepSeam.GIANT_WALL, status = app.pokeplan.world.DigStatus.CLEARED)
+        repeat(2) { store.digSave(cleared) }
+        assertEquals(1, store.data.player.pokemon.count { it.speciesId == app.pokeplan.world.DeepSeam.GIANT })
+        assertTrue(store.data.world.digProgress.giant)
+    }
+
+    @Test
     fun aTeamExploresWhileTimePassesAndItsFindsJoinTheCollection() {
         val clock = Clock()
         val store = store(clock)

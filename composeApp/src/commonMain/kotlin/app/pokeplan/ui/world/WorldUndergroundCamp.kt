@@ -50,6 +50,9 @@ import app.pokeplan.world.DigHelper
 import app.pokeplan.world.DigProgress
 import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
+import app.pokeplan.world.DigTool
+import app.pokeplan.world.DeepSeam
+import app.pokeplan.world.Museum
 import app.pokeplan.world.DigUpgrade
 import app.pokeplan.world.Underground
 
@@ -59,16 +62,11 @@ private enum class DigTab(val label: String) { HELPERS("Helpers"), UPGRADES("Upg
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, onResume: () -> Unit, onChange: ((DigProgress) -> DigProgress) -> Unit) {
+internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, onResume: () -> Unit, onOpen: (DigPage) -> Unit, onChange: ((DigProgress) -> DigProgress) -> Unit) {
     var tab by remember { mutableStateOf(DigTab.HELPERS) }
     var asking by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<DigFind?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (progress.best == 0) "No wall cleared yet" else "Best: wall ${progress.best}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            DigPicture(DigFind.SMALL_PRISM, Sizes.IconS)
-            Text("${progress.spheres}", Modifier.semantics { contentDescription = "${progress.spheres} spheres" }, style = MaterialTheme.typography.titleMedium)
-        }
         Box(Modifier.fillMaxWidth().height(Sizes.SpriteS * 2).clipToBounds(), contentAlignment = Alignment.BottomCenter) {
             CaveBackdrop(open?.cave ?: DigCave.EARTH, Modifier.matchParentSize())
             Row(Modifier.padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.L)) {
@@ -78,6 +76,16 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
         if (open != null) PixelButton("Go on at wall ${open.wall}", onResume, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
         if (asking) Confirm("Start over? The wall ${open?.wall} run is left behind. Finds are kept.", "Start over", "Keep it", { asking = false; onDig() }, { asking = false })
         else PixelButton(if (open != null) "Start over at wall 1" else "Start digging", { if (open != null) asking = true else onDig() }, Modifier.fillMaxWidth(), color = if (open != null) Pixel.InkSoft else Module.WORLD.look.accent, main = open == null)
+        Column {
+            val done = Museum.exhibits.count { Museum.complete(progress, it) }
+            FactRow("Museum", "$done of ${Museum.exhibits.size} skeletons", lead = { DigPicture(DigFind.HELIX, Sizes.IconL) }, chevron = true, onClick = { onOpen(DigPage.MUSEUM) })
+            val deep = DeepSeam.open(progress)
+            FactRow(
+                "Deep seam", if (deep) "Deepest: wall ${progress.deepBest}" else "Opens after wall ${DeepSeam.OPENS_AT}",
+                lead = { DigPicture(DigFind.LARGE_PRISM, Sizes.IconL) }, chevron = deep, onClick = if (deep) ({ onOpen(DigPage.SEAM) }) else null,
+            )
+            FactRow("Secret base", "Set out your finds", lead = { ItemIcon("explorer-kit", size = Sizes.IconL, description = null) }, chevron = true, onClick = { onOpen(DigPage.BASE) })
+        }
         ModuleTabs(DigTab.entries.map { it.label }, tab.ordinal, Module.WORLD.look.accent) { tab = DigTab.entries[it] }
         when (tab) {
             DigTab.HELPERS -> Column {
@@ -93,6 +101,13 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
                 }
             }
             DigTab.UPGRADES -> Column {
+                DigTool.entries.filter { it.cost > 0 }.forEach { tool ->
+                    FactRow(
+                        tool.label, tool.detail, lead = { ToolPicture(tool, Sizes.IconL) },
+                        value = if (progress.has(tool)) "Yours" else "",
+                        trail = if (progress.has(tool)) null else ({ PixelButton("Buy ${tool.cost}", { onChange { Underground.buyTool(it, tool) } }, color = Module.WORLD.look.accent, enabled = progress.spheres >= tool.cost, compact = true) }),
+                    )
+                }
                 DigUpgrade.entries.forEach { upgrade ->
                     val level = progress.level(upgrade)
                     val price = Underground.price(progress, upgrade)
@@ -148,8 +163,8 @@ private fun about(find: DigFind, count: Int): String {
 private fun UpgradeIcon(upgrade: DigUpgrade) {
     when (upgrade) {
         DigUpgrade.WALL -> DigPicture("rock_vertical_line", Sizes.IconL)
-        DigUpgrade.PICK -> DigPicture("tool_pick", Sizes.IconL)
-        DigUpgrade.HAMMER -> DigPicture("tool_hammer", Sizes.IconL)
+        DigUpgrade.PICK -> DigPicture("button_pick", Sizes.IconL)
+        DigUpgrade.HAMMER -> DigPicture("button_hammer", Sizes.IconL)
         DigUpgrade.RADAR -> ItemIcon("poke-radar", size = Sizes.IconL, description = null)
     }
 }

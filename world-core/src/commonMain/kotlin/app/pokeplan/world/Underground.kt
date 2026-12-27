@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
@@ -108,7 +109,12 @@ enum class DigRock(val art: String, shape: String) {
     val rows: List<String> = shape.split('/')
 }
 
-enum class DigTool(val label: String, val wear: Int) { PICK("Pick", 4), HAMMER("Hammer", 8) }
+enum class DigTool(val label: String, val wear: Int, val cost: Int, val detail: String, val art: String) {
+    PICK("Pick", 4, 0, "Small, gentle", "tool_pick"),
+    HAMMER("Hammer", 8, 0, "Wide, rough", "tool_hammer"),
+    DRILL("Drill", 12, 250, "Bores one square, breaks rock", "explorer-kit"),
+    DOWSER("Dowser", 6, 150, "Finds what is near, no digging", "dowsing-machine"),
+}
 
 enum class DigUpgrade(val label: String, val detail: String, val max: Int, val cost: Int) {
     WALL("Props", "Walls hold longer", 6, 20),
@@ -170,6 +176,8 @@ data class DigState(
     val cave: DigCave = DigCave.EARTH,
     val bonus: Int = 0,
     val bonusPaid: Int = 0,
+    val deep: Boolean = false,
+    val mods: Set<DigMod> = emptySet(),
 )
 
 @Serializable
@@ -180,7 +188,14 @@ data class DigProgress(
     val upgrades: Map<DigUpgrade, Int> = emptyMap(),
     val crew: List<DigHelper> = listOf(DigHelper.CRANIDOS, DigHelper.SHIELDON),
     val bagged: Map<DigFind, Int>? = null,
+    val tools: Set<DigTool> = emptySet(),
+    val shown: Set<Int> = emptySet(),
+    val deepBest: Int = 0,
+    val giant: Boolean = false,
+    val base: Map<Int, DigFind> = emptyMap(),
 ) {
+    fun has(tool: DigTool): Boolean = tool.cost == 0 || tool in tools
+
     fun level(u: DigUpgrade): Int = upgrades[u] ?: 0
 }
 
@@ -194,6 +209,7 @@ object Underground {
     const val EASY_START = 120
     const val BRACE = 40
     private const val DEEPEST = 6
+    private const val THIN_PERCENT = 60
 
     fun cells(rows: List<String>, at: DigSpot): List<DigSpot> =
         rows.flatMapIndexed { y, row -> row.mapIndexedNotNull { x, c -> if (c == 'X') DigSpot(at.x + x, at.y + y) else null } }
@@ -202,13 +218,19 @@ object Underground {
 
     fun start(progress: DigProgress, seed: Long): DigState = wall(progress, seed, 1, DigTunnel(DigSort.SPHERE, false), emptyList())
 
+    fun dive(progress: DigProgress, seed: Long, mods: Set<DigMod>): DigState {
+        val cave = DigCave.entries.random(Random(seed))
+        return wall(progress, seed, 1, DigTunnel(DigSort.TREASURE, false, cave), emptyList(), deep = true, mods = mods)
+    }
+
     fun next(state: DigState, progress: DigProgress, choice: Int): DigState {
         val tunnel = state.tunnels.getOrNull(choice)
         if (state.status != DigStatus.CLEARED || tunnel == null) return state
-        return wall(progress, state.seed, state.wall + 1, tunnel, state.haul).copy(tool = state.tool, paid = state.paid, bonus = state.bonus, bonusPaid = state.bonusPaid)
+        return wall(progress, state.seed, state.wall + 1, tunnel, state.haul, state.deep, state.mods).copy(tool = state.tool, paid = state.paid, bonus = state.bonus, bonusPaid = state.bonusPaid)
     }
 
-    private fun wall(progress: DigProgress, seed: Long, number: Int, tunnel: DigTunnel, haul: List<DigFind>): DigState {
+    private fun wall(progress: DigProgress, seed: Long, number: Int, tunnel: DigTunnel, haul: List<DigFind>, deep: Boolean = false, mods: Set<DigMod> = emptySet()): DigState {
+        val depth = if (deep) number + DeepSeam.DEPTH else number
         val random = Random(seed * 1_000_003 + number)
         val taken = mutableSetOf<DigSpot>()
         fun place(rows: List<String>): DigSpot? {
@@ -222,8 +244,8 @@ object Underground {
             }
             return null
         }
-        val count = if (number == 1) 2 else 2 + random.nextInt(2) + if (tunnel.rocky) 1 else 0
-        val rolled = List(count) { i -> pick(random, if (i == 0 || random.nextInt(3) == 0) tunnel.sort else null, number) }.sortedByDescending { it.rows.sumOf(String::length) }
+        val count = if (depth == 1) 2 else 2 + random.nextInt(2) + if (tunnel.rocky) 1 else 0
+        val rolled = List(count) { i -> pick(random, if (i == 0 || random.nextInt(3) == 0) tunnel.sort else null, depth) }.sortedByDescending { it.rows.sumOf(String::length) }
         val promised = when (tunnel.cave) {
             DigCave.FOSSIL_BED -> DigFind.entries.filter { it.sort == DigSort.FOSSIL }.random(random)
             DigCave.RUINS -> DigFind.entries.filter { it.sort == DigSort.PLATE || it == DigFind.ODD_KEYSTONE }.random(random)
@@ -231,7 +253,7 @@ object Underground {
         }
         val wanted = listOfNotNull(promised) + rolled
         val buried = wanted.mapNotNull { find -> place(find.rows)?.let { DigBuried(find, it) } }
-        val rocks = List((1 + number / 3 + if (tunnel.rocky) 2 else 0).coerceAtMost(6) + if (tunnel.cave == DigCave.FOSSIL_BED) 2 else 0) { DigRock.entries.random(random) }
+        val rocks = List((1 + depth / 3 + if (tunnel.rocky) 2 else 0).coerceAtMost(6) + (if (tunnel.cave == DigCave.FOSSIL_BED) 2 else 0) + if (DigMod.ROCKY in mods) 3 else 0) { DigRock.entries.random(random) }
             .mapNotNull { rock -> place(rock.rows)?.let { DigStone(rock, it) } }
         val grid = Array(HEIGHT) { IntArray(WIDTH) { 2 } }
         fun heap(depth: Int, size: Int) {
@@ -242,13 +264,14 @@ object Underground {
                 if (!corner && y in 0 until HEIGHT && x in 0 until WIDTH) grid[y][x] = depth
             }
         }
-        repeat(if (number == 1) 2 else 4 + number / 2) { heap(4, 3) }
-        repeat(minOf(8, number / 2)) { heap(DEEPEST, 2) }
-        val holds = (HOLDS + progress.level(DigUpgrade.WALL) * 12 - DEEPER * (number - 1)).coerceAtLeast(WEAKEST) + if (number == 1) EASY_START else 0
+        repeat(if (depth == 1) 2 else 4 + depth / 2) { heap(4, 3) }
+        repeat(minOf(8, depth / 2)) { heap(DEEPEST, 2) }
+        val firm = (HOLDS + progress.level(DigUpgrade.WALL) * 12 - DEEPER * (depth - 1)).coerceAtLeast(WEAKEST) + if (depth == 1) EASY_START else 0
+        val holds = if (DigMod.THIN in mods) firm * THIN_PERCENT / 100 else firm
         val radar = buried.indices.shuffled(random).take(if (tunnel.cave == DigCave.ICE) 0 else progress.level(DigUpgrade.RADAR)).toSet()
         return DigState(
             seed = seed, wall = number, layers = grid.map { row -> row.joinToString("") }, rocks = rocks, holds = holds, holdsMax = holds,
-            buried = buried.mapIndexed { i, b -> b.copy(shown = i in radar) }, haul = haul, crew = progress.crew.take(CREW), cave = tunnel.cave,
+            buried = buried.mapIndexed { i, b -> b.copy(shown = i in radar) }, haul = haul, crew = if (DigMod.ALONE in mods) emptyList() else progress.crew.take(CREW), cave = tunnel.cave, deep = deep, mods = mods,
         )
     }
 
@@ -267,11 +290,24 @@ object Underground {
     fun wear(progress: DigProgress, tool: DigTool): Int = tool.wear - when (tool) {
         DigTool.PICK -> progress.level(DigUpgrade.PICK)
         DigTool.HAMMER -> progress.level(DigUpgrade.HAMMER)
+        DigTool.DRILL, DigTool.DOWSER -> 0
     }
 
     fun hit(state: DigState, progress: DigProgress, at: DigSpot): DigState {
         if (state.status != DigStatus.DIGGING || at.x !in 0 until WIDTH || at.y !in 0 until HEIGHT) return state
         val grid = grid(state)
+        val cost = wear(progress, state.tool) + state.cave.wear
+        if (state.tool == DigTool.DOWSER) {
+            val near = state.buried.map { b ->
+                val close = state.cave != DigCave.ICE && !b.found && cells(b.find.rows, b.at).any { abs(it.x - at.x) <= 1 && abs(it.y - at.y) <= 1 }
+                if (close) b.copy(shown = true) else b
+            }
+            return settle(state.copy(buried = near), grid, cost, DigNote.HELPED)
+        }
+        if (state.tool == DigTool.DRILL) {
+            grid.lower(at.x, at.y, DEEPEST)
+            return settle(state.copy(rocks = state.rocks.filterNot { at in cells(it.rock.rows, it.at) }), grid, cost, DigNote.DIRT)
+        }
         grid.lower(at.x, at.y, 2)
         val rock = grid[at.y][at.x] == 0 && state.rocks.any { at in cells(it.rock.rows, it.at) }
         if (!rock) {
@@ -281,7 +317,7 @@ object Underground {
             val mirror = WIDTH - 1 - at.x
             if (state.cave == DigCave.CRYSTAL && mirror != at.x) grid.lower(mirror, at.y, 1)
         }
-        return settle(state, grid, wear(progress, state.tool) + state.cave.wear, if (rock) DigNote.ROCK else DigNote.DIRT)
+        return settle(state, grid, cost, if (rock) DigNote.ROCK else DigNote.DIRT)
     }
 
     fun help(state: DigState, helper: DigHelper, at: DigSpot = DigSpot(WIDTH / 2, HEIGHT / 2)): DigState {
@@ -321,7 +357,7 @@ object Underground {
         }
         val next = state.copy(
             layers = grid.map { row -> row.joinToString("") }, buried = buried, holds = holds, haul = state.haul + fresh, status = status,
-            bonus = state.bonus + fresh.sumOf { it.worth } * state.cave.bonus / 100,
+            bonus = state.bonus + fresh.sumOf { it.worth } * (state.cave.bonus + state.mods.sumOf { it.bonus }) / 100,
             note = when { status == DigStatus.CLEARED -> DigNote.CLEARED; status == DigStatus.FALLEN -> DigNote.FALLEN; fresh.isNotEmpty() -> DigNote.FOUND; else -> note },
         )
         return if (status == DigStatus.CLEARED) next.copy(tunnels = tunnels(state.seed, state.wall)) else next
@@ -336,12 +372,14 @@ object Underground {
 
     fun collect(progress: DigProgress, state: DigState): Pair<DigProgress, DigState> {
         val fresh = state.haul.drop(state.paid)
-        val best = if (state.status == DigStatus.CLEARED) maxOf(progress.best, state.wall) else progress.best
-        if (fresh.isEmpty() && best == progress.best) return progress to state
+        val cleared = state.status == DigStatus.CLEARED
+        val best = if (cleared && !state.deep) maxOf(progress.best, state.wall) else progress.best
+        val deepBest = if (cleared && state.deep) maxOf(progress.deepBest, state.wall) else progress.deepBest
+        if (fresh.isEmpty() && best == progress.best && deepBest == progress.deepBest) return progress to state
         val finds = progress.finds.toMutableMap()
         fresh.forEach { finds[it] = (finds[it] ?: 0) + 1 }
         val spheres = progress.spheres + fresh.sumOf { it.worth } + (state.bonus - state.bonusPaid).coerceAtLeast(0)
-        return progress.copy(spheres = spheres, finds = finds, best = best) to state.copy(paid = state.haul.size, bonusPaid = state.bonus)
+        return Museum.reward(progress.copy(spheres = spheres, finds = finds, best = best, deepBest = deepBest)) to state.copy(paid = state.haul.size, bonusPaid = state.bonus)
     }
 
     fun cavesFor(wall: Int): List<DigCave> = DigCave.entries.filter { it.from <= wall }
@@ -353,6 +391,10 @@ object Underground {
         if (progress.level(upgrade) >= upgrade.max || progress.spheres < price) return progress
         return progress.copy(spheres = progress.spheres - price, upgrades = progress.upgrades + (upgrade to progress.level(upgrade) + 1))
     }
+
+    fun buyTool(progress: DigProgress, tool: DigTool): DigProgress =
+        if (progress.has(tool) || progress.spheres < tool.cost) progress
+        else progress.copy(spheres = progress.spheres - tool.cost, tools = progress.tools + tool)
 
     fun joined(progress: DigProgress): List<DigHelper> = DigHelper.entries.filter { it.wall <= progress.best }
 
