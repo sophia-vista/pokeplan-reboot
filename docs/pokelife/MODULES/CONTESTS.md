@@ -38,7 +38,7 @@ Each contest is played on its own stage from Emerald's five contest halls. The t
 
 ## Rivals
 
-Three rivals with three different habits. Their hearts a turn are a rank base (1, 2, 4, 5 from Normal to Master), plus 0 or 1 by chance, plus their habit. A habit is named once that rival has been met before.
+Three rivals with three different habits. At Ultra and Master, rivals met before come back first, and each has a second habit: they take the higher of the two each turn. Their hearts a turn are a rank base (1, 2, 4, 5 from Normal to Master), plus 0 or 1 by chance, plus their habit. A habit is named once that rival has been met before.
 
 | Habit | Extra hearts, turns 1 to 5 |
 |---|---|
@@ -57,9 +57,15 @@ The show is saved after every turn and can be resumed or given up. Giving up cos
 
 Normal, Great, Ultra and Master in each contest, **won by each Pokémon** in order. A Pokémon's ribbon pays 100 Poké a rank. The player's first ribbon of each rank also pays 200, 400, 600 or 1,000 Poké, and Master a Rare Candy. A Master ribbon is the second way to meet Meloetta.
 
-## Decided, not built
+## Grand Festival
 
-- **Stronger returning rivals** with two habits at high ranks.
-- **Ribbon case**, all 20 ribbons.
-- **Grand Festival:** opens with Master ribbons in three contests. One Pokémon plays three shows in a row and total hearts decide. The player starts each season; rivals grow each season. The first win of seasons 1 to 5 pays 600, 800, 1,000, 1,200 and 1,500 Poké.
-- **Hall of winners:** the last 40 wins, kept after a transfer.
+- Opens with the player's Master ribbon in three contests.
+- One Pokémon plays three shows in a row in the season's three contests. Hearts add up, and the most wins. Season 1 is Cool, Beauty, Cute; each season starts one contest later.
+- Rivals play at the Master base and all have two habits. Each season after the first, they earn 1 more heart on one more turn of each show, from the last turn back, up to every turn.
+- The player starts each season. A season stays open until it is won.
+- The first win of seasons 1 to 5 pays 600, 800, 1,000, 1,200 and 1,500 Poké. Later seasons are for the record.
+- No ribbon is given.
+
+## Ribbon case and hall of winners
+
+The ribbon case shows all 20 ribbons, won or not, and each Pokémon's ribbons. The hall of winners keeps the last 40 won shows and festivals, with the Pokémon's name and look, even after it is transferred.
