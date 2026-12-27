@@ -7,6 +7,7 @@ source	emerald	https://github.com/pret/pokeemerald @ 9103e52	private use only	pr
 source	fusion-pixel	@fontsource package of Fusion Pixel Font 12px Proportional SC	SIL OFL 1.1	open-licence
 source	heartgold-athlon	https://github.com/pret/pokeheartgold @ 8b64f1e	private use only	private-use
 source	item-sheet	Owner's item sheet	private use only	private-use
+source	join-avenue	https://github.com/fuddlesworth/pokebw2 @ 0d9be10	private use only	private-use
 source	map-hoenn	https://github.com/pret/pokeemerald @ 731ad5b	private use only	private-use
 source	map-johto	https://github.com/pret/pokecrystal @ 3c813b0	private use only	private-use
 source	map-kanto	https://github.com/pret/pokefirered @ ce6406d	private use only	private-use
@@ -72,13 +73,21 @@ asset	files/animated/616.png	animated	front	616	pokeapi-sprites	Nintendo, Game F
 asset	files/animated/626-shiny.png	animated	shiny	626	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/626-shiny.png	6c14dbf6746336321f7c5b2de778957f7dacd4b7e66883d9a98e928ea41645c3	14527
 asset	files/animated/626.png	animated	front	626	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/626.png	9c0b10ad8934cff497f2d0e989136c9cecae245354274a784ee6e1a9bbc46088	14560
 asset	files/animated/animated.tsv	animated	table	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/animated/animated.tsv	1039baeabbc90e9062d178b59b452980b92dce5d155ef4b70ce8d2a77ee69661	186945
+asset	files/athlon/circle.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/circle.png	321c09fedc33bdefb36b34d581ea0421938cec850121598a1e5258121553c113	2943
+asset	files/athlon/disc.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/disc.png	e311fa4766ff641b53fa95b47cfd57db88b60087172e4989e3b39b444b74bf6e	2969
+asset	files/athlon/goal.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/goal.png	943e9efef125256a47b27c93a10d5bd460dfe47db0ad4d2e240e68ffc5570e4f	2502
 asset	files/athlon/hurdle.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/hurdle.png	057e7f1ed7eac141ca00dbf395f45ef2a3de37506cfea5a9ab1c87af7ee9e040	4540
 asset	files/athlon/lamp.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/lamp.png	c47d80daae32b3cc622b378598b3db9c6c1ed262ccc86fd4345069da340e5171	4993
+asset	files/athlon/pennant.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/pennant.png	e131d4d04259272066b4391f45e21c0820911b348d02ed8abade7da07c6abdba	1443
 asset	files/athlon/prop-burst.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-burst.png	e7f8a6d1cad88cc9e2d58036d7f5570d6b99bb64e29c4651a87e5971185ffdf8	1386
+asset	files/athlon/prop-circle.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-circle.png	eabd9b6df0b81a5ac195368d85c9250e4d08cab501cbbeae2206a98faa17c80a	2224
 asset	files/athlon/prop-daze.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-daze.png	e718ac57d34f94703796dbcc05205c2c3807e5f7f835abeba2cc8f6439039642	721
 asset	files/athlon/prop-digits.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-digits.png	07875e2ad2107caff23091d0f893675492869e083ea46aec902492dd3aea008f	577
 asset	files/athlon/prop-dust.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-dust.png	a1a179d81ae5cc0bdd361346ded423bfaffdaca1a8ed2c48489cfc60a381aa1f	997
 asset	files/athlon/prop-fist.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-fist.png	367d6e24fd07a7ea1e537273ba4f185b2e11d9d648e5819cebf1c1be895d4672	460
+asset	files/athlon/prop-flag.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-flag.png	28af6d47fa37361b1436b62b3d5633eaf2b0267710882441eb5a8bd299aa6ae2	472
+asset	files/athlon/prop-frisbee.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-frisbee.png	d88ac9baf27fb1db202386d9a7f471b8936edc5f963ed0b3aad566b2508255cb	1072
+asset	files/athlon/prop-goalball.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-goalball.png	6fecf66b66c9cba0edb7485a2edc12366f96088e70fccf2667e32bd38758b2fa	392
 asset	files/athlon/prop-gold.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-gold.png	9ef38e83c94ec0723368d7154ebda9b95635f8f17a0f149730db56c30c2a51ae	206
 asset	files/athlon/prop-hit.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-hit.png	55d1d1e4e786e8effe72441585bedfe6061a81e07c6f6697debf1e93f6e744bc	202
 asset	files/athlon/prop-lamp.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-lamp.png	783914688ee076126d5b76a8008f44dfc29b582da0c6dcec08d44730c94fd4c0	301
@@ -92,8 +101,30 @@ asset	files/athlon/prop-stars.png	athlon	prop	-	heartgold-athlon	Game Freak (Hea
 asset	files/athlon/prop-switch-off.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-switch-off.png	ee9e690a35abf04f1bd8a6932c3b3ae566b39de7c5f689884dce2f3ad5207ceb	450
 asset	files/athlon/prop-switch.png	athlon	prop	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/prop-switch.png	4bac9044977eca1252f38297859cbde0999e166125e891fbc876ad8fcc28e64a	437
 asset	files/athlon/relay.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/relay.png	ed8d7db5f9f9c3d601f59caf4faef7594cd8b36c9c50c11064515e9efc736855	5416
+asset	files/athlon/ring.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/ring.png	b0821df0afb0b587b0341558ee340b53956b1116ab8b6f02345de51032d75b6a	9703
 asset	files/athlon/smash.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/smash.png	7f7350eadfba0b955bb8d3f5927126ca65a6d09620e625b1b930fa668d866d7b	3628
 asset	files/athlon/snow.png	athlon	court	-	heartgold-athlon	Game Freak (HeartGold and SoulSilver)	assets/athlon/snow.png	e5894eb0463ff05b85280f2ac15a6f6d6fb7470842f4f89f42b8287c8533d19d	5695
+asset	files/avenue/antique_1.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/antique_1.png	d71647fdb9cb89396496d33fdee391207c8ebb0b29330e704d06a563a5df23b6	6951
+asset	files/avenue/antique_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/antique_2.png	046aa22b7efc9c4600d43f2df9354c7efd1858a435f497f7f29f247d87ec28b6	8626
+asset	files/avenue/antique_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/antique_3.png	4003491ac35acd50360e72e5cb8b58e382410c0327385dde4a97f33f4b071b14	6676
+asset	files/avenue/cafe_1.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/cafe_1.png	8b690b5aaa7352b26150abbd62441116a58788b34e9043cbb86e2a4c91b296ec	4077
+asset	files/avenue/cafe_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/cafe_2.png	a1161469b5012edebbe2c21173e3b3c4d17ac6c94ce02b502c6bba224de15094	6377
+asset	files/avenue/cafe_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/cafe_3.png	56ae1206dde8a0911b341f901fede93c956d306ac2514000e9db4e394bdc6efb	8056
+asset	files/avenue/flower_1.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/flower_1.png	f61a7ad9fe1baad6315d120d4af3aae3e0f9c70ae1eedc210db8bd9eea30c870	9465
+asset	files/avenue/flower_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/flower_2.png	c4391842ecd86e617f5d0f22ddb4aa95fcb08e3f9d022298dcedd03ee17e0e38	9619
+asset	files/avenue/flower_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/flower_3.png	2978829a6ccae3304897820d2f1f37a3d0debdc7659a3889b308fd419939412f	9631
+asset	files/avenue/hall.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/hall.png	c1f5a5cb34476218339912d32df44d4b2392768d2cebb89e4b73688432e68db7	85575
+asset	files/avenue/market_1.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_1.png	5407d3ed3b313f148e26f9edc5d52486c2aa6b7d18802d66e4ca57974742d60e	4695
+asset	files/avenue/market_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_2.png	6c29d7a979cc0bafa02cb8aa0dcb8b44d492bf18b019b49a4fbfa908b02e2eb0	3574
+asset	files/avenue/market_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_3.png	c219feac4997acccaf621b8aeb39e53df7b9fccbef92629bd943ff257b252a60	6826
+asset	files/avenue/shopper_backpacker_f.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_backpacker_f.png	b0cf8954174f0ced194b39e311fd7200672fc7853e1c4b323d4a1448ffacd5c9	932
+asset	files/avenue/shopper_backpacker_m.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_backpacker_m.png	1910ff4cb573f006ce80ae01d19bf68f922737e6af1e0224c49a7e76c80b61f8	846
+asset	files/avenue/shopper_cyclist_m.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_cyclist_m.png	c116406655131b7619205cd31234fe565fb37908bcd0eb9bc1fe245a694be065	720
+asset	files/avenue/shopper_dancer.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_dancer.png	253508a8903196e88cab17f359f5368cfb8fa47c343fb760f192644f7720e648	965
+asset	files/avenue/shopper_gentleman.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_gentleman.png	05ebf4973ad4eec31d9c020162a3afb2419a775bc0b67d9a9488fc22d1456284	940
+asset	files/avenue/shopper_hiker.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_hiker.png	82887961f6d365491ebe317920002c176a29bf4c12f2d3046493f64694ee5eaf	825
+asset	files/avenue/shopper_lady.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_lady.png	ec244e01ea542b19a84c57f96ff8dc7832abed05dde28015ab59fcfa645804c1	852
+asset	files/avenue/shopper_lass.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_lass.png	47c2459820cab5709fa0dfa5cbb36914b592a49d59bfaaae28964527d37d7880	836
 asset	files/backgrounds/bw01.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw01.png	4afc5689cc407ed1b47e57b1ae3b91d4efb897e3feec729eeaa8d269f85efef4	245
 asset	files/backgrounds/bw07.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw07.png	7a22bbc1a8bf70504743aeaaf33a591e94a39bf9bc81c381a3be629ce05e0c84	273
 asset	files/backgrounds/bw08.png	backgrounds	box-wallpaper	-	pkhex	Nintendo, Game Freak, Creatures	assets/backgrounds/bw08.png	2ed7919ad86ccf56e08a02fc2c504a134a1d156241c995ae248fb6e882ccd5dc	524
@@ -1683,6 +1714,7 @@ asset	files/items/journal.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak,
 asset	files/items/kings-rock.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/kings-rock.png	b29da56002e1d397688ef36f0f3efcc290a6a852cf0ab10bbddfa8155f935bdf	306
 asset	files/items/leaf-stone.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/leaf-stone.png	f7987d279723736d568ada3cece6936d441c61f3ccec401a7e236020bacd7f5e	332
 asset	files/items/leftovers.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/leftovers.png	3ea874aaa17bbcb682131876763ca2f9a896644f7a2b5d9c51ea234f7aace558	264
+asset	files/items/lemonade.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/lemonade.png	382b8da2d28e387f356a3301d9148c40a1295e12a11db92a5b8375069fd198db	285
 asset	files/items/level-ball.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/level-ball.png	07e6abe67deac6de46e1dedf67f6aaa894f98428035e421cfdf93ef4cf137e4d	289
 asset	files/items/link-cord.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/link-cord.png	273ed4c35cfe7bed0fcbe04c9c53ee97d445c95300bf3cb56fb7a414ba288b2c	8671
 asset	files/items/love-ball.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/love-ball.png	977476b7d5aeef52dd304ec9d2b9f9a998611872d49066bcd644750c8e220008	281
@@ -1744,6 +1776,7 @@ asset	files/items/pearl.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Frea
 asset	files/items/peat-block.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/peat-block.png	c370bd25c112f2a70cd84a13c2c56163ff8af39feeda9b1e4a36ce388d0e86b3	8713
 asset	files/items/photo-album.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/photo-album.png	4071b7e2a669e1e1c09a7b5571dd449b67bddb23cac29c0494964e9538eb12bc	335
 asset	files/items/pink-apricorn.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/pink-apricorn.png	ea53fd9150790792a9427d41025f8001389522d942d538ab97efc3152b47d4be	276
+asset	files/items/pink-nectar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/pink-nectar.png	1417fe535adf3d8503a2d835b3df6f7248893218f7f9fb4aed424e166dbeec92	276
 asset	files/items/pixie-plate.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/pixie-plate.png	ba374c3451099fe36eff4be7225609841559137694d6d74469fa163be09385f7	241
 asset	files/items/plasma-card.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/plasma-card.png	1ece8124fc80279bdfd54c5ddddc05d6d3bc03086177e1bec2b5ccfb02de2d5f	263
 asset	files/items/plume-fossil.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/plume-fossil.png	22c460bd003a1a2445bbb4b184c918dc6ee5e62d05a98182b5593044d06c5bac	288
@@ -1766,14 +1799,21 @@ asset	files/items/protector.png	items	item	-	pokeapi-sprites	Nintendo, Game Frea
 asset	files/items/protein.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/protein.png	8b5244e3cf15bf3add34428c664032fa64e76b6dd8dcbe069f4672d10095854f	288
 asset	files/items/psychic-memory.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/psychic-memory.png	c88b9a9931ab15dfe631ca19d5f368461dc8fcddfeb48534f9e34662e221877e	318
 asset	files/items/psychium-z.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/psychium-z.png	4cb37bfa1a5dd950455ea7cfb1fac87b5b209019d3d834f125dd81aba98bba83	168
+asset	files/items/purple-nectar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/purple-nectar.png	a51aa4d4f0e5da24f4b144a861f454a6fcd1b8393943cc89c27c984f8efb6ac3	276
 asset	files/items/rage-candy-bar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/rage-candy-bar.png	52a453c1242923e8b4c339f4caeac24cfe7e6a1f0015875b0705cf21868fea71	266
 asset	files/items/rare-candy.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/rare-candy.png	57e5ea9b5076f5c49b49913ade0382bf057f8677885ff43e6b42c7bc7227aaaa	795
 asset	files/items/razor-claw.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/razor-claw.png	1f3cbde2d227a8d5afec45ec629352072f9c4938174b99a24dd01277ab582d7e	253
 asset	files/items/razor-fang.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/razor-fang.png	a0bf2707c33ed5e936dabe1fad83fb9c08758de0e5f1385c65c0c005af7e5b14	236
 asset	files/items/reaper-cloth.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/reaper-cloth.png	04a58d75cd1ff0f0f4565fb5dd0b84a688882d59c3ab7a15a3612f7c06300763	282
 asset	files/items/red-apricorn.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/red-apricorn.png	8b749005d97f8b34d1123cb38fa30edab531658c4018c24ccaca70331a12e73a	276
+asset	files/items/red-nectar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/red-nectar.png	747aa52462a1ddfae054428c79080e20bdc761639232337915524346d8129d39	279
+asset	files/items/relic-band.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-band.png	02763b1055bc993c1e709ac7823bd159e4d3cebc6f2d6de9b68db405b8b0e9ba	234
+asset	files/items/relic-copper.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-copper.png	232df69f5e1c448047af467a228f771b84649d5c8279102d249b562ae525c664	188
+asset	files/items/relic-crown.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-crown.png	dc5c2e2ed06f68f4e3cb3a1bdfb343689c3504e51ecc46d748289e66364db30a	297
+asset	files/items/relic-vase.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-vase.png	37410b47294fd839c15122d6b15f826b88342757a5f3206ec8394190c9b3ed67	258
 asset	files/items/repeat-ball.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/repeat-ball.png	fca530eeb2036754cc2487cd0737e32be57a2ca951b267637beb87de35a4d904	294
 asset	files/items/resist-wing.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/resist-wing.png	e9c5cc4c246e720066e7589eb0bb7c3c590f2f725f7484969c4813343c35d335	231
+asset	files/items/revive.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/revive.png	8ed02f56fcd0a8d2525811fbc33d82aebbe7af902ec6752b4857de821505a224	177
 asset	files/items/rice.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/rice.png	aaac7bc8586a02f28e32109eac5259829bd40370754a32f0faf58f12b311eab8	12090
 asset	files/items/rock-memory.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/rock-memory.png	81a3c1cfb00e9c25315fa8ae38c676f14318982f63843299395c7aa0c47e3c29	314
 asset	files/items/rockium-z.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/rockium-z.png	56ed04a09929bbfba81966cacbe18ac57d56789505237b5f89bec0985447b3b6	168
@@ -1808,6 +1848,7 @@ asset	files/items/strawberry-sweet.png	items	item	-	pokeapi-sprites	Nintendo, Ga
 asset	files/items/sun-stone.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/sun-stone.png	3542840d250e42276ad079d6cf7a3950d5db7b67bb45df1a5182f6a28ff2fab4	304
 asset	files/items/super-candy.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/super-candy.png	ff9e5c14b2f7ea6b82f6cc7e29368ccf6204229204dad471acd953557283b091	1018
 asset	files/items/super-lure.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/super-lure.png	60e84487d36750a15535586eba82bf6970984b4ed247b4651e50b57587fab9f6	548
+asset	files/items/super-potion.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/super-potion.png	81280672b68b5f8c0e4bf7b7d39567ce170d840296f7812935f740203da66fd5	300
 asset	files/items/sweet-apple.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/sweet-apple.png	6b9d46d20193eafb1719dcbe43c2450771f55ed1942bceeb1ea40416ee7c0e41	929
 asset	files/items/swift-wing.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/swift-wing.png	bbf0bb71b3de68e1f242a7a1f49305bd0d92a9b7a2b6caad9c5f39dbbead43b4	231
 asset	files/items/syrupy-apple.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/syrupy-apple.png	378310acc45654e1316ade716dea2f378173f433f24dfbd5d231a630bf410897	16101
@@ -1850,6 +1891,7 @@ asset	files/items/white-apricorn.png	items-all	item	-	pokeapi-sprites	Nintendo, 
 asset	files/items/x-speed.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/x-speed.png	cd46a41f1476507c73398bcd2c239aae7b95e46079ce006d7906ded65ebd5914	305
 asset	files/items/xtransceiver--red.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/xtransceiver--red.png	1bee9fde9c545f5aa5bdd19d7974916349214c52c4e68c0e63f3078694aff7b4	2745
 asset	files/items/yellow-apricorn.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/yellow-apricorn.png	9d045e4bedc2e3fe12b1550a6035d9bc77913b85a51233a6e1b7f7f115ff4155	276
+asset	files/items/yellow-nectar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/yellow-nectar.png	135c80107a5f3c45c34ef577a7f0283c4ebdba7ef65a0e601002f0bb3b2d593d	276
 asset	files/items/zap-plate.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/zap-plate.png	bccba97e45978335d14a67b8e58419df63581ddba77a58dd81ba6ce99cdf17ce	241
 asset	files/items/zinc.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/zinc.png	e4fb055053a9e95782271676b98feb549d6d697562f5d3285eabfc740ad9bc0a	288
 asset	files/items/zoom-lens.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/zoom-lens.png	2009a2d4bf752a16595a010a6c8a5ac82933f936ec3c76e19236f1699e058da4	282
@@ -51030,5 +51072,5 @@ asset	files/world/team-base-treecko-construction.png	rescue-maps	ground-map	-	pm
 asset	files/world/team-base-treecko-final.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/TEAM_BASE_TREECKO_FINAL.png	e6426deb06c015aed6a0a1e1c4cadb71896ebeea836119acf32df47ecd737a13	136609
 asset	files/world/town.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/town.png	b96e8b4f11d634be9be1be4726bf9c44300694bb99429749427eda9304b385e2	314076
 asset	font/fusion_pixel_12px.ttf	fonts	font	-	fusion-pixel	TakWolf	assets/fonts/fusion_pixel_12px.ttf	b328aeba5f7b8b83ef1b706a67626c0cb18fa017c9fabb1e81f8bb23558175a0	5897176
-asset	font/pokemon_dp.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp.ttf	f36e8bfecc064cee31e6d35d1313356e8ada836946a31f8d703284db4f5f7cc9	54560
-asset	font/pokemon_dp_bold.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp_bold.ttf	d6c967adc18d800f3069945613fd40761018ae93d949f7c3c6e7397f8ab8524c	49104
+asset	font/pokemon_dp.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp.ttf	ea53b8ab9c764ac117f0ae1bd227137867af8a377e5310fd642d7041abafaec7	54656
+asset	font/pokemon_dp_bold.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp_bold.ttf	6a649605c1d9e890ff18265364c53c293ac82d768110d698b2668fe435d11c63	49204

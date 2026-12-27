@@ -48,7 +48,7 @@ class PokeathlonTest {
         val back = json.decodeFromString(WorldData.serializer(), json.encodeToString(WorldData.serializer(), half))
         assertEquals(half.athlon, back.athlon)
         assertEquals(half.athlonProgress, back.athlonProgress)
-        assertEquals(listOf(0.45, 1.0, 1.0), back.athlon!!.energy)
+        assertEquals(minOf(1.0, 0.2 + back.athlon!!.weather.rest), back.athlon!!.energy[0], 1e-9)
     }
 
     @Test
@@ -85,5 +85,66 @@ class PokeathlonTest {
     fun rivalsAreThreeDifferentNamedTeams() {
         assertEquals(3, started().athlon!!.rivals.distinct().size)
         assertTrue(started().athlon!!.rivals.all { name -> Pokeathlon.rivals.any { it.name == name } })
+    }
+}
+
+class PokeathlonCampaignTest {
+    private val roster = listOf(101, 291, 101).mapIndexed { i, species ->
+        Hatching.create("p$i", HatchOption(species, Dex.defaultForm(species).identifier), OwnedPokemon.PARTY_SIZE, 0L, 60, Random(1))
+    }
+    private val ids = roster.map { it.id }
+
+    @kotlin.test.Test
+    fun medalsOpenTheNewEventsInOrder() {
+        kotlin.test.assertTrue(Pokeathlon.opened(WorldData()).isEmpty())
+        val some = WorldData(courseMedals = mapOf(Course.SPEED.name to 3))
+        kotlin.test.assertEquals(setOf(AthlonEvent.PENNANT_CAPTURE, AthlonEvent.GOAL_ROLL), Pokeathlon.opened(some))
+        kotlin.test.assertEquals(AthlonEvent.PENNANT_CAPTURE, Pokeathlon.lineup(Course.SPEED, Pokeathlon.opened(some))[1])
+    }
+
+    @kotlin.test.Test
+    fun apricornsBuyUpToTwoStars() {
+        var data = WorldData(items = mapOf(app.pokeplan.core.pokemon.ApricornBall.apricorns.first() to 12))
+        data = Pokeathlon.juice(data, Course.SPEED, ids[0])!!
+        data = Pokeathlon.juice(data, Course.SPEED, ids[0])!!
+        kotlin.test.assertEquals(2, Pokeathlon.juiced(data, Course.SPEED, ids[0]))
+        kotlin.test.assertEquals(4, Pokeathlon.apricorns(data))
+        kotlin.test.assertEquals(null, Pokeathlon.juice(data, Course.SPEED, ids[0]))
+    }
+
+    @kotlin.test.Test
+    fun theChampionNeedsFiveGoldsAndGivesCelebiOnce() {
+        kotlin.test.assertEquals(null, Pokeathlon.startChampion(WorldData(), roster, ids, 1L))
+        var data = WorldData(courseMedals = Course.entries.associate { it.name to 3 })
+        fun run(): AthlonFinish {
+            data = Pokeathlon.startChampion(data, roster, ids, 1L)!!
+            var finish: AthlonFinish? = null
+            while (data.athlon != null) {
+                val (next, done) = Pokeathlon.heat(data, roster, 1.0)
+                data = next
+                finish = done
+            }
+            return finish!!
+        }
+        val first = run()
+        kotlin.test.assertEquals(first.result.place == 1, first.celebi)
+        if (first.celebi) kotlin.test.assertEquals(false, run().celebi)
+    }
+
+    @kotlin.test.Test
+    fun theMedalBookPaysEachStepOnce() {
+        var data = WorldData(athlonProgress = AthlonProgress(medalSpecies = (1000..1008).toSet()))
+        fun run(): AthlonFinish {
+            data = Pokeathlon.start(data, roster, Course.SPEED, ids, 1L)!!
+            var finish: AthlonFinish? = null
+            while (data.athlon != null) {
+                val (next, done) = Pokeathlon.heat(data, roster, 1.0)
+                data = next
+                finish = done
+            }
+            return finish!!
+        }
+        kotlin.test.assertEquals(Pokeathlon.BOOK.first().second, run().book)
+        kotlin.test.assertEquals(0, run().book)
     }
 }

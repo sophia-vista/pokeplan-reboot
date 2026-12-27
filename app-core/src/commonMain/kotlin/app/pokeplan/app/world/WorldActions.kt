@@ -1,5 +1,8 @@
 package app.pokeplan.app.world
 
+import app.pokeplan.world.Avenue
+import app.pokeplan.world.AvenueDay
+import app.pokeplan.world.AvenueState
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveProgress
@@ -244,6 +247,20 @@ fun GameStore.safariEgg(): OwnedPokemon? {
         after.copy(world = after.world.copy(safari = Safari.takeEgg(after.world.safari, week))) to hatched
     }
 }
+
+fun GameStore.avenueCamp(change: (AvenueState) -> AvenueState) {
+    val seed = nowMillis
+    update { d -> d.copy(world = d.world.copy(avenue = change(d.world.avenue.let { if (it.seed == 0L) Avenue.start(seed) else it }))) }
+}
+
+fun GameStore.avenueSave(day: AvenueDay): AvenueDay = commit { d ->
+    val kept = d.world.avenueDay?.takeIf { it.day == day.day && (it.books != null || it.seed != day.seed) } ?: day
+    if (kept.books == null && kept.day != d.world.avenue.day) return@commit d to kept
+    val (avenue, settled) = Avenue.close(d.world.avenue, kept)
+    d.copy(world = d.world.copy(avenue = avenue, avenueDay = settled)) to settled
+}
+
+fun GameStore.avenueNextDay() = update { d -> if (d.world.avenueDay?.books == null) d else d.copy(world = d.world.copy(avenueDay = null)) }
 
 private const val SAFARI_EGG_SOURCE = "Safari Zone"
 private const val DIVE_BERRY = "sweet"
@@ -849,8 +866,23 @@ fun GameStore.athlonHeat(performance: Double, energy: List<Double>? = null): app
         update { it.copy(world = next) }
         return null
     }
-    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d -> d.copy(world = next) }
+    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d ->
+        val after = d.copy(world = next)
+        if (finish.celebi) gameGrant(after, CELEBI, "World: Champion's relay", Origin.How.POKEATHLON) else after
+    }
     return finish
+}
+
+private const val CELEBI = 251
+
+fun GameStore.athlonJuice(course: app.pokeplan.world.Course, id: String): Boolean = commit { d ->
+    val world = app.pokeplan.world.Pokeathlon.juice(d.world, course, id)
+    if (world == null) d to false else d.copy(world = world) to true
+}
+
+fun GameStore.athlonChampion(entrants: List<String>): Boolean = commit { d ->
+    val world = app.pokeplan.world.Pokeathlon.startChampion(d.world, d.player.pokemon, entrants, nowMillis)
+    if (world == null) d to false else d.copy(world = world) to true
 }
 
 fun GameStore.athlonLeave() {
