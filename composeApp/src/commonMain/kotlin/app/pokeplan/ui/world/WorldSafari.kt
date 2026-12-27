@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariEgg
 import kotlinx.coroutines.delay
@@ -419,6 +420,12 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 ItemIcon("mystery-egg", size = Sizes.IconL, description = null)
                 Text("${name(resident)} left you an egg!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
+            }
+        }
+        books.prize?.let { item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                ItemIcon(item, size = Sizes.IconL, description = null)
+                Text("Three stars: ${Items.name(item)} for your Bag!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
             }
         }
         day.books?.evolved?.forEach { worker ->
