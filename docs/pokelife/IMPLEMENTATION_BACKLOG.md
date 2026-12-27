@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-327.** REP-277 to 297 are left free for sessions that were already claiming ids.
+- One row per item. Ids are never reused. **Next free id: REP-328.** REP-277 to 297 are left free for sessions that were already claiming ids.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -37,6 +37,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-281 | **Region games:** ten deep side games, one per region, opened from the map. `MODULES/REGION_GAMES.md` | In its build order. Done: doors on the map (#809), engine test, Sinnoh's Underground (#810, then caves, 15 fossils, museum, deep seam and base), Kanto's Safari Zone first and second slice, idle play and couriers, Unova's Join Avenue first slice |
 | REP-323 | **Pokéathlon:** festival of three events, ten events, campaign and long goal. `MODULES/POKEATHLON.md` | Built: festival, ten events, campaign and long goal. Not yet tried on a phone |
 | REP-326 | **Battle systems:** move effects, fight poses and the grid engine. `FEATURES/BATTLE_SYSTEMS.md` | In progress: move effects, attack poses (Rescue Base), grid engine, and Guild Expedition running on it |
+| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. The rules and the guard are built. Left, in this order: a WORLD game kit (pause, save, leave, floor drawing, day bar, books); rows, dividers and folds; pop-ups; forms, dates and swipe to delete (with REP-177, 221, 304); module pages (with REP-163); widgets in the app's colours with a dark version; one base for the module stores and one reminder planner | Pictures first for each change to a screen. No change to saved data |
 | REP-231 | **Trim the long spec files** (`MODULES/WORLD.md`, `MINT.md`, `PLAN.md`, `HEAL.md`, `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`): all are near 5,000 words or over | - |
 
 ## Pokémon batch, order of work
