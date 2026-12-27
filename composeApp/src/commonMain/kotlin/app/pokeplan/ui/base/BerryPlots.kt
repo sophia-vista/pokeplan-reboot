@@ -93,13 +93,14 @@ internal fun BerryPlotsView(model: AppModel) {
 }
 
 @Composable
-internal fun BerryLine(model: AppModel) {
+internal fun BerryLine(model: AppModel, onlyRipe: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { model.base.plots() }
     val plots = model.baseData.plots
     if (plots.isEmpty()) return
     val ripe = plots.filter { Plots.ripe(it, model.now) }
     val growing = plots.size - ripe.size
+    if (onlyRipe && ripe.isEmpty()) return
     app.pokeplan.ui.screens.RecordRow(
         "Berries", listOfNotNull("${ripe.size} ripe".takeIf { ripe.isNotEmpty() }, "$growing growing".takeIf { growing > 0 }).joinToString(", "),
         lead = { app.pokeplan.ui.ItemIcon(Items.berry((ripe.firstOrNull() ?: plots.first()).flavor), size = Spacing.XXL, description = null) },

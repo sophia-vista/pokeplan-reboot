@@ -26,7 +26,7 @@ It is not a performance system, a diagnosis, therapy or a crisis service, and it
 
 ### Today
 
-The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". CARE's Today holds the next useful action, today's routines with quiet progress, and a mood key. Its scene comes first, then the routines, without a Skip key on the row. Quick actions are the mood words, Calm and Write. On first use the only invitation is **Add a routine**.
+The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around". CARE's Today holds the next useful action, today's routines with quiet progress. Today asks no mood question (owner). Its scene comes first, then the routines, without a Skip key on the row. Quick actions are Calm and Write. On first use the only invitation is **Add a routine**.
 
 ### Routines
 
@@ -57,7 +57,7 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 
 - **It opens on the days,** newest first, under the scene. **Write** and **Check in** are pages of their own. A day opens its own page, where its check-in and entries are edited or deleted.
 - **Check in** has one tap for each feeling, 0 to 5 (the chosen one tapped again clears it), then rows for Urges, Skills used, Tags and writing. Everything can be left out, and it saves by itself. A check-in with nothing left in it is not kept.
-- **Mood is one flow.** A mood word on Today is saved with one tap, and **Add more** then opens Check in for that day.
+- **Mood** is saved from the mood widget only. Days that have one show it in Dream, History and Trends.
 - Text saves a journal entry. Only a mood, rating, skill or tag makes that day's check-in (the Diary Card). Writing alone never makes one. Tags picked on Check in are kept with the card, sealed with it; tags on an entry stay with the entry.
 - "Not logged today" shows only while the day has neither an entry nor a card.
 - Earlier entries and cards can be searched, edited, deleted and exported.

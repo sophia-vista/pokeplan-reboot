@@ -233,43 +233,38 @@ private fun MintMenuKey(model: AppModel) {
 @Composable
 private fun MintMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.mintData
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.MINT.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.MINT) }, onBack = onBack, color = Module.MINT.look.header, trailing = { MintMenuKey(model) })
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.L),
-        ) {
+    app.pokeplan.ui.screens.ModuleHome(Module.MINT, onBack, { MintMenuKey(model) }, Modifier.verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
             val empty = data.accounts.isEmpty() && data.transactions.isEmpty()
             val active = data.accounts.any { it.status == AccountStatus.ACTIVE }
             app.pokeplan.ui.screens.TodayStack(
                 scene = {
-                    if (empty) app.pokeplan.ui.SceneStage(Module.MINT.look.scene, app.pokeplan.ui.theme.Sizes.TodayScene) {}
-                    else ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
+                    ModuleLeadStage(model, Module.MINT, model.data.player.mintLead, model.store.moduleEvent(app.pokeplan.app.GameStore.MINT_LOG_PREFIX), openPokemon = openPokemon)
                     FirstRecordEgg(model, Tutorials.MINT_TALLY, data.accounts.size + data.transactions.size)
                 },
                 today = {
-                    if (empty) app.pokeplan.ui.theme.LeadBox {
+                    if (empty) app.pokeplan.ui.screens.TodayBox {
                         Text("See what you have and owe.", style = MaterialTheme.typography.bodyLarge)
-                        PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
                     } else {
                         OverviewCard(model)
                         PendingReview(model)
                     }
                 },
-                actions = { if (!empty && active) MintKeys(model) },
+                actions = {
+                    if (empty) PixelButton("Add account", { model.mintSection = MintSection.ACCOUNTS }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, main = true)
+                    else if (active) MintKeys(model)
+                },
                 lines = {
                     app.pokeplan.ui.screens.QuickFillEntry(model, Module.MINT, line = true)
                     if (!empty && active) MintMore(model)
                     if (!empty) app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, line = true, found = false)
                 },
-                party = { if (!empty) MintPartyPanel(model, openPokemon) },
+                party = { MintPartyPanel(model, openPokemon) },
                 found = {
                     if (!empty) {
                         app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.MINT, found = true)
                     }
                 },
             )
-        }
     }
 }
 
@@ -294,11 +289,7 @@ internal fun OverviewCard(model: AppModel) {
     val upcoming = MintRules.upcoming(data, today, days).filter { !it.bill.income }.distinctBy { it.bill.id }.take(3)
     val leadsWithAvailable = available.liquidMinor != 0L || available.billsCount > 0
     val hidden = data.settings.hideValues
-    app.pokeplan.ui.theme.LeadBox {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionLabel("Today") }
-                app.pokeplan.ui.theme.GlyphKey(if (hidden) "eye" else "eye-off", if (hidden) "Show amounts" else "Hide amounts", { mint.setHideValues(!hidden) })
-            }
+    app.pokeplan.ui.screens.TodayBox(trailing = { app.pokeplan.ui.theme.GlyphKey(if (hidden) "eye" else "eye-off", if (hidden) "Show amounts" else "Hide amounts", { mint.setHideValues(!hidden) }) }) {
             Column(Modifier.clickable(onClickLabel = "Tap for the breakdown", role = Role.Button) { model.mintSection = MintSection.BREAKDOWN }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (leadsWithAvailable) {
                     Column {

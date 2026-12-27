@@ -214,12 +214,7 @@ private fun HealMenuKey(model: AppModel) {
 @Composable
 private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) -> Unit) {
     val data = model.healData
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.HEAL.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.HEAL) }, onBack = onBack, color = Module.HEAL.look.header, trailing = { HealMenuKey(model) })
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.L),
-        ) {
+    app.pokeplan.ui.screens.ModuleHome(Module.HEAL, onBack, { HealMenuKey(model) }, Modifier.verticalScroll(rememberScrollState()).pageFrame()) {
             val empty = nothingLogged(data)
             app.pokeplan.ui.screens.TodayStack(
                 scene = {
@@ -236,12 +231,11 @@ private fun HealMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     WaitingLine(model)
                     app.pokeplan.ui.pokemon.LuresAtWork(model, app.pokeplan.core.life.LifeModule.HEAL)
                 },
-                party = { if (!empty || model.data.player.partyOf(PartyIds.HEAL).isNotEmpty()) HealPartyPanel(model, openPokemon) },
+                party = { HealPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.mint.OutbreakPanel(model, app.pokeplan.core.life.LifeModule.HEAL) },
             )
             val inset = app.pokeplan.ui.LocalOverlayInset.current
             if (inset > 0.dp) Spacer(Modifier.height(inset))
-        }
     }
 }
 
