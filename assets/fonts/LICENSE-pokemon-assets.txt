@@ -21,3 +21,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 The zero of both Pokémon DP files is patched with tools/fonts/patch_zero.py (a bar through the middle, so 0 is not read as 8); the licence above covers the changed files too.
+tools/fonts/add_ruble.py adds a ruble sign (U+20BD) to both, under the same licence.

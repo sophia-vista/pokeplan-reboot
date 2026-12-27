@@ -141,6 +141,8 @@ data class WorldData(
     val festivalWins: Int = 0,
     val safari: SafariPark = SafariPark(),
     val safariDay: SafariDay? = null,
+    val avenue: AvenueState = AvenueState(),
+    val avenueDay: AvenueDay? = null,
     val athlon: AthlonRun? = null,
     val athlonProgress: AthlonProgress = AthlonProgress(),
 ) {
