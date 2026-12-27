@@ -41,13 +41,17 @@ sealed class AthlonGame(val length: Double, val stars: List<Int>, start: List<Do
         const val MAX_STEP = 0.1
         private const val BENCH = 0.025
 
-        fun of(event: AthlonEvent, stars: List<Int>, energy: List<Double>, seed: Long): AthlonGame? = when (event) {
+        fun of(event: AthlonEvent, stars: List<Int>, energy: List<Double>, seed: Long): AthlonGame = when (event) {
             AthlonEvent.HURDLE_DASH -> HurdleGame(stars, energy, seed)
             AthlonEvent.RELAY_RUN -> RelayGame(stars, energy, seed)
             AthlonEvent.BLOCK_SMASH -> SmashGame(stars, energy, seed)
             AthlonEvent.SNOW_THROW -> SnowGame(stars, energy, seed)
             AthlonEvent.LAMP_JUMP -> LampGame(stars, energy, seed)
-            else -> null
+            AthlonEvent.PENNANT_CAPTURE -> PennantGame(stars, energy, seed)
+            AthlonEvent.CIRCLE_PUSH -> CircleGame(stars, energy, seed)
+            AthlonEvent.GOAL_ROLL -> GoalGame(stars, energy, seed)
+            AthlonEvent.DISC_CATCH -> DiscGame(stars, energy, seed)
+            AthlonEvent.RING_DROP -> RingGame(stars, energy, seed)
         }
     }
 }
