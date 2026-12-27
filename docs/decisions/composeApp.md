@@ -46,6 +46,10 @@ Some tests read files Gradle does not see: Android source and pictures, `assets/
 
 A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`).
 
+### SharedPartsTest counts taps, dividers, pop-ups, dates, timers and game sessions
+
+A hand-made row cannot be recognised from its text, but it always holds a raw `.clickable`, so that is what is counted. A real new need for one (a drawing the player taps) raises the line in `shared-parts-budget.txt` by hand, with the reason in the pull request. `UPDATE_SHARED_PARTS=1` with `--tests "*SharedPartsTest*"` only lowers it.
+
 ### DashCopyTest exceptions
 
 App text uses no en or em dash. The unit converter's lone em dash for "no value" stays (owner, 26 December 2026), and `RecipeImport.kt` names both dashes to read web pages. The test skips lines with `Regex(` or `.replace(`, which read text and do not show it, and does not see text joined from single characters or raw strings over several lines.
