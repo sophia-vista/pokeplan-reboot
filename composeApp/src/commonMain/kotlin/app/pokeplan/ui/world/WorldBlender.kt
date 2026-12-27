@@ -89,7 +89,7 @@ internal fun WorldBlenderView(model: AppModel, kind: ContestKind, p: OwnedPokemo
                 Portrait(p.shownForm.id, p.isShiny, p.nickname, Modifier.align(Alignment.TopStart).padding(Spacing.M), Emotion.JOYOUS, 72.dp, cosmetic = CosmeticForms.artKey(p))
             }
             Text(if (gained > 1) "A perfect blend!" else "A good blend.", style = MaterialTheme.typography.bodyLarge)
-            Soft("${p.nickname}'s condition is $condition of ${Contests.CONDITION_MAX}.")
+            ConditionBlocks(kind, condition)
             PixelButton("Done", leave, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
         }
         spinning -> Machine(model, kind, ::finish)
@@ -103,8 +103,7 @@ internal fun WorldBlenderView(model: AppModel, kind: ContestKind, p: OwnedPokemo
             else {
                 val still = model.stillMotion()
                 if (!still) {
-                    Soft("Hit all three for 2 condition.")
-                    PixelButton("Blend it yourself", { spinning = true }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+                    PixelButton("Blend it yourself for 2", { spinning = true }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
                 }
                 PixelButton("Let it blend for 1", { finish(false) }, Modifier.fillMaxWidth(), if (still) Module.WORLD.look.accent else Pixel.InkSoft)
             }
@@ -141,7 +140,6 @@ private fun Machine(model: AppModel, kind: ContestKind, finish: (Boolean) -> Uni
         repeat(HITS) { if (it < hits) ContestArt("pokeblock-${kind.flavor}", Modifier.offset(px * (18 + it * 14), px * 46).size(px * 12)) }
     }
     Text("Hit $hits of $HITS", style = MaterialTheme.typography.titleSmall)
-    Soft("Tap as the point meets the arrow.")
     PixelButton("Tap", ::tap, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
 }
 

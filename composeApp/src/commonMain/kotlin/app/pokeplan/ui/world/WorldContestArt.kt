@@ -62,8 +62,10 @@ internal fun HallCard(kind: ContestKind, title: String, detail: String, open: ()
             Box(Modifier.align(Alignment.TopEnd).padding(Spacing.S)) { badge() }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
             below()
         }
     }

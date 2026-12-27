@@ -1071,6 +1071,7 @@ class ScreenshotTest {
             shoot("case", false, 1f, "Ribbon case")
             shoot("winners", false, 1f, "Hall of winners")
             shoot("entry", false, 1f, "Grand Festival", star.nickname)
+            shoot("pick", false, 1f, "Grand Festival")
             shoot("show", false, 1.3f, "Grand Festival", star.nickname, "Start the festival")
             val five = Array(15) { move[it % move.size] }
             shoot("result", true, 1f, "Grand Festival", star.nickname, "Start the festival", *five)
@@ -1091,7 +1092,7 @@ class ScreenshotTest {
             }
             shoot("backstage", 1f, "Cool contest", star.nickname)
             shoot("start", 1f, "Cool contest", star.nickname, "Condition 0 of 5")
-            shoot("machine", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Blend it yourself")
+            shoot("machine", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Blend it yourself for 2")
             shoot("start-xl", 1.3f, "Cool contest", star.nickname, "Condition 0 of 5")
             shoot("done", 1f, "Cool contest", star.nickname, "Condition 0 of 5", "Let it blend for 1")
         }

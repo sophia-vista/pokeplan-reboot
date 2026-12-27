@@ -180,7 +180,6 @@ private fun Hall(model: AppModel, resume: () -> Unit, pages: (ContestPage) -> Un
         FactRow("${waiting.nickname}, ${if (saved.festival) "Grand Festival" else saved.kind.label}", (if (saved.festival) "Show ${saved.stage + 1}, turn " else "Turn ") + "${saved.turns.size + 1} of ${Contests.TURNS}", lead = { OwnedFace(waiting) }, chevron = true, onClick = resume)
         PixelButton("Give up the show", { model.store.worldContestQuit() }, color = Pixel.InkSoft, compact = true)
     }
-    WorldHead("Five contests")
     ContestKind.entries.forEach { k ->
         val best = Contests.rank(world, k)
         HallCard(
@@ -245,8 +244,7 @@ internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, star
     Types(kind.types)
     if (!choosing) {
         ConditionRow(model, kind, p) { blending = true }
-        WorldHead("Contest moves")
-        moves.forEach { MoveCard(it, listOfNotNull(if (Contests.fits(kind, it)) "Suits" else null) + effectLines(it)) }
+        moves.forEach { MoveCard(it, listOfNotNull(if (Contests.fits(kind, it)) "Suits" else null, Contests.effect(it)?.label)) }
         if (moves.isEmpty()) Soft("No moves yet, so it will Struggle.")
         if (start != null) {
             if (world.contest != null) Soft("Starting ends your saved show.")
@@ -260,7 +258,6 @@ internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, star
         return
     }
     WorldHead("${chosen.size} of ${Moveset.MAX} chosen")
-    if (chosen.size == Moveset.MAX) Soft("Tap one to remove it.")
     PixelButton("Done", { choosing = false }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
     remember(p.id, p.level, kind) { Moveset.learnable(p).sortedWith(compareByDescending<MoveInfo> { it.identifier in chosen }.thenByDescending { Contests.fits(kind, it) }) }.forEach { m ->
         val on = m.identifier in chosen
@@ -347,7 +344,6 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
             Text(message, Modifier.padding(horizontal = px * 7, vertical = px * 6), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
         }
     }
-    Soft("Tap to skip.")
 }
 
 @Composable
@@ -441,7 +437,7 @@ private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
     WorldHead("${showTitle(show)}, turn ${show.turns.size + 1} of ${Contests.TURNS}")
     Stage(model, p, show)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Soft("Crowd ${show.crowd} of ${Contests.CROWD_MAX}. Full adds ${Contests.BURST}.")
+        Soft("Crowd ${show.crowd} of ${Contests.CROWD_MAX}")
         PixelBar(show.crowd / Contests.CROWD_MAX.toFloat(), color = Module.WORLD.look.accent)
     }
     show.jammer?.takeIf { show.jamComing }?.let { jammer ->
@@ -460,7 +456,6 @@ private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
         )
         MoveCard(move, notes, hearts = next.hearts) { choose(i) }
     }
-    Soft("Leave any time. It is saved.")
 }
 
 @Composable

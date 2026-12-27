@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.SpriteAction
@@ -53,7 +56,6 @@ internal fun FestivalRows(model: AppModel, open: (ContestPage) -> Unit) {
     val ready = Contests.festivalOpen(world)
     val won = ContestKind.entries.sumOf { Contests.rank(world, it) }
     Column {
-        WorldHead("Beyond the ribbons")
         FactRow(
             "Grand Festival", if (ready) "Season ${Contests.season(world)}" else "Master in ${Contests.mastered(world)} of ${Contests.FESTIVAL_OPENS} contests",
             chevron = ready, onClick = if (ready) ({ open(ContestPage.FESTIVAL) }) else null,
@@ -145,18 +147,21 @@ internal fun FestivalEntry(model: AppModel, start: (OwnedPokemon) -> Unit) {
             else AnimatedSprite(entrant.shownForm.id, entrant.isShiny, entrant.nickname, size = 144.dp, action = SpriteAction.POSE, cosmetic = CosmeticForms.artKey(entrant))
         }
     }
-    Soft("Three shows. Most hearts wins.")
-    Contests.FESTIVAL_PRIZES.getOrNull(season - 1)?.let { Soft("A first win pays $it Poké.") }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Fact("${Contests.FESTIVAL_SHOWS}", "shows", Modifier.weight(1f))
+        Fact("♥", "most wins", Modifier.weight(1f))
+        val prize = Contests.FESTIVAL_PRIZES.getOrNull(season - 1)
+        Fact(prize?.toString() ?: "Title", if (prize != null) "Poké prize" else "for the record", Modifier.weight(1f))
+    }
     if (entrant == null) {
-        Soft(kinds.joinToString(", then ") { it.label })
+        WorldHead(kinds.joinToString(", ") { it.label })
         WorldPokemonPicker(model.data.player.pokemon, listOf(byLevel, byName)) { p ->
             FactRow(p.nickname, "Level ${p.level}", lead = { OwnedFace(p) }, chevron = true, onClick = { entrantId = p.id })
         }
         return
     }
     UpTo { entrantId = null }
-    Soft("${entrant.nickname}, level ${entrant.level}")
-    WorldHead("The three shows")
+    WorldHead("${entrant.nickname}, level ${entrant.level}")
     kinds.forEach { k ->
         val suits = Contests.suits(world, k, entrant)
         HallCard(
@@ -167,3 +172,10 @@ internal fun FestivalEntry(model: AppModel, start: (OwnedPokemon) -> Unit) {
     if (world.contest != null) Soft("Starting ends your saved show.")
     PixelButton("Start the festival", { start(entrant) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
 }
+
+@Composable
+private fun Fact(value: String, label: String, modifier: Modifier) =
+    Column(modifier.fillMaxHeight().background(Pixel.Panel, PixelShape).padding(Spacing.S).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.titleSmall, color = Module.WORLD.look.accent)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+    }
