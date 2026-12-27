@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.LocalUiSound
+import app.pokeplan.ui.Sfx
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,6 +55,12 @@ internal fun Actions(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
+internal fun Modifier.rowTap(onClickLabel: String?, onClick: () -> Unit): Modifier {
+    val ui = LocalUiSound.current
+    return clip(PixelShape).focusRing(PixelShape).clickable(onClickLabel = onClickLabel, role = Role.Button) { ui(Sfx.CURSOR); onClick() }
+}
+
+@Composable
 internal fun RecordRow(
     title: String, detail: String = "", warn: Boolean = false, lead: @Composable () -> Unit = {}, trail: @Composable () -> Unit = {},
     onClick: (() -> Unit)? = null, onClickLabel: String? = null,
@@ -67,7 +75,7 @@ internal fun RecordRow(
             }
         }; Box { trail() } },
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-            .let { if (onClick != null) it.clip(PixelShape).focusRing(PixelShape).clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else it }
+            .let { if (onClick != null) it.rowTap(onClickLabel, onClick) else it }
             .padding(vertical = Spacing.XS),
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth

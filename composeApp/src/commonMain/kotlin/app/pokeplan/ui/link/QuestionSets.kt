@@ -1,8 +1,8 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.Glyph
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +64,7 @@ internal fun QuestionSetsBox(model: AppModel) {
             Column {
                 questions.forEachIndexed { i, q ->
                     Row(
-                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Move or hide $q", role = Role.Button) { opened = if (opened == q) null else q },
+                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Move or hide $q") { opened = if (opened == q) null else q },
                         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(q, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
