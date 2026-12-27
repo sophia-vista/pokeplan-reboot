@@ -65,7 +65,7 @@ private fun DigPageColumn(content: @Composable () -> Unit) {
 @Composable
 internal fun DigMuseum(progress: DigProgress) {
     DigPageColumn {
-        Soft("Dig a fossil ${Museum.PIECES} times to stand up its skeleton. Each one pays ${Museum.REWARD} spheres.")
+        Soft("${Museum.PIECES} digs a skeleton. ${Museum.REWARD} spheres each.")
         Column {
             Museum.exhibits.forEach { exhibit ->
                 val pieces = Museum.pieces(progress, exhibit)
@@ -90,12 +90,12 @@ internal fun DigSeam(progress: DigProgress, onDive: (Set<DigMod>) -> Unit) {
     var mods by remember { mutableStateOf(emptySet<DigMod>()) }
     DigPageColumn {
         Box(Modifier.fillMaxWidth().height(Sizes.SpriteS * 2).clipToBounds()) { CaveBackdrop(DigCave.LAVA, Modifier.matchParentSize()) }
-        Soft("Walls as hard as wall ${DeepSeam.DEPTH + 1} from the start. Harder rules pay more spheres. Go as often as you like.")
+        Soft("Hard walls from the start. No limit.")
         val (found, all) = DeepSeam.plates(progress)
         Text(
             when {
                 progress.giant -> "Regigigas is awake."
-                found == all -> "All $all Plates found. Something sleeps at wall ${DeepSeam.GIANT_WALL}."
+                found == all -> "Something sleeps at wall ${DeepSeam.GIANT_WALL}."
                 else -> "Plates found: $found of $all."
             },
             style = MaterialTheme.typography.bodyLarge,
@@ -142,7 +142,7 @@ internal fun DigBase(progress: DigProgress, onChange: ((DigProgress) -> DigProgr
             }
         }
         val at = spot
-        if (at == null) Soft("Tap a spot, then pick something you dug up.")
+        if (at == null) Soft("Tap a spot to fill it.")
         else {
             if (at in progress.base) PixelButton("Put it away", { onChange { SecretBase.place(it, at, null) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
             val owned = DigFind.entries.filter { it in progress.finds }
