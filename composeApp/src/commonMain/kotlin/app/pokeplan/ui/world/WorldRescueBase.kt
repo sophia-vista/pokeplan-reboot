@@ -343,12 +343,11 @@ private fun Challenges(state: RescueState, quit: () -> Unit, take: (RescueChalle
     var stopping by remember { mutableStateOf(false) }
     Text("Restarts the run. Each level pays.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     RescueChallenge.entries.forEach { challenge ->
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(challenge.title, style = MaterialTheme.typography.bodyLarge)
-                Text(challenge.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 val done = RescueBase.won(state, challenge)
-                Text("Level $done of ${RescueBase.CHALLENGE_MOST}" + if (done < RescueBase.CHALLENGE_MOST) ", next floor ${RescueBase.goal(state, challenge)}" else "", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                Text("${challenge.title}, $done/${RescueBase.CHALLENGE_MOST}", style = MaterialTheme.typography.bodyLarge)
+                Text(challenge.does + if (done < RescueBase.CHALLENGE_MOST) ". Floor ${RescueBase.goal(state, challenge)}." else "", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             when {
                 RescueBase.won(state, challenge) >= RescueBase.CHALLENGE_MOST -> Text("Won", style = MaterialTheme.typography.bodyMedium)
@@ -412,6 +411,7 @@ private fun RestartCard(state: RescueState, restart: () -> Unit) {
 @Composable
 private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit) {
     var tier = 1
+    Text("Tier 1", style = MaterialTheme.typography.titleMedium)
     RescueSkill.entries.forEach { skill ->
         val locked = state.stars < RescueBase.starsFor(skill)
         if (skill.tier != tier) {
@@ -421,7 +421,7 @@ private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit) {
         val cost = RescueBase.skillCost(state, skill).takeUnless { locked }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${skill.title}, ${RescueBase.skill(state, skill)}" + if (skill.most == Int.MAX_VALUE) "" else " of ${skill.most}", style = MaterialTheme.typography.bodyLarge)
+                Text("${skill.title}, " + if (skill.most == Int.MAX_VALUE) "level ${RescueBase.skill(state, skill)}" else "${RescueBase.skill(state, skill)} of ${skill.most}", style = MaterialTheme.typography.bodyLarge)
                 Text(skill.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             if (cost != null) PixelButton("Learn $cost", { learn(skill) }, color = if (RescueBase.free(state) >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
@@ -467,34 +467,49 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
         val rate = if (helper.job == RescueJob.GATHER) 1.0 else RescueBase.FIGHT
         val unit = if (helper.job == RescueJob.GATHER) "Apples/s" else "damage/s"
         val each = RescueBase.strength(state, i) * RescueBase.multiplier(state)
+        val forms = RescueBase.powers(state, i)
+        val active = RescueBase.boost(state, i)
+        val wait = (RescueBase.waiting(state, i) + 999) / 1000
+        var choosing by remember(i) { mutableStateOf(false) }
+        val power = { to: Int -> choosing = false; act(Sfx.EVOLUTION) { RescueBase.power(it, i, to) } }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clickable(onClickLabel = "Options for $name") { open(i) }, horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Portrait(species, false, name, size = Sizes.SpriteS)
                 Column(Modifier.weight(1f)) {
-                    Text("$name Lv ${helper.level}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val tags = listOfNotNull(
                         if (helper.job == RescueJob.BATTLE) MATCH_WORDS[RescueBase.match(state, species)] else null,
                         "New face".takeIf { RescueBase.fresh(state, i) },
                     )
-                    Text((tags + "${short(each * rate)} $unit").joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        Text("$name Lv ${helper.level}", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (tags.isNotEmpty()) Text(tags.joinToString(", "), style = MaterialTheme.typography.bodyLarge, color = Module.WORLD.look.accent)
+                    }
+                    Text("${short(each * rate)} $unit", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                     PixelBar((helper.level % RescueBase.EVOLVE_EVERY).toFloat() / RescueBase.EVOLVE_EVERY, color = Module.WORLD.look.accent, label = "Towards the next bonus")
+                    if (forms.isNotEmpty() && active != null) Text("${RescueBase.form(active.form).name}, ${(active.until - state.lastAt + 999) / 1000} s left", style = MaterialTheme.typography.bodySmall)
+                    else if (forms.isNotEmpty() && wait > 0) Text("Power-up ready in ${wait / 60}:${(wait % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
             }
-            HoldButton("+$levels  ${short(cost)}", if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, Modifier.width(Sizes.SpriteL + Spacing.L), state.apples >= cost) { act(Sfx.LEVEL_UP) { RescueBase.levelMany(it, i, RescueBase.wanted(it, i, amount)) } }
+            Column(Modifier.width(Sizes.SpriteL + Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                HoldButton("+$levels  ${short(cost)}", if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, Modifier.fillMaxWidth(), state.apples >= cost) { act(Sfx.LEVEL_UP) { RescueBase.levelMany(it, i, RescueBase.wanted(it, i, amount)) } }
+                if (forms.isNotEmpty() && active == null && wait == 0L) PixelButton("Power up", { if (forms.size == 1) power(forms.first()) else choosing = !choosing }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
+            }
+        }
+        if (choosing && active == null && wait == 0L) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            forms.forEach { PixelButton(RescueBase.form(it).name, { power(it) }, color = Module.WORLD.look.accent, compact = true) }
         }
         if (choices.isNotEmpty()) PixelButton("Choose $name's evolution", { open(i) }, Modifier.fillMaxWidth(), compact = true)
-        Powers(state, i) { to -> act(Sfx.EVOLUTION) { RescueBase.power(it, i, to) } }
         if (opened == i) Dialog({ open(i) }, DialogProperties()) {
             TextBox(Modifier.background(Pixel.Panel)) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Column(Modifier.heightIn(max = PANEL).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                         Portrait(species, false, name, size = Sizes.SpriteS)
                         Text("$name Lv ${helper.level}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     }
                     val next = RescueBase.strength(state, i, helper.level + 1) * RescueBase.multiplier(state)
-                    val skills = RescueIq.entries.filter { RescueBase.has(state, i, it) }.joinToString { it.title }
                     Text("Next: ${short(next * rate)} $unit. Doubles at ${helper.level + RescueBase.toNext(helper.level)}.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                    Text("IQ ${RescueBase.iq(state, i)}" + if (skills.isEmpty()) "" else ": $skills", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                    Text("IQ ${RescueBase.iq(state, i)}", style = MaterialTheme.typography.titleMedium)
                     Gummis(state, i) { type -> act(Sfx.LEARN) { RescueBase.feed(it, i, type) } }
                     if (choices.isNotEmpty()) {
                         Text("Evolve into", style = MaterialTheme.typography.bodyLarge)
@@ -510,7 +525,8 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
                     }
                     if (swapping == i) Faces(RescueBase.available(state).filter { it != RescueBase.species(state, i) }, state.takeIf { helper.job == RescueJob.BATTLE }) { other -> act(Sfx.SELECT) { RescueBase.choose(it, i, other) }; swap(i) }
                     IqPicks(state, i) { skill -> act(Sfx.SELECT) { RescueBase.pick(it, i, skill) } }
-                    PixelButton("Close", { open(i) }, Modifier.fillMaxWidth(), compact = true)
+                }
+                PixelButton("Close", { open(i) }, Modifier.fillMaxWidth(), compact = true)
                 }
             }
         }
@@ -524,45 +540,49 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Powers(state: RescueState, slot: Int, power: (Int) -> Unit) {
-    val forms = RescueBase.powers(state, slot)
-    if (forms.isEmpty()) return
-    val active = RescueBase.boost(state, slot)
-    val wait = (RescueBase.waiting(state, slot) + 999) / 1000
-    when {
-        active != null -> Text("${RescueBase.form(active.form).name}, ${(active.until - state.lastAt + 999) / 1000} s left", style = MaterialTheme.typography.bodySmall)
-        wait > 0 -> Text("Power-up ready in ${wait / 60}:${(wait % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            forms.forEach { PixelButton(RescueBase.form(it).name, { power(it) }, color = Module.WORLD.look.accent, compact = true) }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private fun Gummis(state: RescueState, slot: Int, feed: (PokemonType?) -> Unit) {
-    val held = state.treats.filterValues { it > 0 }.keys.sortedByDescending { RescueBase.favourite(state, slot, it) }
-    if (RescueBase.gummiTotal(state) == 0) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        (held + if (state.gummis > 0) listOf<PokemonType?>(null) else emptyList()).forEach { type ->
+    var all by remember { mutableStateOf(false) }
+    val order = RescueBase.gummiOrder(state, slot)
+    val best = order.firstOrNull()
+    if (order.isEmpty()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+        ItemIcon(gummiIcon(best), size = Sizes.IconL, description = gummiName(best))
+        HoldButton("Feed best Gummi, +${RescueBase.gummiGain(state, slot, best)} IQ", Pixel.Blue, Modifier.weight(1f)) { feed(RescueBase.gummiOrder(state, slot).firstOrNull()) }
+    }
+    if (order.size == 1) return
+    Fold("Other Gummis, ${RescueBase.gummiTotal(state)}", all) { all = !all }
+    if (all) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        order.forEach { type ->
             val count = if (type == null) state.gummis else state.treats[type] ?: 0
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ItemIcon(type?.let { GUMMI_ICONS.getValue(it) } ?: GUMMI, size = Sizes.IconL, description = type?.label ?: "Plain Gummi")
-                if (type == null) Text("Plain", style = MaterialTheme.typography.bodySmall) else TypePlate(type, width = 52.dp)
-                HoldButton("+${RescueBase.gummiGain(state, slot, type)} IQ ($count)", Pixel.Blue) { feed(type) }
+            val label = "Feed ${gummiName(type)}, $count held, +${RescueBase.gummiGain(state, slot, type)} IQ"
+            Column(Modifier.width(Sizes.SpriteS).clickable(onClickLabel = label, role = Role.Button) { feed(type) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                ItemIcon(gummiIcon(type), size = Sizes.IconL, description = gummiName(type))
+                if (type == null) Text("Plain", style = MaterialTheme.typography.bodySmall) else TypePlate(type, width = Sizes.SpriteS)
+                Text("x$count", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
         }
     }
 }
 
+private fun gummiIcon(type: PokemonType?): String = type?.let { GUMMI_ICONS.getValue(it) } ?: GUMMI
+
+private fun gummiName(type: PokemonType?): String = "${type?.label ?: "Plain"} Gummi"
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun IqPicks(state: RescueState, slot: Int, pick: (RescueIq) -> Unit) {
     RescueIq.entries.filter { RescueBase.iq(state, slot) >= it.iq }.groupBy { it.iq }.forEach { (iq, pair) ->
-        Text("IQ $iq", style = MaterialTheme.typography.bodyMedium)
+        Text("IQ $iq", style = MaterialTheme.typography.titleMedium)
         pair.forEach { skill ->
             val on = RescueBase.has(state, slot, skill)
-            PixelButton("${skill.title}: ${skill.does}", { pick(skill) }, Modifier.fillMaxWidth(), color = if (on) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(skill.title, style = MaterialTheme.typography.bodyLarge)
+                    Text(skill.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                }
+                if (on) Text("Using", style = MaterialTheme.typography.bodyLarge, color = Module.WORLD.look.accent)
+                else PixelButton("Use", { pick(skill) }, color = Module.WORLD.look.accent, compact = true)
+            }
         }
     }
 }

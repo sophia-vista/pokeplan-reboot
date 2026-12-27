@@ -339,6 +339,17 @@ object RescueBase {
     fun gummiGain(state: RescueState, slot: Int, type: PokemonType?): Int =
         if (type == null || !favourite(state, slot, type)) 1 else if (has(state, slot, RescueIq.GOURMET)) GOURMET_MATCH else GUMMI_MATCH
 
+    fun gummiOrder(state: RescueState, slot: Int): List<PokemonType?> {
+        val typed = state.treats.filterValues { it > 0 }.keys
+        val plain = if (state.gummis > 0) listOf<PokemonType?>(null) else emptyList()
+        return (plain + typed).sortedWith(
+            compareByDescending<PokemonType?> { gummiGain(state, slot, it) }
+                .thenBy { type -> type != null && state.helpers.indices.any { it != slot && favourite(state, it, type) } }
+                .thenBy { it != null }
+                .thenByDescending { type -> if (type == null) state.gummis else state.treats[type] ?: 0 },
+        )
+    }
+
     fun feed(state: RescueState, slot: Int, type: PokemonType? = null): RescueState {
         val held = if (type == null) state.gummis else state.treats[type] ?: 0
         if (held <= 0 || slot !in state.helpers.indices) return state

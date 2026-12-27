@@ -362,4 +362,15 @@ class RescueBaseTest {
         assertEquals(0, RescueBase.mixed(s))
         assertEquals(1, RescueBase.mixed(s.copy(helpers = listOf(RescueHelper(5), RescueHelper(5)))))
     }
+
+    @Test
+    fun theBestGummiIsAFavouriteThenPlainThenOneNobodyElseWants() {
+        val state = RescueState(
+            helpers = listOf(RescueHelper(1, RescueJob.BATTLE), RescueHelper(1, RescueJob.BATTLE)),
+            lineup = mapOf(0 to 4, 1 to 7),
+            gummis = 1,
+            treats = mapOf(PokemonType.WATER to 9, PokemonType.GRASS to 2, PokemonType.FIRE to 1),
+        )
+        assertEquals(listOf(PokemonType.FIRE, null, PokemonType.GRASS, PokemonType.WATER), RescueBase.gummiOrder(state, 0))
+    }
 }
