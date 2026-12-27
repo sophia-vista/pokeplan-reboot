@@ -357,10 +357,12 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     }
                 },
                 lines = {
-                    HouseLine(model) { go(model, BaseSection.HOUSE) }
-                    app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE, line = true)
-                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
-                    Rewards(model)
+                    if (!fresh) {
+                        HouseLine(model) { go(model, BaseSection.HOUSE) }
+                        app.pokeplan.ui.screens.QuickFillEntry(model, Module.BASE, line = true)
+                        app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.BASE, line = true, found = false)
+                        Rewards(model)
+                    }
                 },
                 party = { BasePartyPanel(model, openPokemon) },
                 found = {
@@ -410,7 +412,7 @@ private fun BaseOverview(model: AppModel, o: Overview, fresh: Boolean) {
         val onlyWarranties = chores.size == o.chores.size && upkeep.size == o.maintenance.size
         if (more > 0) app.pokeplan.ui.link.LinkLine("$more more") { go(model, if (onlyWarranties) BaseSection.BELONGINGS else BaseSection.CHORES) }
         if (o.low.isNotEmpty()) app.pokeplan.ui.link.LinkLine("${o.low.size} running low") { go(model, BaseSection.STOCK) }
-        BerryLine(model)
+        BerryLine(model, onlyRipe = fresh)
     }
 }
 

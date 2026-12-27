@@ -260,11 +260,12 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
     val data = model.careData
     val today = care.todayRoutines()
     val done = today.count { it.doneOn(care.today) }
+    val records = data.routines.size + data.breaks.size + data.practices.size + data.diary.size + data.journal.size
     var open by remember { mutableStateOf<String?>(null) }
     app.pokeplan.ui.screens.TodayStack(
         scene = {
             CareBuddy(model, openPokemon)
-            FirstRecordEgg(model, app.pokeplan.app.Tutorials.CARE_BREATH, data.routines.size + data.breaks.size + data.practices.size + data.diary.size + data.journal.size)
+            FirstRecordEgg(model, app.pokeplan.app.Tutorials.CARE_BREATH, records)
         },
         today = {
             if (today.isEmpty()) {
@@ -290,7 +291,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         },
         lines = {
-            app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
+            if (records > 0) app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.CARE, line = true, found = false)
             CareFoundRows(model)
         },
         party = { CarePartyPanel(model, openPokemon) },

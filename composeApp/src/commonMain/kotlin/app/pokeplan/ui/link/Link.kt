@@ -238,18 +238,21 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
+    val records = data.people.size + data.dates.size + data.followUps.size
     app.pokeplan.ui.screens.ModuleHome(Module.LINK, if (query.isBlank()) onBack else reveal::close, { LinkMenuKey(model) }, Modifier.pullReveal(reveal).verticalScroll(scroll).pageFrame(), title = if (query.isBlank()) Module.LINK.label else "Search", gap = 0.dp) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.stillMotion()) { LinkSearch(model, query, { query = it }, reveal::close) }
             if (query.isBlank()) app.pokeplan.ui.screens.TodayStack(
                 scene = {
                     LinkScene(model, LinkPlaceArt.TODAY, openPokemon)
-                    FirstRecordEgg(model, Tutorials.LINK_POSTCARD, data.people.size + data.dates.size + data.followUps.size)
+                    FirstRecordEgg(model, Tutorials.LINK_POSTCARD, records)
                 },
                 today = { LinkToday(model) },
                 actions = { LinkKeys(model) },
                 lines = {
-                    app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
-                    app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true, found = false)
+                    if (records > 0) {
+                        app.pokeplan.ui.screens.QuickFillEntry(model, app.pokeplan.ui.screens.Module.LINK, line = true)
+                        app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, line = true, found = false)
+                    }
                 },
                 party = { LinkPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, found = true) },
