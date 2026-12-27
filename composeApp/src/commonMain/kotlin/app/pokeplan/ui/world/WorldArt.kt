@@ -26,11 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalDensity
@@ -45,7 +42,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.FilterQuality
 import app.pokeplan.ui.launcher.drawInnerCorners
 import app.pokeplan.ui.launcher.townMap
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -205,8 +201,8 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
     BoxWithConstraints(modifier.fillMaxWidth().onScreen { onScreen = it }) {
         val stripWidth = if (framed) maxWidth - FRAME * 2 else maxWidth
         val widthPx = with(density) { stripWidth.toPx() }
-        val pixel = (widthPx / (TILE_PX * 8)).toInt().coerceAtLeast(1)
-        val tilePx = TILE_PX * pixel
+        val pixel = (widthPx / (ATLAS_TILE * 8)).toInt().coerceAtLeast(1)
+        val tilePx = ATLAS_TILE * pixel
         val tile = with(density) { tilePx.toDp() }
         Box(if (framed) Modifier.fillMaxWidth().dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape) else Modifier.fillMaxWidth().height(tile * (STRIP_ROWS + if (cropped) 2 else 3))) {
             Box(Modifier.matchParentSize().then(if (framed) Modifier.padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight) else Modifier).clipToBounds()) {
@@ -218,7 +214,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                     val scroll = travelled % tilePx
                     val scrollTiles = travelled / tilePx
                     fun put(ax: Int, ay: Int, x: Int, y: Int) =
-                        drawImage(image, IntOffset(ax * TILE_PX, ay * TILE_PX), IntSize(TILE_PX, TILE_PX), IntOffset(x, y), IntSize(tilePx, tilePx), filterQuality = FilterQuality.None)
+                        drawTile(image, ax, ay, IntOffset(x, y), tilePx)
                     val seed = dungeonId.hashCode()
                     val fit = alternates
                     val map = layouts.getOrPut(seed to rows) { app.pokeplan.world.floor.FloorGenerator.band(40, rows, seed.toLong(), 1, STRIP_ROWS).townMap() }
@@ -227,7 +223,7 @@ internal fun TileBox(dungeonId: String, walkers: List<TileWalker>, animate: Bool
                         val scrolled = (((c + scrollTiles) % 40) + 40) % 40
                         val (ax, ay) = map.atlas(scrolled, r, seed).let { t -> if (t.second == 3 && !fit[t.first]) 0 to 3 else t }
                         put(ax, ay, x, r * tilePx)
-                        map.innerCorners(scrolled, r).let { corners -> if (corners != 0) drawInnerCorners(image, corners, x, r * tilePx, TILE_PX, pixel) }
+                        map.innerCorners(scrolled, r).let { corners -> if (corners != 0) drawInnerCorners(image, corners, x, r * tilePx, ATLAS_TILE, pixel) }
                     }
                     drawRect(Color(0xB3141C28), Offset(0f, (STRIP_ROWS + 3) * tilePx.toFloat()), Size(size.width, size.height))
                 }
@@ -266,7 +262,6 @@ private fun onWall(content: @Composable () -> Unit) {
 
 private val FRAME = 8.dp
 
-private const val TILE_PX = 24
 private const val STRIP_ROWS = 2
 
 internal fun campTiles(level: Int): String = when {
@@ -285,15 +280,15 @@ internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean)
     val density = LocalDensity.current
     BoxWithConstraints(Modifier.fillMaxWidth().onScreen { onScreen = it }) {
         val inner = maxWidth - FRAME * 2
-        val pixel = (with(density) { inner.toPx() } / (TILE_PX * 8)).toInt().coerceAtLeast(1)
-        val tilePx = TILE_PX * pixel
+        val pixel = (with(density) { inner.toPx() } / (ATLAS_TILE * 8)).toInt().coerceAtLeast(1)
+        val tilePx = ATLAS_TILE * pixel
         val tile = with(density) { tilePx.toDp() }
         Box(Modifier.fillMaxWidth().height(tile * (YARD_ROWS) + FRAME * 2 - 4.dp).dialogueBox(fill = Color(0xFF141C28)).clip(DialogueShape)) {
             Box(Modifier.matchParentSize().padding(start = FRAME, end = FRAME, top = FRAME - Spacing.Tight, bottom = FRAME - Spacing.Tight).clipToBounds()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val image = atlas ?: return@Canvas drawRect(Color(0xFF2A2A2A))
                     fun put(ax: Int, ay: Int, x: Int, y: Int) =
-                        drawImage(image, IntOffset(ax * TILE_PX, ay * TILE_PX), IntSize(TILE_PX, TILE_PX), IntOffset(x, y), IntSize(tilePx, tilePx), filterQuality = FilterQuality.None)
+                        drawTile(image, ax, ay, IntOffset(x, y), tilePx)
                     for (r in 0..YARD_ROWS) for (c in 0..(size.width / tilePx).toInt() + 1) {
                         put(if (r == 0) 1 else 0, if (r == 0) 2 else 3, c * tilePx, r * tilePx)
                     }

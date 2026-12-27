@@ -22,13 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -70,7 +68,6 @@ import app.pokeplan.world.stockUp
 import app.pokeplan.world.stockUpAll
 import app.pokeplan.world.AvenueBooks
 import app.pokeplan.world.AvenueDay
-import app.pokeplan.world.AvenueGood
 import app.pokeplan.world.AvenueResult
 import app.pokeplan.world.AvenueKeeper
 import app.pokeplan.world.AvenueKind
@@ -104,7 +101,6 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
     var day by remember { mutableStateOf(model.data.world.avenueDay) }
     var selected by remember { mutableStateOf(state.shops.keys.minOrNull()) }
     var step by remember { mutableStateOf(AvenueStep.LOOK) }
-    val latest by rememberUpdatedState(day)
     val still = model.stillMotion()
     val foreground = rememberInForeground()
     val rushing = day != null && day?.books == null
@@ -141,7 +137,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
         if (since.sold > 0) away = since
     }
 
-    LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) else comeBack() }
+    GameSession(model, foreground, save = { day?.let(::keep) }, leave = { day?.let { model.store.avenueSave(it) } }) { comeBack() }
     LaunchedEffect(Unit) {
         snapshotFlow { clock.value }.collect { seconds ->
             val now = day?.takeIf { it.books == null } ?: return@collect
@@ -155,10 +151,6 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
                 else -> day = next
             }
         }
-    }
-    DisposableEffect(Unit) {
-        model.playing = true
-        onDispose { model.playing = false; latest?.let { model.store.avenueSave(it) } }
     }
 
     val now = day
@@ -536,13 +528,4 @@ private fun AwaySheet(state: AvenueState, away: AvenueAway, double: Boolean) {
         }
     }
     if (double) Text("Double rank points this Rush Hour.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-}
-
-@Composable
-private fun BookLine(label: String, value: String, total: Boolean = false) {
-    val style = if (total) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
-    Row(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(label, Modifier.weight(1f), style = style)
-        Text(value, style = style)
-    }
 }

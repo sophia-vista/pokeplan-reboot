@@ -46,6 +46,9 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A date, a clock time | `AppFormats` | |
 | A length of time | `formatHms` | |
 | A moving scene's clock | `rememberRunningSeconds` | |
+| A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
+| One line of a game's books | `BookLine` | |
+| A floor tile in a drawn scene | `drawTile`, `ATLAS_TILE` | Art that is not on a 24-pixel sheet |
 
 - **Extend, do not copy.** A part that almost fits gets an option. A module makes no private version.
 - **The second use makes it shared:** the same change moves it out of the first screen.

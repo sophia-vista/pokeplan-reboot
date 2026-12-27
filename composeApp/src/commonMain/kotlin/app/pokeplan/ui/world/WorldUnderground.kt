@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,7 +103,6 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composa
     var last by remember { mutableStateOf<DigSpot?>(null) }
     var hits by remember { mutableStateOf(0) }
     var woke by remember { mutableStateOf(false) }
-    val latest by rememberUpdatedState(state)
     fun keep(run: DigState) {
         val slept = !progress.giant
         state = model.store.digSave(run)
@@ -112,11 +110,7 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composa
         if (slept && progress.giant) { woke = true; model.confirmFeel(Sfx.UNLOCK) }
     }
     val foreground = rememberInForeground()
-    LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) }
-    DisposableEffect(Unit) {
-        model.playing = true
-        onDispose { model.playing = false; latest?.let { model.store.digSave(it) } }
-    }
+    GameSession(model, foreground, save = { state?.let(::keep) }, leave = { state?.let { model.store.digSave(it) } })
 
     fun take(next: DigState) {
         val old = state

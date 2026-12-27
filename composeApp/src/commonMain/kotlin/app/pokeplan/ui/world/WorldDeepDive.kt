@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,11 +100,9 @@ import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
 import app.pokeplan.world.DiveWalls
 import kotlin.math.roundToInt
-import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val TILE = 24
 private const val COLS = 56
 private const val ROWS = 32
 private const val STAIRS_AT = 27
@@ -163,7 +160,7 @@ internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN):
     return DiveFloor(map, DiveSpot(made.stairs.x, made.stairs.y), room(made.shop), room(made.house), made.rooms.map { DiveRoom(it.x, it.y, it.w, it.h) })
 }
 
-private fun zoom(width: Float): Int = (width / (TILES_ACROSS * TILE)).roundToInt().coerceAtLeast(1)
+private fun zoom(width: Float): Int = (width / (TILES_ACROSS * ATLAS_TILE)).roundToInt().coerceAtLeast(1)
 
 private class DiveCast(val strips: Map<Pair<Int, SpriteAction>, Strip>)
 
@@ -194,13 +191,8 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         if (saved != run && state == run) state = saved
     }
     LaunchedEffect(Unit) { state?.takeIf { it != model.data.world.dive }?.let(::keep) }
-    val latest by rememberUpdatedState(state)
     val foreground = rememberInForeground()
-    LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) }
-    DisposableEffect(Unit) {
-        model.playing = true
-        onDispose { model.playing = false; latest?.let { model.store.diveSave(it) } }
-    }
+    GameSession(model, foreground, save = { state?.let(::keep) }, leave = { state?.let { model.store.diveSave(it) } })
 
     fun take(next: DiveState) {
         val old = state
@@ -260,7 +252,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                         DiveScene(now, before, Modifier.fillMaxSize(), mapSize, { mapSize = mapSize.next() }, ::toward)
                         if (playing && !choosing && now.note != DiveNote.NONE) {
                             val width = constraints.maxWidth.toFloat()
-                            val tile = zoom(width) * TILE
+                            val tile = zoom(width) * ATLAS_TILE
                             val down = constraints.maxHeight.toFloat() / tile
                             val low = now.hero.spot.y - diveCamera(now, width / tile, down).y > down * BOX_CLEAR
                             DiveSays(message(now), now.note in LOUD, Modifier.align(if (low) Alignment.TopCenter else Alignment.BottomCenter).padding(Spacing.XS))
@@ -432,7 +424,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    val tile = zoom(size.width.toFloat()) * TILE
+                    val tile = zoom(size.width.toFloat()) * ATLAS_TILE
                     val seen = diveCamera(latest, size.width.toFloat() / tile, size.height.toFloat() / tile)
                     val hero = latest.hero.spot
                     val dx = (seen.x + (down.position.x - size.width / 2f) / tile).roundToInt() - hero.x
@@ -451,7 +443,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             },
     ) {
         val pixel = zoom(size.width)
-        val tile = TILE * pixel
+        val tile = ATLAS_TILE * pixel
         val t = glide.value
         val old = before?.takeIf { it.floor == state.floor }
         fun eased(unit: DiveUnit, was: DiveUnit?): Offset {
@@ -478,22 +470,22 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
             if (map.at(x, y) == TownCell.WALL) {
                 val piece = DiveWalls.piece { dx, dy -> map.at(x + dx, y + dy) == TownCell.WALL }
-                walls?.let { drawImage(it, IntOffset(piece % DiveWalls.ACROSS * TILE, piece / DiveWalls.ACROSS * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None) }
+                walls?.let { drawTile(it, piece % DiveWalls.ACROSS, piece / DiveWalls.ACROSS, dest, tile) }
             } else {
                 val (ax, ay) = map.atlas(x, y, seed)
-                drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+                drawTile(image, ax, ay, dest, tile)
             }
             if (state.shop?.contains(DiveSpot(x, y)) == true && DeepDive.open(state.map, DiveSpot(x, y))) things?.let {
-                drawImage(it, IntOffset(CARPET_AT * TILE, 0), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+                drawTile(it, CARPET_AT, 0, dest, tile)
             }
             if (x == state.stairs.x && y == state.stairs.y) things?.let {
-                drawImage(it, IntOffset(STAIRS_AT * TILE, 0), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+                drawTile(it, STAIRS_AT, 0, dest, tile)
             }
         }
         drawRect(Pixel.Outline, alpha = GROUND_DIM)
         state.traps.filter { it.seen && known(it.spot.x, it.spot.y) }.forEach { trap ->
             val corner = at(Offset(trap.spot.x - 0.5f, trap.spot.y - 0.5f))
-            things?.let { drawImage(it, IntOffset(trap.kind.tile * TILE, 0), IntSize(TILE, TILE), IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), IntSize(tile, tile), filterQuality = FilterQuality.None) }
+            things?.let { drawTile(it, trap.kind.tile, 0, IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), tile) }
         }
         state.items.filter { known(it.spot.x, it.spot.y) }.forEach { item ->
             val middle = at(Offset(item.spot.x.toFloat(), item.spot.y.toFloat()))
