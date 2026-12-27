@@ -54,6 +54,8 @@ class WorldPagesTest {
         fun hasControl(label: String) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }.any { n -> n.config.contains(SemanticsActions.OnClick) && label in words(n) }
 
         fun press(label: String) {
+            var waits = 0
+            while (!hasControl(label) && waits++ < 20) settle(5)
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
             val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label")
             node.config[SemanticsActions.OnClick].action?.invoke()

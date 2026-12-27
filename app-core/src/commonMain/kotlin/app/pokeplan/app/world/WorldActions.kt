@@ -848,8 +848,23 @@ fun GameStore.athlonHeat(performance: Double, energy: List<Double>? = null): app
         update { it.copy(world = next) }
         return null
     }
-    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d -> d.copy(world = next) }
+    worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d ->
+        val after = d.copy(world = next)
+        if (finish.celebi) gameGrant(after, CELEBI, "World: Champion's relay", Origin.How.POKEATHLON) else after
+    }
     return finish
+}
+
+private const val CELEBI = 251
+
+fun GameStore.athlonJuice(course: app.pokeplan.world.Course, id: String): Boolean = commit { d ->
+    val world = app.pokeplan.world.Pokeathlon.juice(d.world, course, id)
+    if (world == null) d to false else d.copy(world = world) to true
+}
+
+fun GameStore.athlonChampion(entrants: List<String>): Boolean = commit { d ->
+    val world = app.pokeplan.world.Pokeathlon.startChampion(d.world, d.player.pokemon, entrants, nowMillis)
+    if (world == null) d to false else d.copy(world = world) to true
 }
 
 fun GameStore.athlonLeave() {

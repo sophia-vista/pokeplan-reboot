@@ -17,7 +17,14 @@ COURTS = {
     "lamp": ("1/6/8", 13),
     "smash": ("2/3/2", 2),
     "snow": ("2/1/7", 2),
+    "pennant": ("1/6/7", 7),
+    "circle": ("1/6/7", 6),
+    "goal": ("2/3/4", 4),
+    "disc": ("2/3/5", 1),
+    "ring": ("2/2/4", 2),
 }
+MIRRORED = {"ring"}
+TRIMMED = {"goal": 16}
 PROPS = {
     "snowball": ("2/1/7", 20, [1]),
     "shadow": ("2/1/7", 20, [2]),
@@ -36,6 +43,10 @@ PROPS = {
     "digits": ("2/3/5", 25, list(range(6, 16))),
     "stars": ("1/6/8", 2, [9, 10, 11]),
     "ring": ("2/2/4", 12, [12, 13, 14, 15]),
+    "flag": ("2/1/7", 16, [4, 5, 6, 7]),
+    "circle": ("1/6/7", 2, [0, 1, 2, 3]),
+    "goalball": ("2/3/4", 17, [3]),
+    "frisbee": ("2/3/4", 17, [19, 20, 21]),
 }
 OBJECTS = {
     0: [(8, 8), (16, 16), (32, 32), (64, 64)],
@@ -205,7 +216,15 @@ def prop(archive, index, banks):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (archive, index) in COURTS.items():
-        court(archive, index).save(OUT / f"{name}.png", optimize=True)
+        image = court(archive, index)
+        if name in MIRRORED:
+            half = image.crop((0, 0, image.width // 2, image.height))
+            image.paste(half.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (image.width // 2, 0))
+        if name in TRIMMED:
+            top = TRIMMED[name]
+            image = image.convert("RGBA")
+            image.paste(image.crop((0, top, image.width, top + 1)).resize((image.width, top)), (0, 0))
+        image.save(OUT / f"{name}.png", optimize=True)
     for name, (archive, index, banks) in PROPS.items():
         prop(archive, index, banks).save(OUT / f"prop-{name}.png", optimize=True)
 
