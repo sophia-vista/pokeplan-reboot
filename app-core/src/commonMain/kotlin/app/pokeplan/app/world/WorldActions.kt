@@ -2,10 +2,11 @@ package app.pokeplan.app.world
 
 import app.pokeplan.core.dex.SpeciesInfo
 import app.pokeplan.world.Avenue
-import app.pokeplan.world.Maison
-import app.pokeplan.world.MaisonState
+import app.pokeplan.world.AvenueAway
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueState
+import app.pokeplan.world.Maison
+import app.pokeplan.world.MaisonState
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveProgress
@@ -18,6 +19,7 @@ import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariDay
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.Underground
+import app.pokeplan.world.settle
 import app.pokeplan.world.RescueState
 import app.pokeplan.world.Picnic
 import app.pokeplan.core.pokemon.ApricornBall
@@ -296,6 +298,17 @@ fun GameStore.avenueSave(day: AvenueDay): AvenueDay = commit { d ->
 }
 
 fun GameStore.avenueNextDay() = update { d -> if (d.world.avenueDay?.books == null) d else d.copy(world = d.world.copy(avenueDay = null)) }
+
+fun GameStore.avenueAway(): AvenueAway {
+    val at = nowMillis
+    val offset = utcOffsetMillis
+    return commit { d ->
+        val open = d.world.avenueDay?.let { it.books == null } == true
+        if (open || d.world.avenue.seed == 0L) return@commit d to AvenueAway()
+        val (avenue, away) = Avenue.settle(d.world.avenue, at, offset)
+        d.copy(world = d.world.copy(avenue = avenue)) to away
+    }
+}
 
 fun GameStore.maisonSettle(away: Boolean): MaisonState = maisonApply(away) { it }
 
