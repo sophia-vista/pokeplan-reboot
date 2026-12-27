@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
@@ -381,7 +382,7 @@ private fun ActivityView(model: AppModel) {
                 val of = a.day.year to a.day.month.ordinal
                 if (of != month) {
                     month = of
-                    SectionLabel(a.day.month.name.lowercase().replaceFirstChar { it.uppercase() } + if (a.day.year == today.year) "" else " ${a.day.year}")
+                    SectionLabel(AppFormats.month(a.day) + if (a.day.year == today.year) "" else " ${a.day.year}")
                 } else Rule()
                 ActivityRow(model, a) { open = if (open == a.id) null else a.id }
                 if (open == a.id) ActivityOptions(model, a) { open = null }
@@ -473,7 +474,7 @@ internal fun WeekBars(days: List<LocalDate>, values: List<Int?>, today: LocalDat
                     if (v == null) Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Pixel.Border))
                     else Box(Modifier.fillMaxWidth(0.6f).height((WEEK_BAR * (v.toFloat() / top)).coerceAtLeast(4.dp)).background(ModuleAccent.HEAL.accent))
                 }
-                Text(d.dayOfWeek.name.take(1), style = MaterialTheme.typography.bodySmall, color = if (d == today) Pixel.Ink else Pixel.InkSoft)
+                Text(AppFormats.weekday(d).take(1), style = MaterialTheme.typography.bodySmall, color = if (d == today) Pixel.Ink else Pixel.InkSoft)
             }
         }
     }

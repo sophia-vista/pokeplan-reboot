@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.SectionLabel
@@ -61,7 +62,7 @@ private fun TrendsView(model: AppModel) {
     val data = model.careData
     var back by remember { mutableStateOf(0) }
     val month = care.month(care.today.plus(DatePeriod(months = -back)))
-    val name = month.first.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + month.first.year
+    val name = AppFormats.monthYear(month.first)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +98,7 @@ private fun TrendsView(model: AppModel) {
 private fun TagMoodList(model: AppModel, month: LocalDate) {
     val data = model.careData
     if (CareTrends.tagsByDay(data).isEmpty()) return
-    val name = month.month.name.lowercase().replaceFirstChar { it.uppercase() }
+    val name = AppFormats.month(month)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         SectionLabel("Tags and mood, $name")
         CareTrends.tagMoods(data, month).forEach { Figure(it.tag, "Mostly ${moodNames[it.mood - 1].lowercase()}, ${count(it.days, "day")}") }

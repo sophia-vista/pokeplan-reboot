@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.theme.PixelButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +65,7 @@ internal fun Heading(text: String, modifier: Modifier = Modifier) {
 
 internal fun dayMonth(day: LocalDate): String = app.pokeplan.ui.AppFormats.dayMonth(day)
 
-internal fun weekdayShort(day: LocalDate): String = day.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+internal fun weekdayShort(day: LocalDate): String = AppFormats.weekdayShort(day)
 
 @Composable
 internal fun LinkColumn(content: @Composable () -> Unit) {

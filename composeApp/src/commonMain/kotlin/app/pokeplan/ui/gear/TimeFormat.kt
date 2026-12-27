@@ -8,6 +8,8 @@ internal fun formatHms(totalSeconds: Long): String {
     return if (h > 0) "$h:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}" else "$m:${s.toString().padStart(2, '0')}"
 }
 
+internal fun formatClock(totalSeconds: Long): String = (totalSeconds / 60).toString().padStart(2, '0') + ":" + (totalSeconds % 60).toString().padStart(2, '0')
+
 /** A countdown's reading: whole seconds rounded up, so it never shows 0:00 while time is left. */
 fun formatTimer(ms: Long): String = formatHms((ms.coerceAtLeast(0) + 999) / 1000)
 

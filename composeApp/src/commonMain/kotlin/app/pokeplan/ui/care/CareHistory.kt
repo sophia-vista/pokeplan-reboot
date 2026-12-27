@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.dayNames
@@ -55,7 +56,7 @@ internal fun RoutineHistoryPage(model: AppModel, page: CarePage.History) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PixelIconButton("chevron-left", "Earlier month", { first = start.minus(DatePeriod(months = 1)) }, Pixel.InkSoft)
             Text(
-                "${start.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${start.year}",
+                AppFormats.monthYear(start),
                 Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
             )
             PixelIconButton("chevron-right", "Later month", { first = start.plus(DatePeriod(months = 1)) }, Pixel.InkSoft, enabled = start < thisMonth)

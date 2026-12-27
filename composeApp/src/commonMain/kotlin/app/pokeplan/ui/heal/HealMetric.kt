@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,7 +87,7 @@ internal fun PeriodPage(model: AppModel) {
         val first = LocalDate(today.year, today.month, 1)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             val shown = first.minus(DatePeriod(months = back))
-            val name = shown.month.name.lowercase().replaceFirstChar { it.uppercase() }
+            val name = AppFormats.month(shown)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 GlyphKey("chevron-left", "Earlier month", { back += 1 })
                 Text(if (shown.year == today.year) name else "$name ${shown.year}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)

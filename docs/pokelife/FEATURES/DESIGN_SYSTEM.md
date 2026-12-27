@@ -45,7 +45,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A module's menu | `ModuleMenuKey` | |
 | A bar | `PixelBar` | |
 | A date, a clock time | `AppFormats` | |
-| A length of time | `formatHms` | |
+| A length of time | `formatHms`; a fixed `mm:ss` reading `formatClock` | |
 | A moving scene's clock | `rememberRunningSeconds` | |
 | A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
 | One line of a game's books | `BookLine` | |

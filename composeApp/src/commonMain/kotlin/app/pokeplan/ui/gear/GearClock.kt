@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.gear.WorldClock
 import app.pokeplan.ui.theme.PillFlow
@@ -105,11 +106,11 @@ private fun DateCard(today: LocalDate, onUse: () -> Unit) {
             if (date != null) {
                 val d = WorldClock.daysBetween(today, date)
                 Text(
-                    when { d == 0 -> "That is today."; d > 0 -> "$d days from today (${d / 7} weeks and ${d % 7} days)."; else -> "${-d} days ago." } + " Day ${WorldClock.dayOfYear(date)} of the year, a ${date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }}.", // copy-ok: result
+                    when { d == 0 -> "That is today."; d > 0 -> "$d days from today (${d / 7} weeks and ${d % 7} days)."; else -> "${-d} days ago." } + " Day ${WorldClock.dayOfYear(date)} of the year, a ${AppFormats.weekday(date)}.", // copy-ok: result
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 PixelField(days, { days = it.take(5) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), label = "Add days to it (or minus)")
-                days.trim().toIntOrNull()?.takeIf { it in -36500..36500 }?.let { n -> WorldClock.addDays(date, n).let { Text("$n days from then: $it, a ${it.dayOfWeek.name.lowercase().replaceFirstChar { c -> c.uppercase() }}.", style = MaterialTheme.typography.bodyLarge) } }
+                days.trim().toIntOrNull()?.takeIf { it in -36500..36500 }?.let { n -> WorldClock.addDays(date, n).let { Text("$n days from then: $it, a ${AppFormats.weekday(it)}.", style = MaterialTheme.typography.bodyLarge) } }
             } else if (a.isNotBlank()) Text("Type the date as year-month-day, like 2027-02-14.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }

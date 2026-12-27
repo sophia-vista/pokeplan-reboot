@@ -39,6 +39,14 @@ object AppFormats {
 
     fun dayMonth(d: LocalDate): String = display.dayMonth(d)
 
+    fun month(d: LocalDate): String = d.month.titleCased
+
+    fun monthYear(d: LocalDate): String = "${month(d)} ${d.year}"
+
+    fun weekday(d: LocalDate): String = d.dayOfWeek.titleCased
+
+    fun weekdayShort(d: LocalDate): String = weekday(d).take(3)
+
     fun dayMonthYear(d: LocalDate): String = display.dayMonthYear(d)
 
     fun dayMonth(month: Int, day: Int): String = display.dayMonth(month, day)

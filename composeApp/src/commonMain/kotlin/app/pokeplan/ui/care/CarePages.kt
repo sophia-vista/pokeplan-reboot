@@ -123,7 +123,7 @@ private fun summary(card: DiaryCard?): String = listOfNotNull(
 ).joinToString(", ")
 
 private fun monthTitle(day: LocalDate, today: LocalDate): String =
-    day.month.name.lowercase().replaceFirstChar { it.uppercase() } + if (day.year == today.year) "" else " ${day.year}"
+    AppFormats.month(day) + if (day.year == today.year) "" else " ${day.year}"
 
 @Composable
 internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) {

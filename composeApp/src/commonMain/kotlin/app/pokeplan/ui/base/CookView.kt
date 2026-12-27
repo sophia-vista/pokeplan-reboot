@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.theme.longText
 import app.pokeplan.base.Recipe
 import app.pokeplan.base.RecipeRules
@@ -72,7 +73,7 @@ private fun StepTimer(model: AppModel, key: String, suggested: Int) {
             when {
                 running == null -> "$minutes min"
                 running == 0 -> "Time is up"
-                else -> "${running / 60}:${(running % 60).toString().padStart(2, '0')}"
+                else -> formatHms(running.toLong())
             },
             style = MaterialTheme.typography.titleLarge, color = Pixel.Ink, textAlign = TextAlign.Center,
         )

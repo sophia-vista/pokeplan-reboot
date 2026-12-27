@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.foundation.background
@@ -495,7 +496,7 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
                     Text("${short(each * rate)} $unit", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                     PixelBar((helper.level % RescueBase.EVOLVE_EVERY).toFloat() / RescueBase.EVOLVE_EVERY, color = Module.WORLD.look.accent, label = "Towards the next bonus")
                     if (forms.isNotEmpty() && active != null) Text("${RescueBase.form(active.form).name}, ${(active.until - state.lastAt + 999) / 1000} s left", style = MaterialTheme.typography.bodySmall)
-                    else if (forms.isNotEmpty() && wait > 0) Text("Power-up ready in ${wait / 60}:${(wait % 60).toString().padStart(2, '0')}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                    else if (forms.isNotEmpty() && wait > 0) Text("Power-up ready in ${formatHms(wait.toLong())}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
             }
             Column(Modifier.width(Sizes.SpriteL + Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
