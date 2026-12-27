@@ -271,6 +271,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | The Underground | Spheres for its own upgrades and tools (50 for each museum skeleton), fossils into the Bag with no limit (500 Poké each to revive), and Regigigas once. Every other find stays in its own collection |
 | Kanto's Safari Zone | One egg at most a week, after a resident was happy for 3 park days. It hatches like a 60-minute egg into the first stage of that resident's line. Park money stays in the park. A three-star day puts one evolution stone, vitamin or Nature Mint in the Bag, once a date |
+| Kalos's special challenger | A pass every 8 hours, up to 3, used only by a win. A Nature Mint, Bottle Cap, Ability Capsule or Mega Stone. The first wins over three challengers bring one Pokémon each |
 | Unova's Join Avenue | Nothing. Avenue money stays on the avenue |
 | Kalos's Battle Maison | Diancie once, when the trophy wall is full. BP stays in the Maison. It earns while the app is closed for at most 8 hours |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
