@@ -2973,3 +2973,7 @@ Settings is last in `CareSection`, so a place saved by number still names the sa
 - Featured Pokémon (Home buddy, Pokédex entry, cutscenes) may use double that size.
 - Surfaces with their own shadow (the launcher town, the buddy stage) pass `shadow = false`.
 - On a map or scene a Pokémon is drawn at the scene's pixel size and big ones take more room (`fixedScale`, or `scene = true`). Only list tiles and icons shrink to fit their box (owner, 27 December 2026).
+
+### Battle Maison screen
+
+The rooms are drawn at a whole number of screen pixels for each art pixel, so the Mystery Dungeon sprites on them stay square. At large text each room's name plate moves under its room instead of covering it. A return with fewer than 3 battles is collected without a card, so a quick look away does not stop the player with a dialogue.

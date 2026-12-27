@@ -2,6 +2,8 @@ package app.pokeplan.app.world
 
 import app.pokeplan.core.dex.SpeciesInfo
 import app.pokeplan.world.Avenue
+import app.pokeplan.world.Maison
+import app.pokeplan.world.MaisonState
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueState
 import app.pokeplan.world.DiveState
@@ -295,6 +297,24 @@ fun GameStore.avenueSave(day: AvenueDay): AvenueDay = commit { d ->
 
 fun GameStore.avenueNextDay() = update { d -> if (d.world.avenueDay?.books == null) d else d.copy(world = d.world.copy(avenueDay = null)) }
 
+fun GameStore.maisonSettle(away: Boolean): MaisonState = maisonApply(away) { it }
+
+fun GameStore.maisonAct(edit: (MaisonState) -> MaisonState): MaisonState = maisonApply(false, edit)
+
+private fun GameStore.maisonApply(away: Boolean, edit: (MaisonState) -> MaisonState): MaisonState {
+    val now = nowMillis
+    return commit { d ->
+        val started = d.world.maison.let { if (it.seed == 0L) Maison.start(now, now) else it }
+        val next = edit(Maison.settle(started, now, away))
+        if (next == d.world.maison) return@commit d to next
+        val due = Maison.diancieDue(next)
+        val kept = if (due) next.copy(diancie = true) else next
+        val saved = d.copy(world = d.world.copy(maison = kept))
+        (if (due) grantIn(saved, Maison.DIANCIE, MAISON_SOURCE, Origin.How.WORLD).first else saved) to kept
+    }
+}
+
+private const val MAISON_SOURCE = "Battle Maison"
 private const val SAFARI_EGG_SOURCE = "Safari Zone"
 private const val DIVE_BERRY = "sweet"
 private const val DIVE_BERRIES = 3

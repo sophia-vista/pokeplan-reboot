@@ -165,6 +165,7 @@ private fun regionGame(layer: WorldLayer): WorldSection? = when (layer) {
     WorldLayer.EXPLORERS -> WorldSection.DIVE
     WorldLayer.KANTO -> WorldSection.SAFARI
     WorldLayer.UNOVA -> WorldSection.AVENUE
+    WorldLayer.KALOS -> WorldSection.MAISON
     WorldLayer.JOHTO -> WorldSection.ATHLON
     WorldLayer.HOENN -> WorldSection.CONTESTS
     WorldLayer.SINNOH -> WorldSection.UNDERGROUND
@@ -191,6 +192,7 @@ private fun RegionDoor(model: AppModel, layer: WorldLayer) {
         WorldSection.UNDERGROUND -> if (world.digProgress.best == 0) "No wall cleared yet" else "Best: wall ${world.digProgress.best}"
         WorldSection.SAFARI -> "Day ${world.safari.day}, ${world.safari.stars} of ${app.pokeplan.world.Safari.STAR_FAME.size} stars"
         WorldSection.AVENUE -> "Day ${world.avenue.day}, rank ${world.avenue.rank}"
+        WorldSection.MAISON -> "Rank ${app.pokeplan.world.Maison.rank(world.maison)}, ${world.maison.bp} BP"
         WorldSection.CONTESTS -> "${world.ribbons.values.sum()} of 20 ribbons"
         else -> "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} medals"
     }

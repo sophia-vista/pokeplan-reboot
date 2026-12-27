@@ -808,6 +808,69 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldMaison() {
+        pinDay()
+        val base = started()
+        val teams = mapOf(
+            app.pokeplan.world.MaisonLine.SINGLES to listOf(448, 681, 663),
+            app.pokeplan.world.MaisonLine.DOUBLES to listOf(359, 671, 282, 658),
+            app.pokeplan.world.MaisonLine.TRIPLES to listOf(94, 609, 709, 711, 429, 623),
+            app.pokeplan.world.MaisonLine.ROTATION to listOf(697, 706, 700, 701),
+        ).mapValues { (_, all) -> all.map { app.pokeplan.world.MaisonTeams.copy(base.grantPokemon(it, "Quest: team"), app.pokeplan.core.dex.Dex.defaultForm(it)) } }
+        listOf(133, 92, 25, 445, 130).forEach { base.grantPokemon(it, "Quest: team") }
+        val now = clock.millis
+        val mature = app.pokeplan.world.Maison.start(9, now).copy(
+            bp = 1_860, teams = teams, charge = 7,
+            streaks = mapOf(app.pokeplan.world.MaisonLine.SINGLES to 12, app.pokeplan.world.MaisonLine.DOUBLES to 5, app.pokeplan.world.MaisonLine.TRIPLES to 8, app.pokeplan.world.MaisonLine.ROTATION to 2),
+            best = mapOf(app.pokeplan.world.MaisonLine.SINGLES to 19, app.pokeplan.world.MaisonLine.DOUBLES to 9, app.pokeplan.world.MaisonLine.TRIPLES to 11),
+            styleBest = mapOf(app.pokeplan.world.MaisonStyle.ONE_TYPE to 11), upgrades = mapOf(app.pokeplan.world.MaisonUpgrade.SEATS to 1),
+        )
+        fun saved(state: app.pokeplan.world.MaisonState) = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(maison = state)))), clock)
+        val away = mature.copy(at = now - 9 * 3_600_000L, next = now - 9 * 3_600_000L + 600_000L)
+        val opened = mature.copy(best = mature.best + (app.pokeplan.world.MaisonLine.SINGLES to 22), superBest = mapOf(app.pokeplan.world.MaisonLine.SINGLES to 16))
+        fun press(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+            fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+            var nanos = frameNanos
+            labels.forEach { label ->
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                    androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
+                        tree(n).any { c ->
+                            c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
+                        }
+                }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }
+            frameNanos = nanos
+        }
+        fun shot(name: String, state: app.pokeplan.world.MaisonState, dark: Boolean = true, scale: Float = 1f, height: Int = 2280, vararg taps: String) {
+            val store = saved(state)
+            val model = AppModel(store)
+            render("maison-$name", width = 1080, height = height, density = 3f, fontScale = scale, frames = 50, interact = press(*taps)) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.MaisonView(model, {}) } }
+            }
+        }
+        for ((tag, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) {
+            shot("floor-$tag", mature, dark, scale)
+            shot("team-$tag", mature, dark, scale, 2280, "Team")
+            shot("away-$tag", away, dark, scale)
+            shot("build-$tag", mature, dark, scale, 2280, "Build")
+        }
+        shot("team-tall-dark", mature, true, 1f, 3600, "Team", "Triples")
+        shot("team-empty-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 3000, "Team")
+        shot("pick-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 2280, "Team", "Choose from your Pokémon")
+        shot("fresh-dark", app.pokeplan.world.Maison.start(9, now))
+        shot("super-dark", opened)
+        shot("trophies-dark", opened, true, 1f, 2400, "Trophies")
+        val map = AppModel(started())
+        map.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+        map.worldLayer = app.pokeplan.world.WorldLayer.KALOS
+        render("world-map-kalos") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(map) } } }
+    }
+
+    @Test
     fun worldAvenue() {
         val kinds = app.pokeplan.world.AvenueKind.entries
         fun shop(i: Int, level: Int = 1, stock: Int = 3, price: app.pokeplan.world.AvenuePrice = app.pokeplan.world.AvenuePrice.FAIR) =

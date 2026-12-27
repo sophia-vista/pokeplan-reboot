@@ -16,7 +16,7 @@ internal val CREDITS: List<Credit> = listOf(
     Credit("Ribbons", "PokeSprite by msikma and contributors", "Game Freak's art, private use"),
     Credit("Pokémon sprites, item icons, badges, cries", "PokeAPI sprites and cries", "Game Freak's art and audio, private use"),
     Credit("Scenes and battle backdrops", "Pokémon Showdown client", "Game Freak's art, private use"),
-    Credit("Maps, Hoenn Secret Base art and tilesets", "pret decompilations (pokeemerald, pokefirered, pokecrystal, pokeplatinum)", "Game Freak's art, private use"),
+    Credit("Maps, Hoenn Secret Base art, Battle Frontier rooms and people, and tilesets", "pret decompilations (pokeemerald, pokefirered, pokecrystal, pokeplatinum)", "Game Freak's art, private use"),
     Credit("Mystery Dungeon maps, tiles, items, effects and sounds", "Pokémon Mystery Dungeon: Red Rescue Team and Explorers of Sky (Chunsoft), item sheet ripped by redblueyellow", "Private use"),
     Credit("Older Explorers of Sky dungeon tilesets", "Sheets by SilverDeoxys563 on The Spriters Resource", "Game Freak's art, private use"),
     Credit("PC box wallpapers", "PKHeX", "Game Freak's art, private use"),
