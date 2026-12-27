@@ -20,6 +20,7 @@ LEVELS = 3
 SHOPPERS = ('backpacker_f', 'gentleman', 'lass', 'hiker', 'dancer', 'cyclist_m', 'lady', 'backpacker_m')
 HALL_BOX = (0, 188, 336, 724)
 FRAME = 32
+SHOPPER_FRAMES = 7
 COMPONENTS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 CLAMP, MIRROR = 33071, 33648
@@ -146,7 +147,7 @@ def main():
             save(front.crop(front.getbbox()), name)
     for name in SHOPPERS:
         sheet = Image.open(inside(os.path.join(CHECKOUT, ACTORS.format(name)))).convert('RGBA')
-        save(sheet.crop((0, 0, FRAME * 2, FRAME)), f'shopper_{name}')
+        save(sheet.crop((0, 0, FRAME * SHOPPER_FRAMES, FRAME)), f'shopper_{name}')
 
 
 if __name__ == '__main__':
