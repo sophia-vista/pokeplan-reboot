@@ -146,7 +146,7 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composa
         if (Underground.aims(helper)) aiming = if (aiming == helper) null else helper else take(Underground.help(now, helper))
     }
 
-    SectionScaffold("Underground", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false) {
+    SectionScaffold("Underground", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false, region = true) {
         val now = state
         if (camp || now == null) {
             DigCamp(

@@ -6,6 +6,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
 - Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
+- Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans visit Kanto's Safari Zone as silent guests who face the way they walk and turn their back whenever they stop (owner, 26 December 2026).
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
