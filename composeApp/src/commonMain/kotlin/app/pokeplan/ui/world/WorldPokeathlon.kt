@@ -1,6 +1,7 @@
 package app.pokeplan.ui.world
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +36,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,6 +94,26 @@ private val PRACTICE = courtNames.keys.toList()
 private const val SHOWN = 20
 private const val LARGE_TEXT = 1.3f
 private const val HOP = 0.4
+private const val SWING = 0.25
+private const val SPLASH = 0.35
+private const val BADGE = 0.6
+private const val YOURS = 1
+private val rivalRings = listOf(0, 2, 3)
+private val propFrames = mapOf(
+    "snowball" to 1, "shadow" to 1, "burst" to 4, "hit" to 1, "slab" to 1, "gold" to 1, "rubble" to 3, "fist" to 1,
+    "dust" to 3, "daze" to 3, "laps" to 1, "digits" to 10, "switch" to 1, "switch-off" to 1, "lamp" to 1, "stars" to 3, "ring" to 4,
+)
+
+private class Props(private val images: Map<String, ImageBitmap>) {
+    fun DrawScope.draw(name: String, x: Float, y: Float, scale: Float, frame: Int = 0) {
+        val image = images[name] ?: return
+        val frames = propFrames.getValue(name)
+        val width = image.width / frames
+        val wide = (width * scale).roundToInt()
+        val tall = (image.height * scale).roundToInt()
+        drawImage(image, IntOffset(width * frame.mod(frames), 0), IntSize(width, image.height), IntOffset((x - wide / 2f).roundToInt(), (y - tall / 2f).roundToInt()), IntSize(wide, tall), filterQuality = FilterQuality.None)
+    }
+}
 
 private sealed interface Athlon {
     data object Courses : Athlon
@@ -384,6 +404,7 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
             rivalSpecies.map { athlete(Dex.defaultForm(it).id, false, SpriteAction.WALK_SIDE) },
         )
     }
+    val props by produceState<Props?>(null) { value = Props(propFrames.keys.mapNotNull { name -> decodeAsset("files/athlon/prop-$name.png")?.let { name to it } }.toMap()) }
     val now = frame
     val seconds = if (model.stillMotion()) 0f else game.time.toFloat()
     val heat = remember(run) { run?.let { Pokeathlon.rivalHeat(it) } }
@@ -402,21 +423,22 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
         val all = cast
         val scale = (size.width / 170f).roundToInt().coerceAtLeast(1)
         if (picture != null) ground(picture, game)
-        if (all != null) {
+        val art = props
+        if (all != null && art != null) {
             val lead = heat?.map { ((it - mine) / 1_200f).coerceIn(-0.2f, 0.7f) } ?: listOf(0.1f, 0f, -0.1f)
-            scene(game, all, lead, seconds, scale)
+            scene(game, all, art, lead, seconds, scale)
         }
     }
     if (heat != null) Soft("${PLACES[heat.count { it > mine }]} place")
     if (game is LampGame) PixelBar(game.charge / 3f, Modifier.fillMaxWidth(), Pixel.Yellow)
-    Controls(game, count == 0 && !paused)
+    Controls(model, game, count == 0 && !paused)
     Soft(event.help)
     Team(team, game.energy.map { it.toFloat() }, game.active, (game as? RelayGame)?.next ?: -1) { game.swap(it) }
 }
 
 private fun status(game: AthlonGame): String = when (game) {
     is HurdleGame -> "Hurdle ${game.passed + 1}, ${game.cleared} of ${HurdleGame.CLEARS} cleared"
-    is RelayGame -> "Lap ${game.lap}" + if (game.lap <= RelayGame.LAPS) " of ${RelayGame.LAPS}" else ""
+    is RelayGame -> "Lap ${game.lap}" + (if (game.lap <= RelayGame.LAPS) " of ${RelayGame.LAPS}" else "") + if (game.inZone) ", pass now" else ""
     is SmashGame -> "${game.blocks.toInt()} blocks, rhythm x${game.rhythm}"
     is SnowGame -> "${game.hits} hits" + if (game.dazed > 0.0) ", dazed" else ""
     is LampGame -> "${game.points} points" + if (game.held != null) ", height ${game.charge} of 3" else ""
@@ -436,19 +458,6 @@ private fun DrawScope.ground(picture: ImageBitmap, game: AthlonGame) {
     if (first < window) drawImage(picture, IntOffset.Zero, IntSize(window - first, picture.height), IntOffset(split, 0), IntSize(whole.width - split, whole.height), filterQuality = FilterQuality.None)
 }
 
-private fun DrawScope.mine(x: Float, y: Float) {
-    val half = size.width * 0.035f
-    val top = y + size.height * 0.025f
-    val arrow = Path().apply {
-        moveTo(x, top)
-        lineTo(x + half, top + half * 1.3f)
-        lineTo(x - half, top + half * 1.3f)
-        close()
-    }
-    drawPath(arrow, Pixel.Yellow)
-    drawPath(arrow, Pixel.Outline, style = Stroke(size.width / 130f))
-}
-
 private fun DrawScope.hurdle(x: Float, y: Float) {
     val width = size.width * 0.08f
     val height = size.height * 0.13f
@@ -464,29 +473,37 @@ private fun DrawScope.run(strip: Strip?, seconds: Float, x: Float, y: Float, sca
     if (strip != null) stand(strip, seconds, x, y, scale, mirror = !left)
 }
 
-private fun DrawScope.ball(x: Float, y: Float, radius: Float) {
-    drawCircle(Pixel.Outline, radius + size.width / 160f, Offset(x, y))
-    drawCircle(Color.White, radius, Offset(x, y))
-}
-
-private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>, seconds: Float, scale: Int) {
+private fun DrawScope.scene(game: AthlonGame, cast: Athletes, art: Props, lead: List<Float>, seconds: Float, scale: Int) = with(art) {
     val w = size.width
     val h = size.height
     val active = game.active
+    val still = seconds == 0f
+    val pixel = scale.toFloat()
+    fun frame(age: Double, length: Double, frames: Int): Int = if (still) 0 else (age / length * frames).toInt().coerceIn(0, frames - 1)
+    fun looping(frames: Int): Int = if (still) 0 else (seconds * 8).toInt() % frames
+    fun yours(x: Float, y: Float) = draw("ring", x, y, pixel + 1f, YOURS)
+    fun theirs(rival: Int, x: Float, y: Float) = draw("ring", x, y, pixel, rivalRings[rival % rivalRings.size])
+    fun dazed(x: Float, y: Float) = draw("daze", x, y - h * 0.3f, pixel, looping(3))
+    fun dust(x: Float, y: Float, age: Double) = draw("dust", x - w * 0.08f, y, pixel, frame(age, SWING, 3))
     when (game) {
         is HurdleGame -> {
             val at = w * 0.2f
             val lanes = listOf(0.3f, 0.5f, 0.7f, 0.9f)
             lanes.forEachIndexed { lane, y ->
                 val x = if (lane == 3) at else at + w * lead.getOrElse(lane) { 0f }
-                val hurdle = x + w * 0.6f * game.gap.toFloat()
-                hurdle(hurdle, h * y + h * 0.03f)
+                hurdle(x + w * 0.6f * game.gap.toFloat(), h * y + h * 0.03f)
                 if (lane == 3) {
                     drawRect(Pixel.Green, Offset(at, h * y + h * 0.04f), Size(w * 0.6f * game.window.toFloat(), h * 0.025f))
                     val lift = if (game.air > 0.0) sin(PI * game.air / HurdleGame.AIR).toFloat() * h * 0.14f else 0f
-                    mine(x, h * y)
+                    yours(x, h * y)
                     run(cast.walk.getOrNull(active), seconds, x, h * y - lift, scale)
-                } else run(cast.rivals.getOrNull(lane), seconds, x, h * y - if (game.gap < 0.2) h * 0.08f else 0f, scale)
+                    val since = HurdleGame.AIR - game.air
+                    if (game.air > 0.0 && since < SWING) dust(x, h * y, since)
+                    if (game.stumble > 0.0) dazed(x, h * y)
+                } else {
+                    theirs(lane, x, h * y)
+                    run(cast.rivals.getOrNull(lane), seconds, x, h * y - if (game.gap < 0.2) h * 0.08f else 0f, scale)
+                }
             }
         }
         is RelayGame -> {
@@ -498,75 +515,101 @@ private fun DrawScope.scene(game: AthlonGame, cast: Athletes, lead: List<Float>,
                 return Offset(cx + radius * cos(angle).toFloat(), (cy + radius * sin(angle).toFloat()).coerceAtLeast(h * 0.22f))
             }
             drawArc(Pixel.Yellow, 90f - 360f * RelayGame.ZONE.toFloat(), 360f * RelayGame.ZONE.toFloat(), false, Offset(cx - radius, cy - radius), Size(radius * 2, radius * 2), style = Stroke(w * 0.05f))
+            draw("laps", w * 0.15f, h * 0.1f, pixel - 1f)
+            draw("digits", w * 0.33f, h * 0.1f, pixel - 1f, game.lap % 10)
             lead.forEachIndexed { i, ahead ->
                 val p = spot((game.around + ahead + 1.0) % 1.0)
+                theirs(i, p.x, p.y)
                 run(cast.rivals.getOrNull(i), seconds, p.x, p.y, scale, left = p.y > cy)
             }
             val p = spot(game.around)
-            mine(p.x, p.y)
+            yours(p.x, p.y)
+            if (game.burst > 0.0) dust(p.x, p.y, 1.5 - game.burst)
             run(cast.walk.getOrNull(active), seconds, p.x, p.y, scale + 1, left = p.y > cy)
+            if (game.stumble > 0.0) dazed(p.x, p.y)
             run(cast.walk.getOrNull(game.next), 0f, w * 0.14f, h * 0.88f, scale)
         }
         is SmashGame -> {
-            val height = h * 0.055f
-            repeat(7 - game.hits % 7) { i ->
-                val golden = game.gold && i == 6 - game.hits % 7
-                val top = Offset(w * 0.54f, h * 0.84f - (i + 1) * height)
-                drawRect(if (golden) Pixel.Yellow else Pixel.Gray, top, Size(w * 0.18f, height))
-                drawRect(Pixel.Outline, top, Size(w * 0.18f, height), style = Stroke(w / 200f))
-            }
-            mine(w * 0.4f, h * 0.8f)
+            val step = 4f * (pixel + 1f)
+            val pile = 7 - game.hits % 7
+            val px = w * 0.63f
+            val base = h * 0.82f
+            repeat(pile) { i -> draw(if (game.gold && i == pile - 1) "gold" else "slab", px, base - i * step, pixel + 1f) }
+            yours(w * 0.4f, h * 0.8f)
             val swinging = game.sinceHit < HOP
-            run((if (swinging) cast.hop else cast.walk).getOrNull(active), if (swinging && seconds > 0f) game.sinceHit.toFloat() else 0f, w * 0.4f, h * 0.8f, scale + 1)
-            cast.rivals.forEachIndexed { i, rival -> run(rival, seconds, w * (0.3f + 0.2f * i), h * (0.4f - 0.02f * lead.getOrElse(i) { 0f }), scale) }
+            run((if (swinging) cast.hop else cast.walk).getOrNull(active), if (swinging && !still) game.sinceHit.toFloat() else 0f, w * 0.4f, h * 0.8f, scale + 1)
+            if (game.sinceHit < SWING) {
+                val top = base - pile * step
+                draw("fist", px, top, pixel)
+                draw("rubble", px + w * 0.1f, top, pixel, frame(game.sinceHit, SWING, 3))
+                draw("rubble", px - w * 0.1f, top, pixel, frame(game.sinceHit, SWING, 3) + 1)
+            }
+            cast.rivals.forEachIndexed { i, rival ->
+                val x = w * (0.3f + 0.2f * i)
+                val y = h * (0.4f - 0.02f * lead.getOrElse(i) { 0f })
+                theirs(i, x, y)
+                run(rival, seconds, x, y, scale)
+            }
         }
         is SnowGame -> {
             repeat(SnowGame.RIVALS) { i ->
                 val x = w * game.rivalAt(i).toFloat()
                 val y = h * game.rivalDepth(i).toFloat()
+                theirs(i, x, y)
                 run(cast.rivals.getOrNull(i), if (game.stunned[i] > 0.0) 0f else seconds, x, y, scale, left = i % 2 == 0)
-                if (game.stunned[i] > 0.0) ball(x, y - h * 0.06f, w * 0.015f)
+                if (game.stunned[i] > 0.0) dazed(x, y)
+            }
+            game.splash?.let {
+                val x = w * it.x.toFloat()
+                val y = h * it.y.toFloat()
+                if (game.splashAge < SPLASH) draw("burst", x, y, pixel, frame(game.splashAge, SPLASH, 4))
+                if (game.splashHit && game.splashAge < BADGE) draw("hit", x, y - h * 0.12f, pixel)
             }
             val at = w * (0.5f + 0.28f * game.lane)
-            mine(at, h * 0.88f)
+            yours(at, h * 0.88f)
             run(cast.walk.getOrNull(active), if (game.dazed > 0.0) 0f else seconds, at, h * 0.88f, scale + 1)
+            if (game.dazed > 0.0) dazed(at, h * 0.88f)
             game.ball?.let {
                 val gone = 1f - (it.flight / SnowGame.FLIGHT).toFloat()
-                ball(at + (w * it.x.toFloat() - at) * gone, h * 0.82f + (h * it.y.toFloat() - h * 0.82f) * gone, w * 0.022f)
+                draw("snowball", at + (w * it.x.toFloat() - at) * gone, h * 0.82f + (h * it.y.toFloat() - h * 0.82f) * gone, pixel - 1f)
             }
             game.incoming?.let {
                 val near = (1f - game.warning.toFloat()).coerceIn(0f, 1f)
                 val x = w * (0.5f + 0.28f * it)
-                drawOval(Pixel.Red, Offset(x - w * 0.08f, h * 0.9f), Size(w * 0.16f, h * 0.05f), style = Stroke(w / 90f))
-                ball(x, h * (0.3f + 0.55f * near), w * (0.015f + 0.03f * near))
+                draw("shadow", x, h * 0.93f, pixel * (0.8f + near))
+                draw("snowball", x, h * (0.3f + 0.55f * near), pixel * (0.4f + 0.8f * near))
             }
         }
         is LampGame -> {
             fun level(n: Int): Float = h * (0.82f - 0.22f * n)
-            game.lamps.forEach {
-                val centre = Offset(w * (0.12f + 0.76f * it.at.toFloat()), level(it.level))
-                drawCircle(Pixel.Outline, w * 0.045f, centre)
-                drawCircle(Pixel.Yellow, w * 0.035f, centre)
-            }
+            fun across(at: Double): Float = w * (0.12f + 0.76f * at.toFloat())
+            game.lamps.forEach { draw("lamp", across(it.at), level(it.level), pixel + 1f) }
+            if (game.caughtAge < SPLASH) game.caught.forEach { draw("stars", across(it.at), level(it.level), pixel + 1f, frame(game.caughtAge, SPLASH, 3)) }
             val lift = if (game.air > 0.0) sin(PI * game.air / LampGame.AIR).toFloat() else 0f
             val top = level(game.height.coerceAtLeast(1))
-            mine(w * 0.5f, h * 0.86f)
             val jumping = game.air > 0.0
-            run((if (jumping) cast.hop else cast.walk).getOrNull(active), if (jumping && seconds > 0f) (LampGame.AIR - game.air).toFloat() else 0f, w * 0.5f, h * 0.86f - (h * 0.86f - top) * lift, scale + 1)
-            cast.rivals.forEachIndexed { i, rival -> run(rival, seconds, w * listOf(0.14f, 0.3f, 0.84f)[i % 3], h * (0.9f - 0.02f * lead.getOrElse(i) { 0f }), scale) }
+            yours(w * 0.5f, h * 0.86f)
+            run((if (jumping) cast.hop else cast.walk).getOrNull(active), if (jumping && !still) (LampGame.AIR - game.air).toFloat() else 0f, w * 0.5f, h * 0.86f - (h * 0.86f - top) * lift, scale + 1)
+            if (jumping && LampGame.AIR - game.air < SWING) dust(w * 0.5f, h * 0.86f, LampGame.AIR - game.air)
+            cast.rivals.forEachIndexed { i, rival ->
+                val x = w * listOf(0.14f, 0.3f, 0.84f)[i % 3]
+                val y = h * (0.9f - 0.02f * lead.getOrElse(i) { 0f })
+                theirs(i, x, y)
+                run(rival, seconds, x, y, scale)
+            }
         }
     }
 }
 
 @Composable
-private fun Controls(game: AthlonGame, live: Boolean) {
+private fun Controls(model: AppModel, game: AthlonGame, live: Boolean) {
     val accent = Module.WORLD.look.accent
     when (game) {
         is HurdleGame -> {
             PixelButton("Jump", { if (live) game.jump() }, Modifier.fillMaxWidth(), accent, main = true)
             PixelButton(if (game.sprinting) "Stop sprinting" else "Sprint: faster, costs energy", { game.sprint() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
         }
-        is RelayGame -> PixelButton(if (game.inZone) "Pass now" else "Pass", { if (live) game.pass() }, Modifier.fillMaxWidth(), if (game.inZone) accent else Pixel.InkSoft, main = game.inZone)
+        is RelayGame -> Switch(game.inZone) { if (live) { model.haptic(); game.pass() } }
         is SmashGame -> PixelButton("Smash", { if (live) game.smash() }, Modifier.fillMaxWidth(), accent, main = true)
         is SnowGame -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Dodge left", { if (live) game.dodge(-1) }, Modifier.weight(1f), Pixel.InkSoft)
@@ -596,6 +639,18 @@ private fun Controls(game: AthlonGame, live: Boolean) {
                 contentAlignment = Alignment.Center,
             ) { Text("Hold, then let go to jump", style = MaterialTheme.typography.bodyLarge, color = Color.White) }
         }
+    }
+}
+
+@Composable
+private fun Switch(ready: Boolean, pass: () -> Unit) {
+    val image by produceState<ImageBitmap?>(null, ready) { value = decodeAsset("files/athlon/prop-${if (ready) "switch" else "switch-off"}.png") }
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).clickable(role = Role.Button, onClickLabel = if (ready) "Pass now" else "Pass", onClick = pass)
+            .semantics { contentDescription = if (ready) "Pass now" else "Pass" },
+        contentAlignment = Alignment.Center,
+    ) {
+        image?.let { Image(it, null, Modifier.width(Sizes.SpriteS * if (ready) 3 else 2).aspectRatio(it.width / it.height.toFloat()), filterQuality = FilterQuality.None) }
     }
 }
 

@@ -277,7 +277,10 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                         now.bag.forEachIndexed { slot, kind ->
                             DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { state?.let { take(DeepDive.use(it, slot)) } }
                         }
-                        PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
+                            PixelButton("Map", { mapSize = mapSize.next() }, color = Pixel.InkSoft, compact = true)
+                        }
                     }
                 }
                 }
@@ -387,11 +390,6 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    if (diveMapBounds(size.width.toFloat(), latest, mapNow).contains(down.position)) {
-                        resize()
-                        waitForUpOrCancellation()
-                        return@awaitEachGesture
-                    }
                     val tile = zoom(size.width.toFloat()) * TILE
                     val seen = diveCamera(latest, size.width.toFloat() / tile, size.height.toFloat() / tile)
                     val hero = latest.hero.spot
@@ -493,11 +491,8 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             drawRect(Pixel.Outline, corner - Offset(Spacing.Tight.toPx(), 0f), Size(text.size.width + Spacing.Tight.toPx() * 2, text.size.height.toFloat()))
             drawText(text, Color.White, corner)
         }
-        diveMap(state, mapSize)
-        if (state.floor == 1 && state.turn == 0) {
-            label(measure, "Tap where you want to go", small, size.width / 2, size.height - 20.dp.toPx(), Pixel.Outline)
-            label(measure, "Tap the map to resize it", small, size.width / 2, size.height - 52.dp.toPx(), Pixel.Outline)
-        }
+        diveMap(state, mapSize, at(Offset(state.hero.spot.x.toFloat(), state.hero.spot.y.toFloat())))
+        if (state.floor == 1 && state.turn == 0) label(measure, "Tap where you want to go", small, size.width / 2, size.height - 20.dp.toPx(), Pixel.Outline)
     }
 }
 

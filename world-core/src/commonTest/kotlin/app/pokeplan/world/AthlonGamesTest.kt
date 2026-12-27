@@ -76,4 +76,13 @@ class AthlonGamesTest {
         assertTrue(game.energy[0] < 1.0)
         assertTrue(game.energy[1] > 0.2)
     }
+
+    @Test
+    fun aThrownBallLeavesASplashThatSaysWhetherItHit() {
+        val game = SnowGame(listOf(3, 3, 3), listOf(1.0, 1.0, 1.0), 1L)
+        game.throwAt(0.0, 1.0)
+        repeat(5) { game.step(0.1) }
+        assertEquals(false, game.splashHit)
+        assertEquals(1.0, game.splash?.y)
+    }
 }

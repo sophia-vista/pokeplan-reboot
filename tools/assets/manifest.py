@@ -116,6 +116,7 @@ def packaged():
         ('world', ['*.png'], 'files/world'),
         ('world/fx', ['*.png', '*.tsv'], 'files/world/fx'),
         ('contest-fx', ['*.png', '*.tsv'], 'files/contest-fx'),
+        ('move-fx', ['*.png', '*.tsv'], 'files/move-fx'),
         ('pmd-items', ['*.png'], 'files/pmditems'),
         ('tiles', ['*.png'], 'files/tiles'),
         ('underground', ['*.png'], 'files/underground'),
@@ -261,6 +262,8 @@ class Classifier:
             if stem in ('map-kanto', 'map-johto', 'map-hoenn', 'map-sinnoh'):
                 return 'region-map', '-', stem, GAME
             return 'picture', '-', 'owner-rips', f'{MYSTERY}; ripped by redblueyellow'
+        if folder == 'move-fx':
+            return 'attack-effect', '-', 'sky-rom', MYSTERY
         if folder == 'contest-fx':
             if stem in ('row', 'row-mine', 'message') or stem.startswith(('blender', 'pokeblock-')):
                 return 'picture', '-', 'emerald', GAME
@@ -292,7 +295,7 @@ class Classifier:
                 return 'table', '-', 'pmd-red', MYSTERY
             return 'weather', '-', 'weather-sheets', MYSTERY
         if folder == 'athlon':
-            return 'court', '-', 'heartgold-athlon', 'Game Freak (HeartGold and SoulSilver)'
+            return 'prop' if stem.startswith('prop-') else 'court', '-', 'heartgold-athlon', 'Game Freak (HeartGold and SoulSilver)'
         if folder == 'npc' and stem == 'kecleon-purple':
             return 'sprite', '0352', 'spritecollab-keeper', 'Chunsoft, Top_Kec'
         if folder == 'status':

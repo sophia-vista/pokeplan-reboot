@@ -31,17 +31,19 @@ private fun Density.dot(width: Float, state: DiveState, size: DiveMapSize): Floa
     return max(1f, floor(width * share / state.map.first().length))
 }
 
-internal fun Density.diveMapBounds(width: Float, state: DiveState, size: DiveMapSize): Rect {
+private fun Density.diveMapBounds(width: Float, state: DiveState, size: DiveMapSize): Rect {
     val dot = dot(width, state, size)
     val wide = dot * state.map.first().length
     val left = if (size == DiveMapSize.WHOLE) (width - wide) / 2 else width - wide - Spacing.S.toPx()
     return Rect(Offset(left, Spacing.S.toPx()), Size(wide, dot * state.map.size))
 }
 
-internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize) {
+internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset) {
     if (size == DiveMapSize.OFF) return
     val wide = state.map.first().length
-    val bounds = diveMapBounds(this.size.width, state, size)
+    val corner = diveMapBounds(this.size.width, state, size)
+    val covers = size == DiveMapSize.CORNER && corner.inflate(Spacing.L.toPx()).contains(hero)
+    val bounds = if (covers) corner.translate(Spacing.S.toPx() - corner.left, 0f) else corner
     val dot = dot(this.size.width, state, size)
     val line = max(1f, dot / 4)
     fun known(spot: DiveSpot) = spot.x in 0 until wide && spot.y in state.map.indices && spot.y * wide + spot.x in state.seen

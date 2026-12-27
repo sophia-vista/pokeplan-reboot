@@ -144,6 +144,8 @@ class ContestsTest {
         assertEquals(0, Contests.condition(data, ContestKind.BEAUTY, star.id))
         assertEquals(Contests.APPEAL + Contests.CONDITION_MAX, Contests.start(data, ContestKind.COOL, star, 3L).appeal)
         assertEquals(Contests.APPEAL, Contests.start(data, ContestKind.BEAUTY, star, 3L).appeal)
+        val start = Contests.start(data, ContestKind.COOL, star, 3L)
+        assertEquals(listOf(Contests.APPEAL + Contests.CONDITION_MAX) + List(Contests.RIVALS) { Contests.APPEAL }, start.totals)
     }
 
     @Test
@@ -153,5 +155,69 @@ class ContestsTest {
         assertTrue(Blender.hit(there + Blender.TURN_MILLIS * 3))
         assertFalse(Blender.hit(0))
         assertFalse(Blender.hit(there + Blender.TURN_MILLIS / 2))
+    }
+
+    private val masters = WorldData(ribbons = ContestKind.entries.take(Contests.FESTIVAL_OPENS).associate { it.name to Contests.RANKS.size })
+
+    private fun played(data: WorldData, p: OwnedPokemon, start: ContestShow): ContestShow {
+        var show = start
+        while (true) {
+            while (!show.over) show = Contests.play(show, p, show.turns.size % show.moves.size)
+            if (!show.between) return show
+            show = Contests.nextShow(data, show, p)
+        }
+    }
+
+    @Test
+    fun theFestivalOpensAtThreeMastersAndSumsThreeShows() {
+        assertNull(Contests.festival(WorldData(), star, 1L))
+        val start = assertNotNull(Contests.festival(masters, star, 1L))
+        assertEquals(start.rivals.toSet(), start.seasoned)
+        val end = played(masters, star, start)
+        assertEquals(Contests.FESTIVAL_SHOWS - 1, end.stage)
+        assertEquals(end.banked.first() + end.totals.first(), end.grand.first())
+    }
+
+    @Test
+    fun aFestivalSeasonPaysItsFirstWinOnly() {
+        val champion = mon("a", 6, 100)
+        val show = assertNotNull(Contests.festival(masters, champion, 1L)).copy(
+            stage = Contests.FESTIVAL_SHOWS - 1, banked = listOf(999, 0, 0, 0),
+            turns = List(Contests.TURNS) { ContestTurn("Tackle", listOf(1, 0, 0, 0)) },
+        )
+        assertEquals(Contests.FESTIVAL_PRIZES.first(), Contests.prize(masters, show)?.poke)
+        val after = Contests.recorded(Contests.awarded(masters, show), show, champion)
+        assertEquals(2, Contests.season(after))
+        assertNull(Contests.prize(after, show))
+        assertEquals(1, after.winners.size)
+        assertEquals(1, after.winners.first().season)
+    }
+
+    @Test
+    fun rivalsYouHaveMetReturnStrongerAtHighRanks() {
+        val met = masters.copy(rivalsMet = setOf(25, 35, 39, 52), ribbons = mapOf(), honours = mapOf("a" to Honours(ribbons = mapOf(ContestKind.COOL.name to Contests.SEASONED_RANK))))
+        val champion = mon("a", 6, 100)
+        val show = Contests.start(met, ContestKind.COOL, champion, 4L)
+        assertEquals(show.rivals.toSet(), show.seasoned)
+        assertTrue(show.rivals.all { show.habits(it).size == 2 && show.habits(it).distinct().size == 2 })
+        assertTrue(Contests.start(met, ContestKind.COOL, mon("b", 6, 100), 4L).seasoned.isEmpty())
+    }
+
+    @Test
+    fun theFirstFestivalCanBeWonByAStrongPokemon() {
+        val champion = mon("a", 6, 100)
+        val data = masters.copy(condition = ContestKind.entries.associate { Contests.setKey(it, "a") to Contests.CONDITION_MAX },
+            contestSets = ContestKind.entries.associate { Contests.setKey(it, "a") to Contests.bestSet(it, champion).map { m -> m.identifier } })
+        val wins = (0L until 20L).count { seed ->
+            var show = assertNotNull(Contests.festival(data, champion, seed))
+            while (true) {
+                while (!show.over) show = (0 until show.moves.size).map { Contests.play(show, champion, it) }.maxBy { it.turns.last().hearts.first() * 10 + it.crowd }
+                if (!show.between) break
+                show = Contests.nextShow(data, show, champion)
+            }
+            show.won
+        }
+        println("festival wins $wins of 20")
+        assertTrue(wins > 0)
     }
 }
