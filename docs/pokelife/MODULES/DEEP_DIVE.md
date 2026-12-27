@@ -56,7 +56,7 @@ Never on floor 1 or a boss floor, and never both on one floor. Each turns up on 
 
 - **Shop:** the games' carpet, a Kecleon keeper and three things for sale: Apple 50, Geo Pebble 30, sometimes a Gummi 150 *(tune)*. A thing picked up goes on a tab. Stepping off the carpet pays it from the run's treasure (from Poké once slice 2 adds it). **Put it back** returns what you still hold.
 - **Theft:** with too little treasure, the first step off only warns. The next one is theft: the keeper and two more Kecleon attack, more arrive until the stairs, and they move twice as fast. What still lies on the carpet is then free. A Gummi not yet paid for is not kept by fainting.
-- **Monster House:** a room that fills with foes as you walk in, with extra items and traps. Its foes are of the dungeon's own kinds.
+- **Monster House:** a room that fills with foes as you walk in, with extra items and traps. Its foes are of the dungeon's own kinds: 3 to 5 of them *(tune)*, with two thirds of the usual health, at least 3 squares away and asleep until you come close (owner, 27 December 2026: it was too deadly).
 
 ## Dungeons until slice 2
 

@@ -120,6 +120,7 @@ object DeepDive {
     const val AILMENT_CHANCE = 30
     const val SLEEPERS = 4
     const val WAKE = 2
+    const val HOUSE_GAP = 3
     const val POISON_DAMAGE = 8
     const val TRAPS = 3
     const val SKILLS_ON = 3
@@ -465,9 +466,9 @@ object DeepDive {
         val house = state.house ?: return state
         if (state.hero.spot !in house) return state
         val depth = dungeons[state.dungeon].depth + state.floor
-        val hp = 12 + 3 * depth
-        val crowd = free(state).filter { it in house }.shuffled(random).take((6 + depth / 4).coerceAtMost(10))
-        val pack = crowd.mapIndexed { i, spot -> DiveUnit(dungeons[state.dungeon].foes.random(random), spot, hp, hp, HOUSE_ID + i) }
+        val hp = (12 + 3 * depth) * 2 / 3
+        val crowd = free(state).filter { it in house && apart(it, state.hero.spot) >= HOUSE_GAP }.shuffled(random).take((3 + depth / 6).coerceAtMost(5))
+        val pack = crowd.mapIndexed { i, spot -> DiveUnit(dungeons[state.dungeon].foes.random(random), spot, hp, hp, HOUSE_ID + i, asleep = true) }
         return state.copy(foes = state.foes + pack, house = null, note = DiveNote.HOUSE)
     }
 
