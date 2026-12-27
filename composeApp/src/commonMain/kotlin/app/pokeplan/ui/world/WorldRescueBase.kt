@@ -72,6 +72,8 @@ import androidx.compose.foundation.layout.width
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.SpriteAction
+import app.pokeplan.ui.battle.moveEffect
+import app.pokeplan.ui.battle.signatureMove
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.launcher.drawInnerCorners
 import app.pokeplan.ui.launcher.townMap
@@ -725,6 +727,9 @@ private fun HoldButton(label: String, color: androidx.compose.ui.graphics.Color,
     )
 }
 
+private const val ATTACK_SECONDS = 1.6f
+private const val LUNGE_SECONDS = 0.15f
+
 private fun giant(form: Int): Int = if (RescueBase.form(form).kind == FormKind.GMAX) 2 else 1
 
 @Composable
@@ -747,6 +752,9 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
         val walk = Heading.entries.flatMap { heading -> all(team, heading.action).map { (it.key to heading) to it.value } }.toMap()
         value = Scene(walk, all(team, SpriteAction.HOP), all(foes, SpriteAction.WALK_DOWN), all(foes, SpriteAction.HURT))
     }
+    val attackers = if (place == Place.BATTLE) state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE } else emptyList()
+    val attackerForms = attackers.map { RescueBase.shown(state, it) }
+    val effects by produceState(emptyList<app.pokeplan.ui.battle.MoveEffect?>(), attackerForms) { value = attackerForms.map { moveEffect(signatureMove(it)) } }
     val meadow by produceState<ImageBitmap?>(null) { value = decodeAsset("files/rescue-maps/FRIEND_AREA_SKY_BLUE_PLAINS.png") }
     var tappedAt by remember { mutableFloatStateOf(-10f) }
     var gained by remember { mutableStateOf("") }
@@ -825,7 +833,10 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                     val zoom = minOf(if (boss) scale * 3 else scale * 2, (w * 0.4f / frames.maxOf { it.animation.width }).toInt(), (h * 0.38f / tall).toInt()).coerceAtLeast(1)
                     stand(shown, now, w * 0.5f + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, h * 0.44f - 0.25f * tall * zoom, zoom)
                 }
-                val fighters = state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }
+                val fighters = attackers
+                val beat = (now / ATTACK_SECONDS).toInt()
+                val into = now - beat * ATTACK_SECONDS
+                val acting = if (reduce || fighters.isEmpty()) -1 else beat % fighters.size
                 fighters.forEachIndexed { at, i ->
                     val species = RescueBase.shown(state, i)
                     (strips.walk[species to Heading.UP] ?: strips.hop[species])?.let {
@@ -834,10 +845,11 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                         val inRow = if (fighters.size <= 3) fighters.size else if (row == 0) 3 else fighters.size - 3
                         val x = w * (0.5f + 0.19f * ((if (fighters.size <= 3) at else at % 3) - (inRow - 1) / 2f))
                         val bottom = h * (if (fighters.size <= 3) 0.78f else if (row == 0) 0.66f else 0.88f)
-                        val lunge = if (struck && row == 0) 4.dp.toPx() else 0f
+                        val lunge = if (struck && row == 0 || at == acting && into < LUNGE_SECONDS) 6.dp.toPx() else 0f
                         stand(it, now + at * 0.25f, x, bottom - 0.25f * it.animation.height * zoom - lunge, zoom)
                     }
                 }
+                effects.getOrNull(acting)?.let { moveEffect(it, ((into - LUNGE_SECONDS) * 1000).toInt(), w * 0.5f, h * 0.36f, scale) }
                 if (fighters.isEmpty()) label(measure, "Send a helper to battle", title, w / 2, h * 0.72f, Pixel.Outline)
             }
         } else {
