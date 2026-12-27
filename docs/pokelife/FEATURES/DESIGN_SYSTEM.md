@@ -15,12 +15,42 @@ What the modules are is in `../PRODUCT_BIBLE.md`. Which art may be used is in `A
 1. Pokémon gives the personality, the plain interface gives the clarity. Art and effects never hide, delay or compete with a real-life task.
 2. Records come first, and what is not needed on every visit stays hidden until asked for.
 3. One thing leads the eye on each screen. Use size, weight and spacing before another border or box.
-4. Use a shared part or token before making a new one. A new shared part is written here first.
+4. Use a shared part or token before making a new one ("Shared parts" below). A new shared part is written here first.
 5. Never punish a missed day in words, colour or layout.
 
 **Two strengths of the style.** PLAN, CARE, HEAL, MINT, BASE, LINK and GEAR use it with restraint, with compact rows, tables, calendars and charts. WORLD and the launcher may be more immersive: scenes, portraits, dialogue, maps. They still share the tokens, controls, states and accessibility rules. WORLD's game look is not used in the other modules.
 
 A module may change its layout and density. It may not change type, spacing, borders, controls, state colours or behaviour. A real exception goes in the module's own file with its reason.
+
+### Shared parts
+
+One job, one part, in every module, WORLD's games included. Where a job lists several parts, they are being merged into the first one (REP-327); new screens use the first.
+
+| Job | Part | Not for |
+|---|---|---|
+| A record or fact in a list | `RecordRow`; in WORLD `FactRow` | A setting |
+| A setting or one value of a form | `SettingLine`; a switch is `ToggleRow` | A record |
+| A list of places | `MenuRows`, `MenuList` | Records |
+| The line between rows | `Rule` | Space between groups, which is a gap |
+| A section that folds | `Accordion`; inside a form `FormDisclosure` | A single hidden line |
+| A key | `PixelButton`, `PixelIconButton` | A whole row |
+| Pills, a dropdown | `PixelChoice`, `PixelDropdown` | |
+| A field, a date, a time | `PixelField`, `PixelDateField`, `PixelTimeField` | |
+| The end of a form | `FormSave` | |
+| A pop-up | `NavSheet` | A Pokémon moment, a full-screen picture |
+| Asking before something is lost | `Confirm` | What Undo can bring back |
+| Nothing here yet | `EmptyState` | |
+| A page with Back | `SectionScaffold` and `pageFrame` | |
+| A module's menu | `ModuleMenuKey` | |
+| A bar | `PixelBar` | |
+| A date, a clock time | `AppFormats` | |
+| A length of time | `formatHms` | |
+| A moving scene's clock | `rememberRunningSeconds` | |
+
+- **Extend, do not copy.** A part that almost fits gets an option. A module makes no private version.
+- **The second use makes it shared:** the same change moves it out of the first screen.
+- **Rules live in the engines, not in screens:** rewards, saving, reminders and game turns. `docs/code-map.md` says where each is.
+- `SharedPartsTest` counts the hand-made copies left in each file. The count only goes down.
 
 ### Moving around
 
