@@ -47,6 +47,13 @@ object MaisonBattle {
         base * (if (move.type in attacker.types) 1.5 else 1.0) * matchup(move.type, target.types) * (move.accuracy ?: 100) / 100.0
     } * attacker.power
 
+    fun blow(attacker: Side, target: Side): Double {
+        val them = Fighter(target)
+        return hit(Fighter(attacker), them) / them.most
+    }
+
+    fun faster(a: Side, b: Side): Boolean = Fighter(a).speed >= Fighter(b).speed
+
     fun won(active: Int, rotation: Boolean, mine: List<Side>, theirs: List<Side>, random: Random): Boolean {
         val us = mine.map(::Fighter)
         val them = theirs.map(::Fighter)

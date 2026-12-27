@@ -51,6 +51,11 @@ data class MaisonState(
     val mega: MaisonLine? = null,
     val away: MaisonAway? = null,
     val diancie: Boolean = false,
+    val passes: Int = 0,
+    val passAt: Long = 0,
+    val duels: Int = 0,
+    val duelWins: Int = 0,
+    val duel: MaisonDuel? = null,
 ) {
     fun team(line: MaisonLine): List<MaisonMon> = teams[line].orEmpty()
     fun streak(line: MaisonLine): Int = streaks[line] ?: 0
@@ -96,7 +101,7 @@ object Maison {
         297, 164, 195, 22, 53, 87, 99, 110, 119, 47, 20, 264,
     )
 
-    fun start(seed: Long, now: Long): MaisonState = MaisonState(seed = seed, at = now, next = now + ARRIVAL_MILLIS, cheerAt = now)
+    fun start(seed: Long, now: Long): MaisonState = MaisonState(seed = seed, at = now, next = now + ARRIVAL_MILLIS, cheerAt = now, passes = 1, passAt = now)
 
     fun interval(state: MaisonState): Long = ARRIVAL_MILLIS - SOONER_MILLIS * state.level(MaisonUpgrade.CORRIDOR)
 
@@ -225,9 +230,17 @@ object Maison {
         return state.copy(cheers = cheers, cheerAt = if (cheers == CHEERS) now else state.cheerAt + gained * CHEER_REFILL)
     }
 
+    private fun passed(state: MaisonState, now: Long): MaisonState {
+        if (state.passes >= MaisonChallenge.PASSES) return state.copy(passAt = maxOf(now, state.passAt))
+        val gained = ((now - state.passAt) / MaisonChallenge.PASS_MILLIS).coerceIn(0, MaisonChallenge.PASSES.toLong()).toInt()
+        if (gained == 0) return state
+        val passes = (state.passes + gained).coerceAtMost(MaisonChallenge.PASSES)
+        return state.copy(passes = passes, passAt = if (passes == MaisonChallenge.PASSES) now else state.passAt + gained * MaisonChallenge.PASS_MILLIS)
+    }
+
     private fun setBack(state: MaisonState, now: Long): MaisonState {
         val ahead = (state.at - now - AWAY_MILLIS).coerceAtLeast(0)
-        return if (ahead == 0L) state else state.copy(at = state.at - ahead, next = state.next - ahead, cheerAt = state.cheerAt - ahead)
+        return if (ahead == 0L) state else state.copy(at = state.at - ahead, next = state.next - ahead, cheerAt = state.cheerAt - ahead, passAt = state.passAt - ahead)
     }
 
     fun settle(state: MaisonState, now: Long, away: Boolean = false): MaisonState {
@@ -241,7 +254,7 @@ object Maison {
         }
         if (now > horizon) out = out.copy(next = now + (out.next - horizon))
         if (away) out.away?.let { out = out.copy(away = it.copy(millis = it.millis + horizon - state.at)) }
-        return refilled(out, now).copy(at = now)
+        return passed(refilled(out, now), now).copy(at = now)
     }
 
     fun cheer(state: MaisonState): MaisonState =

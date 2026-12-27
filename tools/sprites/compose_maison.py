@@ -14,14 +14,6 @@ if len(sys.argv) < 2:
 CHECKOUT = os.path.realpath(sys.argv[1])
 PEOPLE = ('youngster', 'beauty', 'black_belt', 'gentleman', 'lass', 'man_1', 'hiker', 'expert_m', 'woman_1')
 BACK_FRAME = 1
-ROOMS = {
-    'room_singles': ('BattleTowerBattleRoom', 0, 0),
-    'room_doubles': ('BattlePalaceBattleRoom', 0, 0),
-    'room_triples': ('BattleArenaBattleRoom', 0, 8),
-    'room_rotation': ('BattleFactoryBattleRoom', 0, 0),
-}
-ROOM = (160, 144)
-LOBBY_BOX = (20, 0, 380, 160)
 BANNER_BOX = (60, 0, 260, 104)
 
 
@@ -100,11 +92,6 @@ def person(name):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, (layout, dx, dy) in ROOMS.items():
-        image = render(layout)
-        cx, cy = image.width // 2 + dx, image.height // 2 + dy
-        image.crop((cx - ROOM[0] // 2, cy - ROOM[1] // 2, cx + ROOM[0] // 2, cy + ROOM[1] // 2)).save(os.path.join(OUT, f'{name}.png'), optimize=True)
-    render('BattleTowerLobby').crop(LOBBY_BOX).save(os.path.join(OUT, 'lobby.png'), optimize=True)
     render('BattleDomeBattleRoom').crop(BANNER_BOX).save(os.path.join(OUT, 'banner.png'), optimize=True)
     for name in PEOPLE:
         person(name).save(os.path.join(OUT, f'person_{name}.png'), optimize=True)
