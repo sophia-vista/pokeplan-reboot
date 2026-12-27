@@ -391,7 +391,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Contests.kt`, Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` and `AthlonGamesMore.kt` |
 | Battle systems: grid turns, move effects | `world-core` `grid/GridBattle.kt` (move rules from `DiveMoves.kt`); `composeApp` `ui/battle/MoveEffects.kt`; `tools/sprites/extract_sky_moves.py` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
-| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
+| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |

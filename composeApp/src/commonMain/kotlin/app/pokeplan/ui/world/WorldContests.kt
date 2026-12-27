@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.pokeplan.app.world.worldContestFestival
 import app.pokeplan.app.world.worldContestPlay
 import app.pokeplan.app.world.worldContestQuit
 import app.pokeplan.app.world.worldContestSet
@@ -83,6 +84,9 @@ import app.pokeplan.world.RivalHabit
 private const val ACT_MILLIS = 900L
 private const val SCREEN_WIDTH = 240f
 
+private fun showTitle(show: ContestShow) =
+    if (show.festival) "Show ${show.stage + 1}, ${show.kind.label}" else "${Contests.RANKS[show.rank]} ${show.kind.label}"
+
 private fun mascot(kind: ContestKind): Int = when (kind) {
     ContestKind.COOL -> 448
     ContestKind.BEAUTY -> 350
@@ -90,8 +94,6 @@ private fun mascot(kind: ContestKind): Int = when (kind) {
     ContestKind.SMART -> 65
     ContestKind.TOUGH -> 68
 }
-
-private fun ribbon(kind: ContestKind, rank: Int) = "${kind.name.lowercase()}-$rank"
 
 @Composable
 private fun Soft(text: String, color: androidx.compose.ui.graphics.Color = Pixel.InkSoft) = Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
@@ -106,6 +108,7 @@ internal fun WorldContestView(model: AppModel) {
     var kind by remember { mutableStateOf<ContestKind?>(null) }
     var entrantId by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf<ContestPage?>(null) }
     var finished by remember { mutableStateOf<Pair<ContestShow, ContestPrize?>?>(null) }
     var acting by remember { mutableStateOf<Pair<ContestShow, ContestPrize?>?>(null) }
     val still = model.stillMotion()
@@ -113,7 +116,7 @@ internal fun WorldContestView(model: AppModel) {
     val saved = model.data.world.contest
     fun close(result: Pair<ContestShow, ContestPrize?>) {
         acting = null
-        if (!result.first.over) return
+        if (!result.first.over || result.first.between) return
         entrantId = result.first.entrantId
         kind = result.first.kind
         playing = false
@@ -126,6 +129,13 @@ internal fun WorldContestView(model: AppModel) {
         playing = model.store.worldContestStart(k, id) != null
         model.effect(Sfx.CONFIRM)
     }
+    fun festival(p: OwnedPokemon) {
+        finished = null
+        acting = null
+        page = null
+        playing = model.store.worldContestFestival(p.id) != null
+        model.effect(Sfx.CONFIRM)
+    }
     val done = finished
     val onStage = acting
     when {
@@ -136,7 +146,7 @@ internal fun WorldContestView(model: AppModel) {
         }
         done != null && entrant != null -> {
             UpTo { finished = null }
-            Results(entrant, done.first, done.second, again = { begin(done.first.kind, entrant.id) }, moves = { finished = null }, leave = { finished = null; entrantId = null; kind = null })
+            Results(entrant, done.first, done.second, again = { if (done.first.festival) festival(entrant) else begin(done.first.kind, entrant.id) }, moves = { finished = null }, leave = { finished = null; entrantId = null; kind = null })
         }
         playing && saved != null && model.data.player.pokemon.any { it.id == saved.entrantId } -> {
             UpTo { playing = false; entrantId = null; kind = null }
@@ -145,7 +155,15 @@ internal fun WorldContestView(model: AppModel) {
                 model.store.worldContestPlay(choice)?.let { result -> if (still) close(result) else acting = result }
             }
         }
-        kind == null -> Hall(model, resume = { playing = true }, open = { kind = it; entrantId = null })
+        page != null -> {
+            UpTo { page = null }
+            when (page!!) {
+                ContestPage.FESTIVAL -> FestivalEntry(model, ::festival)
+                ContestPage.CASE -> RibbonCase(model)
+                ContestPage.WINNERS -> WinnersHall(model)
+            }
+        }
+        kind == null -> Hall(model, resume = { playing = true }, pages = { page = it }, open = { kind = it; entrantId = null })
         entrant == null -> {
             UpTo { kind = null }
             Entrants(model, kind!!) { entrantId = it }
@@ -158,13 +176,13 @@ internal fun WorldContestView(model: AppModel) {
 }
 
 @Composable
-private fun Hall(model: AppModel, resume: () -> Unit, open: (ContestKind) -> Unit) {
+private fun Hall(model: AppModel, resume: () -> Unit, pages: (ContestPage) -> Unit, open: (ContestKind) -> Unit) {
     val world = model.data.world
     val saved = world.contest
     val waiting = model.data.player.pokemon.firstOrNull { it.id == saved?.entrantId }
     if (saved != null && waiting != null) Column {
         WorldHead("Your show")
-        FactRow("${waiting.nickname}, ${saved.kind.label}", "Turn ${saved.turns.size + 1} of ${Contests.TURNS}", lead = { OwnedFace(waiting) }, chevron = true, onClick = resume)
+        FactRow("${waiting.nickname}, ${if (saved.festival) "Grand Festival" else saved.kind.label}", (if (saved.festival) "Show ${saved.stage + 1}, turn " else "Turn ") + "${saved.turns.size + 1} of ${Contests.TURNS}", lead = { OwnedFace(waiting) }, chevron = true, onClick = resume)
         PixelButton("Give up the show", { model.store.worldContestQuit() }, color = Pixel.InkSoft, compact = true)
     }
     Column {
@@ -178,6 +196,7 @@ private fun Hall(model: AppModel, resume: () -> Unit, open: (ContestKind) -> Uni
             )
         }
     }
+    FestivalRows(model, pages)
 }
 
 @Composable
@@ -207,7 +226,7 @@ private fun Entrants(model: AppModel, kind: ContestKind, pick: (String) -> Unit)
 }
 
 @Composable
-private fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, start: () -> Unit) {
+internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, start: (() -> Unit)?) {
     var choosing by remember(p.id, kind) { mutableStateOf(false) }
     var blending by remember(p.id, kind) { mutableStateOf(false) }
     if (blending) {
@@ -234,8 +253,10 @@ private fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, start
         WorldHead("Contest moves")
         moves.forEach { MoveCard(it, listOfNotNull(if (Contests.fits(kind, it)) "Suits" else null) + effectLines(it)) }
         if (moves.isEmpty()) Soft("No moves yet, so it will Struggle.")
-        if (world.contest != null) Soft("Starting ends your saved show.")
-        PixelButton("Start the show", start, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+        if (start != null) {
+            if (world.contest != null) Soft("Starting ends your saved show.")
+            PixelButton("Start the show", start, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+        }
         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Change moves", { choosing = true }, color = Pixel.InkSoft, compact = true)
             PixelButton("Best set", { save(Contests.bestSet(kind, p).map { it.identifier }) }, color = Pixel.InkSoft, compact = true)
@@ -296,7 +317,7 @@ private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, don
         turn.combo -> "$name used ${turn.move}. A combo!"
         else -> "$name appealed with ${turn.move}!"
     }
-    WorldHead("${Contests.RANKS[show.rank]} ${show.kind.label}, turn ${show.turns.size} of ${Contests.TURNS}")
+    WorldHead("${showTitle(show)}, turn ${show.turns.size} of ${Contests.TURNS}")
     BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Skip", onClick = end)) {
         val px = maxWidth / SCREEN_WIDTH
         Box(Modifier.size(px * 148, px * 112).clip(PixelShape)) {
@@ -354,7 +375,7 @@ private fun Stage(model: AppModel, p: OwnedPokemon, show: ContestShow) {
                         Dex.defaultForm(species).id, false, Dex.species(species).name, size = 96.dp,
                     )
                 }
-                Score(if (species in met) RivalHabit.of(species).label else Dex.species(species).name, show.totals[i])
+                Score(if (species in met) show.habits(species).joinToString("\n") { it.label } else Dex.species(species).name, show.totals[i])
                 }
             }
         }
@@ -422,14 +443,13 @@ private fun Effect(type: PokemonType, hearts: Int, key: Int) {
 @Composable
 private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
     val p = model.data.player.pokemon.first { it.id == show.entrantId }
-    WorldHead("${Contests.RANKS[show.rank]} ${show.kind.label}, turn ${show.turns.size + 1} of ${Contests.TURNS}")
+    WorldHead("${showTitle(show)}, turn ${show.turns.size + 1} of ${Contests.TURNS}")
     Stage(model, p, show)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Soft("Crowd ${show.crowd} of ${Contests.CROWD_MAX}. Full adds ${Contests.BURST}.")
         PixelBar(show.crowd / Contests.CROWD_MAX.toFloat(), color = Module.WORLD.look.accent)
     }
-    if (show.jamComing) {
-        val jammer = show.rivals.first { RivalHabit.of(it) == RivalHabit.JAMMER }
+    show.jammer?.takeIf { show.jamComing }?.let { jammer ->
         Text("${Dex.species(jammer).name} will interrupt. Use a Steady move.", style = MaterialTheme.typography.bodyLarge, color = Pixel.Red)
     }
     val moves = show.moveInfos()
@@ -451,19 +471,21 @@ private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
 @Composable
 private fun Results(p: OwnedPokemon, show: ContestShow, prize: ContestPrize?, again: () -> Unit, moves: () -> Unit, leave: () -> Unit) {
     WorldHead(if (show.won) "${p.nickname} won" else "${p.nickname} did not win")
-    if (prize != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+    if (show.festival && show.won) Text(if (prize != null) "Season ${show.season}: ${prize.poke} Poké." else "Season ${show.season} is yours.", style = MaterialTheme.typography.bodyLarge)
+    else if (prize != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
         RibbonIcon(ribbon(show.kind, show.rank + 1), null, size = 64.dp)
         Text("${Contests.RANKS[show.rank]} ribbon and ${prize.poke} Poké" + if (prize.candy) ", and an Exp. Candy." else ".", style = MaterialTheme.typography.bodyLarge)
     }
-    val totals = show.totals
+    val totals = show.grand
     Column {
         totals.indices.sortedByDescending { totals[it] }.forEachIndexed { place, i ->
             val name = if (i == 0) p.nickname else Dex.species(show.rivals[i - 1]).name
-            FactRow(name, if (i == 0) "" else RivalHabit.of(show.rivals[i - 1]).let { "${it.label}. ${it.help}" }, value = "${PLACES[place]}, ♥ ${totals[i]}")
+            FactRow(name, if (i == 0) "" else show.habits(show.rivals[i - 1]).joinToString(". ") { "${it.label}: ${it.help.lowercase()}" }, value = "${PLACES[place]}, ♥ ${totals[i]}")
         }
     }
     Column {
-        WorldHead("Your turns")
+        WorldHead(if (show.festival) "Your last show" else "Your turns")
+        if (show.festival) FactRow("Earlier shows", value = "♥ ${show.banked.firstOrNull() ?: 0}")
         FactRow("Appeal round", value = "♥ ${show.appeal}")
         show.turns.forEachIndexed { n, t ->
             val notes = listOfNotNull(
@@ -476,6 +498,6 @@ private fun Results(p: OwnedPokemon, show: ContestShow, prize: ContestPrize?, ag
         }
     }
     PixelButton("Play again", again, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
-    PixelButton("Change moves", moves, Modifier.fillMaxWidth(), Pixel.InkSoft)
+    if (!show.festival) PixelButton("Change moves", moves, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Done", leave, Modifier.fillMaxWidth(), Pixel.InkSoft)
 }
