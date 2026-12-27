@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import kotlinx.coroutines.delay
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Emotion
@@ -45,6 +46,7 @@ import app.pokeplan.world.Blender
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.Contests
 
+private const val EATING_AFTER_MILLIS = 700L
 private const val MACHINE_WIDTH = 240f
 private const val MACHINE_HEIGHT = 160f
 private const val HITS = Contests.BLOCK_BERRIES
@@ -72,7 +74,7 @@ internal fun WorldBlenderView(model: AppModel, kind: ContestKind, p: OwnedPokemo
         spinning = false
         if (model.store.worldContestBlend(kind, p.id, perfect)) {
             made = Contests.condition(model.data.world, kind, p.id) - condition
-            model.effect(Sfx.CONFIRM)
+            model.effect(Sfx.ITEM_GET)
             model.haptic()
         }
     }
@@ -80,6 +82,10 @@ internal fun WorldBlenderView(model: AppModel, kind: ContestKind, p: OwnedPokemo
     val gained = made
     when {
         gained != null -> {
+            LaunchedEffect(Unit) {
+                delay(EATING_AFTER_MILLIS)
+                model.effect(Sfx.EATING)
+            }
             HallStage(kind, 176.dp) {
                 AnimatedSprite(
                     p.shownForm.id, p.isShiny, p.nickname, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S), size = 144.dp,
@@ -126,7 +132,10 @@ private fun Machine(model: AppModel, kind: ContestKind, finish: (Boolean) -> Uni
     fun tap() {
         val turn = elapsed / Blender.TURN_MILLIS
         if (turn == counted) return
-        if (!Blender.hit(elapsed)) return finish(false)
+        if (!Blender.hit(elapsed)) {
+            model.effect(Sfx.ERROR)
+            return finish(false)
+        }
         counted = turn
         hits++
         model.effect(Sfx.CONFIRM)
