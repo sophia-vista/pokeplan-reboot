@@ -732,8 +732,9 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                 fighters.forEachIndexed { at, i ->
                     val species = RescueBase.shown(state, i)
                     val attack = if (at == acting) strips.attack[species]?.takeIf { into < it.animation.times.sum() / 1000f } else null
-                    (attack ?: strips.walk[species to Heading.UP] ?: strips.hop[species])?.let {
-                        val zoom = minOf(scale, (w * 0.18f / it.animation.width).toInt(), (h * 0.26f / it.animation.height).toInt()).coerceAtLeast(1) * giant(species)
+                    (strips.walk[species to Heading.UP] ?: strips.hop[species])?.let { steady ->
+                        val zoom = minOf(scale, (w * 0.18f / steady.animation.width).toInt(), (h * 0.26f / steady.animation.height).toInt()).coerceAtLeast(1) * giant(species)
+                        val it = attack ?: steady
                         val row = if (fighters.size <= 3) 0 else at / 3
                         val inRow = if (fighters.size <= 3) fighters.size else if (row == 0) 3 else fighters.size - 3
                         val x = w * (0.5f + 0.19f * ((if (fighters.size <= 3) at else at % 3) - (inRow - 1) / 2f))
