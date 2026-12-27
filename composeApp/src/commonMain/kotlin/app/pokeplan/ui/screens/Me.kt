@@ -38,7 +38,6 @@ import app.pokeplan.ui.AppVersion
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.focusRing
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -128,7 +127,7 @@ private fun TrainerCard(model: AppModel, openStats: () -> Unit) {
         }
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-                .clickable(role = Role.Button, onClickLabel = "Open Stats", onClick = openStats).padding(vertical = Spacing.S),
+                .rowTap("Open Stats", onClick = openStats).padding(vertical = Spacing.S),
         ) {
             val numbers = listOf(
                 data.activeDays.size to "active days",
@@ -199,7 +198,7 @@ internal fun MeLine(label: String, value: String, detail: String = "", onClick: 
     val stacked = LocalDensity.current.fontScale > 1.3f
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-            .clickable(role = Role.Button, onClickLabel = "Open $label", onClick = onClick)
+            .rowTap("Open $label", onClick = onClick)
             .semantics(mergeDescendants = true) {}.padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {

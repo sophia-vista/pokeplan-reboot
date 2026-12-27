@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
 import androidx.compose.runtime.DisposableEffect
@@ -91,7 +92,7 @@ internal fun MintLine(onClick: (() -> Unit)? = null, onClickLabel: String? = nul
     androidx.compose.ui.layout.Layout(
         content = { Column { content() }; trail() },
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-            .let { if (onClick != null) it.clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else it }
+            .let { if (onClick != null) it.rowTap(onClickLabel, onClick = onClick) else it }
             .padding(vertical = Spacing.S),
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth

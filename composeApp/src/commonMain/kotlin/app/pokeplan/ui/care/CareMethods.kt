@@ -1,7 +1,7 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,7 +65,7 @@ internal fun CareFoundRows(model: AppModel) {
         Column {
             Rule()
             Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Go to ${method.label}", role = Role.Button) { model.careSection = section }.heightIn(min = Spacing.Target),
+                Modifier.fillMaxWidth().rowTap("Go to ${method.label}") { model.careSection = section }.heightIn(min = Spacing.Target),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
             ) {
                 Text(method.ready, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
@@ -253,7 +254,7 @@ private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().clickable(enabled = !n.trashed, onClickLabel = "Open the note", onClick = onOpen).padding(vertical = Spacing.M),
+            Modifier.fillMaxWidth().rowTap("Open the note", onClick = onOpen, enabled = !n.trashed).padding(vertical = Spacing.M),
             verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

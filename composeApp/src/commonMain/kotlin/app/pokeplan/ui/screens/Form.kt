@@ -127,7 +127,7 @@ fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: 
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-                .clickable(role = Role.Button, onClick = onClick)
+                .rowTap(null, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = listOf(label, shown).filter { it.isNotEmpty() }.joinToString(", ") }
                 .padding(vertical = Spacing.M),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,

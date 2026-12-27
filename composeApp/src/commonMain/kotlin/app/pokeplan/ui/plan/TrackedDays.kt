@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -177,7 +178,7 @@ internal fun TrackersPage(model: AppModel, editing: String?, edit: (String?) -> 
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.M)) {
                 if (trackers.isEmpty()) Text("Name what a day can be, such as Office or WFH, and see it in Month.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 trackers.forEach { t ->
-                    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { edit(t.id) }.semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M)) {
+                    Column(Modifier.fillMaxWidth().rowTap(null) { edit(t.id) }.semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M)) {
                         Text(t.name, style = MaterialTheme.typography.bodyLarge)
                         Text(t.states.joinToString(", ") { it.word }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }

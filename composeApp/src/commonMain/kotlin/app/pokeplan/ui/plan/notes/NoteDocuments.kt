@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.PixelIconButton
 import androidx.compose.foundation.Image
@@ -135,7 +136,7 @@ internal fun NoteLinkLine(title: String, missing: Boolean, onOpen: () -> Unit, o
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(
             if (missing) "$title, that note is gone" else "See also: $title",
-            Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(enabled = !missing, role = Role.Button, onClickLabel = "Open $title", onClick = onOpen).padding(vertical = Spacing.M),
+            Modifier.weight(1f).heightIn(min = Spacing.Target).rowTap("Open $title", onClick = onOpen, enabled = !missing).padding(vertical = Spacing.M),
             style = MaterialTheme.typography.bodyLarge, color = if (missing) Pixel.InkSoft else ModuleAccent.PLAN.accent,
         )
         PixelButton("Remove", onRemove, color = Pixel.InkSoft, compact = true)

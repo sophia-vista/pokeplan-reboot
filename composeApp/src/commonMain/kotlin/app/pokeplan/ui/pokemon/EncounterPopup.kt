@@ -1,7 +1,7 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +38,7 @@ internal fun FoundRow(model: AppModel, id: String, label: String) {
     Column {
         Rule()
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = "See who it is", role = Role.Button) { model.encounterOpen = id }.heightIn(min = Spacing.Target),
+            Modifier.fillMaxWidth().rowTap("See who it is") { model.encounterOpen = id }.heightIn(min = Spacing.Target),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

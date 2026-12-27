@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.theme.Sizes
@@ -205,7 +206,7 @@ private fun DayAgenda(
             }
             timed.forEach { e ->
                 Row(
-                    Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
+                    Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.defaultMinSize(minHeight = Spacing.Target).rowTap("${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
                     Box(Modifier.size(10.dp).background(eventColor(e)))

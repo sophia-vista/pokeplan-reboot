@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.rowTap
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.FilterQuality
@@ -7,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -44,7 +44,7 @@ internal fun TownSquare(spots: List<SquareSpot>) {
                             val v = squareView(w, h)
                             p.place((v.x + s.x * SQUARE_W * v.scale - p.width / 2).toInt().coerceIn(0, (w - p.width).coerceAtLeast(0)), (v.y + s.y * SQUARE_H * v.scale - p.height / 2).toInt().coerceIn(0, (h - p.height).coerceAtLeast(0)))
                         }
-                    }.defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClick = s.open),
+                    }.defaultMinSize(minHeight = Spacing.Target).rowTap(null, onClick = s.open),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(s.label, Modifier.background(Pixel.Panel).border(Sizes.Line, Pixel.Ink).padding(horizontal = Spacing.S, vertical = Spacing.XS), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)

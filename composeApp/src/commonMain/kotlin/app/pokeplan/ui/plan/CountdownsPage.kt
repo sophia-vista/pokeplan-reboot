@@ -1,7 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,7 +99,7 @@ private fun CountLine(row: CountdownRow, today: LocalDate, open: () -> Unit) {
     val unit = if (row.days == 1) "day" else "days"
     val detail = row.detail(today)
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)
+        Modifier.fillMaxWidth().rowTap(null, onClick = open)
             .semantics(mergeDescendants = true) { contentDescription = "${row.countdown.title}, ${row.days} $unit, $detail" }
             .padding(vertical = Spacing.M),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,

@@ -18,7 +18,6 @@ import app.pokeplan.integrations.OnThisDay
 import app.pokeplan.ui.theme.TickButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.integrations.completeChoreFromAgenda
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -156,7 +155,7 @@ internal fun OnThisDayCard(model: AppModel) {
                         val accent = when (it.module) { RecordRef.MEMORY -> ModuleAccent.LINK; RecordRef.JOURNAL -> ModuleAccent.CARE; else -> ModuleAccent.PLAN }
                         Row(
                             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape)
-                                .clickable(onClickLabel = "Open ${it.title}", role = Role.Button) {
+                                .rowTap("Open ${it.title}") {
                                     if (it.module == RecordRef.MEMORY) model.store.onThisDayOpened()
                                     it.ref?.let { r -> openRecord(model, r) }
                                 },
@@ -186,7 +185,7 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
     val linked = e.ref?.let { Links.count(model.integrationData.links, it) } ?: 0
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clip(PixelShape)
-            .clickable(onClickLabel = "Open ${e.title}", role = Role.Button) { openAgendaEntry(model, e) },
+            .rowTap("Open ${e.title}") { openAgendaEntry(model, e) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         if (canTick && tickable(e)) TickButton("Mark ${e.title} done", {

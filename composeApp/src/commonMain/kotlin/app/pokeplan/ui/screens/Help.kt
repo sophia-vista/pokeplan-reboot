@@ -1,6 +1,5 @@
 package app.pokeplan.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -138,7 +137,7 @@ internal fun HelpView() {
 private fun HelpRow(item: HelpItem) {
     var open by remember(item.question) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }
+        Modifier.fillMaxWidth().rowTap(null) { open = !open }
             .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }
             .padding(vertical = Spacing.M),
         verticalArrangement = Arrangement.spacedBy(Spacing.S),

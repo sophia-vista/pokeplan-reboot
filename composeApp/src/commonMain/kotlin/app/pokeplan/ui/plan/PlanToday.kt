@@ -1,6 +1,6 @@
 package app.pokeplan.ui.plan
 
-import androidx.compose.foundation.clickable
+import app.pokeplan.ui.screens.rowTap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,7 +70,7 @@ internal fun PlanToday(model: AppModel, focusTab: Boolean) {
 @Composable
 private fun TodayRow(model: AppModel, task: Task, late: Boolean) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open task", role = Role.Button) { model.openTask(task.id) },
+        Modifier.fillMaxWidth().rowTap("Open task") { model.openTask(task.id) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
@@ -94,7 +94,7 @@ private fun PinnedNotes(model: AppModel) {
         pinned.forEach { n ->
             Text(
                 n.shownTitle,
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Open the note", role = Role.Button) {
+                Modifier.fillMaxWidth().rowTap("Open the note") {
                     model.notesAt = app.pokeplan.ui.plan.notes.NotesAt.Reading(n.id); model.planSection = app.pokeplan.ui.screens.PlanSection.NOTES
                 }.padding(vertical = Spacing.M),
                 style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,

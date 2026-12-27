@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -11,7 +12,6 @@ import app.pokeplan.heal.HealUnits
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.theme.SectionLabel
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -138,7 +138,7 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
             val shown = value ?: fallback?.line ?: latest?.first ?: "Not logged"
             val caption = if (index != null) dayName(trend.days[index], today) else (fallback?.day ?: latest?.second)?.let { dayName(it, today) }.orEmpty()
             Row(
-                Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open ${c.title}", role = Role.Button, onClick = c.open).padding(vertical = Spacing.S),
+                Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Open ${c.title}", onClick = c.open).padding(vertical = Spacing.S),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 app.pokeplan.ui.ItemIcon(iconOf(c), description = null)
