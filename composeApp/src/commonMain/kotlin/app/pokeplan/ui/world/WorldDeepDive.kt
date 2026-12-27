@@ -222,7 +222,17 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         take(DeepDive.descend(now, made.map, made.stairs, made.shop, made.house, made.rooms))
     }
 
-    SectionScaffold("Guild Expedition", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false, slim = { DiveTitle(state?.takeIf { !camp && !picking }) { listing = !listing } }) {
+    val inside = state?.takeIf { !camp && !picking }
+    SectionScaffold(
+        "Guild Expedition", inside?.let(::diveLine), onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                inside?.let { DivePurse(it) }
+                menu()
+            }
+        },
+        note = if (inside == null) app.pokeplan.ui.theme.HeaderNote() else app.pokeplan.ui.theme.HeaderNote(inside.belly <= DeepDive.PECKISH, "Show your upgrades") { listing = !listing },
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
         val tall = maxHeight
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -283,11 +293,11 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 now.bag.forEachIndexed { slot, kind ->
                                     DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { state?.let { take(DeepDive.use(it, slot)) } }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                     PixelButton("Attack", { state?.let { take(DeepDive.swing(it)) } }, color = Module.WORLD.look.accent, compact = true)
                                     PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
                                     PixelButton("Map", { mapSize = mapSize.next() }, color = Pixel.InkSoft, compact = true)

@@ -1059,7 +1059,7 @@ private val EXPANDED_WIDTH = 840.dp
 private val CONTENT_MAX_WIDTH = 640.dp
 
 @Composable
-private fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches: Flow<AppLaunch>?) {
+internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches: Flow<AppLaunch>?) {
     var selected by rememberSaveable { mutableStateOf(start.tab.name) }
     val tab = Tab.entries.firstOrNull { it.name == selected } ?: Tab.HOME
     // A second tap on the tab already open returns it to its first screen, the way a bottom tab usually does.

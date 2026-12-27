@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.caption
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +37,7 @@ import app.pokeplan.ui.theme.focusRing
 
 @Composable
 fun FormLabel(text: String, modifier: Modifier = Modifier, color: Color = Pixel.InkSoft) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = color)
+    Text(text, modifier.semantics { caption = true }, style = MaterialTheme.typography.bodyMedium, color = color)
 }
 
 @Composable

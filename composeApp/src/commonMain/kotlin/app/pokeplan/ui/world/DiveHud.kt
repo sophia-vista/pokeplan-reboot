@@ -70,27 +70,12 @@ internal fun DiveHealth(unit: DiveUnit) {
     }
 }
 
+internal fun diveLine(run: DiveState): String = "Lv. ${DeepDive.level(run)}   Belly ${run.belly}   B${run.floor}F"
+
 @Composable
-internal fun DiveTitle(run: DiveState?, list: () -> Unit) {
-    val white = Color.White
-    if (run == null) {
-        Text("Guild Expedition", style = MaterialTheme.typography.titleMedium, color = white)
-        return
-    }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).rowTap("Show your upgrades", onClick = list),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("Guild Expedition", style = MaterialTheme.typography.titleMedium, color = white)
-            Text(
-                "Lv. ${DeepDive.level(run)}   Belly ${run.belly}   B${run.floor}F",
-                style = MaterialTheme.typography.bodySmall, color = if (run.belly <= DeepDive.PECKISH) Pixel.Amber else white,
-            )
-        }
-        ItemIcon(PmdArt.POKE_COIN, size = Sizes.Icon, description = "Poké")
-        Text("${run.poke}", style = MaterialTheme.typography.titleMedium, color = white)
-    }
+internal fun DivePurse(run: DiveState) = Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+    ItemIcon(PmdArt.POKE_COIN, size = Sizes.Icon, description = null)
+    Purse("${run.poke}", "Poké")
 }
 
 @Composable

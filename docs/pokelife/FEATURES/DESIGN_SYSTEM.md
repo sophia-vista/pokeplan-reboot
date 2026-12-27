@@ -192,7 +192,7 @@ A section's icon starts its header, or ends it when the header has Back. A heade
 
 ### Spacing
 
-Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers.
+Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys sit at least `S` (8 dp) from each other and from the text above or below them; a field label over its own control and the days of a calendar grid are the exceptions. `LayoutSpacingTest` checks every place the search opens.
 
 | Name | dp | Use |
 |---|---|---|

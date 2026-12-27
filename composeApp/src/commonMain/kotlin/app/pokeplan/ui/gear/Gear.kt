@@ -119,7 +119,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
             trailing = {
                 if (tool == GearTool.CALCULATOR) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         if (!history) GlyphKey("clock", "History", { history = true })
                         if (model.store.gearHelper(tool) !is GearHelper.Owned) GlyphKey("more-horizontal", "More", { sheet = true })
                     }

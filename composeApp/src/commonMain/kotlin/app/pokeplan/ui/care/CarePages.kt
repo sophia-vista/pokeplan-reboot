@@ -344,7 +344,7 @@ private fun Strength(label: String, value: Int?, onChange: (Int?) -> Unit) {
 @Composable
 private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
     val keys: @Composable (Modifier) -> Unit = { modifier ->
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             (0..5).forEach { n ->
                 TabButton(
                     "$n", value == n, { onChange(if (value == n) null else n) },

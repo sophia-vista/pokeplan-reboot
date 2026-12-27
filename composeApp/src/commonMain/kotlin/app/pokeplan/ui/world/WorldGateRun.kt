@@ -324,7 +324,7 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
             val boss = Dex.species(bossSpecies).name
             Text("${run.count} of a possible $best. " + if (GateRun.points(run.count, best) >= 3) "$boss gave in." else "$boss stood firm.", style = MaterialTheme.typography.bodyMedium)
             ResultCard(model, roundId, teamId, GateRun.points(run.count, best), onDone)
-        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             listOf("Left", "Middle", "Right").forEachIndexed { lane, name ->
                 PixelButton(name, { steer(lane) }, Modifier.weight(1f), color = if (lane == target) Pixel.Blue else Pixel.InkSoft, compact = true)
             }
