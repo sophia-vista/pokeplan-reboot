@@ -162,6 +162,14 @@ private fun WithIcon(icon: String, modifier: Modifier = Modifier, label: String?
     }
 }
 
+@Composable
+private fun Stock(icon: String, amount: String, spoken: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+        ItemIcon(icon, size = Sizes.IconS, description = null)
+        Purse(amount, spoken)
+    }
+}
+
 internal fun onRoute(distance: Float): Pair<Offset, Offset> {
     var left = distance.mod(ROUTE_LENGTH)
     for ((a, b) in LEGS) {
@@ -223,23 +231,25 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
         if (state.arrivals.isNotEmpty()) save()
     }
 
-    SectionScaffold("Rescue Base", null, onBack = onBack, color = Module.WORLD.look.header, trailing = menu, scroll = false, slim = {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            WithIcon(APPLE, Modifier.weight(1f), "Apples") {
-                Row(it, horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    Text(short(state.apples), style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
-                    Text("+${short(RescueBase.applesPerSecond(state))}/s", style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White, maxLines = 1)
-                }
+    val large = LocalDensity.current.fontScale > LARGE_TEXT
+    SectionScaffold(
+        "Rescue Base", "+${short(RescueBase.applesPerSecond(state))} Apples/s", onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                if (!large) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { Stock(APPLE, short(state.apples), "Apples"); Stock(STONE, short(state.stones), "Stones") }
+                menu()
             }
-            WithIcon(STONE, label = "Stones") { Text(short(state.stones), it, style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White) }
-        }
-    }) {
+        },
+        headFoot = if (!large) null else ({
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.L)) { Stock(APPLE, short(state.apples), "Apples"); Stock(STONE, short(state.stones), "Stones") }
+        }),
+    ) {
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             RescueScene(state, place, visiting) {
                 if (place == Place.BATTLE) act(Sfx.SELECT) { RescueBase.hit(it) } else if (place != Place.EXPLORE) act(Sfx.CURSOR) { RescueBase.tapTree(it) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Place.entries.forEach { p -> PixelButton(p.label, { place = p }, Modifier.weight(1f), color = if (p == place) Pixel.Blue else Pixel.InkSoft, compact = true) }
+                Place.entries.forEach { p -> PixelButton(p.label, { place = p }, Modifier.weight(1f), color = if (p == place) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
             }
             if ((place == Place.GATHER || place == Place.BATTLE) && state.helpers.isNotEmpty()) BuyBar(state, amount, { amount = it }) { act(Sfx.LEVEL_UP) { RescueBase.levelAll(it) } }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -314,7 +324,7 @@ private fun Explore(state: RescueState, now: Long, visiting: Int?, visit: (Int) 
 @Composable
 private fun AreaThumb(name: String, chosen: Boolean, modifier: Modifier, pick: () -> Unit) {
     val picture by produceState<ImageBitmap?>(null, name) { value = decodeAsset("files/rescue-maps/FRIEND_AREA_$name.png") }
-    Box(modifier.height(Sizes.SpriteM).border(Sizes.Line, if (chosen) Pixel.Blue else Pixel.Border).padding(Sizes.Line).clickable(onClickLabel = "Visit", role = Role.Button, onClick = pick)) {
+    Box(modifier.height(Sizes.SpriteM).pickFrame(chosen).padding(Sizes.Line).clickable(onClickLabel = "Visit", role = Role.Button, onClick = pick)) {
         picture?.let { Image(it, areaTitle(name), Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None) }
     }
 }
@@ -331,7 +341,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Fold(title: String, open: Boolean, flip: () -> Unit) {
-    PixelButton("$title  ${if (open) "-" else "+"}", flip, Modifier.fillMaxWidth(), color = if (open) Pixel.Blue else Pixel.InkSoft, compact = true)
+    PixelButton("$title  ${if (open) "-" else "+"}", flip, Modifier.fillMaxWidth(), color = if (open) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.SettingsSection
 import app.pokeplan.ui.screens.SettingSwitch
 import app.pokeplan.ui.screens.SettingBlock
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import app.pokeplan.ui.theme.PillFlow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -166,7 +166,7 @@ private fun CategoriesContent(model: AppModel) {
             }
             Column {
                 data.categories.filter { it.kind == kind }.sortedBy { it.archived }.forEachIndexed { i, c ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    if (i > 0) Rule()
                     MintLine(onClick = { openId = if (openId == c.id) null else c.id; editing = null }, onClickLabel = "Show options") {
                         Text(if (c.archived) "${c.name} (put away)" else c.name, style = MaterialTheme.typography.bodyLarge, color = if (c.archived) Pixel.InkSoft else Pixel.Ink)
                     }

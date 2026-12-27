@@ -1,12 +1,12 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +85,7 @@ internal fun BudgetsView(model: AppModel) {
     SectionGroup {
     if (budgets.isNotEmpty()) Column {
             budgets.forEachIndexed { i, b ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 val p = MintRules.progress(data, b, today, model.data.settings.weekStart)
                 val label = (data.categories.firstOrNull { it.id == b.categoryId }?.name ?: "Everything") + if (b.period != BudgetPeriod.MONTHLY) ", ${b.period.label.lowercase()}" else ""
                 Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -151,7 +151,7 @@ internal fun BudgetsView(model: AppModel) {
         Column {
             Text("Saving for", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             targets.forEachIndexed { index, target ->
-                if (index > 0) HorizontalDivider(color = Pixel.Border)
+                if (index > 0) Rule()
                 val progress = MintRules.savingsProgress(data, target)
                 Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     MintLine(

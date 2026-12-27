@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.theme.Sizes
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +33,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
@@ -165,7 +164,7 @@ internal fun PartyPanel(
             }
             if (perks.isNotEmpty()) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = Spacing.Target).clickable(role = Role.Button, onClickLabel = if (showPerks) "Hide $perksTitle" else "Show $perksTitle") { showPerks = !showPerks },
+                    Modifier.fillMaxWidth().heightIn(min = Spacing.Target).rowTap(if (showPerks) "Hide $perksTitle" else "Show $perksTitle") { showPerks = !showPerks },
                     horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(

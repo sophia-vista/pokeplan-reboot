@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import kotlin.math.roundToInt
@@ -18,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -182,13 +183,13 @@ internal fun TextLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 internal fun FieldRow(label: String, value: String, open: Boolean, onToggle: () -> Unit) {
     Column {
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = if (open) "Close $label" else "Change $label", role = Role.Button, onClick = onToggle),
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(if (open) "Close $label" else "Change $label", onClick = onToggle),
             horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
             Text("$value >", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

@@ -794,10 +794,14 @@ Renders Black 2's Join Avenue (fuddlesworth/pokebw2 at 0d9be10) from its own mod
 
 ## `tools/sprites/compose_maison.py`
 
-Renders Emerald's Battle Frontier rooms, the Tower lobby, the Dome banner and nine people from pret/pokeemerald at d2e25d2, from the game's own metatiles and palettes. Each person is the single frame facing away, because challengers are only seen from behind. Give it the path of a checkout; run it with `python3 -I`. Nothing is painted.
+Renders Emerald's Battle Dome banner and nine people from pret/pokeemerald at d2e25d2, from the game's own metatiles and palettes. Each person is the single frame facing away, because challengers are only seen from behind. Give it the path of a checkout; run it with `python3 -I`. Nothing is painted.
 
 ## `tools/fonts/add_ruble.py`
 
 ### The ruble sign for Join Avenue money
 
 Adds ₽ (U+20BD) to both Pokémon DP weights: the font's own P, moved one art pixel right, with one bar below the bowl that crosses the stem. No other glyph, metric or mapping changes. The fonts are MIT (`assets/fonts/LICENSE-pokemon-assets.txt`), which allows changes and asks for no new name. Fusion Pixel (OFL, reserved name) and the PMD dialogue sheet never draw money and are untouched. It does nothing on a font that already has the sign, and needs fonttools.
+
+## `tools/sprites/compose_maison_xy.py`
+
+Flattens the X and Y Battle Maison maps (COLLADA, from the owner; too big and not ours to commit) with `render_maison_xy.js`, three.js in Chromium, then crops them. The 3D pictures from a slant looked wrong to the owner next to the 2D screens, so both cameras look down with no perspective. The chandelier covers the stage from above, so the triangles around it are left out. Give it the unzipped folder and a `three` package folder (0.169.0).

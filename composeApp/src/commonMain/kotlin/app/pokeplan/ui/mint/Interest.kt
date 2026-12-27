@@ -1,11 +1,11 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.heal.OpenSection
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -139,7 +139,7 @@ internal fun PendingReview(model: AppModel) {
 private fun UnplacedRow(model: AppModel, c: CaptureCandidate, settle: (String?) -> Unit) {
     val mint = model.mint
     val accounts = model.mintData.accounts.filter { it.status == AccountStatus.ACTIVE && it.currency == c.currency }
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
     MintLine(trail = { Text((if (c.type == TxType.INCOME) "+" else "-") + mint.show(c.amountMinor, c.currency), style = MaterialTheme.typography.titleSmall) }) {
         Text("${c.sourceLabel}, No account", style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         Text(c.payee, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)
@@ -156,7 +156,7 @@ private fun PendingRow(model: AppModel, t: Transaction, adjusting: Boolean, amou
     val mint = model.mint
     val account = model.mintData.accounts.firstOrNull { it.id == t.accountId }?.name.orEmpty()
     val from = t.capturedFrom
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
     MintLine(trail = { Text((if (t.type == TxType.INCOME) "+" else "-") + mint.show(t.amountMinor, t.currency), style = MaterialTheme.typography.titleSmall) }) {
         Text(if (from != null) "$from, $account" else account, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
         Text(if (from != null) t.payee.ifBlank { t.note } else t.note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2)

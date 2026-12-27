@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.platform.AppLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,12 +90,12 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
                         var first = true
                         groups.forEachIndexed { gi, g ->
                             if (headed) {
-                                if (!first) HorizontalDivider(color = Pixel.Border)
+                                if (!first) Rule()
                                 first = false
                                 GroupHeading(model, g, mode, gi > 0, gi < groups.lastIndex, { moveGroup(side, gi, -1) }, { moveGroup(side, gi, 1) })
                             }
                             g.rows.forEachIndexed { ri, b ->
-                                if (!first) HorizontalDivider(color = Pixel.Border)
+                                if (!first) Rule()
                                 first = false
                                 AccountRow(model, b, setOpen, mode, ri > 0, ri < g.rows.lastIndex, { moveRow(side, gi, ri, -1) }, { moveRow(side, gi, ri, 1) })
                             }
@@ -104,7 +105,7 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
         }
         if (rest.isNotEmpty()) Column {
                 rest.forEachIndexed { i, b ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    if (i > 0) Rule()
                     AccountRow(model, b, setOpen, false, false, false, {}, {})
                 }
         }
@@ -246,9 +247,9 @@ internal fun AppChooser(launcher: AppLauncher, onClose: () -> Unit, onPick: (Str
                     PixelField(query, { query = it.take(40) }, Modifier.fillMaxWidth(), label = "Search apps", singleLine = true)
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         items(found, key = { it.packageName }) { app ->
-                            HorizontalDivider(color = Pixel.Border)
+                            Rule()
                             Text(
-                                app.label, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { onPick(app.packageName) }.padding(vertical = Spacing.S),
+                                app.label, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { onPick(app.packageName) }.padding(vertical = Spacing.S),
                                 style = MaterialTheme.typography.bodyLarge,
                             )
                         }

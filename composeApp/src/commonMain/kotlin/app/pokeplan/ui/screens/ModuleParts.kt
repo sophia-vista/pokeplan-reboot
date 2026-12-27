@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.LocalUiSound
+import app.pokeplan.ui.Sfx
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,13 +45,19 @@ internal fun Confirm(text: String, confirm: String, keep: String = "Keep it", on
 }
 
 @Composable
-internal fun Rule(color: Color = Pixel.Border) {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
+internal fun Rule(color: Color = Pixel.Border, modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier, color = color)
 }
 
 @Composable
 internal fun Actions(content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+@Composable
+internal fun Modifier.rowTap(onClickLabel: String?, enabled: Boolean = true, onClick: () -> Unit): Modifier {
+    val ui = LocalUiSound.current
+    return clip(PixelShape).focusRing(PixelShape).clickable(enabled = enabled, onClickLabel = onClickLabel, role = Role.Button) { ui(Sfx.CURSOR); onClick() }
 }
 
 @Composable
@@ -66,7 +75,7 @@ internal fun RecordRow(
             }
         }; Box { trail() } },
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-            .let { if (onClick != null) it.clip(PixelShape).focusRing(PixelShape).clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick) else it }
+            .let { if (onClick != null) it.rowTap(onClickLabel, onClick = onClick) else it }
             .padding(vertical = Spacing.XS),
     ) { measurables, constraints ->
         val maxW = constraints.maxWidth

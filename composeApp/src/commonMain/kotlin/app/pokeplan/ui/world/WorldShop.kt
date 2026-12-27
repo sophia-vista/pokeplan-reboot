@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -105,7 +105,7 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
 internal fun KecleonFoot(model: AppModel, state: ShopState) {
     val o = state.chosen(model.store.shopDay) ?: return
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Text(named(o), style = MaterialTheme.typography.titleSmall)
         val about = ShopLines.itemText(Items.name(o.itemId))
         Text(listOfNotNull(about?.trimEnd('.'), "You have ${model.data.player.inventory[o.itemId]}").joinToString(". ") + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

@@ -97,10 +97,11 @@ private const val MON_BOX = 64
 private const val MON_STEP = 44
 private const val PERSON_WIDE = 16
 private const val PERSON_HIGH = 32
-private const val PERSON_FOOT = 114
-private const val LONE_FOOT = 78
-private const val BACK_FOOT = 58
-private const val FRONT_FOOT = 88
+private const val PERSON_FOOT = 107
+private const val LONE_FOOT = 66
+private const val BACK_FOOT = 52
+private const val FRONT_FOOT = 80
+private const val PAIR_SPREAD = 16
 private const val CARD_SHARE = 0.52f
 private const val SLOTS_ACROSS = 3
 private const val LARGE_TEXT = 1.2f
@@ -110,10 +111,10 @@ private enum class MaisonStep { FLOOR, TEAM, PICK, BUILD, TROPHIES, OFFER, DUEL 
 private class Guest(val name: String, val x: Int, val foot: Int)
 
 private val rooms = mapOf(
-    MaisonLine.SINGLES to ("room_singles" to "youngster"),
-    MaisonLine.DOUBLES to ("room_doubles" to "beauty"),
-    MaisonLine.TRIPLES to ("room_triples" to "black_belt"),
-    MaisonLine.ROTATION to ("room_rotation" to "gentleman"),
+    MaisonLine.SINGLES to "youngster",
+    MaisonLine.DOUBLES to "beauty",
+    MaisonLine.TRIPLES to "black_belt",
+    MaisonLine.ROTATION to "gentleman",
 )
 
 private val queue = listOf(Guest("lass", 180, 104), Guest("man_1", 180, 128), Guest("hiker", 180, 152), Guest("expert_m", 96, 152), Guest("woman_1", 120, 156))
@@ -129,7 +130,8 @@ private fun picture(name: String): ImageBitmap? {
     return loaded
 }
 
-internal fun DrawScope.maisonPixels(image: ImageBitmap, x: Int, y: Int, scale: Int) = pixels(image, x, y, scale)
+internal fun DrawScope.maisonBackdrop(image: ImageBitmap, wide: Int, high: Int, scale: Int) =
+    drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset.Zero, IntSize(wide * scale, high * scale), filterQuality = FilterQuality.High)
 
 private fun DrawScope.pixels(image: ImageBitmap, x: Int, y: Int, scale: Int) =
     drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(x * scale, y * scale), IntSize(image.width * scale, image.height * scale), filterQuality = FilterQuality.None)
@@ -177,7 +179,7 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
     }
     val theme = Maison.theme(now)
     val subtitle = "${theme.label} week   Rank ${Maison.rank(state)}"
-    SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { MaisonPurse(state.bp) }, scroll = false, region = true) {
+    SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse("${amount(state.bp)} BP", "Battle Points") }, scroll = false, region = true) {
         if (step == MaisonStep.PICK) UpTo { step = MaisonStep.TEAM } else if (step != MaisonStep.FLOOR) UpTo { step = MaisonStep.FLOOR }
         fun challenge(practice: Boolean) {
             val prize = model.store.maisonPrize(state)
@@ -259,11 +261,6 @@ private fun GameStore.maisonArrive(): MaisonState {
 private fun amount(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
-private fun MaisonPurse(bp: Int) {
-    Text("${amount(bp)} BP", Modifier.semantics { contentDescription = "${amount(bp)} Battle Points" }, style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
-}
-
-@Composable
 internal fun MaisonPanel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {
     Column(modifier.background(fill).border(Sizes.Line, edge).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
 }
@@ -287,8 +284,8 @@ private fun MaisonFloor(state: MaisonState, selected: MaisonLine, still: Boolean
 @Composable
 private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale: Int, still: Boolean, onPick: () -> Unit) {
     val open = Maison.open(state, line)
-    val (floor, challenger) = rooms.getValue(line)
-    val back = picture(floor)
+    val challenger = rooms.getValue(line)
+    val back = picture("room")
     val person = picture("person_$challenger")
     val wide = pixelsDp(ROOM_WIDE * scale)
     val words = if (!open) "Locked" else "Streak ${state.streak(line)}${if (Maison.running(state, line)) ", Super" else ""}"
@@ -296,10 +293,10 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
     val goal = Maison.goal(state, line)
     val plate: @Composable (Modifier) -> Unit = { modifier ->
         Column(
-            modifier.fillMaxWidth().background(Pixel.Panel).border(Sizes.Line, if (selected) Pixel.Gold else Pixel.Border).padding(horizontal = Spacing.S, vertical = Spacing.Tight),
+            modifier.fillMaxWidth().pickFrame(selected).padding(horizontal = Spacing.S, vertical = Spacing.Tight),
             verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
         ) {
-            val name: @Composable () -> Unit = { Text(line.label, style = MaterialTheme.typography.titleSmall, color = if (selected) Pixel.Gold else Pixel.Ink) }
+            val name: @Composable () -> Unit = { Text(line.label, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink) }
             val run: @Composable () -> Unit = { Text(words, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
             if (large) {
                 name()
@@ -316,7 +313,7 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
     Column(Modifier.width(wide).quietClickable(onClick = onPick).semantics { contentDescription = "${line.label}, $words"; this.selected = selected }) {
         Box(Modifier.size(wide, pixelsDp(ROOM_HIGH * scale)).clipToBounds()) {
             Canvas(Modifier.fillMaxSize()) {
-                back?.let { pixels(it, 0, 0, scale) }
+                back?.let { maisonBackdrop(it, ROOM_WIDE, ROOM_HIGH, scale) }
                 if (open) person?.let { pixels(it, ROOM_WIDE / 2 - PERSON_WIDE / 2, PERSON_FOOT - PERSON_HIGH, scale) }
                 if (!open) drawRect(Color.Black.copy(alpha = 0.6f))
             }
@@ -325,8 +322,9 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
                 val first = if (team.size > 3) team.take((team.size + 1) / 2) else team
                 val second = team.drop(first.size)
                 listOf(first to if (second.isEmpty()) LONE_FOOT else BACK_FOOT, second to FRONT_FOOT).forEach { (row, foot) ->
+                    val step = MON_STEP + if (foot == FRONT_FOOT && row.size == 2) PAIR_SPREAD else 0
                     row.forEachIndexed { i, mon ->
-                        val left = ROOM_WIDE / 2 + ((i - (row.size - 1) / 2.0) * MON_STEP).toInt() - MON_BOX / 2
+                        val left = ROOM_WIDE / 2 + ((i - (row.size - 1) / 2.0) * step).toInt() - MON_BOX / 2
                         Box(Modifier.offset(pixelsDp(left * scale), pixelsDp((foot - MON_BOX) * scale))) {
                             AnimatedSprite(mon.info.id, mon.shiny, Dex.species(mon.species).name, size = pixelsDp(MON_BOX * scale), animate = !still, ground = pixelsDp(0), fixedScale = scale)
                         }
@@ -348,7 +346,7 @@ private fun Lobby(state: MaisonState, scale: Int, now: Long, scroll: ScrollState
     val (type, ahead) = Maison.nextRegular(state)
     Box(Modifier.size(pixelsDp(LOBBY_WIDE * scale), pixelsDp(LOBBY_HIGH * scale)), contentAlignment = Alignment.BottomEnd) {
         Canvas(Modifier.fillMaxSize().clipToBounds()) {
-            hall?.let { pixels(it, 0, 0, scale) }
+            hall?.let { maisonBackdrop(it, LOBBY_WIDE, LOBBY_HIGH, scale) }
             people.forEach { (guest, image) -> image?.let { pixels(it, guest.x - PERSON_WIDE / 2, guest.foot - PERSON_HIGH, scale) } }
         }
         MaisonPanel(Modifier.offset { IntOffset(0, -(scroll.maxValue - scroll.value).coerceIn(0, (LOBBY_HIGH * scale - high).coerceAtLeast(0))) }.onSizeChanged { high = it.height }.padding(Spacing.M)) {
@@ -520,7 +518,7 @@ private fun TeamPage(
 private fun Slot(mon: MaisonMon, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val name = Dex.species(mon.species).name
     Column(
-        modifier.background(Pixel.Panel).border(Sizes.Line, if (on) Pixel.Gold else Pixel.Border).quietClickable(onClick = onClick)
+        modifier.pickFrame(on).quietClickable(onClick = onClick)
             .semantics { selected = on }.padding(Spacing.XS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -63,7 +63,6 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
@@ -461,7 +460,7 @@ private fun NotifyRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, t
     Row(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(
             Modifier.weight(1f).defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-                .then(if (times == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Hide $label times" else "Show $label times") { open = !open }),
+                .then(if (times == null) Modifier else Modifier.rowTap(if (open) "Hide $label times" else "Show $label times") { open = !open }),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
         ) {
             Text(label, style = MaterialTheme.typography.bodyLarge)

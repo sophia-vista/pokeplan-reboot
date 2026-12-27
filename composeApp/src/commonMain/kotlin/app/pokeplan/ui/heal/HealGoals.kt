@@ -1,16 +1,16 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,7 +106,7 @@ internal fun Meter(icon: String, label: String, figure: String, fraction: Float?
     Column {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-                .let { if (onClick != null) it.clickable(onClickLabel = "Show options", role = Role.Button, onClick = onClick) else it }
+                .let { if (onClick != null) it.rowTap("Show options", onClick = onClick) else it }
                 .padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -119,7 +119,7 @@ internal fun Meter(icon: String, label: String, figure: String, fraction: Float?
                 if (fraction != null) PixelBar(fraction, color = Pixel.Tone, label = figure)
             }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

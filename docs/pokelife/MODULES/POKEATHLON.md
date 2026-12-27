@@ -8,7 +8,7 @@ The Johto region game (owner, 26 December 2026), after HeartGold and SoulSilver.
 - **Energy:** the athlete playing spends it; all three get back a quarter after each event, or what the weather says.
 - **Stars:** one to five for each Pokémon from the course's stat. A berry eaten at the start adds one for the festival and is spent. Aprijuice adds more.
 - **Score:** each athlete scores each event from stars, level and how well it was played. The team's festival score is the average of its three event totals; an athlete's is the average of its own.
-- **Medals and pay:** an athlete earns bronze, silver or gold at 200, 300 and 380. The team's first 600, 900 and 1,140 on a course pay 400, 800 and 1,600. Medals earned before festivals existed stay.
+- **Medals and pay:** an athlete earns bronze, silver or gold at 200, 300 and 380. The team's first 600, 900 and 1,140 on a course pay 400, 800 and 1,600. Medals earned before festivals existed stay. The header counts them, out of 15.
 - **Let them do it** scores every event from stats and level alone, so the games are never required.
 - **Practice** plays one event: no pay, no berry, no medal, no record.
 

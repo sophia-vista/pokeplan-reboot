@@ -48,7 +48,7 @@ internal fun AiChangesSheet(model: AppModel) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (module != null) {
                         SectionLabel(module.label, icon = module.icon)
-                        Rule(module.look.accent)
+                        Rule(module.look.accent.copy(alpha = 0.6f))
                     }
                     rows.forEach { AiChangeRow(model, it) }
                 }

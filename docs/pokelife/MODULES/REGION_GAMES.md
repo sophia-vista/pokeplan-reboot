@@ -73,7 +73,7 @@ First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-c
 
 - **Trophy wall:** a Super run of 15 in each line (4) and a run of 20 with each team style (3). All seven bring Diancie, once, to the PC. Its first way (a Carbink Jewel from MINT) stays.
 - **Kept apart:** BP buys only Maison things. No eggs, Poké or XP. Only Diancie and the special challenger's prizes leave the game.
-- **Art:** Emerald's Battle Frontier rooms and people, Mystery Dungeon sprites for the leaders.
+- **Art:** the Battle Maison's own lobby and battle hall from X and Y, seen from above (owner, 27 December 2026): teams stand in front of the lobby stairs, the special challenger is fought on the hall's stage, without its chandelier. Emerald's Battle Frontier people, Mystery Dungeon sprites for the leaders.
 - **Not built:** "one colour" style (the app has no colour data).
 - **Measured** (bot, 3 Maisons of 100 days per style, two visits a day): rentals alone earn about 1,400 BP a day, a strongest team 1,700, all one type 2,100, all one region 1,900, all never evolve 1,900, a different style on each line 1,900. Upgrades are complete around day 64 to 80 with own Pokémon, about day 90 with rentals. Only a player who uses a different style on different lines fills the wall: Diancie on days 26 to 63.
 - **Special challenger** (owner, 27 December 2026), the active part. One battle that the player calls turn by turn, with the Singles team and the BP upgrades. Rules in `MaisonChallenge.kt`, numbers *(tune)*.

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.rowTap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,7 +78,7 @@ internal fun DiveTitle(run: DiveState?, list: () -> Unit) {
         return
     }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).clickable(onClickLabel = "Show your upgrades", role = Role.Button, onClick = list),
+        Modifier.fillMaxWidth().heightIn(min = Spacing.Target).rowTap("Show your upgrades", onClick = list),
         horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

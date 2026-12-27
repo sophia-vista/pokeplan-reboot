@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.PixelIconButton
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,7 +126,7 @@ internal fun TableLines(raw: String, onOpen: () -> Unit) {
             Row(Modifier.fillMaxWidth().background(if (i == 0) Pixel.Shade else Pixel.Panel)) {
                 cells.forEach { Text(it, Modifier.weight(1f).padding(Spacing.S), style = if (i == 0) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium) }
             }
-            if (i < rows.lastIndex) HorizontalDivider(color = Pixel.Border)
+            if (i < rows.lastIndex) Rule()
         }
     }
 }
@@ -135,7 +136,7 @@ internal fun NoteLinkLine(title: String, missing: Boolean, onOpen: () -> Unit, o
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(
             if (missing) "$title, that note is gone" else "See also: $title",
-            Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(enabled = !missing, role = Role.Button, onClickLabel = "Open $title", onClick = onOpen).padding(vertical = Spacing.M),
+            Modifier.weight(1f).heightIn(min = Spacing.Target).rowTap("Open $title", onClick = onOpen, enabled = !missing).padding(vertical = Spacing.M),
             style = MaterialTheme.typography.bodyLarge, color = if (missing) Pixel.InkSoft else ModuleAccent.PLAN.accent,
         )
         PixelButton("Remove", onRemove, color = Pixel.InkSoft, compact = true)

@@ -31,7 +31,8 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A record or fact in a list | `RecordRow`; in WORLD `FactRow` | A setting |
 | A setting or one value of a form | `SettingLine`; a switch is `ToggleRow` | A record |
 | A list of places | `MenuRows`, `MenuList` | Records |
-| The line between rows | `Rule` | Space between groups, which is a gap |
+| A hand-built row you can tap (tap sound and keyboard ring; `RecordRow` has it) | `Modifier.rowTap` | A key |
+| The line between rows | `Rule`, at the full Border colour | Space between groups, which is a gap |
 | A section that folds | `Accordion`; inside a form `FormDisclosure` | A single hidden line |
 | A key | `PixelButton`, `PixelIconButton` | A whole row |
 | Pills, a dropdown | `PixelChoice`, `PixelDropdown` | |
@@ -48,6 +49,9 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A moving scene's clock | `rememberRunningSeconds` | |
 | A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
 | One line of a game's books | `BookLine` | |
+| A region game's header, with its money | `SectionScaffold` with `region = true`, `Purse` | The slim header of a full-screen dungeon |
+| How much of a game's day is left | `DayBar` | |
+| A picked box or key in a game | `pickFrame`, `KeyFrame`: WORLD purple with a tint | Starred, shiny or complete, which is gold |
 | A floor tile in a drawn scene | `drawTile`, `ATLAS_TILE` | Art that is not on a 24-pixel sheet |
 
 - **Extend, do not copy.** A part that almost fits gets an option. A module makes no private version.

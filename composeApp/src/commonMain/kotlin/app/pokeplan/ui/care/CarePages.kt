@@ -1,8 +1,9 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.care.CareTrends
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -170,7 +170,7 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
             val line = entry?.text?.lineSequence()?.firstOrNull() ?: "Checked in, nothing written"
             val under = summary(cards.firstOrNull { it.day == d })
             Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Open this day", role = Role.Button) { model.carePage = CarePage.Day(d) }
+                Modifier.fillMaxWidth().rowTap("Open this day") { model.carePage = CarePage.Day(d) }
                     .semantics(mergeDescendants = true) { contentDescription = listOf(d.long(), line, under).filter { it.isNotEmpty() }.joinToString(", ") }
                     .heightIn(min = Spacing.Target).padding(vertical = Spacing.S),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +184,7 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
                     if (under.isNotEmpty()) Text(under, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
     if (days.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
@@ -243,7 +243,7 @@ private fun DayLine(model: AppModel, day: LocalDate, choose: (LocalDate) -> Unit
     val today = model.care.today
     val name = if (day == today) "Today, ${dayNames[day.dayOfWeek.ordinal]} ${day.dayMonth()}" else day.long()
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Choose the day", role = Role.Button) { open = !open }.heightIn(min = Spacing.Target),
+        Modifier.fillMaxWidth().rowTap("Choose the day") { open = !open }.heightIn(min = Spacing.Target),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
@@ -300,7 +300,7 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
             }
         }
         Column {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             val rated = urges.count { it.key in tracked }
             CheckRow("Urges", if (rated == 0) "None" else "$rated", open == "urges") { toggle("urges") }
             if (open == "urges") Urges(model, urges) { save(u = it) }
@@ -366,7 +366,7 @@ private fun Scale(label: String, value: Int?, onChange: (Int?) -> Unit) {
 private fun CheckRow(label: String, value: String, open: Boolean, onClick: () -> Unit) {
     Column {
         Row(
-            Modifier.fillMaxWidth().clickable(onClickLabel = if (open) "Close $label" else "Open $label", role = Role.Button, onClick = onClick)
+            Modifier.fillMaxWidth().rowTap(if (open) "Close $label" else "Open $label", onClick = onClick)
                 .heightIn(min = Spacing.Target).padding(vertical = Spacing.S),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -374,7 +374,7 @@ private fun CheckRow(label: String, value: String, open: Boolean, onClick: () ->
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

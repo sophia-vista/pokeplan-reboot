@@ -3,7 +3,6 @@ package app.pokeplan.ui.world
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -394,12 +393,4 @@ private fun emblem(sort: DigSort): DigFind = when (sort) {
     DigSort.FOSSIL -> DigFind.HELIX
     DigSort.PLATE -> DigFind.FLAME_PLATE
     DigSort.TREASURE -> DigFind.HEART_SCALE
-}
-
-@Composable
-internal fun KeyFrame(on: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    Row(
-        modifier.border(Sizes.Line, if (on) Module.WORLD.look.accent else Pixel.Border).background(Pixel.Panel).padding(Spacing.S),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
-    ) { content() }
 }

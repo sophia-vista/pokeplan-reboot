@@ -1,6 +1,7 @@
 package app.pokeplan.ui.plan
 
-import androidx.compose.foundation.clickable
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,7 +99,7 @@ private fun CountLine(row: CountdownRow, today: LocalDate, open: () -> Unit) {
     val unit = if (row.days == 1) "day" else "days"
     val detail = row.detail(today)
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open)
+        Modifier.fillMaxWidth().rowTap(null, onClick = open)
             .semantics(mergeDescendants = true) { contentDescription = "${row.countdown.title}, ${row.days} $unit, $detail" }
             .padding(vertical = Spacing.M),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
@@ -113,7 +113,7 @@ private fun CountLine(row: CountdownRow, today: LocalDate, open: () -> Unit) {
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
 }
 
 private val REPEATS = listOf<Int?>(0, 1, 3, 6, 12)

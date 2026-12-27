@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.pokeplan.ui.theme.GlyphKey
@@ -11,7 +13,6 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import app.pokeplan.ui.Glyph
@@ -100,6 +100,7 @@ import app.pokeplan.world.WorldSim
 import app.pokeplan.world.WorldTeam
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.Contests
+import app.pokeplan.world.Pokeathlon
 import app.pokeplan.world.Raids
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
@@ -262,8 +263,8 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.SAFARI -> SafariView(model, onBack = toMap)
         WorldSection.AVENUE -> AvenueView(model, onBack = toMap)
         WorldSection.MAISON -> MaisonView(model, onBack = toMap)
-        WorldSection.CONTESTS -> SectionScaffold(section.label, "Ribbons ${Contests.ribbons(model.data.world)} of ${Contests.RIBBONS}", onBack = toMap, color = color) { WorldContestView(model) }
-        WorldSection.ATHLON -> SectionScaffold(section.label, null, onBack = toMap, color = color) { WorldAthlonView(model) }
+        WorldSection.CONTESTS -> SectionScaffold(section.label, "Ribbons ${Contests.ribbons(model.data.world)} of ${Contests.RIBBONS}", onBack = toMap, color = color, region = true) { WorldContestView(model) }
+        WorldSection.ATHLON -> SectionScaffold(section.label, "Medals ${Pokeathlon.medals(model.data.world)} of ${Pokeathlon.ALL_MEDALS}", onBack = toMap, color = color, region = true) { WorldAthlonView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {
@@ -509,7 +510,7 @@ private fun WorldSkillsView(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             WorldSkill.entries.forEachIndexed { i, skill ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 val xp = world.skillXp[skill.name] ?: 0
                 val level = world.skillLevel(skill)
                 Text("${skill.label}, level $level", style = MaterialTheme.typography.titleSmall)
@@ -1029,9 +1030,9 @@ private fun ChoicesCard(model: AppModel) {
                 val place = Dungeons.byId(p.dungeonId)?.name ?: p.dungeonId
                 val left = ((p.expiresAt - now) / 60_000).coerceAtLeast(0)
                 val time = "${left / 60} h ${left % 60} min"
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 if (p.id != shown.id) {
-                    Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "Show floor ${p.floor} of $place") { picked = p.id }, verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Show floor ${p.floor} of $place") { picked = p.id }, verticalArrangement = Arrangement.Center) {
                         Text("Floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
                         Text("$time left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.plan.PlanDays
 import app.pokeplan.ui.theme.DialogueShape
@@ -70,7 +71,6 @@ import app.pokeplan.ui.screens.PixelTimeField
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
 import app.pokeplan.ui.integrations.linkPeopleAvailable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.screens.short
 import app.pokeplan.app.plan.deleteEvent
@@ -104,7 +104,7 @@ private fun ColorLine(selected: Long?, pick: (Long) -> Unit) {
             Text("Colour", Modifier.width(labelWidth), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Box(Modifier.weight(1f)) { EventColors(selected, pick) }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

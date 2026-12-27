@@ -150,6 +150,8 @@ object Pokeathlon {
     fun lineup(course: Course, opened: Set<AthlonEvent> = emptySet()): List<AthlonEvent> =
         fullLineups.getValue(course).mapIndexed { i, event -> if (event in first || event in opened) event else standIns.getValue(course)[i] }
 
+    val ALL_MEDALS: Int get() = Course.entries.size * MEDALS.size
+
     fun medals(data: WorldData): Int = data.courseMedals.values.sum()
 
     fun opened(data: WorldData): Set<AthlonEvent> = OPENS.filter { medals(data) >= it.second }.map { it.first }.toSet()

@@ -1,13 +1,13 @@
 package app.pokeplan.ui.care
 
-import androidx.compose.foundation.clickable
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,7 +67,7 @@ internal fun CareHistoryView(model: AppModel) {
             val opens = r.entries > 0 || r.checkedIn
             Row(
                 Modifier.fillMaxWidth()
-                    .then(if (opens) Modifier.clickable(onClickLabel = "Open this day", role = Role.Button) { model.carePage = CarePage.Day(r.day) } else Modifier)
+                    .then(if (opens) Modifier.rowTap("Open this day") { model.carePage = CarePage.Day(r.day) } else Modifier)
                     .semantics(mergeDescendants = true) {}.heightIn(min = Spacing.Target).padding(vertical = Spacing.S),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -77,7 +77,7 @@ internal fun CareHistoryView(model: AppModel) {
                 }
                 r.mood?.let { Text(moodNames[it - 1], style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.gear.changeGear
 import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -117,7 +117,7 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
                 }
                 TimerEditor(t) { name, ms -> store.timerEdit(t.id, name, ms); openId = null; model.confirmFeel(Sfx.SELECT); onUse() }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
     val room = timers.size < GearTimers.MAX_TIMERS

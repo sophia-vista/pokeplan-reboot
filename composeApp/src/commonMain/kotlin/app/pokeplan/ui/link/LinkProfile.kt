@@ -1,12 +1,12 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.pokeplan.ui.Glyph
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.clickable
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -136,7 +136,7 @@ private fun answerOf(pr: Profile, question: String): String = pr.answers.firstOr
 @Composable
 private fun QuestionLine(model: AppModel, p: Person, q: String, answer: String, asked: String?, onAsk: (String?) -> Unit) {
     if (asked.equals(q, ignoreCase = true)) AnswerField(model, p, q, answer) { onAsk(null) }
-    else Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Answer $q", role = Role.Button) { onAsk(q) }.padding(vertical = Spacing.S)) {
+    else Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Answer $q") { onAsk(q) }.padding(vertical = Spacing.S)) {
         Text(q, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (answer.isNotBlank()) Text(answer, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
     }

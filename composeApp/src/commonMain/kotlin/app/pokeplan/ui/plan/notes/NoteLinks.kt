@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +53,7 @@ internal fun NoteLinks(model: AppModel, noteId: String, links: List<NoteLink>, s
     if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(top = Spacing.L)) {
         shown.forEach { item ->
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 LinkedRow(item, Modifier.weight(1f)) { save(); open(model, item.link) }
                 PixelButton("Unlink", { model.notes?.unlink(noteId, item.link) }, color = Pixel.InkSoft, compact = true)

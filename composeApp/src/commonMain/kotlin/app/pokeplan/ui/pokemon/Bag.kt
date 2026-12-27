@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
@@ -89,7 +89,7 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
                 val action = bagAction(store, id)
                 val lure = ItemGuides.of(id).kind == ItemUseKind.LURE
                 val press = { open = if (open == id) null else id }
-                if (index > 0) HorizontalDivider(color = Pixel.Border)
+                if (index > 0) Rule()
                 Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S)) {
                     Row(
                         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target),

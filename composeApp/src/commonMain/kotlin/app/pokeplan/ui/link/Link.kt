@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
@@ -13,7 +14,6 @@ import app.pokeplan.ui.integrations.startJournal
 import app.pokeplan.ui.integrations.canStart
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -318,7 +318,7 @@ private fun HitRow(model: AppModel, h: app.pokeplan.link.Hit, query: String, onC
         }
     }
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open", role = Role.Button, onClick = onClick).padding(vertical = Spacing.S),
+        Modifier.fillMaxWidth().rowTap("Open", onClick = onClick).padding(vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
         if (person != null) Avatar(person.avatar, 48.dp, LinkRules.displayName(person))

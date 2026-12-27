@@ -55,8 +55,8 @@ import app.pokeplan.world.MaisonTeams
 private const val STAGE_WIDE = 160
 private const val STAGE_HIGH = 144
 private const val STAGE_BOX = 64
-private const val FOE_TOP = 30
-private const val MINE_TOP = 76
+private const val FOE_TOP = 37
+private const val MINE_TOP = 80
 
 @Composable
 private fun pixels(count: Int) = with(LocalDensity.current) { count.toDp() }
@@ -99,7 +99,7 @@ internal fun OfferPage(state: MaisonState, model: AppModel, now: Long, onChallen
 
 @Composable
 private fun Stage(duel: MaisonDuel, still: Boolean) {
-    val room = maisonPicture("room_singles")
+    val room = maisonPicture("stage")
     val mine = MaisonChallenge.form(duel, duel.active)
     val foe = MaisonChallenge.foeForm(duel)
     val effect by produceState<app.pokeplan.ui.battle.MoveEffect?>(null, mine.speciesId) { value = moveEffect(signatureMove(mine.speciesId)) }
@@ -114,7 +114,7 @@ private fun Stage(duel: MaisonDuel, still: Boolean) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val scale = (constraints.maxWidth / STAGE_WIDE).coerceAtLeast(1)
         Box(Modifier.size(pixels(STAGE_WIDE * scale), pixels(STAGE_HIGH * scale))) {
-            Canvas(Modifier.fillMaxSize()) { room?.let { maisonPixels(it, 0, 0, scale) } }
+            Canvas(Modifier.fillMaxSize()) { room?.let { maisonBackdrop(it, STAGE_WIDE, STAGE_HIGH, scale) } }
             listOf(Triple(foe, FOE_TOP, SpriteAction.ATTACK), Triple(mine, MINE_TOP, SpriteAction.ATTACK_UP)).forEach { (form, top, action) ->
                 Box(Modifier.offset(pixels((STAGE_WIDE - STAGE_BOX) / 2 * scale), pixels(top * scale))) {
                     AnimatedSprite(

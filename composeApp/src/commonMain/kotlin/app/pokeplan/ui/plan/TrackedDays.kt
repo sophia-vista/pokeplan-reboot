@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -143,7 +144,7 @@ internal fun TrackedMonth(tracker: Tracker, days: List<LocalDate>, titles: Map<L
                 Text(state.word, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Text(if (n == 1) "1 day" else "$n days", style = MaterialTheme.typography.bodyLarge)
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
 }
@@ -177,11 +178,11 @@ internal fun TrackersPage(model: AppModel, editing: String?, edit: (String?) -> 
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.M)) {
                 if (trackers.isEmpty()) Text("Name what a day can be, such as Office or WFH, and see it in Month.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 trackers.forEach { t ->
-                    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { edit(t.id) }.semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M)) {
+                    Column(Modifier.fillMaxWidth().rowTap(null) { edit(t.id) }.semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M)) {
                         Text(t.name, style = MaterialTheme.typography.bodyLarge)
                         Text(t.states.joinToString(", ") { it.word }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
-                    HorizontalDivider(color = Pixel.Border)
+                    Rule()
                 }
             }
         }

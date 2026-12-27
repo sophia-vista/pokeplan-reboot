@@ -1,13 +1,13 @@
 package app.pokeplan.ui.heal
 
-import androidx.compose.foundation.clickable
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -82,7 +82,7 @@ private fun MethodLine(icon: String, title: String, detail: String, onClick: (()
     Column {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-                .let { if (onClick != null) it.clickable(onClickLabel = "See who it is", role = Role.Button, onClick = onClick) else it }
+                .let { if (onClick != null) it.rowTap("See who it is", onClick = onClick) else it }
                 .padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -93,7 +93,7 @@ private fun MethodLine(icon: String, title: String, detail: String, onClick: (()
             }
             if (onClick != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 
@@ -104,9 +104,9 @@ internal fun WaitingLine(model: AppModel) {
     val first = ready.firstOrNull() ?: return
     val names = ready.map { it.method.label }.distinct().mapIndexed { i, n -> if (i == 0 || n.startsWith("Pok")) n else n.lowercase() }.joinToString(", ")
     Column {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
+            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
             ItemIcon(first.method.icon, description = null)

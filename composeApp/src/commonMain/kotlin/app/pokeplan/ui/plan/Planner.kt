@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.kit.Names
@@ -27,7 +29,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.DisposableEffect
@@ -199,7 +200,7 @@ internal fun TaskGroup(
         Column(Modifier.fillMaxWidth().then(steps)) {
             if (!folded) tasks.forEach { t ->
                 card(t, dayOf)
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
         }
     }
@@ -250,7 +251,7 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
     val store = model.store
     val list = task.listId?.takeIf { showList }?.let { id -> model.data.lists.firstOrNull { it.id == id } }
     Row(
-        Modifier.fillMaxWidth().clickable(onClickLabel = "Open task", role = Role.Button) { model.openTask(task.id, reorder) }
+        Modifier.fillMaxWidth().rowTap("Open task") { model.openTask(task.id, reorder) }
             .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {

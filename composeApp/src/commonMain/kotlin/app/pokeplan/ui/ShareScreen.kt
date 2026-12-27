@@ -423,7 +423,7 @@ private fun FromAi(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks,
             Toned(name) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     SectionLabel(m?.label ?: "Not known", icon = m?.icon)
-                    if (m != null) Rule(m.look.accent)
+                    if (m != null) Rule(m.look.accent.copy(alpha = 0.6f))
                     if (locks.locked(name)) PixelButton("Unlock ${m?.label}", { locks.unlock(name) }, Modifier.fillMaxWidth())
                     which.forEach { item(it) }
                 }

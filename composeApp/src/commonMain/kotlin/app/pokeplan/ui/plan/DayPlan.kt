@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.ExactInput
 import app.pokeplan.ui.integrations.StartEvent
 import app.pokeplan.ui.integrations.eventWith
@@ -19,7 +20,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -335,7 +335,7 @@ internal fun DayHead(today: LocalDate, offset: Int, weekStart: kotlinx.datetime.
                 DayCell(day, today, chosen = i == offset, busy = busy(day), { open(i) }, Modifier.weight(1f))
             }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 
@@ -354,7 +354,7 @@ internal fun WeekHead(days: List<LocalDate>, today: LocalDate, offset: Int, narr
         Row(Modifier.fillMaxWidth().padding(start = Spacing.Page + LabelWidth, end = Spacing.Page, top = Spacing.S, bottom = Spacing.S)) {
             days.forEach { day -> DayCell(day, today, chosen = day == today, busy = false, { open(day) }, Modifier.weight(1f)) }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

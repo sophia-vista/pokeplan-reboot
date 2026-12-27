@@ -1,14 +1,14 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,8 +38,8 @@ internal fun FactRow(
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-                .then(if (onClick != null && action == null) Modifier.clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) {} else Modifier)
-                .then(if (open != null) Modifier.clickable(role = Role.Button, onClick = open) else Modifier)
+                .then(if (onClick != null && action == null) Modifier.rowTap(null, onClick = onClick).semantics(mergeDescendants = true) {} else Modifier)
+                .then(if (open != null) Modifier.rowTap(null, onClick = open) else Modifier)
                 .padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
         ) {
@@ -54,6 +54,6 @@ internal fun FactRow(
             if (action != null) PixelButton(action, { onClick?.invoke() }, color = Module.WORLD.look.accent, compact = true)
             else if (chevron) Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }

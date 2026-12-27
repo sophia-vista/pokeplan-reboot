@@ -1,9 +1,10 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.SectionLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -155,7 +155,7 @@ private fun Line(icon: String, title: String, summary: String, content: @Composa
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = Spacing.Target).focusRing(PixelShape)
-                    .clickable(onClickLabel = if (open) "Close" else "Open", role = Role.Button) { open = !open }
+                    .rowTap(if (open) "Close" else "Open") { open = !open }
                     .semantics(mergeDescendants = true) { contentDescription = "$title, $summary" },
                 horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -167,7 +167,7 @@ private fun Line(icon: String, title: String, summary: String, content: @Composa
                 Glyph(if (open) "chevron-up" else "chevron-down", Pixel.InkSoft, size = Spacing.L)
             }
             if (open) content()
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
     }
 }

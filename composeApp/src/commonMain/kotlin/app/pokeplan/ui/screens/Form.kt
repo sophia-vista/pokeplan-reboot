@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +59,7 @@ fun FormGroup(modifier: Modifier = Modifier, title: String? = null, content: @Co
 
 @Composable
 fun FormDivider() {
-    HorizontalDivider(Modifier.padding(vertical = Spacing.XS), color = Pixel.Border)
+    Rule(modifier = Modifier.padding(vertical = Spacing.XS))
 }
 
 @Composable
@@ -128,7 +127,7 @@ fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: 
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-                .clickable(role = Role.Button, onClick = onClick)
+                .rowTap(null, onClick = onClick)
                 .semantics(mergeDescendants = true) { contentDescription = listOf(label, shown).filter { it.isNotEmpty() }.joinToString(", ") }
                 .padding(vertical = Spacing.M),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
@@ -138,7 +137,7 @@ fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: 
             Text(shown, Modifier.weight(1f).clearAndSetSemantics {}, textAlign = if (end) androidx.compose.ui.text.style.TextAlign.End else null, style = MaterialTheme.typography.bodyLarge, color = if (value.isEmpty()) Pixel.InkSoft else Pixel.Ink)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

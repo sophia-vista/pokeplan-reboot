@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -51,7 +53,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.key
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -253,7 +254,7 @@ private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().clickable(enabled = !n.trashed, onClickLabel = "Open the note", onClick = onOpen).padding(vertical = Spacing.M),
+            Modifier.fillMaxWidth().rowTap("Open the note", onClick = onOpen, enabled = !n.trashed).padding(vertical = Spacing.M),
             verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -268,7 +269,7 @@ private fun NoteRow(n: Note, onRestore: () -> Unit, onOpen: () -> Unit) {
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         if (n.trashed) PixelButton("Restore", onRestore, Modifier.padding(bottom = Spacing.M), Pixel.InkSoft, compact = true)
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

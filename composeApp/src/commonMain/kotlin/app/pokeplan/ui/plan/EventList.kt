@@ -1,7 +1,8 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -148,7 +148,7 @@ internal fun AgendaRow(entry: AgendaEntry, open: (AgendaEntry) -> Unit) {
     val opens = entry.taskId != null || entry.eventId != null || entry.key.startsWith(COUNTDOWN_KEY)
     Row(
         Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-            .then(if (opens) Modifier.clickable(role = Role.Button) { open(entry) } else Modifier)
+            .then(if (opens) Modifier.rowTap(null) { open(entry) } else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = "${entry.day.short()}, ${entry.title}, ${entry.detail}" }
             .padding(vertical = Spacing.Tight),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -184,7 +184,7 @@ internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (Agen
                     rows.forEach { AgendaRow(it, open) }
                 }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
         PixelButton("Show later", later, Modifier.padding(top = Spacing.M), color = Pixel.InkSoft, compact = true)
     }
