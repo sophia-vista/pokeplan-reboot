@@ -172,7 +172,7 @@ enum class WorldSection(val label: String, val icon: String) {
     CONTESTS("Contests", "pokeblock-case"),
     ATHLON("Pokéathlon", "medal-box");
 
-    val isRegionGame: Boolean get() = this == UNDERGROUND || this == SAFARI || this == AVENUE || this == CONTESTS || this == ATHLON
+    val isRegionGame: Boolean get() = this == UNDERGROUND || this == SAFARI || this == AVENUE || this == MAISON || this == CONTESTS || this == ATHLON
 }
 
 @Composable
