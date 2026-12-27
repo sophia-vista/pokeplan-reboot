@@ -33,8 +33,7 @@ internal fun LinkToday(model: AppModel) {
     val onThisDay = link.onThisDay()
     val empty = data.people.isEmpty() && data.followUps.isEmpty()
 
-    app.pokeplan.ui.theme.LeadBox {
-        app.pokeplan.ui.theme.SectionLabel("Today")
+    app.pokeplan.ui.screens.TodayBox {
         if (onThisDay.isNotEmpty()) LinkColumn {
             Text("On this day", style = MaterialTheme.typography.titleSmall)
             onThisDay.take(2).forEach { m ->

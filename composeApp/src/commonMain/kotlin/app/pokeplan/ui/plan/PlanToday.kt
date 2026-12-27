@@ -46,15 +46,12 @@ internal fun PlanToday(model: AppModel, focusTab: Boolean) {
     val next = tasks.firstOrNull { it.id == model.data.pickedTaskId } ?: tasks.firstOrNull { it !in late && !TaskViews.isEvening(it) }
     val rows = listOfNotNull(next) + tasks.filter { it.id != next?.id }
 
-    TextBox {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (tasks.isEmpty()) PixelTitle(if (done > 0) "All clear for today" else "Nothing planned for today")
+    app.pokeplan.ui.screens.TodayBox {
+            if (tasks.isEmpty()) Text(if (done > 0) "All clear for today." else "Nothing planned for today.", style = MaterialTheme.typography.bodyLarge)
             else {
-                PixelTitle("Today")
                 rows.take(TODAY_ROWS).forEach { TodayRow(model, it, it in late) }
                 if (rows.size > TODAY_ROWS) PixelButton("All ${tasks.size} tasks", { model.tasksView = TasksView.TODAY; model.planSection = app.pokeplan.ui.screens.PlanSection.TASKS }, color = Pixel.InkSoft, compact = true)
             }
-        }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Add task", { model.addTaskRequested = true; adding = true }, Modifier.weight(1f), ModuleAccent.PLAN.accent, main = true)

@@ -210,15 +210,7 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
     val store = model.store
     val session = data.focus
     val open = planTasks(model).count { it.isOpen }
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(
-            Module.PLAN.label, mark = { ModuleMark(Module.PLAN) }, onBack = onBack, color = Module.PLAN.look.header,
-            trailing = { PlanMenuKey(model) },
-        )
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.L),
-        ) {
+    ModuleHome(Module.PLAN, onBack, { PlanMenuKey(model) }, Modifier.verticalScroll(rememberScrollState()).pageFrame()) {
             TodayStack(
                 scene = {
                     ModuleLeadStage(model, Module.PLAN, data.player.planLead, store.moduleEvent(null), resting = session != null, openPokemon = openPokemon, scene = "fa-sky-blue-plains", height = app.pokeplan.ui.theme.Sizes.TodayScene, keep = 166f / 336f)
@@ -232,7 +224,6 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
                 party = { PlanPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.PLAN, found = true) },
             )
-        }
     }
 }
 

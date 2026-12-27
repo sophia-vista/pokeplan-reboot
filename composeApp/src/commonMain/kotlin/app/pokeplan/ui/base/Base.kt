@@ -342,11 +342,7 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     val hasRecords = data.chores.isNotEmpty() || data.supplies.isNotEmpty() || data.assets.isNotEmpty() || data.recipes.isNotEmpty() || data.schedules.isNotEmpty()
     val fresh = !hasRecords && BaseRules.restockList(data).isEmpty()
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(Module.BASE.label, mark = { app.pokeplan.ui.screens.ModuleMark(Module.BASE) }, onBack = onBack, color = Module.BASE.look.header, trailing = { BaseMenuKey(model) })
-        Column(
-            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
-        ) {
+    app.pokeplan.ui.screens.ModuleHome(Module.BASE, onBack, { BaseMenuKey(model) }, Modifier.pullReveal(reveal).verticalScroll(scroll).pageFrame(), gap = 0.dp) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.stillMotion()) { BaseSearch(model, query, { query = it }, reveal::close) }
             app.pokeplan.ui.screens.TodayStack(
                 scene = {
@@ -372,7 +368,6 @@ private fun BaseMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                     RockFind(model)
                 },
             )
-        }
     }
 }
 
@@ -385,8 +380,7 @@ private fun BaseOverview(model: AppModel, o: Overview, fresh: Boolean) {
     val today = model.store.today
     val attention = o.chores.isNotEmpty() || o.maintenance.isNotEmpty() || o.warranties.isNotEmpty() || o.low.isNotEmpty()
     val empty = data.chores.isEmpty() && data.supplies.isEmpty() && data.assets.isEmpty()
-    app.pokeplan.ui.theme.LeadBox {
-        SectionLabel("Today")
+    app.pokeplan.ui.screens.TodayBox {
         if (!attention) Text(if (fresh) "Add a chore to keep your home in order." else if (empty) "No chores yet" else "Nothing needs attention", style = MaterialTheme.typography.bodyLarge)
         val chores = o.chores.take(TODAY_ROWS)
         val upkeep = o.maintenance.take(TODAY_ROWS - chores.size)

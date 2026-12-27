@@ -71,11 +71,8 @@ internal fun nothingLogged(data: HealData): Boolean = listOf(
 
 @Composable
 internal fun EmptyToday() {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Today")
-            Text("Log a drink, a walk or your sleep.", style = MaterialTheme.typography.bodyLarge)
-        }
+    app.pokeplan.ui.screens.TodayBox {
+        Text("Log a drink, a walk or your sleep.", style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -116,16 +113,13 @@ internal fun TodayList(model: AppModel, tip: String? = null) {
     val lines = HealRules.todayLines(data, today)
     val tipFor = tip?.let { if ("glass" in it) TodayMetric.WATER else TodayMetric.ACTIVITY }
     val note = tip?.removeSuffix(" reach your target.")?.removeSuffix(" reaches your target.")
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Today")
+    app.pokeplan.ui.screens.TodayBox {
             if (tip != null && lines.none { it.metric == tipFor }) Text(tip, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             lines.forEachIndexed { i, line ->
                 if (i > 0) Rule()
                 TodayRow(model, line, note.takeIf { line.metric == tipFor })
             }
             if (lines.isEmpty()) PixelButton("Choose what shows", { model.healSection = HealSection.SETTINGS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        }
     }
 }
 

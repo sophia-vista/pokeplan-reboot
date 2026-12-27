@@ -268,15 +268,11 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
         },
         today = {
             if (today.isEmpty()) {
-                EmptyState(
-                    if (data.routines.none { !it.archived }) "No routines yet" else "Nothing planned for today",
-                    action = "Add routine" to { model.careSection = CareSection.ROUTINES }, sleeper = true,
-                )
-            } else app.pokeplan.ui.theme.LeadBox {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { SectionLabel("Today") }
-                    if (done > 0) Text("$done done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                app.pokeplan.ui.screens.TodayBox {
+                    Text(if (data.routines.none { !it.archived }) "No routines yet." else "Nothing planned for today.", style = MaterialTheme.typography.bodyLarge)
+                    PixelButton("Add routine", { model.careSection = CareSection.ROUTINES }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
+            } else app.pokeplan.ui.screens.TodayBox(trailing = if (done > 0) ({ Text("$done done", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }) else null) {
                 Column {
                     today.forEachIndexed { i, r ->
                         if (i > 0) Rule()

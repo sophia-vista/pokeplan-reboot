@@ -238,11 +238,7 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
     val reveal = app.pokeplan.ui.screens.rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     LaunchedEffect(model.linkSearchRequest) { model.linkSearchRequest?.let { query = it; reveal.show(); model.linkSearchRequest = null } }
     val hasRecords = LinkRules.hasRecords(data)
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(if (query.isBlank()) Module.LINK.label else "Search", mark = { app.pokeplan.ui.screens.ModuleMark(Module.LINK) }, onBack = if (query.isBlank()) onBack else reveal::close, color = Module.LINK.look.header, trailing = { LinkMenuKey(model) })
-        Column(
-            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame(),
-        ) {
+    app.pokeplan.ui.screens.ModuleHome(Module.LINK, if (query.isBlank()) onBack else reveal::close, { LinkMenuKey(model) }, Modifier.pullReveal(reveal).verticalScroll(scroll).pageFrame(), title = if (query.isBlank()) Module.LINK.label else "Search", gap = 0.dp) {
             if (hasRecords) app.pokeplan.ui.screens.PullRevealSlot(reveal, model.stillMotion()) { LinkSearch(model, query, { query = it }, reveal::close) }
             if (query.isBlank()) app.pokeplan.ui.screens.TodayStack(
                 scene = {
@@ -258,7 +254,6 @@ private fun LinkMenu(model: AppModel, onBack: () -> Unit, openPokemon: (String) 
                 party = { if (data.people.isNotEmpty() || data.followUps.isNotEmpty() || model.data.player.partyOf(app.pokeplan.core.pokemon.PartyIds.LINK).isNotEmpty()) LinkPartyPanel(model, openPokemon) },
                 found = { app.pokeplan.ui.pokemon.MethodPanel(model, app.pokeplan.core.life.LifeModule.LINK, found = true) },
             )
-        }
     }
 }
 
