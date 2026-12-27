@@ -50870,6 +50870,10 @@ asset	files/tiles/trap-gust.png	tiles	trap-effect	-	rescue-rom	Chunsoft, Nintend
 asset	files/tiles/trap-poison.png	tiles	trap-effect	-	rescue-rom	Chunsoft, Nintendo	assets/tiles/trap-poison.png	db04a3a7783073512d68cf9f561207fe430f7de876aef657bc5cf4e851174ddf	2124
 asset	files/tiles/trap-slow.png	tiles	trap-effect	-	rescue-rom	Chunsoft, Nintendo	assets/tiles/trap-slow.png	88aca13f30c92927a650a6fccb901e80c8d6b067c4029f1b637cc77c4f13cb89	4650
 asset	files/tiles/trap-spin.png	tiles	trap-effect	-	rescue-rom	Chunsoft, Nintendo	assets/tiles/trap-spin.png	654e3db52b86fa264ded92a40216b6fee48eb07e08c37f41ea6a0307b9eb90fc	1408
+asset	files/tiles/walls-apple-woods.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/walls-apple-woods.png	2ba77d1626ab36a2b06e0f35258e99a035606bd6cf0e5b9c9a3e382fd7eb4785	17805
+asset	files/tiles/walls-beach-cave.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/walls-beach-cave.png	68862fc4742ff13b7df7c77b6abfd8d1aa6d61ea7b120d59342b89c698a3ce41	13973
+asset	files/tiles/walls-crystal-cave.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/walls-crystal-cave.png	d1d27e99b590aa6564136d359880a35ac11bda49cb1e84069a9458fefd88d9ec	11143
+asset	files/tiles/walls-drenched-bluff.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/walls-drenched-bluff.png	0b10b80d3cd7c1a14658a44d4c583e148321dd6f7e7d30bce1f3d18211c7032f	12748
 asset	files/tiles/waterfall-cave.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/waterfall-cave.png	9a7f8d1efa01d03eeff395fb7a2403f100d78ee6bb89466d851efe9b00ccbb65	8528
 asset	files/tiles/wish-cave.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/wish-cave.png	ec0ef6937545358f025e52bfbade94e57708cf7a1ccc3744c6bb5bb4cee14201	7228
 asset	files/tiles/world-abyss.png	tiles	tileset	-	spriters-tiles	Chunsoft, Nintendo; sheets by SilverDeoxys563	assets/tiles/world-abyss.png	bd28a520cc31f7c5eef51b546d69392dd09378261179743a552df5188a95f115	11424

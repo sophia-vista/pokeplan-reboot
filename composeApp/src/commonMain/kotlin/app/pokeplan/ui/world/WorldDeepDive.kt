@@ -72,7 +72,6 @@ import app.pokeplan.ui.launcher.DungeonFloor
 import app.pokeplan.ui.launcher.FloorTrap
 import app.pokeplan.ui.launcher.TownCell
 import app.pokeplan.ui.launcher.TownMap
-import app.pokeplan.ui.launcher.drawInnerCorners
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.screens.LocalReduceMotion
@@ -100,14 +99,15 @@ import app.pokeplan.world.DiveDoor
 import app.pokeplan.world.DivePerks
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
+import app.pokeplan.world.DiveWalls
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TILE = 24
-private const val COLS = 40
-private const val ROWS = 28
+private const val COLS = 56
+private const val ROWS = 32
 private const val STAIRS_AT = 27
 private const val CARPET_AT = 30
 private const val TILES_ACROSS = 11
@@ -400,6 +400,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(!reduce && foreground)
     val atlas = floorImage(DiveRun.places[state.dungeon].tiles)
+    val walls = floorImage("walls-${DiveRun.places[state.dungeon].tiles}")
     val things = floorImage("floor-traps")
     val icons by produceState(emptyMap<DiveKind, ImageBitmap>()) {
         value = DiveKind.entries.mapNotNull { kind -> decodeAsset("files/pmditems/${kind.icon}.png")?.let { kind to it } }.toMap()
@@ -474,10 +475,13 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             if (!known(x, y)) continue
             val corner = at(Offset(x - 0.5f, y - 0.5f))
             val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
-            val (ax, ay) = map.atlas(x, y, seed)
-            drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
-            val corners = map.innerCorners(x, y)
-            if (corners != 0) drawInnerCorners(image, corners, dest.x, dest.y, TILE, pixel)
+            if (map.at(x, y) == TownCell.WALL) {
+                val piece = DiveWalls.piece { dx, dy -> map.at(x + dx, y + dy) == TownCell.WALL }
+                walls?.let { drawImage(it, IntOffset(piece % DiveWalls.ACROSS * TILE, piece / DiveWalls.ACROSS * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None) }
+            } else {
+                val (ax, ay) = map.atlas(x, y, seed)
+                drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+            }
             if (state.shop?.contains(DiveSpot(x, y)) == true && DeepDive.open(state.map, DiveSpot(x, y))) things?.let {
                 drawImage(it, IntOffset(CARPET_AT * TILE, 0), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
             }
