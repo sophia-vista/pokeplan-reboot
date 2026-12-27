@@ -8,6 +8,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DeepDiveTest {
+    @Test
+    fun aRunNeverStartsWhereTheLastOneDid() {
+        for (seed in 1L..200L) for (last in DiveRun.places.indices) assertTrue(DiveRun.place(seed, 1, last) != last)
+    }
+
     private val hall = List(14) { y -> if (y == 0 || y == 13) "#".repeat(20) else "#" + ".".repeat(18) + "#" }
     private val stairs = DiveSpot(17, 11)
 

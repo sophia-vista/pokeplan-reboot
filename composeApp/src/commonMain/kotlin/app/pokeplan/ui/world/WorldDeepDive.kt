@@ -317,7 +317,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                             }
                             else -> {
                                 DiveSays(message(now), true)
-                                DiveDoors(now, ::deeper) { state?.let { take(DeepDive.leave(it)) } }
+                                DiveDoors(now, ::deeper, { state?.let { take(DeepDive.leave(it)) } }, { state?.let { take(DeepDive.stay(it)) } })
                             }
                         }
                     }

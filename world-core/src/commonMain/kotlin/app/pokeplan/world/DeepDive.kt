@@ -47,6 +47,7 @@ data class DiveProgress(
     val cleared: Set<Int> = emptySet(),
     val offer: List<Int> = emptyList(),
     val deepest: Int = 0,
+    val lastStart: Int = -1,
 )
 
 @Serializable
@@ -110,6 +111,7 @@ data class DiveState(
     val picks: Int = 0,
     val bosses: Set<Int> = emptySet(),
     val raided: Boolean = false,
+    val after: Int = -1,
 )
 
 object DeepDive {
@@ -212,6 +214,7 @@ object DeepDive {
             1, map, stairs, lead, friend, emptyList(), seed, skills = active(progress), version = RUN_VERSION,
             bagSize = 4 + rank(progress, DiveUpgrade.BAG),
             bag = if (rank(progress, DiveUpgrade.PACKED) > 0) listOf(DiveKind.APPLE) else emptyList(),
+            after = progress.lastStart,
         )
         return lay(state.copy(rooms = rooms), 1, map, stairs, shop, house)
     }
@@ -221,6 +224,9 @@ object DeepDive {
     ): DiveState =
         if (!state.atStairs || state.status != DiveStatus.PLAYING || DivePerks.waiting(state)) state
         else lay(state.copy(hero = state.hero.copy(hp = (state.hero.hp + STAIRS_HEAL).coerceAtMost(state.hero.maxHp)), rooms = rooms), state.floor + 1, map, stairs, shop, house)
+
+    fun stay(state: DiveState): DiveState =
+        if (!state.atStairs || state.status != DiveStatus.PLAYING) state else state.copy(atStairs = false, note = DiveNote.NONE)
 
     private fun uses(state: DiveState, moves: List<Int>) =
         moves.map {
@@ -256,7 +262,7 @@ object DeepDive {
     fun visible(state: DiveState, spot: DiveSpot): Boolean = spot in sight(state)
 
     private fun lay(state: DiveState, floor: Int, map: List<String>, stairs: DiveSpot, store: DiveRoom?, nest: DiveRoom?): DiveState {
-        val place = DiveRun.place(state.seed, floor)
+        val place = DiveRun.place(state.seed, floor, state.after)
         val dungeon = DiveRun.places[place]
         val random = Random(state.seed * 31 + floor)
         val far = distances(map, stairs)
