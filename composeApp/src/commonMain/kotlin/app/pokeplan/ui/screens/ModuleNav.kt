@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -108,11 +109,16 @@ fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             ) {
                 Box(Modifier.fillMaxWidth().height(2.dp).background(Pixel.Tone))
+                Row(Modifier.fillMaxWidth().padding(start = Spacing.Page, top = Spacing.S, end = Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelTitle(title, Modifier.weight(1f), maxLines = 2)
+                    Box(Modifier.size(Spacing.Target).rowTap("Close", onClick = onClose).semantics { contentDescription = "Close" }, contentAlignment = Alignment.Center) {
+                        app.pokeplan.ui.Glyph("close", Pixel.InkSoft, size = 20.dp)
+                    }
+                }
                 Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(Spacing.Page),
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
                     verticalArrangement = Arrangement.spacedBy(Spacing.M),
                 ) {
-                    PixelTitle(title)
                     content()
                 }
             }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.platform.AppLauncher
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,8 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.CardStyle
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +44,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.screens.short
 
 private class AccountGroup(val name: String, val rows: List<AccountBalance>)
@@ -240,25 +237,20 @@ internal fun AppChooser(launcher: AppLauncher, onClose: () -> Unit, onPick: (Str
     var query by remember { mutableStateOf("") }
     val apps = remember { launcher.installed().sortedBy { it.label.lowercase() } }
     val found = apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            TextBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(query, { query = it.take(40) }, Modifier.fillMaxWidth(), label = "Search apps", singleLine = true)
-                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                        items(found, key = { it.packageName }) { app ->
-                            Rule()
-                            Text(
-                                app.label, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { onPick(app.packageName) }.padding(vertical = Spacing.S),
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("None", { onPick("") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                        PixelButton("Cancel", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
+    NavSheet("Choose an app", onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelField(query, { query = it.take(40) }, Modifier.fillMaxWidth(), label = "Search apps", singleLine = true)
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                items(found, key = { it.packageName }) { app ->
+                    Rule()
+                    Text(
+                        app.label, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { onPick(app.packageName) }.padding(vertical = Spacing.S),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                PixelButton("None", { onPick("") }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
         }
     }
