@@ -1405,9 +1405,13 @@ private fun HealSettingsView(model: AppModel) {
         app.pokeplan.ui.screens.SettingBlock {
             Accordion("Names of the meals") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    var open by remember { mutableStateOf<MealSlot?>(null) }
                     MealSlot.entries.forEach { m ->
-                        var label by remember { mutableStateOf(FoodRules.slotLabel(settings, m)) }
-                        PixelField(label, { label = it.take(FoodRules.LABEL_MAX); heal.setMealLabel(m, label) }, Modifier.fillMaxWidth(), label = m.label, singleLine = true)
+                        app.pokeplan.ui.screens.MeLine(m.label, FoodRules.slotLabel(settings, m)) { open = if (open == m) null else m }
+                        if (open == m) {
+                            var label by remember { mutableStateOf(FoodRules.slotLabel(settings, m)) }
+                            PixelField(label, { label = it.take(FoodRules.LABEL_MAX); heal.setMealLabel(m, label) }, Modifier.fillMaxWidth(), label = m.label, singleLine = true)
+                        }
                     }
                 }
             }
@@ -1415,9 +1419,13 @@ private fun HealSettingsView(model: AppModel) {
         app.pokeplan.ui.screens.SettingBlock {
             Accordion("Daily targets, if you want them") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    var open by remember { mutableStateOf<Nutrient?>(null) }
                     Nutrient.entries.forEach { n ->
-                        var value by remember { mutableStateOf(settings.foodTargets[n]?.let { figure(it) }.orEmpty()) }
-                        DecimalField(value, { value = it; heal.setFoodTarget(n, it.replace(',', '.').toDoubleOrNull()) }, 8, Modifier.fillMaxWidth(), label = "${n.label} (${n.unit})")
+                        app.pokeplan.ui.screens.MeLine(n.label, settings.foodTargets[n]?.let { "${figure(it)} ${n.unit}" } ?: "Not set") { open = if (open == n) null else n }
+                        if (open == n) {
+                            var value by remember { mutableStateOf(settings.foodTargets[n]?.let { figure(it) }.orEmpty()) }
+                            DecimalField(value, { value = it; heal.setFoodTarget(n, it.replace(',', '.').toDoubleOrNull()) }, 8, Modifier.fillMaxWidth(), label = "${n.label} (${n.unit})")
+                        }
                     }
                 }
             }
