@@ -58,6 +58,9 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.aspectRatio
+import app.pokeplan.ui.AnimatedSprite
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
@@ -69,7 +72,6 @@ import app.pokeplan.ui.launcher.DungeonFloor
 import app.pokeplan.ui.launcher.FloorTrap
 import app.pokeplan.ui.launcher.TownCell
 import app.pokeplan.ui.launcher.TownMap
-import app.pokeplan.ui.launcher.drawInnerCorners
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.screens.LocalReduceMotion
@@ -97,14 +99,15 @@ import app.pokeplan.world.DiveDoor
 import app.pokeplan.world.DivePerks
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
+import app.pokeplan.world.DiveWalls
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TILE = 24
-private const val COLS = 40
-private const val ROWS = 28
+private const val COLS = 56
+private const val ROWS = 32
 private const val STAIRS_AT = 27
 private const val CARPET_AT = 30
 private const val TILES_ACROSS = 11
@@ -114,6 +117,11 @@ private const val REPEAT_MILLIS = 220L
 private const val SAVE_TURNS = 5
 private const val CONTROLS_SHARE = 0.45f
 private const val BOX_CLEAR = 0.2f
+private const val ROOM_WIDE = 542
+private const val ROOM_TALL = 340
+private const val GUILD_MASTER = 40
+private const val MASTER_SIZE = 0.34f
+private const val MASTER_DOWN = 0.1f
 
 private enum class CampSection { UPGRADES, SKILLS }
 
@@ -288,6 +296,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                                     DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { state?.let { take(DeepDive.use(it, slot)) } }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                                    PixelButton("Attack", { state?.let { take(DeepDive.swing(it)) } }, color = Module.WORLD.look.accent, compact = true)
                                     PixelButton("Wait", { state?.let { take(DeepDive.wait(it)) } }, color = Pixel.InkSoft, compact = true)
                                     PixelButton("Map", { mapSize = mapSize.next() }, color = Pixel.InkSoft, compact = true)
                                 }
@@ -309,7 +318,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                             }
                             else -> {
                                 DiveSays(message(now), true)
-                                DiveDoors(now, ::deeper) { state?.let { take(DeepDive.leave(it)) } }
+                                DiveDoors(now, ::deeper, { state?.let { take(DeepDive.leave(it)) } }, { state?.let { take(DeepDive.stay(it)) } })
                             }
                         }
                     }
@@ -392,6 +401,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(!reduce && foreground)
     val atlas = floorImage(DiveRun.places[state.dungeon].tiles)
+    val walls = floorImage("walls-${DiveRun.places[state.dungeon].tiles}")
     val things = floorImage("floor-traps")
     val icons by produceState(emptyMap<DiveKind, ImageBitmap>()) {
         value = DiveKind.entries.mapNotNull { kind -> decodeAsset("files/pmditems/${kind.icon}.png")?.let { kind to it } }.toMap()
@@ -466,10 +476,13 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             if (!known(x, y)) continue
             val corner = at(Offset(x - 0.5f, y - 0.5f))
             val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
-            val (ax, ay) = map.atlas(x, y, seed)
-            drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
-            val corners = map.innerCorners(x, y)
-            if (corners != 0) drawInnerCorners(image, corners, dest.x, dest.y, TILE, pixel)
+            if (map.at(x, y) == TownCell.WALL) {
+                val piece = DiveWalls.piece { dx, dy -> map.at(x + dx, y + dy) == TownCell.WALL }
+                walls?.let { drawImage(it, IntOffset(piece % DiveWalls.ACROSS * TILE, piece / DiveWalls.ACROSS * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None) }
+            } else {
+                val (ax, ay) = map.atlas(x, y, seed)
+                drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
+            }
             if (state.shop?.contains(DiveSpot(x, y)) == true && DeepDive.open(state.map, DiveSpot(x, y))) things?.let {
                 drawImage(it, IntOffset(CARPET_AT * TILE, 0), IntSize(TILE, TILE), dest, IntSize(tile, tile), filterQuality = FilterQuality.None)
             }
@@ -532,21 +545,28 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
 @Composable
 private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((DiveProgress) -> DiveProgress) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        GuildScene()
+        DiveSays("Ready to explore? Yoomtah!", false, Modifier.fillMaxWidth())
+        PixelButton("Start expedition", onDive, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
             ItemIcon(DiveKind.TREASURE.icon, size = Sizes.Icon, description = "Treasure")
-            Text("Treasure ${progress.treasure}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("${progress.treasure}", style = MaterialTheme.typography.titleMedium)
             ItemIcon(DiveKind.GUMMI.icon, size = Sizes.Icon, description = "IQ")
-            Text("IQ ${progress.iq}", style = MaterialTheme.typography.titleMedium)
+            Text("IQ ${progress.iq}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (progress.deepest > 0) "Best B${progress.deepest}F" else "Beat floor 15 to win.",
+                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+            )
         }
-        PixelButton("Start expedition", onDive, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
-        Text(
-            if (progress.deepest > 0) "Deepest floor: B${progress.deepest}F" else "Beat floor 15 to win.",
-            style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft,
-        )
         var opened by remember { mutableStateOf<CampSection?>(null) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            CampSection.entries.forEach { section ->
+                val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills"
+                PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+            }
+        }
+        if (opened == CampSection.SKILLS) Text("${DeepDive.SKILLS_ON} skills at once", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         CampSection.entries.forEach { section ->
-            val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills, ${DeepDive.SKILLS_ON} at once"
-            PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.fillMaxWidth(), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
             if (section == CampSection.UPGRADES && opened == section) DiveUpgrade.entries.forEach { upgrade ->
             val price = DeepDive.price(progress, upgrade)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -569,5 +589,21 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
             }
         }
         }
+    }
+}
+
+
+@Composable
+private fun GuildScene() {
+    val room by produceState<ImageBitmap?>(null) { value = decodeAsset("files/world/guild-room.png") }
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(ROOM_WIDE.toFloat() / ROOM_TALL)) {
+        val art = room ?: return@BoxWithConstraints
+        Canvas(Modifier.fillMaxSize()) {
+            drawImage(art, IntOffset.Zero, IntSize(ROOM_WIDE, ROOM_TALL), IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.None)
+        }
+        AnimatedSprite(
+            Dex.defaultForm(GUILD_MASTER).id, false, "Wigglytuff",
+            Modifier.align(Alignment.Center).offset(y = maxHeight * MASTER_DOWN), size = maxHeight * MASTER_SIZE,
+        )
     }
 }

@@ -220,7 +220,7 @@ fun GameStore.diveSave(state: DiveState): DiveState = commit { d ->
         val (bag, overflow) = after.player.inventory.addCapped(Items.berry(DIVE_BERRY), DIVE_BERRIES)
         after = after.copy(player = after.player.copy(inventory = bag, coins = after.player.coins + overflow))
     }
-    val grown = progress.copy(cleared = progress.cleared + run.bosses, deepest = maxOf(progress.deepest, run.floor))
+    val grown = progress.copy(cleared = progress.cleared + run.bosses, deepest = maxOf(progress.deepest, run.floor), lastStart = DiveRun.place(run.seed, 1, run.after))
     after.copy(world = after.world.copy(dive = settled, diveProgress = grown)) to settled
 }
 

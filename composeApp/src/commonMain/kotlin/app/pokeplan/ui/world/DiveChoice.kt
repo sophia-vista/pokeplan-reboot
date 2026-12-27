@@ -55,8 +55,9 @@ internal fun DivePerkPick(state: DiveState, pick: (DivePerk) -> Unit) {
 }
 
 @Composable
-internal fun DiveDoors(state: DiveState, enter: (DiveDoor) -> Unit, leave: () -> Unit) {
+internal fun DiveDoors(state: DiveState, enter: (DiveDoor) -> Unit, leave: () -> Unit, stay: () -> Unit) {
     val won = DiveRun.won(state)
     DiveRun.doors(state.seed, state.floor).forEach { door -> DiveChoiceKey(door.title, door.does) { enter(door) } }
     PixelButton("${if (won) "Finish" else "Leave"} with ${state.treasure} treasure", leave, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+    PixelButton("Stay on this floor", stay, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
 }

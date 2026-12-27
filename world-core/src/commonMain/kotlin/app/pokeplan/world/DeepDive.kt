@@ -47,6 +47,7 @@ data class DiveProgress(
     val cleared: Set<Int> = emptySet(),
     val offer: List<Int> = emptyList(),
     val deepest: Int = 0,
+    val lastStart: Int = -1,
 )
 
 @Serializable
@@ -110,10 +111,11 @@ data class DiveState(
     val picks: Int = 0,
     val bosses: Set<Int> = emptySet(),
     val raided: Boolean = false,
+    val after: Int = -1,
+    val exp: Int = 0,
 )
 
 object DeepDive {
-    const val HERO_HP = 50
     const val PARTNER_HP = 30
     const val REGEN_EVERY = 2
     const val STAIRS_HEAL = 14
@@ -131,12 +133,10 @@ object DeepDive {
     const val POISON_DAMAGE = 8
     const val TRAPS = 3
     const val SKILLS_ON = 3
-    const val BEATS_PER_LEVEL = 5
-    const val LEVEL_HP = 4
     const val BELLY = 100
     const val PECKISH = 20
     const val BELLY_TURNS = 2
-    const val RUN_VERSION = 1
+    const val RUN_VERSION = 2
     const val KECLEON = 352
     const val APPLE_PRICE = 50
     const val PEBBLE_PRICE = 30
@@ -146,7 +146,7 @@ object DeepDive {
     const val GUARD_EVERY = 4
     const val GUARD_EXTRA = 4
 
-    fun level(state: DiveState): Int = 1 + state.beaten / BEATS_PER_LEVEL
+    fun level(state: DiveState): Int = DiveStats.level(state.exp)
 
     fun known(progress: DiveProgress): List<DiveSkill> = DiveSkill.entries.filter { progress.iq >= it.iq }
 
@@ -205,13 +205,14 @@ object DeepDive {
         map: List<String>, stairs: DiveSpot, seed: Long, hero: Int, progress: DiveProgress = DiveProgress(),
         shop: DiveRoom? = null, house: DiveRoom? = null, rooms: List<DiveRoom> = emptyList(), ally: Int? = null,
     ): DiveState {
-        val health = HERO_HP + 5 * rank(progress, DiveUpgrade.HEALTH)
+        val health = DiveStats.heroHp(hero, 1) + 5 * rank(progress, DiveUpgrade.HEALTH)
         val lead = DiveUnit(hero, stairs, health, health)
         val friend = ally?.let { DiveUnit(it, stairs, PARTNER_HP, PARTNER_HP) }
         val state = DiveState(
             1, map, stairs, lead, friend, emptyList(), seed, skills = active(progress), version = RUN_VERSION,
             bagSize = 4 + rank(progress, DiveUpgrade.BAG),
             bag = if (rank(progress, DiveUpgrade.PACKED) > 0) listOf(DiveKind.APPLE) else emptyList(),
+            after = progress.lastStart,
         )
         return lay(state.copy(rooms = rooms), 1, map, stairs, shop, house)
     }
@@ -221,6 +222,9 @@ object DeepDive {
     ): DiveState =
         if (!state.atStairs || state.status != DiveStatus.PLAYING || DivePerks.waiting(state)) state
         else lay(state.copy(hero = state.hero.copy(hp = (state.hero.hp + STAIRS_HEAL).coerceAtMost(state.hero.maxHp)), rooms = rooms), state.floor + 1, map, stairs, shop, house)
+
+    fun stay(state: DiveState): DiveState =
+        if (!state.atStairs || state.status != DiveStatus.PLAYING) state else state.copy(atStairs = false, note = DiveNote.NONE)
 
     private fun uses(state: DiveState, moves: List<Int>) =
         moves.map {
@@ -256,7 +260,7 @@ object DeepDive {
     fun visible(state: DiveState, spot: DiveSpot): Boolean = spot in sight(state)
 
     private fun lay(state: DiveState, floor: Int, map: List<String>, stairs: DiveSpot, store: DiveRoom?, nest: DiveRoom?): DiveState {
-        val place = DiveRun.place(state.seed, floor)
+        val place = DiveRun.place(state.seed, floor, state.after)
         val dungeon = DiveRun.places[place]
         val random = Random(state.seed * 31 + floor)
         val far = distances(map, stairs)
@@ -267,11 +271,15 @@ object DeepDive {
         val beside = around(map, entry).firstOrNull { it != stairs } ?: entry
         val room = cells.filter { (from[it] ?: 0) >= SAFE_DISTANCE && it != stairs && shop?.contains(it) != true }.shuffled(random)
         val depth = floor
-        val hp = 12 + 3 * depth
-        val count = (2 + depth / 4).coerceAtMost(8)
-        val pack = room.take(count).mapIndexed { i, spot -> DiveUnit(dungeon.foes.random(random), spot, hp, hp, i + 1, asleep = random.nextInt(SLEEPERS) == 0) }
+        val count = (3 + depth / 4).coerceAtMost(10)
+        val pack = room.take(count).mapIndexed { i, spot ->
+            val species = dungeon.foes.random(random)
+            val hp = DiveStats.foeHp(species, DiveGrid.foeLevel(depth, false))
+            DiveUnit(species, spot, hp, hp, i + 1, asleep = random.nextInt(SLEEPERS) == 0)
+        }
         val chief = if (DiveRun.bossFloor(floor)) {
-            room.drop(count).firstOrNull()?.let { DiveUnit(dungeon.boss, it, 30 + 3 * depth, 30 + 3 * depth, BOSS_ID, true) }
+            val hp = DiveStats.foeHp(dungeon.boss, DiveGrid.foeLevel(depth, true)) * BOSS_HEALTH
+            room.drop(count).firstOrNull()?.let { DiveUnit(dungeon.boss, it, hp, hp, BOSS_ID, true) }
         } else null
         val foes = pack + listOfNotNull(chief)
         val partner = state.partner?.let { it.copy(spot = beside, hp = if (it.hp <= 0) PARTNER_HP else it.hp, ailment = null, ailing = 0) }
@@ -326,8 +334,6 @@ object DeepDive {
 
     private fun ready(state: DiveState) = state.status == DiveStatus.PLAYING && !state.atStairs && !DivePerks.waiting(state)
 
-    private fun power(state: DiveState, base: Int): Int = base + level(state) - 1 + DivePerks.POWER_DAMAGE * DivePerks.rank(state, DivePerk.POWER)
-
     fun targets(state: DiveState, slot: Int): List<DiveUnit> =
         DiveGrid.battle(state).let { battle ->
             val me = battle.fighters.first()
@@ -352,7 +358,7 @@ object DeepDive {
                 else -> steal(now)
             }
         }
-        if (foe != null) now = strike(now, foe, power(now, 6 + random.nextInt(4)))
+        if (foe != null) now = strike(now, foe, regular(now, foe) + DivePerks.POWER_DAMAGE * DivePerks.rank(now, DivePerk.POWER))
         else {
             val partner = now.partner?.let { if (it.spot == to && it.hp > 0) it.copy(spot = from) else it }
             now = look(now.copy(hero = now.hero.copy(spot = to), partner = partner))
@@ -378,7 +384,7 @@ object DeepDive {
         val (dir, hit) = DiveGrid.aim(battle, me, move) ?: return state.copy(note = DiveNote.NO_TARGET)
         val types = DiveMoves.against(move.type, hit.first().species)
         val spent = state.copy(note = DiveNote.NONE, pp = state.pp.mapIndexed { i, n -> if (i == slot) n - 1 else n })
-        val bonus = level(state) - 1 + DivePerks.POWER_DAMAGE * DivePerks.rank(state, DivePerk.POWER)
+        val bonus = DivePerks.POWER_DAMAGE * DivePerks.rank(state, DivePerk.POWER)
         val after = apply(spent, battle.act(me, GridAction.Use(slot, dir)), bonus)
         val note = when {
             after.note != DiveNote.HIT -> after.note
@@ -431,6 +437,17 @@ object DeepDive {
         return now
     }
 
+    private fun regular(state: DiveState, foe: DiveUnit): Int {
+        val battle = DiveGrid.battle(state)
+        return battle.damage(battle.fighters.first(), battle.fighters.first { it.id == foe.id }, DiveGrid.regular)
+    }
+
+    fun swing(state: DiveState): DiveState {
+        if (!ready(state)) return state
+        val foe = state.foes.filter { canStep(state.map, state.hero.spot, it.spot) }.minByOrNull { it.hp } ?: return state.copy(note = DiveNote.NO_TARGET)
+        return step(state, foe.spot)
+    }
+
     fun tab(state: DiveState): Int = state.owed.sumOf { it.price }
 
     private fun leavingShop(state: DiveState, to: DiveSpot): Boolean {
@@ -480,9 +497,12 @@ object DeepDive {
         val house = state.house ?: return state
         if (state.hero.spot !in house) return state
         val depth = state.floor
-        val hp = (12 + 3 * depth) * 2 / 3
         val crowd = free(state).filter { it in house && apart(it, state.hero.spot) >= HOUSE_GAP }.shuffled(random).take((3 + depth / 6).coerceAtMost(5))
-        val pack = crowd.mapIndexed { i, spot -> DiveUnit(DiveRun.places[state.dungeon].foes.random(random), spot, hp, hp, HOUSE_ID + i, asleep = true) }
+        val pack = crowd.mapIndexed { i, spot ->
+            val species = DiveRun.places[state.dungeon].foes.random(random)
+            val hp = DiveStats.foeHp(species, depth) * 2 / 3
+            DiveUnit(species, spot, hp, hp, HOUSE_ID + i, asleep = true)
+        }
         return state.copy(foes = state.foes + pack, house = null, raided = pack.isNotEmpty(), note = DiveNote.HOUSE)
     }
 
@@ -563,14 +583,17 @@ object DeepDive {
         val left = foe.hp - damage
         if (left > 0) return state.copy(foes = state.foes.map { if (it.id == foe.id) it.copy(hp = left, asleep = false) else it }, note = DiveNote.HIT, noteSpecies = foe.species)
         val beaten = state.beaten + 1
-        val grew = beaten % BEATS_PER_LEVEL == 0
-        val grown = if (grew) state.hero.copy(hp = state.hero.hp + LEVEL_HP, maxHp = state.hero.maxHp + LEVEL_HP) else state.hero
+        val exp = state.exp + DiveStats.foeExp(DiveGrid.foeLevel(state.floor, foe.boss)) * if (foe.boss) BOSS_EXP else 1
+        val gained = DiveStats.level(exp) - level(state)
+        val grew = gained > 0
+        val health = DiveStats.heroHp(state.hero.species, DiveStats.level(exp)) - DiveStats.heroHp(state.hero.species, level(state))
+        val grown = state.hero.copy(hp = state.hero.hp + health, maxHp = state.hero.maxHp + health)
         val hero = grown.copy(hp = (grown.hp + DivePerks.LEECH_HP * DivePerks.rank(state, DivePerk.LEECH)).coerceAtMost(grown.maxHp))
         val rest = state.foes.filter { it.id != foe.id }
         val swept = state.raided && rest.none { it.id in HOUSE_ID until BOSS_ID }
         val picks = listOf(grew, foe.boss, swept).count { it }
         return state.copy(
-            foes = rest, beaten = beaten, hero = hero, picks = state.picks + picks, raided = state.raided && !swept,
+            foes = rest, beaten = beaten, exp = exp, hero = hero, picks = state.picks + picks, raided = state.raided && !swept,
             bosses = if (foe.boss) state.bosses + state.dungeon else state.bosses,
             note = if (grew) DiveNote.LEVEL else DiveNote.BEAT, noteSpecies = foe.species,
         )
@@ -680,6 +703,8 @@ object DeepDive {
     }
 
     private const val BOSS_ID = 999
+    private const val BOSS_HEALTH = 2
+    private const val BOSS_EXP = 5
     private const val GUARD_ID = 1000
     private const val HOUSE_ID = 100
 }

@@ -22,8 +22,8 @@ object DiveRun {
         DivePlace("Crystal Cave", "crystal-cave", listOf(41, 74, 95, 302, 304), 208, 0),
     )
 
-    private fun round(seed: Long, at: Int): List<Int> {
-        var last = -1
+    private fun round(seed: Long, at: Int, before: Int): List<Int> {
+        var last = before
         var order = emptyList<Int>()
         for (i in 0..at) {
             val drawn = places.indices.shuffled(Random(seed * 61 + i))
@@ -33,9 +33,9 @@ object DiveRun {
         return order
     }
 
-    fun place(seed: Long, floor: Int): Int {
+    fun place(seed: Long, floor: Int, before: Int = -1): Int {
         val section = (floor - 1) / SECTION
-        return round(seed, section / places.size)[section % places.size]
+        return round(seed, section / places.size, before)[section % places.size]
     }
 
     fun bossFloor(floor: Int): Boolean = floor % SECTION == 0
