@@ -81,6 +81,8 @@ private const val WALK_SPEED = 110f
 private const val PAUSE_SECONDS = 0.9f
 private const val STEP_SECONDS = 0.18f
 private const val SHOPPER = 32
+private const val BACK_STEP = 1
+private val SIDE_STEPS = intArrayOf(4, 5, 4, 6)
 private const val GOOD = 24f
 
 private val SHOPPERS = listOf("backpacker_f", "gentleman", "lass", "hiker", "dancer", "cyclist_m", "lady", "backpacker_m")
@@ -124,7 +126,9 @@ private fun DrawScope.front(image: ImageBitmap, lot: Int) {
     } else pixels(image, FRONT_RIGHT_EDGE.toFloat(), top.toFloat())
 }
 
-private class Walker(val x: Float, val y: Float, val look: Int, val item: String, val sold: Boolean?, val beat: Float)
+private enum class ShopperFacing { STILL, UP, LEFT, RIGHT }
+
+private class Walker(val x: Float, val y: Float, val look: Int, val item: String, val sold: Boolean?, val beat: Float, val facing: ShopperFacing)
 
 private fun walkers(day: AvenueDay, seconds: Float, still: Boolean): List<Walker> = day.shoppers.mapIndexedNotNull { i, shopper ->
     val shop = day.shops[shopper.lot] ?: return@mapIndexedNotNull null
@@ -137,7 +141,9 @@ private fun walkers(day: AvenueDay, seconds: Float, still: Boolean): List<Walker
     val up = MAP_HEIGHT + SHOPPER - door
     val sold = day.results.getOrNull(i)?.let { it.sold != null }
     val goods = shop.goods[shopper.good.coerceIn(shop.goods.indices)].item
-    fun walker(x: Float, y: Float) = Walker(x, y, shopper.look, goods, sold, i * 0.07f)
+    fun walker(x: Float, y: Float, facing: ShopperFacing = ShopperFacing.STILL) = Walker(x, y, shopper.look, goods, sold, i * 0.07f, facing)
+    val toShop = if (stand < lane) ShopperFacing.LEFT else ShopperFacing.RIGHT
+    val toAisle = if (stand < lane) ShopperFacing.RIGHT else ShopperFacing.LEFT
     if (still) return@mapIndexedNotNull if (seconds in arrive - PAUSE_SECONDS..at + PAUSE_SECONDS) walker(stand, door) else null
     val begin = arrive - (up + side) / WALK_SPEED
     val leave = at
@@ -145,15 +151,26 @@ private fun walkers(day: AvenueDay, seconds: Float, still: Boolean): List<Walker
         seconds < begin -> null
         seconds < arrive -> {
             val gone = (seconds - begin) * WALK_SPEED
-            if (gone < up) walker(lane, MAP_HEIGHT + SHOPPER - gone) else walker(lane + (stand - lane) * ((gone - up) / side.coerceAtLeast(1f)), door)
+            if (gone < up) walker(lane, MAP_HEIGHT + SHOPPER - gone, ShopperFacing.UP) else walker(lane + (stand - lane) * ((gone - up) / side.coerceAtLeast(1f)), door, toShop)
         }
         seconds < leave -> walker(stand, door)
         else -> {
             val gone = (seconds - leave) * WALK_SPEED
-            if (gone < side) walker(stand + (lane - stand) * gone / side.coerceAtLeast(1f), door)
-            else (door - (gone - side)).takeIf { it > -SHOPPER }?.let { walker(lane, it) }
+            if (gone < side) walker(stand + (lane - stand) * gone / side.coerceAtLeast(1f), door, toAisle)
+            else (door - (gone - side)).takeIf { it > -SHOPPER }?.let { walker(lane, it, ShopperFacing.UP) }
         }
     }
+}
+
+private fun DrawScope.shopper(image: ImageBitmap, walker: Walker, step: Int) {
+    val frame = when (walker.facing) {
+        ShopperFacing.STILL -> 0
+        ShopperFacing.UP -> step % 2 * BACK_STEP
+        ShopperFacing.LEFT, ShopperFacing.RIGHT -> SIDE_STEPS[step % SIDE_STEPS.size]
+    }
+    val x = walker.x - SHOPPER / 2
+    val draw = { pixels(image, x, walker.y - SHOPPER, SHOPPER, SHOPPER, frame * SHOPPER) }
+    if (walker.facing == ShopperFacing.RIGHT) scale(-1f, 1f, Offset(x.toInt() + SHOPPER / 2f, 0f)) { draw() } else draw()
 }
 
 @Composable
@@ -196,8 +213,7 @@ internal fun AvenueMap(
                         val walking = walkers(day, seconds, still).sortedBy { it.y }
                         walking.forEach { w ->
                             art["avenue/shopper_${SHOPPERS[w.look % SHOPPERS.size]}"]?.let { image ->
-                                val frame = if (still) 0 else ((seconds + w.beat) / STEP_SECONDS).toInt() % 2
-                                pixels(image, w.x - SHOPPER / 2, w.y - SHOPPER, SHOPPER, SHOPPER, frame * SHOPPER)
+                                shopper(image, w, ((seconds + w.beat) / STEP_SECONDS).toInt())
                             }
                         }
                         walking.forEach { w -> art["items/${w.item}"]?.let { bubble(it, w.x, w.y - SHOPPER, w.sold) } }
