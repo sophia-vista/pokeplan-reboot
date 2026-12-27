@@ -76,6 +76,7 @@ private const val SAVE_MILLIS = 10_000
 private const val FAST_MILLIS = 12_000
 private const val LOW_STOCK = 1
 private const val SHEET_SHARE = 0.56f
+private const val LARGE_SHEET_SHARE = 0.66f
 private const val LARGE_TEXT = 1.25f
 private const val BOOKS_SHARE = 0.72f
 
@@ -175,7 +176,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
                 }
                 Box(Modifier.fillMaxWidth().height(Sizes.Frame).background(Module.WORLD.look.accent))
                 val lot = selected
-                val share = if (books != null || step == AvenueStep.CHOOSE) BOOKS_SHARE else SHEET_SHARE
+                val share = if (books != null || step == AvenueStep.CHOOSE) BOOKS_SHARE else if (largeText()) LARGE_SHEET_SHARE else SHEET_SHARE
                 Column(Modifier.fillMaxWidth().heightIn(max = tall * share).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         when {
@@ -338,8 +339,9 @@ private fun status(day: AvenueDay, lot: Int, shop: AvenueShop): Pair<String, Boo
     val seen = day.shoppers.take(day.results.size).withIndex().filter { (_, s) -> s.lot == lot && s.at > day.millis - FAST_MILLIS }
     val sold = seen.count { day.results[it.index].sold != null }
     val dear = seen.count { day.results[it.index] == AvenueResult.COSTLY }
+    val low = day.lowest(lot)
     return when {
-        shop.stock(shop.lowest) == 0 -> "${shop.goods[shop.lowest].label} sold out" to false
+        shop.stock(low) == 0 && day.coming(lot, low) == 0 -> "${shop.goods[low].label} sold out" to false
         dear >= 2 -> "Too dear for some" to false
         sold >= 2 -> "Selling fast" to true
         else -> "Open" to null

@@ -5,9 +5,9 @@ import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
 enum class AvenuePrice(val label: String, val accepts: Int, val crowd: Double, val points: Int) {
-    CHEAP("Cheap", 100, 1.0, 4),
-    FAIR("Fair", 75, 1.0, 3),
-    DEAR("Dear", 50, 0.8, 1),
+    CHEAP("Cheap", 100, 1.0, 3),
+    FAIR("Fair", 75, 1.0, 2),
+    DEAR("Dear", 40, 0.8, 1),
 }
 
 data class AvenueGood(val item: String, val label: String, val cost: Int, val cheap: Int, val fair: Int, val dear: Int, val spoils: Int = 0) {
@@ -66,8 +66,8 @@ enum class AvenueKeeper(val species: Int, val knacks: List<AvenueKnack>, val pri
     PURRLOIN(509, listOf(AvenueKnack.HAGGLE), 1_500, 3),
     MUNNA(517, listOf(AvenueKnack.DRAWS), 2_500, 4),
     EMOLGA(587, listOf(AvenueKnack.SELLS, AvenueKnack.HAGGLE), 8_000, 5),
-    CINCCINO(573, listOf(AvenueKnack.THRIFT, AvenueKnack.DRAWS), 18_000, 7),
-    MUSHARNA(518, listOf(AvenueKnack.SELLS, AvenueKnack.DRAWS, AvenueKnack.FRESH), 35_000, 8),
+    CINCCINO(573, listOf(AvenueKnack.THRIFT, AvenueKnack.DRAWS), 10_000, 7),
+    MUSHARNA(518, listOf(AvenueKnack.SELLS, AvenueKnack.DRAWS, AvenueKnack.FRESH), 14_000, 8),
 }
 
 enum class AvenueTrend(val words: String, val hint: String, val kind: AvenueKind?, val good: String? = null) {
@@ -142,6 +142,7 @@ data class AvenueDay(
 ) {
     val over: Boolean get() = millis >= Avenue.RUSH_MILLIS
     fun coming(lot: Int, good: Int): Int = deliveries.filter { it.lot == lot && it.good == good }.sumOf { it.count }
+    fun lowest(lot: Int): Int = shops.getValue(lot).let { shop -> shop.goods.indices.minWith(compareBy({ shop.stock(it) }, { coming(lot, it) })) }
 }
 
 object Avenue {

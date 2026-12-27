@@ -250,7 +250,7 @@ private fun LotKey(lot: Int, shop: AvenueShop?, rushing: Boolean, moving: Boolea
 
 @Composable
 private fun StockChip(lot: Int, shop: AvenueShop, day: AvenueDay?, lowAt: Int, unit: Dp) {
-    val low = shop.lowest
+    val low = day?.lowest(lot) ?: shop.lowest
     val good = shop.goods[low]
     val held = shop.stock(low)
     val out = held == 0

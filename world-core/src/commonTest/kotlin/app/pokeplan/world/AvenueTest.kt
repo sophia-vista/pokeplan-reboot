@@ -232,6 +232,31 @@ class AvenueTest {
     }
 
     @Test
+    fun theSignShowsAnEmptyShelfBeforeOneAlreadyOnItsWay() {
+        val day = Avenue.openDay(stocked(rich), 3).bare()
+        assertEquals(1, Avenue.restock(day, 0, 0).lowest(0))
+        assertEquals(0, Avenue.restock(day, 0, 1).lowest(0))
+    }
+
+    @Test
+    fun aBargainDayPaysBestAtCheapWithoutPullingShoppersFromOtherShops() {
+        val gains = AvenuePrice.entries.associateWith { 0 }.toMutableMap()
+        for (seed in 1L..4L) {
+            var state = Avenue.start(seed)
+            repeat(50) {
+                if (Avenue.trend(state.seed, state.day) == AvenueTrend.BARGAIN) AvenuePrice.entries.forEach { price ->
+                    val priced = state.shops.keys.fold(state) { s, lot -> Avenue.price(s, lot, price) }
+                    var day = Avenue.openDay(stockUp(priced, Plan.FAIR, Random(1)), seed)
+                    while (!day.over) day = restocked(priced, Avenue.tick(day, 1_000))
+                    gains[price] = gains.getValue(price) + worth(Avenue.close(state, day).first) - worth(state)
+                }
+                state = playDay(state, Plan.SMART, Random(seed)).first
+            }
+        }
+        assertEquals(AvenuePrice.CHEAP, gains.maxBy { it.value }.key, "$gains")
+    }
+
+    @Test
     fun everyShopperWantsOneGoodOfTheirShopAndTheTrendFavoursItsOwn() {
         val state = rich.copy(shops = rich.shops.mapValues { it.value.copy(level = 3) })
         val day = Avenue.openDay(state, 3)
@@ -403,7 +428,7 @@ class AvenueTest {
     }
 
     @Test
-    fun noPricingWinsBothMoneyAndRankAndRestockingPays() {
+    fun readingTheTrendEarnsMostCheapRanksFastestAndRestockingPays() {
         data class Score(val money: Int, val points: Int)
         fun score(plan: Plan, watches: Boolean): Score {
             val ends = (1L..4L).map { run(plan, it, days = 60, watches = watches) }
@@ -411,11 +436,9 @@ class AvenueTest {
         }
         val plans = listOf(Plan.CHEAP, Plan.FAIR, Plan.DEAR, Plan.SMART)
         val scores = plans.associateWith { score(it, false) }
-        for (one in plans) for (other in plans) if (one != other) {
-            val a = scores.getValue(one)
-            val b = scores.getValue(other)
-            assertTrue(!(a.money >= b.money && a.points >= b.points), "$one $a beats $other $b")
-        }
+        assertEquals(Plan.SMART, plans.maxBy { scores.getValue(it).money }, "$scores")
+        assertEquals(Plan.CHEAP, plans.maxBy { scores.getValue(it).points }, "$scores")
+        assertTrue(scores.getValue(Plan.DEAR).points * 2 < scores.getValue(Plan.SMART).points, "$scores")
         plans.forEach { assertTrue(scores.getValue(it).money > score(it, true).money, "$it") }
     }
 

@@ -790,7 +790,7 @@ Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at 
 
 ## `tools/sprites/compose_join_avenue.py`
 
-Renders Black 2's Join Avenue (fuddlesworth/pokebw2 at 0d9be10) from its own models, seen from above: the hall floor, the twelve shop fronts and the two back-view frames of eight people. Give it the path of a checkout to read from disk; run it with `python3 -I`. Roof materials of the hall are skipped, so the shops can be seen. The fronts keep their own roofs, except the flat blue ones of Market levels 2 and 3: the faces inside the roof slab (the boxes in `ROOFS`, model units) are left out so the inside shows. Nothing is painted.
+Renders Black 2's Join Avenue (fuddlesworth/pokebw2 at 0d9be10) from its own models, seen from above: the hall floor, the twelve shop fronts and the two back-view frames of eight people. Give it the path of a checkout to read from disk; run it with `python3 -I`. Roof materials of the hall are skipped, so the shops can be seen. The fronts keep their own roofs, except the flat blue one of Market level 2: the faces inside the roof slab (the box in `ROOFS`, model units) are left out so the inside shows. Market level 3 keeps its roof, because its model has nothing below it and the cut left a hole with the hall floor showing. Nothing is painted.
 
 ## `tools/fonts/add_ruble.py`
 
