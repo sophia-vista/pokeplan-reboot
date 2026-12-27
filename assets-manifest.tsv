@@ -106,8 +106,8 @@ asset	files/avenue/flower_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak
 asset	files/avenue/flower_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/flower_3.png	2978829a6ccae3304897820d2f1f37a3d0debdc7659a3889b308fd419939412f	9631
 asset	files/avenue/hall.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/hall.png	c1f5a5cb34476218339912d32df44d4b2392768d2cebb89e4b73688432e68db7	85575
 asset	files/avenue/market_1.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_1.png	5407d3ed3b313f148e26f9edc5d52486c2aa6b7d18802d66e4ca57974742d60e	4695
-asset	files/avenue/market_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_2.png	d9c38b462a2747817430bda1bbd6b6fda773c54f69ede52000c2be197d82af8f	4351
-asset	files/avenue/market_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_3.png	c219feac4997acccaf621b8aeb39e53df7b9fccbef92629bd943ff257b252a60	6826
+asset	files/avenue/market_2.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_2.png	6c29d7a979cc0bafa02cb8aa0dcb8b44d492bf18b019b49a4fbfa908b02e2eb0	3574
+asset	files/avenue/market_3.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/market_3.png	69276613fa0d4b6a3734b04bdd43441f67148cc9b843b9c1db4625fb33553f9b	7279
 asset	files/avenue/shopper_backpacker_f.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_backpacker_f.png	b0cf8954174f0ced194b39e311fd7200672fc7853e1c4b323d4a1448ffacd5c9	932
 asset	files/avenue/shopper_backpacker_m.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_backpacker_m.png	1910ff4cb573f006ce80ae01d19bf68f922737e6af1e0224c49a7e76c80b61f8	846
 asset	files/avenue/shopper_cyclist_m.png	avenue	avenue	-	join-avenue	Nintendo, Game Freak, Creatures	assets/avenue/shopper_cyclist_m.png	c116406655131b7619205cd31234fe565fb37908bcd0eb9bc1fe245a694be065	720
@@ -1798,11 +1798,14 @@ asset	files/items/razor-claw.png	items	item	-	pokeapi-sprites	Nintendo, Game Fre
 asset	files/items/razor-fang.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/razor-fang.png	a0bf2707c33ed5e936dabe1fad83fb9c08758de0e5f1385c65c0c005af7e5b14	236
 asset	files/items/reaper-cloth.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/reaper-cloth.png	04a58d75cd1ff0f0f4565fb5dd0b84a688882d59c3ab7a15a3612f7c06300763	282
 asset	files/items/red-apricorn.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/red-apricorn.png	8b749005d97f8b34d1123cb38fa30edab531658c4018c24ccaca70331a12e73a	276
+asset	files/items/red-nectar.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/red-nectar.png	747aa52462a1ddfae054428c79080e20bdc761639232337915524346d8129d39	279
 asset	files/items/relic-band.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-band.png	02763b1055bc993c1e709ac7823bd159e4d3cebc6f2d6de9b68db405b8b0e9ba	234
+asset	files/items/relic-copper.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-copper.png	232df69f5e1c448047af467a228f771b84649d5c8279102d249b562ae525c664	188
 asset	files/items/relic-crown.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-crown.png	dc5c2e2ed06f68f4e3cb3a1bdfb343689c3504e51ecc46d748289e66364db30a	297
 asset	files/items/relic-vase.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/relic-vase.png	37410b47294fd839c15122d6b15f826b88342757a5f3206ec8394190c9b3ed67	258
 asset	files/items/repeat-ball.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/repeat-ball.png	fca530eeb2036754cc2487cd0737e32be57a2ca951b267637beb87de35a4d904	294
 asset	files/items/resist-wing.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/resist-wing.png	e9c5cc4c246e720066e7589eb0bb7c3c590f2f725f7484969c4813343c35d335	231
+asset	files/items/revive.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/revive.png	8ed02f56fcd0a8d2525811fbc33d82aebbe7af902ec6752b4857de821505a224	177
 asset	files/items/rice.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/rice.png	aaac7bc8586a02f28e32109eac5259829bd40370754a32f0faf58f12b311eab8	12090
 asset	files/items/rock-memory.png	items-all	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items-all/rock-memory.png	81a3c1cfb00e9c25315fa8ae38c676f14318982f63843299395c7aa0c47e3c29	314
 asset	files/items/rockium-z.png	items	item	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/items/rockium-z.png	56ed04a09929bbfba81966cacbe18ac57d56789505237b5f89bec0985447b3b6	168
@@ -46520,5 +46523,5 @@ asset	files/world/team-base-treecko-construction.png	rescue-maps	ground-map	-	pm
 asset	files/world/team-base-treecko-final.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/TEAM_BASE_TREECKO_FINAL.png	e6426deb06c015aed6a0a1e1c4cadb71896ebeea836119acf32df47ecd737a13	136609
 asset	files/world/town.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/town.png	b96e8b4f11d634be9be1be4726bf9c44300694bb99429749427eda9304b385e2	314076
 asset	font/fusion_pixel_12px.ttf	fonts	font	-	fusion-pixel	TakWolf	assets/fonts/fusion_pixel_12px.ttf	b328aeba5f7b8b83ef1b706a67626c0cb18fa017c9fabb1e81f8bb23558175a0	5897176
-asset	font/pokemon_dp.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp.ttf	f36e8bfecc064cee31e6d35d1313356e8ada836946a31f8d703284db4f5f7cc9	54560
-asset	font/pokemon_dp_bold.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp_bold.ttf	d6c967adc18d800f3069945613fd40761018ae93d949f7c3c6e7397f8ab8524c	49104
+asset	font/pokemon_dp.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp.ttf	ea53b8ab9c764ac117f0ae1bd227137867af8a377e5310fd642d7041abafaec7	54656
+asset	font/pokemon_dp_bold.ttf	fonts	font	-	pokemon-assets	recreation of the games' font (author not recorded)	assets/fonts/pokemon_dp_bold.ttf	6a649605c1d9e890ff18265364c53c293ac82d768110d698b2668fe435d11c63	49204

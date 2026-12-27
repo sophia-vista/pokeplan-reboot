@@ -16,7 +16,7 @@ class AvenueStoreTest {
     private var now = 1_700_000_000_000L
     private val storage = MemoryStorage()
     private fun store() = GameStore(storage, { now }, TimeZone.UTC, Random(5))
-    private fun trading() = store().also { it.start("Red", 25); it.avenueCamp { a -> Avenue.stock(a, 0, Avenue.STEP) } }
+    private fun trading() = store().also { it.start("Red", 25); it.avenueCamp { a -> Avenue.fill(a, 0) } }
 
     @Test
     fun aDayPaysOnceHoweverOftenItIsSaved() {

@@ -23,6 +23,10 @@ FRAME = 32
 COMPONENTS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 CLAMP, MIRROR = 33071, 33648
+ROOFS = {
+    'market_2': ((-18, 46, -56), (42, 62, 40)),
+    'market_3': ((-12, 68, -52), (44, 88, 36)),
+}
 
 
 def inside(path):
@@ -32,7 +36,7 @@ def inside(path):
     return full
 
 
-def render(relative):
+def render(relative, roof=None):
     path = inside(os.path.join(CHECKOUT, relative))
     with open(path, 'rb') as f:
         data = f.read()
@@ -75,7 +79,8 @@ def render(relative):
         sampler = {}
         if base and 'sampler' in model['textures'][base['index']]:
             sampler = model['samplers'][model['textures'][base['index']]['sampler']]
-        points = project(read(part['attributes']['POSITION']))
+        raw = read(part['attributes']['POSITION'])
+        points = project(raw)
         points[:, 0] -= low[0]
         points[:, 1] -= low[1]
         uv = read(part['attributes']['TEXCOORD_0'])
@@ -96,6 +101,8 @@ def render(relative):
 
         for triangle in order.reshape(-1, 3):
             v = points[triangle]
+            if roof and ((raw[triangle] >= np.array(roof[0]) - .5) & (raw[triangle] <= np.array(roof[1]) + .5)).all():
+                continue
             x0, y0 = np.maximum(np.floor(v[:, :2].min(0)).astype(int), 0)
             x1, y1 = np.minimum(np.ceil(v[:, :2].max(0)).astype(int), (wide, tall))
             if x1 <= x0 or y1 <= y0:
@@ -135,8 +142,9 @@ def main():
     save(render(HALL).crop(HALL_BOX), 'hall')
     for i, kind in enumerate(KINDS):
         for level in range(LEVELS):
-            front = render(FRONTS.format(i * LEVELS + level + 1))
-            save(front.crop(front.getbbox()), f'{kind}_{level + 1}')
+            name = f'{kind}_{level + 1}'
+            front = render(FRONTS.format(i * LEVELS + level + 1), ROOFS.get(name))
+            save(front.crop(front.getbbox()), name)
     for name in SHOPPERS:
         sheet = Image.open(inside(os.path.join(CHECKOUT, ACTORS.format(name)))).convert('RGBA')
         save(sheet.crop((0, 0, FRAME * 2, FRAME)), f'shopper_{name}')

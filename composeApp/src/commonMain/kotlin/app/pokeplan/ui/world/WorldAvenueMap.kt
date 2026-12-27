@@ -136,7 +136,7 @@ private fun walkers(day: AvenueDay, seconds: Float, still: Boolean): List<Walker
     val side = abs(stand - lane)
     val up = MAP_HEIGHT + SHOPPER - door
     val sold = day.results.getOrNull(i)?.let { it.sold != null }
-    val goods = shop.good.item
+    val goods = shop.goods[shopper.good.coerceIn(shop.goods.indices)].item
     fun walker(x: Float, y: Float) = Walker(x, y, shopper.look, goods, sold, i * 0.07f)
     if (still) return@mapIndexedNotNull if (seconds in arrive - PAUSE_SECONDS..at + PAUSE_SECONDS) walker(stand, door) else null
     val begin = arrive - (up + side) / WALK_SPEED
@@ -250,19 +250,22 @@ private fun LotKey(lot: Int, shop: AvenueShop?, rushing: Boolean, moving: Boolea
 
 @Composable
 private fun StockChip(lot: Int, shop: AvenueShop, day: AvenueDay?, lowAt: Int, unit: Dp) {
-    val out = shop.stock == 0
-    val coming = day?.coming(lot) ?: 0
-    val text = if (out && day != null) (if (coming > 0) "Soon" else "Out") else "×${shop.stock}"
-    val color = if (out) Pixel.LostOnArt else if (day != null && shop.stock <= lowAt) Pixel.Yellow else Color.White
+    val low = shop.lowest
+    val good = shop.goods[low]
+    val held = shop.stock(low)
+    val out = held == 0
+    val coming = day?.coming(lot, low) ?: 0
+    val text = if (out && day != null) (if (coming > 0) "Soon" else "Out") else "×$held"
+    val color = if (out) Pixel.LostOnArt else if (day != null && held <= lowAt) Pixel.Yellow else Color.White
     Row(
         Modifier.offset(unit * (if (lot % 2 == 0) 4 else MAP_WIDTH - 72), unit * (rowTop(lot) + CHIP_DOWN))
             .defaultMinSize(minWidth = unit * 68)
             .background(Pixel.Outline).border(Sizes.Line, if (day != null && out && coming == 0) Pixel.Yellow else Pixel.AvenueLine)
             .padding(horizontal = Spacing.S, vertical = Spacing.XS)
-            .semantics(mergeDescendants = true) { contentDescription = "${shop.kind.label}, ${shop.stock} ${shop.good.label} in stock" },
+            .semantics(mergeDescendants = true) { contentDescription = "${shop.kind.label}, lowest shelf $held ${good.label}" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        PlainItemIcon(shop.good.item, size = Sizes.IconS, description = null)
+        PlainItemIcon(good.item, size = Sizes.IconS, description = null)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
