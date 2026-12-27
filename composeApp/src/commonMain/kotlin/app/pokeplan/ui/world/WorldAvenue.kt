@@ -370,7 +370,7 @@ private fun ShopSheet(state: AvenueState, lot: Int, shop: AvenueShop, date: Int,
     }
     Avenue.roomPrice(shop)?.let { price ->
         val more = Avenue.ROOM[shop.storeroom + 1] - Avenue.ROOM[shop.storeroom]
-        Text("Bigger room holds $more more of each, ${amount(price)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text("Bigger room: $more more each, ${amount(price)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -535,7 +535,7 @@ private fun AwaySheet(state: AvenueState, away: AvenueAway, double: Boolean) {
             gone.take(RAN_OUT_SHOWN).forEach { PlainItemIcon(it.item, size = Sizes.IconL, description = null) }
         }
     }
-    if (double) Text("First Rush Hour today gives double rank points.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (double) Text("Double rank points this Rush Hour.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable
