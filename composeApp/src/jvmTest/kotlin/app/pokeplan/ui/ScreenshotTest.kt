@@ -880,16 +880,15 @@ class ScreenshotTest {
     fun worldPelago() {
         pinDay()
         val base = started()
-        val mine = listOf(722, 25, 759, 302, 74, 524, 447, 133, 131, 79).map { base.grantPokemon(it, "Quest: team") }
         val places = mapOf(
-            app.pokeplan.world.Isle.BEANS to mine.slice(listOf(7, 1)),
-            app.pokeplan.world.Isle.BERRIES to mine.slice(listOf(0, 2)),
-            app.pokeplan.world.Isle.CAVE to mine.slice(listOf(3, 4, 5)),
-            app.pokeplan.world.Isle.TRAINING to mine.slice(listOf(6)),
-            app.pokeplan.world.Isle.SPRING to mine.slice(listOf(8, 9)),
-        ).mapValues { (_, all) -> all.map { it.id } }
-        val before = clock.millis - 6 * app.pokeplan.world.Pelago.HOUR
-        val state = app.pokeplan.world.Pelago.start(9, before).copy(beans = 312, residents = places)
+            app.pokeplan.world.Isle.BEANS to listOf(731, 734),
+            app.pokeplan.world.Isle.BERRIES to listOf(722, 759),
+            app.pokeplan.world.Isle.CAVE to listOf(744, 769, 774),
+            app.pokeplan.world.Isle.TRAINING to listOf(725),
+            app.pokeplan.world.Isle.SPRING to listOf(728, 742),
+        )
+        val before = clock.millis - 9 * app.pokeplan.world.Pelago.HOUR
+        val state = app.pokeplan.world.Pelago.start(9, before).copy(beans = 312, cast = places, arrived = listOf(759, 769, 774))
         val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(pelago = state)))), clock)
         fun press(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
             fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }

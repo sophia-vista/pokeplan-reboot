@@ -276,7 +276,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | Kalos's Battle Maison | Diancie once, when the trophy wall is full. BP stays in the Maison. It earns while the app is closed for at most 8 hours |
 | Galar's Stadium League | Nothing. Stats, badges and graduates stay in the stadium |
 | Paldea's Ace Tournament | The first tournament won, once: an Ability Patch in the Bag and a ribbon for each of the player's Pokémon in that final. Replays pay nothing. Battles give no XP and never change a Pokémon |
-| Alola's Poké Pelago | Its residents get 5 experience an hour in Training and a little friendship in the Spring; Berries, and one Pearl, Stardust, Big Pearl or Nugget every 8 hours, go to the Bag. At most 8 hours wait until collected. Poké Beans stay on the isles |
+| Alola's Poké Pelago | An Exp. Candy every 8 hours of Training, Berries, and one Pearl, Stardust, Big Pearl or Nugget every 8 hours, go to the Bag. At most 8 hours wait until collected. Poké Beans stay on the isles |
 | Hisui's Village Defence | Nothing leaves the game: no Poké, XP, eggs or items. Supplies stay in one defence |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
 | A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |

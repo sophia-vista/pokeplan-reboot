@@ -1,5 +1,7 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.pokemon.Items
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
@@ -8,8 +10,8 @@ enum class Isle(val label: String, val short: String, val does: String) {
     BEANS("Isle Abeens", "Beans", "Poké Beans wash up here. Residents gather one more each an hour."),
     BERRIES("Isle Aplenny", "Berries", "Each resident picks a Berry every 4 hours."),
     CAVE("Isle Aphun", "Cave", "Residents dig up one find every 8 hours."),
-    TRAINING("Isle Evelup", "Training", "Each resident gains 5 experience an hour."),
-    SPRING("Isle Avue", "Spring", "Each resident grows friendlier every 4 hours."),
+    TRAINING("Isle Evelup", "Training", "An Exp. Candy every 8 hours, with anyone there."),
+    SPRING("Isle Avue", "Spring", "A newcomer arrives every 8 hours, with anyone there."),
 }
 
 @Serializable
@@ -17,10 +19,9 @@ data class PelagoHaul(
     val hours: Int = 0,
     val beans: Int = 0,
     val items: Map<String, Int> = emptyMap(),
-    val xp: Map<String, Int> = emptyMap(),
-    val friendship: Map<String, Int> = emptyMap(),
+    val newcomers: List<Int> = emptyList(),
 ) {
-    val empty: Boolean get() = beans == 0 && items.isEmpty() && xp.isEmpty() && friendship.isEmpty()
+    val empty: Boolean get() = beans == 0 && items.isEmpty() && newcomers.isEmpty()
 }
 
 @Serializable
@@ -29,14 +30,17 @@ data class PelagoState(
     val at: Long = 0,
     val clock: Int = 0,
     val beans: Int = 0,
-    val residents: Map<Isle, List<String>> = emptyMap(),
+    val cast: Map<Isle, List<Int>> = emptyMap(),
+    val arrived: List<Int> = emptyList(),
     val grown: Set<Isle> = emptySet(),
     val used: Map<Isle, Int> = emptyMap(),
     val turnsAt: Long = 0,
     val taken: Int = 0,
     val waiting: PelagoHaul = PelagoHaul(),
 ) {
-    fun on(isle: Isle): List<String> = residents[isle].orEmpty()
+    fun on(isle: Isle): List<Int> = cast[isle].orEmpty()
+
+    val met: List<Int> get() = Pelago.FIRST + arrived
 }
 
 object Pelago {
@@ -49,12 +53,16 @@ object Pelago {
     const val GROW_BEANS = 200
     const val BEANS_AN_HOUR = 3
     const val PICKED_BEANS = 6
-    const val XP_AN_HOUR = 5
-    const val CHEER_XP = 10
+    const val CANDY_HOURS = 8
+    const val CHEER_BEANS = 2
+    const val ARRIVE_HOURS = 8
     const val BERRY_HOURS = 4
-    const val SPRING_HOURS = 4
     const val FIND_HOURS = 8
     const val DIG_ODDS = 3
+
+    val FIRST = listOf(722, 725, 728, 731, 734, 736, 742, 744)
+    private val beasts = (793..799) + (803..806)
+    val natives: List<Int> get() = (722..809).filter { it !in beasts && !Dex.species(it).isSpecial }
 
     private val finds = listOf("pearl" to 45, "stardust" to 35, "big-pearl" to 15, "nugget" to 5)
 
@@ -63,11 +71,6 @@ object Pelago {
     fun seats(state: PelagoState, isle: Isle): Int = if (isle in state.grown) GROWN_SEATS else SEATS
 
     fun turns(state: PelagoState, isle: Isle): Int = TURNS - (state.used[isle] ?: 0)
-
-    fun keep(state: PelagoState, owned: Set<String>): PelagoState {
-        val kept = state.residents.mapValues { (_, all) -> all.filter { it in owned } }
-        return if (kept == state.residents) state else state.copy(residents = kept)
-    }
 
     fun settle(state: PelagoState, now: Long, berry: (Random) -> String): PelagoState {
         if (state.seed == 0L) return state
@@ -87,11 +90,18 @@ object Pelago {
             hours = state.waiting.hours + 1,
             beans = state.waiting.beans + BEANS_AN_HOUR + state.on(Isle.BEANS).size,
         )
-        state.on(Isle.TRAINING).forEach { haul = haul.copy(xp = haul.xp.plus(it, XP_AN_HOUR)) }
+        if (clock % CANDY_HOURS == 0 && state.on(Isle.TRAINING).isNotEmpty()) haul = haul.copy(items = haul.items.plus(Items.RARE_CANDY, 1))
         if (clock % BERRY_HOURS == 0) state.on(Isle.BERRIES).forEach { haul = haul.copy(items = haul.items.plus(berry(random), 1)) }
-        if (clock % SPRING_HOURS == 0) state.on(Isle.SPRING).forEach { haul = haul.copy(friendship = haul.friendship.plus(it, 1)) }
         if (clock % FIND_HOURS == 0 && state.on(Isle.CAVE).isNotEmpty()) haul = haul.copy(items = haul.items.plus(find(random), 1))
-        return state.copy(clock = clock, waiting = haul)
+        val out = state.copy(clock = clock, waiting = haul)
+        return if (clock % ARRIVE_HOURS == 0 && state.on(Isle.SPRING).isNotEmpty()) arrive(out, random) else out
+    }
+
+    private fun arrive(state: PelagoState, random: Random): PelagoState {
+        val left = natives - state.met.toSet()
+        if (left.isEmpty()) return state
+        val species = left[random.nextInt(left.size)]
+        return state.copy(arrived = state.arrived + species, waiting = state.waiting.copy(newcomers = state.waiting.newcomers + species))
     }
 
     private fun Map<String, Int>.plus(key: String, amount: Int): Map<String, Int> = this + (key to (this[key] ?: 0) + amount)
@@ -111,20 +121,23 @@ object Pelago {
             Isle.BEANS -> PelagoHaul(beans = PICKED_BEANS)
             Isle.BERRIES -> PelagoHaul(items = mapOf(berry(random) to 1))
             Isle.CAVE -> if (random.nextInt(DIG_ODDS) == 0) PelagoHaul(items = mapOf(find(random) to 1)) else PelagoHaul()
-            Isle.TRAINING -> PelagoHaul(xp = state.on(isle).associateWith { CHEER_XP })
-            Isle.SPRING -> PelagoHaul(friendship = state.on(isle).associateWith { 1 })
+            Isle.TRAINING -> PelagoHaul(beans = CHEER_BEANS * state.on(isle).size)
+            Isle.SPRING -> PelagoHaul()
         }
-        return state.copy(used = state.used + (isle to (state.used[isle] ?: 0) + 1), taken = state.taken + 1) to gift
+        val used = state.copy(used = state.used + (isle to (state.used[isle] ?: 0) + 1), taken = state.taken + 1)
+        if (isle != Isle.SPRING || random.nextInt(DIG_ODDS) != 0) return used to gift
+        val met = arrive(used.copy(waiting = PelagoHaul()), random)
+        return met.copy(waiting = used.waiting) to met.waiting
     }
 
-    fun place(state: PelagoState, isle: Isle, pokemon: String): PelagoState {
-        if (pokemon in state.on(isle) || state.on(isle).size >= seats(state, isle)) return state
-        val cleared = state.residents.mapValues { (_, all) -> all - pokemon }
-        return state.copy(residents = cleared + (isle to cleared[isle].orEmpty() + pokemon))
+    fun place(state: PelagoState, isle: Isle, species: Int): PelagoState {
+        if (species !in state.met || species in state.on(isle) || state.on(isle).size >= seats(state, isle)) return state
+        val cleared = state.cast.mapValues { (_, all) -> all - species }
+        return state.copy(cast = cleared + (isle to cleared[isle].orEmpty() + species))
     }
 
-    fun remove(state: PelagoState, isle: Isle, pokemon: String): PelagoState =
-        if (pokemon !in state.on(isle)) state else state.copy(residents = state.residents + (isle to state.on(isle) - pokemon))
+    fun remove(state: PelagoState, isle: Isle, species: Int): PelagoState =
+        if (species !in state.on(isle)) state else state.copy(cast = state.cast + (isle to state.on(isle) - species))
 
     fun canGrow(state: PelagoState, isle: Isle): Boolean = isle !in state.grown && state.beans >= GROW_BEANS
 

@@ -8,7 +8,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 - Kanto is kept and built up; its days move on only when played. It also earns a little while away (below), Unova's Join Avenue sells while away, and Alola's isles gather while away (owner, 27 December 2026). No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
-- The player's own Pokémon play in Contests, Pokéathlon and Paldea, as borrowed copies in the Battle Maison, and as the residents of Poké Pelago. Elsewhere each game has its own cast, with the buddy as a guest.
+- The player's own Pokémon play in Contests, Pokéathlon and Paldea, and as borrowed copies in the Battle Maison. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
 - Real art only: the region's own 2D art first, then other regions' and Mystery Dungeon art.
@@ -225,7 +225,7 @@ The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play b
 
 First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pelago.kt`, numbers *(tune)*.
 
-- **Residents** are the player's own Pokémon, on one isle each. Living there changes nothing about where else they can be used. 4 places an isle, 8 once grown.
+- **Residents** are Alolan Pokémon only, never the player's own (owner, 27 December 2026): Generation 7, without legendary, mythical and Ultra Beasts. Eight live there from the start; newcomers wash ashore. One isle each, 4 places an isle, 8 once grown.
 - **Isles gather on their own,** also while the app is closed, for at most 8 hours until collected. A clock set back pays nothing twice.
 
 | Isle | On its own |
@@ -233,10 +233,10 @@ First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pe
 | Abeens (Beans) | 3 Poké Beans an hour, and 1 more for each resident |
 | Aplenny (Berries) | A Berry from each resident every 4 hours |
 | Aphun (Cave) | With anyone there, one find every 8 hours: Pearl, Stardust, Big Pearl or Nugget |
-| Evelup (Training) | 5 experience an hour for each resident |
-| Avue (Spring) | A little friendship for each resident every 4 hours |
+| Evelup (Training) | With anyone there, an Exp. Candy every 8 hours |
+| Avue (Spring) | With anyone there, a new Alolan Pokémon every 8 hours |
 
-- **By hand:** each isle has 3 turns, all back after 8 hours. Pick beans (6), shake the tree (a Berry), dig (a find 1 time in 3), cheer (10 experience each), splash (friendship).
+- **By hand:** each isle has 3 turns, all back after 8 hours. Pick beans (6), shake the tree (a Berry), dig (a find 1 time in 3), cheer (2 beans each resident), call from the spring (a newcomer 1 time in 3).
 - **Poké Beans** only build on the isles. Growing an isle costs 200 and doubles its places.
 - **Art:** the five isles from Sun and Moon, the Poké Bean, and Mystery Dungeon sprites.
 - **Next slices:** more stages, expeditions, trophies, rare visitors and Manaphy.

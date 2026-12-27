@@ -388,7 +388,7 @@ A pass is taken on a win, not on entry, because nothing in WORLD is lost by fail
 
 ### Poké Pelago
 
-The isles are worked out an hour at a time from the park seed and the hour's number, so settling often pays the same as one long settle. The time already counted is never moved back, so a clock set back pays nothing twice. The 8 hour store is counted against what is still waiting, not against time away, so opening the screen without collecting does not restart it. A resident who is released or traded leaves the isle on the next settle.
+The isles are worked out an hour at a time from the park seed and the hour's number, so settling often pays the same as one long settle. The time already counted is never moved back, so a clock set back pays nothing twice. The 8 hour store is counted against what is still waiting, not against time away, so opening the screen without collecting does not restart it. The residents are species of the isles' own cast, saved under a new name so a save from the first slice, which held the player's Pokémon, still loads with empty isles.
 
 ### Village Defence
 
