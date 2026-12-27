@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
@@ -7,8 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -116,7 +115,6 @@ private const val FOE_MILLIS = 1000L
 private const val DIM = 0.3f
 private const val GRID = 3
 private const val SOON = 3
-private val PANEL = Sizes.SpriteM * 6
 private const val LARGE_TEXT = 1.15f
 private const val GUMMI = "pmd2-045"
 private val MATCH_WORDS = mapOf(RescueMatch.STRONG to "Strong", RescueMatch.WEAK to "Weak")
@@ -509,38 +507,28 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
             forms.forEach { PixelButton(RescueBase.form(it).name, { power(it) }, color = Module.WORLD.look.accent, compact = true) }
         }
         if (choices.isNotEmpty()) PixelButton("Choose $name's evolution", { open(i) }, Modifier.fillMaxWidth(), compact = true)
-        if (opened == i) Dialog({ open(i) }, DialogProperties()) {
-            TextBox(Modifier.background(Pixel.Panel)) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                val scroll = rememberScrollState()
-                Column(Modifier.heightIn(max = PANEL).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        Portrait(species, false, name, size = Sizes.SpriteS)
-                        Text("$name Lv ${helper.level}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { Types(RescueBase.form(RescueBase.shown(state, i)).types) }
-                    if (choices.isNotEmpty()) {
-                        Text("Evolve into", style = MaterialTheme.typography.titleMedium)
-                        Grid(choices) { to, modifier -> Face(to, RescueBase.form(to).name, modifier, { act(Sfx.EVOLUTION) { RescueBase.evolve(it, i, to) } }) }
-                    }
-                    val next = RescueBase.strength(state, i, helper.level + 1) * RescueBase.multiplier(state)
-                    Text("Next: ${short(next * rate)} $unit. Doubles at ${helper.level + RescueBase.toNext(helper.level)}.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                    Text("IQ ${RescueBase.iq(state, i)}", style = MaterialTheme.typography.titleMedium)
-                    Gummis(state, i) { type -> act(Sfx.LEARN) { RescueBase.feed(it, i, type) } }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        if (RescueBase.branched(state, i) != null) PixelButton("Other evolution", { act(Sfx.SELECT) { RescueBase.unevolve(it, i) } }, compact = true, color = Pixel.InkSoft)
-                        PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {
-                            open(i)
-                            act(Sfx.SELECT) { RescueBase.assign(it, i, if (helper.job == RescueJob.GATHER) RescueJob.BATTLE else RescueJob.GATHER) }
-                        }, compact = true, color = Pixel.InkSoft)
-                        if (RescueBase.available(state).size > 1) PixelButton("Swap", { open(i); swap(i) }, compact = true, color = Pixel.InkSoft)
-                    }
-                    IqPicks(state, i) { skill -> act(Sfx.SELECT) { RescueBase.pick(it, i, skill) } }
-                }
-                MoreBelow(scroll)
-                PixelButton("Close", { open(i) }, Modifier.fillMaxWidth(), compact = true)
-                }
+        if (opened == i) NavSheet("$name Lv ${helper.level}", { open(i) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                Portrait(species, false, name, size = Sizes.SpriteS)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { Types(RescueBase.form(RescueBase.shown(state, i)).types) }
             }
+            if (choices.isNotEmpty()) {
+                Text("Evolve into", style = MaterialTheme.typography.titleMedium)
+                Grid(choices) { to, modifier -> Face(to, RescueBase.form(to).name, modifier, { act(Sfx.EVOLUTION) { RescueBase.evolve(it, i, to) } }) }
+            }
+            val next = RescueBase.strength(state, i, helper.level + 1) * RescueBase.multiplier(state)
+            Text("Next: ${short(next * rate)} $unit. Doubles at ${helper.level + RescueBase.toNext(helper.level)}.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            Text("IQ ${RescueBase.iq(state, i)}", style = MaterialTheme.typography.titleMedium)
+            Gummis(state, i) { type -> act(Sfx.LEARN) { RescueBase.feed(it, i, type) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                if (RescueBase.branched(state, i) != null) PixelButton("Other evolution", { act(Sfx.SELECT) { RescueBase.unevolve(it, i) } }, compact = true, color = Pixel.InkSoft)
+                PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {
+                    open(i)
+                    act(Sfx.SELECT) { RescueBase.assign(it, i, if (helper.job == RescueJob.GATHER) RescueJob.BATTLE else RescueJob.GATHER) }
+                }, compact = true, color = Pixel.InkSoft)
+                if (RescueBase.available(state).size > 1) PixelButton("Swap", { open(i); swap(i) }, compact = true, color = Pixel.InkSoft)
+            }
+            IqPicks(state, i) { skill -> act(Sfx.SELECT) { RescueBase.pick(it, i, skill) } }
         }
         if (swapping == i) SwapPicker(state, i, name, { swap(i) }) { other -> act(Sfx.SELECT) { RescueBase.choose(it, i, other) }; swap(i) }
     }
@@ -558,39 +546,31 @@ private fun SwapPicker(state: RescueState, slot: Int, name: String, close: () ->
     val strong = if (battling) order.filter { RescueBase.match(state, RescueBase.wouldBe(state, slot, it)) == RescueMatch.STRONG } else emptyList()
     val next = RescueBase.nextTheme(state)
     val fresh = state.veterans.isNotEmpty() && order.any { it !in state.veterans }
-    val scroll = rememberScrollState()
-    Dialog(close, DialogProperties()) {
-        TextBox(Modifier.background(Pixel.Panel)) {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text("Swap $name", style = MaterialTheme.typography.titleMedium)
-                if (battling) {
-                    Area("Now", RescueBase.theme(state).title, RescueBase.foeTypes(state))
-                    Area("Next", next.title, next.types)
-                }
-                if (fresh) Text("* is a new face", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                Column(Modifier.heightIn(max = PANEL).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    listOf("Strong here" to strong, "Others" to order - strong.toSet()).forEach { (title, group) ->
-                        if (group.isNotEmpty()) {
-                            if (battling) Text(title, style = MaterialTheme.typography.titleMedium)
-                            Grid(group) { species, modifier ->
-                                val look = RescueBase.wouldBe(state, slot, species)
-                                val label = RescueBase.form(look).name
-                                Face(look, if (fresh && species !in state.veterans) "$label *" else label, modifier, { pick(species) }) {
-                                    val note = when {
-                                        state.helpers.indices.any { RescueBase.species(state, it) == species } -> "In team"
-                                        state.jobs[species] == RescueJob.GATHER && battling -> "Gathers"
-                                        state.jobs[species] == RescueJob.BATTLE && !battling -> "Battles"
-                                        else -> null
-                                    }
-                                    if (battling && RescueBase.strongIn(look, next)) Text("Strong next", style = MaterialTheme.typography.bodySmall, color = Module.WORLD.look.accent)
-                                    note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
-                                }
+    NavSheet("Swap $name", close) {
+        if (battling) {
+            Area("Now", RescueBase.theme(state).title, RescueBase.foeTypes(state))
+            Area("Next", next.title, next.types)
+        }
+        if (fresh) Text("* is a new face", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            listOf("Strong here" to strong, "Others" to order - strong.toSet()).forEach { (title, group) ->
+                if (group.isNotEmpty()) {
+                    if (battling) Text(title, style = MaterialTheme.typography.titleMedium)
+                    Grid(group) { species, modifier ->
+                        val look = RescueBase.wouldBe(state, slot, species)
+                        val label = RescueBase.form(look).name
+                        Face(look, if (fresh && species !in state.veterans) "$label *" else label, modifier, { pick(species) }) {
+                            val note = when {
+                                state.helpers.indices.any { RescueBase.species(state, it) == species } -> "In team"
+                                state.jobs[species] == RescueJob.GATHER && battling -> "Gathers"
+                                state.jobs[species] == RescueJob.BATTLE && !battling -> "Battles"
+                                else -> null
                             }
+                            if (battling && RescueBase.strongIn(look, next)) Text("Strong next", style = MaterialTheme.typography.bodySmall, color = Module.WORLD.look.accent)
+                            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
                         }
                     }
                 }
-                MoreBelow(scroll)
-                PixelButton("Close", close, Modifier.fillMaxWidth(), compact = true)
             }
         }
     }

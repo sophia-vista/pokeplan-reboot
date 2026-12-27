@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.plan.EventTitleField
 import app.pokeplan.ui.screens.SettingLine
@@ -27,12 +28,9 @@ import app.pokeplan.mint.CardStyle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,8 +46,6 @@ import app.pokeplan.ui.media.MediaItem
 import app.pokeplan.ui.media.MediaSources
 import app.pokeplan.ui.media.PhotoViewerConfig
 import app.pokeplan.ui.media.ViewerBackdrop
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.AccountType
 import app.pokeplan.mint.FinancialAccount
@@ -69,7 +65,6 @@ import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
@@ -254,21 +249,16 @@ private val accountTypeNotes = listOf(
 
 @Composable
 private fun AccountTypesInfo(onClose: () -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            TextBox {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    PixelTitle("Account types")
-                    accountTypeNotes.forEach { (t, note) ->
-                        Column {
-                            Text(t.label, style = MaterialTheme.typography.titleSmall)
-                            Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
-                    }
-                    PixelButton("Close", onClose, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+    NavSheet("Account types", onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            accountTypeNotes.forEach { (t, note) ->
+                Column {
+                    Text(t.label, style = MaterialTheme.typography.titleSmall)
+                    Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
         }
+
     }
 }
 

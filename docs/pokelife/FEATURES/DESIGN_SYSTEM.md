@@ -85,7 +85,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 
 - **Quick actions** are things done often (add a task, a drink, an expense). Setting up a routine or an account is not one.
 - **Side menu.** One key, **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back. It is a flat panel with no frame: the module's name on a band in its colour, ruled rows each with a line icon (not item sprites), the current row marked by a colour bar and a bold title, and Settings at the foot. It slides in from the right and out again, with no motion under Reduce motion.
-- **A pop-up is a plain panel from the bottom:** no frame and no Close key. Back or a tap above it closes it.
+- **A pop-up is a plain panel from the bottom:** no frame and no Close key, only a grey X at its top right (owner, 27 December 2026). The X, Back or a tap above it closes it.
 - **A found Pokémon pops up** as it is found, with Catch and Later and no skip. It waits while the keyboard, a scene or Quick fill is up. Later leaves a one-line row on the module page that opens the pop-up again; nothing is lost.
 - **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header. A screen reader hears their names.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
@@ -170,7 +170,7 @@ Not built (REP-221): choosing the drinks to add in HEAL, and a single line for e
 - **A module page has one framed box, its main one** (owner, 24 December 2026). On a today screen it is Today. On a section page it is the page's summary, where the page has one. The other sections sit open on the page: a title, their content, and a thin line between sections.
 - **Settings pages** open with one box where a Pokémon speaks, then open sections.
 - **No dialogue boxes** on pages for writing and reading (notes, journal, memories, recipes), forms and calendars, apart from the page's one summary box.
-- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, pop-ups, questions and the menu, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
+- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, questions, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
 - **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
 - **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.

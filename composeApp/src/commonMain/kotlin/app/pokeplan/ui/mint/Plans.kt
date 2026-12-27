@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.heal.OpenSection
@@ -12,12 +13,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.app.Logged
 import app.pokeplan.mint.AccountStatus
 import app.pokeplan.mint.AccountType
@@ -141,11 +137,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
     var statementMinimum by remember(a.id) { mutableStateOf("") }
     val statementCycle = mint.currentCardCycle(a.id)
     if (howItWorks) CardFlowInfo { howItWorks = false }
-    if (buying) Dialog({ buying = false }, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            TextBox { Column(Modifier.verticalScroll(rememberScrollState())) { NewPurchaseForm(model, a, startExisting = existing) { buying = false } } }
-        }
-    }
+    if (buying) NavSheet("Add purchase plan", { buying = false }) { NewPurchaseForm(model, a, startExisting = existing, titled = false) { buying = false } }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (tab == 2) {
@@ -558,19 +550,19 @@ private fun termsFor(plan: InstallmentPlan): TermsState = TermsState(plan.instal
 @Composable
 internal fun NewPurchaseForm(
     model: AppModel, a: FinancialAccount, startName: String = "", startAmount: String = "", startCount: String = "3", startFee: String = "", startExisting: Boolean = false,
-    existingAmounts: List<String> = listOf(""), existingFees: List<String> = listOf(""), onClose: () -> Unit,
+    existingAmounts: List<String> = listOf(""), existingFees: List<String> = listOf(""), titled: Boolean = true, onClose: () -> Unit,
 ) {
     app.pokeplan.ui.screens.UpTo(onClose)
     var existing by remember { mutableStateOf(startExisting) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelChoice(listOf(false, true), existing, { if (it == true) "Already owed" else "New purchase" }, { if (it != null) existing = it }, label = "Add", key = ModuleAccent.MINT.accent)
-        if (existing) ExistingScheduleForm(model, a, existingAmounts, existingFees, onClose) else PurchaseFields(model, a, startName, startAmount, startCount, startFee, onClose)
+        if (existing) ExistingScheduleForm(model, a, existingAmounts, existingFees, onClose) else PurchaseFields(model, a, startName, startAmount, startCount, startFee, titled, onClose)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: String, startAmount: String, startCount: String, startFee: String, onClose: () -> Unit) {
+private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: String, startAmount: String, startCount: String, startFee: String, titled: Boolean, onClose: () -> Unit) {
     val mint = model.mint
     val today = model.store.today
     val cur = a.currency
@@ -582,7 +574,7 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
     var refused by remember { mutableStateOf<String?>(null) }
     val total = Money.parse(amount, cur)?.takeIf { it > 0 }
     FormStack {
-        PixelTitle("Add purchase plan")
+        if (titled) PixelTitle("Add purchase plan")
         PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Purchase or order name", singleLine = true)
         DecimalField(
             amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
@@ -826,20 +818,15 @@ private fun CardFlowInfo(onClose: () -> Unit) {
         "Fees and interest" to "Add a late fee or interest as a Fee or interest on the card. It raises Owed now and counts as spending.",
         "Limit" to "The limit and Available credit are information. They are never counted as your money.",
     )
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            TextBox {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                    PixelTitle("How a card works")
-                    steps.forEach { (title, note) ->
-                        Column {
-                            Text(title, style = MaterialTheme.typography.titleSmall)
-                            Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
-                    }
-                    PixelButton("Close", onClose, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
+    NavSheet("How a card works", onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+            steps.forEach { (title, note) ->
+                Column {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
         }
+
     }
 }
