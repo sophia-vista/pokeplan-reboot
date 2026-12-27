@@ -36,6 +36,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariEgg
+import kotlinx.coroutines.delay
+import app.pokeplan.world.SafariJob
+import app.pokeplan.world.SafariIdle
+import app.pokeplan.app.world.safariIdle
 import app.pokeplan.app.world.safariNextDay
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.core.dex.Dex
@@ -97,10 +101,19 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     val countedAt = remember { mutableFloatStateOf(0f) }
     val friend = remember(park.day, park.seed) { friendVisit(model, park) }
     val buddy = LocalBuddy.current?.let { it.shownForm.id to it.isShiny }
+    var wall by remember { mutableStateOf(model.store.nowMillis) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var sheet by remember { mutableStateOf<SafariSheet?>(null) }
 
     fun change(edit: (SafariPark) -> SafariPark) {
         model.store.safariCamp(edit)
         park = model.data.world.safari
+    }
+    fun idle(sound: Sfx?, edit: (SafariPark, Long) -> SafariPark) {
+        model.store.safariIdle(edit)
+        park = model.data.world.safari
+        wall = model.store.nowMillis
+        sound?.let { model.haptic(); model.tap(it) }
     }
     fun keep(now: SafariDay) {
         day = model.store.safariSave(now)
@@ -115,7 +128,10 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
         keep(next)
     }
 
-    LaunchedEffect(foreground) { if (!foreground) latest?.let(::keep) }
+    LaunchedEffect(foreground) {
+        if (!foreground) latest?.let(::keep)
+        while (foreground) { idle(null) { p, _ -> p }; delay(AWAY_REFRESH) }
+    }
     LaunchedEffect(Unit) {
         snapshotFlow { clock.value }.collect { seconds ->
             val now = day?.takeIf { it.books == null } ?: return@collect
@@ -162,6 +178,14 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                 },
                 onBuddy = { model.haptic(); model.tap(Sfx.SELECT) },
                 onTrouble = { if (pace > 0) send(it) },
+                gifts = List(SafariIdle.gifts(park, wall)) { SafariIdle.giver(park, it) },
+                onGift = {
+                    val gift = SafariIdle.keepsake(park)
+                    val from = Dex.species(SafariIdle.giver(park, 0)).name
+                    val coins = SafariIdle.giftPays(park)
+                    note = "$from left a ${gift.label}" + if (coins > 0) " and ${safariMoney(coins)}" else ""
+                    idle(Sfx.ITEM_GET, SafariIdle::take)
+                },
             )
             Box(Modifier.fillMaxWidth().height(Sizes.Frame).background(Module.WORLD.look.accent))
             val plot = selected
@@ -183,6 +207,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                     if (plot == null) {
                         Safari.event(park)?.let { Text(it.line, style = MaterialTheme.typography.bodyLarge) }
                         WishLine(park)
+                        if (park.lastNet > 0) SafariAway(park, wall, note, { note = null; idle(Sfx.ITEM_GET, SafariIdle::collect) }, { sheet = it; model.tap(Sfx.CURSOR) })
                         PixelButton("Open the gates", {
                             selected = null
                             countedAt.floatValue = clock.value
@@ -198,7 +223,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                 }
                 now != null -> Column(Modifier.fillMaxWidth().padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        SafariWorker.entries.forEach { worker ->
+                        SafariWorker.entries.filter { it != SafariWorker.PIDGEY || now.troubles.any { t -> t.job == SafariJob.ORDER } }.forEach { worker ->
                             val next = Safari.next(now, worker)
                             WorkerKey(Safari.species(park, worker), worker.job, now.busy(worker), next >= 0 && pace > 0, still, Modifier.weight(1f)) { send(next) }
                         }
@@ -211,8 +236,25 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
             }
         }
     }
+    when (sheet) {
+        SafariSheet.COURIERS -> CourierSheet(
+            park, wall, note, { sheet = null },
+            send = { courier, hours -> note = null; idle(Sfx.SELECT) { p, at -> SafariIdle.send(p, courier, hours, at) } },
+            welcome = { courier ->
+                val before = Dex.species(SafariIdle.species(park, courier)).name
+                val card = SafariIdle.postcard(park, courier)
+                val coins = SafariIdle.reward(park, courier)
+                idle(Sfx.ITEM_GET) { p, at -> SafariIdle.receive(p, courier, at) }
+                val after = Dex.species(SafariIdle.species(park, courier)).name
+                note = if (after != before) "$before grew into $after!" else "$before brought a ${card.label}" + if (coins > 0) " and ${safariMoney(coins)}" else ""
+            },
+        )
+        SafariSheet.ALBUM -> AlbumSheet(park) { sheet = null }
+        null -> Unit
+    }
 }
 
+private const val AWAY_REFRESH = 30_000L
 private const val CHOICES_SHARE = 1.4f
 
 private fun name(resident: SafariResident): String = Dex.species(resident.species).name
@@ -241,7 +283,7 @@ private fun feeling(park: SafariPark, plot: Int, resident: SafariResident): Stri
     else -> "Loves working here"
 }
 
-private fun money(value: Int): String {
+internal fun safariMoney(value: Int): String {
     val digits = kotlin.math.abs(value).toString().reversed().chunked(3).joinToString(",").reversed()
     return if (value < 0) "-$MONEY$digits" else "$MONEY$digits"
 }
@@ -249,7 +291,7 @@ private fun money(value: Int): String {
 @Composable
 private fun ParkPurse(park: SafariPark) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(money(park.money), Modifier.semantics { contentDescription = "${money(park.money)} park money" }, style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
+        Text(safariMoney(park.money), Modifier.semantics { contentDescription = "${safariMoney(park.money)} park money" }, style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
         StarRow(park.stars, "${park.stars} of ${Safari.STAR_FAME.size} park stars", Pixel.Yellow, Color.White)
     }
 }
@@ -272,7 +314,7 @@ private fun DayBar(part: Float) = PixelBar(
 private fun WishLine(park: SafariPark) {
     val met = Safari.met(park)
     Row(Modifier.semantics(mergeDescendants = true) { if (met) contentDescription = words(park.wish) + ", ready" }, horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Text("${words(park.wish)}, ${money(Safari.wishPays(park))}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text("${words(park.wish)}, ${safariMoney(Safari.wishPays(park))}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (met) Glyph("check", Pixel.Green, size = Sizes.IconS)
     }
 }
@@ -402,7 +444,7 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
         books.star?.let { Text("The park has $it ${if (it == 1) "star" else "stars"} now!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green) }
         listOf("Tickets" to books.tickets, "Food stall" to books.stalls, "Shiny resident" to books.shiny, "Wish granted" to books.wish, "Meals and pay" to -books.pay, "Upkeep" to -books.upkeep)
             .filter { it.second != 0 }.forEach { (label, amount) -> BookLine(label, if (amount > 0) "+$amount" else "$amount") }
-        BookLine("Today", if (books.net > 0) "+${money(books.net)}" else "${books.net}", true)
+        BookLine("Today", if (books.net > 0) "+${safariMoney(books.net)}" else "${books.net}", true)
         if (books.rating < Safari.STAR_FAME.size) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Plan day ${park.day}", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
     }

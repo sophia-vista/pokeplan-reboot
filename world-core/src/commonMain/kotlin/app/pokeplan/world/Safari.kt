@@ -50,6 +50,7 @@ enum class SafariWorker(val stages: List<Int>, val job: String) {
     CHANSEY(listOf(113, 242, 242), "Serve"),
     MACHOP(listOf(66, 67, 68), "Tidy"),
     GROWLITHE(listOf(58, 59, 59), "Fetch"),
+    PIDGEY(SafariCourier.PIDGEY.stages, "Deliver"),
 }
 
 enum class ParkEvent(val line: String) {
@@ -69,6 +70,7 @@ enum class SafariJob(val label: String, val worker: SafariWorker) {
     QUEUE("Long queue", SafariWorker.CHANSEY),
     TIDY("Litter on the path", SafariWorker.MACHOP),
     WANDER("On a long break", SafariWorker.GROWLITHE),
+    ORDER("Lunch order", SafariWorker.PIDGEY),
 }
 
 @Serializable
@@ -101,6 +103,15 @@ data class SafariPark(
     val jobs: Map<SafariWorker, Int> = emptyMap(),
     val grown: Set<SafariResident> = emptySet(),
     val happyDays: Map<SafariResident, Int> = emptyMap(),
+    val lastNet: Int = 0,
+    val idled: Int = 0,
+    val till: Int = 0,
+    val takenFrom: Long = 0,
+    val giftsFrom: Long = 0,
+    val gifted: Int = 0,
+    val trips: Map<SafariCourier, SafariTrip> = emptyMap(),
+    val flights: Map<SafariCourier, Int> = emptyMap(),
+    val album: Map<SafariKeepsake, Int> = emptyMap(),
 ) {
     val stars: Int get() = Safari.STAR_FAME.count { fame >= it }
     fun level(place: SafariPlace): Int = levels[place] ?: 0
@@ -168,7 +179,9 @@ object Safari {
 
     fun hasFoe(park: SafariPark, plot: Int): Boolean = park.plots[plot]?.resident?.let { r -> around(park, plot).any { it.place == r.foe } } ?: false
 
-    fun stage(park: SafariPark, worker: SafariWorker): Int = STAGE_JOBS.count { (park.jobs[worker] ?: 0) >= it }
+    fun stage(park: SafariPark, worker: SafariWorker): Int =
+        if (worker == SafariWorker.PIDGEY) SafariCourier.PIDGEY.steps.count { (park.flights[SafariCourier.PIDGEY] ?: 0) >= it }
+        else STAGE_JOBS.count { (park.jobs[worker] ?: 0) >= it }
 
     fun species(park: SafariPark, worker: SafariWorker): Int = worker.stages[stage(park, worker)]
 
@@ -317,12 +330,13 @@ object Safari {
                 if (homes.isNotEmpty()) { add(SafariJob.MEAL); add(SafariJob.WANDER) }
                 if (homes.isNotEmpty() && event == ParkEvent.PICNIC) { add(SafariJob.MEAL); add(SafariJob.MEAL) }
                 if (stalls.isNotEmpty()) add(SafariJob.QUEUE)
+                if (stalls.isNotEmpty() && homes.isNotEmpty() && SafariCourier.PIDGEY !in park.trips) add(SafariJob.ORDER)
             }
             val job = kinds.random(random)
             val restless = homes.filter { mood(park, it) < HAPPY }
             val plot = when (job) {
                 SafariJob.TIDY -> random.nextInt(PLOTS)
-                SafariJob.MEAL -> homes.random(random)
+                SafariJob.MEAL, SafariJob.ORDER -> homes.random(random)
                 SafariJob.WANDER -> (restless.ifEmpty { homes }).random(random)
                 SafariJob.QUEUE -> stalls.random(random)
             }
@@ -371,7 +385,7 @@ object Safari {
         val jobs = SafariWorker.entries.associateWith { worker -> (park.jobs[worker] ?: 0) + day.troubles.count { it.job.worker == worker && it.sentAt != null } }
         val after = park.copy(
             jobs = jobs, happyDays = park.happyDays + happy.associateWith { (park.happyDays[it] ?: 0) + 1 },
-            day = park.day + 1, money = park.money + taken - pay - upkeep, fame = park.fame + rating,
+            lastNet = taken - pay - upkeep, idled = 0, day = park.day + 1, money = park.money + taken - pay - upkeep, fame = park.fame + rating,
             streaks = if (layer != null) streaks - layer else streaks,
             egg = layer?.let { r -> SafariEgg(r, homes(park).first { park.plots.getValue(it).resident == r }, week) } ?: park.egg,
         )
