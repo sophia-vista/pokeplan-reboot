@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +44,7 @@ private fun PlaceRow(name: String, detail: String, onClick: () -> Unit) {
         Text(name, style = MaterialTheme.typography.bodyLarge)
         if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    HorizontalDivider(color = Pixel.Border)
+    Rule()
 }
 
 private fun AppModel.about(place: Place): String {

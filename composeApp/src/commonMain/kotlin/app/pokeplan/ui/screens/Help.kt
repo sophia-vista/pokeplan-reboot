@@ -1,7 +1,6 @@
 package app.pokeplan.ui.screens
 
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -127,7 +126,7 @@ internal fun HelpView() {
         TextBox {
             Column {
                 topic.items.forEachIndexed { i, item ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    if (i > 0) Rule()
                     HelpRow(item)
                 }
             }

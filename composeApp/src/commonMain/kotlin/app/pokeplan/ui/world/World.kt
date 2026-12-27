@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.pokeplan.ui.theme.GlyphKey
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import app.pokeplan.ui.Glyph
@@ -510,7 +510,7 @@ private fun WorldSkillsView(model: AppModel) {
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             WorldSkill.entries.forEachIndexed { i, skill ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 val xp = world.skillXp[skill.name] ?: 0
                 val level = world.skillLevel(skill)
                 Text("${skill.label}, level $level", style = MaterialTheme.typography.titleSmall)
@@ -1030,7 +1030,7 @@ private fun ChoicesCard(model: AppModel) {
                 val place = Dungeons.byId(p.dungeonId)?.name ?: p.dungeonId
                 val left = ((p.expiresAt - now) / 60_000).coerceAtLeast(0)
                 val time = "${left / 60} h ${left % 60} min"
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 if (p.id != shown.id) {
                     Column(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button, onClickLabel = "Show floor ${p.floor} of $place") { picked = p.id }, verticalArrangement = Arrangement.Center) {
                         Text("Floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)

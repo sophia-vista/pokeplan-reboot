@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -184,7 +184,7 @@ internal fun EventList(entries: List<AgendaEntry>, today: LocalDate, open: (Agen
                     rows.forEach { AgendaRow(it, open) }
                 }
             }
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
         }
         PixelButton("Show later", later, Modifier.padding(top = Spacing.M), color = Pixel.InkSoft, compact = true)
     }

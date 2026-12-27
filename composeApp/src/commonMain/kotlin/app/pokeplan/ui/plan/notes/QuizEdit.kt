@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,7 +113,7 @@ internal fun QuestionList(model: AppModel, id: String) {
                         val unsaved = model.questionDrafts[draftKey(id, q)].let { it != null && it != QuestionDraft.of(q) }
                         Text(kindWords(q) + if (unsaved) ", changes not saved" else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
-                    HorizontalDivider(color = Pixel.Border)
+                    Rule()
                 }
             }
             if (model.questionDrafts[draftKey(id, null)] != null) Text(

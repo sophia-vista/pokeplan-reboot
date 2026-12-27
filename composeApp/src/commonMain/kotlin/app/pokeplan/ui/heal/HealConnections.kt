@@ -1,10 +1,10 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +61,7 @@ internal fun HealConnectionsView(model: AppModel) {
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Integrations.heal(availability, settings.healthKinds, granted).forEachIndexed { i, info ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                     Text(info.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     Text(if (info.cls == app.pokeplan.integrations.IntegrationClass.UNSUPPORTED) "Not supported" else info.status.label, style = MaterialTheme.typography.bodyLarge)

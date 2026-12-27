@@ -1,10 +1,10 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import app.pokeplan.heal.HealData
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.HealUnits
@@ -129,7 +129,7 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
     val today = model.store.today
     Column {
         lines.forEachIndexed { i, c ->
-            if (i > 0) HorizontalDivider(color = Pixel.Border)
+            if (i > 0) Rule()
             val trend = remember(data, today, c.view, app.pokeplan.ui.AppFormats.fahrenheit) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW, app.pokeplan.ui.AppFormats.fahrenheit) } }
             val index = trend?.lastIndex
             val value = index?.let { trend.values[it] }?.let(trend::valueLabel)

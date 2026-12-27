@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -119,7 +119,7 @@ internal fun Meter(icon: String, label: String, figure: String, fraction: Float?
                 if (fraction != null) PixelBar(fraction, color = Pixel.Tone, label = figure)
             }
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

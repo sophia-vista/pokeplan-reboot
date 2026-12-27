@@ -1,12 +1,12 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +51,7 @@ internal fun PaydaysAndHolidays(model: AppModel) {
             }
             Column(Modifier.alpha(if (settings.builtInHolidays) 1f else 0.5f)) {
                 Payday.holidayList(year, settings).forEachIndexed { i, (day, counted) ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    if (i > 0) Rule()
                     MintLine(onClick = { mint.setHolidayCounted(day, !counted) }, onClickLabel = if (counted) "Stop counting ${day.short()}" else "Count ${day.short()}", trail = {
                         Text(if (counted) "on" else "off", style = MaterialTheme.typography.titleSmall)
                     }) { Text(day.short(), style = MaterialTheme.typography.bodyLarge) }

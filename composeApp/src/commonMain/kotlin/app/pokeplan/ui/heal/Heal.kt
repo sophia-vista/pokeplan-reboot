@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -246,7 +246,7 @@ private fun NextVisit(model: AppModel) {
     val today = model.store.today
     val visit = model.healData.appointments.filter { it.day >= today }.minWithOrNull(compareBy({ it.day }, { it.time }))  ?: return
     Column {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(onClickLabel = "Open records", role = androidx.compose.ui.semantics.Role.Button) { model.healSection = HealSection.RECORDS },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
@@ -382,7 +382,7 @@ private fun ActivityView(model: AppModel) {
                 if (of != month) {
                     month = of
                     SectionLabel(a.day.month.name.lowercase().replaceFirstChar { it.uppercase() } + if (a.day.year == today.year) "" else " ${a.day.year}")
-                } else HorizontalDivider(color = Pixel.Border)
+                } else Rule()
                 ActivityRow(model, a) { open = if (open == a.id) null else a.id }
                 if (open == a.id) ActivityOptions(model, a) { open = null }
             }
@@ -626,7 +626,7 @@ private fun HydrationView(model: AppModel) {
             var openDrink by remember { mutableStateOf<String?>(null) }
             drinks.forEach { d ->
                 DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id }
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
         }
         val earlier = (1..7).mapNotNull { back ->
@@ -749,7 +749,7 @@ private fun SleepView(model: AppModel) {
             val mainNight = nights.filter { it.day == model.store.today }.maxByOrNull { it.minutes }?.id
             nights.take(shown).forEach { s ->
                 NightRow(model, s, s.day == model.store.today && s.id != mainNight, openNight == s.id) { openNight = if (openNight == s.id) null else s.id }
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
         }
         if (nights.size > shown) ShowOlder { shown += PAGE }
@@ -909,7 +909,7 @@ private fun BodyView(model: AppModel) {
             Column {
                 own.take(shown).forEach { m ->
                     MeasurementRow(model, m, openMeasure == m.id) { openMeasure = if (openMeasure == m.id) null else m.id }
-                    HorizontalDivider(color = Pixel.Border)
+                    Rule()
                 }
                 if (own.size > shown) ShowOlder { shown += PAGE }
             }
@@ -970,7 +970,7 @@ private fun ReadingList(model: AppModel, group: ReadingGroup) {
                     Text(d.day.short(), style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 }
                 if (openDay == d.day) RowKeys(null) { val before = model.healData; heal.deleteReadingDay(group, d.day); model.offerUndo("Deleted: ${group.label.lowercase()}", heal.undoTo(before)); openDay = null }
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
         }
         if (days.size > shown) ShowOlder { shown += PAGE }
@@ -1061,7 +1061,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                         else model.done("Skipped: ${m.name}") { model.heal.deleteDose(added.id) }
                     }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     options(m, key)
-                    HorizontalDivider(color = Pixel.Border)
+                    Rule()
                 }
             }
         }
@@ -1080,7 +1080,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                 }
                 if (open == key) PixelButton("Skip now", { log(DoseStatus.SKIPPED) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 options(m, key)
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
         }
         if (medications.isNotEmpty()) Column {
@@ -1091,7 +1091,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                     Text(medicationName(m), style = MaterialTheme.typography.bodyLarge)
                 }
                 options(m, key)
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
         }
         if (query.isBlank()) MedicationLog(model)
@@ -1198,7 +1198,7 @@ private fun MedicationLog(model: AppModel) {
     Accordion("Earlier doses") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             doses.forEachIndexed { i, d ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(vertical = Spacing.XS)) {
                     Column(Modifier.weight(1f)) {
                         Text(data.medications.firstOrNull { it.id == d.medicationId }?.name ?: "Removed medication", style = MaterialTheme.typography.bodyMedium)

@@ -1,10 +1,10 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +47,7 @@ internal fun NoteFieldLines(model: AppModel, type: NoteType, values: Map<String,
     if (all.isEmpty()) return
     var editing by remember(type) { mutableStateOf<NoteField?>(null) }
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.M)) {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         all.forEach { field ->
             SettingLine(field.label, shown(field, values[field.key]), { editing = field }, placeholder = "Not set", end = true)
             if (field.counts && shown(field, values[field.key]).isNotEmpty()) ToggleRow(

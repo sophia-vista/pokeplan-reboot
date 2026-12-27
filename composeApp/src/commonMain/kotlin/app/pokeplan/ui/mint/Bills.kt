@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -154,7 +154,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     if (upcoming.isNotEmpty()) Column {
             upcoming.forEachIndexed { i, o ->
                 val key = o.bill.id + o.dueDay
-                if (i > 0 && openKey != key && openKey != upcoming[i - 1].let { it.bill.id + it.dueDay }) HorizontalDivider(color = Pixel.Border)
+                if (i > 0 && openKey != key && openKey != upcoming[i - 1].let { it.bill.id + it.dueDay }) Rule()
                 BoxedWhen(openKey == key) {
                 OccurrenceRow(model, o, openKey == key) { openKey = if (openKey == key) null else key; partial = null; paidOn = null }
                 if (openKey == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
@@ -214,7 +214,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             TextLink(if (showSettled) "Hide settled" else "Settled lately (${settled.size})", { showSettled = !showSettled; openKey = null })
             if (showSettled) settled.forEachIndexed { i, o ->
                 val key = "settled" + o.bill.id + o.dueDay
-                if (i > 0 && openKey != key && openKey != settled[i - 1].let { "settled" + it.bill.id + it.dueDay }) HorizontalDivider(color = Pixel.Border)
+                if (i > 0 && openKey != key && openKey != settled[i - 1].let { "settled" + it.bill.id + it.dueDay }) Rule()
                 val p = o.payment
                 BoxedWhen(openKey == key) {
                 OccurrenceRow(model, o, openKey == key, paid = true) {
@@ -249,7 +249,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                 Text(if (manage) "Hide bills" else "All bills", style = MaterialTheme.typography.bodyLarge)
             }
             if (manage) data.bills.forEachIndexed { i, b ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 MintLine(
                     trail = { Text(b.expectedMinor?.let { (if (b.estimate) "≈ " else "") + mint.show(it, b.currency) } ?: "varies", style = MaterialTheme.typography.titleSmall) },
                     onClick = { if (editId == b.id) editId = null else startEdit(b) }, onClickLabel = "Edit",

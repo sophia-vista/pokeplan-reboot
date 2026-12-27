@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.plan.TaskList
 import app.pokeplan.app.plan.addList
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -213,7 +213,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
             }
             PixelButton("Add", ::add, Modifier.fillMaxWidth(), ModuleAccent.PLAN.accent, enabled = text.isNotBlank(), main = true)
             if (footer != null) {
-                HorizontalDivider(Modifier.padding(top = Spacing.S), color = Pixel.Border)
+                Rule(modifier = Modifier.padding(top = Spacing.S))
                 footer()
             }
         }

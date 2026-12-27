@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.transferQuote
 import app.pokeplan.ui.world.FactRow
 import app.pokeplan.world.SpeciesResearch
@@ -25,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.material3.Text
@@ -404,7 +404,7 @@ private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     MovesBox(model, p)
     RoleBox(model, p, isGuardian)
     if (model.data.world.honours[p.id] != null) {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         HonoursBox(model, p)
     }
     if (model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
@@ -447,7 +447,7 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
     if (p.moves.isNotEmpty()) PixelButton("Natural moves", { store.setMoves(p.id, emptyList()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (!choosing) PixelButton("Change moves", { choosing = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
     else {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Choose up to ${app.pokeplan.core.pokemon.Moveset.MAX}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
             PixelButton("Done", { choosing = false }, color = Pixel.Tone, compact = true)

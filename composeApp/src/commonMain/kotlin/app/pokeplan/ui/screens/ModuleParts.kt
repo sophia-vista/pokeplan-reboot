@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +43,8 @@ internal fun Confirm(text: String, confirm: String, keep: String = "Keep it", on
 }
 
 @Composable
-internal fun Rule(color: Color = Pixel.Border) {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(color.copy(alpha = 0.6f)))
+internal fun Rule(color: Color = Pixel.Border, modifier: Modifier = Modifier) {
+    HorizontalDivider(modifier, color = color)
 }
 
 @Composable

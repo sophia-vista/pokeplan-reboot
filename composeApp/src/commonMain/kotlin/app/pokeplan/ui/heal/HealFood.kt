@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -161,7 +161,7 @@ private fun Line(
             }
             trail()
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 
@@ -247,7 +247,7 @@ private fun Totals(entries: List<MealEntry>) {
             }
         }
         if (shown.any { it.first in total.incomplete }) Text("Some figures are unknown, so those totals are incomplete.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

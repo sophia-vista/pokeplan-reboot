@@ -5,7 +5,6 @@ import app.pokeplan.ui.screens.saved
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material3.HorizontalDivider
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.app.GameStore
 import androidx.compose.foundation.layout.Spacer
@@ -1204,7 +1203,7 @@ private fun Rewards(model: AppModel) {
     Accordion("Rewards", count = methods + 1) {
         Column {
             app.pokeplan.ui.pokemon.MethodPanel(model, base, line = true, found = false)
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                 Text("Rock digging", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Text("${store.rockDays()} of ${GameStore.ROCK_DIG_DAYS} restock days", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

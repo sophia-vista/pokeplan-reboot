@@ -1,8 +1,8 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,7 +104,7 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean, f
     if (found != null && waiting.isNotEmpty() != found) return
     if (line && waiting.isEmpty()) {
         Column {
-            HorizontalDivider(color = Pixel.Border)
+            Rule()
             Row(Modifier.fillMaxWidth().padding(vertical = Spacing.M).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
                 Text(method.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Text("${store.methodProgress(method).coerceAtMost(method.needed)} of ${method.needed} ${method.action}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

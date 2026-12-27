@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,7 +93,7 @@ private fun MethodLine(icon: String, title: String, detail: String, onClick: (()
             }
             if (onClick != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 
@@ -104,7 +104,7 @@ internal fun WaitingLine(model: AppModel) {
     val first = ready.firstOrNull() ?: return
     val names = ready.map { it.method.label }.distinct().mapIndexed { i, n -> if (i == 0 || n.startsWith("Pok")) n else n.lowercase() }.joinToString(", ")
     Column {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).clickable(role = Role.Button) { model.openMethod(first.method) }.padding(vertical = Spacing.S),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),

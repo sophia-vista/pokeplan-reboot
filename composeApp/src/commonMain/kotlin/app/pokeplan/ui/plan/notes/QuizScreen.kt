@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -257,7 +257,7 @@ private fun OverviewRow(i: Int, words: String, state: String?, right: Boolean?, 
             }
             if (right != null) Glyph(if (right) "check" else "close", if (right) Pixel.Green else Pixel.Danger, size = 16.dp)
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 

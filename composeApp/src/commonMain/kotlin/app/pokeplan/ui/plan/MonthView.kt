@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.kit.Calendars
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -125,7 +125,7 @@ internal fun MonthView(
             TrackedMonth(tracker, month.days.filter { it.monthNumber == month.first.monthNumber }, titles)
             return@Column
         }
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         val google = googleCalendars(model)
         val lists = LocalTaskLists.current
         val tone = Pixel.Tone

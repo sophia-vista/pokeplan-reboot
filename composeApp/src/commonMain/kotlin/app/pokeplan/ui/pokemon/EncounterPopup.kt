@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +36,7 @@ private const val RECHECK_MILLIS = 15_000L
 @Composable
 internal fun FoundRow(model: AppModel, id: String, label: String) {
     Column {
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = "See who it is", role = Role.Button) { model.encounterOpen = id }.heightIn(min = Spacing.Target),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),

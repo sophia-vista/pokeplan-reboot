@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.draw.clip
@@ -31,7 +32,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.HorizontalDivider
 import app.pokeplan.app.Places
 import app.pokeplan.app.world.worldCanJoin
 import app.pokeplan.app.world.worldIdle
@@ -256,7 +256,7 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
             val jobs = heldJobs(model)[d.id].orEmpty()
             val trials = openTrials(model)[d.id].orEmpty()
             if (jobs.isNotEmpty() || trials.isNotEmpty()) {
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
                 Text("For you here", style = MaterialTheme.typography.titleSmall)
                 jobs.forEach { (job, progress) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -283,7 +283,7 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
                 }
-                HorizontalDivider(color = Pixel.Border)
+                Rule()
             }
             if (locks.isNotEmpty()) locks.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
             else {

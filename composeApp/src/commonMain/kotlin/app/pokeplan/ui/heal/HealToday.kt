@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +58,7 @@ internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Comp
 internal fun OpenSection(content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         content()
-        HorizontalDivider(color = Pixel.Border)
+        Rule()
     }
 }
 
@@ -121,7 +121,7 @@ internal fun TodayList(model: AppModel, tip: String? = null) {
             PixelTitle("Today")
             if (tip != null && lines.none { it.metric == tipFor }) Text(tip, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             lines.forEachIndexed { i, line ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 TodayRow(model, line, note.takeIf { line.metric == tipFor })
             }
             if (lines.isEmpty()) PixelButton("Choose what shows", { model.healSection = HealSection.SETTINGS }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)

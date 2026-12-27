@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.kept
@@ -25,7 +26,6 @@ import app.pokeplan.ui.theme.Accordion
 
 import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.platform.LocalDensity
 import app.pokeplan.ui.StatusKind
@@ -279,7 +279,7 @@ private fun TodayView(model: AppModel, openPokemon: (String) -> Unit) {
                 }
                 Column {
                     today.forEachIndexed { i, r ->
-                        if (i > 0) HorizontalDivider(color = Pixel.Border)
+                        if (i > 0) Rule()
                         RoutineLine(model, r, onToday = true) { open = if (open == r.id) null else r.id }
                         if (open == r.id) RoutineOptions(model, r) { open = null }
                     }
@@ -389,7 +389,7 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
             if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
             if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             listed.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = Pixel.Border)
+                if (i > 0) Rule()
                 RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id }
                 if (open == r.id) RoutineOptions(model, r) { open = null }
             }
@@ -400,7 +400,7 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
         TextBox {
             Column {
                 archived.forEachIndexed { i, r ->
-                    if (i > 0) HorizontalDivider(color = Pixel.Border)
+                    if (i > 0) Rule()
                     RoutineLine(model, r) { open = if (open == r.id) null else r.id }
                     if (open == r.id) RoutineOptions(model, r) { open = null }
                 }
@@ -446,12 +446,12 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
     TextBox {
         Column {
             app.pokeplan.care.SkillGroup.entries.forEachIndexed { g, group ->
-                if (g > 0) HorizontalDivider(color = Pixel.Border)
+                if (g > 0) Rule()
                 val shown = openGroup == group.label
                 FormDisclosure(group.label, shown, { openGroup = if (shown) null else group.label }, detail = group.line) {
                     Column {
                         Skills.inGroup(group).forEach { k ->
-                            HorizontalDivider(color = Pixel.Border)
+                            Rule()
                             Column(
                                 Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${k.name}", role = Role.Button) { onOpen(k.id) }.padding(vertical = Spacing.S),
                             ) {
