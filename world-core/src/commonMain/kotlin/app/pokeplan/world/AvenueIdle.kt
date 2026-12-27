@@ -11,9 +11,11 @@ data class AvenueAway(
     val points: Int = 0,
     val ranOut: List<AvenueGone> = emptyList(),
     val rank: Int? = null,
+    val hours: Int = 0,
 )
 
 private const val DAY_MILLIS = 86_400_000L
+private const val HOUR_MILLIS = 3_600_000L
 
 fun Avenue.store(state: AvenueState, lot: Int, good: Int, change: Int): AvenueState {
     val shop = state.shops[lot] ?: return state
@@ -28,6 +30,24 @@ fun Avenue.store(state: AvenueState, lot: Int, good: Int, change: Int): AvenueSt
 fun Avenue.stockUp(state: AvenueState, lot: Int): AvenueState {
     val shop = state.shops[lot] ?: return state
     return shop.goods.indices.fold(fill(state, lot)) { s, good -> store(s, lot, good, shop.room) }
+}
+
+fun Avenue.stockUpAll(state: AvenueState): AvenueState = state.shops.keys.sorted().fold(state) { s, lot -> stockUp(s, lot) }
+
+fun Avenue.add(state: AvenueState, lot: Int, good: Int, by: Int): AvenueState {
+    val shop = state.shops[lot] ?: return state
+    if (good !in shop.goods.indices) return state
+    val shelf = if (by > 0) shop.stock(good) < shop.capacity else shop.kept(good) == 0
+    return if (shelf) stock(state, lot, good, by) else store(state, lot, good, by)
+}
+
+fun Avenue.lasts(state: AvenueState, lot: Int, date: Int): Int? {
+    val shop = state.shops[lot] ?: return null
+    val held = shop.goods.indices.sumOf { shop.stock(it) + shop.kept(it) }
+    if (held == 0) return null
+    val trend = trend(state.seed, date)
+    val hourly = expected(state, lot, trend) * accepts(shop, trend) / 100 * (HOUR_MILLIS / SLOT_MILLIS) / SLOTS_PER_CROWD
+    return if (hourly <= 0) null else (held / hourly).toInt().coerceAtLeast(1)
 }
 
 fun Avenue.roomPrice(shop: AvenueShop): Int? = ROOM_PRICES.getOrNull(shop.storeroom)
@@ -81,5 +101,5 @@ fun Avenue.settle(state: AvenueState, now: Long, utcOffsetMillis: Long): Pair<Av
     }
     val help = (FLOOR - at.money - shops.values.sumOf { it.worth }).coerceAtLeast(0)
     val after = at.copy(money = at.money + help, settled = until)
-    return after to AvenueAway(sales, cut, sold, at.points - state.points, ranOut, after.rank.takeIf { it > state.rank })
+    return after to AvenueAway(sales, cut, sold, at.points - state.points, ranOut, after.rank.takeIf { it > state.rank }, ((until - state.settled) * SLOT_MILLIS / HOUR_MILLIS).toInt())
 }

@@ -5,7 +5,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 ## What always holds
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
-- Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
+- Kanto and Alola are kept and built up; they move on only when a day is played (Unova's Join Avenue is the exception: it sells while away). No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone and the shoppers of Unova's Join Avenue (owner, 26 December 2026). Both face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers).
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
@@ -101,41 +101,36 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 
 ### Unova in detail
 
-First slice, the trading day (26 December 2026). Rules in `world-core` `Avenue.kt`, numbers *(tune)*.
+The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play by hand. Only Join Avenue works this way. Rules in `world-core` `Avenue.kt` and `AvenueIdle.kt`, numbers *(tune)*.
 
 - **Avenue:** Black 2's own Join Avenue seen from above, six lots, three a side. It starts with a Market and a Café.
-- **Shops** (owner: the real Join Avenue kinds): Market, Café, Flower shop, Antique shop. Three levels with their own front. A shop sells 2 goods at level 1, 3 at level 2 and 4 at level 3 (owner, 27 December 2026), each with its own icon, cost, three prices, small shelf (3, 3 and 4 by level), stock and spoiling.
+- **Shops** (owner: the real Join Avenue kinds): Market, Café, Flower shop, Antique shop. Three levels with their own front. A shop sells 2 goods at level 1, 3 at level 2 and 4 at level 3 (owner, 27 December 2026), each with its own icon, cost, three prices, small shelf (3, 3 and 4 by level) and a stockroom behind it of 3 of each, enlarged to 9 (₽1,500) and 15 (₽12,000).
 
-| Shop | Goods in the order they open | Cost | Unsold at closing |
-|---|---|---|---|
-| Market | Potion, Poké Ball, Super Potion, Revive | 20, 12, 30, 45 | all keep |
-| Café | Fresh Water, Lemonade, Soda Pop, Moomoo Milk | 10, 15, 22, 30 | Water keeps, Lemonade and Soda Pop half spoil, Milk all spoils |
-| Flower shop | Pink, Yellow, Red, Purple Nectar | 10, 15, 18, 22 | all wilt, Red Nectar half |
-| Antique shop | Relic Copper, Vase, Band, Crown | 40, 60, 90, 120 | all keep |
+| Shop | Goods in the order they open | Cost |
+|---|---|---|
+| Market | Potion, Poké Ball, Super Potion, Revive | 20, 12, 30, 45 |
+| Café | Fresh Water, Lemonade, Soda Pop, Moomoo Milk | 10, 15, 22, 30 |
+| Flower shop | Pink, Yellow, Red, Purple Nectar | 10, 15, 18, 22 |
+| Antique shop | Relic Copper, Vase, Band, Crown | 40, 60, 90, 120 |
 
 - **Money** is shown as ₽ (owner).
-- **Morning:** today's trend and a hint of tomorrow's that is right 3 times in 4. Stock each good, or fill the shop's shelves with one key, then pick Cheap, Fair or Dear for the shop.
-- **Trends** favour a good, which is then wanted three times as often: heat (Café, Lemonade), rain (Market, Potion), flower festival (Pink Nectar), collectors (Relic Vase), payday (each shop's dearest good), bargain day (each shop's cheapest).
+- **Away:** keepers sell while the screen is closed, a quarter of a rush's crowd each hour, from the shelf and then the stockroom, until the stock is gone. Nothing spoils or is lost. Coming back shows the sales, the keepers' share, rank points and what ran out. A first full stock is mostly sold in about 10 hours.
+- **Stocking:** always by hand: a unit at a time, one shop, or all of them. One price a shop, Cheap, Fair or Dear, also holds while away.
+- **Trends** follow the calendar date, with a hint of tomorrow's that is right 3 times in 4. A trend favours a good, which is then wanted three times as often: heat (Café, Lemonade), rain (Market, Potion), flower festival (Pink Nectar), collectors (Relic Vase), payday (each shop's dearest good), bargain day (each shop's cheapest).
 - **Demand:** a shopper wants one good of one shop. Cheap always sells; 75 in 100 buy at Fair and 40 in 100 at Dear. A shop's own trend and payday add 20; a bargain day makes it 100, 45 and 10. Each Cheap shop brings 3 shoppers more to the avenue, who go to it (owner: not only taken from the other shops). Dear draws a fifth less.
 - **Neighbours** (beside, above, below): each different kind next door draws 20% more, at most twice; the same kind 25% less.
-- **Keepers:** Audino (sells faster, +10 to every price), Pansage (wastes less), Petilil (draws shoppers) and Minccino (buys cheaper, 10%) come free. Each shop needs one. Lillipup (900), Purrloin (1,500), Munna (2,500), Emolga (8,000), Cinccino (10,000) and Musharna (14,000) are hired later as the rank rises, the last three with several knacks. A keeper can be moved at any time.
+- **Keepers:** Audino (sells faster, +10 to every price), Pansage (3 more of each in the stockroom), Petilil (draws shoppers) and Minccino (buys cheaper, 10%) come free. Each shop needs one. Lillipup (4,000), Purrloin (10,000), Munna (20,000), Emolga (50,000), Cinccino (70,000) and Musharna (90,000) are hired later as the rank rises, the last three with several knacks. A keeper can be moved at any time.
 - **Shiny keepers** draw more shoppers. The roll is at the 60-minute egg odds, fixed per avenue, with 0.5 points added for each hire since the last shiny one.
 - **Crowd:** 8, plus 4 a shop, 2 a rank above 1, a level above 1, a shop of the trend's kind (3), and a drawing or shiny keeper (2), at most 60; Cheap shops' 3 come on top.
-- **Rush:** 60 seconds. Shoppers walk up the avenue with a picture of the good they want. A tap on a shop shows a tile for each good; a tap on a tile fills that shelf (the goods arrive 6 seconds later). A new price counts for whoever is still walking up, and changes who comes after the next 6 seconds. An empty shelf or a too dear price sends them on. The shop's sign on the map shows its lowest shelf, an empty one before one that is on its way.
-- **Books:** rank points and how many are left to the next rank, sales, stock bought, keeper pay (15, 60 or 160 a shop by level, never more than the sales), spoiled goods.
-- **Rank** 1 to 10 from points: 3 for a cheap sale, 2 fair, 1 dear. Each rank brings 2 more shoppers. Level 2 opens at rank 2 (800), level 3 at rank 5 (3,500). Lots cost 300, 700, 1,500 (rank 3) and 3,000 (rank 4).
+- **Rush Hour:** 60 seconds, any time, with no timer or energy. The shelves are topped from the stockroom as it opens; restocks in it are bought with money. Shoppers walk up the avenue with a picture of the good they want. A tap on a shop shows a tile for each good; a tap on a tile fills that shelf (the goods arrive 6 seconds later). A new price counts for whoever is still walking up, and changes who comes after the next 6 seconds. An empty shelf or a too dear price sends them on. The shop's sign on the map shows its lowest shelf, an empty one before one that is on its way.
+- **Books:** rank points (double for the first Rush Hour of a date), sales, stock bought and the keepers' share.
+- **Rank** 1 to 10 from points: 3 for a cheap sale, 2 fair, 1 dear. Each rank brings 2 more shoppers. The keepers' share is a tenth of each sale. Level 2 opens at rank 2 (₽5,000), level 3 at rank 5 (₽25,000). Lots cost 800, 3,000, 10,000 (rank 3) and 25,000 (rank 4).
 - **Never stuck:** building, opening and hiring must leave 200. After the books, money and stock together are topped up to 200.
 - **Kept apart:** avenue money buys only avenue things. No Bag items, eggs, Poké or PC Pokémon.
-- **The avenue moves only when a day is played.** An open day pauses when the app is left. A day pays once.
-- **Measured** (bot, 8 avenues of 100 days, money earned and kept, rank points, day of rank 10): always Cheap 34,000 with 18,900 points (day 34), always Fair 61,000 with 8,100 (day 65), always Dear 74,000 with 2,400 (rank 8), pricing by the trend 76,000 with 7,900 (day 68). Reading the trend earns the most and keeps the rank moving. Restocking in the rush adds 76% to Cheap, 46% to Fair and 24% to Dear and trend pricing over filling the shelves in the morning and watching. The last keeper is bought about day 94 by a good player *(tune)*.
-- **Idle first** (owner, 27 December 2026): the avenue is always open, and only Join Avenue changes. It replaces the trading day above and its "moves only when a day is played" in three slices: the engine (built, not yet on screen), the screen with Rush Hour, then regulars.
-  - **Away:** keepers sell while the app is closed. Coming back shows sales, goods sold, what ran out and wishes waiting. Selling stops when stock is gone; nothing is lost or spoils.
-  - **Stockroom:** behind the shelves, 3 of each good, enlarged to 9 (600) and 15 (2,500). Pansage adds 3 (in place of wasting less). A first full stock is mostly sold in about 10 hours *(tune)*.
-  - **Shoppers:** a quarter of a rush's crowd each hour. Keeper pay becomes a tenth of each sale.
-  - **Active:** the trend follows the calendar date; one price per shop holds while away; restocking stays by hand. Rush Hour is today's rush, any time, no timer or energy, with double rank points for the first of each date.
-  - **Regulars** (the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods.
-  - **Still to tune** with the screen: rank points, lot, level, room and keeper prices, so that rank 10 stays near day 60 to 70 and Rush Hour adds 25 to 50% without being required.
-- **Next slices:** after the idle ones, the other four shop kinds, suppliers, rival streets and staff; then the rank 100 avenue and Victini.
+- **The clock:** a clock set back pays nothing until it catches up. A rush pauses when the app is left and pays once.
+- **Measured** (bot, 8 avenues of 100 days, pricing by the trend, 1 to 3 visits a day): rank 10 around day 80 to 97 with away sales alone and day 60 to 69 with one Rush Hour a day, which adds 23 to 40% to the money. Everything is bought between day 65 and 92.
+- **Regulars** (next slice, the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods.
+- **Next slices:** after the regulars, the other four shop kinds, suppliers, rival streets and staff; then the rank 100 avenue and Victini.
 
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
