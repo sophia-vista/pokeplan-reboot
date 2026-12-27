@@ -1,0 +1,45 @@
+package app.pokeplan.app
+
+import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.world.maisonAct
+import app.pokeplan.app.world.maisonSettle
+import app.pokeplan.world.Maison
+import app.pokeplan.world.MaisonLine
+import app.pokeplan.world.MaisonStyle
+import app.pokeplan.world.MaisonTeams
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
+
+class MaisonStoreTest {
+    private fun store() = GameStore(MemoryStorage(), { 1_700_000_000_000L }, TimeZone.UTC, Random(5)).also { it.start("Red", 25) }
+
+    @Test
+    fun diancieJoinsThePcOnceWhenTheWallIsFull() {
+        val s = store()
+        s.maisonSettle(true)
+        val had = s.data.player.pokemon.size
+        val wall = s.maisonAct {
+            it.copy(superBest = MaisonLine.entries.associateWith { Maison.LINE_TROPHY }, styleBest = MaisonStyle.entries.associateWith { Maison.STYLE_TROPHY })
+        }
+        assertTrue(wall.diancie)
+        assertEquals(had + 1, s.data.player.pokemon.size)
+        assertEquals(Maison.DIANCIE, s.data.player.pokemon.last().speciesId)
+        s.maisonAct { it.copy(charge = 1) }
+        s.maisonSettle(true)
+        assertEquals(had + 1, s.data.player.pokemon.size)
+    }
+
+    @Test
+    fun aBorrowedCopyNeverChangesYourPokemon() {
+        val s = store()
+        val before = s.data.player
+        s.maisonSettle(true)
+        s.maisonAct { Maison.setTeam(it, MaisonLine.SINGLES, MaisonTeams.suggest(it, MaisonLine.SINGLES, s.data.player.pokemon)) }
+        assertEquals(before.pokemon, s.data.player.pokemon)
+        assertEquals(before.coins, s.data.player.coins)
+        assertEquals(before.inventory, s.data.player.inventory)
+    }
+}

@@ -7,8 +7,8 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
 - Kanto and Alola are kept and built up; their days move on only when played. Kanto also earns a little while away (below), and Unova's Join Avenue sells while away. No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
-- No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone and the shoppers of Unova's Join Avenue (owner, 26 December 2026). Both face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers).
-- The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
+- No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
+- The player's own Pokémon play in Contests, Pokéathlon and Paldea, and as borrowed copies in the Battle Maison. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
 - Real art only: the region's own 2D art first, then other regions' and Mystery Dungeon art.
@@ -31,13 +31,52 @@ Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one up
 | **Johto: Pokéathlon** | A festival: three of the events back to back with one team of three, swapping tired athletes | All five courses, then new events; Aprijuice training; live rivals with fixed strengths; weather and crowd rules | Medals for every species, course records, a champion's relay | Celebi |
 | **Paldea: Ace Tournament** | One cup: three to five full battles, choosing every move | Cups by generation, by type, Leaders, Champions; single and double battles; rules such as Tera, Mega, Z-Moves and Dynamax by era | Beat every team at its hardest level, a rental draft mode, a streak ladder | Ogerpon |
 | **Galar: Stadium League** | One career (see below) | New scenarios, more trainees and supporters, rarer skills | Build bloodlines of graduates and a club that wins the Champion Cup | Kubfu, raised into Urshifu |
-| **Kalos: Lumiose Café** | A shift: read orders, assemble in order, time the oven, keep the streak | Recipes you discover, regulars with tastes and small stories, staff with skills, a second counter, food critics | Five stars, a full recipe book, festival shifts with odd rules | Diancie |
+| **Kalos: Battle Maison** (idle) | You are the leaders: pick teams, then challengers come on their own, also while the app is closed | Three more lines to open, their Super versions, five upgrades | A trophy wall of the best runs for each line and each team style | Diancie |
 | **Hisui: Village Defence** | Ten waves on a map with fixed posts; pick one of three boosts between waves | Maps with new paths, strong and agile style, crafting, walls, Nobles with their own patterns | Survey tasks for each species, hard modifiers, an endless night | Enamorus |
 | **Kanto: Safari Zone** | A park day: build and arrange, open the gates, watch and fix, close the books | Six zones to unlock, habitat needs, breeding, rides, staff, guest wishes, park events | A five-star park with every habitat perfect and rare Pokémon thriving | Mew |
 | **Alola: Poké Pelago** | An island day: place Pokémon, then watch beans, berries, ore and visitors pass from isle to isle | Five islands to grow, chains between them, bonds and hobbies, expeditions, decorating | All islands complete, every resident's story, rare visitors | Manaphy |
 | **Unova: Join Avenue** | A trading day: buy stock, set prices, then work the rush | Eight kinds of shop, suppliers, trends you can read ahead, rival streets, staff, a loyalty club | A rank 100 avenue, exclusive goods, a second street | Victini |
 
-**How the similar ones stay different:** Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all. In Paldea you choose every move; in Galar you raise the fighter and watch.
+**How the similar ones stay different:** Kalos is about which team holds which line. Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all. In Paldea you choose every move; in Galar you raise the fighter and watch.
+
+### Kalos in detail
+
+First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-core` `Maison.kt`, numbers *(tune)*. It replaces the café, which is kept for later in `LUMIOSE_CITY.md`.
+
+- **Framing** (owner): the player is the leaders that people challenge. There is one team for each line.
+
+| Line | Team | On the field | Opens with | A win pays |
+|---|---|---|---|---|
+| Singles | 3 | 1 | Open from the start | 8 BP |
+| Doubles | 4 | 2 | A run of 7 in Singles | 9 BP |
+| Triples | 6 | 3 | A run of 7 in Doubles | 10 BP |
+| Rotation | 4 | 1 of 3, the best placed | A run of 7 in Triples | 9 BP |
+
+- **Teams** are borrowed copies of the player's own Pokémon. The real ones never change and stay free for everything else. Legendary and Mythical Pokémon stay out. Empty places are filled by rentals, so a new player can start at once. "Suggest" fills a team, leaning to the week's type.
+- **Flat rules:** level 50, final evolution (the player chooses where a line branches), four best attacking moves set by the game, the same hidden values for everyone.
+- **A species leads only one line at a time.** Saving a changed team, or switching the Super line, starts that line's run again. Best runs stay.
+- **Challengers** arrive one every 10 minutes and pick an open line at random. Their teams are fully evolved Pokémon that get stronger with the run. Every fourth one is a regular who announces a type, and the whole team is of that type.
+- **A loss** ends the run, still pays 3 BP and the line starts again. A run ends only by a lost battle, never by time.
+- **Bonuses,** added up: all one type +30%, all one region (generation) +10%, all never evolve +20% (each needs a full team of the player's own), the week's type up to +20% by how many match, +50% on a regular when at least half the team has a move that is super effective against their type. A run of 7, 14, 21 and 28 adds 1 BP each to a win.
+- **Super line:** a run of 20 in a line opens it. Stronger challengers, half as much BP again.
+- **While the app is closed** challengers keep coming for at most 8 hours, worked out from the time that passed. A clock set back earns nothing and holds the Maison for at most 8 hours, the same hours are never paid twice, and nothing is lost. What was earned away waits on a "While you were out" card.
+- **While it is open:** a cheer brings a challenger at once (5 kept, one back every 20 minutes). Every win adds to a Mega charge; at 10 it powers the next battle of the chosen line, as the lead's Mega form, or 30% stronger where it has none.
+- **Build,** bought with BP:
+
+| Upgrade | Each level | Prices |
+|---|---|---|
+| Training room | Leaders hit 3% harder | 400, 1,200, 3,000, 7,000, 14,000 |
+| Recovery corner | Leaders have 3% more HP | 400, 1,200, 3,000, 7,000, 14,000 |
+| Spectator seats | Wins pay 6% more | 600, 1,600, 3,500, 8,000, 15,000 |
+| Long corridor | Challengers come 1 minute sooner | 1,000, 3,000, 8,000, 16,000 |
+| Entry rule | Challengers toughen more slowly on a run | 1,000, 4,000, 10,000 |
+
+- **Trophy wall:** a Super run of 15 in each line (4) and a run of 20 with each team style (3). All seven bring Diancie, once, to the PC. Its first way (a Carbink Jewel from MINT) stays.
+- **Kept apart:** BP buys only Maison things. No Bag items, eggs, Poké or XP. Only Diancie leaves the game.
+- **Art:** Emerald's Battle Frontier rooms and people, Mystery Dungeon sprites for the leaders.
+- **Not built:** "one colour" style (the app has no colour data).
+- **Measured** (bot, 3 Maisons of 100 days per style, two visits a day): rentals alone earn about 1,400 BP a day, a strongest team 1,700, all one type 2,100, all one region 1,900, all never evolve 1,900, a different style on each line 1,900. Upgrades are complete around day 64 to 80 with own Pokémon, about day 90 with rentals. Only a player who uses a different style on different lines fills the wall: Diancie on days 26 to 63.
+- **Next slices:** regular challengers with their own faces, rule weeks, more styles.
 
 ### Sinnoh in detail
 
@@ -162,6 +201,6 @@ The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play b
 
 ## Build order
 
-Doors on the map, engine test, Sinnoh, Kanto (moved up by the owner, 26 December 2026), Guild Expedition's next slice, Johto (`POKEATHLON.md`, owner, 26 December 2026), Hoenn, Paldea, Galar, Kalos, Hisui, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
+Doors on the map, engine test, Sinnoh, Kanto (moved up by the owner, 26 December 2026), Guild Expedition's next slice, Johto (`POKEATHLON.md`, owner, 26 December 2026), Hoenn, Paldea, Galar, Kalos (moved up by the owner, 27 December 2026), Hisui, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
 
 **Engine test pass marks:** a turn in under half a second, start in under three, under 15 MB added, no network, licences confirmed. If it fails, ask the owner before writing another engine. **Passed on a computer, 26 December 2026:** `@pkmn/sim` 0.11.3 (MIT) bundled to 6.3 MB, 1.0 MB compressed; in QuickJS it loads in 1 second and a turn takes about 6 ms in generations 1, 4, 8 and 9, with 24 MB of memory. The phone is still to be measured.

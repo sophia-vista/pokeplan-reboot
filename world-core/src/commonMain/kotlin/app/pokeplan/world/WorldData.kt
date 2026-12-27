@@ -145,6 +145,7 @@ data class WorldData(
     val avenueDay: AvenueDay? = null,
     val athlon: AthlonRun? = null,
     val athlonProgress: AthlonProgress = AthlonProgress(),
+    val maison: MaisonState = MaisonState(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 
