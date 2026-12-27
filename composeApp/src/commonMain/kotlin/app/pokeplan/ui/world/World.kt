@@ -169,7 +169,9 @@ enum class WorldSection(val label: String, val icon: String) {
     SAFARI("Safari Zone", "safari-ball"),
     AVENUE("Join Avenue", "amulet-coin"),
     CONTESTS("Contests", "pokeblock-case"),
-    ATHLON("Pokéathlon", "medal-box"),
+    ATHLON("Pokéathlon", "medal-box");
+
+    val isRegionGame: Boolean get() = this == UNDERGROUND || this == SAFARI || this == AVENUE || this == CONTESTS || this == ATHLON
 }
 
 @Composable
@@ -259,7 +261,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.SAFARI -> SafariView(model, onBack = toMap)
         WorldSection.AVENUE -> AvenueView(model, onBack = toMap)
         WorldSection.CONTESTS -> SectionScaffold(section.label, "Ribbons ${Contests.ribbons(model.data.world)} of ${Contests.RIBBONS}", onBack = toMap, color = color) { WorldContestView(model) }
-        WorldSection.ATHLON -> SectionScaffold(section.label, null, onBack = toMap, color = color, trailing = { WorldMenuKey(model) }) { WorldAthlonView(model) }
+        WorldSection.ATHLON -> SectionScaffold(section.label, null, onBack = toMap, color = color) { WorldAthlonView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {

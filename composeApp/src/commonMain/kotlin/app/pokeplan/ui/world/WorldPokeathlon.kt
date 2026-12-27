@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -461,10 +460,6 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
     var frame by remember(game) { mutableIntStateOf(0) }
     var count by remember(game) { mutableIntStateOf(3) }
     val headings = remember(game) { Headings() }
-    DisposableEffect(model) {
-        model.playing = true
-        onDispose { model.playing = false }
-    }
     val done by rememberUpdatedState(finish)
     val held by rememberUpdatedState(paused)
     LaunchedEffect(game) {
