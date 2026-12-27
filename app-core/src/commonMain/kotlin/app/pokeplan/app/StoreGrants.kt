@@ -16,6 +16,8 @@ internal fun GameStore.gameGrant(d: AppData, speciesId: Int, source: String, how
 
 internal const val GAME_SHINY_ODDS = Shiny.BASE_ODDS * 4
 
+fun passingShiny(seed: Long): Boolean = kotlin.random.Random(seed).nextInt(GAME_SHINY_ODDS) == 0
+
 internal fun GameStore.grantIn(d: AppData, speciesId: Int, source: String, how: Origin.How = Origin.How.QUEST, form: String? = null, shiny: Boolean? = null, pity: Boolean = true): Pair<AppData, OwnedPokemon> {
     val option = HatchOption(speciesId, form ?: Dex.defaultForm(speciesId).identifier)
     val p = Hatching.create(newId(), option, OwnedPokemon.PARTY_SIZE, nowMillis, 60, rng, needs = d.player.needs()).let { it.copy(inParty = false, isShiny = shiny ?: it.isShiny) }

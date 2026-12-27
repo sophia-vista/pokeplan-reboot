@@ -2972,3 +2972,4 @@ Settings is last in `CareSection`, so a place saved by number still names the sa
 - The sprite pixel size comes from screen density (`density * 1.75`), which matches the launcher town's pixel on common phones. The window width is not used: it is unreliable in the screenshot renderer, so pictures would not show what a phone shows.
 - Featured Pokémon (Home buddy, Pokédex entry, cutscenes) may use double that size.
 - Surfaces with their own shadow (the launcher town, the buddy stage) pass `shadow = false`.
+- On a map or scene a Pokémon is drawn at the scene's pixel size and big ones take more room (`fixedScale`, or `scene = true`). Only list tiles and icons shrink to fit their box (owner, 27 December 2026).

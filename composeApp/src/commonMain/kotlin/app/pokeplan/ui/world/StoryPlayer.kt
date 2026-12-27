@@ -409,7 +409,7 @@ private fun DialogueView(model: AppModel, scene: StoryScene, state: SceneState, 
                 val face = faceOf(model, scene, a.id) ?: return@forEachIndexed
                 val size = cell * 2.4f
                 Box(Modifier.offset(x = cell * (if (i == 0) 3.0f else 7.0f) - size / 2, y = maxHeight * 0.66f - size)) {
-                    AnimatedSprite(face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp, mirror = i == 1, cosmetic = face.cosmetic)
+                    AnimatedSprite(face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp, mirror = i == 1, cosmetic = face.cosmetic, scene = true)
                 }
             }
         }
@@ -529,7 +529,7 @@ private fun StageView(model: AppModel, scene: StoryScene, state: SceneState, pos
                 AnimatedSprite(
                     face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp,
                     action = motion.action(a),
-                    mirror = move == Facing.LEFT,
+                    mirror = move == Facing.LEFT, scene = true,
                 )
                 a.emote?.let { Text(it, Modifier.align(Alignment.TopCenter).offset(y = -(cell * 0.2f)), style = MaterialTheme.typography.headlineMedium, color = Color(0xFFFFD33D)) }
             }
@@ -602,7 +602,7 @@ private fun CinematicView(model: AppModel, scene: StoryScene, state: SceneState,
                         AnimatedSprite(
                             face.formId, face.shiny, face.name, size = size, animate = !still, ground = 0.dp,
                             action = motion.action(a),
-                            mirror = move == Facing.LEFT,
+                            mirror = move == Facing.LEFT, scene = true,
                         )
                     }
                 }

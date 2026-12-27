@@ -36,6 +36,11 @@ private val GAME_ORIGINS = setOf(Origin.How.RESCUE_BASE, Origin.How.DEEP_DIVE)
 
 fun AppData.transferQuote(p: OwnedPokemon): TransferQuote = Transfer.quote(p, origins[p.id]?.how in GAME_ORIGINS)
 
+fun GameStore.rememberPcView(view: PcView) {
+    val kept = view.copy(search = "")
+    if (data.settings.pcView != kept) update { it.copy(settings = it.settings.copy(pcView = kept)) }
+}
+
 fun GameStore.setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
 
 private fun transferred(before: AppData, id: String): AppData? {
