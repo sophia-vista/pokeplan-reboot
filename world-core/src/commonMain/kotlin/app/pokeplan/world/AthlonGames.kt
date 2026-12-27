@@ -208,6 +208,12 @@ class SnowGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame(
     var warning = 0.0
         private set
     private var wait = 2.5
+    var splash: Snowball? = null
+        private set
+    var splashHit = false
+        private set
+    private var splashed = 0.0
+    val splashAge: Double get() = time - splashed
     val stunned = MutableList(RIVALS) { 0.0 }
 
     val reach: Double get() = 0.07 + 0.02 * stars[active]
@@ -232,8 +238,14 @@ class SnowGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame(
         ball?.let { flying ->
             val flight = flying.flight - seconds * (if (tired) 0.6 else 1.0)
             ball = if (flight > 0.0) flying.copy(flight = flight) else {
-                (0 until RIVALS).firstOrNull { stunned[it] == 0.0 && abs(flying.x - rivalAt(it)) <= reach && abs(flying.y - rivalDepth(it)) <= 0.08 }
-                    ?.let { stunned[it] = 1.0; hits++ }
+                val struck = (0 until RIVALS).firstOrNull { stunned[it] == 0.0 && abs(flying.x - rivalAt(it)) <= reach && abs(flying.y - rivalDepth(it)) <= 0.08 }
+                if (struck != null) {
+                    stunned[struck] = 1.0
+                    hits++
+                }
+                splash = flying
+                splashHit = struck != null
+                splashed = time
                 null
             }
         }
@@ -278,6 +290,10 @@ class LampGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame(
     var held: Double? = null
         private set
     private var wait = 0.3
+    var caught: List<Lamp> = emptyList()
+        private set
+    private var caughtWhen = 0.0
+    val caughtAge: Double get() = time - caughtWhen
 
     val charge: Int get() = held?.let { level(time - it) } ?: 0
     override val performance: Double get() = (points / TARGET).coerceIn(0.0, 1.0)
@@ -295,6 +311,8 @@ class LampGame(stars: List<Int>, energy: List<Double>, seed: Long) : AthlonGame(
         val hit = lamps.filter { it.level == height }
         points += hit.size * hit.size
         lamps = lamps - hit.toSet()
+        caught = hit
+        caughtWhen = time
         spend(active, 0.04)
     }
 
