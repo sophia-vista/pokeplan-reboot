@@ -1171,7 +1171,7 @@ private fun MedicationOptions(model: AppModel, m: Medication, onEdit: () -> Unit
                 else { val out = heal.refillMedication(m.id, count); if (out.record == null) model.refusedSave(out.refused) else model.saved() }
             }, color = Pixel.InkSoft, compact = true)
         }
-        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Edit", onEdit, color = Pixel.Tone, compact = true)
             when (m.status) {
                 MedicationStatus.ACTIVE -> PixelButton("Pause", { heal.setMedicationStatus(m.id, MedicationStatus.PAUSED) }, color = Pixel.InkSoft, compact = true)

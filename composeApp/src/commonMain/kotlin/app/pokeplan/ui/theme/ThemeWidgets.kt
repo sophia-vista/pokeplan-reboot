@@ -133,23 +133,10 @@ fun ScreenHeader(
     }
 }
 
-@Composable
-fun SlimHeader(onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit, content: @Composable () -> Unit) {
-    val chrome = LocalChromeColor.current
-    if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
-    Row(
-        Modifier.fillMaxWidth().background(color).padding(start = Spacing.Page, end = Spacing.L, top = Spacing.M, bottom = Spacing.M),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        BackButton(onBack)
-        Box(Modifier.weight(1f)) { content() }
-        trailing()
-    }
-}
+class HeaderNote(val warning: Boolean = false, val label: String? = null, val onClick: (() -> Unit)? = null)
 
 @Composable
-fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit, footer: (@Composable () -> Unit)? = null) {
+fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit, footer: (@Composable () -> Unit)? = null, note: HeaderNote = HeaderNote()) {
     val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = true)
     val chrome = LocalChromeColor.current
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
@@ -166,9 +153,13 @@ fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Co
                 app.pokeplan.ui.Glyph("chevron-left", Color.White, size = Sizes.IconS)
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        val tap = note.onClick
+        Column(
+            Modifier.weight(1f).let { if (tap == null) it else it.clickable(onClickLabel = note.label, role = Role.Button, onClick = tap) },
+            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+        ) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Color.White)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (note.warning) Pixel.Amber else Color.White)
         }
         trailing()
     }
@@ -318,7 +309,7 @@ fun ChoiceRow(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modif
 
 @Composable
 fun FieldLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    Text(text, modifier.semantics { caption = true }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable

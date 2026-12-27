@@ -94,9 +94,9 @@ internal class RoutineDraft(routine: Routine?) {
         )
         SettingLine("Time", time?.let { AppFormats.time(it) }.orEmpty(), { timeOpen = !timeOpen }, placeholder = "Any time")
         if (timeOpen) PixelTimeField(time, { time = it }, ModuleAccent.CARE.accent, label = "Time", noneLabel = "No time")
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FormLabel("Days")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 app.pokeplan.ui.AppFormats.display.week().forEach { d ->
                     TabButton(
                         dayNames[d.ordinal].take(2), d in days, { days = if (d in days) days - d else days + d },

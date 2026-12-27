@@ -1,5 +1,7 @@
 package app.pokeplan.ui.theme
 
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -96,6 +98,11 @@ fun PillFlow(
     }
 }
 
+val KeyFace = SemanticsPropertyKey<Float>("KeyFace")
+val Caption = SemanticsPropertyKey<Boolean>("Caption")
+var SemanticsPropertyReceiver.caption by Caption
+var SemanticsPropertyReceiver.keyFace by KeyFace
+
 @Composable
 fun PixelKey(
     onClick: (() -> Unit)?,
@@ -145,6 +152,7 @@ fun PixelKey(
                 }
             }
             .semantics {
+                keyFace = visible?.value ?: 0f
                 if (role == Role.Tab || selected) this.selected = selected
                 if (loading) stateDescription = "Working"
             }

@@ -246,7 +246,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
             RescueScene(state, place, visiting) {
                 if (place == Place.BATTLE) act(Sfx.SELECT) { RescueBase.hit(it) } else if (place != Place.EXPLORE) act(Sfx.CURSOR) { RescueBase.tapTree(it) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Place.entries.forEach { p -> PixelButton(p.label, { place = p }, Modifier.weight(1f), color = if (p == place) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
             }
             if ((place == Place.GATHER || place == Place.BATTLE) && state.helpers.isNotEmpty()) BuyBar(state, amount, { amount = it }) { act(Sfx.LEVEL_UP) { RescueBase.levelAll(it) } }
@@ -503,7 +503,7 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
                 if (forms.isNotEmpty() && active == null && wait == 0L) PixelButton("Power up", { if (forms.size == 1) power(forms.first()) else choosing = !choosing }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
             }
         }
-        if (choosing && active == null && wait == 0L) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        if (choosing && active == null && wait == 0L) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             forms.forEach { PixelButton(RescueBase.form(it).name, { power(it) }, color = Module.WORLD.look.accent, compact = true) }
         }
         if (choices.isNotEmpty()) PixelButton("Choose $name's evolution", { open(i) }, Modifier.fillMaxWidth(), compact = true)
@@ -520,7 +520,7 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
             Text("Next: ${short(next * rate)} $unit. Doubles at ${helper.level + RescueBase.toNext(helper.level)}.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             Text("IQ ${RescueBase.iq(state, i)}", style = MaterialTheme.typography.titleMedium)
             Gummis(state, i) { type -> act(Sfx.LEARN) { RescueBase.feed(it, i, type) } }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (RescueBase.branched(state, i) != null) PixelButton("Other evolution", { act(Sfx.SELECT) { RescueBase.unevolve(it, i) } }, compact = true, color = Pixel.InkSoft)
                 PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {
                     open(i)

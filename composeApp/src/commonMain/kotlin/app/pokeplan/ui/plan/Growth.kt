@@ -49,7 +49,7 @@ internal fun GrowthView(model: AppModel) {
     val wheel = model.store.wheel(days)
     val trend = model.store.trend(6)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         growthRanges.forEach { d -> TabButton("$d days", d == days, { days = d }, Modifier.weight(1f), role = androidx.compose.ui.semantics.Role.RadioButton) }
     }
     Accordion("Where your effort went", startOpen = true) {

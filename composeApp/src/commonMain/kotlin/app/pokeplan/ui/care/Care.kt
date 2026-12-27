@@ -504,7 +504,7 @@ internal val moodNames = listOf("Rough", "Low", "Okay", "Good", "Great")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MoodKeys(chosen: Int?, key: Color = ModuleAccent.CARE.accent, onPick: (Int?) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         moodNames.forEachIndexed { i, name ->
             val level = i + 1
             TabButton(name, chosen == level, { onPick(if (chosen == level) null else level) }, Modifier.weight(name.length + 2f), key = key, horizontal = Spacing.XS)

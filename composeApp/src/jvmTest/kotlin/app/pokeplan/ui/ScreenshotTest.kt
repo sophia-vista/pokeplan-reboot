@@ -143,6 +143,7 @@ class ScreenshotTest {
         File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
         // Golden gate: compare with the committed baseline (or write it under UPDATE_SCREENSHOTS=1). See
         // ScreenshotCompare and section 12 of docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md.
+        File("build/layout-problems.txt").appendText(crowdedKeys(scene, density).joinToString("") { "$name\t$it\n" })
         ScreenshotCompare.compare(name, bytes)
         assertTrue(bytes.size > minBytes, "$name drew almost nothing")
         scene.close()

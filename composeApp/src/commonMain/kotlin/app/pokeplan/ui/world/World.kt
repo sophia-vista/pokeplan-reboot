@@ -1038,11 +1038,15 @@ private fun ChoicesCard(model: AppModel) {
                         Text("Floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
                         Text("$time left", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
-                } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text("${kind.title}, floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
-                    Text("${kind.story} The first way is taken in $time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
-                    PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0); model.haptic() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
-                    PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1); model.haptic() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
+                } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        Text("${kind.title}, floor ${p.floor} of $place", style = MaterialTheme.typography.bodyLarge)
+                        Text("${kind.story} The first way is taken in $time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        PixelButton("${kind.first.label}: ${rewardText(kind.first.reward)}", { model.store.worldChoose(p.id, 0); model.haptic() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
+                        PixelButton("${kind.second.label}: ${rewardText(kind.second.reward)}", { model.store.worldChoose(p.id, 1); model.haptic() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
+                    }
                 }
             }
         }
