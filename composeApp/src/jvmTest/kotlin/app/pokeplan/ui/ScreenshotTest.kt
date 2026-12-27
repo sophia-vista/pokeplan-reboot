@@ -860,10 +860,22 @@ class ScreenshotTest {
         }
         shot("team-tall-dark", mature, true, 1f, 3600, "Team", "Triples")
         shot("team-empty-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 3000, "Team")
-        shot("pick-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 2280, "Team", "Choose from your Pokémon")
         shot("fresh-dark", app.pokeplan.world.Maison.start(9, now))
         shot("super-dark", opened)
-        shot("trophies-dark", opened, true, 1f, 2400, "Trophies")
+        shot("super-ask-dark", opened, true, 1f, 2280, "Super line: off")
+        val wall = opened.copy(at = now - 60_000L, next = now + 540_000L, superBest = app.pokeplan.world.MaisonLine.entries.associateWith { 16 }, styleBest = app.pokeplan.world.MaisonStyle.entries.associateWith { 24 })
+        shot("visitor-dark", wall)
+        for ((tag, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) {
+            shot("trophies-$tag", opened, dark, scale, 2400, "Trophies")
+            shot("pick-$tag", app.pokeplan.world.Maison.start(9, now), dark, scale, 2280, "Team", "Choose from your Pokémon")
+        }
+        val long = mature.copy(
+            bp = 1_234_567, streaks = mature.streaks + (app.pokeplan.world.MaisonLine.SINGLES to 128), best = app.pokeplan.world.MaisonLine.entries.associateWith { 128 }, superBest = app.pokeplan.world.MaisonLine.entries.associateWith { 14 },
+            teams = mature.teams + (app.pokeplan.world.MaisonLine.SINGLES to listOf(740, 931, 982).map { app.pokeplan.world.MaisonTeams.copy(base.grantPokemon(it, "Quest: team"), app.pokeplan.core.dex.Dex.defaultForm(it)) }),
+        )
+        shot("long-dark", long)
+        shot("long-large-dark", long, true, 1.5f)
+        shot("long-team-large-dark", long, true, 1.5f, 3000, "Team")
         val map = AppModel(started())
         map.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
         map.worldLayer = app.pokeplan.world.WorldLayer.KALOS

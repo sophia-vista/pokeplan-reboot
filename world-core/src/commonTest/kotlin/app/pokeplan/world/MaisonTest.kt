@@ -45,6 +45,27 @@ class MaisonTest {
     }
 
     @Test
+    fun aClockFarAheadHoldsTheMaisonForEightHoursAtMost() {
+        val ahead = Maison.cheer(Maison.settle(fresh, start + 365 * 24 * hour))
+        val back = Maison.settle(ahead, start + hour)
+        assertEquals(ahead.fought, back.fought)
+        assertEquals(ahead.bp, back.bp)
+        assertEquals(start + 9 * hour, back.at)
+        assertEquals(back, Maison.settle(back, start + 9 * hour))
+        val later = Maison.settle(back, start + 10 * hour)
+        assertTrue(later.fought > back.fought)
+        assertEquals(Maison.CHEERS, later.cheers)
+    }
+
+    @Test
+    fun twoReturnsWithoutCollectingAddUp() {
+        val once = Maison.settle(fresh, start + 8 * hour, away = true)
+        val twice = Maison.settle(once, start + 20 * hour, away = true)
+        assertEquals(16 * hour, twice.away?.millis)
+        assertEquals(96, twice.away?.challengers)
+    }
+
+    @Test
     fun theSameTimeAlwaysPlaysTheSameWay() {
         val once = Maison.settle(fresh, start + 6 * hour)
         var steps = fresh

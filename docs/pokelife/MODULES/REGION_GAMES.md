@@ -59,7 +59,7 @@ First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-c
 - **A loss** ends the run, still pays 3 BP and the line starts again. A run ends only by a lost battle, never by time.
 - **Bonuses,** added up: all one type +30%, all one region (generation) +10%, all never evolve +20% (each needs a full team of the player's own), the week's type up to +20% by how many match, +50% on a regular when at least half the team has a move that is super effective against their type. A run of 7, 14, 21 and 28 adds 1 BP each to a win.
 - **Super line:** a run of 20 in a line opens it. Stronger challengers, half as much BP again.
-- **While the app is closed** challengers keep coming for at most 8 hours, worked out from the time that passed. A clock set back earns nothing, the same hours are never paid twice, and nothing is lost. What was earned away waits on a "While you were out" card.
+- **While the app is closed** challengers keep coming for at most 8 hours, worked out from the time that passed. A clock set back earns nothing and holds the Maison for at most 8 hours, the same hours are never paid twice, and nothing is lost. What was earned away waits on a "While you were out" card.
 - **While it is open:** a cheer brings a challenger at once (5 kept, one back every 20 minutes). Every win adds to a Mega charge; at 10 it powers the next battle of the chosen line, as the lead's Mega form, or 30% stronger where it has none.
 - **Build,** bought with BP:
 

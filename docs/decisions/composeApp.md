@@ -2976,4 +2976,4 @@ Settings is last in `CareSection`, so a place saved by number still names the sa
 
 ### Battle Maison screen
 
-The rooms are drawn at a whole number of screen pixels for each art pixel, so the Mystery Dungeon sprites on them stay square. At large text each room's name plate moves under its room instead of covering it. A return with fewer than 3 battles is collected without a card, so a quick look away does not stop the player with a dialogue.
+The rooms are drawn at a whole number of screen pixels for each art pixel, so the Mystery Dungeon sprites on them stay square. At large text each room's name plate moves under its room instead of covering it. A return with fewer than 3 battles is collected without a card, so a quick look away does not stop the player with a dialogue. The panel with the next arrival slides up with the visible edge of the lobby, or the Super button would push it out of sight. Switching the Super line asks once when a run would end, because the switch sits next to Cheer and a long run was one stray tap from gone. Diancie gets a card of its own: the wall can fill while the app is closed, and the PC does not announce who arrives.

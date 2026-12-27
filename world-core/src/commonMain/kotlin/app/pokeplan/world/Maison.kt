@@ -225,8 +225,14 @@ object Maison {
         return state.copy(cheers = cheers, cheerAt = if (cheers == CHEERS) now else state.cheerAt + gained * CHEER_REFILL)
     }
 
+    private fun setBack(state: MaisonState, now: Long): MaisonState {
+        val ahead = (state.at - now - AWAY_MILLIS).coerceAtLeast(0)
+        return if (ahead == 0L) state else state.copy(at = state.at - ahead, next = state.next - ahead, cheerAt = state.cheerAt - ahead)
+    }
+
     fun settle(state: MaisonState, now: Long, away: Boolean = false): MaisonState {
-        if (state.seed == 0L || now <= state.at) return state
+        if (state.seed == 0L) return state
+        if (now <= state.at) return setBack(state, now)
         val horizon = minOf(now, state.at + AWAY_MILLIS)
         var out = state
         while (out.next <= horizon) {
@@ -234,7 +240,7 @@ object Maison {
             out = arrival(out, at, away).copy(next = at + interval(out))
         }
         if (now > horizon) out = out.copy(next = now + (out.next - horizon))
-        if (away) out.away?.let { out = out.copy(away = it.copy(millis = (it.millis + horizon - state.at).coerceAtMost(AWAY_MILLIS))) }
+        if (away) out.away?.let { out = out.copy(away = it.copy(millis = it.millis + horizon - state.at)) }
         return refilled(out, now).copy(at = now)
     }
 
