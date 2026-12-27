@@ -116,6 +116,7 @@ def packaged():
         ('world', ['*.png'], 'files/world'),
         ('world/fx', ['*.png', '*.tsv'], 'files/world/fx'),
         ('contest-fx', ['*.png', '*.tsv'], 'files/contest-fx'),
+        ('move-fx', ['*.png', '*.tsv'], 'files/move-fx'),
         ('pmd-items', ['*.png'], 'files/pmditems'),
         ('tiles', ['*.png'], 'files/tiles'),
         ('underground', ['*.png'], 'files/underground'),
@@ -261,6 +262,8 @@ class Classifier:
             if stem in ('map-kanto', 'map-johto', 'map-hoenn', 'map-sinnoh'):
                 return 'region-map', '-', stem, GAME
             return 'picture', '-', 'owner-rips', f'{MYSTERY}; ripped by redblueyellow'
+        if folder == 'move-fx':
+            return 'attack-effect', '-', 'sky-rom', MYSTERY
         if folder == 'contest-fx':
             if stem in ('row', 'row-mine', 'message') or stem.startswith(('blender', 'pokeblock-')):
                 return 'picture', '-', 'emerald', GAME
