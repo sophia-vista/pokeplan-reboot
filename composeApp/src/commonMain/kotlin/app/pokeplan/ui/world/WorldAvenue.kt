@@ -148,7 +148,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
     val shops = open?.shops ?: state.shops
     val money = open?.money ?: state.money
     val subtitle = if (open != null) "Day ${open.day}   Shoppers ${open.results.size} of ${open.shoppers.size}" else "Day ${now?.day ?: state.day}   Rank ${state.rank}"
-    SectionScaffold("Join Avenue", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { AvenuePurse(money) }, scroll = false) {
+    SectionScaffold("Join Avenue", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { AvenuePurse(money) }, scroll = false, region = true) {
         if (step != AvenueStep.LOOK) UpTo { leaveStep() }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tall = maxHeight

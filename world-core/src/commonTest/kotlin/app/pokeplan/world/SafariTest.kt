@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.dex.Dex
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.test.Test
@@ -132,6 +133,50 @@ class SafariTest {
         assertEquals(world, Json.decodeFromString(WorldData.serializer(), Json.encodeToString(WorldData.serializer(), world)))
     }
 
+    @Test
+    fun helpersGrowWithTheirJobsAndWorkFaster() {
+        assertEquals(66, Safari.species(fresh, SafariWorker.MACHOP))
+        assertEquals(5_000, Safari.open(fresh, 3).workMillis(SafariWorker.MACHOP))
+        val seasoned = fresh.copy(jobs = mapOf(SafariWorker.MACHOP to 150, SafariWorker.CHANSEY to 40))
+        assertEquals(68, Safari.species(seasoned, SafariWorker.MACHOP))
+        assertEquals(242, Safari.species(seasoned, SafariWorker.CHANSEY))
+        val day = Safari.open(seasoned, 3)
+        assertEquals(listOf(4_000, 3_200, 5_000), SafariWorker.entries.map(day::workMillis))
+        val almost = fresh.copy(jobs = SafariWorker.entries.associateWith { 39 })
+        val (after, closed) = Safari.close(almost, helped(almost, 9), 700)
+        assertEquals(closed.books!!.evolved, SafariWorker.entries.filter { after.jobs.getValue(it) >= 40 })
+        assertTrue(closed.books!!.evolved.isNotEmpty())
+    }
+
+    @Test
+    fun aResidentGrowsAfterFiveHappyDays() {
+        val park = Safari.swap(fresh, 3, 1)
+        assertEquals(park, Safari.grow(park, SafariResident.DODUO))
+        val ready = park.copy(happyDays = mapOf(SafariResident.DODUO to Safari.GROW_DAYS))
+        val grown = Safari.grow(ready, SafariResident.DODUO)
+        assertEquals(85, Safari.species(grown, SafariResident.DODUO))
+        assertEquals(Safari.pay(ready) + 1, Safari.pay(grown))
+        assertEquals(grown, Safari.grow(grown, SafariResident.DODUO))
+        SafariResident.entries.mapNotNull { r -> r.grows?.let { r.species to it } }.forEach { (from, to) ->
+            assertTrue(Dex.evolutionsFrom(from).any { it.to == to }, "$from to $to")
+        }
+    }
+
+    @Test
+    fun eventsAndVisitorsAreFixedByParkAndDay() {
+        val days = (2..400).map { fresh.copy(day = it) }
+        assertEquals(days.map(Safari::event), days.map(Safari::event))
+        ParkEvent.entries.forEach { e -> assertTrue(days.count { Safari.event(it) == e } in 15..60, e.name) }
+        ParkVisitor.entries.forEach { v -> assertTrue(days.count { Safari.visitor(it) == v } in 5..45, v.name) }
+        assertNull(Safari.event(SafariPark(day = 9)))
+    }
+
+    @Test
+    fun aParkSavedBeforeTheSecondSliceStillLoads() {
+        val old = Json.decodeFromString(SafariPark.serializer(), """{"seed":7,"day":3,"money":200}""")
+        assertTrue(old.jobs.isEmpty() && old.grown.isEmpty() && old.happyDays.isEmpty())
+    }
+
     private fun value(park: SafariPark): Double = Safari.guests(park) * (Safari.ticket(park) + 2.0 * park.plots.values.count { it.place == SafariPlace.STALL }) -
         Safari.pay(park) - Safari.upkeep(park) + (if (Safari.met(park)) Safari.wishPays(park) else 0) + Safari.homes(park).sumOf { Safari.mood(park, it) } + 3 * park.plots.size
 
@@ -169,7 +214,7 @@ class SafariTest {
         val nets = mutableListOf<Int>()
         repeat(100) { i ->
             park = shop(park, careful, random)
-            if (careful) park = arrange(park)
+            if (careful) park = SafariResident.entries.fold(park, Safari::grow).let(::arrange)
             val done = park.team.size == SafariResident.entries.size && SafariPlace.entries.all { Safari.placePrice(park, it) == null && Safari.levelPrice(park, it) == null }
             if (done && finished == null) finished = i + 1
             if (!done) idle = maxOf(idle, park.money)
