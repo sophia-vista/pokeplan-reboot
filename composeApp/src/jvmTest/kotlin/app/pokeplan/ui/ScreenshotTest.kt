@@ -845,15 +845,16 @@ class ScreenshotTest {
         camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0)) }
         val rested = AppModel(camp)
         render("deep-dive-camp", height = 1300, frames = 30) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) {} } } }
-        render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), "Beach Cave", {}, {}) } } }
+        render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), {}, {}) } } }
         fun special(name: String, shop: Boolean) {
             val store = started()
-            val seed = (1L..500L).first { if (shop) app.pokeplan.world.DeepDive.hasShop(it, 0, 2) else app.pokeplan.world.DeepDive.hasHouse(it, 0, 2) }
-            val made = app.pokeplan.ui.world.diveFloor(seed, 2)
+            val door = if (shop) app.pokeplan.world.DiveDoor.SHOP else app.pokeplan.world.DiveDoor.HOUSE
+            val seed = (1L..500L).first { val f = app.pokeplan.ui.world.diveFloor(it, 2, door); (if (shop) f.shop else f.house) != null }
+            val made = app.pokeplan.ui.world.diveFloor(seed, 2, door)
             val dive = app.pokeplan.world.DeepDive.start(made.map, made.stairs, seed, 393, shop = made.shop, house = made.house, rooms = made.rooms)
             val area = requireNotNull(if (shop) made.shop else made.house)
             val inside = app.pokeplan.world.DeepDive.distances(made.map, made.stairs).keys.filter { it in area && it != dive.keeper && dive.items.none { item -> item.spot == it } }.first()
-            val here = dive.copy(turn = 1, treasure = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
+            val here = dive.copy(turn = 1, poke = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
             store.diveSave(if (shop) app.pokeplan.world.DeepDive.wait(here).copy(owed = dive.items.filter { it.price > 0 }.take(1), bag = listOf(app.pokeplan.world.DiveKind.APPLE)) else app.pokeplan.world.DeepDive.wait(here))
             val model = AppModel(store)
             render(name, height = 1100, frames = 60) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) {} } } }

@@ -1,7 +1,7 @@
 package app.pokeplan.app.world
 
 import app.pokeplan.world.DiveState
-import app.pokeplan.world.DiveStatus
+import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DigProgress
@@ -195,14 +195,15 @@ fun GameStore.diveSave(state: DiveState): DiveState = commit { d ->
     val run = d.world.dive?.takeIf { it.settled && it.seed == state.seed } ?: state
     val (progress, settled) = DeepDive.settle(before, run)
     var after = d
-    val first = settled.settled && settled.status == DiveStatus.CLEARED && state.dungeon !in before.cleared
-    val recruit = DeepDive.dungeons[state.dungeon].recruit
-    if (first && recruit > 0) {
+    for (place in run.bosses - before.cleared) {
+        val recruit = DiveRun.places[place].recruit
+        if (recruit <= 0) continue
         after = gameGrant(after, recruit, "deep-dive", Origin.How.DEEP_DIVE)
         val (bag, overflow) = after.player.inventory.addCapped(Items.berry(DIVE_BERRY), DIVE_BERRIES)
         after = after.copy(player = after.player.copy(inventory = bag, coins = after.player.coins + overflow))
     }
-    after.copy(world = after.world.copy(dive = settled, diveProgress = progress)) to settled
+    val grown = progress.copy(cleared = progress.cleared + run.bosses, deepest = maxOf(progress.deepest, run.floor))
+    after.copy(world = after.world.copy(dive = settled, diveProgress = grown)) to settled
 }
 
 fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {

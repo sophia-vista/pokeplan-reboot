@@ -29,6 +29,7 @@ import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveUnit
 
@@ -60,6 +61,21 @@ internal fun DiveHealth(unit: DiveUnit) {
             Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(color))
         }
         Text("${unit.hp}/${unit.maxHp} HP", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun DiveBelly(belly: Int) {
+    val color = if (belly <= DeepDive.PECKISH) Pixel.Danger else Pixel.Amber
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Belly", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)
+        Box(Modifier.weight(1f).height(Spacing.S).border(Sizes.Line, Pixel.Ink).padding(Sizes.Line)) {
+            Box(Modifier.fillMaxWidth(belly.toFloat() / DeepDive.BELLY).fillMaxHeight().background(color))
+        }
+        Text("$belly", style = MaterialTheme.typography.bodySmall, maxLines = 1)
     }
 }
 

@@ -234,6 +234,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Story text, one file per arc or region | `story/`, listed in `story/StoryCatalog.kt` |
 | Story scene model and staging | `story/StoryModels.kt`, `story/SceneState.kt`, `story/ScriptDsl.kt` |
 | Economy simulation, printed story script | `./gradlew :world-core:simulateWorldEconomy`, `./gradlew :world-core:storyScript` |
+| Guild Expedition: turns, sections and doors, run upgrades | `world-core` `DeepDive.kt`, `DiveRun.kt`, `DivePerks.kt`; `composeApp` `ui/world/WorldDeepDive.kt`, `DiveChoice.kt`, `DiveHud.kt`, `DiveMinimap.kt` |
 
 **Store:** `GameStore`, through the `world...` functions in `app-core` `world/WorldActions.kt`.
 
