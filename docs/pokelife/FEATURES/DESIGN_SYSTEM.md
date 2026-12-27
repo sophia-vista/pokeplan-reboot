@@ -31,6 +31,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A record or fact in a list | `RecordRow`; in WORLD `FactRow` | A setting |
 | A setting or one value of a form | `SettingLine`; a switch is `ToggleRow` | A record |
 | A list of places | `MenuRows`, `MenuList` | Records |
+| A hand-built row you can tap (tap sound and keyboard ring; `RecordRow` has it) | `Modifier.rowTap` | A key |
 | The line between rows | `Rule`, at the full Border colour | Space between groups, which is a gap |
 | A section that folds | `Accordion`; inside a form `FormDisclosure` | A single hidden line |
 | A key | `PixelButton`, `PixelIconButton` | A whole row |

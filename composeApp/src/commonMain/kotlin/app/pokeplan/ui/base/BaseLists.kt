@@ -1,12 +1,12 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.screens.rowTap
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import app.pokeplan.ui.theme.PixelShape
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -101,7 +101,7 @@ private fun DueRow(model: AppModel, row: BaseRules.PageRow, open: Boolean, onCli
             done = finished,
         )
         Row(
-            Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (open) "Hide options" else "Show options", onClick = onClick).padding(vertical = Spacing.S),
+            Modifier.weight(1f).heightIn(min = Spacing.Target).rowTap(if (open) "Hide options" else "Show options", onClick).padding(vertical = Spacing.S),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(row.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
@@ -187,7 +187,7 @@ private fun CountRow(
     onClick: (() -> Unit)? = null, onClickLabel: String? = null, uncounted: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        val tap = if (onClick == null) Modifier else Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick)
+        val tap = if (onClick == null) Modifier else Modifier.rowTap(onClickLabel, onClick)
         Column(Modifier.weight(1f).heightIn(min = Spacing.Target).then(tap).padding(vertical = Spacing.S)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
             if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = if (warn) Pixel.Warning else Pixel.InkSoft)
@@ -358,7 +358,7 @@ private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         TickButton(if (ticked) "Take ${line.name} out of the basket" else "Put ${line.name} in the basket", ::toggle, done = ticked)
         Row(
-            Modifier.weight(1f).heightIn(min = Spacing.Target).clickable(onClickLabel = if (ticked) "Take out of the basket" else "Put in the basket", onClick = ::toggle).padding(vertical = Spacing.S),
+            Modifier.weight(1f).heightIn(min = Spacing.Target).rowTap(if (ticked) "Take out of the basket" else "Put in the basket", ::toggle).padding(vertical = Spacing.S),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

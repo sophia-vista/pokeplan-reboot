@@ -16,7 +16,6 @@
 2 popup world/WorldRescueBase.kt
 2 tap AppBackdrop.kt
 2 tap Feedback.kt
-3 tap base/BaseLists.kt
 1 tap base/BerryPlots.kt
 2 tap base/HouseView.kt
 2 tap care/Care.kt
@@ -50,11 +49,8 @@
 1 tap launcher/PmdUi.kt
 7 tap launcher/SidePanel.kt
 1 tap launcher/WidgetsPage.kt
-1 tap link/Link.kt
-1 tap link/LinkProfile.kt
 4 tap link/Memories.kt
 1 tap link/PersonCard.kt
-1 tap link/QuestionSets.kt
 2 tap link/TeamPage.kt
 1 tap media/PhotoViewerScreen.kt
 2 tap mint/AccountList.kt
