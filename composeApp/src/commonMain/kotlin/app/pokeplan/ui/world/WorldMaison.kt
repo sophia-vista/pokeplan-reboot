@@ -169,7 +169,7 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
     }
     val theme = Maison.theme(now)
     val subtitle = "${theme.label} week   Rank ${Maison.rank(state)}"
-    SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { MaisonPurse(state.bp) }, scroll = false, region = true) {
+    SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse("${amount(state.bp)} BP", "Battle Points") }, scroll = false, region = true) {
         if (step == MaisonStep.PICK) UpTo { step = MaisonStep.TEAM } else if (step != MaisonStep.FLOOR) UpTo { step = MaisonStep.FLOOR }
         when (step) {
             MaisonStep.FLOOR -> Box(Modifier.fillMaxSize()) {
@@ -232,11 +232,6 @@ private fun GameStore.maisonArrive(): MaisonState {
 private fun amount(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
-private fun MaisonPurse(bp: Int) {
-    Text("${amount(bp)} BP", Modifier.semantics { contentDescription = "${amount(bp)} Battle Points" }, style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
-}
-
-@Composable
 private fun Panel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {
     Column(modifier.background(fill).border(Sizes.Line, edge).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
 }
@@ -269,10 +264,10 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
     val goal = Maison.goal(state, line)
     val plate: @Composable (Modifier) -> Unit = { modifier ->
         Column(
-            modifier.fillMaxWidth().background(Pixel.Panel).border(Sizes.Line, if (selected) Pixel.Gold else Pixel.Border).padding(horizontal = Spacing.S, vertical = Spacing.Tight),
+            modifier.fillMaxWidth().pickFrame(selected).padding(horizontal = Spacing.S, vertical = Spacing.Tight),
             verticalArrangement = Arrangement.spacedBy(Spacing.Tight),
         ) {
-            val name: @Composable () -> Unit = { Text(line.label, style = MaterialTheme.typography.titleSmall, color = if (selected) Pixel.Gold else Pixel.Ink) }
+            val name: @Composable () -> Unit = { Text(line.label, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink) }
             val run: @Composable () -> Unit = { Text(words, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
             if (large) {
                 name()
@@ -493,7 +488,7 @@ private fun TeamPage(
 private fun Slot(mon: MaisonMon, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val name = Dex.species(mon.species).name
     Column(
-        modifier.background(Pixel.Panel).border(Sizes.Line, if (on) Pixel.Gold else Pixel.Border).quietClickable(onClick = onClick)
+        modifier.pickFrame(on).quietClickable(onClick = onClick)
             .semantics { selected = on }.padding(Spacing.XS),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -160,7 +160,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit) {
     val money = open?.money ?: state.money
     val date = model.store.today.toEpochDays().toInt()
     val subtitle = if (open != null) "Rush Hour   Shoppers ${open.results.size} of ${open.shoppers.size}" else "Rank ${state.rank}"
-    SectionScaffold("Join Avenue", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { AvenuePurse(money) }, scroll = false, region = true) {
+    SectionScaffold("Join Avenue", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse(amount(money), "avenue money") }, scroll = false, region = true) {
         if (step != AvenueStep.LOOK) UpTo { leaveStep() }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tall = maxHeight
@@ -277,14 +277,6 @@ private fun knacks(keeper: AvenueKeeper): String = keeper.knacks.joinToString(",
 private fun trendItem(trend: AvenueTrend): String = trend.good ?: if (trend == AvenueTrend.PAYDAY) "amulet-coin" else "potion"
 
 @Composable
-private fun AvenuePurse(money: Int) {
-    Text(
-        amount(money), Modifier.semantics { contentDescription = "${amount(money)} avenue money" },
-        style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow,
-    )
-}
-
-@Composable
 private fun TrendLine(seed: Long, date: Int) {
     val trend = Avenue.trend(seed, date)
     Row(
@@ -298,20 +290,13 @@ private fun TrendLine(seed: Long, date: Int) {
 }
 
 @Composable
-private fun DayBar(part: Float) {
-    Box(Modifier.fillMaxWidth().padding(Spacing.S).height(Spacing.M).background(Pixel.Shade).semantics { contentDescription = "Open, ${(part * 100).toInt()} percent of the day" }) {
-        Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).height(Spacing.M).background(Pixel.Green))
-    }
-}
-
-@Composable
 private fun PriceKeys(shop: AvenueShop, onPrice: (AvenuePrice) -> Unit) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         AvenuePrice.entries.forEach { price ->
             val on = shop.price == price
             Box(
                 Modifier.weight(1f).fillMaxHeight().defaultMinSize(minHeight = Spacing.Target)
-                    .background(if (on) Pixel.Gold.copy(alpha = 0.22f) else Pixel.Panel).border(Sizes.Line, if (on) Pixel.Gold else Pixel.Border)
+                    .pickFrame(on)
                     .clickable(role = Role.Button) { onPrice(price) }.semantics(mergeDescendants = true) { selected = on }.padding(Spacing.S),
                 contentAlignment = Alignment.Center,
             ) { Text(price.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink, textAlign = TextAlign.Center) }

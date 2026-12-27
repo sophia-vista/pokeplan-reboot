@@ -314,7 +314,7 @@ private fun Explore(state: RescueState, now: Long, visiting: Int?, visit: (Int) 
 @Composable
 private fun AreaThumb(name: String, chosen: Boolean, modifier: Modifier, pick: () -> Unit) {
     val picture by produceState<ImageBitmap?>(null, name) { value = decodeAsset("files/rescue-maps/FRIEND_AREA_$name.png") }
-    Box(modifier.height(Sizes.SpriteM).border(Sizes.Line, if (chosen) Pixel.Blue else Pixel.Border).padding(Sizes.Line).clickable(onClickLabel = "Visit", role = Role.Button, onClick = pick)) {
+    Box(modifier.height(Sizes.SpriteM).pickFrame(chosen).padding(Sizes.Line).clickable(onClickLabel = "Visit", role = Role.Button, onClick = pick)) {
         picture?.let { Image(it, areaTitle(name), Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.None) }
     }
 }
