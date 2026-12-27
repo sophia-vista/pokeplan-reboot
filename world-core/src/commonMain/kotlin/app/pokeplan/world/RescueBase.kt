@@ -467,10 +467,12 @@ object RescueBase {
 
     fun wouldBe(state: RescueState, slot: Int, species: Int): Int = evolved(species, state.helpers.getOrNull(slot)?.level ?: 1, state.forms)
 
+    fun strongIn(form: Int, theme: RescueTheme): Boolean = form(form).types.any { own -> theme.types.any { TypeChart.multiplier(own, listOf(it)) > 1.0 } }
+
     fun nextTheme(state: RescueState): RescueTheme = theme(state, ((state.floor - 1) / BOSS_EVERY + 1) * BOSS_EVERY + 1)
 
     fun bestTeam(state: RescueState): RescueState =
-        state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }.fold(state) { now, slot ->
+        state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE && boost(state, it) == null }.fold(state) { now, slot ->
             val team = now.helpers.indices.map { species(now, it) }.toSet()
             val best = (available(now) - team).map { assign(choose(now, slot, it), slot, RescueJob.BATTLE) }.maxByOrNull(::damage)
             if (best != null && damage(best) > damage(now)) best else now

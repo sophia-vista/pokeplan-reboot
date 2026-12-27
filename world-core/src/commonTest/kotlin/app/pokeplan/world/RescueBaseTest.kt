@@ -385,4 +385,11 @@ class RescueBaseTest {
         assertEquals(best, RescueBase.bestTeam(best))
         assertTrue(RescueBase.species(state, 1) == RescueBase.swapOrder(state, 0).last())
     }
+
+    @Test
+    fun bestTeamLeavesARunningPowerUpAlone() {
+        val base = RescueState(helpers = listOf(RescueHelper(50, RescueJob.BATTLE)), lineup = mapOf(0 to 4), floor = 10, lastAt = 1_000, recruited = RescueBase.recruits.toSet())
+        val boosted = RescueBase.power(base, 0, RescueBase.powers(base, 0).first())
+        assertEquals(boosted, RescueBase.bestTeam(boosted))
+    }
 }
