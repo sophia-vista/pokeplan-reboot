@@ -320,13 +320,12 @@ class WorldStoreTest {
     }
 
     @Test
-    fun anIdleGuardianCanExploreButNotOneOnATeamTwice() {
+    fun noLegendaryJoinsAWorldTeam() {
         val store = store(Clock())
         val mewtwo = store.grantPokemon(150, "Quest: test")
-        assertTrue(store.worldIdle().any { it.id == mewtwo.id }, "an idle Guardian is free to explore")
-        assertTrue(store.worldAssign(1, listOf(mewtwo.id)), "a Guardian can be put on a team")
-        assertTrue(store.worldIdle().none { it.id == mewtwo.id }, "and is busy there")
-        assertEquals(Place.WorldTeam(1), store.placeOf(mewtwo.id), "on a team it is in no other place")
+        assertTrue(store.worldIdle().none { it.id == mewtwo.id })
+        assertFalse(store.worldCanJoin(mewtwo.id))
+        assertFalse(store.worldAssign(1, listOf(mewtwo.id)))
     }
 
     @Test

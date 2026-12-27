@@ -305,7 +305,7 @@ Checked in the code at 0.389.0.
 - One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak (all six modules) and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
 - Each module's Today lists its waiting outbreaks, and the same popup handles them all.
 - Upkeep logged without a schedule pays at most one outbreak a day. A follow-up handed to Plan counts as a Plan task there.
-- A legendary or mythical can be a Guardian, a party or team member, or the buddy. It holds items like any other Pokémon.
+- A legendary or mythical can be a Guardian, a party member or the buddy, but not on a World team (`../MODULES/WORLD.md`). It holds items like any other Pokémon.
 - A held form changes the picture, not the types or stats. Mega Zygarde has no art and keeps its own look.
 - CARE's visitors also give Pokémon (`../MODULES/CARE.md`).
 - **Each Pokémon keeps a history:** how and when it was met, each evolution with its date, and the nature it had at the start. Pokémon caught before this have no starting nature, and their earlier evolutions are not recorded. Its Ball is kept only when an Apricorn Ball was used.

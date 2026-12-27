@@ -112,7 +112,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - A team has up to four Pokémon. A Pokémon is on one team at a time, across all three views, and nothing moves one off another team silently.
 - Each view has its own teams, and a team only does its own view's trips.
 - Twelve saved teams, each with a name. A saved team skips members who are gone or busy. Teams have a name of up to 16 characters and one of six colours.
-- A Pokémon that leaves the collection leaves its team. A legendary may join a team when it is in the PC.
+- A Pokémon that leaves the collection leaves its team. No legendary, mythical, Ultra Beast or Paradox Pokémon joins a World team (owner, 27 December 2026). One already on a team goes back to the PC when its trip ends.
 - **Send my strongest** is the quick way: the best team for the place from the PC, favoured types included.
 - **Recommend team** is for choosing by hand: Pokémon with a favoured type first, then strength. It gives a reason for each pick, and says so when nobody matches. It is a suggestion, and every pick can be changed.
 - **The last team is never cleared for the player.** If under a third of it has a favoured type, the app says it suits the place poorly. **Replace team** swaps the whole team at once.

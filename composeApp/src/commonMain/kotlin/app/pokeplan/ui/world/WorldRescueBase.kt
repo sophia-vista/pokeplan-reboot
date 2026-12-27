@@ -746,11 +746,12 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
     val atlas = floorImage(tiles)
     val team = RescueBase.roster.indices.map { RescueBase.shown(state, it) to RescueBase.look(state, it) }
     val wild = RescueBase.foe(state)
-    val cast by produceState<Scene?>(null, team, wild) {
-        suspend fun all(forms: List<Pair<Int, Int>>, action: SpriteAction) = forms.mapNotNull { (shown, base) -> (strip(shown, action) ?: strip(base, action))?.let { shown to it } }.toMap()
+    val wildShiny = app.pokeplan.app.passingShiny(state.teams * 100_003L + state.floor)
+    val cast by produceState<Scene?>(null, team, wild, wildShiny) {
+        suspend fun all(forms: List<Pair<Int, Int>>, action: SpriteAction, shiny: Boolean = false) = forms.mapNotNull { (shown, base) -> (strip(shown, action, shiny) ?: strip(base, action, shiny))?.let { shown to it } }.toMap()
         val foes = listOf(Dex.defaultForm(wild).id to Dex.defaultForm(wild).id)
         val walk = Heading.entries.flatMap { heading -> all(team, heading.action).map { (it.key to heading) to it.value } }.toMap()
-        value = Scene(walk, all(team, SpriteAction.HOP), all(foes, SpriteAction.WALK_DOWN), all(foes, SpriteAction.HURT), all(team, SpriteAction.ATTACK_UP))
+        value = Scene(walk, all(team, SpriteAction.HOP), all(foes, SpriteAction.WALK_DOWN, wildShiny), all(foes, SpriteAction.HURT, wildShiny), all(team, SpriteAction.ATTACK_UP))
     }
     val attackers = if (place == Place.BATTLE) state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE } else emptyList()
     val attackerForms = attackers.map { RescueBase.shown(state, it) }
@@ -830,7 +831,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                 if (calm != null && shown != null) {
                     val frames = listOfNotNull(calm, strips.hurt[foe])
                     val tall = frames.maxOf { it.animation.height }
-                    val zoom = minOf(if (boss) scale * 3 else scale * 2, (w * 0.4f / frames.maxOf { it.animation.width }).toInt(), (h * 0.38f / tall).toInt()).coerceAtLeast(1)
+                    val zoom = minOf(if (boss) pixel * 3 else pixel * 2, (w * 0.4f / frames.maxOf { it.animation.width }).toInt(), (h * 0.38f / tall).toInt()).coerceAtLeast(pixel)
                     stand(shown, now, w * 0.5f + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, h * 0.44f - 0.25f * tall * zoom, zoom)
                 }
                 val fighters = attackers
@@ -841,7 +842,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                     val species = RescueBase.shown(state, i)
                     val attack = if (at == acting) strips.attack[species]?.takeIf { into < it.animation.times.sum() / 1000f } else null
                     (strips.walk[species to Heading.UP] ?: strips.hop[species])?.let { steady ->
-                        val zoom = minOf(scale, (w * 0.18f / steady.animation.width).toInt(), (h * 0.26f / steady.animation.height).toInt()).coerceAtLeast(1) * giant(species)
+                        val zoom = pixel * giant(species)
                         val it = attack ?: steady
                         val row = if (fighters.size <= 3) 0 else at / 3
                         val inRow = if (fighters.size <= 3) fighters.size else if (row == 0) 3 else fighters.size - 3
