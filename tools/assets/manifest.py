@@ -65,7 +65,11 @@ SOURCES = {
     'map-sinnoh': ('https://github.com/pret/pokeplatinum @ c668969', *PRIVATE),
     'join-avenue': ('https://github.com/fuddlesworth/pokebw2 @ 0d9be10', *PRIVATE),
     'poke-pelago': ('https://archives.bulbagarden.net File:Isle_*.png and Pelago bean icon (27 December 2026, not pinned), game marks painted out', *PRIVATE),
+    'galar-league': ('https://archives.bulbagarden.net File:Turffield_Stadium_SwSh.png, Hammerlocke_Stadium_battlefield.png and the Galar badge images (27 December 2026, not pinned)', *PRIVATE),
+    'hisui-village': ('https://archives.bulbagarden.net File:Jubilife_Village_Map.png (27 December 2026, not pinned), cropped to the south road', *PRIVATE),
     'battle-maison': ('https://github.com/pret/pokeemerald @ d2e25d2', *PRIVATE),
+    'showdown-sim': ('https://www.npmjs.com/package/@pkmn/sim 0.11.3, bundled by tools/paldea', 'MIT', 'open-licence'),
+    'paldea-pictures': ('https://archives.bulbagarden.net Scarlet and Violet pictures (27 December 2026, not pinned), cropped', *PRIVATE),
     'platinum-mining': ('https://github.com/pret/pokeplatinum @ fe02bc64', *PRIVATE),
     'heartgold-athlon': ('https://github.com/pret/pokeheartgold @ 8b64f1e', *PRIVATE),
     'pmd-red': ('https://github.com/pret/pmd-red @ 013475a', *PRIVATE),
@@ -126,7 +130,10 @@ def packaged():
         ('safari', ['*.png'], 'files/safari'),
         ('avenue', ['*.png'], 'files/avenue'),
         ('maison', ['*.png'], 'files/maison'),
+        ('paldea', ['*.png', '*.js'], 'files/paldea'),
         ('pelago', ['*.png'], 'files/pelago'),
+        ('galar', ['*.png'], 'files/galar'),
+        ('hisui', ['*.png'], 'files/hisui'),
         ('cries', ['*.ogg'], 'files/cries'),
         ('water', ['*.png'], 'files/water'),
         ('weather', ['*.png', 'ramps.tsv'], 'files/weather'),
@@ -282,8 +289,16 @@ class Classifier:
             return 'park', '-', 'map-kanto', GAME
         if folder == 'avenue':
             return 'avenue', '-', 'join-avenue', GAME
+        if folder == 'galar':
+            return 'stadium', '-', 'galar-league', GAME
         if folder == 'pelago':
             return 'pelago', '-', 'poke-pelago', GAME
+        if folder == 'hisui':
+            return 'village', '-', 'hisui-village', GAME
+        if folder == 'paldea':
+            if path.suffix == '.js':
+                return 'engine', '-', 'showdown-sim', 'Guangcong Luo and Pokemon Showdown contributors'
+            return 'tournament', '-', 'paldea-pictures', GAME
         if folder == 'maison':
             return 'maison', '-', 'battle-maison', GAME
         if folder == 'tiles':

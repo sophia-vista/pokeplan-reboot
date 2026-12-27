@@ -8,7 +8,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 - Kanto is kept and built up; its days move on only when played. It also earns a little while away (below), Unova's Join Avenue sells while away, and Alola's isles gather while away (owner, 27 December 2026). No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
-- The player's own Pokémon play in Contests, Pokéathlon and Paldea, as borrowed copies in the Battle Maison, and as the residents of Poké Pelago. Elsewhere each game has its own cast, with the buddy as a guest.
+- The player's own Pokémon play in Contests, Pokéathlon and Paldea, and as borrowed copies in the Battle Maison. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
 - Real art only: the region's own 2D art first, then other regions' and Mystery Dungeon art.
@@ -29,7 +29,7 @@ Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one up
 | **Sinnoh: Underground** | Pick or hammer a wall before it falls; after each wall, bank the haul or dig a harder one | Six biomes with their own rules (ice hides, lava rushes, crystal reflects), new tools, helpers with dig skills, a secret base you furnish with finds | Complete fossil skeletons and a museum; daily-free "deep seam" runs with modifiers | Regigigas |
 | **Hoenn: Contests** (`CONTESTS.md`) | Appeal round, then five turns of combos, jams and a crowd meter against three rivals with habits you learn | Pokéblock blending, condition, more move effects, themed halls, rivals who return stronger | Every ribbon, a Grand Festival season, a hall of your winners | Meloetta (as now) |
 | **Johto: Pokéathlon** | A festival: three of the events back to back with one team of three, swapping tired athletes | All five courses, then new events; Aprijuice training; live rivals with fixed strengths; weather and crowd rules | Medals for every species, course records, a champion's relay | Celebi |
-| **Paldea: Ace Tournament** | One cup: three to five full battles, choosing every move | Cups by generation, by type, Leaders, Champions; single and double battles; rules such as Tera, Mega, Z-Moves and Dynamax by era | Beat every team at its hardest level, a rental draft mode, a streak ladder | Ogerpon |
+| **Paldea: Ace Tournament** | One tournament: a draw of 8, three full battles to win, choosing every move | Cups by generation, by type, Leaders, Champions; single and double battles; rules such as Mega, Z-Moves and Dynamax by era | Beat every team at its hardest level, a rental draft mode, a streak ladder | Ogerpon |
 | **Galar: Stadium League** | One career (see below) | New scenarios, more trainees and supporters, rarer skills | Build bloodlines of graduates and a club that wins the Champion Cup | Kubfu, raised into Urshifu |
 | **Kalos: Battle Maison** (idle) | You are the leaders: pick teams, then challengers come on their own, also while the app is closed | Three more lines to open, their Super versions, five upgrades | A trophy wall of the best runs for each line and each team style | Diancie |
 | **Hisui: Village Defence** | Ten waves on a map with fixed posts; pick one of three boosts between waves | Maps with new paths, strong and agile style, crafting, walls, Nobles with their own patterns | Survey tasks for each species, hard modifiers, an endless night | Enamorus |
@@ -151,7 +151,37 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
   - A clock set back pays nothing.
 - **Lunch orders:** with a food stall, a home can order lunch during a day. A fourth helper, Pidgey, flies it over from the stall. It waits, can be missed and counts for the rating like any other job. A courier on a trip takes no orders.
 - **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 62 and 73, earns about 60 a day at first and 200 to 280 at the end, and reaches the stars on days 2, 8 and 20 (measured before idle play; taking every idle coin once a day, everything is had between day 41 and 51). A careless one invites 16 to 20 residents, reaches three stars around day 32 to 42 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
-- **Next slices:** more zones and rides; then the perfect park and Mew.
+- **Zones:** six zones of 4 plots. Center and East are the first 8 plots, open from the start; North opens at two stars, West at three, Lake at four and Peak at five *(tune)*. They show as three maps (Park, North, Peak) in the park's own art, with a row of keys once North is open. Neighbours never cross a map. A home or place can be moved between maps; each resident still works in one place.
+- **A busier park:** each zone from North on with a resident in it lets 4 more guests in *(tune)*. A day brings at most 12 things to see to (14 in a festival), on whichever map they happen, and the helpers serve the whole park. Filled plots count for the rating up to 8.
+- **Five stars:** ratings of 120 and 200 give the fourth and fifth star *(tune)*. They open zones only: the ticket and the wish stop rising at three stars.
+- **Rides:** from two stars Doduo, Rhyhorn, Tauros and Kangaskhan can offer rides for 400 once each *(tune)*. A ride brings 1 per guest on a day the resident is happy, and a guest rides on its back while the gates are open.
+- **Perfect park:** five stars, all 20 residents working and happy, and all five home kinds at their nicest. The planning panel counts what is missing from three stars on.
+- **Mew:** the day that closes with a perfect park brings Mew to the PC, once.
+
+### Hisui in detail
+
+First slice, Village Defence (owner's plan, 27 December 2026). Rules in `world-core` `Village.kt`, numbers *(tune)*.
+
+- **Map:** Jubilife Village from Legends: Arceus. Wild Pokémon walk one road from the shore to the south gate, past 8 fixed posts.
+- **Cast,** the game's own Pokémon, each standing once. Any post, any time; training to level 2 costs the price again and to level 3 twice the price, each level hits 60% harder.
+
+| Defender | Supplies | Hits | Every | Reaches | Knack |
+|---|---|---|---|---|---|
+| Starly | 50 | 4 | 0.45 s | 85 | Fast |
+| Rowlet | 60 | 9 | 1 s | 115 | Long reach |
+| Oshawott | 60 | 15 | 1.2 s | 75 | Hardest hit |
+| Shinx | 70 | 4 | 1 s | 90 | Halves speed for 1.5 s |
+| Cyndaquil | 80 | 7 | 1.4 s | 85 | Hits everything near its target |
+| Your buddy, a guest | 0 (training 60, 120) | 9 | 1 s | 90 | Looks only its own |
+
+- **Supplies:** a new defence has 120. Every Pokémon turned back gives some, and a cleared wave 20. Between waves a defender can be sent back for all it cost.
+- **Ten waves** of Bidoof, Zubat, Geodude and Ponyta, tougher each wave. The tenth is the Noble Kleavor alone, which cannot be slowed. A wave starts only when the player says.
+- **Gate:** 20. A Pokémon that gets there costs 1 (Geodude 2) and the Noble all of it.
+- **Boosts:** after waves 1 to 9, one of three, and they add up: hit 15% harder, strike 12% faster, reach 10% further, 60 supplies, or mend 4 of the gate.
+- **Stars** for a held village: 3 with 18 of the gate left, 2 with 10, else 1. The best is kept.
+- **Saved** at every step and in the middle of a wave. A wave pauses when the app is left, and only moves while watched.
+- **Kept apart:** supplies buy only village things. No Poké, XP, eggs or items, and no PC Pokémon joins.
+- **Not built:** more maps, strong and agile style, crafting, walls, Noble patterns, survey tasks, hard modifiers, the endless night and Enamorus.
 
 ### Unova in detail
 
@@ -184,13 +214,18 @@ The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play b
 - **The clock:** a clock set back pays nothing until it catches up. A rush pauses when the app is left and pays once.
 - **Measured** (bot, 8 avenues of 100 days, pricing by the trend, 1 to 3 visits a day): rank 10 around day 80 to 97 with away sales alone and day 60 to 69 with one Rush Hour a day, which adds 23 to 40% to the money. Everything is bought between day 65 and 92.
 - **Regulars** (next slice, the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods. A full card also puts one item in the Bag (owner, 27 December 2026).
+  - Three regulars from the start: a lady, a hiker and a lass, standing in the middle of the avenue outside a Rush Hour.
+  - Each waits for one good a shop sells, drawn from the avenue's seed *(tune)*. The wish stays until it is filled. After a stamp the next wish comes on a later date.
+  - Filling is by hand, from the shelf first and then the stockroom. The regular pays the Fair price and the keeper takes the usual share. No rank points.
+  - A card is full at 5 stamps *(tune)*. It gives that regular's keepsake (lady: Heart Scale, hiker: Star Piece, lass: Bloom Mail), counted on the card, and their exclusive good, which no shop sells: the one item of the full card, put in the Bag. Lady: an evolution stone. Hiker: a vitamin. Lass: a Nature Mint *(tune)*.
+  - A full Bag holds the last stamp back until there is room.
 - **Next slices:** after the regulars, the other four shop kinds, suppliers, rival streets and staff; then the rank 100 avenue and Victini.
 
 ### Alola in detail
 
 First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pelago.kt`, numbers *(tune)*.
 
-- **Residents** are the player's own Pokémon, on one isle each. Living there changes nothing about where else they can be used. 4 places an isle, 8 once grown.
+- **Residents** are Alolan Pokémon only, never the player's own (owner, 27 December 2026): Generation 7, without legendary, mythical and Ultra Beasts. Eight live there from the start; newcomers wash ashore. One isle each, 4 places an isle, 8 once grown.
 - **Isles gather on their own,** also while the app is closed, for at most 8 hours until collected. A clock set back pays nothing twice.
 
 | Isle | On its own |
@@ -198,10 +233,10 @@ First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pe
 | Abeens (Beans) | 3 Poké Beans an hour, and 1 more for each resident |
 | Aplenny (Berries) | A Berry from each resident every 4 hours |
 | Aphun (Cave) | With anyone there, one find every 8 hours: Pearl, Stardust, Big Pearl or Nugget |
-| Evelup (Training) | 5 experience an hour for each resident |
-| Avue (Spring) | A little friendship for each resident every 4 hours |
+| Evelup (Training) | With anyone there, an Exp. Candy every 8 hours |
+| Avue (Spring) | With anyone there, a new Alolan Pokémon every 8 hours |
 
-- **By hand:** each isle has 3 turns, all back after 8 hours. Pick beans (6), shake the tree (a Berry), dig (a find 1 time in 3), cheer (10 experience each), splash (friendship).
+- **By hand:** each isle has 3 turns, all back after 8 hours. Pick beans (6), shake the tree (a Berry), dig (a find 1 time in 3), cheer (2 beans each resident), call from the spring (a newcomer 1 time in 3).
 - **Poké Beans** only build on the isles. Growing an isle costs 200 and doubles its places.
 - **Art:** the five isles from Sun and Moon, the Poké Bean, and Mystery Dungeon sprites.
 - **Next slices:** more stages, expeditions, trophies, rare visitors and Manaphy.
@@ -217,12 +252,31 @@ First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pe
 - **After:** the graduate gets a rank, passes traits on as a mentor, and joins your club for three-against-three club cups.
 - No gacha: supporters come from play.
 
+**First slice: one career** (Galar's door on the WORLD map). Numbers are *(tune)*.
+
+- **Set-up:** a trainee (Grookey, Scorbunny, Sobble or Toxel), up to two mentors from your graduates and exactly six supporters. Six supporters are there from the start; four more arrive with your best season's 2nd, 4th, 6th and 8th badge. The buddy comes along as a guest and changes no number.
+- **Skills:** all five start at 30, the trainee's own at 40. Attack powers taught moves (and Tackle), Special the trainee's own type, Defence health and toughness, Speed who strikes first and dodging, Focus critical hits.
+- **A turn** is one of: train, rest (+45 stamina), outing (+1 mood, +10 stamina) or a cup. A season is 36 turns.
+- **Training** costs 20 stamina. Below 50 stamina it fails with twice the shortfall as a percentage; a fail costs 1 mood. Gain: 8, +3 for each supporter at that spot, +10 instead for a close one at its favourite spot, then times 0.8 to 1.2 by mood.
+- **Supporters** each turn gather at a spot (their favourite half the time) or stay away. Training with one adds 20 bond; at 60 it is close, and each shared training then has 1 chance in 4 to teach its knack.
+- **Knacks:** moves (a new attacking type), abilities (Sturdy, Moxie, Regenerator, Sniper) and tactics (All out, Guard; Steady is always known).
+- **Events:** after a train, rest or outing, 1 chance in 5 of one with two choices.
+- **Cup:** costs 15 stamina; one foe at the current level. A win adds 4 to every skill and teaches a knack; a loss costs 1 mood.
+- **Goals:** after turns 4, 8 and so on to 32, the Gyms: Grass, Water, Fire, Fighting, Fairy, Rock, Dark, Dragon. After turn 36 the Champion Cup. The next type and team are always shown. A lost goal ends the season.
+- **Battle:** the trainee alone against the team, one round at a time. Type matters as in the games' strength (2, 0.6, 0.3). One call: Dynamax for three rounds (1.5 times health and damage). The last foe of a Gym or the Champion Cup has 1.4 times health.
+- **Foes:** at level 1 to 9 a foe has 16 + 14 a level in each skill and 45 + 15 a level of health.
+- **After:** the graduate's grade comes from its skills added up, 40 a badge and 200 for the Champion Cup: S from 1150, A from 900, B from 600, else C. As a mentor it adds 14, 10, 7 or 4 to its best skill and passes on its first move. The club keeps the newest 20.
+- Stadium battles pay nothing to the rest of the app.
+
+Not in this slice: club cups, Kubfu, new scenarios and rarer skills.
+
 ### Paldea in detail
 - **Engine:** [Pokémon Showdown's simulator](https://github.com/smogon/pokemon-showdown/blob/master/sim/SIMULATOR.md), run offline inside the app by a small JavaScript engine ([quickjs-kt](https://github.com/dokar3/quickjs-kt), Apache 2.0).
-- **First release:** champions and Gym Leaders of all nine generations, using their real teams, levelled to the cup. Generations 1 to 4 come from the game data; later ones are entered by hand and checked.
-- **Opponent skill** in three levels, from simple to one that predicts switches.
-- **Your team:** Pokémon from your PC, scaled to the cup's level so a new collection can compete, with abilities, natures and moves kept. Rentals fill gaps.
-- **Picture:** the face-off view from Rescue Base with Mystery Dungeon sprites, in a room that matches the owner's type.
+- **The tournament** (owner, 27 December 2026): a random draw of 8, the player plus 7, from one pool of everyone feasible: every Gym Leader, Elite Four member, Champion, rival and villain boss with a real team from the games, plus Mystery Dungeon teams (Team ACT, Team Skull, Team Charm and others). Win three rounds. A loss ends the tournament.
+- **Battles** (owner, 27 December 2026): names and Pokémon only, no human pictures. Teams of 3 at level 50. The player's own Pokémon fight as copies (the real ones never change), rentals fill gaps, and the player may Terastallize once.
+- **Prize** (owner, 27 December 2026): a Bag item and a ribbon the first time, nothing for replays.
+- **Screens** (owner, 27 December 2026): the League picture, the bracket, "Battle <name>" and "New tournament"; pick three against the shown team; a battle on a Scarlet and Violet Gym court with the foe at the top facing down, yours at the bottom facing up, an HP panel, a message line, four move keys with PP, Terastallize, Switch and Give up.
+- **Opponent skill** in three levels, one for each round. Later: one that predicts switches.
 - **Fallback:** if the engine fails the test below, I stop and ask before writing our own.
 
 ## Build order

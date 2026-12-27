@@ -167,9 +167,12 @@ private fun regionGame(layer: WorldLayer): WorldSection? = when (layer) {
     WorldLayer.UNOVA -> WorldSection.AVENUE
     WorldLayer.KALOS -> WorldSection.MAISON
     WorldLayer.ALOLA -> WorldSection.PELAGO
+    WorldLayer.GALAR -> WorldSection.STADIUM
     WorldLayer.JOHTO -> WorldSection.ATHLON
     WorldLayer.HOENN -> WorldSection.CONTESTS
     WorldLayer.SINNOH -> WorldSection.UNDERGROUND
+    WorldLayer.HISUI -> WorldSection.VILLAGE
+    WorldLayer.PALDEA -> WorldSection.ACE
     else -> null
 }
 
@@ -195,7 +198,11 @@ private fun RegionDoor(model: AppModel, layer: WorldLayer) {
         WorldSection.AVENUE -> "Day ${world.avenue.day}, rank ${world.avenue.rank}"
         WorldSection.MAISON -> "Rank ${app.pokeplan.world.Maison.rank(world.maison)}, ${world.maison.bp} BP"
         WorldSection.PELAGO -> "${world.pelago.beans} Poké Beans"
+        WorldSection.STADIUM -> world.stadium.career?.let { "Turn ${it.turn}, ${it.badges} badges" } ?: "Best: ${world.stadium.bestBadges} badges"
+        WorldSection.VILLAGE -> world.village.run?.takeIf { !it.over }?.let { "Wave ${it.wave} of ${app.pokeplan.world.Village.WAVES}" }
+            ?: if (world.village.best == 0) "No wave held yet" else "Best: wave ${world.village.best}"
         WorldSection.CONTESTS -> "${world.ribbons.values.sum()} of 20 ribbons"
+        WorldSection.ACE -> if (world.ace.titles == 0) "No title yet" else "Titles won: ${world.ace.titles}"
         else -> "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size} medals"
     }
     FactRow(game.label, state, lead = { RegionFace(layer) }, chevron = true, trail = { ItemIcon(game.icon, size = Sizes.Icon, description = null) }) { model.worldSection = game }

@@ -5,6 +5,7 @@ import app.pokeplan.app.world.pelagoAct
 import app.pokeplan.app.world.pelagoCollect
 import app.pokeplan.app.world.pelagoPlay
 import app.pokeplan.app.world.pelagoSettle
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.world.Isle
 import app.pokeplan.world.Pelago
 import kotlin.test.Test
@@ -18,18 +19,16 @@ class PelagoStoreTest {
     private fun store() = GameStore(MemoryStorage(), { now }, TimeZone.UTC, Random(5)).also { it.start("Red", 25) }
 
     @Test
-    fun collectingPaysExperienceFriendshipBeansAndBerriesOnce() {
+    fun collectingPaysBeansAndACandyOnceAndLeavesYourPokemonAlone() {
         val s = store()
-        val buddy = s.data.player.pokemon.first()
         s.pelagoSettle()
-        s.pelagoAct { Pelago.place(it, Isle.TRAINING, buddy.id) }
+        s.pelagoAct { Pelago.place(it, Isle.TRAINING, 722) }
         now += 8 * Pelago.HOUR
         val before = s.data.player
         val haul = s.pelagoCollect()
-        val after = s.data.player.pokemon.first()
-        assertTrue(after.level > buddy.level || after.candyProgress > buddy.candyProgress || after.xp > buddy.xp)
+        assertEquals(before.pokemon, s.data.player.pokemon)
         assertEquals(haul.beans, s.data.world.pelago.beans)
-        assertEquals(before.coins, s.data.player.coins)
+        assertEquals(1, haul.items[Items.RARE_CANDY])
         assertTrue(s.pelagoCollect().empty)
     }
 
@@ -41,12 +40,5 @@ class PelagoStoreTest {
         val gift = s.pelagoPlay(Isle.BERRIES)
         val berry = gift.items.keys.single()
         assertEquals((before.counts[berry] ?: 0) + 1, s.data.player.inventory.counts[berry])
-    }
-
-    @Test
-    fun aPokemonThatLeftIsOffItsIsle() {
-        val s = store()
-        s.pelagoSettle()
-        assertEquals(emptyList(), s.pelagoAct { Pelago.place(it, Isle.BEANS, "gone") }.let { s.pelagoSettle() }.on(Isle.BEANS))
     }
 }

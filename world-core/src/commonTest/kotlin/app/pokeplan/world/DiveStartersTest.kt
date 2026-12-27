@@ -28,4 +28,26 @@ class DiveStartersTest {
             assertTrue(DiveMoves.known(it).isNotEmpty(), "$it")
         }
     }
+
+    @Test
+    fun everyPartnerCanFightAndIsNotAlreadyInThePool() {
+        DiveStarters.partners.forEach {
+            assertTrue(it !in DiveStarters.pool, "$it")
+            assertTrue(DiveMoves.known(it).isNotEmpty(), "$it")
+        }
+    }
+
+    @Test
+    fun aBoughtPartnerIsOfferedNextAndStaysInThePool() {
+        val poor = DiveProgress(treasure = DiveStarters.PRICE - 1)
+        assertEquals(poor, DiveStarters.unlock(poor, 25))
+        val bought = DiveStarters.unlock(DiveProgress(treasure = DiveStarters.PRICE), 25)
+        assertEquals(0, bought.treasure)
+        assertEquals(bought, DiveStarters.unlock(bought, 25))
+        val offered = DiveStarters.offer(bought, 1)
+        assertEquals(25, offered.offer.first())
+        assertEquals(DiveStarters.OFFERED, offered.offer.toSet().size)
+        val after = DiveStarters.taken(offered)
+        assertTrue((1L..500L).any { 25 in DiveStarters.offer(after, it).offer })
+    }
 }

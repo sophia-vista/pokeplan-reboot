@@ -1,6 +1,14 @@
 package app.pokeplan.ui.world
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.decodeAsset
@@ -98,6 +107,26 @@ internal fun gamePicture(path: String): ImageBitmap? {
 
 @Composable
 internal fun pixelsDp(count: Int): Dp = with(LocalDensity.current) { count.toDp() }
+
+internal class SceneSpot(val formId: Int, val shiny: Boolean, val name: String, val x: Int, val y: Int, val times: Int = 1)
+
+private const val SCENE_MON_BOX = 48
+
+@Composable
+internal fun GameScene(plate: ImageBitmap?, label: String?, wideUnits: Int, highUnits: Int, spots: List<SceneSpot>, still: Boolean, scaleFor: (Int) -> Int) {
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(wideUnits / highUnits.toFloat()).clipToBounds().background(Pixel.Shade)) {
+        val wide = constraints.maxWidth
+        val scale = scaleFor(wide)
+        plate?.let { Image(it, label, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) }
+        spots.sortedBy { it.y }.forEach { spot ->
+            val size = scale * spot.times
+            val box = SCENE_MON_BOX * size
+            Box(Modifier.offset(pixelsDp(spot.x * wide / wideUnits - box / 2), pixelsDp(spot.y * wide / wideUnits - box))) {
+                AnimatedSprite(spot.formId, spot.shiny, spot.name, size = pixelsDp(box), animate = !still, ground = pixelsDp(0), fixedScale = size)
+            }
+        }
+    }
+}
 
 @Composable
 internal fun GamePanel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {

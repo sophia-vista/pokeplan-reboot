@@ -99,6 +99,7 @@ private const val SAID_MILLIS = 3_000L
 private const val UNHAPPY = 2
 private const val FIT_LEAST = 0.8f
 private const val LEAVE_SPEED = 60f
+private const val RIDE_LIFT = 14f
 
 internal class SafariGuestFriend(val species: Int, val from: String)
 private const val ARRIVE_SECONDS = 24f
@@ -145,7 +146,7 @@ private class Route(private val points: List<Triple<Float, Float, Float>>, val s
         return Pose(ax + (bx - ax) * part, ay + (by - ay) * part, bx - ax, by - ay)
     }
 
-    fun still(seconds: Float): Pose? = if (seconds < points.first().third) null else (stops.firstOrNull { seconds < it.until } ?: stops.last()).let { Pose(it.x, it.y) }
+    fun still(seconds: Float): Pose? = if (stops.isEmpty() || seconds < points.first().third) null else (stops.firstOrNull { seconds < it.until } ?: stops.last()).let { Pose(it.x, it.y) }
 }
 
 private fun left(plot: Int): Int = if (plot % 2 == 0) 1 else 13
@@ -276,7 +277,7 @@ private val GIFT_SPOTS = listOf(Offset(AISLE - 16f, GATE - 62f), Offset(AISLE + 
 private fun workerPose(worker: SafariWorker, park: SafariPark, day: SafariDay, seconds: Float, still: Boolean): Pose {
     val pace = day.workMillis(worker) / Safari.WORK_MILLIS.toFloat()
     val base = baseOf(worker, park)
-    val job = day.troubles.firstOrNull { it.job.worker == worker && day.helping(it) } ?: return Pose(base.x, base.y)
+    val job = day.troubles.firstOrNull { it.job.worker == worker && day.helping(it) }?.takeIf { it.plot >= 0 } ?: return Pose(base.x, base.y)
     val spent = seconds - (job.sentAt ?: 0) / 1000f
     val target = spotOf(job)
     return when {
@@ -431,7 +432,7 @@ private fun DrawScope.bubble(x: Float, y: Float, width: Float, height: Float, pi
 private fun DrawScope.park(
     park: SafariPark, day: SafariDay?, art: Map<String, ImageBitmap>, mons: Map<MonKey, Strip>, routes: List<Route>,
     buddy: Pair<Int, Boolean>?, visit: Route, walks: Map<SafariResident, Walk>, greeted: Float, clock: Float, seconds: Float, still: Boolean,
-    friend: SafariGuestFriend?, friendTour: Route, sight: Sight, gifts: List<Int>,
+    friend: SafariGuestFriend?, friendTour: Route, sight: Sight, gifts: List<Int>, riders: Set<SafariResident>,
 ) {
     val moving = if (still) 0f else clock
     art["safari/park"]?.let { pixels(it, 0f, 0f) }
@@ -458,7 +459,12 @@ private fun DrawScope.park(
             val form = formOf(park, resident)
             val many = crowd(Safari.draw(park, resident))
             val out = away.firstOrNull { it.plot == plot }
-            repeat(many) { who -> if (who > 0 || out == null) resting(plot, who, many, walks[resident], clock, still)?.let { mon(form, resident in park.shiny, it, who * 0.4f) } }
+            repeat(many) { who -> if (who > 0 || out == null) resting(plot, who, many, walks[resident], clock, still)?.let { pose ->
+                mon(form, resident in park.shiny, pose, who * 0.4f)
+                if (who == many - 1 && day != null && resident in riders) art["safari/guest_${LOOKS[(plot + park.day) % LOOKS.size]}"]?.let { image ->
+                    layers += pose.y + 0.5f to { guest(image, Pose(pose.x, pose.y - RIDE_LIFT, pose.dx, pose.dy), seconds) }
+                }
+            } }
             if (out != null) {
                 val at = spotOf(out)
                 val door = homePoint(plot, 0, many)
@@ -486,7 +492,7 @@ private fun DrawScope.park(
             mon(formOf(park, worker), false, pose, 0f)
             if (worker == SafariWorker.PIDGEY && pose.dx != 0f) item("moomoo-milk", pose.x, pose.y + 6f)
         }
-        day.troubles.filter { day.waits(it) || day.helping(it) && seconds - (it.sentAt ?: 0) / 1000f < DONE_SECONDS }.forEach { t ->
+        day.troubles.filter { it.plot >= 0 }.filter { day.waits(it) || day.helping(it) && seconds - (it.sentAt ?: 0) / 1000f < DONE_SECONDS }.forEach { t ->
             if (t.job == SafariJob.TIDY) spotOf(t).let { item("leftovers", it.x + 10f, it.y) }
             if (t.job == SafariJob.QUEUE) repeat(3) { i ->
                 art["safari/guest_${LOOKS[(t.spot + i * 3) % LOOKS.size]}"]?.let { image ->
@@ -540,10 +546,11 @@ private fun DrawScope.park(
 internal fun SafariMap(
     park: SafariPark, day: SafariDay?, clock: State<Float>, dayTime: () -> Float, still: Boolean, buddy: Pair<Int, Boolean>?,
     friend: SafariGuestFriend?, selected: Int?, moving: Boolean, scroll: ScrollState, modifier: Modifier, onPlot: (Int) -> Unit, onBuddy: () -> Unit, onTrouble: (Int) -> Unit,
-    gifts: List<Int> = emptyList(), onGift: () -> Unit = {},
+    gifts: List<Int> = emptyList(), onGift: () -> Unit = {}, locks: Map<Int, Int> = emptyMap(), main: Boolean = true,
 ) {
     val art = rememberSafariArt(park)
-    val visitor = remember(park.day, park.seed) { Safari.visitor(park) }
+    val visitor = remember(park.day, park.seed, main) { if (main) Safari.visitor(park) else null }
+    val riders = park.rides.filter { Safari.offersRides(park, it) }.toSet()
     var found by remember(park.day) { mutableStateOf<Float?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(said) { if (said != null) { delay(SAID_MILLIS); said = null } }
@@ -569,15 +576,15 @@ internal fun SafariMap(
             Canvas(Modifier.size(unit * MAP_WIDTH, unit * MAP_HEIGHT)) {
                 val seconds = dayTime()
                 withTransform({ scale(unitPx, unitPx, Offset.Zero); translate(-MAP_EDGE.toFloat(), 0f) }) {
-                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found), gifts)
+                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found), gifts, riders)
                     for (plot in 0 until Safari.PLOTS) if (plot == selected || moving) drawRect(
                         accent, Offset(left(plot) * CELL.toFloat(), top(plot) * CELL.toFloat()), Size(HOME_WIDTH * CELL.toFloat(), HOME_HEIGHT * CELL.toFloat()),
                         alpha = if (plot == selected) 1f else DIM, style = Stroke(if (plot == selected) 2f else 1f),
                     )
                 }
             }
-            if (day == null) for (plot in 0 until Safari.PLOTS) PlotKey(park, plot, unit) { onPlot(plot) }
-            else day.troubles.forEachIndexed { i, t -> if (day.waits(t)) TroubleMark(park, t, unit, day.busy(t.job.worker)) { onTrouble(i) } }
+            if (day == null) for (plot in 0 until Safari.PLOTS) PlotKey(park, plot, unit, locks[plot]) { onPlot(plot) }
+            else day.troubles.forEachIndexed { i, t -> if (t.plot >= 0 && day.waits(t)) TroubleMark(park, t, unit, day.busy(t.job.worker)) { onTrouble(i) } }
             if (day == null) gifts.forEachIndexed { i, species ->
                 WalkerKey("A gift from ${Dex.species(species).name}", unit, { Pose(GIFT_SPOTS[i].x, GIFT_SPOTS[i].y) }, onGift)
             }
@@ -627,17 +634,17 @@ private fun WalkerKey(label: String, unit: Dp, pose: () -> Pose?, onClick: () ->
 }
 
 @Composable
-private fun BoxScope.PlotKey(park: SafariPark, plot: Int, unit: Dp, onClick: () -> Unit) {
+private fun BoxScope.PlotKey(park: SafariPark, plot: Int, unit: Dp, opensAt: Int?, onClick: () -> Unit) {
     val here = park.plots[plot]
     val resident = here?.resident
     val unhappy = if (resident != null && Safari.mood(park, plot) < UNHAPPY) ", unhappy" else ""
-    val name = if (resident != null) "${Dex.species(Safari.species(park, resident)).name}'s home$unhappy${if (park.egg?.plot == plot) ", with an egg" else ""}" else here?.place?.label ?: "Free plot"
+    val name = if (resident != null) "${Dex.species(Safari.species(park, resident)).name}'s home$unhappy${if (park.egg?.plot == plot) ", with an egg" else ""}" else here?.place?.label ?: opensAt?.let { "Opens at $it stars" } ?: "Free plot"
     Box(
         Modifier.offset(unit * (left(plot) * CELL - MAP_EDGE), unit * (top(plot) * CELL)).size(unit * (HOME_WIDTH * CELL), unit * (HOME_HEIGHT * CELL))
-            .semantics { contentDescription = name }.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
+            .semantics { contentDescription = name }.clickable(enabled = opensAt == null, interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (here == null) Box(Modifier.size(Spacing.Target).background(Pixel.Outline).border(Sizes.Line, Color.White), contentAlignment = Alignment.Center) { Glyph("plus", Color.White) }
+        if (here == null) Box(Modifier.size(Spacing.Target).background(Pixel.Outline).border(Sizes.Line, Color.White), contentAlignment = Alignment.Center) { Glyph(if (opensAt == null) "plus" else "lock", Color.White) }
     }
 }
 

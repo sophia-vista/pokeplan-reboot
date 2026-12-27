@@ -40,7 +40,6 @@ object FriendshipRules {
         ROUTINE(1),
         SKILL(1),
         ACTIVITY(1),
-        SPRING(1),
         LEDGER(1),
         HABITAT(1),
         FOLLOW_UP(1),

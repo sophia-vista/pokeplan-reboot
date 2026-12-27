@@ -1,17 +1,14 @@
 package app.pokeplan.ui.world
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -39,10 +35,8 @@ import app.pokeplan.app.world.pelagoAct
 import app.pokeplan.app.world.pelagoCollect
 import app.pokeplan.app.world.pelagoPlay
 import app.pokeplan.app.world.pelagoSettle
+import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.Items
-import app.pokeplan.core.pokemon.OwnedPokemon
-import app.pokeplan.core.pokemon.PartyIds
-import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.rememberInForeground
@@ -63,7 +57,6 @@ import kotlinx.coroutines.delay
 
 private const val PLATE_WIDE = 320
 private const val PLATE_HIGH = 240
-private const val MON_BOX = 48
 private const val SPRITE_EXTRA = 2
 private const val TICK_MILLIS = 60_000L
 
@@ -93,19 +86,17 @@ internal fun PelagoView(model: AppModel, onBack: () -> Unit) {
             delay(TICK_MILLIS)
         }
     }
-    val mine = model.data.player.pokemon.filterNot { PartyIds.isPerson(it.partyId) }
-    val byId = mine.associateBy { it.id }
     val subtitle = if (step == PelagoStep.GROW) "Grow ${isle.label}" else "${isle.label}   ${isle.short}"
     SectionScaffold("Poké Pelago", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Beans(state.beans) }, scroll = false, region = true) {
         if (step != PelagoStep.ISLE) UpTo { step = PelagoStep.ISLE }
         when (step) {
-            PelagoStep.RESIDENTS -> Residents(state, isle, mine) { p ->
+            PelagoStep.RESIDENTS -> Residents(state, isle) { species ->
                 model.tap(Sfx.SELECT)
-                state = model.store.pelagoAct { if (p.id in it.on(isle)) Pelago.remove(it, isle, p.id) else Pelago.place(it, isle, p.id) }
+                state = model.store.pelagoAct { if (species in it.on(isle)) Pelago.remove(it, isle, species) else Pelago.place(it, isle, species) }
             }
             PelagoStep.ISLE, PelagoStep.GROW -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 val growing = step == PelagoStep.GROW
-                IsleScene(isle, isle in state.grown || growing, state.on(isle).mapNotNull { byId[it] }, still)
+                IsleScene(isle, isle in state.grown || growing, state.on(isle), still)
                 Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     val pick = { next: Isle ->
                         model.tap(Sfx.CURSOR)
@@ -120,14 +111,14 @@ internal fun PelagoView(model: AppModel, onBack: () -> Unit) {
                     } else {
                         Strip(state, isle, pick)
                         if (!state.waiting.empty) {
-                            Waiting(state.waiting, byId)
+                            Waiting(state.waiting)
                             PixelButton("Collect all", {
                                 model.tap(Sfx.ITEM_GET)
                                 model.store.pelagoCollect()
                                 state = model.store.pelagoSettle()
                             }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
                         } else {
-                            About(state, isle, byId)
+                            About(state, isle)
                         }
                         gift?.let { Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink, textAlign = TextAlign.Center) }
                         PixelButton(playWords(state, isle), {
@@ -154,22 +145,9 @@ private fun Beans(count: Int) = Row(horizontalArrangement = Arrangement.spacedBy
 }
 
 @Composable
-private fun IsleScene(isle: Isle, grown: Boolean, residents: List<OwnedPokemon>, still: Boolean) {
-    val plate = gamePicture(isle.plate(grown))
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(PLATE_WIDE / PLATE_HIGH.toFloat()).clipToBounds().background(Pixel.Shade)) {
-        val wide = constraints.maxWidth
-        val scale = (wide / PLATE_WIDE).coerceAtLeast(1)
-        plate?.let { Image(it, isle.label, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) }
-        val size = scale + SPRITE_EXTRA
-        val box = MON_BOX * size
-        spots.getValue(isle).zip(residents).sortedBy { it.first.second }.forEach { (spot, p) ->
-            val left = spot.first * wide / PLATE_WIDE - box / 2
-            val top = spot.second * wide / PLATE_WIDE - box
-            Box(Modifier.offset(pixelsDp(left), pixelsDp(top))) {
-                AnimatedSprite(p.shownForm.id, p.isShiny, nameOf(p), size = pixelsDp(box), animate = !still, ground = pixelsDp(0), fixedScale = size)
-            }
-        }
-    }
+private fun IsleScene(isle: Isle, grown: Boolean, residents: List<Int>, still: Boolean) {
+    val here = spots.getValue(isle).zip(residents).map { (spot, species) -> SceneSpot(Dex.defaultForm(species).id, false, nameOf(species), spot.first, spot.second) }
+    GameScene(gamePicture(isle.plate(grown)), isle.label, PLATE_WIDE, PLATE_HIGH, here, still) { wide -> (wide / PLATE_WIDE).coerceAtLeast(1) + SPRITE_EXTRA }
 }
 
 @Composable
@@ -190,20 +168,18 @@ private fun Strip(state: PelagoState, picked: Isle, onPick: (Isle) -> Unit) {
 }
 
 @Composable
-private fun Waiting(haul: PelagoHaul, byId: Map<String, OwnedPokemon>) {
+private fun Waiting(haul: PelagoHaul) {
     GamePanel(Modifier.fillMaxWidth()) {
         Text("Since you last collected, ${haul.hours} h", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
         if (haul.beans > 0) BookLine("Poké Beans", "+${haul.beans}")
         haul.items.forEach { (item, count) -> BookLine(Items.name(item), "+$count") }
-        fun who(ids: Set<String>) = ids.singleOrNull()?.let { byId[it] }?.let { nameOf(it) } ?: "${ids.size} Pokémon"
-        if (haul.xp.isNotEmpty()) BookLine("Training, ${who(haul.xp.keys)}", "+${haul.xp.values.max()} XP")
-        if (haul.friendship.isNotEmpty()) BookLine("Friendlier", who(haul.friendship.keys))
+        haul.newcomers.forEach { BookLine("Washed ashore", nameOf(it)) }
     }
 }
 
 @Composable
-private fun About(state: PelagoState, isle: Isle, byId: Map<String, OwnedPokemon>) {
-    val here = state.on(isle).mapNotNull { byId[it] }
+private fun About(state: PelagoState, isle: Isle) {
+    val here = state.on(isle)
     GamePanel(Modifier.fillMaxWidth()) {
         Text(isle.does, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
         BookLine("Residents", "${here.size} of ${Pelago.seats(state, isle)}")
@@ -219,7 +195,7 @@ private fun playWords(state: PelagoState, isle: Isle): String {
         Isle.BERRIES -> "Shake the berry tree"
         Isle.CAVE -> "Dig in the wall"
         Isle.TRAINING -> "Cheer them on"
-        Isle.SPRING -> "Splash in the spring"
+        Isle.SPRING -> "Call from the spring"
     }
     return when {
         left == 0 -> "$verb, none left for now"
@@ -231,9 +207,8 @@ private fun playWords(state: PelagoState, isle: Isle): String {
 private fun words(gift: PelagoHaul): String = when {
     gift.beans > 0 -> "+${gift.beans} Poké Beans"
     gift.items.isNotEmpty() -> "${Items.name(gift.items.keys.first())} is in your Bag"
-    gift.xp.isNotEmpty() -> "+${gift.xp.values.first()} XP each"
-    gift.friendship.isNotEmpty() -> "Everyone here is a little friendlier"
-    else -> "Nothing in this wall"
+    gift.newcomers.isNotEmpty() -> "${nameOf(gift.newcomers.first())} washed ashore"
+    else -> "Nothing this time"
 }
 
 @Composable
@@ -248,21 +223,22 @@ private fun GrowPanel(state: PelagoState, isle: Isle, onBuild: () -> Unit) {
 }
 
 @Composable
-private fun Residents(state: PelagoState, isle: Isle, mine: List<OwnedPokemon>, onTap: (OwnedPokemon) -> Unit) {
+private fun Residents(state: PelagoState, isle: Isle, onTap: (Int) -> Unit) {
     val here = state.on(isle)
-    val ordered = remember(isle, mine) { mine.sortedByDescending { it.id in here } }
+    val ordered = remember(isle, state.met) { state.met.sortedByDescending { it in here } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.L), contentPadding = PaddingValues(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         item { Text("Who lives here? ${here.size} of ${Pelago.seats(state, isle)}", style = MaterialTheme.typography.titleLarge, color = Pixel.Ink) }
-        items(ordered, key = { it.id }) { p ->
-            val away = Isle.entries.firstOrNull { it != isle && p.id in state.on(it) }
+        item { Text("${state.met.size} of ${Pelago.natives.size} Alolan Pokémon met", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
+        items(ordered, key = { it }) { species ->
+            val away = Isle.entries.firstOrNull { it != isle && species in state.on(it) }
             val note = when {
-                p.id in here -> "Living here"
+                species in here -> "Living here"
                 away != null -> "On ${away.label}"
-                else -> "Level ${p.level}"
+                else -> Dex.defaultForm(species).types.joinToString { it.name.lowercase().replaceFirstChar(Char::uppercase) }
             }
-            GamePokemonRow(p.shownForm.id, p.isShiny, nameOf(p), note, picked = p.id in here) { onTap(p) }
+            GamePokemonRow(Dex.defaultForm(species).id, false, nameOf(species), note, picked = species in here) { onTap(species) }
         }
     }
 }
 
-private fun nameOf(p: OwnedPokemon): String = p.nickname.ifBlank { p.species.name }
+private fun nameOf(species: Int): String = Dex.species(species).name

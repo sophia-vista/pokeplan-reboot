@@ -95,6 +95,7 @@ import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveStarters
 import app.pokeplan.world.DiveStatus
 import app.pokeplan.world.DiveDoor
+import app.pokeplan.world.DiveEvents
 import app.pokeplan.world.DivePerks
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
@@ -120,7 +121,7 @@ private const val GUILD_MASTER = 40
 private const val MASTER_SIZE = 0.34f
 private const val MASTER_DOWN = 0.1f
 
-private enum class CampSection { UPGRADES, SKILLS }
+private enum class CampSection(val title: String) { UPGRADES("Upgrades"), SKILLS("IQ skills"), PARTNERS("Partners") }
 
 private val LOUD = setOf(DiveNote.HOUSE, DiveNote.SHOP_THIEF, DiveNote.SHOP_SHORT, DiveNote.BOSS_FIRST, DiveNote.SURVIVED, DiveNote.HUNGRY, DiveNote.STARVING)
 private const val TREASURE_BOX = "pmd2-067"
@@ -153,7 +154,7 @@ internal class DiveFloor(val map: List<String>, val stairs: DiveSpot, val shop: 
 internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN): DiveFloor {
     val made = DungeonFloor.build(
         2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0,
-        shop = door == DiveDoor.SHOP, house = door == DiveDoor.HOUSE,
+        shop = door == DiveDoor.SHOP, house = door == DiveDoor.HOUSE || door == DiveDoor.VAULT,
     )
     val map = (0 until made.rows).map { y -> (0 until made.cols).joinToString("") { x -> if (made.map.at(x, y) == TownCell.GROUND) "." else "#" } }
     fun room(r: app.pokeplan.world.floor.FloorRect?) = r?.let { DiveRoom(it.x, it.y, it.w, it.h) }
@@ -219,7 +220,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
         val now = state?.takeIf { it.atStairs } ?: return
         model.tap(Sfx.STAIRS_DOWN)
         val made = diveFloor(now.seed, now.floor + 1, door)
-        take(DeepDive.descend(now, made.map, made.stairs, made.shop, made.house, made.rooms))
+        take(DeepDive.descend(now, made.map, made.stairs, made.shop, made.house, made.rooms, door))
     }
 
     val inside = state?.takeIf { !camp && !picking }
@@ -252,10 +253,11 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                 return@Column
             }
             DiveHealth(now.hero)
-            now.partner?.let { DiveHealth(it) }
+            now.allies.forEach { DiveHealth(it.unit) }
             val playing = now.status == DiveStatus.PLAYING
             val picking = playing && DivePerks.waiting(now)
-            val choosing = picking || (playing && now.atStairs) || listing
+            val asked = DiveEvents.waiting(now)
+            val choosing = picking || asked != null || (playing && now.atStairs) || listing
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -318,6 +320,10 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                                 DiveSays(message(now), true)
                                 DivePerkPick(now) { perk -> model.tap(Sfx.SELECT); state?.let { take(DivePerks.pick(it, perk)); state?.let(::keep) } }
                             }
+                            asked != null -> {
+                                DiveSays(message(now), true)
+                                DiveAskPick(now, asked) { at -> model.tap(Sfx.SELECT); state?.let { take(DiveEvents.choose(it, at)); state?.let(::keep) } }
+                            }
                             else -> {
                                 DiveSays(message(now), true)
                                 DiveDoors(now, ::deeper, { state?.let { take(DeepDive.leave(it)) } }, { state?.let { take(DeepDive.stay(it)) } })
@@ -364,7 +370,7 @@ private fun message(state: DiveState): String {
         DiveNote.HIT -> "You hit $who."
         DiveNote.HURT -> "$who hit you."
         DiveNote.BEAT -> "$who fainted."
-        DiveNote.PARTNER_DOWN -> "${state.partner?.let(::name).orEmpty()} fainted. Back next floor."
+        DiveNote.PARTNER_DOWN -> "$who fainted. Back next floor."
         DiveNote.STAIRS -> if (state.floor == DiveRun.WIN_FLOOR) "Expedition won! Go on, or finish here." else "You found the stairs. Where next?"
         DiveNote.HUNGRY -> "Your belly is rumbling."
         DiveNote.STARVING -> "Starving! Eat an Apple."
@@ -392,6 +398,10 @@ private fun message(state: DiveState): String {
         DiveNote.SUPER -> "Super effective on $who!"
         DiveNote.RESISTED -> "$who barely felt it."
         DiveNote.AILMENT -> "$who is suffering."
+        DiveNote.EVOLVED -> "You evolved into $who!"
+        DiveNote.JOINED -> "$who joined you!"
+        DiveNote.VAULT -> "A room full of treasure!"
+        DiveNote.EVENT -> "Something is here."
     }
 }
 
@@ -408,7 +418,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val icons by produceState(emptyMap<DiveKind, ImageBitmap>()) {
         value = DiveKind.entries.mapNotNull { kind -> decodeAsset("files/pmditems/${kind.icon}.png")?.let { kind to it } }.toMap()
     }
-    val species = DiveRun.places[state.dungeon].let { listOfNotNull(state.hero.species, state.partner?.species, DeepDive.KECLEON) + it.foes + it.boss + state.foes.map { foe -> foe.species } }.distinct()
+    val species = DiveRun.places[state.dungeon].let { listOf(state.hero.species, DeepDive.KECLEON) + state.allies.map { a -> a.unit.species } + it.foes + it.boss + state.foes.map { foe -> foe.species } }.distinct()
     val cast by produceState<DiveCast?>(null, species) {
         value = DiveCast(species.flatMap { n -> FACINGS.mapNotNull { a -> strip(Dex.defaultForm(n).id, a)?.let { (n to a) to it } } }.toMap())
     }
@@ -509,7 +519,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val now = clock.value
         val units = buildList {
             add(state.hero to old?.hero)
-            state.partner?.takeIf { it.hp > 0 }?.let { add(it to old?.partner) }
+            state.allies.forEachIndexed { i, a -> if (a.unit.hp > 0) add(a.unit to old?.allies?.getOrNull(i)?.unit) }
             state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { foe -> add(foe to old?.foes?.firstOrNull { it.id == foe.id }) }
             state.keeper?.takeIf { DeepDive.visible(state, it) }?.let { add(DiveUnit(DeepDive.KECLEON, it, 1, 1, -1) to null) }
         }
@@ -563,8 +573,16 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
         var opened by remember { mutableStateOf<CampSection?>(null) }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             CampSection.entries.forEach { section ->
-                val title = if (section == CampSection.UPGRADES) "Upgrades" else "IQ skills"
-                PixelButton("$title  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+                PixelButton("${section.title}  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+            }
+        }
+        if (opened == CampSection.PARTNERS) {
+            Text("Offered on your next expedition.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            DiveStarters.partners.forEach { species ->
+                val joined = species in progress.unlocked
+                GamePokemonRow(Dex.defaultForm(species).id, false, Dex.species(species).name, if (joined) "Joined" else "${DiveStarters.PRICE} treasure", picked = joined) {
+                    onChange { DiveStarters.unlock(it, species) }
+                }
             }
         }
         if (opened == CampSection.SKILLS) Text("${DeepDive.SKILLS_ON} skills at once", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)

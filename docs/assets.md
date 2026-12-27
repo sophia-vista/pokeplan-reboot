@@ -96,8 +96,12 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 | `contest-fx/blender*.png`, `contest-fx/pokeblock-*.png` | The Berry Blender and the five Pokéblocks | Emerald, `compose_contest_halls.py` |
 | `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
 | `athlon/` | Pokéathlon courts (hurdle track, relay loop, jumping wall, stage, snow court) and `prop-*` art: snowball, slabs, lamps, team rings, dust, stars, SWITCH and LAPS | HeartGold, `fetch_athlon.py` |
+| `paldea/league.png`, `court.png` | The Ace Tournament's League building and the Artazon Gym court, each cropped. Nintendo art, private use only | Scarlet and Violet images from Bulbagarden Archives, supplied with the approved mock, no script |
+| `paldea/showdown.js` | The Pokémon Showdown simulator for the Ace Tournament, 6.3 MB (1.0 MB compressed). MIT, licence in `LICENSE-pokemon-showdown.txt` | `@pkmn/sim` 0.11.3, `npm install` then `npm run build` in `tools/paldea` |
 | `maison/lobby.png`, `room.png`, `stage.png` | The Battle Maison's lobby and battle hall, flattened from the game's 3D maps. Nintendo art, private use only | X and Y maps supplied by the owner (not in the repo), `compose_maison_xy.py` |
+| `galar/stadium.png`, `field.png`, `badge-1..8.png` | The Stadium League's Turffield Stadium, Hammerlocke battlefield and the eight badges. Nintendo art, private use only | Sword and Shield images from Bulbagarden Archives, scaled down, no script |
 | `pelago/*.png` | The five Poké Pelago isles (Training has a grown stage) and the Poké Bean. Nintendo art, private use only | Sun and Moon screenshots from Bulbagarden Archives, the games' own marks painted out by hand |
+| `hisui/village.png` | Jubilife Village's south road, for Hisui's Village Defence. Nintendo art, private use only | Legends: Arceus map from Bulbagarden Archives, cropped to 480 x 480 from (240, 440) |
 | `maison/banner.png`, `person_*.png` | Trophy banner and people | Emerald, `compose_maison.py` |
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
 | `hoenn/room/` | Six finished rooms and 42 see-through decorations, for BASE. In the app | `compose_secret_base.py` |
