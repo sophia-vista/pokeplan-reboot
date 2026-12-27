@@ -52,7 +52,6 @@ import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.actionAnimation
 import app.pokeplan.ui.animations
-import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.sheet
@@ -73,7 +72,6 @@ private const val BOSS_DISTANCE = GateRun.ROWS + 1.6f
 private const val CHARGE_SECONDS = 2.6f
 private const val POP_SECONDS = 0.7f
 private const val SHOWN_MOST = 36
-private const val TILE = 24
 private const val TILES_ACROSS = 13
 private const val WALLS = 2
 private const val TILES = "apple-woods"
@@ -231,8 +229,8 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
             val now = clock.value
             val w = size.width
             val h = size.height
-            val pixel = (w / (TILE * TILES_ACROSS)).roundToInt().coerceAtLeast(1)
-            val tile = TILE * pixel
+            val pixel = (w / (ATLAS_TILE * TILES_ACROSS)).roundToInt().coerceAtLeast(1)
+            val tile = ATLAS_TILE * pixel
             val gap = h * ROW_GAP
             val swarmY = h * SWARM_AT
             val stop = BOSS_DISTANCE - (SWARM_AT - BOSS_AT) / ROW_GAP
@@ -248,7 +246,7 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
                 drawRect(Pixel.Trail)
                 atlas?.let { image ->
                     fun put(ax: Int, ay: Int, px: Int, py: Int) =
-                        drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), IntOffset(px, py), IntSize(tile, tile), filterQuality = FilterQuality.None)
+                        drawTile(image, ax, ay, IntOffset(px, py), tile)
                     val rolled = (travel * gap).roundToInt()
                     val first = -(rolled / tile) - 1
                     val right = w.roundToInt() - tile * WALLS

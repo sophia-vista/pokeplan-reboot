@@ -17,13 +17,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -45,7 +43,6 @@ import app.pokeplan.app.world.safariNextDay
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.theme.onFill
-import androidx.compose.ui.text.font.FontWeight
 import app.pokeplan.link.LinkRules
 import kotlin.random.Random
 import app.pokeplan.ui.AnimatedSprite
@@ -92,7 +89,6 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     var day by remember { mutableStateOf(model.data.world.safariDay) }
     var selected by remember { mutableStateOf<Int?>(null) }
     var step by remember { mutableStateOf(SafariStep.LOOK) }
-    val latest by rememberUpdatedState(day)
     val still = model.stillMotion()
     val foreground = rememberInForeground()
     val open = day?.books == null && day != null
@@ -129,9 +125,8 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
         keep(next)
     }
 
-    LaunchedEffect(foreground) {
-        if (!foreground) latest?.let(::keep)
-        while (foreground) { idle(null) { p, _ -> p }; delay(AWAY_REFRESH) }
+    GameSession(model, foreground, save = { day?.let(::keep) }, leave = { day?.let { model.store.safariSave(it) } }) {
+        while (true) { idle(null) { p, _ -> p }; delay(AWAY_REFRESH) }
     }
     LaunchedEffect(Unit) {
         snapshotFlow { clock.value }.collect { seconds ->
@@ -149,10 +144,6 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                 else -> day = next
             }
         }
-    }
-    DisposableEffect(Unit) {
-        model.playing = true
-        onDispose { model.playing = false; latest?.let { model.store.safariSave(it) } }
     }
 
     val count = day?.takeIf { it.books == null }?.let { now -> "Helped ${now.troubles.count { it.sentAt != null }} of ${now.troubles.size}" }
@@ -454,14 +445,5 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
         BookLine("Today", if (books.net > 0) "+${safariMoney(books.net)}" else "${books.net}", true)
         if (books.rating < Safari.STAR_FAME.size) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Plan day ${park.day}", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
-    }
-}
-
-@Composable
-private fun BookLine(label: String, amount: String, total: Boolean = false) {
-    val style = if (total) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
-    Row(Modifier.semantics(mergeDescendants = true) {}) {
-        Text(label, Modifier.weight(1f), style = style)
-        Text(amount, style = style)
     }
 }

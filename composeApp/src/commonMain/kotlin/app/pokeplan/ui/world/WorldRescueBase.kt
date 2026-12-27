@@ -32,8 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -112,7 +109,6 @@ private const val TICK_MILLIS = 200L
 private const val SAVE_TICKS = 25
 private const val REPEAT_MILLIS = 160L
 private const val HOLD_MILLIS = 350L
-private const val TILE = 24
 private const val ROOM_ACROSS = 11
 private val STAGE_PICTURES = listOf("basic", "construction", "final")
 private val BASES = listOf("pikachu", "bulbasaur", "charmander", "squirtle", "eevee", "machop", "chikorita", "cyndaquil", "totodile", "treecko", "torchic", "mudkip", "psyduck", "meowth", "cubone", "skitty")
@@ -201,18 +197,13 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
         state = model.store.rescueSave(state)
     }
     val foreground = rememberInForeground()
-    val latest by rememberUpdatedState(state)
     fun settle() {
         val before = state
         val now = model.store.nowMillis
         state = RescueBase.tick(before, now)
         if (before.lastAt > 0 && now - before.lastAt >= RescueBase.AWAY_AFTER) away = (state.apples - before.apples) to (state.stones - before.stones)
     }
-    LaunchedEffect(foreground) {
-        if (!foreground) {
-            save()
-            return@LaunchedEffect
-        }
+    GameSession(model, foreground, save = ::save, leave = { model.store.rescueSave(state) }) {
         var ticks = 0
         while (true) {
             val stage = state.floor
@@ -221,10 +212,6 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
             if (++ticks % SAVE_TICKS == 0 || state.arrivals.isNotEmpty()) save()
             delay(TICK_MILLIS)
         }
-    }
-    DisposableEffect(Unit) {
-        model.playing = true
-        onDispose { model.playing = false; model.store.rescueSave(latest) }
     }
 
     fun act(sound: Sfx?, change: (RescueState) -> RescueState) {
@@ -809,8 +796,8 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             if (Pixel.dark) drawRect(Pixel.Outline, alpha = DIM)
             label(measure, shownArea?.let(::areaTitle) ?: "No areas yet", title, w / 2, 20.dp.toPx(), Pixel.Outline)
         } else if (place == Place.BATTLE) {
-            val pixel = (w / (TILE * ROOM_ACROSS)).roundToInt().coerceAtLeast(1)
-            val tile = TILE * pixel
+            val pixel = (w / (ATLAS_TILE * ROOM_ACROSS)).roundToInt().coerceAtLeast(1)
+            val tile = ATLAS_TILE * pixel
             val cols = kotlin.math.ceil(w / tile).toInt()
             val rows = kotlin.math.ceil(h / tile).toInt()
             val top = ((h - rows * tile) / 2).roundToInt()
@@ -818,9 +805,9 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
             atlas?.let { image ->
                 for (y in 0 until rows) for (x in 0 until cols) {
                     val (ax, ay) = room.atlas(x, y, RescueBase.band(state.floor))
-                    drawImage(image, IntOffset(ax * TILE, ay * TILE), IntSize(TILE, TILE), IntOffset(x * tile, top + y * tile), IntSize(tile, tile), filterQuality = FilterQuality.None)
+                    drawTile(image, ax, ay, IntOffset(x * tile, top + y * tile), tile)
                     val corners = room.innerCorners(x, y)
-                    if (corners != 0) drawInnerCorners(image, corners, x * tile, top + y * tile, TILE, pixel)
+                    if (corners != 0) drawInnerCorners(image, corners, x * tile, top + y * tile, ATLAS_TILE, pixel)
                 }
             }
             if (Pixel.dark) drawRect(Pixel.Outline, alpha = DIM)
