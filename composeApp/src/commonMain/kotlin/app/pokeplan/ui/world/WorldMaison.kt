@@ -56,6 +56,7 @@ import app.pokeplan.app.world.maisonSettle
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.ui.AnimatedSprite
+import app.pokeplan.app.world.maisonPrize
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
@@ -71,7 +72,9 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.DuelAction
 import app.pokeplan.world.Maison
+import app.pokeplan.world.MaisonChallenge
 import app.pokeplan.world.MaisonAway
 import app.pokeplan.world.MaisonLine
 import app.pokeplan.world.MaisonMon
@@ -102,7 +105,7 @@ private const val CARD_SHARE = 0.52f
 private const val SLOTS_ACROSS = 3
 private const val LARGE_TEXT = 1.2f
 
-private enum class MaisonStep { FLOOR, TEAM, PICK, BUILD, TROPHIES }
+private enum class MaisonStep { FLOOR, TEAM, PICK, BUILD, TROPHIES, OFFER, DUEL }
 
 private class Guest(val name: String, val x: Int, val foot: Int)
 
@@ -118,10 +121,15 @@ private val queue = listOf(Guest("lass", 180, 104), Guest("man_1", 180, 128), Gu
 private val art = mutableMapOf<String, ImageBitmap>()
 
 @Composable
+internal fun maisonPicture(name: String): ImageBitmap? = picture(name)
+
+@Composable
 private fun picture(name: String): ImageBitmap? {
     val loaded by produceState(art[name], name) { value = art[name] ?: decodeAsset("files/maison/$name.png")?.also { art[name] = it } }
     return loaded
 }
+
+internal fun DrawScope.maisonPixels(image: ImageBitmap, x: Int, y: Int, scale: Int) = pixels(image, x, y, scale)
 
 private fun DrawScope.pixels(image: ImageBitmap, x: Int, y: Int, scale: Int) =
     drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), IntOffset(x * scale, y * scale), IntSize(image.width * scale, image.height * scale), filterQuality = FilterQuality.None)
@@ -134,7 +142,7 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
     val met = remember { model.data.world.maison.diancie }
     var state by remember { mutableStateOf(model.store.maisonArrive()) }
     var joined by remember { mutableStateOf(state.diancie && !met) }
-    var step by remember { mutableStateOf(MaisonStep.FLOOR) }
+    var step by remember { mutableStateOf(if (state.duel != null) MaisonStep.DUEL else MaisonStep.FLOOR) }
     var line by remember { mutableStateOf(MaisonLine.SINGLES) }
     var draft by remember { mutableStateOf(state.team(line)) }
     var focus by remember { mutableStateOf(0) }
@@ -171,6 +179,11 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
     val subtitle = "${theme.label} week   Rank ${Maison.rank(state)}"
     SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { MaisonPurse(state.bp) }, scroll = false, region = true) {
         if (step == MaisonStep.PICK) UpTo { step = MaisonStep.TEAM } else if (step != MaisonStep.FLOOR) UpTo { step = MaisonStep.FLOOR }
+        fun challenge(practice: Boolean) {
+            val prize = model.store.maisonPrize(state)
+            act(Sfx.CONFIRM) { MaisonChallenge.start(MaisonChallenge.leave(it), practice, prize) }
+            step = MaisonStep.DUEL
+        }
         when (step) {
             MaisonStep.FLOOR -> Box(Modifier.fillMaxSize()) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -183,6 +196,10 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
                         Box(Modifier.fillMaxWidth().height(Sizes.Frame).background(Module.WORLD.look.accent))
                         Column(Modifier.fillMaxWidth().heightIn(max = tall * CARD_SHARE).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             Record(state, line, { on -> act { Maison.setSuper(it, line, on) } })
+                            PixelButton(
+                                if (state.duel != null) "Back to your challenger" else "Special challenger, ${state.passes} of ${MaisonChallenge.PASSES} passes",
+                                { step = if (state.duel != null) MaisonStep.DUEL else MaisonStep.OFFER }, Modifier.fillMaxWidth(), color = Pixel.Gold, maxLines = 2,
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 PixelButton(if (LocalDensity.current.fontScale > LARGE_TEXT) "Cheer ${state.cheers} of ${Maison.CHEERS}" else "Cheer now, ${state.cheers} left", { act(Sfx.CONFIRM, Maison::cheer) }, Modifier.weight(1f), color = Pixel.InkSoft, enabled = state.cheers > 0)
                                 val ready = state.charge >= Maison.CHARGE && state.mega == null && Maison.open(state, line)
@@ -220,6 +237,16 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
             }
             MaisonStep.BUILD -> BuildPage(state) { upgrade -> act(Sfx.ITEM_GET) { Maison.buy(it, upgrade) } }
             MaisonStep.TROPHIES -> TrophyPage(state)
+            MaisonStep.OFFER -> OfferPage(state, model, now, ::challenge)
+            MaisonStep.DUEL -> {
+                val duel = state.duel
+                if (duel == null) OfferPage(state, model, now, ::challenge)
+                else DuelPage(
+                    duel, still,
+                    onAct = { action, to -> act(if (action == DuelAction.MEGA) Sfx.CONFIRM else Sfx.SELECT) { MaisonChallenge.act(it, action, to) } },
+                    onDone = { act { MaisonChallenge.leave(it) }; step = MaisonStep.FLOOR },
+                )
+            }
         }
     }
 }
@@ -237,7 +264,7 @@ private fun MaisonPurse(bp: Int) {
 }
 
 @Composable
-private fun Panel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {
+internal fun MaisonPanel(modifier: Modifier = Modifier, edge: Color = Pixel.Border, fill: Color = Pixel.Panel, content: @Composable () -> Unit) {
     Column(modifier.background(fill).border(Sizes.Line, edge).padding(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { content() }
 }
 
@@ -324,7 +351,7 @@ private fun Lobby(state: MaisonState, scale: Int, now: Long, scroll: ScrollState
             hall?.let { pixels(it, 0, 0, scale) }
             people.forEach { (guest, image) -> image?.let { pixels(it, guest.x - PERSON_WIDE / 2, guest.foot - PERSON_HIGH, scale) } }
         }
-        Panel(Modifier.offset { IntOffset(0, -(scroll.maxValue - scroll.value).coerceIn(0, (LOBBY_HIGH * scale - high).coerceAtLeast(0))) }.onSizeChanged { high = it.height }.padding(Spacing.M)) {
+        MaisonPanel(Modifier.offset { IntOffset(0, -(scroll.maxValue - scroll.value).coerceIn(0, (LOBBY_HIGH * scale - high).coerceAtLeast(0))) }.onSizeChanged { high = it.height }.padding(Spacing.M)) {
             Text("Next in $minutes min", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
             Text(if (ahead == 0) "A ${type.label} regular" else "${type.label} regular in ${ahead + 1}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         }
@@ -335,7 +362,7 @@ private fun Lobby(state: MaisonState, scale: Int, now: Long, scroll: ScrollState
 private fun Record(state: MaisonState, line: MaisonLine, onSuper: (Boolean) -> Unit) {
     val open = Maison.open(state, line)
     val goal = Maison.goal(state, line)
-    Panel(Modifier.fillMaxWidth()) {
+    MaisonPanel(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("${line.label} record", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             if (open) Text(if (state.streak(line) > goal) "${state.streak(line)} wins" else "${state.streak(line)} of $goal", style = MaterialTheme.typography.titleMedium, color = Pixel.Gold)
@@ -461,7 +488,7 @@ private fun TeamPage(
             }
             val at = focus.coerceIn(0, shown.lastIndex)
             val mon = shown[at]
-            Panel(Modifier.fillMaxWidth()) {
+            MaisonPanel(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(Dex.species(mon.species).name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                     Text(typesOf(mon.info), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
@@ -571,7 +598,7 @@ private fun BuildPage(state: MaisonState, onBuy: (MaisonUpgrade) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Text("Build", style = MaterialTheme.typography.titleLarge, color = Pixel.Ink)
         MaisonUpgrade.entries.forEach { upgrade ->
-            Panel(Modifier.fillMaxWidth()) {
+            MaisonPanel(Modifier.fillMaxWidth()) {
                 Text(upgrade.label, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                 Text(upgrade.effect, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 Text("Level ${state.level(upgrade)} of ${upgrade.prices.size}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
@@ -601,7 +628,7 @@ private fun TrophyPage(state: MaisonState) {
             val best = state.styleBest(style)
             Bonus(style.label, standing(best, Maison.STYLE_TROPHY), best >= Maison.STYLE_TROPHY)
         }
-        Panel(Modifier.fillMaxWidth()) {
+        MaisonPanel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Sprite(Maison.DIANCIE, false, if (state.diancie) "Diancie" else "A Pokémon still hidden", size = Sizes.SpriteL, silhouette = if (state.diancie) null else Pixel.InkSoft)
                 Text(

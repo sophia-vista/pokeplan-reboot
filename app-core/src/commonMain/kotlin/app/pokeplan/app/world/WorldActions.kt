@@ -6,6 +6,7 @@ import app.pokeplan.world.AvenueAway
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueState
 import app.pokeplan.world.Maison
+import app.pokeplan.world.MaisonChallenge
 import app.pokeplan.world.MaisonState
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveRun
@@ -338,8 +339,18 @@ private fun GameStore.maisonApply(away: Boolean, edit: (MaisonState) -> MaisonSt
         val due = Maison.diancieDue(next)
         val kept = if (due) next.copy(diancie = true) else next
         val saved = d.copy(world = d.world.copy(maison = kept))
-        (if (due) grantIn(saved, Maison.DIANCIE, MAISON_SOURCE, Origin.How.WORLD).first else saved) to kept
+        val owed = if (due) grantIn(saved, Maison.DIANCIE, MAISON_SOURCE, Origin.How.WORLD).first else saved
+        val duel = next.duel
+        if (duel == null || next.duelWins <= started.duelWins) return@commit owed to kept
+        val paid = owed.copy(player = owed.player.copy(inventory = owed.player.inventory.addCapped(duel.prize, 1).first))
+        val recruit = MaisonChallenge.recruit(started, duel.challenger)
+        (if (recruit == null) paid else gameGrant(paid, recruit, "maison-challenger", Origin.How.CHALLENGER)) to kept
     }
+}
+
+fun GameStore.maisonPrize(state: MaisonState): String {
+    val item = MaisonChallenge.prize(MaisonChallenge.next(state), state.duelWins)
+    return if (data.player.inventory.addCapped(item, 1).second == 0) item else Items.BOTTLE_CAP
 }
 
 private const val MAISON_SOURCE = "Battle Maison"

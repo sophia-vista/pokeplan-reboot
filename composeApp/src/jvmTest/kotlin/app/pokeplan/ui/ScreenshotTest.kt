@@ -860,6 +860,13 @@ class ScreenshotTest {
             shot("build-$tag", mature, dark, scale, 2280, "Build")
         }
         shot("team-tall-dark", mature, true, 1f, 3600, "Team", "Triples")
+        val gentleman = mature.copy(duelWins = 5)
+        val duel = app.pokeplan.world.MaisonChallenge.act(app.pokeplan.world.MaisonChallenge.start(mature, false), app.pokeplan.world.DuelAction.ATTACK)
+        for ((tag, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) {
+            shot("offer-$tag", gentleman, dark, scale, 2280, "Special challenger, 1 of 3 passes")
+            shot("duel-$tag", duel, dark, scale)
+        }
+        shot("duel-won-dark", duel.copy(duel = duel.duel!!.copy(foeHp = listOf(0, 0, 0))), true)
         shot("team-empty-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 3000, "Team")
         shot("fresh-dark", app.pokeplan.world.Maison.start(9, now))
         shot("super-dark", opened)
