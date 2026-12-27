@@ -170,7 +170,7 @@ Not built (REP-221): choosing the drinks to add in HEAL, and a single line for e
 - **A module page has one framed box, its main one** (owner, 24 December 2026). On a today screen it is Today. On a section page it is the page's summary, where the page has one. The other sections sit open on the page: a title, their content, and a thin line between sections.
 - **Settings pages** open with one box where a Pokémon speaks, then open sections.
 - **No dialogue boxes** on pages for writing and reading (notes, journal, memories, recipes), forms and calendars, apart from the page's one summary box.
-- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, pop-ups, questions and the menu, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
+- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, questions, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
 - **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
 - **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.

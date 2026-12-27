@@ -1,11 +1,11 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.NavSheet
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.app.link.fitFrame
 import app.pokeplan.app.platform.ImageFormat
 import app.pokeplan.app.platform.ImageWorkshop
@@ -39,7 +37,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelSlider
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -117,29 +114,25 @@ internal fun VideoFramePicker(model: AppModel, images: ImageWorkshop, onFrame: (
         }
     }
 
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().padding(Spacing.L), contentAlignment = Alignment.Center) {
-            TextBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    val read = info
-                    if (read == null) {
-                        Text("Choose a video on your phone.", style = MaterialTheme.typography.bodyLarge)
-                    } else {
-                        Text("Move to the moment you want to keep.", style = MaterialTheme.typography.bodyLarge)
-                        Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 320.dp), contentAlignment = Alignment.Center) {
-                            preview?.let { Image(it, "Frame from the video at ${clock(at.toLong())}", Modifier.fillMaxWidth().heightIn(max = 320.dp), contentScale = ContentScale.Fit) }
-                            if (working || saving) LoadingDots()
-                        }
-                        PixelSlider(at, { at = it }, Modifier.fillMaxWidth(), valueRange = 0f..read.durationMs.toFloat())
-                        Text("${clock(at.toLong())} of ${clock(read.durationMs)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        if (read != null) PixelButton("Use this frame", { useFrame() }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = !saving && preview != null)
-                        PixelButton("Cancel", onClose, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                    problem?.let { Notice(it, tone = NoticeTone.WARNING) }
+    NavSheet("Frame from a video", onClose) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            val read = info
+            if (read == null) {
+                Text("Choose a video on your phone.", style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text("Move to the moment you want to keep.", style = MaterialTheme.typography.bodyLarge)
+                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 320.dp), contentAlignment = Alignment.Center) {
+                    preview?.let { Image(it, "Frame from the video at ${clock(at.toLong())}", Modifier.fillMaxWidth().heightIn(max = 320.dp), contentScale = ContentScale.Fit) }
+                    if (working || saving) LoadingDots()
                 }
+                PixelSlider(at, { at = it }, Modifier.fillMaxWidth(), valueRange = 0f..read.durationMs.toFloat())
+                Text("${clock(at.toLong())} of ${clock(read.durationMs)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                if (read != null) PixelButton("Use this frame", { useFrame() }, Modifier.weight(1f), Pixel.Tone, compact = true, enabled = !saving && preview != null)
+            }
+            problem?.let { Notice(it, tone = NoticeTone.WARNING) }
         }
+
     }
 }

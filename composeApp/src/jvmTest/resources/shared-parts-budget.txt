@@ -8,12 +8,7 @@
 1 date heal/HealTrendChart.kt
 1 date link/LinkPages.kt
 1 popup gear/GearLight.kt
-1 popup link/VideoFramePicker.kt
 1 popup media/PhotoViewerScreen.kt
-1 popup mint/AccountList.kt
-1 popup mint/Accounts.kt
-2 popup mint/Plans.kt
-2 popup world/WorldRescueBase.kt
 2 tap AppBackdrop.kt
 2 tap Feedback.kt
 1 tap base/BerryPlots.kt

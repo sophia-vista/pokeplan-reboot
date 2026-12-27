@@ -195,10 +195,8 @@ internal fun KeptNotesBox(model: AppModel, startOpen: Boolean = false) {
                     }
                     if (open == e.key) {
                         EventEnrichmentSection(model, e.key, null, folds = false)
-                        if (confirming == e.key) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Delete these notes for good?", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            PixelButton("Delete", { model.integrations.discard(e.key); confirming = null; open = null }, color = Pixel.Red, compact = true)
-                            PixelButton("Keep", { confirming = null }, color = Pixel.InkSoft, compact = true)
+                        if (confirming == e.key) {
+                            app.pokeplan.ui.screens.Confirm("Delete these notes for good?", "Delete", "Keep", onConfirm = { model.integrations.discard(e.key); confirming = null; open = null }, onKeep = { confirming = null })
                         } else PixelButton("Delete for good", { confirming = e.key }, color = Pixel.Red, compact = true)
                     }
                 }
