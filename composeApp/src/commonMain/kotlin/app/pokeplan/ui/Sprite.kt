@@ -83,6 +83,11 @@ fun ItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, de
         LureIcon(lure, description, modifier, size)
         return
     }
+    PlainItemIcon(itemId, modifier, size, description)
+}
+
+@Composable
+internal fun PlainItemIcon(itemId: String, modifier: Modifier = Modifier, size: Dp = 32.dp, description: String? = null) {
     val path = itemPath(itemId)
     val bitmap = rememberCachedImage(cache, path) { decodeAsset(path) }
     Box(modifier.size(size)) {

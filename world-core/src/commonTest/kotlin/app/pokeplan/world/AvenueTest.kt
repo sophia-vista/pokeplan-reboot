@@ -145,10 +145,39 @@ class AvenueTest {
         var day = Avenue.openDay(stocked(rich), 3)
         day = Avenue.tick(day, 20_000)
         val early = day.results
-        day = day.shops.keys.fold(day) { d, lot -> Avenue.reprice(d, lot, AvenuePrice.CHEAP) }
+        day = day.shops.keys.fold(day) { d, lot -> Avenue.reprice(rich, d, lot, AvenuePrice.CHEAP) }
         val later = rush(day).results
         assertEquals(early, later.take(early.size))
         assertTrue(later.drop(early.size).none { it == AvenueResult.COSTLY || it == AvenueResult.DEAR || it == AvenueResult.FAIR })
+    }
+
+    @Test
+    fun aPriceChangedInTheRushChangesWhoIsStillToCome() {
+        val fair = stocked(rich)
+        val cheap = fair.shops.keys.fold(fair) { s, lot -> Avenue.price(s, lot, AvenuePrice.CHEAP) }
+        fun late(day: AvenueDay) = day.shoppers.filter { it.at > Avenue.WALK_MILLIS }
+        fun swapped(from: AvenueState, to: AvenuePrice) = from.shops.keys.fold(Avenue.openDay(from, 3)) { d, lot -> Avenue.reprice(from, d, lot, to) }
+        assertEquals(late(Avenue.openDay(fair, 3)), late(swapped(cheap, AvenuePrice.FAIR)))
+        assertEquals(late(Avenue.openDay(cheap, 3)), late(swapped(fair, AvenuePrice.CHEAP)))
+        val middle = Avenue.tick(Avenue.openDay(fair, 3), 20_000)
+        val changed = Avenue.reprice(fair, middle, 0, AvenuePrice.CHEAP)
+        assertTrue(middle.shoppers != changed.shoppers)
+        fun inside(day: AvenueDay) = day.shoppers.filter { it.at <= 20_000 + Avenue.WALK_MILLIS }
+        assertEquals(inside(middle), inside(changed))
+        assertEquals(changed.shoppers.sortedBy { it.at }, changed.shoppers)
+        assertEquals(middle.shoppers, Avenue.reprice(fair, changed, 0, AvenuePrice.FAIR).shoppers)
+    }
+
+    @Test
+    fun openingCheapAndRaisingThePriceAtOnceDoesNotPay() {
+        fun earned(from: AvenuePrice, to: AvenuePrice): Int = (1L..200L).sumOf { seed ->
+            val base = stocked(Avenue.start(seed).copy(money = 10_000, day = (seed % 60).toInt() + 1))
+            val state = base.shops.keys.fold(base) { s, lot -> Avenue.price(s, lot, from) }
+            rush(state.shops.keys.fold(Avenue.openDay(state, seed)) { d, lot -> Avenue.reprice(state, d, lot, to) }).sales
+        }
+        val honest = earned(AvenuePrice.FAIR, AvenuePrice.FAIR)
+        val bait = earned(AvenuePrice.CHEAP, AvenuePrice.FAIR)
+        assertTrue(bait < honest * 106 / 100, "$bait $honest")
     }
 
     @Test

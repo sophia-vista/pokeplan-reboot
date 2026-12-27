@@ -134,6 +134,7 @@ object Avenue {
     const val FLOOR = 200
     const val RUSH_MILLIS = 60_000
     const val DELIVERY_MILLIS = 6_000
+    const val WALK_MILLIS = 6_000
     const val RESTOCK = 6
     const val STEP = 3
     const val THRIFT_PERCENT = 10
@@ -301,21 +302,24 @@ object Avenue {
         return (6 + 3 * shops.size + 2 * (state.rank - 1) + extra).coerceAtMost(SHOPPERS_MOST)
     }
 
-    fun openDay(state: AvenueState, seed: Long): AvenueDay {
+    private fun visitors(state: AvenueState, trend: AvenueTrend, seed: Long): List<AvenueShopper> {
         val random = Random(seed)
-        val trend = trend(state.seed, state.day)
         val lots = state.shops.keys.sorted()
         val weights = lots.map { appeal(state, it, trend) }
         val total = weights.sum()
         val count = if (lots.isEmpty()) 0 else crowd(state, trend)
         val gap = (LAST_SHOPPER - FIRST_SHOPPER) / count.coerceAtLeast(1)
-        val shoppers = List(count) { i ->
+        return List(count) { i ->
             var pick = random.nextDouble() * total
             var at = 0
             while (at < lots.lastIndex && pick >= weights[at]) pick -= weights[at++]
             AvenueShopper(lots[at], FIRST_SHOPPER + gap * i + random.nextInt(gap.coerceAtLeast(1)), random.nextInt(100), random.nextInt(LOOKS))
         }
-        return AvenueDay(seed, state.day, trend, shoppers, state.shops, state.money)
+    }
+
+    fun openDay(state: AvenueState, seed: Long): AvenueDay {
+        val trend = trend(state.seed, state.day)
+        return AvenueDay(seed, state.day, trend, visitors(state, trend, seed), state.shops, state.money)
     }
 
     fun tick(day: AvenueDay, millis: Int): AvenueDay {
@@ -357,10 +361,13 @@ object Avenue {
         return day.copy(money = day.money - cost, spent = day.spent + cost, deliveries = day.deliveries + AvenueDelivery(lot, day.millis + DELIVERY_MILLIS, count))
     }
 
-    fun reprice(day: AvenueDay, lot: Int, price: AvenuePrice): AvenueDay {
+    fun reprice(state: AvenueState, day: AvenueDay, lot: Int, price: AvenuePrice): AvenueDay {
         val shop = day.shops[lot] ?: return day
         if (day.over || day.books != null || shop.price == price) return day
-        return day.copy(shops = day.shops + (lot to shop.copy(price = price)))
+        val shops = day.shops + (lot to shop.copy(price = price))
+        val inside = day.millis + WALK_MILLIS
+        val coming = visitors(state.copy(shops = shops), day.trend, day.seed).filter { it.at > inside }
+        return day.copy(shops = shops, shoppers = day.shoppers.filter { it.at <= inside } + coming)
     }
 
     fun spoils(shop: AvenueShop): Int {

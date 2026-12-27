@@ -91,7 +91,7 @@ First slice, the trading day (26 December 2026). Rules in `world-core` `Avenue.k
 - **Neighbours** (beside, above, below): each different kind next door draws 20% more, at most twice; the same kind 25% less.
 - **Keepers:** Audino (sells faster, +10 to every price), Pansage (wastes less), Petilil (draws shoppers) and Minccino (buys cheaper, 10%) come free. Each shop needs one. Lillipup (900), Purrloin (1,500), Munna (2,500), Emolga (8,000), Cinccino (18,000) and Musharna (35,000) are hired later as the rank rises, the last three with several knacks. A keeper can be moved at any time.
 - **Shiny keepers** draw more shoppers. The roll is at the 60-minute egg odds, fixed per avenue, with 0.5 points added for each hire since the last shiny one.
-- **Rush:** 60 seconds. Shoppers walk up the avenue with a picture of what they want. A tap on a shop restocks 6 (they arrive 6 seconds later) or changes the price. An empty shelf or a too dear price sends them on.
+- **Rush:** 60 seconds. Shoppers walk up the avenue with a picture of what they want. A tap on a shop restocks 6 (they arrive 6 seconds later) or changes the price. A new price counts for whoever is still walking up, and changes who comes after the next 6 seconds. An empty shelf or a too dear price sends them on.
 - **Books:** sales, stock bought, keeper pay (15, 60 or 160 a shop by level, never more than the sales), spoiled goods.
 - **Rank** 1 to 10 from points: 3 for a cheap sale, 2 fair, 1 dear. Each rank brings 2 more shoppers. Level 2 opens at rank 2 (800), level 3 at rank 5 (3,500). Lots cost 300, 700, 1,500 (rank 3) and 3,000 (rank 4).
 - **Never stuck:** building, opening and hiring must leave 200. After the books, money and stock together are topped up to 200.

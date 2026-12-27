@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.IntSize
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.BitmapCache
 import app.pokeplan.ui.Glyph
-import app.pokeplan.ui.ItemIcon
+import app.pokeplan.ui.PlainItemIcon
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.theme.Pixel
@@ -71,6 +71,7 @@ private const val FRONT_RIGHT_EDGE = 232
 private const val KEEPER_LEFT = 112f
 private const val KEEPER_RIGHT = 224f
 private const val KEEPER_DOWN = 122f
+private const val PLATE_DOWN = 6
 private const val CHIP_DOWN = 96f
 private const val SHOP_DOWN = 100f
 private const val AISLE = 168f
@@ -167,10 +168,13 @@ internal fun AvenueMap(
         val unitPx = with(LocalDensity.current) { unit.toPx() }
         LaunchedEffect(selected, scroll.viewportSize, scroll.maxValue) {
             val lot = selected ?: return@LaunchedEffect
+            if (scroll.viewportSize == 0) return@LaunchedEffect
+            val untouched = scroll.value == 0
             val top = (rowTop(lot) * unitPx).toInt()
             val bottom = ((rowTop(lot) + LOT_HEIGHT) * unitPx).toInt()
-            val wanted = if (bottom - scroll.viewportSize > scroll.value) bottom - scroll.viewportSize else if (top < scroll.value) top else return@LaunchedEffect
-            scroll.animateScrollTo(wanted.coerceIn(0, scroll.maxValue))
+            val wanted = if (bottom - scroll.viewportSize > scroll.value) bottom - scroll.viewportSize else if (untouched || top < scroll.value) top else return@LaunchedEffect
+            val to = wanted.coerceIn(0, scroll.maxValue)
+            if (untouched || still) scroll.scrollTo(to) else scroll.animateScrollTo(to)
         }
         Box(Modifier.fillMaxWidth().verticalScroll(scroll)) {
             Canvas(Modifier.size(unit * MAP_WIDTH, unit * MAP_HEIGHT)) {
@@ -178,6 +182,9 @@ internal fun AvenueMap(
                 withTransform({ scale(unitPx, unitPx, Offset.Zero) }) {
                     art["avenue/hall"]?.let { pixels(it, 0f, 0f) }
                     shops.keys.sorted().forEach { lot -> art[frontName(shops.getValue(lot))]?.let { front(it, lot) } }
+                    if (selected != null) drawRect(
+                        Pixel.Yellow, Offset(lotLeft(selected) + 1f, rowTop(selected) + 1f), Size(LOT_WIDTH - 2f, LOT_HEIGHT - 2f), style = Stroke(2.5f),
+                    )
                     shops.forEach { (lot, shop) ->
                         keepers[shop.keeper]?.let { s ->
                             val left = lot % 2 == 0
@@ -195,13 +202,10 @@ internal fun AvenueMap(
                         }
                         walking.forEach { w -> art["items/${w.item}"]?.let { bubble(it, w.x, w.y - SHOPPER, w.sold) } }
                     }
-                    if (selected != null) drawRect(
-                        Pixel.Yellow, Offset(lotLeft(selected) + 1f, rowTop(selected) + 1f), Size(LOT_WIDTH - 2f, LOT_HEIGHT - 2f), style = Stroke(2.5f),
-                    )
                 }
             }
             for (lot in 0 until Avenue.LOTS) LotKey(lot, shops[lot], day != null || closed, moving, unit) { onLot(lot) }
-            shops.forEach { (lot, shop) -> StockChip(lot, shop, day, lowAt, lot == selected, unit) }
+            shops.forEach { (lot, shop) -> StockChip(lot, shop, day, lowAt, unit) }
             shops.forEach { (lot, shop) ->
                 if (shop.keeper in shiny) SafariStar(
                     Pixel.Yellow, unit * 12,
@@ -232,10 +236,10 @@ private fun LotKey(lot: Int, shop: AvenueShop?, rushing: Boolean, moving: Boolea
     Box(
         Modifier.offset(unit * lotLeft(lot), unit * rowTop(lot)).size(unit * LOT_WIDTH, unit * LOT_HEIGHT)
             .semantics { contentDescription = name }.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
         if (shop == null) Column(
-            Modifier.background(Pixel.Outline.copy(alpha = 0.85f)).border(Sizes.Line, Color.White).padding(Spacing.M),
+            Modifier.padding(top = unit * PLATE_DOWN).background(Pixel.Outline.copy(alpha = 0.85f)).border(Sizes.Line, Color.White).padding(Spacing.M),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
             Glyph("plus", Color.White)
@@ -245,7 +249,7 @@ private fun LotKey(lot: Int, shop: AvenueShop?, rushing: Boolean, moving: Boolea
 }
 
 @Composable
-private fun StockChip(lot: Int, shop: AvenueShop, day: AvenueDay?, lowAt: Int, selected: Boolean, unit: Dp) {
+private fun StockChip(lot: Int, shop: AvenueShop, day: AvenueDay?, lowAt: Int, unit: Dp) {
     val out = shop.stock == 0
     val coming = day?.coming(lot) ?: 0
     val text = if (out && day != null) (if (coming > 0) "Soon" else "Out") else "×${shop.stock}"
@@ -253,12 +257,12 @@ private fun StockChip(lot: Int, shop: AvenueShop, day: AvenueDay?, lowAt: Int, s
     Row(
         Modifier.offset(unit * (if (lot % 2 == 0) 4 else MAP_WIDTH - 72), unit * (rowTop(lot) + CHIP_DOWN))
             .defaultMinSize(minWidth = unit * 68)
-            .background(Pixel.Outline).border(Sizes.Line, if (selected) Pixel.Yellow else Pixel.AvenueLine)
+            .background(Pixel.Outline).border(Sizes.Line, if (day != null && out && coming == 0) Pixel.Yellow else Pixel.AvenueLine)
             .padding(horizontal = Spacing.S, vertical = Spacing.XS)
             .semantics(mergeDescendants = true) { contentDescription = "${shop.kind.label}, ${shop.stock} ${shop.good.label} in stock" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        ItemIcon(shop.good.item, size = Sizes.IconS, description = null)
+        PlainItemIcon(shop.good.item, size = Sizes.IconS, description = null)
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }

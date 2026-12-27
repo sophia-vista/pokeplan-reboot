@@ -253,7 +253,7 @@ fun GameStore.avenueCamp(change: (AvenueState) -> AvenueState) {
 }
 
 fun GameStore.avenueSave(day: AvenueDay): AvenueDay = commit { d ->
-    val kept = d.world.avenueDay?.takeIf { it.books != null && it.day == day.day } ?: day
+    val kept = d.world.avenueDay?.takeIf { it.day == day.day && (it.books != null || it.seed != day.seed) } ?: day
     if (kept.books == null && kept.day != d.world.avenue.day) return@commit d to kept
     val (avenue, settled) = Avenue.close(d.world.avenue, kept)
     d.copy(world = d.world.copy(avenue = avenue, avenueDay = settled)) to settled
