@@ -373,4 +373,16 @@ class RescueBaseTest {
         )
         assertEquals(listOf(PokemonType.FIRE, null, PokemonType.GRASS, PokemonType.WATER), RescueBase.gummiOrder(state, 0))
     }
+
+    @Test
+    fun bestTeamOnlySwapsForMoreDamageAndKeepsHelpersBattling() {
+        val base = RescueState(helpers = listOf(RescueHelper(20, RescueJob.BATTLE), RescueHelper(20, RescueJob.GATHER)), floor = 10, recruited = RescueBase.recruits.toSet())
+        val state = base.copy(jobs = RescueBase.available(base).associateWith { RescueJob.GATHER })
+        val best = RescueBase.bestTeam(state)
+        assertEquals(state.helpers.map { it.job }, best.helpers.map { it.job })
+        assertEquals(RescueMatch.STRONG, RescueBase.match(best, RescueBase.shown(best, 0)))
+        assertEquals(RescueBase.species(state, 1), RescueBase.species(best, 1))
+        assertEquals(best, RescueBase.bestTeam(best))
+        assertTrue(RescueBase.species(state, 1) == RescueBase.swapOrder(state, 0).last())
+    }
 }

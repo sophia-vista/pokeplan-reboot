@@ -281,7 +281,11 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit, menu: @Composab
                         if (section == Section.MILESTONES) Milestones(state)
                     }
                     Place.EXPLORE -> Explore(state, model.store.nowMillis, visiting, { visiting = it }) { act(Sfx.DOOR_ENTER) { RescueBase.scout(it, model.store.nowMillis) } }
-                    else -> Helpers(state, if (place == Place.BATTLE) RescueJob.BATTLE else RescueJob.GATHER, amount, opened, { opened = if (opened == it) null else it; swapping = null }, swapping, { swapping = if (swapping == it) null else it }, ::act)
+                    else -> {
+                        if (place == Place.BATTLE && remember(state.helpers, state.lineup, state.floor, state.recruited) { RescueBase.bestTeam(state) != state })
+                            PixelButton("Best team for ${RescueBase.theme(state).title}", { act(Sfx.SELECT) { RescueBase.bestTeam(it) } }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
+                        Helpers(state, if (place == Place.BATTLE) RescueJob.BATTLE else RescueJob.GATHER, amount, opened, { opened = if (opened == it) null else it; swapping = null }, swapping, { swapping = if (swapping == it) null else it }, ::act)
+                    }
                 }
             }
         }
@@ -474,7 +478,10 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
         val power = { to: Int -> choosing = false; act(Sfx.EVOLUTION) { RescueBase.power(it, i, to) } }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clickable(onClickLabel = "Options for $name") { open(i) }, horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                Portrait(species, false, name, size = Sizes.SpriteS)
+                Column(Modifier.clickable(onClickLabel = "Swap $name", role = Role.Button) { swap(i) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Portrait(species, false, name, size = Sizes.SpriteS)
+                    if (RescueBase.available(state).size > 1) Text("Swap", style = MaterialTheme.typography.bodySmall, color = Module.WORLD.look.accent)
+                }
                 Column(Modifier.weight(1f)) {
                     val tags = listOfNotNull(
                         if (helper.job == RescueJob.BATTLE) MATCH_WORDS[RescueBase.match(state, species)] else null,
@@ -521,20 +528,49 @@ private fun Helpers(state: RescueState, job: RescueJob, amount: RescueBuy, opene
                             open(i)
                             act(Sfx.SELECT) { RescueBase.assign(it, i, if (helper.job == RescueJob.GATHER) RescueJob.BATTLE else RescueJob.GATHER) }
                         }, compact = true, color = Pixel.InkSoft)
-                        if (RescueBase.available(state).size > 1) PixelButton(if (swapping == i) "Keep" else "Swap", { swap(i) }, compact = true, color = Pixel.InkSoft)
+                        if (RescueBase.available(state).size > 1) PixelButton("Swap", { open(i); swap(i) }, compact = true, color = Pixel.InkSoft)
                     }
-                    if (swapping == i) Faces(RescueBase.available(state).filter { it != RescueBase.species(state, i) }, state.takeIf { helper.job == RescueJob.BATTLE }) { other -> act(Sfx.SELECT) { RescueBase.choose(it, i, other) }; swap(i) }
                     IqPicks(state, i) { skill -> act(Sfx.SELECT) { RescueBase.pick(it, i, skill) } }
                 }
                 PixelButton("Close", { open(i) }, Modifier.fillMaxWidth(), compact = true)
                 }
             }
         }
+        if (swapping == i) SwapPicker(state, i, name, { swap(i) }) { other -> act(Sfx.SELECT) { RescueBase.choose(it, i, other) }; swap(i) }
     }
     if (here.isNotEmpty() && away.isNotEmpty()) Fold("${if (job == RescueJob.GATHER) "Battling" else "Gathering"}, ${away.size}", others) { others = !others }
     RescueBase.hireCost(state)?.let { cost ->
         val species = RescueBase.species(state, state.helpers.size)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(APPLE, size = Sizes.IconL, description = null); PixelButton("Meet ${Dex.species(species).name} for ${short(cost)} Apples", { act(Sfx.RECRUIT) { RescueBase.hire(it) } }, Modifier.weight(1f), color = if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
+    }
+}
+
+@Composable
+private fun SwapPicker(state: RescueState, slot: Int, name: String, close: () -> Unit, pick: (Int) -> Unit) {
+    val battling = state.helpers[slot].job == RescueJob.BATTLE
+    val order = remember(slot, state.floor, state.lineup) { RescueBase.swapOrder(state, slot) }
+    Dialog(close, DialogProperties()) {
+        TextBox(Modifier.background(Pixel.Panel)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text("Swap $name", style = MaterialTheme.typography.titleMedium)
+                if (battling) {
+                    Area("Now", RescueBase.theme(state).title, RescueBase.foeTypes(state))
+                    Area("Next", RescueBase.nextTheme(state).title, RescueBase.nextTheme(state).types)
+                }
+                Column(Modifier.heightIn(max = PANEL).verticalScroll(rememberScrollState())) {
+                    Faces(order, state.takeIf { battling }, state, pick)
+                }
+                PixelButton("Close", close, Modifier.fillMaxWidth(), compact = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Area(label: String, title: String, types: List<PokemonType>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+        Text("$label: $title", style = MaterialTheme.typography.bodyMedium)
+        types.forEach { TypePlate(it, width = Sizes.SpriteS) }
     }
 }
 
@@ -589,14 +625,24 @@ private fun IqPicks(state: RescueState, slot: Int, pick: (RescueIq) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Faces(species: List<Int>, against: RescueState? = null, pick: (Int) -> Unit) {
+private fun Faces(species: List<Int>, against: RescueState? = null, team: RescueState? = null, pick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         species.forEach {
             val name = RescueBase.form(it).name
             Column(Modifier.width(Sizes.SpriteM).clickable(onClickLabel = "Pick $name", role = Role.Button) { pick(it) }, horizontalAlignment = Alignment.CenterHorizontally) {
                 Portrait(it, false, name, size = Sizes.SpriteS)
                 Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                against?.let { state -> MATCH_WORDS[RescueBase.match(state, it)]?.let { word -> Text(word, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) } }
+                against?.let { state -> MATCH_WORDS[RescueBase.match(state, it)]?.let { word -> Text(word, style = MaterialTheme.typography.bodySmall, color = if (word == "Strong") Module.WORLD.look.accent else Pixel.InkSoft) } }
+                team?.let { state ->
+                    val note = when {
+                        state.helpers.indices.any { slot -> RescueBase.species(state, slot) == it } -> "In team"
+                        state.veterans.isNotEmpty() && it !in state.veterans -> "New face"
+                        state.jobs[it] == RescueJob.GATHER && against != null -> "Gathers"
+                        state.jobs[it] == RescueJob.BATTLE && against == null -> "Battles"
+                        else -> null
+                    }
+                    note?.let { word -> Text(word, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
+                }
             }
         }
     }

@@ -455,6 +455,27 @@ object RescueBase {
         return state.copy(lineup = places, helpers = helpers, jobs = known)
     }
 
+    fun swapOrder(state: RescueState, slot: Int): List<Int> {
+        val mine = species(state, slot)
+        val team = state.helpers.indices.map { species(state, it) }.toSet()
+        val battling = state.helpers.getOrNull(slot)?.job == RescueJob.BATTLE
+        return (available(state) - mine).sortedWith(
+            compareBy<Int> { it in team }
+                .thenByDescending { if (battling) damage(choose(state, slot, it).let { next -> assign(next, slot, RescueJob.BATTLE) }) else 0.0 },
+        )
+    }
+
+    fun nextTheme(state: RescueState): RescueTheme = theme(state, ((state.floor - 1) / BOSS_EVERY + 1) * BOSS_EVERY + 1)
+
+    fun bestTeam(state: RescueState): RescueState =
+        state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }.fold(state) { now, slot ->
+            val team = now.helpers.indices.map { species(now, it) }.toSet()
+            val best = (available(now) - team).map { assign(choose(now, slot, it), slot, RescueJob.BATTLE) }.maxByOrNull(::damage)
+            if (best != null && damage(best) > damage(now)) best else now
+        }
+
+    private fun damage(state: RescueState): Double = state.helpers.indices.filter { state.helpers[it].job == RescueJob.BATTLE }.sumOf { strength(state, it) }
+
     private fun remembered(state: RescueState): Map<Int, RescueJob> =
         state.jobs + state.helpers.indices.associate { species(state, it) to state.helpers[it].job }
 
