@@ -39,6 +39,8 @@ import app.pokeplan.app.world.safariEgg
 import app.pokeplan.app.world.safariNextDay
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.ui.theme.onFill
+import androidx.compose.ui.text.font.FontWeight
 import app.pokeplan.link.LinkRules
 import kotlin.random.Random
 import app.pokeplan.ui.AnimatedSprite
@@ -72,6 +74,7 @@ import kotlin.math.roundToInt
 
 private const val TICK_MILLIS = 100
 private const val SAVE_MILLIS = 10_000
+private const val MONEY = "\u20B1"
 private const val FAST = 2
 private const val FRIEND_DAYS = 3
 
@@ -174,7 +177,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                         onEgg = { model.store.safariEgg(); park = model.data.world.safari; selected = null },
                         onGrow = { park.plots[plot]?.resident?.let { r -> change { Safari.grow(it, r) }; model.haptic(); model.tap(Sfx.ITEM_GET) } },
                     )
-                    if (step != SafariStep.MOVE) {
+                    if (plot == null) {
                         Safari.event(park)?.let { Text(it.line, style = MaterialTheme.typography.bodyLarge) }
                         WishLine(park)
                         PixelButton("Open the gates", {
@@ -239,7 +242,7 @@ private fun feeling(park: SafariPark, plot: Int, resident: SafariResident): Stri
 private fun ParkPurse(park: SafariPark) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.semantics(mergeDescendants = true) { contentDescription = "${park.money} park money" }) {
-            Text("${park.money}", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text("$MONEY${park.money}", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontSize = MaterialTheme.typography.titleMedium.fontSize), color = Color.White)
             if (LocalDensity.current.fontScale < LARGE_TEXT) Text("park money", style = MaterialTheme.typography.bodySmall, color = Color.White)
         }
         StarRow(park.stars, "${park.stars} of ${Safari.STAR_FAME.size} park stars", Pixel.Yellow, Color.White)
@@ -267,7 +270,7 @@ private fun DayBar(part: Float) {
 private fun WishLine(park: SafariPark) {
     val met = Safari.met(park)
     Row(Modifier.semantics(mergeDescendants = true) { if (met) contentDescription = words(park.wish) + ", ready" }, horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Text(words(park.wish), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text("${words(park.wish)}, $MONEY${Safari.wishPays(park)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         if (met) Glyph("check", Pixel.Green, size = Sizes.IconS)
     }
 }
@@ -298,6 +301,7 @@ private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -
                 }
                 Text("Likes ${name(resident.friend)}, avoids ${the(resident.foe)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Text(feeling(park, plot, resident), style = MaterialTheme.typography.bodyMedium, color = if (Safari.hasFoe(park, plot)) Pixel.Warning else if (Safari.mood(park, plot) == Safari.MOOD_MOST) Pixel.Green else Pixel.InkSoft)
+                if (resident.grows != null && resident !in park.grown && !Safari.canGrow(park, resident)) Text("${park.happyDays[resident] ?: 0}/${Safari.GROW_DAYS} happy days to grow up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(here.place.label, style = MaterialTheme.typography.titleMedium)
@@ -309,10 +313,7 @@ private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -
         ItemIcon("mystery-egg", size = Sizes.IconL, description = null)
         PixelButton("Take the egg home", onEgg, Modifier.weight(1f), color = Pixel.Green)
     }
-    if (resident != null && !moving && resident.grows != null && resident !in park.grown) {
-        if (Safari.canGrow(park, resident)) PixelButton("Let ${name(resident)} grow up", onGrow, Modifier.fillMaxWidth(), color = Pixel.Green)
-        else Text("${park.happyDays[resident] ?: 0}/${Safari.GROW_DAYS} happy days to grow up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
+    if (resident != null && !moving && Safari.canGrow(park, resident)) PixelButton("Let ${name(park, resident)} grow up", onGrow, Modifier.fillMaxWidth(), color = Pixel.Green)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (moving) "Stay here" else "Move", onMove, Modifier.weight(1f), color = Pixel.InkSoft)
         if (!moving) PixelButton("Change", onChange, Modifier.weight(1f), color = Pixel.InkSoft)
@@ -338,7 +339,7 @@ private fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClo
         val (placed, free) = team.partition { resident -> park.plots.values.any { it.resident == resident } }
         @Composable
         fun Member(resident: SafariResident, value: String) =
-            FactRow(name(park, resident), likes(park, resident, plot), lead = { ResidentFace(park, resident) }, value = value, onClick = { onPick { Safari.settleIn(it, resident, plot) } })
+            FactRow(name(park, resident), likes(resident), lead = { ResidentFace(park, resident) }, value = value, below = { MoodBar(Safari.moodAt(park, resident, plot)) }, onClick = { onPick { Safari.settleIn(it, resident, plot) } })
         free.forEach { Member(it, "Settle in") }
         SafariPlace.entries.filter { !it.home && it != here?.place }.forEach { place ->
             val have = park.built[place] ?: 0
@@ -351,7 +352,7 @@ private fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClo
         if (others.isNotEmpty()) WorldHead("Invite someone new")
         others.forEach { resident ->
             val ready = park.money >= resident.price && park.stars >= resident.stars
-            FactRow(name(resident), likes(park, resident, plot), lead = { ResidentFace(park, resident) }, action = "Invite ${resident.price}".takeIf { ready }, value = if (ready) "" else price(resident.price, resident.stars), onClick = if (ready) ({ onPick { Safari.invite(it, resident, plot) } }) else null)
+            FactRow(name(resident), likes(resident), lead = { ResidentFace(park, resident) }, below = { MoodBar(Safari.moodAt(park, resident, plot)) }, action = "Invite ${resident.price}".takeIf { ready }, value = if (ready) "" else price(resident.price, resident.stars), onClick = if (ready) ({ onPick { Safari.invite(it, resident, plot) } }) else null)
         }
         if (placed.isNotEmpty()) WorldHead("Works elsewhere")
         placed.forEach { Member(it, "Move here") }
@@ -359,20 +360,19 @@ private fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClo
     }
 }
 
-private fun likes(park: SafariPark, resident: SafariResident, plot: Int): String =
-    "${resident.home.label}. Likes ${name(resident.friend)}. Mood ${Safari.moodAt(park, resident, plot)}/${Safari.MOOD_MOST}"
+private fun likes(resident: SafariResident): String = "Likes ${name(resident.friend)}"
 
 @Composable
 private fun WorkerKey(species: Int, job: String, busy: Boolean, needed: Boolean, still: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val state = if (busy) "Busy" else job
     Column(
         modifier.semantics(mergeDescendants = true) { contentDescription = "${Dex.species(species).name}, $state" }
-            .border(Sizes.Line, if (needed && !busy) Module.WORLD.look.accent else Pixel.Border).background(Pixel.Panel)
+            .border(Sizes.Line, if (needed && !busy) Module.WORLD.look.accent else Pixel.Border).background(if (needed && !busy) Module.WORLD.look.accent else Pixel.Panel)
             .clickable(enabled = needed && !busy, role = Role.Button, onClick = onClick).padding(Spacing.S),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         AnimatedSprite(Dex.defaultForm(species).id, false, "", Modifier.alpha(if (busy) FAINT + FAINT else 1f), size = Sizes.SpriteM, animate = !still, fixedScale = (LocalDensity.current.density * 2).roundToInt())
-        Text(state, style = MaterialTheme.typography.bodyMedium, color = if (busy) Pixel.InkSoft else Pixel.Ink)
+        Text(state, style = MaterialTheme.typography.bodyMedium, color = if (busy) Pixel.InkSoft else if (needed) onFill(Module.WORLD.look.accent) else Pixel.Ink)
     }
 }
 
@@ -400,7 +400,8 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
         books.star?.let { Text("The park has $it ${if (it == 1) "star" else "stars"} now!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green) }
         listOf("Tickets" to books.tickets, "Food stall" to books.stalls, "Shiny resident" to books.shiny, "Wish granted" to books.wish, "Meals and pay" to -books.pay, "Upkeep" to -books.upkeep)
             .filter { it.second != 0 }.forEach { (label, amount) -> BookLine(label, if (amount > 0) "+$amount" else "$amount") }
-        BookLine("Today", if (books.net > 0) "+${books.net}" else "${books.net}", true)
+        BookLine("Today", if (books.net > 0) "+$MONEY${books.net}" else "${books.net}", true)
+        if (books.rating < Safari.STAR_FAME.size) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Plan day ${park.day}", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
     }
 }

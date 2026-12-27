@@ -8,11 +8,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -50,6 +48,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.ui.Portrait
+import androidx.compose.foundation.layout.width
 import kotlinx.coroutines.delay
 import app.pokeplan.world.ParkVisitor
 import androidx.compose.runtime.mutableStateOf
@@ -95,6 +95,8 @@ private const val EMOTE_SECONDS = 2.5f
 private const val BUDDY_KEY = 7919L
 private const val FRIEND_KEY = 3571L
 private const val SAID_MILLIS = 3_000L
+private const val UNHAPPY = 2
+private const val FIT_LEAST = 0.8f
 private const val LEAVE_SPEED = 60f
 
 internal class SafariGuestFriend(val species: Int, val from: String)
@@ -495,6 +497,9 @@ private fun DrawScope.park(
         }
     }
     layers.sortedBy { it.first }.forEach { it.second() }
+    if (day == null) Safari.homes(park).filter { Safari.mood(park, it) < UNHAPPY }.forEach { plot ->
+        art["safari/emote_wonder"]?.let { pixels(it, left(plot) * CELL + 2f, top(plot) * CELL + 2f) }
+    }
     emote?.let { (pose, mood) -> art["safari/emote_$mood"]?.let { pixels(it, pose.x - it.width / 2f, pose.y - 40f) } }
     if (day != null) routes.dropLast(1).forEach { route ->
         val stop = route.stops.firstOrNull { it.asks && seconds in it.from..it.from + BUBBLE_SECONDS } ?: return@forEach
@@ -528,14 +533,16 @@ internal fun SafariMap(
     var greeted by remember { mutableFloatStateOf(-EMOTE_SECONDS * 2) }
     val accent = Module.WORLD.look.accent
     BoxWithConstraints(modifier.clipToBounds().background(Pixel.Meadow)) {
-        val unit = maxWidth / MAP_WIDTH
+        val wide = maxWidth / MAP_WIDTH
+        val whole = maxHeight / (MAP_HEIGHT - TREES)
+        val unit = if (day == null && selected == null && whole < wide && whole >= wide * FIT_LEAST) whole else wide
         val unitPx = with(LocalDensity.current) { unit.toPx() }
         LaunchedEffect(selected, scroll.viewportSize, scroll.maxValue) {
             val trees = (TREES * unitPx).toInt()
             val wanted = if (selected == null) trees else maxOf(trees, ((top(selected) + HOME_HEIGHT + 0.5f) * CELL * unitPx).toInt() - scroll.viewportSize)
             scroll.animateScrollTo(minOf(wanted, scroll.maxValue, if (selected == null) scroll.maxValue else (top(selected) * CELL * unitPx).toInt()))
         }
-        Box(Modifier.fillMaxWidth().verticalScroll(scroll)) {
+        Box(Modifier.align(Alignment.TopCenter).width(unit * MAP_WIDTH).verticalScroll(scroll)) {
             Canvas(Modifier.size(unit * MAP_WIDTH, unit * MAP_HEIGHT)) {
                 val seconds = dayTime()
                 withTransform({ scale(unitPx, unitPx, Offset.Zero); translate(-MAP_EDGE.toFloat(), 0f) }) {
@@ -558,7 +565,6 @@ internal fun SafariMap(
                 onBuddy()
             }
             park.plots.forEach { (plot, here) ->
-                if (day == null && here.resident != null) MoodMark(Safari.mood(park, plot), plot, unit)
                 if (here.resident in park.shiny) Box(
                     Modifier.offset(unit * ((left(plot) + HOME_WIDTH) * CELL - MAP_EDGE) - Sizes.IconS, unit * (top(plot) * CELL)).size(Sizes.IconS)
                         .background(Pixel.Outline).border(Sizes.Hairline, Pixel.Yellow).clearAndSetSemantics {},
@@ -574,13 +580,6 @@ internal fun SafariMap(
         }
     }
 }
-
-@Composable
-private fun BoxScope.MoodMark(mood: Int, plot: Int, unit: Dp) = Box(
-    Modifier.offset(unit * (left(plot) * CELL - MAP_EDGE), unit * (top(plot) * CELL)).size(Sizes.IconS)
-        .background(Pixel.Outline).border(Sizes.Hairline, Color.White).clearAndSetSemantics {},
-    contentAlignment = Alignment.Center,
-) { Box(Modifier.size(Spacing.M).background(if (mood >= Safari.HAPPY) Pixel.Green else Pixel.Warning)) }
 
 @Composable
 internal fun SafariStar(color: Color, size: Dp, modifier: Modifier = Modifier) {
@@ -605,7 +604,8 @@ private fun WalkerKey(label: String, unit: Dp, pose: () -> Pose?, onClick: () ->
 private fun BoxScope.PlotKey(park: SafariPark, plot: Int, unit: Dp, onClick: () -> Unit) {
     val here = park.plots[plot]
     val resident = here?.resident
-    val name = if (resident != null) "${Dex.species(resident.species).name}'s home${if (park.egg?.plot == plot) ", with an egg" else ""}" else here?.place?.label ?: "Free plot"
+    val unhappy = if (resident != null && Safari.mood(park, plot) < UNHAPPY) ", unhappy" else ""
+    val name = if (resident != null) "${Dex.species(Safari.species(park, resident)).name}'s home$unhappy${if (park.egg?.plot == plot) ", with an egg" else ""}" else here?.place?.label ?: "Free plot"
     Box(
         Modifier.offset(unit * (left(plot) * CELL - MAP_EDGE), unit * (top(plot) * CELL)).size(unit * (HOME_WIDTH * CELL), unit * (HOME_HEIGHT * CELL))
             .semantics { contentDescription = name }.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
@@ -620,16 +620,14 @@ private fun TroubleMark(park: SafariPark, trouble: SafariTrouble, unit: Dp, busy
     val at = markOf(trouble)
     val who = park.plots[trouble.plot]?.resident?.takeIf { trouble.job == SafariJob.MEAL || trouble.job == SafariJob.WANDER }?.let { ", " + Dex.species(it.species).name }.orEmpty()
     val x = (unit * (at.x - MAP_EDGE) - Spacing.Target / 2).coerceIn(0.dp, unit * MAP_WIDTH - Spacing.Target)
+    val helper = Dex.defaultForm(Safari.species(park, trouble.job.worker)).id
     Box(
         Modifier.offset(x, unit * at.y - Spacing.Target / 2).size(Spacing.Target).semantics { contentDescription = trouble.job.label + who }
             .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(Sizes.IconS).alpha(if (busy) DIM else 1f).background(Pixel.GateTake).border(Sizes.Line, Color.White), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.Tight)) {
-                Box(Modifier.size(Spacing.XS, Spacing.S).background(Color.White))
-                Box(Modifier.size(Spacing.XS).background(Color.White))
-            }
+        Box(Modifier.alpha(if (busy) DIM else 1f).background(Pixel.GateTake).padding(Spacing.Tight).clearAndSetSemantics {}) {
+            Portrait(helper, false, "", size = Sizes.IconL, framed = false)
         }
     }
 }
