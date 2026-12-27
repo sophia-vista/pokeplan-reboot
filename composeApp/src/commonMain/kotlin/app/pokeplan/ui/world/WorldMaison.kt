@@ -410,7 +410,7 @@ private fun VisitorCard(model: AppModel, onClose: () -> Unit) {
         ) {
             Sprite(Maison.DIANCIE, false, "Diancie", size = Sizes.SpriteL)
             Text("Diancie joined you", style = MaterialTheme.typography.titleLarge, color = Pixel.Ink, textAlign = TextAlign.Center)
-            Text("The trophy wall is full. Diancie waits in your PC.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+            Text("Full wall! Look in your PC.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
             PixelButton("Welcome", onClose, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
         }
     }
@@ -478,7 +478,7 @@ private fun TeamPage(
             if (draft.size < line.size) PixelButton("Choose from your Pokémon", onAdd, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
             Text("Style bonuses", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             Bonuses(state, line, draft, shown, theme)
-            Text("A species can lead only one line at a time.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+            Text("Each species leads only one line.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
             if (draft != state.team(line) && state.streak(line) > 0) {
                 Text("Saving ends the run of ${state.streak(line)}.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.Warning, textAlign = TextAlign.Center)
             }
