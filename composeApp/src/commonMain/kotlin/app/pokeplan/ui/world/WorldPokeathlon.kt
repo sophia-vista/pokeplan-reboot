@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,8 +54,10 @@ import app.pokeplan.app.world.athlonJuice
 import app.pokeplan.app.world.athlonLeave
 import app.pokeplan.app.world.athlonStart
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.pokemon.ApricornBall
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.actionAnimation
@@ -221,9 +224,16 @@ private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (At
         team.forEach { p ->
             val eats = p.id in fed
             val juice = Pokeathlon.juiced(world, course, p.id)
-            Entrant(course, p, eats, juice, true) { toggle(p.id) }
+            val thirsty = juice < Pokeathlon.JUICE_MOST && Pokeathlon.apricorns(world) >= Pokeathlon.JUICE_COST
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Box(Modifier.weight(1f)) { Entrant(course, p, eats, juice, true) { toggle(p.id) } }
+                if (thirsty) JuiceKey(p.nickname) { model.store.athlonJuice(course, p.id) }
+            }
             if (!champion && !eats && berries > fed.size) PixelButton("Feed ${p.nickname} a berry", { fed.add(p.id) }, color = Pixel.InkSoft, compact = true)
-            if (juice < Pokeathlon.JUICE_MOST && Pokeathlon.apricorns(world) >= Pokeathlon.JUICE_COST) PixelButton("Aprijuice: ${Pokeathlon.JUICE_COST} apricorns, one star", { model.store.athlonJuice(course, p.id) }, color = Pixel.InkSoft, compact = true)
+        }
+        if (Pokeathlon.apricorns(world) >= Pokeathlon.JUICE_COST && team.any { Pokeathlon.juiced(world, course, it.id) < Pokeathlon.JUICE_MOST }) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            ApricornBall.apricorns.filter { (world.items[it] ?: 0) > 0 }.forEach { ItemIcon(it) }
+            Soft("${Pokeathlon.JUICE_COST} apricorns make one Aprijuice.")
         }
     }
     if (!champion) {
@@ -274,6 +284,14 @@ private fun Entrant(course: Course, p: OwnedPokemon, fed: Boolean, juice: Int, o
         lead = { Box(Modifier.border(Sizes.Line * 2, if (on) Module.WORLD.look.accent else Color.Transparent).padding(Sizes.Line * 2)) { OwnedFace(p) } },
         value = if (on) "Picked" else "", onClick = tap,
     )
+}
+
+@Composable
+private fun JuiceKey(name: String, give: () -> Unit) {
+    Box(
+        Modifier.size(Spacing.Target).border(Sizes.Line, Pixel.InkSoft).clickable(onClick = give).semantics { contentDescription = "Give $name Aprijuice, one star" },
+        contentAlignment = Alignment.Center,
+    ) { ItemIcon("berry-juice", size = Spacing.Target, description = null) }
 }
 
 @Composable

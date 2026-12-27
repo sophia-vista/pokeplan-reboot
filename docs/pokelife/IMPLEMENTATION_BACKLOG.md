@@ -36,7 +36,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 | REP-280 | **Guild Expedition:** built: moves, items, traps, leaving, IQ skills, upgrades, four dungeons, recruits, shops, Monster Houses, and roguelike slice 1 (starter pick, room reveal, map). Open: slices 2 to 4. `MODULES/DEEP_DIVE.md` | The owner tries it on the phone |
 | REP-281 | **Region games:** ten deep side games, one per region, opened from the map. `MODULES/REGION_GAMES.md` | In its build order. Done: doors on the map (#809), engine test, Sinnoh's first slice (#810), Kanto's Safari Zone first slice |
 | REP-323 | **Pokéathlon:** festival of three events, ten events, campaign and long goal. `MODULES/POKEATHLON.md` | Built: festival, ten events, campaign and long goal. Not yet tried on a phone |
-| REP-326 | **Battle systems:** move effects, fight poses and the grid engine. `FEATURES/BATTLE_SYSTEMS.md` | In progress: move effects (Rescue Base) and grid engine built. Next: attack poses up and side, then the grid engine in Guild Expedition |
+| REP-326 | **Battle systems:** move effects, fight poses and the grid engine. `FEATURES/BATTLE_SYSTEMS.md` | In progress: move effects, attack poses (Rescue Base) and grid engine built. Next: the grid engine in Guild Expedition |
 | REP-231 | **Trim the long spec files** (`MODULES/WORLD.md`, `MINT.md`, `PLAN.md`, `HEAL.md`, `FEATURES/DESIGN_SYSTEM.md`, `POKEMON_ECOSYSTEM.md`): all are near 5,000 words or over | - |
 
 ## Pokémon batch, order of work
