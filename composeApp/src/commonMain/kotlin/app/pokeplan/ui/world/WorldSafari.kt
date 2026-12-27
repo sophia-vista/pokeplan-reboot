@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +57,7 @@ import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.screens.LocalBuddy
 import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.stillMotion
@@ -87,6 +89,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     var park by remember { mutableStateOf(model.data.world.safari) }
     var day by remember { mutableStateOf(model.data.world.safariDay) }
     var selected by remember { mutableStateOf<Int?>(null) }
+    var page by remember { mutableStateOf(0) }
     var step by remember { mutableStateOf(SafariStep.LOOK) }
     val still = model.stillMotion()
     val foreground = rememberInForeground()
@@ -127,6 +130,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     GameSession(model, foreground, save = { day?.let(::keep) }, leave = { day?.let { model.store.safariSave(it) } }) {
         while (true) { idle(null) { p, _ -> p }; delay(AWAY_REFRESH) }
     }
+    LaunchedEffect(day?.books?.egg) { if (day?.books?.egg != null) park.egg?.let { page = it.plot / Safari.PLOTS } }
     LaunchedEffect(Unit) {
         snapshotFlow { clock.value }.collect { seconds ->
             val now = day?.takeIf { it.books == null } ?: return@collect
@@ -152,32 +156,44 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             val now = day
             if (now != null && open) DayBar(now.millis / Safari.OPEN_MILLIS.toFloat())
-            SafariMap(
-                park, now, clock, { (day?.millis ?: 0) / 1000f + if (day?.books == null) (clock.value - countedAt.floatValue).coerceIn(0f, TICK_MILLIS / 1000f) * pace else 0f }, still, buddy, friend, selected ?: park.egg?.plot?.takeIf { now?.books?.egg != null }, step == SafariStep.MOVE, scroll,
-                Modifier.fillMaxWidth().weight(1f),
-                onPlot = { plot ->
-                    val from = selected
-                    model.tap(Sfx.CURSOR)
-                    if (step == SafariStep.MOVE && from != null) {
-                        change { Safari.swap(it, from, plot) }
-                        step = SafariStep.LOOK
-                        selected = plot
-                    } else {
-                        selected = if (plot == from) null else plot
-                        step = if (plot in park.plots) SafariStep.LOOK else SafariStep.CHANGE
-                    }
-                },
-                onBuddy = { model.haptic(); model.tap(Sfx.SELECT) },
-                onTrouble = { if (pace > 0) send(it) },
-                gifts = List(SafariIdle.gifts(park, wall)) { SafariIdle.giver(park, it) },
-                onGift = {
-                    val gift = SafariIdle.keepsake(park)
-                    val from = Dex.species(SafariIdle.giver(park, 0)).name
-                    val coins = SafariIdle.giftPays(park)
-                    note = "$from left a ${gift.label}" + if (coins > 0) " and ${safariMoney(coins)}" else ""
-                    idle(Sfx.ITEM_GET, SafariIdle::take)
-                },
+            if (park.stars >= Safari.ZONE_STARS[Safari.PLOTS / Safari.ZONE_PLOTS]) PixelChoice(
+                (0 until Safari.PAGES).toList<Int?>(), page, { shown -> Safari.PAGE_NAMES[shown ?: 0] + waitingOn(day, shown ?: 0) },
+                { shown -> page = shown ?: 0; model.tap(Sfx.CURSOR) }, Modifier.padding(horizontal = Spacing.S, vertical = Spacing.XS), key = Module.WORLD.look.accent,
             )
+            val marked = selected ?: park.egg?.plot?.takeIf { now?.books?.egg != null }
+            val shownPark = remember(park, page) { Safari.page(park, page) }
+            val locks = (0 until Safari.PLOTS).filter { !Safari.isOpen(park, page * Safari.PLOTS + it) }.associateWith { Safari.zoneStars(page * Safari.PLOTS + it) }
+            key(page) {
+                SafariMap(
+                    shownPark, now?.let { Safari.page(it, page) }, clock, { (day?.millis ?: 0) / 1000f + if (day?.books == null) (clock.value - countedAt.floatValue).coerceIn(0f, TICK_MILLIS / 1000f) * pace else 0f }, still, buddy, friend.takeIf { page == 0 }, marked?.takeIf { it / Safari.PLOTS == page }?.rem(Safari.PLOTS), step == SafariStep.MOVE, scroll,
+                    Modifier.fillMaxWidth().weight(1f),
+                    onPlot = { local ->
+                        val plot = page * Safari.PLOTS + local
+                        val from = selected
+                        model.tap(Sfx.CURSOR)
+                        if (step == SafariStep.MOVE && from != null) {
+                            change { Safari.swap(it, from, plot) }
+                            step = SafariStep.LOOK
+                            selected = plot
+                        } else {
+                            selected = if (plot == from) null else plot
+                            step = if (plot in park.plots) SafariStep.LOOK else SafariStep.CHANGE
+                        }
+                    },
+                    onBuddy = { model.haptic(); model.tap(Sfx.SELECT) },
+                    onTrouble = { if (pace > 0) send(it) },
+                    gifts = if (page == 0) List(SafariIdle.gifts(park, wall)) { SafariIdle.giver(park, it) } else emptyList(),
+                    onGift = {
+                        val gift = SafariIdle.keepsake(park)
+                        val from = Dex.species(SafariIdle.giver(park, 0)).name
+                        val coins = SafariIdle.giftPays(park)
+                        note = "$from left a ${gift.label}" + if (coins > 0) " and ${safariMoney(coins)}" else ""
+                        idle(Sfx.ITEM_GET, SafariIdle::take)
+                    },
+                    locks = locks,
+                    main = page == 0,
+                )
+            }
             Box(Modifier.fillMaxWidth().height(Sizes.Frame).background(Module.WORLD.look.accent))
             val plot = selected
             when {
@@ -194,10 +210,12 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
                         onChange = { step = SafariStep.CHANGE },
                         onEgg = { model.store.safariEgg(); park = model.data.world.safari; selected = null },
                         onGrow = { park.plots[plot]?.resident?.let { r -> change { Safari.grow(it, r) }; model.haptic(); model.tap(Sfx.ITEM_GET) } },
+                        onRides = { park.plots[plot]?.resident?.let { r -> change { Safari.addRides(it, r) }; model.haptic(); model.tap(Sfx.ITEM_GET) } },
                     )
                     if (plot == null) {
                         Safari.event(park)?.let { Text(it.line, style = MaterialTheme.typography.bodyLarge) }
                         WishLine(park)
+                        PerfectLine(park)
                         if (park.lastNet > 0) SafariAway(park, wall, note, { note = null; idle(Sfx.ITEM_GET, SafariIdle::collect) }, { sheet = it; model.tap(Sfx.CURSOR) })
                         PixelButton("Open the gates", {
                             selected = null
@@ -246,7 +264,24 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
 }
 
 private const val AWAY_REFRESH = 30_000L
+private const val PERFECT_FROM = 3
 private const val CHOICES_SHARE = 1.4f
+
+private fun waitingOn(day: SafariDay?, page: Int): String {
+    val now = day?.takeIf { it.books == null } ?: return ""
+    val count = now.troubles.count { it.plot / Safari.PLOTS == page && now.waits(it) }
+    return if (count > 0) " $count" else ""
+}
+
+@Composable
+private fun PerfectLine(park: SafariPark) {
+    if (park.mew || park.stars < PERFECT_FROM) return
+    val unhappy = Safari.unhappy(park)
+    Text(
+        "Perfect: ${park.stars}/${Safari.STAR_FAME.size} stars, ${Safari.working(park)}/${SafariResident.entries.size} working, ${Safari.nicest(park)}/${SafariPlace.homes.size} homes" + if (unhappy > 0) ", $unhappy unhappy" else "",
+        style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+    )
+}
 
 private fun name(resident: SafariResident): String = Dex.species(resident.species).name
 
@@ -288,9 +323,9 @@ private fun ParkPurse(park: SafariPark) {
 }
 
 @Composable
-private fun StarRow(stars: Int, spoken: String, on: Color, off: Color) {
+private fun StarRow(stars: Int, spoken: String, on: Color, off: Color, of: Int = Safari.STAR_FAME.size) {
     Row(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
-        repeat(Safari.STAR_FAME.size) { i -> SafariStar(if (i < stars) on else off, Spacing.L, Modifier.padding(Spacing.Tight).alpha(if (i < stars) 1f else FAINT)) }
+        repeat(of) { i -> SafariStar(if (i < stars) on else off, Spacing.L, Modifier.padding(Spacing.Tight).alpha(if (i < stars) 1f else FAINT)) }
     }
 }
 
@@ -317,7 +352,7 @@ private fun ResidentFace(park: SafariPark, resident: SafariResident) =
     Portrait(Dex.defaultForm(Safari.species(park, resident)).id, resident in park.shiny, "", size = pagePortraitSize())
 
 @Composable
-private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -> Unit, onChange: () -> Unit, onEgg: () -> Unit, onGrow: () -> Unit) {
+private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -> Unit, onChange: () -> Unit, onEgg: () -> Unit, onGrow: () -> Unit, onRides: () -> Unit) {
     val here = park.plots[plot] ?: return
     val resident = here.resident
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
@@ -344,6 +379,11 @@ private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -
         PixelButton("Take the egg home", onEgg, Modifier.weight(1f), color = Pixel.Green)
     }
     if (resident != null && !moving && Safari.canGrow(park, resident)) PixelButton("Let ${name(park, resident)} grow up", onGrow, Modifier.fillMaxWidth(), color = Pixel.Green)
+    if (resident != null && !moving && resident in Safari.RIDERS) when {
+        resident in park.rides -> Text("Gives rides to guests while happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        park.stars < Safari.RIDE_STARS -> Text("Rides at ${Safari.RIDE_STARS} stars", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else -> PixelButton("Offer rides ${safariMoney(Safari.RIDE_PRICE)}", onRides, Modifier.fillMaxWidth(), color = Pixel.InkSoft, enabled = Safari.canAddRides(park, resident))
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (moving) "Stay here" else "Move", onMove, Modifier.weight(1f), color = Pixel.InkSoft)
         if (!moving) PixelButton("Change", onChange, Modifier.weight(1f), color = Pixel.InkSoft)
@@ -414,7 +454,7 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
                 Text("The gates are closed", style = MaterialTheme.typography.titleMedium)
                 Text("${day.guests} guests, helped ${books.helped} of ${books.troubles}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            StarRow(books.rating, "Day rating ${books.rating} of 3", Pixel.Gold, Pixel.InkSoft)
+            StarRow(books.rating, "Day rating ${books.rating} of ${Safari.RATING_MOST}", Pixel.Gold, Pixel.InkSoft, Safari.RATING_MOST)
         }
         books.egg?.let { resident ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -433,11 +473,12 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
             val now = Dex.species(worker.stages[stage]).name
             Text(if (worker.stages[stage] != worker.stages[stage - 1]) "${Dex.species(worker.stages[stage - 1]).name} grew into $now!" else "$now works faster now!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
         }
+        if (books.mew) Text("${Dex.species(Safari.MEW_SPECIES).name} joined your PC!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
         books.star?.let { Text("The park has $it ${if (it == 1) "star" else "stars"} now!", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green) }
-        listOf("Tickets" to books.tickets, "Food stall" to books.stalls, "Shiny resident" to books.shiny, "Wish granted" to books.wish, "Meals and pay" to -books.pay, "Upkeep" to -books.upkeep)
+        listOf("Tickets" to books.tickets, "Food stall" to books.stalls, "Rides" to books.rides, "Shiny resident" to books.shiny, "Wish granted" to books.wish, "Meals and pay" to -books.pay, "Upkeep" to -books.upkeep)
             .filter { it.second != 0 }.forEach { (label, amount) -> BookLine(label, if (amount > 0) "+$amount" else "$amount") }
         BookLine("Today", if (books.net > 0) "+${safariMoney(books.net)}" else "${books.net}", true)
-        if (books.rating < Safari.STAR_FAME.size) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (books.rating < Safari.RATING_MOST) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Plan day ${park.day}", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
     }
 }

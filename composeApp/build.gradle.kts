@@ -54,12 +54,15 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/avenue")) { include("*.png"); into("files/avenue") }
     from(rootProject.file("assets/maison")) { include("*.png"); into("files/maison") }
     from(rootProject.file("assets/pelago")) { include("*.png"); into("files/pelago") }
+    from(rootProject.file("assets/galar")) { include("*.png"); into("files/galar") }
+    from(rootProject.file("assets/hisui")) { include("*.png"); into("files/hisui") }
     from(rootProject.file("assets/rescue-maps")) { include("FRIEND_AREA_*.png"); into("files/rescue-maps") }
     from(rootProject.file("assets/rescue-maps")) {
         include("TEAM_BASE_*_BASIC.png", "TEAM_BASE_*_CONSTRUCTION.png", "TEAM_BASE_*_FINAL.png", "POKEMON_SQUARE.png", "SQUARE.png", "MAKUHITA_DOJO.png", "PELIPPER_POST_OFFICE.png")
         rename { it.lowercase().replace('_', '-') }
         into("files/world")
     }
+    from(rootProject.file("assets/paldea")) { include("*.png", "*.js"); into("files/paldea") }
     from(rootProject.file("assets/rescue-maps")) {
         include(*storyRescueMaps)
         rename { it.lowercase().replace('_', '-') }
@@ -146,6 +149,7 @@ kotlin {
             implementation(compose.foundation)
             implementation(compose.material3)
             implementation(compose.components.resources)
+            implementation(libs.quickjs.kt)
             implementation("org.jetbrains.compose.ui:ui-backhandler:${libs.versions.compose.get()}")
             implementation("org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0")
         }

@@ -14,7 +14,7 @@ class RegionGameBarTest {
         val model = AppModel(GameStore(MemoryStorage(), object : Clock { override fun nowMillis() = 1_760_000_000_000L }))
         model.module = Module.WORLD
         val hidden = (WorldSection.entries + null).filter { model.worldSection = it; hidesBar(model, Tab.MODULES) }
-        assertEquals(listOf(WorldSection.UNDERGROUND, WorldSection.SAFARI, WorldSection.AVENUE, WorldSection.MAISON, WorldSection.PELAGO, WorldSection.CONTESTS, WorldSection.ATHLON), hidden)
+        assertEquals(listOf(WorldSection.UNDERGROUND, WorldSection.SAFARI, WorldSection.AVENUE, WorldSection.MAISON, WorldSection.PELAGO, WorldSection.STADIUM, WorldSection.VILLAGE, WorldSection.ACE, WorldSection.CONTESTS, WorldSection.ATHLON), hidden)
         model.worldSection = WorldSection.ATHLON
         assertEquals(false, hidesBar(model, Tab.HOME))
     }

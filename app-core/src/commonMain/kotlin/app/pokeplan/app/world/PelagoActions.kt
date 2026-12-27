@@ -2,8 +2,6 @@ package app.pokeplan.app.world
 
 import app.pokeplan.app.AppData
 import app.pokeplan.app.GameStore
-import app.pokeplan.app.partnerLevel
-import app.pokeplan.core.pokemon.FriendshipRules
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.world.Isle
 import app.pokeplan.world.Pelago
@@ -42,15 +40,10 @@ fun GameStore.pelagoPlay(isle: Isle): PelagoHaul {
 
 private fun settled(d: AppData, now: Long): PelagoState {
     val started = d.world.pelago.let { if (it.seed == 0L) Pelago.start(now, now) else it }
-    return Pelago.settle(Pelago.keep(started, d.player.pokemon.mapTo(HashSet()) { it.id }), now, berry)
+    return Pelago.settle(started, now, berry)
 }
 
-private fun GameStore.take(d: AppData, state: PelagoState, haul: PelagoHaul): AppData {
+private fun take(d: AppData, state: PelagoState, haul: PelagoHaul): AppData {
     val inventory = haul.items.entries.fold(d.player.inventory) { bag, (item, count) -> bag.addCapped(item, count).first }
-    val pokemon = d.player.pokemon.map { p ->
-        var out = haul.xp[p.id]?.let { p.gainXp(it, partnerLevel(p, d)) } ?: p
-        repeat(haul.friendship[p.id] ?: 0) { out = out.gainFriendship(FriendshipRules.Source.SPRING) }
-        out
-    }
-    return d.copy(world = d.world.copy(pelago = state.copy(beans = state.beans + haul.beans)), player = d.player.copy(inventory = inventory, pokemon = pokemon))
+    return d.copy(world = d.world.copy(pelago = state.copy(beans = state.beans + haul.beans)), player = d.player.copy(inventory = inventory))
 }

@@ -9,6 +9,8 @@ enum class DiveDoor(val title: String, val does: String) {
     SHOP("Kecleon shop", "Spend your Poké"),
     HOUSE("Monster House", "A fight, then an upgrade"),
     BOSS("Boss floor", "Beat it for an upgrade"),
+    VAULT("Treasure room", "Riches, and traps"),
+    EVENT("Something stirs", "A choice waits there"),
 }
 
 object DiveRun {
@@ -42,7 +44,7 @@ object DiveRun {
 
     fun doors(seed: Long, floor: Int): List<DiveDoor> =
         if (bossFloor(floor + 1)) listOf(DiveDoor.BOSS)
-        else listOf(DiveDoor.PLAIN, DiveDoor.SHOP, DiveDoor.HOUSE).shuffled(Random(seed * 43 + floor)).take(2)
+        else listOf(DiveDoor.PLAIN, DiveDoor.SHOP, DiveDoor.HOUSE, DiveDoor.VAULT, DiveDoor.EVENT).shuffled(Random(seed * 43 + floor)).take(2)
 
     fun won(state: DiveState): Boolean = state.floor > WIN_FLOOR || (state.floor == WIN_FLOOR && state.atStairs)
 }

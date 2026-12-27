@@ -17,7 +17,9 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.DiveAsk
 import app.pokeplan.world.DiveDoor
+import app.pokeplan.world.DiveEvents
 import app.pokeplan.world.DivePerk
 import app.pokeplan.world.DivePerks
 import app.pokeplan.world.DiveRun
@@ -52,6 +54,12 @@ internal fun DivePerkPick(state: DiveState, pick: (DivePerk) -> Unit) {
         val rank = DivePerks.rank(state, perk)
         DiveChoiceKey(if (rank > 0) "${perk.title} ${rank + 1}" else perk.title, perk.does) { pick(perk) }
     }
+}
+
+@Composable
+internal fun DiveAskPick(state: DiveState, ask: DiveAsk, choose: (Int) -> Unit) {
+    Text(ask.kind.title, style = MaterialTheme.typography.titleMedium)
+    DiveEvents.options(state).forEachIndexed { at, option -> DiveChoiceKey(option.title, option.does) { choose(at) } }
 }
 
 @Composable

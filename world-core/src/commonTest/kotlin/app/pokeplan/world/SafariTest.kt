@@ -210,7 +210,7 @@ class SafariTest {
         var idle = 0
         var eggs = 0
         var dry = 0
-        val stars = MutableList<Int?>(3) { null }
+        val stars = MutableList<Int?>(Safari.STAR_FAME.size) { null }
         val nets = mutableListOf<Int>()
         repeat(100) { i ->
             park = shop(park, careful, random)
@@ -263,5 +263,67 @@ class SafariTest {
         assertEquals(null, back.second.books!!.prize)
         val missed = Safari.close(park, Safari.tick(Safari.open(park, 9), Safari.OPEN_MILLIS), 700, 5)
         assertEquals(null, missed.second.books!!.prize)
+    }
+
+    private val perfect = SafariPark(
+        seed = 7, fame = 1_000, team = SafariResident.entries.toSet(), levels = SafariPlace.homes.associateWith { Safari.LEVEL_MOST },
+        plots = listOf(
+            2 to SafariResident.MAGIKARP, 3 to SafariResident.GOLDEEN, 4 to SafariResident.PARAS, 5 to SafariResident.CUBONE,
+            6 to SafariResident.RHYHORN, 7 to SafariResident.PINSIR, 9 to SafariResident.NIDORINO, 10 to SafariResident.NIDORINA,
+            11 to SafariResident.NIDORAN_M, 12 to SafariResident.TANGELA, 13 to SafariResident.DODUO, 14 to SafariResident.PSYDUCK,
+            15 to SafariResident.TAUROS, 16 to SafariResident.KANGASKHAN, 17 to SafariResident.VENONAT, 18 to SafariResident.NIDORAN_F,
+            19 to SafariResident.SCYTHER, 20 to SafariResident.EXEGGCUTE, 22 to SafariResident.DRATINI, 23 to SafariResident.SLOWPOKE,
+        ).associate { (plot, r) -> plot to SafariPlot(r.home, r) },
+    )
+
+    @Test
+    fun zonesOpenWithStarsAndMapsStayApart() {
+        assertEquals(24, Safari.ALL_PLOTS)
+        assertEquals(setOf(9, 10), Safari.neighbours(8).toSet())
+        assertEquals(setOf(5, 6), Safari.neighbours(7).toSet())
+        val stars = listOf(0, 24, 60, 120, 200).map { fresh.copy(fame = it, money = 10_000) }
+        assertEquals(listOf(8, 12, 16, 20, 24), stars.map { park -> (0 until Safari.ALL_PLOTS).count { Safari.isOpen(park, it) } })
+        assertEquals(stars[0], Safari.invite(stars[0], SafariResident.NIDORAN_F, 8))
+        assertEquals(SafariResident.NIDORAN_F, Safari.invite(stars[1], SafariResident.NIDORAN_F, 8).plots[8]?.resident)
+    }
+
+    @Test
+    fun aMapShowsItsOwnPlotsAndHidesTheRest() {
+        val park = Safari.settleIn(fresh.copy(fame = 24), SafariResident.DODUO, 9)
+        assertEquals(setOf(0), Safari.page(park, 0).plots.keys)
+        assertEquals(setOf(1), Safari.page(park, 1).plots.keys)
+        val day = Safari.open(park, 3)
+        assertEquals(day.troubles.size, Safari.page(day, 1).troubles.size)
+        assertTrue(Safari.page(day, 1).troubles.all { it.plot in -1 until Safari.PLOTS })
+    }
+
+    @Test
+    fun aBigParkDrawsMoreGuestsButNoMoreTroubles() {
+        assertEquals(36, Safari.guestsMost(perfect))
+        assertTrue(Safari.guests(perfect) > Safari.GUESTS_MOST)
+        assertTrue(Safari.open(perfect, 3).troubles.size <= Safari.TROUBLES_MOST + 2)
+        assertEquals(12, Safari.ticket(perfect))
+    }
+
+    @Test
+    fun aRideIsBoughtOnceAndPaysWhileHappy() {
+        val park = perfect.copy(money = 1_000)
+        val ridden = Safari.addRides(park, SafariResident.TAUROS)
+        assertEquals(600, ridden.money)
+        assertEquals(ridden, Safari.addRides(ridden, SafariResident.TAUROS))
+        assertEquals(park, Safari.addRides(park, SafariResident.PARAS))
+        val day = helped(ridden, 9)
+        val books = Safari.close(ridden, day, 700, 1).second.books!!
+        assertEquals(if (Safari.offersRides(ridden, SafariResident.TAUROS)) day.guests else 0, books.rides)
+    }
+
+    @Test
+    fun aPerfectParkBringsMewOnce() {
+        assertEquals(0, Safari.unhappy(perfect))
+        assertTrue(Safari.perfect(perfect))
+        assertTrue(!Safari.perfect(perfect.copy(levels = emptyMap())))
+        val (after, day) = Safari.close(perfect, helped(perfect, 9), 700, 1)
+        assertTrue(day.books!!.mew && after.mew)
+        assertTrue(!Safari.close(after, helped(after, 10), 700, 1).second.books!!.mew)
     }
 }

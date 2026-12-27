@@ -88,6 +88,6 @@ internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset
     state.items.filter { known(it.spot) }.forEach { square(it.spot, Pixel.Amber, dot * 0.7f) }
     if (known(state.stairs)) stairs(state.stairs)
     state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { diamond(it.spot, Pixel.GateTake) }
-    state.partner?.takeIf { it.hp > 0 }?.let { round(it.spot, Pixel.Meadow) }
+    state.allies.map { it.unit }.filter { it.hp > 0 }.forEach { round(it.spot, Pixel.Meadow) }
     round(state.hero.spot, Pixel.Yellow)
 }

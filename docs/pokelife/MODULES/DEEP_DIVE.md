@@ -2,12 +2,12 @@
 
 Explorers' own small game (owner's choice, 26 December 2026): turn-based Mystery Dungeon runs as a roguelike. Rescue Team's is `RESCUE_BASE.md`.
 
-The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter (built), **2** the run, **3** rooms and growth, **4** base. Slices 1 and 2 are built. A rule marked with slice 3 or 4 is not built until that slice ships.
+The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter (built), **2** the run, **3** rooms and growth, **4** base. All four slices are built.
 
 ## Start
 
 - **Starter (1):** a run offers 3 Pokémon drawn from your unlocked pool; you pick 1 and go in alone. The offer is saved, so leaving does not draw it again. A new offer is drawn when a run starts.
-- **Pool (1):** the first partners of all nine regions that can be drawn walking. Unlocks (4) add other first-stage Pokémon.
+- **Pool (1):** the first partners of all nine regions that can be drawn walking. Unlocks (4) add other young Pokémon: Pikachu, Eevee, Meowth, Psyduck, Machop, Growlithe, Vulpix, Phanpy, Skitty, Shinx, Riolu and Rockruff.
 
 ## The run
 
@@ -32,7 +32,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 ## Rooms and growth
 
-- **Special floors:** a monster house and Kecleon's shop are built (`## Kecleon Shops and Monster Houses`); treasure rooms and events come in slice 3.
+- **Special floors:** a monster house and Kecleon's shop are built (`## Kecleon Shops and Monster Houses`); two more doors may come up, a treasure room (six heaps, three traps) and a choice.
 - **Upgrades in a run:** pick 1 of 3 on a level, after a Monster House is beaten and after a boss. They end with the run. *(tune)*
 
 | Upgrade | Does | Most |
@@ -47,8 +47,9 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 | Snack | the belly falls slower | 2 |
 | Mend | health comes back twice as fast | 1 |
 | Pack | 1 more bag space | 2 |
-- **Evolution chamber (3):** after the bosses of floors 5 and 10. It changes species, types and moves; with several branches you choose. A Pokémon that cannot evolve gets a strong upgrade instead. In the run only.
-- **Allies (3):** a beaten foe sometimes asks to join, and some events offer one. At most 2.
+- **Evolution chamber:** after the bosses of floors 5 and 10. It changes species, types and moves; with several branches you choose. A Pokémon that cannot evolve gets 20 more health and an upgrade. In the run only.
+- **Allies:** a beaten foe asks to join 1 time in 8 *(tune)*, and a lost Pokémon can be taken along. At most 2. A fainted ally is back on the next floor.
+- **Choices** *(tune)*: a spring (full health, or full belly), a lost Pokémon (take it, or 8 treasure a floor), a sealed chest (20 treasure a floor for a quarter of your health), a humming stone (an upgrade for 30 belly).
 
 ## Items, traps and leaving
 
@@ -69,7 +70,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 - **Levels and experience:** a beaten foe gives 4 plus twice its level, a boss five times that. Each level raises health, attack and defense by the Pokémon's own base stats and gives an upgrade. These curves are ours: the games' tables were not read. *(tune)*
 - **Gummis:** about 2 floors in 5 hold one. Each is 1 IQ, kept even after fainting.
 - **IQ skills**, 3 on at once: Trap Seer (IQ 3), Type Master (6, super effective hits x1.6), Survivor (10), PP Saver (15).
-- **Base:** saved treasure buys upgrades (health, bag space, an Apple to start) and, in slice 4, new starters.
+- **Base:** saved treasure buys upgrades (health, bag space, an Apple to start) and new starters, 200 treasure each *(tune)*. A new starter is one of the three offered on the next expedition, then joins the pool.
 
 ## Seeing and the map
 
