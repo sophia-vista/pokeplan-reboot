@@ -40,13 +40,6 @@ internal class Animation(val dir: String, val art: Int, val frames: Int, val wid
     fun shows(shiny: Boolean) = dir.startsWith("pmd") && (!shiny || hasShiny)
 }
 
-private const val PMD_REFERENCE_PIXELS = 32
-
-internal fun pixelScale(boxPx: Float, a: Animation): Int {
-    val fit = min(boxPx / a.width, boxPx / a.height).toInt()
-    return (if (a.dir.startsWith("pmd")) min(fit, (boxPx / PMD_REFERENCE_PIXELS).toInt()) else fit).coerceAtLeast(1)
-}
-
 private var animations: Map<Int, Animation>? = null
 private val sheets = BitmapCache(CacheBudget.SPRITE_SHEETS)
 
@@ -120,7 +113,7 @@ enum class SpriteAction(internal val folder: String?, internal val plays: Int, i
     WALK_DIAG_DOWN("walk-diag-down", 0, stand = WALK_DOWN), WALK_DIAG_UP("walk-diag-up", 0, stand = WALK_UP),
     IDLE_SIDE("idle-side", 0), IDLE_UP("idle-up", 0),
     HURT("hurt", 1, stand = HOP), HURT_SIDE("hurt-side", 1, stand = HOP),
-    ROTATE("rotate", 2, stand = HOP), WAKE("wake", 1, stand = HOP), POSE("pose", 1, stand = HOP), DEEP_BREATH("deep-breath", 1),
+    ROTATE("rotate", 2, stand = HOP), WAKE("wake", 1, stand = HOP), POSE("pose", 1, stand = HOP), DEEP_BREATH("deep-breath", 1), ATTACK("attack", 1, stand = HOP),
 }
 
 private val actionTables = mutableMapOf<SpriteAction, Map<Int, Animation>>()
@@ -174,6 +167,8 @@ fun AnimatedSprite(
     soak: Boolean = false,
     keepScale: Boolean = false,
     keepHead: Boolean = false,
+    shadow: Boolean = true,
+    featured: Boolean = false,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
@@ -238,9 +233,10 @@ fun AnimatedSprite(
     }
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     val headroom = remember(image, a, keepHead) { if (keepHead) headroom(image, a.width, a.height) else 0 }
+    val screenPixel = rememberScreenPixel()
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
-        val scale = fixedScale ?: pixelScale(box, idle)
+        val scale = fixedScale ?: pixelScale(box, idle, screenPixel, featured)
         val w = a.width * scale
         val h = a.height * scale
         val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
@@ -249,6 +245,7 @@ fun AnimatedSprite(
         val above = waterline ?: a.height
         val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
         ripple?.invoke(this, IntOffset(((this.size.width / 2).toInt() / scale - RIPPLE_CENTRE_X) * scale, ((this.size.height - ground.toPx()).toInt() / scale - RIPPLE_CENTRE_Y) * scale), scale)
+        if (shadow && !soak && idle.dir.startsWith("pmd")) spriteShadow(this.size.width / 2f, (top + h).toFloat(), idle.width, scale)
         withTransform({ if (mirror) scale(-1f, 1f, Offset(this.size.width / 2f, 0f)) }) {
             drawImage(
                 image,

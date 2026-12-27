@@ -45,6 +45,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/scenes")) { include("*.png"); into("files/scenes") }
     from(rootProject.file("assets/showdown")) { include("*.png"); into("files/showdown") }
     from(rootProject.file("assets/world")) { include("*.png", "fx/*.png", "fx/*.tsv"); into("files/world") }
+    from(rootProject.file("assets/contest-fx")) { include("*.png", "*.tsv"); into("files/contest-fx") }
     from(rootProject.file("assets/pmd-items")) { include("*.png"); into("files/pmditems") }
     from(rootProject.file("assets/tiles")) { include("*.png"); into("files/tiles") }
     from(rootProject.file("assets/underground")) { include("*.png"); into("files/underground") }
@@ -84,6 +85,8 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/weather")) { include("*.png", "ramps.tsv"); into("files/weather") }
     from(rootProject.file("assets/fonts")) { include("*.ttf"); into("font") }
     from(rootProject.file("assets/fonts")) { include("pmd-dialogue.*"); into("files/fonts") }
+    val notes = rootProject.file("release-notes.md").takeIf { it.isFile } ?: rootProject.file("CHANGELOG.md")
+    from(notes) { rename { "changelog.md" }; into("files") }
 }
 
 val packedAssets = tasks.register<Exec>("packComposeAssets") {

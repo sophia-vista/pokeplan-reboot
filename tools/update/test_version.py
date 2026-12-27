@@ -54,6 +54,26 @@ class VersionTest(unittest.TestCase):
         self.commit("a.txt", "a")
         self.assertEqual("0.429.1", version.next_version(self.root))
 
+    def test_a_fragment_first_added_by_a_merge_keeps_its_published_version(self):
+        self.commit("CHANGELOG.md", "# Changelog\n\n## 0.429.0\n\n- old\n")
+        self.git("checkout", "-qb", "side")
+        self.commit("a.txt", "a")
+        self.git("checkout", "-q", "-")
+        self.commit("b.txt", "b")
+        self.git("merge", "--no-commit", "--no-ff", "side")
+        self.commit("changes/m.md", "fix\n- m\n")
+        self.git("tag", "v0.429.1")
+        self.commit("changes/n.md", "fix\n- n\n")
+        self.assertEqual("## 0.429.2\n\n- n\n\n## 0.429.1\n\n- m\n\n", version.notes(self.root, 2))
+
+    def test_notes_cover_published_and_upcoming_versions_newest_first(self):
+        self.commit("CHANGELOG.md", "# Changelog\n\n## 0.429.0\n\n- old\n")
+        self.commit("changes/a.md", "fix\n- a\n")
+        self.git("tag", "v0.429.1")
+        self.commit("changes/b.md", "feature\n- b\n")
+        self.assertEqual("## 0.430.0\n\n- b\n\n## 0.429.1\n\n- a\n\n", version.notes(self.root, 2))
+        self.assertTrue((self.root / "changes" / "a.md").exists())
+
     def test_collect_groups_fragments_by_the_version_that_shipped_them(self):
         self.commit("CHANGELOG.md", "# Changelog\n\n## 0.429.0\n\n- old\n")
         self.commit("changes/a.md", "fix\n- a\n")

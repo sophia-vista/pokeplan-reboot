@@ -32,6 +32,7 @@ internal fun FactRow(
     open: (() -> Unit)? = null,
     value: String = "",
     trail: (@Composable () -> Unit)? = null,
+    below: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -46,6 +47,7 @@ internal fun FactRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                below?.invoke()
             }
             if (value.isNotEmpty()) Text(value, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             trail?.invoke()

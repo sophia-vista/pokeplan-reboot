@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.spriteShadow
 import app.pokeplan.ui.loadedArtId
 import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.rememberCachedImage
@@ -769,11 +770,11 @@ private fun Resident(
     ) {
         val frame = life.sizes[mon.id] ?: TownLife.MEDIAN
         val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (hurt != null) facingLeft else if (spinning != null) facingLeft else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
-        Canvas(Modifier.fillMaxSize()) { drawShadow(frame.first, pixel) }
+        Canvas(Modifier.fillMaxSize()) { spriteShadow(size.width / 2f, size.height, frame.first, pixel) }
         AnimatedSprite(
             shown.shownForm.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize().graphicsLayer { translationY = -lift * pixel }, size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
             action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else hurt ?: spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false; if (!hurtHeld) hurt = null },
-            fixedScale = pixel, mirror = mirrored, cosmetic = CosmeticForms.artKey(shown),
+            fixedScale = pixel, mirror = mirrored, cosmetic = CosmeticForms.artKey(shown), shadow = false,
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
@@ -793,19 +794,6 @@ private fun Resident(
 }
 
 
-
-private fun DrawScope.drawShadow(frameWidth: Int, pixel: Int) {
-    val w = (frameWidth * 0.55f).toInt().coerceIn(10, 44) / 2 * 2
-    val h = (w / 4).coerceAtLeast(3)
-    val cx = size.width / 2f
-    val cy = size.height - h * pixel / 2f
-    val colour = Color.Black.copy(alpha = 0.28f)
-    for (row in 0 until h) {
-        val dy = (row + 0.5f) / h * 2f - 1f
-        val half = (w / 2f * kotlin.math.sqrt(1f - dy * dy)).toInt().coerceAtLeast(1)
-        drawRect(colour, Offset(cx - half * pixel, cy - h * pixel / 2f + row * pixel), Size(half * 2f * pixel, pixel.toFloat()))
-    }
-}
 
 private const val SPRING_SOUND_MILLIS = 150L
 private const val FELL_ASLEEP_MILLIS = 580L

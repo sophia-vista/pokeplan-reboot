@@ -23,9 +23,10 @@ ANIMS = {'': ('Idle', 'Walk'), 'sleep': ('Sleep',), 'eat': ('Eat',), 'hop': ('Ho
 WALK = {'walk-down': 0, 'walk-side': 2, 'walk-up': 4}
 DIAG = {'walk-diag-down': 1, 'walk-diag-up': 3}
 HURT = {'hurt': 0, 'hurt-side': 2}
-ROWS = {**WALK, **DIAG, **HURT, 'idle-side': 2, 'idle-up': 4}
+ATTACK = {'attack': 0}
+ROWS = {**WALK, **DIAG, **HURT, **ATTACK, 'idle-side': 2, 'idle-up': 4}
 EXTRA = {'idle-side': ('Idle',), 'idle-up': ('Idle',), 'rotate': ('Rotate',), 'wake': ('Wake',), 'deep-breath': ('DeepBreath',), 'pose': ('Pose',), **{sub: ('Hurt',) for sub in HURT}}
-MODE = next((a for a in sys.argv[1:] if a in ('walk', 'diag', 'hurt', 'extra', 'faces')), None)
+MODE = next((a for a in sys.argv[1:] if a in ('walk', 'diag', 'hurt', 'attack', 'extra', 'faces')), None)
 WALK_ONLY = MODE == 'walk'
 if MODE == 'walk':
     ANIMS = {sub: ('Walk',) for sub in WALK}
@@ -33,6 +34,8 @@ elif MODE == 'diag':
     ANIMS = {sub: ('Walk',) for sub in DIAG}
 elif MODE == 'hurt':
     ANIMS = {sub: ('Hurt',) for sub in HURT}
+elif MODE == 'attack':
+    ANIMS = {sub: ('Attack',) for sub in ATTACK}
 elif MODE == 'extra':
     ANIMS = dict(EXTRA)
 elif MODE == 'faces':

@@ -42,6 +42,7 @@ jobs:
         run: |
           VERSION="$(python3 tools/update/version.py next)"
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+          python3 tools/update/version.py notes > release-notes.md
       - name: Build
         env:
           # The "build N" shown in Settings -> About and in the release title. It is a label only: the Android

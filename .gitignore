@@ -13,6 +13,7 @@ tools/sprites/cache-rescue-maps
 tools/sprites/cache-pret
 
 __pycache__/
+/release-notes.md
 *.pyc
 
 # Generated on demand by Gradle (simulateEconomy, simulateWorldEconomy, storyScript); not committed

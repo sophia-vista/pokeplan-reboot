@@ -10,7 +10,7 @@ from PIL import Image
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PMD = os.path.join(ROOT, 'assets/pmd')
 STILLS = os.path.join(ROOT, 'assets/sprites')
-FOLDERS = ['', 'sleep', 'eat', 'hop', 'walk-down', 'walk-side', 'walk-up', 'idle-side', 'idle-up', 'rotate', 'wake', 'deep-breath', 'pose', 'hurt', 'hurt-side']
+FOLDERS = ['', 'sleep', 'eat', 'hop', 'walk-down', 'walk-side', 'walk-up', 'idle-side', 'idle-up', 'rotate', 'wake', 'deep-breath', 'pose', 'hurt', 'hurt-side', 'attack']
 CHANGED = 48.0
 DARKEST_KEPT = 40
 MOVED = 8.0

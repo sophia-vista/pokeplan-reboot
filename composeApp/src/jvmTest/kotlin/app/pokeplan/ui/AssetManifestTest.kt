@@ -12,9 +12,10 @@ class AssetManifestTest {
     private val composed = File("build/generated/composeAssets")
     private val androidRes = File(repo, "androidApp/src/main/res")
     private val binary = setOf("png", "ogg", "webp", "jpg", "ttf")
+    private val generatedText = "files/changelog.md"
 
     private fun shipped(composedDir: File, resDir: File): Map<String, File> =
-        composedDir.walkTopDown().filter { it.isFile }.associateBy { it.relativeTo(composedDir).invariantSeparatorsPath } +
+        composedDir.walkTopDown().filter { it.isFile }.associateBy { it.relativeTo(composedDir).invariantSeparatorsPath }.minus(generatedText) +
             resDir.walkTopDown().filter { it.isFile && it.extension in binary }.associateBy { "android/" + it.relativeTo(resDir).invariantSeparatorsPath }
 
     private fun sha256(file: File) = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }

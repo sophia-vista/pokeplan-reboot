@@ -788,6 +788,9 @@ internal fun AboutCard(model: AppModel) {
             var credits by remember { mutableStateOf(false) }
             PixelButton(if (credits) "Hide credits" else "Credits", { credits = !credits }, Modifier.fillMaxWidth())
             if (credits) CreditsList()
+            var changes by remember { mutableStateOf(false) }
+            PixelButton(if (changes) "Hide changes" else "What's new", { changes = !changes }, Modifier.fillMaxWidth())
+            if (changes) ChangelogList()
         }
     }
     UpdatesCard(model)
