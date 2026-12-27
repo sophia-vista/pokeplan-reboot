@@ -82,6 +82,58 @@ class UndergroundTest {
         assertEquals(fresh, Json.decodeFromString(DigProgress.serializer(), "{}"))
     }
 
+    private fun enter(cave: DigCave, seed: Long, progress: DigProgress = fresh): DigState {
+        val cleared = Underground.start(progress, seed).copy(status = DigStatus.CLEARED, tunnels = listOf(DigTunnel(DigSort.SPHERE, false, cave)))
+        return Underground.next(cleared, progress, 0)
+    }
+
+    private fun DigState.left() = layers.sumOf { row -> row.sumOf { it.digitToInt() } }
+
+    @Test
+    fun cavesOpenByDepthAndTwoTunnelsDiffer() {
+        assertEquals(listOf(DigCave.EARTH), Underground.cavesFor(2))
+        assertEquals(listOf(DigCave.EARTH, DigCave.CRYSTAL, DigCave.FOSSIL_BED), Underground.cavesFor(4))
+        assertEquals(DigCave.entries.toList(), Underground.cavesFor(8))
+    }
+
+    @Test
+    fun eachCaveHasItsRule() {
+        val radar = DigProgress(upgrades = mapOf(DigUpgrade.RADAR to 2))
+        val earth = enter(DigCave.EARTH, 4)
+        val corner = DigSpot(0, 0)
+        val crystal = enter(DigCave.CRYSTAL, 4).copy(layers = earth.layers, rocks = emptyList())
+        val mirrored = Underground.hit(crystal, fresh, corner)
+        val plain = Underground.hit(crystal.copy(cave = DigCave.EARTH), fresh, corner)
+        assertEquals(plain.left() - 1, mirrored.left())
+        assertEquals(plain.holds - 1, mirrored.holds)
+        assertEquals(earth.holds - 6, Underground.hit(earth.copy(cave = DigCave.LAVA), fresh, corner).holds)
+        for (seed in 1L..50L) {
+            assertTrue(enter(DigCave.ICE, seed, radar).buried.none { it.shown })
+            assertTrue(enter(DigCave.FOSSIL_BED, seed).buried.any { it.find.sort == DigSort.FOSSIL })
+            assertTrue(enter(DigCave.RUINS, seed).buried.any { it.find.sort == DigSort.PLATE || it.find == DigFind.ODD_KEYSTONE })
+        }
+        val ice = enter(DigCave.ICE, 4).copy(crew = listOf(DigHelper.BRONZOR, DigHelper.GIBLE))
+        assertEquals(ice, Underground.help(ice, DigHelper.BRONZOR))
+        assertTrue(Underground.help(ice, DigHelper.GIBLE).haul.isNotEmpty())
+    }
+
+    @Test
+    fun coldAndHotCavesPayMoreSpheresOnce() {
+        val start = enter(DigCave.LAVA, 4).copy(crew = listOf(DigHelper.GIBLE))
+        val sphere = DigBuried(DigFind.LARGE_PRISM, DigSpot(0, 0), shown = true)
+        val (dug, paid) = Underground.collect(fresh, Underground.help(start.copy(buried = listOf(sphere) + start.buried), DigHelper.GIBLE))
+        assertEquals(DigFind.LARGE_PRISM.worth * 2, dug.spheres)
+        assertEquals(dug, Underground.collect(dug, paid).first)
+    }
+
+    @Test
+    fun anOlderWallReadsBackAsEarth() {
+        val old = Json.encodeToString(DigState.serializer(), Underground.start(fresh, 1))
+        assertFalse("cave" in old)
+        assertEquals(DigCave.EARTH, Json.decodeFromString(DigState.serializer(), old).cave)
+        assertEquals(null, Json.decodeFromString(DigProgress.serializer(), "{}").bagged)
+    }
+
     private fun play(progress: DigProgress, seed: Long): Pair<DigState, Int> {
         val random = Random(seed)
         var s = Underground.start(progress, seed)
@@ -117,6 +169,18 @@ class UndergroundTest {
             val walls = runs.map { it.first.wall }.sorted()
             println("DIG $name firstWall ${runs.count { it.first.wall == 1 }} mean ${walls.average()} median ${walls[75]} low ${walls[15]} high ${walls[135]} taps ${runs.map { it.second }.average()} spheres ${runs.map { r -> r.first.haul.sumOf { it.worth } }.average()} finds ${runs.map { it.first.haul.size }.average()}")
             return walls.average()
+        }
+        DigCave.entries.forEach { cave ->
+            val left = (1L..100L).map { seed ->
+                var s = enter(cave, seed)
+                var taps = 0
+                while (s.status == DigStatus.DIGGING && taps < 400) {
+                    val at = s.buried.filter { !it.found }.flatMap(::cellsOf).first { Underground.layer(s, it) > 0 }
+                    s = Underground.hit(s, fresh, at); taps++
+                }
+                s.holds * 100 / s.holdsMax
+            }
+            println("DIG cave $cave wall strength left ${left.average()}")
         }
         val first = report("fresh", fresh)
         val mid = report("mid", DigProgress(upgrades = mapOf(DigUpgrade.WALL to 3, DigUpgrade.HAMMER to 1, DigUpgrade.RADAR to 1)))

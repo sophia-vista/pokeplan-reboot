@@ -21,6 +21,7 @@ import app.pokeplan.app.world.worldRaid
 import app.pokeplan.core.special.SpecialWays
 import app.pokeplan.world.MaxLair
 import app.pokeplan.app.world.worldRevive
+import app.pokeplan.app.world.worldRevivePair
 import app.pokeplan.app.world.worldUpgrade
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.PokemonType
@@ -185,7 +186,8 @@ internal fun WorldLabView(model: AppModel) {
     Column {
         Heading("Fossils")
         revived?.let { FactRow("${it.nickname} woke up", "It is in your PC.", lead = { OwnedFace(it) }) }
-        if (held.isEmpty()) Note("No fossil yet. Silver and gold treasure boxes can hold one.")
+        val pairs = Items.fossilPairs.filterKeys { bag[it.first] > 0 || bag[it.second] > 0 }
+        if (held.isEmpty() && pairs.isEmpty()) Note("No fossil yet. The Underground and silver or gold treasure boxes have them.")
         held.forEach { fossil ->
             val species = Items.fossils.getValue(fossil)
             FactRow(
@@ -193,6 +195,17 @@ internal fun WorldLabView(model: AppModel) {
                 lead = { ItemIcon(fossil, size = Sizes.IconL, description = null) },
                 action = if (model.data.player.coins >= Fossils.REVIVE_COST) "Revive" else null,
                 onClick = { model.store.worldRevive(fossil)?.let { revived = it; model.confirmFeel(Sfx.UNLOCK) } },
+            )
+        }
+        pairs.forEach { (halves, species) ->
+            val (first, second) = halves
+            val missing = listOf(first, second).filter { bag[it] == 0 }
+            FactRow(
+                Dex.species(species).name,
+                if (missing.isEmpty()) "${Items.name(first)} and ${Items.name(second)}" else "Needs ${Items.name(missing.first())}",
+                lead = { ItemIcon(if (bag[first] > 0) first else second, size = Sizes.IconL, description = null) },
+                action = if (missing.isEmpty() && model.data.player.coins >= Fossils.REVIVE_COST) "Revive" else null,
+                onClick = { model.store.worldRevivePair(first, second)?.let { revived = it; model.confirmFeel(Sfx.UNLOCK) } },
             )
         }
         Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")

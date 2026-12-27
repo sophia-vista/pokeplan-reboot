@@ -30,6 +30,43 @@ class WorldStoreTest {
     private fun store(clock: Clock = Clock()) = GameStore(MemoryStorage(), clock, TimeZone.UTC, Random(5)).also { it.start("Sophia", 25) }
 
     @Test
+    fun fossilsDugBeforeTheyCouldBeRevivedReachTheBagOnce() {
+        val store = store()
+        val helix = app.pokeplan.world.DigFind.HELIX
+        store.digCamp { it.copy(finds = mapOf(helix to 5, app.pokeplan.world.DigFind.HEART_SCALE to 2)) }
+        val start = app.pokeplan.world.Underground.start(store.data.world.digProgress, 1)
+        val saved = store.digSave(start.copy(haul = listOf(helix)))
+        assertEquals(2, store.data.player.inventory["helix-fossil"])
+        assertEquals(0, store.data.player.inventory["heart-scale"])
+        store.digSave(start.copy(haul = listOf(helix)))
+        store.digSave(saved)
+        store.worldSettle()
+        assertEquals(2, store.data.player.inventory["helix-fossil"])
+        assertEquals(6, store.data.world.digProgress.finds[helix])
+    }
+
+    @Test
+    fun aVisitToTheWorldAloneBackfillsOldFossils() {
+        val store = store()
+        store.digCamp { it.copy(finds = mapOf(app.pokeplan.world.DigFind.DINO to 3)) }
+        repeat(2) { store.worldSettle() }
+        assertEquals(1, store.data.player.inventory["fossilized-dino"])
+    }
+
+    @Test
+    fun aGalarPokemonNeedsBothHalvesAndThePrice() {
+        val store = store()
+        store.update { it.copy(player = it.player.copy(coins = 2_000, inventory = it.player.inventory.add("fossilized-bird", 1))) }
+        assertNull(store.worldRevivePair("fossilized-bird", "fossilized-drake"))
+        store.update { it.copy(player = it.player.copy(coins = 100, inventory = it.player.inventory.add("fossilized-drake", 1))) }
+        assertNull(store.worldRevivePair("fossilized-bird", "fossilized-drake"))
+        store.update { it.copy(player = it.player.copy(coins = 2_000)) }
+        assertEquals(880, assertNotNull(store.worldRevivePair("fossilized-bird", "fossilized-drake")).speciesId)
+        assertEquals(1_500, store.data.player.coins)
+        assertEquals(0, store.data.player.inventory["fossilized-bird"] + store.data.player.inventory["fossilized-drake"])
+    }
+
+    @Test
     fun aTeamExploresWhileTimePassesAndItsFindsJoinTheCollection() {
         val clock = Clock()
         val store = store(clock)

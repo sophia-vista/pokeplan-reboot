@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 enum class DigSort(val label: String) { SPHERE("Spheres"), STONE("Stones"), FOSSIL("Fossils"), PLATE("Plates"), TREASURE("Treasure") }
 
-enum class DigFind(val label: String, val sort: DigSort, val art: String, val worth: Int, shape: String) {
+enum class DigFind(val label: String, val sort: DigSort, val art: String, val worth: Int, shape: String, val bag: Boolean = false) {
     SMALL_RED("Small Red Sphere", DigSort.SPHERE, "small_red_sphere", 2, "XX/XX"),
     SMALL_BLUE("Small Blue Sphere", DigSort.SPHERE, "small_blue_sphere", 2, "XX/XX"),
     SMALL_GREEN("Small Green Sphere", DigSort.SPHERE, "small_green_sphere", 2, "XX/XX"),
@@ -29,6 +29,11 @@ enum class DigFind(val label: String, val sort: DigSort, val art: String, val wo
     DAMP_ROCK("Damp Rock", DigSort.STONE, "damp_rock", 0, "XXX/XXX/X.X"),
     ICY_ROCK("Icy Rock", DigSort.STONE, "icy_rock", 0, ".XX./XXXX/XXXX/X..X"),
     SMOOTH_ROCK("Smooth Rock", DigSort.STONE, "smooth_rock", 0, "..X./XXX./.XXX/.X.."),
+    DUSK_STONE("Dusk Stone", DigSort.STONE, "dusk_stone", 0, "XXX/XXX/XXX", true),
+    DAWN_STONE("Dawn Stone", DigSort.STONE, "dawn_stone", 0, ".X./XXX/XXX", true),
+    SHINY_STONE("Shiny Stone", DigSort.STONE, "shiny_stone", 0, "XXX/XXX/XXX", true),
+    ICE_STONE("Ice Stone", DigSort.STONE, "ice_stone", 0, "XXX/XXX/XX.", true),
+    FLOAT_STONE("Float Stone", DigSort.STONE, "float_stone", 0, "XX/XX", true),
     HELIX("Helix Fossil", DigSort.FOSSIL, "helix_fossil", 0, ".XXX/XXXX/XXXX/XXX."),
     DOME("Dome Fossil", DigSort.FOSSIL, "dome_fossil", 0, "XXXXX/XXXXX/XXXXX/.XXX."),
     OLD_AMBER("Old Amber", DigSort.FOSSIL, "old_amber", 0, ".XXX/XXXX/XXXX/XXX."),
@@ -36,6 +41,14 @@ enum class DigFind(val label: String, val sort: DigSort, val art: String, val wo
     CLAW("Claw Fossil", DigSort.FOSSIL, "claw_fossil", 0, "..XX/.XXX/.XXX/XXX./XX.."),
     SKULL("Skull Fossil", DigSort.FOSSIL, "skull_fossil", 0, "XXXX/XXXX/XXXX/.XX."),
     ARMOR("Armor Fossil", DigSort.FOSSIL, "armor_fossil", 0, ".XXX./.XXX./XXXXX/.XXX."),
+    COVER("Cover Fossil", DigSort.FOSSIL, "cover_fossil", 0, "XXX/XXX/XXX", true),
+    PLUME("Plume Fossil", DigSort.FOSSIL, "plume_fossil", 0, ".XX/XXX/XX.", true),
+    JAW("Jaw Fossil", DigSort.FOSSIL, "jaw_fossil", 0, ".XXX/XXXX/XXXX/XXX.", true),
+    SAIL("Sail Fossil", DigSort.FOSSIL, "sail_fossil", 0, "XXX./XXXX/XXXX/.XXX", true),
+    BIRD("Fossilized Bird", DigSort.FOSSIL, "fossilized_bird", 0, ".XX./XXXX/XXXX/.XX.", true),
+    FISH("Fossilized Fish", DigSort.FOSSIL, "fossilized_fish", 0, "XXX./XXXX/XXXX/.XXX", true),
+    DRAKE("Fossilized Drake", DigSort.FOSSIL, "fossilized_drake", 0, ".XXX/XXXX/XXXX/XXX.", true),
+    DINO("Fossilized Dino", DigSort.FOSSIL, "fossilized_dino", 0, "XXXX/XXXX/XXXX/.XX.", true),
     RED_SHARD("Red Shard", DigSort.TREASURE, "red_shard", 0, "XXX/XX./XXX"),
     BLUE_SHARD("Blue Shard", DigSort.TREASURE, "blue_shard", 0, "XXX/XXX/XX."),
     YELLOW_SHARD("Yellow Shard", DigSort.TREASURE, "yellow_shard", 0, "X.X./XXX./XXXX"),
@@ -44,9 +57,20 @@ enum class DigFind(val label: String, val sort: DigSort, val art: String, val wo
     STAR_PIECE("Star Piece", DigSort.TREASURE, "star_piece", 0, ".X./XXX/.X."),
     RARE_BONE("Rare Bone", DigSort.TREASURE, "rare_bone", 0, "XXX/.X./.X./.X./.X./XXX"),
     REVIVE("Revive", DigSort.TREASURE, "revive", 0, ".X./.X./.X."),
+    MAX_REVIVE("Max Revive", DigSort.TREASURE, "max_revive", 0, ".X./XXX/.X."),
     IRON_BALL("Iron Ball", DigSort.TREASURE, "iron_ball", 0, "XXX/XXX/XXX"),
     LIGHT_CLAY("Light Clay", DigSort.TREASURE, "light_clay", 0, "X.X./XXX./XXXX/.X.X"),
     ODD_KEYSTONE("Odd Keystone", DigSort.TREASURE, "odd_keystone", 0, ".XX./XXXX/XXXX/XXXX"),
+    ROCKY_HELMET("Rocky Helmet", DigSort.TREASURE, "rocky_helmet", 0, "XXX/XXX/XXX", true),
+    COMET_SHARD("Comet Shard", DigSort.TREASURE, "comet_shard", 0, "XX/XX", true),
+    NUGGET("Nugget", DigSort.TREASURE, "nugget", 0, "XX/XX", true),
+    BIG_NUGGET("Big Nugget", DigSort.TREASURE, "big_nugget", 0, "XXX/XXX/XXX", true),
+    RELIC_COPPER("Relic Copper", DigSort.TREASURE, "relic_copper", 0, "XX/XX", true),
+    RELIC_SILVER("Relic Silver", DigSort.TREASURE, "relic_silver", 0, "XX/XX", true),
+    RELIC_GOLD("Relic Gold", DigSort.TREASURE, "relic_gold", 0, "XX/XX", true),
+    RELIC_VASE("Relic Vase", DigSort.TREASURE, "relic_vase", 0, "XX/XX", true),
+    RELIC_STATUE("Relic Statue", DigSort.TREASURE, "relic_statue", 0, "XX/XX/XX", true),
+    RELIC_CROWN("Relic Crown", DigSort.TREASURE, "relic_crown", 0, "XXX/XXX", true),
     FLAME_PLATE("Flame Plate", DigSort.PLATE, "flame_plate", 0, "XXXX/XXXX/XXXX"),
     SPLASH_PLATE("Splash Plate", DigSort.PLATE, "splash_plate", 0, "XXXX/XXXX/XXXX"),
     ZAP_PLATE("Zap Plate", DigSort.PLATE, "zap_plate", 0, "XXXX/XXXX/XXXX"),
@@ -66,6 +90,7 @@ enum class DigFind(val label: String, val sort: DigSort, val art: String, val wo
     ;
 
     val rows: List<String> = shape.split('/')
+    val item: String get() = art.replace('_', '-')
 }
 
 enum class DigRock(val art: String, shape: String) {
@@ -100,6 +125,15 @@ enum class DigHelper(val species: Int, val move: String, val detail: String, val
     GIBLE(443, "Dig", "Uncovers one shown find", 7),
 }
 
+enum class DigCave(val label: String, val catch: String, val from: Int, val bonus: Int, val wear: Int) {
+    EARTH("Earth", "", 1, 0, 0),
+    CRYSTAL("Crystal", "Hits mirror across, a bit more wear", 3, 0, 1),
+    FOSSIL_BED("Fossil bed", "One more fossil, more rock", 4, 0, 0),
+    ICE("Ice", "Radar sees nothing, spheres x1.5", 5, 50, 0),
+    LAVA("Lava", "Walls wear fast, spheres x2", 6, 100, 2),
+    RUINS("Ruins", "A plate or keystone for sure", 8, 0, 0),
+}
+
 enum class DigStatus { DIGGING, CLEARED, FALLEN }
 
 enum class DigNote { NONE, DIRT, ROCK, FOUND, CLEARED, FALLEN, HELPED }
@@ -114,7 +148,7 @@ data class DigBuried(val find: DigFind, val at: DigSpot, val found: Boolean = fa
 data class DigStone(val rock: DigRock, val at: DigSpot)
 
 @Serializable
-data class DigTunnel(val sort: DigSort, val rocky: Boolean)
+data class DigTunnel(val sort: DigSort, val rocky: Boolean, val cave: DigCave = DigCave.EARTH)
 
 @Serializable
 data class DigState(
@@ -133,6 +167,9 @@ data class DigState(
     val status: DigStatus = DigStatus.DIGGING,
     val note: DigNote = DigNote.NONE,
     val paid: Int = 0,
+    val cave: DigCave = DigCave.EARTH,
+    val bonus: Int = 0,
+    val bonusPaid: Int = 0,
 )
 
 @Serializable
@@ -142,6 +179,7 @@ data class DigProgress(
     val finds: Map<DigFind, Int> = emptyMap(),
     val upgrades: Map<DigUpgrade, Int> = emptyMap(),
     val crew: List<DigHelper> = listOf(DigHelper.CRANIDOS, DigHelper.SHIELDON),
+    val bagged: Map<DigFind, Int>? = null,
 ) {
     fun level(u: DigUpgrade): Int = upgrades[u] ?: 0
 }
@@ -167,7 +205,7 @@ object Underground {
     fun next(state: DigState, progress: DigProgress, choice: Int): DigState {
         val tunnel = state.tunnels.getOrNull(choice)
         if (state.status != DigStatus.CLEARED || tunnel == null) return state
-        return wall(progress, state.seed, state.wall + 1, tunnel, state.haul).copy(tool = state.tool, paid = state.paid)
+        return wall(progress, state.seed, state.wall + 1, tunnel, state.haul).copy(tool = state.tool, paid = state.paid, bonus = state.bonus, bonusPaid = state.bonusPaid)
     }
 
     private fun wall(progress: DigProgress, seed: Long, number: Int, tunnel: DigTunnel, haul: List<DigFind>): DigState {
@@ -185,9 +223,15 @@ object Underground {
             return null
         }
         val count = if (number == 1) 2 else 2 + random.nextInt(2) + if (tunnel.rocky) 1 else 0
-        val wanted = List(count) { i -> pick(random, if (i == 0 || random.nextInt(3) == 0) tunnel.sort else null, number) }.sortedByDescending { it.rows.sumOf(String::length) }
+        val rolled = List(count) { i -> pick(random, if (i == 0 || random.nextInt(3) == 0) tunnel.sort else null, number) }.sortedByDescending { it.rows.sumOf(String::length) }
+        val promised = when (tunnel.cave) {
+            DigCave.FOSSIL_BED -> DigFind.entries.filter { it.sort == DigSort.FOSSIL }.random(random)
+            DigCave.RUINS -> DigFind.entries.filter { it.sort == DigSort.PLATE || it == DigFind.ODD_KEYSTONE }.random(random)
+            else -> null
+        }
+        val wanted = listOfNotNull(promised) + rolled
         val buried = wanted.mapNotNull { find -> place(find.rows)?.let { DigBuried(find, it) } }
-        val rocks = List((1 + number / 3 + if (tunnel.rocky) 2 else 0).coerceAtMost(6)) { DigRock.entries.random(random) }
+        val rocks = List((1 + number / 3 + if (tunnel.rocky) 2 else 0).coerceAtMost(6) + if (tunnel.cave == DigCave.FOSSIL_BED) 2 else 0) { DigRock.entries.random(random) }
             .mapNotNull { rock -> place(rock.rows)?.let { DigStone(rock, it) } }
         val grid = Array(HEIGHT) { IntArray(WIDTH) { 2 } }
         fun heap(depth: Int, size: Int) {
@@ -201,10 +245,10 @@ object Underground {
         repeat(if (number == 1) 2 else 4 + number / 2) { heap(4, 3) }
         repeat(minOf(8, number / 2)) { heap(DEEPEST, 2) }
         val holds = (HOLDS + progress.level(DigUpgrade.WALL) * 12 - DEEPER * (number - 1)).coerceAtLeast(WEAKEST) + if (number == 1) EASY_START else 0
-        val radar = buried.indices.shuffled(random).take(progress.level(DigUpgrade.RADAR)).toSet()
+        val radar = buried.indices.shuffled(random).take(if (tunnel.cave == DigCave.ICE) 0 else progress.level(DigUpgrade.RADAR)).toSet()
         return DigState(
             seed = seed, wall = number, layers = grid.map { row -> row.joinToString("") }, rocks = rocks, holds = holds, holdsMax = holds,
-            buried = buried.mapIndexed { i, b -> b.copy(shown = i in radar) }, haul = haul, crew = progress.crew.take(CREW),
+            buried = buried.mapIndexed { i, b -> b.copy(shown = i in radar) }, haul = haul, crew = progress.crew.take(CREW), cave = tunnel.cave,
         )
     }
 
@@ -234,13 +278,15 @@ object Underground {
             val side = if (state.tool == DigTool.HAMMER) 2 else 1
             for ((dx, dy) in SIDES) grid.lower(at.x + dx, at.y + dy, side)
             if (state.tool == DigTool.HAMMER) for ((dx, dy) in CORNERS) grid.lower(at.x + dx, at.y + dy, 1)
+            val mirror = WIDTH - 1 - at.x
+            if (state.cave == DigCave.CRYSTAL && mirror != at.x) grid.lower(mirror, at.y, 1)
         }
-        return settle(state, grid, wear(progress, state.tool), if (rock) DigNote.ROCK else DigNote.DIRT)
+        return settle(state, grid, wear(progress, state.tool) + state.cave.wear, if (rock) DigNote.ROCK else DigNote.DIRT)
     }
 
     fun help(state: DigState, helper: DigHelper, at: DigSpot = DigSpot(WIDTH / 2, HEIGHT / 2)): DigState {
         if (state.status != DigStatus.DIGGING || helper !in state.crew || helper in state.used) return state
-        val hidden = state.buried.indexOfFirst { !it.found && !it.shown }
+        val hidden = if (state.cave == DigCave.ICE) -1 else state.buried.indexOfFirst { !it.found && !it.shown }
         val ready = state.copy(used = state.used + helper)
         val grid = grid(state)
         return when (helper) {
@@ -255,7 +301,7 @@ object Underground {
                 settle(ready, grid, 0, DigNote.HELPED)
             }
             DigHelper.GIBLE -> {
-                val target = state.buried.firstOrNull { it.shown && !it.found } ?: return state
+                val target = state.buried.firstOrNull { it.shown && !it.found } ?: state.buried.takeIf { state.cave == DigCave.ICE }?.firstOrNull { !it.found } ?: return state
                 cells(target.find.rows, target.at).forEach { grid.lower(it.x, it.y, DEEPEST) }
                 settle(ready, grid, 0, DigNote.HELPED)
             }
@@ -275,6 +321,7 @@ object Underground {
         }
         val next = state.copy(
             layers = grid.map { row -> row.joinToString("") }, buried = buried, holds = holds, haul = state.haul + fresh, status = status,
+            bonus = state.bonus + fresh.sumOf { it.worth } * state.cave.bonus / 100,
             note = when { status == DigStatus.CLEARED -> DigNote.CLEARED; status == DigStatus.FALLEN -> DigNote.FALLEN; fresh.isNotEmpty() -> DigNote.FOUND; else -> note },
         )
         return if (status == DigStatus.CLEARED) next.copy(tunnels = tunnels(state.seed, state.wall)) else next
@@ -283,7 +330,8 @@ object Underground {
     private fun tunnels(seed: Long, wall: Int): List<DigTunnel> {
         val random = Random(seed * 31 + wall * 7_919)
         val open = DigSort.entries.filter { it != DigSort.FOSSIL || wall >= 2 }.filter { it != DigSort.PLATE || wall >= 4 }.shuffled(random)
-        return listOf(DigTunnel(open[0], false), DigTunnel(open[1], true))
+        val caves = cavesFor(wall + 1).shuffled(random)
+        return listOf(DigTunnel(open[0], false, caves.first()), DigTunnel(open[1], true, caves.getOrElse(1) { caves.first() }))
     }
 
     fun collect(progress: DigProgress, state: DigState): Pair<DigProgress, DigState> {
@@ -292,8 +340,11 @@ object Underground {
         if (fresh.isEmpty() && best == progress.best) return progress to state
         val finds = progress.finds.toMutableMap()
         fresh.forEach { finds[it] = (finds[it] ?: 0) + 1 }
-        return progress.copy(spheres = progress.spheres + fresh.sumOf { it.worth }, finds = finds, best = best) to state.copy(paid = state.haul.size)
+        val spheres = progress.spheres + fresh.sumOf { it.worth } + (state.bonus - state.bonusPaid).coerceAtLeast(0)
+        return progress.copy(spheres = spheres, finds = finds, best = best) to state.copy(paid = state.haul.size, bonusPaid = state.bonus)
     }
+
+    fun cavesFor(wall: Int): List<DigCave> = DigCave.entries.filter { it.from <= wall }
 
     fun price(progress: DigProgress, upgrade: DigUpgrade): Int = upgrade.cost * (progress.level(upgrade) + 1)
 

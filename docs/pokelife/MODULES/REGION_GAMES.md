@@ -47,8 +47,20 @@ First slice, the session (26 December 2026). Rules in `world-core` `Underground.
 - **Tunnels:** after a cleared wall, choose one of two, each named for what it mostly holds. A rocky one holds one more find. Walls get weaker the deeper you go; the first is easy.
 - **Helpers:** Cranidos, Shieldon, Bronzor, Bidoof and Gible, two per run, each once per wall. Bidoof joins after wall 4 and Gible after wall 7.
 - **Spheres** buy four upgrades: props, light pick, soft hammer, radar.
-- **Finds** stay in the game's own collection for now. They give no items to the Bag and no Pokémon to the PC; the owner decides that when the museum is built (26 December 2026).
-- **Next slices:** the six biomes, tools and secret base; then the museum, deep seams and Regigigas.
+- **Finds** stay in the game's own collection, except fossils (owner, 27 December 2026): every fossil dug up also goes to the Bag, with no limit, and the Research Lab revives it for 500 Poké (`WORLD.md`, "Fossils"). Fossils found before this was decided reach the Bag once, one of each.
+- **What a wall holds:** 10 spheres, 18 stones, 15 fossils, 16 Plates and the treasures, among them Max Revive, Nuggets and relics.
+- **Caves** (owner, 27 December 2026): each tunnel also names a cave, open from the wall number given.
+
+| Cave | From wall | Rule |
+|---|---|---|
+| Earth | 1 | None |
+| Crystal | 3 | A hit that does not clang also strikes the mirrored square one layer (none on the middle column); it wears 1 more |
+| Fossil bed | 4 | One more fossil and two more rocks |
+| Ice | 5 | Radar and Bronzor see nothing; Gible may dig a hidden find; spheres worth 1.5x |
+| Lava | 6 | Every tool hit wears 2 more; spheres worth 2x |
+| Ruins | 8 | One more Plate or Odd Keystone |
+
+- **Next slices:** tools and the secret base; then the museum, deep seams and Regigigas.
 
 ### Kanto in detail
 

@@ -33,6 +33,7 @@ object ItemGuides {
         Items.category(id) == ItemCategory.TERA -> ItemGuide(ItemUseKind.USE, "Changes its Tera type.")
         Items.category(id) == ItemCategory.LURE -> ItemGuide(ItemUseKind.LURE, Lures.effect(id)!!)
         id in Items.fossils -> ItemGuide(ItemUseKind.USE, "The Research Lab in World revives it.")
+        id in Items.fossilHalves -> ItemGuide(ItemUseKind.USE, "The Research Lab in World joins two halves and revives them.")
         Items.holdable(id) -> ItemGuide(ItemUseKind.HOLD, holdLine(id))
         id in Items.evolutionItems -> ItemGuide(ItemUseKind.EVOLVE, "Spent when a Pokémon evolves with it.")
         else -> ItemGuide(ItemUseKind.HOLD, "Give it to a Pokémon to hold.")

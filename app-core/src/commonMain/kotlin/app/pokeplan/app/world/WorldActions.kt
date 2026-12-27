@@ -5,6 +5,7 @@ import app.pokeplan.world.DiveStatus
 import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DigProgress
+import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariDay
@@ -155,6 +156,7 @@ fun GameStore.worldSettle(): WorldReport? {
     worldClaimLair()
     val kept = data.world.pruned(data.player.pokemon.map { it.id }.toSet())
     if (kept !== data.world) update { it.copy(world = kept) }
+    if (data.world.digProgress.finds.isNotEmpty() && bagFossils(data) != data) update(::bagFossils)
     val before = data.world
     val report = WorldSim.settle(before, data.player.pokemon, nowMillis)
     val worked = !report.isEmpty || report.memberFloors.isNotEmpty() || report.data.gatherXp != before.gatherXp || report.data.battleXp != before.battleXp ||
@@ -210,8 +212,26 @@ fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {
 }
 
 fun GameStore.digSave(state: DigState): DigState = commit { d ->
-    val (progress, paid) = Underground.collect(d.world.digProgress, state)
-    d.copy(world = d.world.copy(dig = paid, digProgress = progress)) to paid
+    val ready = bagFossils(d)
+    val stored = ready.world.dig?.takeIf { it.seed == state.seed }
+    val owed = if (stored == null) state else state.copy(paid = maxOf(state.paid, stored.paid), bonusPaid = maxOf(state.bonusPaid, stored.bonusPaid))
+    val (progress, paid) = Underground.collect(ready.world.digProgress, owed)
+    bagFossils(ready.copy(world = ready.world.copy(dig = paid, digProgress = progress))) to paid
+}
+
+private fun bagFossils(d: AppData): AppData {
+    val progress = d.world.digProgress
+    val found = progress.finds.filterKeys { it.sort == DigSort.FOSSIL }
+    var bag = d.player.inventory
+    val bagged = progress.bagged?.toMutableMap() ?: mutableMapOf()
+    found.forEach { (find, count) ->
+        val owed = if (progress.bagged == null) 1 else count - (bagged[find] ?: 0)
+        if (owed <= 0) return@forEach
+        val (next, overflow) = bag.addCapped(find.item, owed)
+        bag = next
+        bagged[find] = (if (progress.bagged == null) count else (bagged[find] ?: 0) + owed) - overflow
+    }
+    return d.copy(world = d.world.copy(digProgress = progress.copy(bagged = bagged)), player = d.player.copy(inventory = bag))
 }
 
 fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
@@ -724,6 +744,18 @@ fun GameStore.worldRevive(fossil: String): OwnedPokemon? {
     update { d ->
         if (!d.player.inventory.has(fossil)) return@update d
         val bag = d.player.inventory.remove(fossil)
+        grantIn(d.copy(player = d.player.copy(inventory = bag, coins = d.player.coins - cost)), species, GameStore.WORLD_SOURCE, Origin.How.WORLD).also { mon = it.second }.first
+    }
+    return mon
+}
+
+fun GameStore.worldRevivePair(first: String, second: String): OwnedPokemon? {
+    val species = Items.fossilPairs[first to second] ?: return null
+    val cost = app.pokeplan.world.Fossils.REVIVE_COST
+    var mon: OwnedPokemon? = null
+    update { d ->
+        if (!d.player.inventory.has(first) || !d.player.inventory.has(second) || d.player.coins < cost) return@update d
+        val bag = d.player.inventory.remove(first).remove(second)
         grantIn(d.copy(player = d.player.copy(inventory = bag, coins = d.player.coins - cost)), species, GameStore.WORLD_SOURCE, Origin.How.WORLD).also { mon = it.second }.first
     }
     return mon

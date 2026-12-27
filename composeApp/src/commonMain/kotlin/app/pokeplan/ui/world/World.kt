@@ -554,7 +554,9 @@ private fun WorldTownView(model: AppModel) {
             place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
             place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
             place("Dojo", "Poké for skill XP", "scope-lens") { page = TownPage.DOJO }
-            val fossils = app.pokeplan.core.pokemon.Items.fossils.keys.sumOf { model.data.player.inventory[it] }
+            val bag = model.data.player.inventory
+            val fossils = app.pokeplan.core.pokemon.Items.fossils.keys.sumOf { bag[it] } +
+                app.pokeplan.core.pokemon.Items.fossilPairs.keys.count { bag[it.first] > 0 && bag[it.second] > 0 }
             place("Research Lab", if (fossils > 0) "$fossils ${if (fossils == 1) "fossil" else "fossils"} to revive" else next(Facility.LAB), "heart-scale") { page = TownPage.LAB }
             place("Camp", next(Facility.CAMP), "leftovers") { page = TownPage.CAMP }
         }

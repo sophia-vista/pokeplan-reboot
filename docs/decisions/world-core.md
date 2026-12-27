@@ -353,3 +353,7 @@ The swarm moves at most one lane between gates. With free choice the biggest gat
 ### Safari Zone day
 
 A day's guests, routes and troubles all come from one seed, so an open day is saved as a few numbers and looks the same after a restart. `Safari.close` pays only the park's current day, which is what stops a second payment when a day is saved twice. The week of the last egg is kept as the date it began and compared by 7 days, not by "is it another week": turning the clock back or changing the first day of the week then never gives a second egg.
+
+### Underground fossils to the Bag
+
+`DigProgress.bagged` records how many of each fossil have been sent to the Bag, so a wall saved twice never pays twice. It is null on a save from before fossils could be revived: the first visit then gives one of each already found and counts the rest as sent. The four Galar halves are kept out of `Items.fossils`, so treasure boxes, gathering and Rock digging roll exactly as before.
