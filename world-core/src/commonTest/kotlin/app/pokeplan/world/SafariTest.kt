@@ -79,25 +79,25 @@ class SafariTest {
         assertEquals(sent, Safari.send(sent, 1))
         val later = Safari.tick(sent, Safari.WORK_MILLIS)
         assertNotNull(Safari.send(later, 1).troubles[1].sentAt)
-        val good = Safari.close(park, helped(park, 9), 700).second.books!!
-        val missed = Safari.close(park, Safari.tick(Safari.open(park, 9), Safari.OPEN_MILLIS), 700).second.books!!
+        val good = Safari.close(park, helped(park, 9), 700, 1).second.books!!
+        val missed = Safari.close(park, Safari.tick(Safari.open(park, 9), Safari.OPEN_MILLIS), 700, 1).second.books!!
         assertEquals(good.net, missed.net)
         assertTrue(good.rating > missed.rating && missed.rating >= 1)
     }
 
     @Test
     fun aDayIsPaidOnce() {
-        val (park, day) = Safari.close(fresh, helped(fresh, 4), 700)
+        val (park, day) = Safari.close(fresh, helped(fresh, 4), 700, 1)
         assertEquals(2, park.day)
-        assertEquals(park to day, Safari.close(park, day, 700))
-        assertEquals(park, Safari.close(park, day.copy(books = null), 700).first)
-        assertEquals(fresh, Safari.close(fresh, Safari.open(fresh, 4), 700).first)
+        assertEquals(park to day, Safari.close(park, day, 700, 1))
+        assertEquals(park, Safari.close(park, day.copy(books = null), 700, 1).first)
+        assertEquals(fresh, Safari.close(fresh, Safari.open(fresh, 4), 700, 1).first)
     }
 
     @Test
     fun aHappyHomeLeavesOneEggAWeek() {
         var park = Safari.swap(fresh, 3, 1)
-        fun play(week: Long) { park = Safari.close(park, helped(park, park.day.toLong()), week).first }
+        fun play(week: Long) { park = Safari.close(park, helped(park, park.day.toLong()), week, week).first }
         play(700); play(700)
         assertNull(park.egg)
         play(700)
@@ -118,7 +118,7 @@ class SafariTest {
         val plain = Safari.swap(rich.copy(team = rich.team + SafariResident.KANGASKHAN), 3, 1).let { Safari.settleIn(it, SafariResident.KANGASKHAN, 2) }
         val sparkling = plain.copy(shiny = setOf(SafariResident.KANGASKHAN))
         assertEquals(Safari.guests(plain) + Safari.SHINY_GUESTS, Safari.guests(sparkling))
-        val books = Safari.close(sparkling, helped(sparkling, 2), 700).second.books!!
+        val books = Safari.close(sparkling, helped(sparkling, 2), 700, 1).second.books!!
         assertEquals(((books.tickets + books.stalls) * 0.1).roundToInt(), books.shiny)
         val parks = (1L..400L).map { seed -> SafariResident.entries.fold(rich.copy(seed = seed)) { p, r -> Safari.invite(p, r, 0) } }
         println("SAFARI shiny: ${parks.count { it.shiny.isNotEmpty() }} of 400 parks with all residents, mean ${parks.map { it.shiny.size }.average()}")
@@ -143,7 +143,7 @@ class SafariTest {
         val day = Safari.open(seasoned, 3)
         assertEquals(listOf(4_000, 3_200, 5_000, 5_000), SafariWorker.entries.map(day::workMillis))
         val almost = fresh.copy(jobs = SafariWorker.entries.associateWith { 39 })
-        val (after, closed) = Safari.close(almost, helped(almost, 9), 700)
+        val (after, closed) = Safari.close(almost, helped(almost, 9), 700, 1)
         assertEquals(closed.books!!.evolved, SafariWorker.entries.filter { after.jobs.getValue(it) >= 40 })
         assertTrue(closed.books!!.evolved.isNotEmpty())
     }
@@ -218,7 +218,7 @@ class SafariTest {
             val done = park.team.size == SafariResident.entries.size && SafariPlace.entries.all { Safari.placePrice(park, it) == null && Safari.levelPrice(park, it) == null }
             if (done && finished == null) finished = i + 1
             if (!done) idle = maxOf(idle, park.money)
-            val (next, day) = Safari.close(park, helped(park, seed * 1_000 + i, skill), 700L + i / 7 * 7)
+            val (next, day) = Safari.close(park, helped(park, seed * 1_000 + i, skill), 700L + i / 7 * 7, 700L + i)
             park = next
             nets += day.books!!.net
             if (day.books!!.net <= 0) dry++
@@ -246,5 +246,22 @@ class SafariTest {
                 assertTrue(run.park.team.size >= if (careful) 18 else 10)
             }
         }
+    }
+
+    @Test
+    fun aThreeStarDayGivesOnePrizeADate() {
+        val full = fresh.copy(plots = fresh.plots + (0 until 8).filter { it !in fresh.plots }.associateWith { SafariPlot(SafariPlace.PHOTO) })
+        val park = SafariPlace.entries.filter { !it.home }.asSequence()
+            .flatMap { place -> (1L..200L).asSequence().map { full.copy(seed = it, plots = full.plots.mapValues { p -> if (p.value.resident == null) SafariPlot(place) else p.value }) } }
+            .first { Safari.close(it, helped(it, 9), 700, 5).second.books!!.rating == Safari.PRIZE_RATING }
+        val (after, day) = Safari.close(park, helped(park, 9), 700, 5)
+        assertEquals(Safari.prize(park), day.books!!.prize)
+        assertEquals(5L, after.prizeDate)
+        val again = Safari.close(after.copy(day = park.day, wish = park.wish), helped(park, 9), 700, 5)
+        assertEquals(null, again.second.books!!.prize)
+        val back = Safari.close(after.copy(day = park.day, wish = park.wish), helped(park, 9), 700, 4)
+        assertEquals(null, back.second.books!!.prize)
+        val missed = Safari.close(park, Safari.tick(Safari.open(park, 9), Safari.OPEN_MILLIS), 700, 5)
+        assertEquals(null, missed.second.books!!.prize)
     }
 }
