@@ -113,6 +113,8 @@ import app.pokeplan.app.world.digSave
 import app.pokeplan.app.world.diveCamp
 import app.pokeplan.app.world.diveSave
 import app.pokeplan.app.world.rescueSave
+import app.pokeplan.app.world.avenueCamp
+import app.pokeplan.app.world.avenueSave
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
@@ -763,6 +765,62 @@ class ScreenshotTest {
         shot("underground-light", false, 1f) { dug(false) }
         shot("underground-cleared-dark", true, 1f) { dug(true) }
         shot("underground-large-dark", true, 1.5f) { dug(false) }
+    }
+
+    @Test
+    fun worldAvenue() {
+        val kinds = app.pokeplan.world.AvenueKind.entries
+        fun shop(i: Int, level: Int = 1, stock: Int = 3, price: app.pokeplan.world.AvenuePrice = app.pokeplan.world.AvenuePrice.FAIR) =
+            app.pokeplan.world.AvenueShop(kinds[i], app.pokeplan.world.Avenue.keeperOf(kinds[i]), level, List(level + 1) { if (it == 0) stock else (stock + 3 - it).coerceIn(0, app.pokeplan.world.Avenue.CAPACITY[level - 1]) }, price)
+        val mock = app.pokeplan.world.AvenueState(seed = 5, day = 4, money = 1_240, points = 60, shops = mapOf(0 to shop(0), 1 to shop(1, stock = 2), 2 to shop(2, stock = 0), 3 to shop(3, stock = 1)))
+        val full = mock.copy(
+            money = 9_200, points = 3_000, shiny = setOf(app.pokeplan.world.AvenueKeeper.PANSAGE),
+            hired = app.pokeplan.world.Avenue.starters + app.pokeplan.world.AvenueKeeper.LILLIPUP + app.pokeplan.world.AvenueKeeper.PURRLOIN,
+            shops = mapOf(
+                0 to shop(0, 3, 4), 1 to shop(1, 3, 3), 2 to shop(2, 3, 4), 3 to shop(3, 3, 1),
+                4 to shop(0, 2, 3).copy(keeper = app.pokeplan.world.AvenueKeeper.LILLIPUP), 5 to shop(1, 2, 1).copy(keeper = app.pokeplan.world.AvenueKeeper.PURRLOIN),
+            ),
+        )
+        fun shot(name: String, dark: Boolean, state: app.pokeplan.world.AvenueState, scale: Float = 1f, millis: Int? = null, taps: List<Pair<Float, Float>> = emptyList()) {
+            val store = started()
+            store.avenueCamp { state }
+            if (millis != null) {
+                val open = app.pokeplan.world.Avenue.openDay(state, 12)
+                store.avenueSave(app.pokeplan.world.Avenue.tick(open, millis))
+            }
+            val model = AppModel(store)
+            render(name, height = 1180, frames = 50, fontScale = scale, interact = { scene ->
+                for ((x, y) in taps) {
+                    val at = androidx.compose.ui.geometry.Offset(x, y)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+                    repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+                }
+            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.AvenueView(model, {}) } } }
+        }
+        shot("avenue-morning-dark", true, mock)
+        shot("avenue-morning-light", false, mock)
+        shot("avenue-morning-large-dark", true, mock, 1.5f)
+        shot("avenue-fresh-dark", true, app.pokeplan.world.Avenue.start(5))
+        shot("avenue-full-dark", true, full)
+        shot("avenue-open-lot-dark", true, app.pokeplan.world.Avenue.start(5), taps = listOf(90f to 620f))
+        shot("avenue-change-dark", true, full, taps = listOf(460f to 634f))
+        shot("avenue-level-dark", true, mock, taps = listOf(461f to 787f))
+        val long = full.copy(hired = app.pokeplan.world.AvenueKeeper.entries.toSet(), shops = full.shops + (0 to shop(3, 3, 4).copy(keeper = app.pokeplan.world.AvenueKeeper.MUSHARNA)))
+        shot("avenue-long-dark", true, long)
+        shot("avenue-long-large-dark", true, long, 1.5f)
+        shot("avenue-short-dark", true, app.pokeplan.world.Avenue.stock(app.pokeplan.world.Avenue.start(5), 0, 0, 2), taps = listOf(90f to 580f))
+        shot("avenue-rush-full-dark", true, full, millis = 30_000)
+        shot("avenue-rush-dark", true, mock, millis = 30_000)
+        shot("avenue-rush-light", false, full, millis = 30_000)
+        shot("avenue-rush-large-dark", true, mock, 1.5f, millis = 30_000)
+        shot("avenue-books-dark", true, mock, millis = 60_000)
+        shot("avenue-books-light", false, full, millis = 60_000)
+        shot("avenue-books-large-dark", true, mock, 1.5f, millis = 60_000)
+        val map = AppModel(started())
+        map.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+        map.worldLayer = app.pokeplan.world.WorldLayer.UNOVA
+        render("world-map-unova") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(map) } } }
     }
 
     @Test

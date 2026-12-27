@@ -270,10 +270,11 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | Kanto's Safari Zone | One egg at most a week, after a resident was happy for 3 park days. It hatches like a 60-minute egg into the first stage of that resident's line. Park money stays in the park |
+| Unova's Join Avenue | Nothing. Avenue money stays on the avenue |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
 | A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |
 | Grand Festival, first win of seasons 1 to 5 | 600, 800, 1,000, 1,200, 1,500 Poké |
-| A Pokéathlon course | The team's first 600, 900 and 1,140 festival points (the average of three events) pay 400, 800 and 1,600 |
+| A Pokéathlon course | The team's first 600, 900 and 1,140 festival points (the average of three events) pay 400, 800 and 1,600. The medal book pays 300, 800 and 2,000 once, at 10, 25 and 50 species with an athlete medal. The Champion's relay pays nothing and gives Celebi once |
 | The daily berry run | 100 Poké |
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 

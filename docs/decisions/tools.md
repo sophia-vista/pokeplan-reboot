@@ -787,3 +787,13 @@ The bold font's degree glyph had two stray pixels 15 units to the right and an a
 ## `tools/sprites/compose_safari_zone.py`
 
 Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at the commit of `fetch_kanto_map.py`) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. An animated plot is a strip of frames side by side, one per frame of the game's own water or flower animation, and water wins where a plot has both, so a strip has one frame count. `_front` pictures hold the game's tall-grass cover, drawn over whoever stands in the grass.
+
+## `tools/sprites/compose_join_avenue.py`
+
+Renders Black 2's Join Avenue (fuddlesworth/pokebw2 at 0d9be10) from its own models, seen from above: the hall floor, the twelve shop fronts and the two back-view frames of eight people. Give it the path of a checkout to read from disk; run it with `python3 -I`. Roof materials of the hall are skipped, so the shops can be seen. The fronts keep their own roofs, except the flat blue one of Market level 2: the faces inside the roof slab (the box in `ROOFS`, model units) are left out so the inside shows. Market level 3 keeps its roof, because its model has nothing below it and the cut left a hole with the hall floor showing. Nothing is painted.
+
+## `tools/fonts/add_ruble.py`
+
+### The ruble sign for Join Avenue money
+
+Adds ₽ (U+20BD) to both Pokémon DP weights: the font's own P, moved one art pixel right, with one bar below the bowl that crosses the stem. No other glyph, metric or mapping changes. The fonts are MIT (`assets/fonts/LICENSE-pokemon-assets.txt`), which allows changes and asks for no new name. Fusion Pixel (OFL, reserved name) and the PMD dialogue sheet never draw money and are untouched. It does nothing on a font that already has the sign, and needs fonttools.
