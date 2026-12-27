@@ -291,8 +291,13 @@ fun GameStore.safariEgg(): OwnedPokemon? {
 }
 
 fun GameStore.avenueCamp(change: (AvenueState) -> AvenueState) {
-    val seed = nowMillis
-    update { d -> d.copy(world = d.world.copy(avenue = change(d.world.avenue.let { if (it.seed == 0L) Avenue.start(seed) else it }))) }
+    val at = nowMillis
+    val offset = utcOffsetMillis
+    update { d ->
+        val kept = d.world.avenue.let { if (it.seed == 0L) Avenue.start(at) else it }
+        val rushing = d.world.avenueDay?.let { it.books == null } == true
+        d.copy(world = d.world.copy(avenue = change(if (rushing) kept else Avenue.settle(kept, at, offset).first)))
+    }
 }
 
 fun GameStore.avenueSave(day: AvenueDay): AvenueDay = commit { d ->
