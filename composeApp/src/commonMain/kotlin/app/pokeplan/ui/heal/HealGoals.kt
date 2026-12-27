@@ -33,6 +33,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.SectionScaffold
@@ -141,10 +142,15 @@ private fun GoalForm(model: AppModel, onDone: () -> Unit) {
     @Suppress("NAME_SHADOWING") val onDone = draft.then(onDone)
     var kind by draft.kept("kind") { mutableStateOf(GoalKind.WEEKLY_ACTIVE_MINUTES) }
     var target by draft.kept("target") { mutableStateOf("") }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
         FormGroup {
-            PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k }, Modifier.fillMaxWidth(), label = "New goal")
-            DigitsField(target, { target = it }, 6, Modifier.fillMaxWidth(), label = "Target (${kind.unit})")
+            DigitsField(target, { target = it }, 6, Modifier.fillMaxWidth(), label = "Target (${kind.unit})", large = true)
+        }
+        Column {
+            FormSetting("New goal", kind.label, editing, { editing = it }) {
+                PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k; editing = null }, Modifier.fillMaxWidth(), label = "New goal")
+            }
         }
         FormSave("Add goal", { target.toIntOrNull()?.let { if (model.heal.addGoal(kind, it) == null) model.refusedSave(null) else { model.saved(); onDone() } } }, ModuleAccent.HEAL.accent, enabled = HealRules.goalTargetOk(kind, target.toIntOrNull() ?: 0))
     }

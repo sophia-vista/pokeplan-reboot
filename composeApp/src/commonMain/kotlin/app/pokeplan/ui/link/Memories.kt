@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.saved
@@ -663,6 +664,12 @@ private class DateInput(initial: PartialDate) {
     )
 }
 
+private fun dateInputText(d: PartialDate): String = when {
+    !d.known -> ""
+    d.year != null -> LinkRules.dateLabel(d, app.pokeplan.ui.AppFormats.display)
+    else -> listOfNotNull(d.month?.let { Calendars.monthName(it, short = true) }, d.day?.toString()).joinToString(" ")
+}
+
 @Composable
 private fun PartialDateEditor(input: DateInput, label: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -843,13 +850,16 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
     val start = draft.kept("start") { DateInput(existing?.start ?: PartialDate()) }
     val end = draft.kept("end") { DateInput(existing?.end ?: PartialDate()) }
     var message by remember(key) { mutableStateOf<String?>(null) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
         if (existing == null) PixelTitle("Add a chapter")
-        FormGroup {
-            PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = wordKeys)
-            PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
-            PartialDateEditor(start, "Start")
-            PartialDateEditor(end, "End")
+        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = wordKeys)
+        Column {
+            FormSetting("Note", note, editing, { editing = it }) {
+                PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
+            }
+            FormSetting("Start", dateInputText(start.value()), editing, { editing = it }) { PartialDateEditor(start, "Start") }
+            FormSetting("End", dateInputText(end.value()), editing, { editing = it }) { PartialDateEditor(end, "End") }
         }
         FormSave("Save", {
             val out = if (existing == null) link.addEra(title, start.value(), end.value(), note)

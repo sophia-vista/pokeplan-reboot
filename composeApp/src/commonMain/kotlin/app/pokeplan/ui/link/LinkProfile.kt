@@ -1,5 +1,7 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.FormHeadline
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -274,28 +276,54 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var disc2 by remember(p.id) { mutableStateOf(pr.disc.getOrNull(1)) }
     var big by remember(p.id) { mutableStateOf(pr.bigFive) }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
+    var editing by remember(p.id) { mutableStateOf<String?>(null) }
     app.pokeplan.ui.screens.UpTo(onDone)
     FormStack {
+        FormHeadline("Personality")
         FormGroup(title = "Type tests") {
-            PixelDropdown(listOf<String?>(null) + ProfileKit.mbtiTypes, mbti, { it ?: "None" }, { mbti = it }, Modifier.fillMaxWidth(), key = tint, label = "MBTI")
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelDropdown(listOf<Int?>(null) + (1..9).toList(), type, { it?.toString() ?: "None" }, { type = it; wing = null }, Modifier.weight(1f), key = tint, label = "Enneagram")
-                val wings = type?.let { t -> listOf<Int?>(null, if (t == 1) 9 else t - 1, if (t == 9) 1 else t + 1) } ?: listOf(null)
-                PixelDropdown(wings, wing, { it?.toString() ?: "None" }, { wing = it }, Modifier.weight(1f), key = tint, label = "Wing", enabled = type != null)
+            Column {
+                FormSetting("MBTI", mbti ?: "None", editing, { editing = it }) {
+                    PixelDropdown(listOf<String?>(null) + ProfileKit.mbtiTypes, mbti, { it ?: "None" }, { mbti = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "MBTI")
+                }
+                FormSetting("Enneagram", type?.toString() ?: "None", editing, { editing = it }) {
+                    PixelDropdown(listOf<Int?>(null) + (1..9).toList(), type, { it?.toString() ?: "None" }, { type = it; wing = null; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Enneagram")
+                }
+                FormSetting("Wing", wing?.toString() ?: "None", editing, { editing = it }) {
+                    val wings = type?.let { t -> listOf<Int?>(null, if (t == 1) 9 else t - 1, if (t == 9) 1 else t + 1) } ?: listOf(null)
+                    PixelDropdown(wings, wing, { it?.toString() ?: "None" }, { wing = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Wing", enabled = type != null)
+                }
+                FormSetting("Attachment style", attachment?.label ?: "None", editing, { editing = it }) {
+                    PixelChoice(listOf<Attachment?>(null) + Attachment.entries, attachment, { it?.label ?: "None" }, { attachment = it; editing = null }, label = "Attachment style", key = tint)
+                }
             }
-            PixelChoice(listOf<Attachment?>(null) + Attachment.entries, attachment, { it?.label ?: "None" }, { attachment = it }, label = "Attachment style", key = tint)
         }
         FormGroup(title = "Love language") {
-            PixelDropdown(listOf<LoveLanguage?>(null) + LoveLanguage.entries, love1, { it?.label ?: "None" }, { love1 = it }, Modifier.fillMaxWidth(), key = tint, label = "First")
-            PixelDropdown(listOf<LoveLanguage?>(null) + LoveLanguage.entries.filter { it != love1 }, love2, { it?.label ?: "None" }, { love2 = it }, Modifier.fillMaxWidth(), key = tint, label = "Second")
+            Column {
+                FormSetting("First", love1?.label ?: "None", editing, { editing = it }) {
+                    PixelDropdown(listOf<LoveLanguage?>(null) + LoveLanguage.entries, love1, { it?.label ?: "None" }, { love1 = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "First")
+                }
+                FormSetting("Second", love2?.label ?: "None", editing, { editing = it }) {
+                    PixelDropdown(listOf<LoveLanguage?>(null) + LoveLanguage.entries.filter { it != love1 }, love2, { it?.label ?: "None" }, { love2 = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Second")
+                }
+            }
         }
         FormGroup(title = "DISC") {
-            PixelDropdown(listOf<Disc?>(null) + Disc.entries, disc1, { it?.label ?: "None" }, { disc1 = it }, Modifier.fillMaxWidth(), key = tint, label = "Main")
-            PixelDropdown(listOf<Disc?>(null) + Disc.entries.filter { it != disc1 }, disc2, { it?.label ?: "None" }, { disc2 = it }, Modifier.fillMaxWidth(), key = tint, label = "Also")
+            Column {
+                FormSetting("Main", disc1?.label ?: "None", editing, { editing = it }) {
+                    PixelDropdown(listOf<Disc?>(null) + Disc.entries, disc1, { it?.label ?: "None" }, { disc1 = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Main")
+                }
+                FormSetting("Also", disc2?.label ?: "None", editing, { editing = it }) {
+                    PixelDropdown(listOf<Disc?>(null) + Disc.entries.filter { it != disc1 }, disc2, { it?.label ?: "None" }, { disc2 = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Also")
+                }
+            }
         }
         FormGroup(title = "Big Five") {
-            Trait.entries.forEach { t ->
-                PixelChoice(listOf<Level?>(null) + Level.entries, big[t], { it?.label ?: "None" }, { l -> big = if (l == null) big - t else big + (t to l) }, label = t.label, key = tint)
+            Column {
+                Trait.entries.forEach { t ->
+                    FormSetting(t.label, big[t]?.label ?: "None", editing, { editing = it }) {
+                        PixelChoice(listOf<Level?>(null) + Level.entries, big[t], { it?.label ?: "None" }, { l -> big = if (l == null) big - t else big + (t to l); editing = null }, label = t.label, key = tint)
+                    }
+                }
             }
         }
         FormSave("Save", {
@@ -402,28 +430,35 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
     var lon by remember(p.id) { mutableStateOf(b.longitude?.toString().orEmpty()) }
     var formula by remember(p.id) { mutableStateOf(b.kuaFormula) }
     var message by remember(p.id) { mutableStateOf<String?>(null) }
+    var editing by remember(p.id) { mutableStateOf<String?>(null) }
     app.pokeplan.ui.screens.UpTo(onDone)
     FormStack {
-        FormGroup(title = "Birth date") {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelDropdown((1..12).toList(), month.toIntOrNull(), { mm -> if (mm == null) "" else Calendars.monthName(mm, short = true) }, { mm -> if (mm != null) month = mm.toString() }, Modifier.weight(1.2f), key = tint, label = "Month")
-                DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
-                DigitsField(year, { year = it }, 4, Modifier.weight(1f), label = "Year", placeholder = "unknown")
+        FormHeadline("Birth details")
+        Column {
+            FormSetting("Date", listOfNotNull(listOfNotNull(month.toIntOrNull()?.takeIf { it in 1..12 }?.let { Calendars.monthName(it, short = true) }, day.takeIf { it.isNotBlank() }).joinToString(" ").takeIf { it.isNotEmpty() }, year.takeIf { it.isNotBlank() }).joinToString(", "), editing, { editing = it }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelDropdown((1..12).toList(), month.toIntOrNull(), { mm -> if (mm == null) "" else Calendars.monthName(mm, short = true) }, { mm -> if (mm != null) month = mm.toString() }, Modifier.weight(1.2f), key = tint, label = "Month")
+                    DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
+                    DigitsField(year, { year = it }, 4, Modifier.weight(1f), label = "Year", placeholder = "unknown")
+                }
             }
-        }
-        FormGroup(title = "Time and place") {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(time, { time = it.take(8) }, Modifier.weight(1f), label = "Time", placeholder = "unknown", singleLine = true)
-                PixelField(offset, { offset = it.take(7) }, Modifier.weight(1f), label = "UTC offset", singleLine = true)
+            FormSetting("Time", time, editing, { editing = it }, placeholder = "Unknown") {
+                PixelField(time, { time = it.take(8) }, Modifier.fillMaxWidth(), label = "Time", placeholder = "unknown", singleLine = true)
             }
-            PixelDropdown(listOf<String?>(null) + Birthplaces.all.map { it.name } + OTHER, place, { it ?: "Unknown" }, { place = it }, Modifier.fillMaxWidth(), key = tint, label = "Birthplace")
-            if (place == OTHER) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelField(lat, { lat = it.take(9) }, Modifier.weight(1f), label = "Latitude", singleLine = true, keyboardOptions = decimalKeys)
-                PixelField(lon, { lon = it.take(10) }, Modifier.weight(1f), label = "Longitude", singleLine = true, keyboardOptions = decimalKeys)
+            FormSetting("UTC offset", offset, editing, { editing = it }) {
+                PixelField(offset, { offset = it.take(7) }, Modifier.fillMaxWidth(), label = "UTC offset", singleLine = true)
             }
-        }
-        FormGroup(title = "Kua") {
-            PixelChoice(listOf("", "A", "B"), formula, { when (it) { "A" -> "Male"; "B" -> "Female"; else -> "None" } }, { formula = it ?: "" }, label = "Formula", key = tint)
+            val placeText = if (place == OTHER && (lat.isNotBlank() || lon.isNotBlank())) "$OTHER, $lat, $lon" else place ?: "Unknown"
+            FormSetting("Birthplace", placeText, editing, { editing = it }) {
+                PixelDropdown(listOf<String?>(null) + Birthplaces.all.map { it.name } + OTHER, place, { it ?: "Unknown" }, { place = it; if (it != OTHER) editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Birthplace")
+                if (place == OTHER) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelField(lat, { lat = it.take(9) }, Modifier.weight(1f), label = "Latitude", singleLine = true, keyboardOptions = decimalKeys)
+                    PixelField(lon, { lon = it.take(10) }, Modifier.weight(1f), label = "Longitude", singleLine = true, keyboardOptions = decimalKeys)
+                }
+            }
+            FormSetting("Kua formula", when (formula) { "A" -> "Male"; "B" -> "Female"; else -> "None" }, editing, { editing = it }) {
+                PixelChoice(listOf("", "A", "B"), formula, { when (it) { "A" -> "Male"; "B" -> "Female"; else -> "None" } }, { formula = it ?: ""; editing = null }, label = "Formula", key = tint)
+            }
         }
         FormSave("Save", {
             val mm = month.toIntOrNull(); val dd = day.toIntOrNull()

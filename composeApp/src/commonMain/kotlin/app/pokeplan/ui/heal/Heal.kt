@@ -112,10 +112,10 @@ import app.pokeplan.ui.pokemon.HealPartyPanel
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.FirstRecordEgg
 import app.pokeplan.ui.screens.FormDisclosure
-import app.pokeplan.ui.screens.FormDivider
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormLabel
 import app.pokeplan.ui.screens.FormSave
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.MenuEntry
@@ -151,6 +151,8 @@ private val zone: TimeZone get() = TimeZone.currentSystemDefault()
 internal fun clockText(t: LocalTime) = app.pokeplan.ui.AppFormats.time(t)
 private fun shift(t: LocalTime, minutes: Int): LocalTime { val m = ((t.hour * 60 + t.minute + minutes) % 1440 + 1440) % 1440; return LocalTime(m / 60, m % 60) }
 private fun Long.localTime(): LocalTime = toLocalDateTime(zone).time
+private fun momentText(millis: Long): String = millis.toLocalDateTime(zone).let { "${it.date.short()}, ${clockText(it.time)}" }
+private fun exercisesText(drafts: List<ExerciseDraft>) = when (drafts.size) { 0 -> ""; 1 -> "1 exercise"; else -> "${drafts.size} exercises" }
 private fun ml(v: Int) = if (v >= 1000) HealRules.format(v / 1000.0) + " L" else "$v ml"
 
 internal fun healSubtitle(model: AppModel): String {
@@ -312,6 +314,7 @@ private fun ActivityView(model: AppModel) {
     var distance by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var more by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     if (adding) UpTo { adding = false }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
@@ -345,21 +348,33 @@ private fun ActivityView(model: AppModel) {
         if (adding) {
             OpenSection {
                 FormStack {
-                    FormGroup {
-                        if (savedTemplates.isNotEmpty()) PixelDropdown(
-                            listOf<app.pokeplan.heal.WorkoutTemplate?>(null) + savedTemplates, savedTemplates.firstOrNull { it.id == templateId }, { it?.name ?: "None" },
-                            { t -> templateId = t?.id; if (t != null) { type = t.type; minutes = t.minutes; drafts.clear(); drafts.addAll(t.exercises.toDrafts()); more = true } },
-                            Modifier.fillMaxWidth(), label = "From a template",
-                        )
-                        PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "What did you do?")
-                        PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
+                    Column {
+                        if (savedTemplates.isNotEmpty()) FormSetting("Template", savedTemplates.firstOrNull { it.id == templateId }?.name ?: "None", editing, { editing = it }) {
+                            PixelDropdown(
+                                listOf<app.pokeplan.heal.WorkoutTemplate?>(null) + savedTemplates, savedTemplates.firstOrNull { it.id == templateId }, { it?.name ?: "None" },
+                                { t -> templateId = t?.id; if (t != null) { type = t.type; minutes = t.minutes; drafts.clear(); drafts.addAll(t.exercises.toDrafts()); more = true }; editing = null },
+                                Modifier.fillMaxWidth(), label = "From a template",
+                            )
+                        }
+                        FormSetting("Activity", type.label, editing, { editing = it }) {
+                            PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t; editing = null }, Modifier.fillMaxWidth(), label = "What did you do?")
+                        }
+                        FormSetting("How long", minutes?.let { HealRules.duration(it) }.orEmpty(), editing, { editing = it }) {
+                            PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
+                        }
                     }
                     FormDisclosure("Additional details", more, { more = !more }) {
-                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
-                            DecimalField(distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)")
-                            ExercisesEditor(drafts, weightUnit, usedNames)
-                            PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                        Column {
+                            FormSetting("It ended", endedAt?.let { momentText(it) } ?: "Now", editing, { editing = it }) {
+                                PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
+                            }
+                            FormSetting("Distance", if (distance.isBlank()) "" else "$distance km", editing, { editing = it }) {
+                                DecimalField(distance, { distance = it }, 7, Modifier.fillMaxWidth(), label = "Distance (km)")
+                            }
+                            FormSetting("Exercises", exercisesText(drafts), editing, { editing = it }) { ExercisesEditor(drafts, weightUnit, usedNames) }
+                            FormSetting("Note", note, editing, { editing = it }) {
+                                PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+                            }
                         }
                     }
                     FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = (minutes ?: 0) > 0)
@@ -529,12 +544,23 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
     val usedNames = remember(model.healData.activities) { model.healData.activities.sortedByDescending { it.startMillis }.flatMap { x -> x.exercises.map { it.name } }.distinct() }
     Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (editing) {
-            PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t }, Modifier.fillMaxWidth(), label = "Activity")
-            PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
-            PixelMomentField(started, { started = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It started")
-            ExercisesEditor(drafts, weightUnit, usedNames)
+            var line by remember(a.id) { mutableStateOf<String?>(null) }
+            Column {
+                FormSetting("Activity", type.label, line, { line = it }) {
+                    PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t; line = null }, Modifier.fillMaxWidth(), label = "Activity")
+                }
+                FormSetting("How long", minutes?.let { HealRules.duration(it) }.orEmpty(), line, { line = it }) {
+                    PixelDurationField(minutes, { minutes = it }, ModuleAccent.HEAL.accent, label = "How long", presets = listOf(15, 30, 45, 60))
+                }
+                FormSetting("It started", momentText(started), line, { line = it }) {
+                    PixelMomentField(started, { started = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It started")
+                }
+                FormSetting("Exercises", exercisesText(drafts), line, { line = it }) { ExercisesEditor(drafts, weightUnit, usedNames) }
+                FormSetting("Note", note, line, { line = it }) {
+                    PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+                }
+            }
             error?.let { Report(model, it, NoticeTone.WARNING) }
-            PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 PixelButton("Save", {
                     val out = model.heal.updateActivity(a.copy(type = type, minutes = minutes ?: 0, startMillis = started, note = note, exercises = drafts.toLines(weightUnit)))
@@ -622,12 +648,17 @@ private fun HydrationView(model: AppModel) {
                         message?.let { Report(model, it, NoticeTone.WARNING) }
                     }
                     FormDisclosure("Additional details", timing, { timing = !timing; if (!timing) { day = today; time = null } }) {
-                        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            PixelDatePicker(day, today, ModuleAccent.HEAL.accent, { day = it })
-                            PixelTimeField(
-                                time, { time = it }, ModuleAccent.HEAL.accent, label = "At", noneLabel = if (day == today) "Now" else "Noon",
-                                reject = { t -> if (day == today && t > model.store.nowMillis.localTime()) "That time has not happened yet" else null },
-                            )
+                        var line by remember { mutableStateOf<String?>(null) }
+                        Column {
+                            FormSetting("Day", when (day) { today -> "Today"; LocalDate.fromEpochDays(today.toEpochDays() - 1) -> "Yesterday"; else -> day.short() }, line, { line = it }) {
+                                PixelDatePicker(day, today, ModuleAccent.HEAL.accent, { day = it })
+                            }
+                            FormSetting("At", time?.let { clockText(it) } ?: if (day == today) "Now" else "Noon", line, { line = it }) {
+                                PixelTimeField(
+                                    time, { time = it }, ModuleAccent.HEAL.accent, label = "At", noneLabel = if (day == today) "Now" else "Noon",
+                                    reject = { t -> if (day == today && t > model.store.nowMillis.localTime()) "That time has not happened yet" else null },
+                                )
+                            }
                         }
                     }
                 }
@@ -710,9 +741,16 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
     }
     if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        DigitsField(ml, { ml = it }, 4, Modifier.fillMaxWidth(), label = "Amount (ml)")
-        PixelField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = "What was it?", singleLine = true)
-        PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+        var line by remember(d.id) { mutableStateOf<String?>(null) }
+        DigitsField(ml, { ml = it }, 4, Modifier.fillMaxWidth(), label = "Amount (ml)", large = true)
+        Column {
+            FormSetting("What was it?", name.ifBlank { "Water" }, line, { line = it }) {
+                PixelField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = "What was it?", singleLine = true)
+            }
+            FormSetting("When", momentText(at), line, { line = it }) {
+                PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+            }
+        }
         error?.let { Report(model, it, NoticeTone.WARNING) }
         PixelButton("Save", {
             val out = heal.updateDrink(d.copy(ml = ml.toIntOrNull() ?: 0, drink = name, atMillis = at))
@@ -734,6 +772,7 @@ private fun SleepView(model: AppModel) {
     var woke by remember { mutableStateOf(usual) }
     var asleep by remember { mutableStateOf(usual - 8 * 3_600_000L) }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<String?>(null) }
     if (adding) UpTo { adding = false }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
@@ -751,8 +790,14 @@ private fun SleepView(model: AppModel) {
             OpenSection {
                 FormStack {
                     FormGroup {
-                        PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
-                        PixelMomentField(woke, { woke = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
+                        Column {
+                            FormSetting("Fell asleep", momentText(asleep), editing, { editing = it }) {
+                                PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
+                            }
+                            FormSetting("Woke up", momentText(woke), editing, { editing = it }) {
+                                PixelMomentField(woke, { woke = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
+                            }
+                        }
                         Text(
                             if (woke > asleep) "Slept for ${HealRules.duration(((woke - asleep) / 60_000L).toInt())}." else "Waking up has to be after falling asleep.", // copy-ok: result
                             style = MaterialTheme.typography.bodyLarge, color = if (woke > asleep) Pixel.Ink else Pixel.Danger,
@@ -824,9 +869,18 @@ private fun NightRow(model: AppModel, s: SleepRecord, nap: Boolean, open: Boolea
     }
     if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        PixelMomentField(asleep, { asleep = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep")
-        PixelMomentField(woke, { woke = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
-        PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+        var line by remember(s.id) { mutableStateOf<String?>(null) }
+        Column {
+            FormSetting("Fell asleep", momentText(asleep), line, { line = it }) {
+                PixelMomentField(asleep, { asleep = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep")
+            }
+            FormSetting("Woke up", momentText(woke), line, { line = it }) {
+                PixelMomentField(woke, { woke = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Woke up")
+            }
+            FormSetting("Note", note, line, { line = it }) {
+                PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
+            }
+        }
         error?.let { Report(model, it, NoticeTone.WARNING) }
         PixelButton("Save", {
             val out = heal.updateSleep(s.copy(startMillis = asleep, endMillis = woke, note = note))
@@ -867,6 +921,7 @@ private fun BodyView(model: AppModel) {
     var value by remember { mutableStateOf("") }
     var label by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<String?>(null) }
     if (adding) UpTo { adding = false }
     var message by remember { mutableStateOf<Pair<String, NoticeTone>?>(null) }
     LaunchedEffect(model.healAdd) { if (model.healAdd) { adding = true; model.healAdd = false } }
@@ -903,10 +958,6 @@ private fun BodyView(model: AppModel) {
         if (adding) {
             OpenSection {
                 FormStack {
-                    FormGroup {
-                        PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t) }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
-                        if (type == MeasureType.OTHER) PixelField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), label = "What is it?", singleLine = true)
-                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                         DecimalField(
                             value, { value = it }, 8, Modifier.weight(1f), label = "Value", placeholder = if (type == MeasureType.WEIGHT) (if (unit == "lb") "150.8" else "68.4") else null,
@@ -915,8 +966,17 @@ private fun BodyView(model: AppModel) {
                         if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
                         else if (type.units.first().isNotEmpty()) Text(type.units.first(), style = MaterialTheme.typography.bodyLarge)
                     }
-                    FormDivider()
-                    PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+                    Column {
+                        FormSetting("Measure", type.label, editing, { editing = it }) {
+                            PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t); editing = null }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
+                        }
+                        if (type == MeasureType.OTHER) FormSetting("What is it?", label, editing, { editing = it }) {
+                            PixelField(label, { label = it.take(40) }, Modifier.fillMaxWidth(), label = "What is it?", singleLine = true)
+                        }
+                        FormSetting("When", at?.let { momentText(it) } ?: "Now", editing, { editing = it }) {
+                            PixelMomentField(at ?: model.store.nowMillis, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+                        }
+                    }
                     FormSave("Save", ::save, ModuleAccent.HEAL.accent, enabled = value.isNotBlank())
                     message?.let { (text, tone) -> Report(model, text, tone) }
                 }
@@ -1046,10 +1106,15 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
     if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            DecimalField(value, { value = it }, 8, Modifier.weight(1f), label = "Value")
+            DecimalField(value, { value = it }, 8, Modifier.weight(1f), label = "Value", large = true)
             if (m.type.units.size > 1) m.type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
         }
-        PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+        var line by remember(m.id) { mutableStateOf<String?>(null) }
+        Column {
+            FormSetting("When", momentText(at), line, { line = it }) {
+                PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
+            }
+        }
         error?.let { Report(model, it, NoticeTone.WARNING) }
         PixelButton("Save", {
             val v = value.replace(',', '.').toDoubleOrNull()
@@ -1300,6 +1365,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
     var refillAt by draft.kept("refillAt") { mutableStateOf(editing?.refillAt?.toString().orEmpty()) }
     var remind by draft.kept("remind") { mutableStateOf(editing?.remind ?: true) }
     var more by draft.kept("more") { mutableStateOf(editing != null) }
+    var line by draft.kept("editing") { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(name, strength, instructions, note, times, startDay, endDay, supply, refillAt) { problem = null }
     fun save() {
@@ -1321,36 +1387,46 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
     OpenSection {
         FormStack {
             FormGroup {
-                PixelField(name, { name = it.take(HealRules.MEDICATION_NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true)
-                times.forEach { time ->
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelTimeField(time, { nt -> nt?.let { times = (times - time + it).distinct().sorted() } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), label = "Time")
-                        PixelButton("Remove", { times = times - time }, color = Pixel.InkSoft, compact = true)
+                PixelField(name, { name = it.take(HealRules.MEDICATION_NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true)
+            }
+            Column {
+                FormSetting("Times", times.joinToString(", ") { clockText(it) }, line, { line = it }) {
+                    times.forEach { time ->
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            PixelTimeField(time, { nt -> nt?.let { times = (times - time + it).distinct().sorted() } }, ModuleAccent.HEAL.accent, Modifier.weight(1f), label = "Time")
+                            PixelButton("Remove", { times = times - time }, color = Pixel.InkSoft, compact = true)
+                        }
                     }
-                }
-                if (times.size < HealRules.MEDICATION_TIMES_MAX) {
-                    var next by draft.kept("next") { mutableStateOf(if (times.isEmpty()) LocalTime(9, 0) else shift(times.last(), 120)) }
-                    PixelTimeField(next, { it?.let { t -> next = t } }, ModuleAccent.HEAL.accent, label = "New time")
-                    PixelButton("Add a time at ${clockText(next)}", { times = (times + next).distinct().sorted() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    if (times.size < HealRules.MEDICATION_TIMES_MAX) {
+                        var next by draft.kept("next") { mutableStateOf(if (times.isEmpty()) LocalTime(9, 0) else shift(times.last(), 120)) }
+                        PixelTimeField(next, { it?.let { t -> next = t } }, ModuleAccent.HEAL.accent, label = "New time")
+                        PixelButton("Add a time at ${clockText(next)}", { times = (times + next).distinct().sorted() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+                    }
                 }
                 if (times.isNotEmpty()) ToggleRow("Remind me", remind) { remind = it }
             }
             FormDisclosure("Additional details", more, { more = !more }) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(strength, { strength = it.take(HealRules.MEDICATION_STRENGTH_MAX) }, Modifier.fillMaxWidth(), label = "Strength", singleLine = true)
-                    PixelField(instructions, { instructions = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Instructions from your clinician")
-                    PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes")
-                    FormLabel("Started")
-                    PixelDateField(startDay, today, ModuleAccent.HEAL.accent, { it?.let { d -> startDay = d } })
-                    FormLabel("Ends")
-                    PixelDateField(endDay, today, ModuleAccent.HEAL.accent, { d -> endDay = d }, noneLabel = "No end date")
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        DigitsField(
-                            supply, { supply = it }, 6, Modifier.weight(1f), label = "Doses left",
-                        )
-                        DigitsField(
-                            refillAt, { refillAt = it }, 6, Modifier.weight(1f), label = "Warn at",
-                        )
+                Column {
+                    FormSetting("Strength", strength, line, { line = it }) {
+                        PixelField(strength, { strength = it.take(HealRules.MEDICATION_STRENGTH_MAX) }, Modifier.fillMaxWidth(), label = "Strength", singleLine = true)
+                    }
+                    FormSetting("Instructions", instructions, line, { line = it }) {
+                        PixelField(instructions, { instructions = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Instructions from your clinician")
+                    }
+                    FormSetting("Notes", note, line, { line = it }) {
+                        PixelField(note, { note = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes")
+                    }
+                    FormSetting("Started", startDay.short(), line, { line = it }) {
+                        PixelDateField(startDay, today, ModuleAccent.HEAL.accent, { it?.let { d -> startDay = d } })
+                    }
+                    FormSetting("Ends", endDay?.short() ?: "No end date", line, { line = it }) {
+                        PixelDateField(endDay, today, ModuleAccent.HEAL.accent, { d -> endDay = d }, noneLabel = "No end date")
+                    }
+                    FormSetting("Doses left", supply, line, { line = it }) {
+                        DigitsField(supply, { supply = it }, 6, Modifier.fillMaxWidth(), label = "Doses left")
+                    }
+                    FormSetting("Warn at", refillAt, line, { line = it }) {
+                        DigitsField(refillAt, { refillAt = it }, 6, Modifier.fillMaxWidth(), label = "Warn at")
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.screens.FormSetting
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
@@ -150,6 +152,7 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
     var every by rememberSaveable { mutableStateOf(existing?.everyMonths ?: 0) }
     var remind by rememberSaveable { mutableStateOf(existing?.remindDays ?: -1) }
     var onWidget by rememberSaveable { mutableStateOf(existing != null && model.data.settings.widgetCountdown == existing.id) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val day = LocalDate.parse(date)
     EventFormPage(
         save = { store.saveCountdown(existing?.id, title, day, every, remind.takeIf { it >= 0 }, since, onWidget); done() },
@@ -157,13 +160,23 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             EventTitleField(title) { title = it }
-            ModuleTabs(listOf("Countdown", "Days since"), if (since) 1 else 0, ModuleAccent.PLAN.accent) { since = it == 1 }
-            DateField("Date", day, { it?.let { picked -> date = picked.toString() } }, today, ModuleAccent.PLAN.accent, past = since)
-            if (!since) {
-                val repeats = REPEATS + listOfNotNull(every.takeIf { it !in REPEATS })
-                PixelChoice(repeats, every, { Countdowns.repeatLabel(it ?: 0) }, { every = it ?: 0 }, label = "Repeat")
-                val reminders = listOf<Int?>(-1) + Countdowns.REMIND_DAYS
-                PixelChoice(reminders, remind, { if (it == null || it < 0) "None" else Countdowns.remindLabel(it) }, { remind = it ?: -1 }, label = "Reminder")
+            Column {
+                FormSetting("Kind", if (since) "Days since" else "Countdown", editing, { editing = it }) {
+                    ModuleTabs(listOf("Countdown", "Days since"), if (since) 1 else 0, ModuleAccent.PLAN.accent) { since = it == 1; editing = null }
+                }
+                FormSetting("Date", AppFormats.date(day), editing, { editing = it }) {
+                    DateField("Date", day, { it?.let { picked -> date = picked.toString() } }, today, ModuleAccent.PLAN.accent, past = since)
+                }
+                if (!since) {
+                    FormSetting("Repeat", Countdowns.repeatLabel(every), editing, { editing = it }) {
+                        val repeats = REPEATS + listOfNotNull(every.takeIf { it !in REPEATS })
+                        PixelChoice(repeats, every, { Countdowns.repeatLabel(it ?: 0) }, { every = it ?: 0; editing = null }, label = "Repeat")
+                    }
+                    FormSetting("Reminder", if (remind < 0) "None" else Countdowns.remindLabel(remind), editing, { editing = it }) {
+                        val reminders = listOf<Int?>(-1) + Countdowns.REMIND_DAYS
+                        PixelChoice(reminders, remind, { if (it == null || it < 0) "None" else Countdowns.remindLabel(it) }, { remind = it ?: -1; editing = null }, label = "Reminder")
+                    }
+                }
             }
             ToggleRow("On the home screen widget", onWidget) { onWidget = it }
             if (existing != null) PixelButton("Delete", {

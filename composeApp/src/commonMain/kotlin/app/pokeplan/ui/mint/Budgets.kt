@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -144,7 +145,12 @@ internal fun BudgetsView(model: AppModel) {
                             large = true, prefix = b.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else "0.00",
                         )
                         FormDivider()
-                        PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) newPeriod = it }, label = "Period", key = accent)
+                        var line by remember(b.id) { mutableStateOf<String?>(null) }
+                        Column {
+                            FormSetting("Period", newPeriod.label, line, { line = it }) {
+                                PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) { newPeriod = it; line = null } }, label = "Period", key = accent)
+                            }
+                        }
                         val current = data.budgets.firstOrNull { it.id == b.id } ?: b
                         if (b.categoryId == null) LeaveOut(data, newExcluded, leaveOpen, { leaveOpen = !leaveOpen }) { newExcluded = it }
                         ToggleRow("Carry what is left into the next period", current.rollover) { mint.setBudgetRollover(b.id, it) }
@@ -202,15 +208,26 @@ internal fun BudgetsView(model: AppModel) {
                     }
                     if (openTargetId == target.id) {
                         FormStack {
-                            PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true)
-                            DecimalField(
-                                amountShown(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues), { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
-                                prefix = target.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else null,
-                            )
-                            Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                            SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
-                            ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
-                            if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
+                            PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true, large = true)
+                            var line by remember(target.id) { mutableStateOf<String?>(null) }
+                            Column {
+                                val typed = editTargetAmount
+                                val shownAmount = typed?.takeUnless { untouched(it, data.settings.hideValues) }?.let { if (it.isBlank()) "" else "${target.currency} $it" } ?: mint.show(target.targetMinor, target.currency)
+                                FormSetting("Target amount", shownAmount, line, { line = it }) {
+                                    DecimalField(
+                                        amountShown(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues), { editTargetAmount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount",
+                                        prefix = target.currency, placeholder = if (data.settings.hideValues) HIDDEN_AMOUNT else null,
+                                    )
+                                }
+                                FormSetting("Accounts", if (editTargetAccounts.isEmpty()) "" else "${editTargetAccounts.size} chosen", line, { line = it }, "Choose") {
+                                    Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                                    SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
+                                }
+                                FormSetting("Target date", if (editTargetHasDay) AppFormats.date(editTargetDay) else "", line, { line = it }, "None") {
+                                    ToggleRow("Set a target date", editTargetHasDay) { editTargetHasDay = it }
+                                    if (editTargetHasDay) PixelDateField(editTargetDay, today, ModuleAccent.MINT.accent, { editTargetDay = it ?: editTargetDay }, min = today)
+                                }
+                            }
                             FormSave("Save target", {
                                 val amountMinor = amountEdited(editTargetAmount, target.targetMinor, target.currency, data.settings.hideValues)
                                 val result = if (amountMinor == null) null else mint.updateSavingsTarget(
@@ -291,10 +308,10 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
         if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { if (data.settings.hideValues) { usualPick = usual; amount = "" } else amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         Column {
             val categories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
-            MintSetting("Category", categories.firstOrNull { it.id == categoryId }?.name ?: "Everything", editing, { editing = it }) {
+            FormSetting("Category", categories.firstOrNull { it.id == categoryId }?.name ?: "Everything", editing, { editing = it }) {
                 PixelDropdown(listOf<String?>(null) + categories.map { it.id }, categoryId, { id -> categories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = ""; usualPick = null; editing = null }, Modifier.fillMaxWidth(), key = accent)
             }
-            MintSetting("Period", period.label, editing, { editing = it }) {
+            FormSetting("Period", period.label, editing, { editing = it }) {
                 PixelChoice(BudgetPeriod.entries.toList(), period, { it?.label ?: "" }, { if (it != null) { period = it; editing = null } }, key = accent)
             }
         }
@@ -331,14 +348,14 @@ internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
         Column {
-            MintSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
+            FormSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
                 DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount", large = true, prefix = currency, placeholder = "0.00")
             }
-            MintSetting("Accounts", if (accounts.isEmpty()) "" else "${accounts.size} chosen", editing, { editing = it }, "Choose") {
+            FormSetting("Accounts", if (accounts.isEmpty()) "" else "${accounts.size} chosen", editing, { editing = it }, "Choose") {
                 Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 SavingsAccountChoices(model, currency, accounts) { accounts = it }
             }
-            MintSetting("Target date", if (hasDay) AppFormats.date(day) else "", editing, { editing = it }, "None") {
+            FormSetting("Target date", if (hasDay) AppFormats.date(day) else "", editing, { editing = it }, "None") {
                 ToggleRow("Set a target date", hasDay) { hasDay = it }
                 if (hasDay) PixelDateField(day, today, accent, { day = it ?: day }, min = today)
             }

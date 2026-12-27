@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.SwipeRow
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +37,6 @@ import app.pokeplan.link.LinkRules
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.DateField
 import app.pokeplan.ui.screens.FormBox
-import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.Module
@@ -159,6 +159,7 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
     var title by draft.saved("title") { mutableStateOf("") }
     var due by draft.kept("due") { mutableStateOf<LocalDate?>(null) }
     val accent = ModuleAccent.LINK.accent
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     fun add() {
@@ -168,12 +169,14 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
     }
     FormBox {
         FormStack {
-            FormGroup {
-                PixelField(
-                    title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth().focusRequester(focus), label = "To do", placeholder = "Add something to do", singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
-                )
-                DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
+            PixelField(
+                title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth().focusRequester(focus), label = "To do", placeholder = "Add something to do", singleLine = true, large = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
+            )
+            Column {
+                FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
+                    DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
+                }
             }
             FormSave("Add", ::add, accent, enabled = title.isNotBlank())
         }

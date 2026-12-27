@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.stillMotion
@@ -602,9 +603,14 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     var title by rememberSaveable(p.id) { mutableStateOf("") }
     var due by remember(p.id) { mutableStateOf<LocalDate?>(null) }
     var openId by remember(p.id) { mutableStateOf<String?>(null) }
+    var editing by remember(p.id) { mutableStateOf<String?>(null) }
     FormGroup {
-        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, keyboardOptions = sentenceKeys)
-        DateField("Day", due, { due = it }, today, accent, optional = true)
+        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, large = true, keyboardOptions = sentenceKeys)
+        Column {
+            FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
+                DateField("Day", due, { due = it }, today, accent, optional = true)
+            }
+        }
         FormSave("Add", { val out = link.addFollowUp(title, p.id, due); if (out.record != null) { title = ""; due = null; model.saved() } else out.refused?.let(model::refused) }, accent, enabled = title.isNotBlank())
     }
     val open = link.openFollowUps(p.id)
@@ -655,41 +661,55 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var message by remember(p.id) { mutableStateOf<String?>(null) }
     val similar = link.possibleDuplicates(name, phone, email, exceptId = p.id)
     var more by draft.kept("more") { mutableStateOf(listOf(organization, role, address, tags, p.preferred).any { it.isNotBlank() }) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
-        FormGroup {
-            PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, keyboardOptions = wordKeys)
-            SeveralFields("phone", "a phone", phone, morePhones, phoneKeys) { main, more -> phone = main; morePhones = ArrayList(more) }
-            SeveralFields("email", "an email", email, moreEmails, emailKeys) { main, more -> email = main; moreEmails = ArrayList(more) }
+        PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true, keyboardOptions = wordKeys)
+        Column {
+            FormSetting("Phone", (listOf(phone) + morePhones).filter { it.isNotBlank() }.joinToString(", "), editing, { editing = it }) {
+                SeveralFields("phone", "a phone", phone, morePhones, phoneKeys) { main, more -> phone = main; morePhones = ArrayList(more) }
+            }
+            FormSetting("Email", (listOf(email) + moreEmails).filter { it.isNotBlank() }.joinToString(", "), editing, { editing = it }) {
+                SeveralFields("email", "an email", email, moreEmails, emailKeys) { main, more -> email = main; moreEmails = ArrayList(more) }
+            }
             val categoryList = LinkRules.categories(data)
-            PixelDropdown(
-                listOf<String?>(null) + categoryList, if (category.isBlank()) null else (categoryList.firstOrNull { it.equals(category, ignoreCase = true) } ?: category),
-                { it ?: "No category" }, { category = it ?: "" }, Modifier.fillMaxWidth(), key = accent, label = "Main category",
-            )
+            FormSetting("Main category", category.ifBlank { "No category" }, editing, { editing = it }) {
+                PixelDropdown(
+                    listOf<String?>(null) + categoryList, if (category.isBlank()) null else (categoryList.firstOrNull { it.equals(category, ignoreCase = true) } ?: category),
+                    { it ?: "No category" }, { category = it ?: ""; editing = null }, Modifier.fillMaxWidth(), key = accent, label = "Main category",
+                )
+            }
             val groups = data.settings.groups
-            if (groups.isNotEmpty()) {
-                SectionLabel("Groups")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            FormSetting("Groups", (groups.filter { it.id in groupIds }.map { it.name } + listOfNotNull(newGroup.trim().takeIf { it.isNotEmpty() })).joinToString(", "), editing, { editing = it }) {
+                if (groups.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     groups.forEach { g -> ChoiceChip(g.name, g.id in groupIds, { groupIds = if (g.id in groupIds) groupIds - g.id else groupIds + g.id }, key = accent) }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                PixelField(newGroup, { newGroup = it.take(LinkRules.TAG_MAX) }, Modifier.weight(1f), label = "New group", singleLine = true, keyboardOptions = wordKeys)
-                PixelButton("Add", {
-                    val out = link.addGroup(newGroup)
-                    val made = out.record
-                    if (made == null) { message = out.refused; out.refused?.let(model::refused) } else { groupIds = groupIds + made.id; newGroup = ""; message = null; model.saved() }
-                }, color = accent, enabled = newGroup.isNotBlank())
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+                    PixelField(newGroup, { newGroup = it.take(LinkRules.TAG_MAX) }, Modifier.weight(1f), label = "New group", singleLine = true, keyboardOptions = wordKeys)
+                    PixelButton("Add", {
+                        val out = link.addGroup(newGroup)
+                        val made = out.record
+                        if (made == null) { message = out.refused; out.refused?.let(model::refused) } else { groupIds = groupIds + made.id; newGroup = ""; message = null; model.saved() }
+                    }, color = accent, enabled = newGroup.isNotBlank())
+                }
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            FormGroup {
-                PixelField(preferred, { preferred = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Called", singleLine = true, keyboardOptions = wordKeys)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelField(organization, { organization = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Organization", singleLine = true, keyboardOptions = wordKeys)
-                    PixelField(role, { role = it.take(LinkRules.FIELD_MAX) }, Modifier.weight(1f), label = "Role", singleLine = true, keyboardOptions = wordKeys)
+            Column {
+                FormSetting("Called", preferred, editing, { editing = it }) {
+                    PixelField(preferred, { preferred = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Called", singleLine = true, keyboardOptions = wordKeys)
                 }
-                PixelField(address, { address = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Address", singleLine = true, keyboardOptions = wordKeys)
-                PixelField(tags, { tags = it.take(120) }, Modifier.fillMaxWidth(), label = "Tags, separated by commas", singleLine = true)
+                FormSetting("Organization", organization, editing, { editing = it }) {
+                    PixelField(organization, { organization = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Organization", singleLine = true, keyboardOptions = wordKeys)
+                }
+                FormSetting("Role", role, editing, { editing = it }) {
+                    PixelField(role, { role = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Role", singleLine = true, keyboardOptions = wordKeys)
+                }
+                FormSetting("Address", address, editing, { editing = it }) {
+                    PixelField(address, { address = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Address", singleLine = true, keyboardOptions = wordKeys)
+                }
+                FormSetting("Tags", tags, editing, { editing = it }) {
+                    PixelField(tags, { tags = it.take(120) }, Modifier.fillMaxWidth(), label = "Tags, separated by commas", singleLine = true)
+                }
             }
         }
         if (similar.isNotEmpty()) Text("This may be ${similar.joinToString(" or ") { LinkRules.displayName(it) }}, already in your list. Nothing is merged.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
@@ -741,31 +761,45 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
     var message by remember(key) { mutableStateOf<String?>(null) }
     var remind by draft.kept("remind") { mutableStateOf<Int?>(null) }
     var more by draft.saved("more") { mutableStateOf(initial != null) }
+    var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
         if (initial == null) PixelTitle("Add a date")
-        FormGroup {
-            PixelChoice(DateKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; if (title.isBlank() || DateKind.entries.any { it.label == title }) title = k.label } }, label = "Kind", key = accent)
-            PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelDropdown((1..12).toList(), month.toIntOrNull(), { m -> if (m == null) "" else Calendars.monthName(m, short = true) }, { m -> if (m != null) month = m.toString() }, Modifier.weight(1.2f), key = accent, label = "Month")
-                DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
-                DigitsField(year, { year = it }, 4, Modifier.weight(1f), label = "Year", placeholder = "unknown")
+        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = sentenceKeys)
+        Column {
+            FormSetting("Kind", kind.label, editing, { editing = it }) {
+                PixelChoice(DateKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; if (title.isBlank() || DateKind.entries.any { it.label == title }) title = k.label; editing = null } }, label = "Kind", key = accent)
+            }
+            FormSetting("Date", listOfNotNull(listOfNotNull(month.toIntOrNull()?.takeIf { it in 1..12 }?.let { Calendars.monthName(it, short = true) }, day.takeIf { it.isNotBlank() }).joinToString(" ").takeIf { it.isNotEmpty() }, year.takeIf { it.isNotBlank() }).joinToString(", "), editing, { editing = it }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelDropdown((1..12).toList(), month.toIntOrNull(), { m -> if (m == null) "" else Calendars.monthName(m, short = true) }, { m -> if (m != null) month = m.toString() }, Modifier.weight(1.2f), key = accent, label = "Month")
+                    DigitsField(day, { day = it }, 2, Modifier.weight(0.8f), label = "Day")
+                    DigitsField(year, { year = it }, 4, Modifier.weight(1f), label = "Year", placeholder = "unknown")
+                }
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            FormGroup {
+            Column {
                 ToggleRow("Every year", annual) { annual = it }
-                PersonPicker(data.people.filter { !it.archived || it.id == personId }, personId) { personId = it; partnerId = null }
+                val people = data.people.filter { !it.archived || it.id == personId }
+                if (people.isNotEmpty()) FormSetting("Person", people.firstOrNull { it.id == personId }?.let(LinkRules::displayName) ?: "No one", editing, { editing = it }) {
+                    PersonPicker(people, personId) { personId = it; partnerId = null; editing = null }
+                }
                 val partners = personId?.let { id -> LinkRules.partnersOf(data, id) }.orEmpty()
                 if (kind == DateKind.ANNIVERSARY && partners.size > 1) {
-                    PixelChoice(listOf<String?>(null) + partners.map { it.id }, partnerId, { id -> partners.firstOrNull { it.id == id }?.let(LinkRules::displayName) ?: "Just them" }, { partnerId = it }, label = "Together with", key = accent)
+                    FormSetting("Together with", partners.firstOrNull { it.id == partnerId }?.let(LinkRules::displayName) ?: "Just them", editing, { editing = it }) {
+                        PixelChoice(listOf<String?>(null) + partners.map { it.id }, partnerId, { id -> partners.firstOrNull { it.id == id }?.let(LinkRules::displayName) ?: "Just them" }, { partnerId = it; editing = null }, label = "Together with", key = accent)
+                    }
                 }
-                PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", singleLine = true, keyboardOptions = sentenceKeys)
+                FormSetting("Note", note, editing, { editing = it }) {
+                    PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", singleLine = true, keyboardOptions = sentenceKeys)
+                }
                 val saved = if (initial != null) data.dates.firstOrNull { it.id == initial.id }?.remindDays else remind
-                PixelChoice(
-                    listOf<Int?>(null) + LinkRules.REMIND_PRESETS, saved, { n -> if (n == null) "No" else remindLabel(n) },
-                    { n -> if (initial != null) link.setDateRemind(initial.id, n) else remind = n }, label = "Remind me", key = accent,
-                )
+                FormSetting("Remind me", saved?.let(::remindLabel) ?: "No", editing, { editing = it }) {
+                    PixelChoice(
+                        listOf<Int?>(null) + LinkRules.REMIND_PRESETS, saved, { n -> if (n == null) "No" else remindLabel(n) },
+                        { n -> if (initial != null) link.setDateRemind(initial.id, n) else remind = n; editing = null }, label = "Remind me", key = accent,
+                    )
+                }
             }
         }
         FormSave(if (initial == null) "Add" else "Save", {
@@ -823,15 +857,23 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
     var personId by remember(f.id) { mutableStateOf(f.personId) }
     var message by remember(f.id) { mutableStateOf<String?>(null) }
     var more by remember(f.id) { mutableStateOf(f.note.isNotBlank() || f.personId != null) }
+    var editing by remember(f.id) { mutableStateOf<String?>(null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
-        FormGroup {
-            PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
-            DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
+        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = sentenceKeys)
+        Column {
+            FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
+                DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
+            }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            FormGroup {
-                PersonPicker(data.people.filter { !it.archived || it.id == personId }, personId) { personId = it }
-                PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
+            Column {
+                val people = data.people.filter { !it.archived || it.id == personId }
+                if (people.isNotEmpty()) FormSetting("Person", people.firstOrNull { it.id == personId }?.let(LinkRules::displayName) ?: "No one", editing, { editing = it }) {
+                    PersonPicker(people, personId) { personId = it; editing = null }
+                }
+                FormSetting("Note", note, editing, { editing = it }) {
+                    PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
+                }
             }
         }
         FormSave("Save", {
