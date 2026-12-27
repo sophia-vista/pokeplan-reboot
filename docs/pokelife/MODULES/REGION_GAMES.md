@@ -128,7 +128,14 @@ First slice, the trading day (26 December 2026). Rules in `world-core` `Avenue.k
 - **Kept apart:** avenue money buys only avenue things. No Bag items, eggs, Poké or PC Pokémon.
 - **The avenue moves only when a day is played.** An open day pauses when the app is left. A day pays once.
 - **Measured** (bot, 8 avenues of 100 days, money earned and kept, rank points, day of rank 10): always Cheap 34,000 with 18,900 points (day 34), always Fair 61,000 with 8,100 (day 65), always Dear 74,000 with 2,400 (rank 8), pricing by the trend 76,000 with 7,900 (day 68). Reading the trend earns the most and keeps the rank moving. Restocking in the rush adds 76% to Cheap, 46% to Fair and 24% to Dear and trend pricing over filling the shelves in the morning and watching. The last keeper is bought about day 94 by a good player *(tune)*.
-- **Next slices:** the other four shop kinds, suppliers, rival streets, staff and a loyalty club; then the rank 100 avenue and Victini.
+- **Idle first** (owner, 27 December 2026): the avenue is always open, and only Join Avenue changes. It replaces the trading day above and its "moves only when a day is played" in three slices: the engine (built, not yet on screen), the screen with Rush Hour, then regulars.
+  - **Away:** keepers sell while the app is closed. Coming back shows sales, goods sold, what ran out and wishes waiting. Selling stops when stock is gone; nothing is lost or spoils.
+  - **Stockroom:** behind the shelves, 3 of each good, enlarged to 9 (600) and 15 (2,500). Pansage adds 3 (in place of wasting less). A first full stock is mostly sold in about 10 hours *(tune)*.
+  - **Shoppers:** a quarter of a rush's crowd each hour. Keeper pay becomes a tenth of each sale.
+  - **Active:** the trend follows the calendar date; one price per shop holds while away; restocking stays by hand. Rush Hour is today's rush, any time, no timer or energy, with double rank points for the first of each date.
+  - **Regulars** (the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods.
+  - **Still to tune** with the screen: rank points, lot, level, room and keeper prices, so that rank 10 stays near day 60 to 70 and Rush Hour adds 25 to 50% without being required.
+- **Next slices:** after the idle ones, the other four shop kinds, suppliers, rival streets and staff; then the rank 100 avenue and Victini.
 
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
