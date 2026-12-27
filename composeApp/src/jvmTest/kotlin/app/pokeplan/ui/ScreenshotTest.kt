@@ -900,6 +900,15 @@ class ScreenshotTest {
             }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalBuddy provides model.data.player.pokemon.first()) { app.pokeplan.ui.world.SafariView(model, {}) } } } }
         }
         val pen = listOf(120f to 420f)
+        val idle = built.copy(lastNet = 220, takenFrom = 1, giftsFrom = 1, album = app.pokeplan.world.SafariKeepsake.entries.filterIndexed { i, _ -> i % 2 == 0 }.associateWith { 16 }, trips = mapOf(app.pokeplan.world.SafariCourier.DRATINI to app.pokeplan.world.SafariTrip(1, 1)))
+        for ((n, d, f) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) shot("safari-idle-$n", d, idle, f)
+        shot("safari-deliver-dark", true, built, seconds = 30)
+        shot("safari-couriers-dark", true, idle, taps = listOf(143f to 949f))
+        shot("safari-couriers-large-dark", true, idle.copy(trips = emptyMap()), 1.5f, taps = listOf(143f to 925f))
+        shot("safari-album-dark", true, idle, taps = listOf(395f to 949f))
+        val order = app.pokeplan.world.Safari.open(built, 12).troubles.first { it.job == app.pokeplan.world.SafariJob.ORDER }.at / 1000 + 1
+        shot("safari-order-dark", true, built, seconds = order)
+        shot("safari-flying-dark", true, built, seconds = order, taps = listOf(475f to 940f))
         shot("safari-fresh-dark", true, app.pokeplan.world.SafariPark(seed = 5))
         shot("safari-plan-dark", true, built)
         shot("safari-plan-light", false, built)

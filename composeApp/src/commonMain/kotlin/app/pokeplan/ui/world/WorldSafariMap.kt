@@ -65,6 +65,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Safari
+import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariDay
 import app.pokeplan.world.SafariJob
 import app.pokeplan.world.SafariPark
@@ -241,13 +242,14 @@ private fun resting(plot: Int, who: Int, of: Int, walk: Walk?, seconds: Float, s
 }
 
 private fun spotOf(t: SafariTrouble): Offset = when (t.job) {
-    SafariJob.MEAL -> Offset(middle(t.plot), (top(t.plot) + HOME_HEIGHT) * CELL + 6f)
+    SafariJob.MEAL, SafariJob.ORDER -> Offset(middle(t.plot), (top(t.plot) + HOME_HEIGHT) * CELL + 6f)
     SafariJob.QUEUE -> Offset(middle(t.plot), (top(t.plot) + 5) * CELL + 8f)
     SafariJob.TIDY, SafariJob.WANDER -> Offset((left(t.plot) + 1) * CELL + t.spot * 1.1f, lane(t.plot))
 }
 
 private fun markOf(t: SafariTrouble): Offset = when (t.job) {
     SafariJob.MEAL -> Offset(middle(t.plot), (top(t.plot) + 1f) * CELL)
+    SafariJob.ORDER -> Offset((left(t.plot) + 1.5f) * CELL, (top(t.plot) + 2f) * CELL)
     SafariJob.QUEUE -> Offset((left(t.plot) + 2.6f) * CELL, (top(t.plot) + 2.9f) * CELL)
     SafariJob.TIDY -> spotOf(t) - Offset(0f, 26f)
     SafariJob.WANDER -> spotOf(t) - Offset(0f, 42f)
@@ -259,8 +261,17 @@ private fun baseOf(worker: SafariWorker, park: SafariPark): Offset {
         SafariWorker.CHANSEY -> if (stall != null) Offset((left(stall) + 1.6f) * CELL, (top(stall) + 5) * CELL + 10f) else Offset(AISLE + 16f, lane(6))
         SafariWorker.MACHOP -> Offset(AISLE + 14f, lane(4))
         SafariWorker.GROWLITHE -> Offset(AISLE - 34f, lane(2))
+        SafariWorker.PIDGEY -> if (stall != null) Offset((left(stall) + 3.4f) * CELL, (top(stall) + 5) * CELL + 12f) else Offset(AISLE, lane(0))
     }
 }
+
+private fun move(worker: SafariWorker, from: Offset, to: Offset, part: Float): Pose {
+    if (worker != SafariWorker.PIDGEY) return along(from, to, part)
+    val gone = part.coerceIn(0f, 1f)
+    return Pose(from.x + (to.x - from.x) * gone, from.y + (to.y - from.y) * gone, to.x - from.x, to.y - from.y)
+}
+
+private val GIFT_SPOTS = listOf(Offset(AISLE - 16f, GATE - 62f), Offset(AISLE + 18f, lane(2) + 2f), Offset(AISLE - 18f, lane(4) + 2f))
 
 private fun workerPose(worker: SafariWorker, park: SafariPark, day: SafariDay, seconds: Float, still: Boolean): Pose {
     val pace = day.workMillis(worker) / Safari.WORK_MILLIS.toFloat()
@@ -270,9 +281,9 @@ private fun workerPose(worker: SafariWorker, park: SafariPark, day: SafariDay, s
     val target = spotOf(job)
     return when {
         still -> Pose(target.x, target.y)
-        spent < GO_SECONDS * pace -> along(base, target, spent / (GO_SECONDS * pace))
+        spent < GO_SECONDS * pace -> move(worker, base, target, spent / (GO_SECONDS * pace))
         spent < DONE_SECONDS * pace -> Pose(target.x, target.y)
-        else -> along(target, base, (spent - DONE_SECONDS * pace) / (day.workMillis(worker) / 1000f - DONE_SECONDS * pace))
+        else -> move(worker, target, base, (spent - DONE_SECONDS * pace) / (day.workMillis(worker) / 1000f - DONE_SECONDS * pace))
     }
 }
 
@@ -420,7 +431,7 @@ private fun DrawScope.bubble(x: Float, y: Float, width: Float, height: Float, pi
 private fun DrawScope.park(
     park: SafariPark, day: SafariDay?, art: Map<String, ImageBitmap>, mons: Map<MonKey, Strip>, routes: List<Route>,
     buddy: Pair<Int, Boolean>?, visit: Route, walks: Map<SafariResident, Walk>, greeted: Float, clock: Float, seconds: Float, still: Boolean,
-    friend: SafariGuestFriend?, friendTour: Route, sight: Sight,
+    friend: SafariGuestFriend?, friendTour: Route, sight: Sight, gifts: List<Int>,
 ) {
     val moving = if (still) 0f else clock
     art["safari/park"]?.let { pixels(it, 0f, 0f) }
@@ -464,9 +475,17 @@ private fun DrawScope.park(
             val stop = visit.stops.firstOrNull { clock % visit.ends in it.from..it.from + EMOTE_SECONDS }
             if (clock - greeted in 0f..EMOTE_SECONDS) emote = pose to "smile" else if (stop != null && !still) emote = pose to buddyMood(park, stop.plot)
         }
-        if (park.plots.values.any { it.place == SafariPlace.STALL }) baseOf(SafariWorker.CHANSEY, park).let { mon(formOf(park, SafariWorker.CHANSEY), false, Pose(it.x, it.y), 0f) }
+        if (park.plots.values.any { it.place == SafariPlace.STALL }) {
+            baseOf(SafariWorker.CHANSEY, park).let { mon(formOf(park, SafariWorker.CHANSEY), false, Pose(it.x, it.y), 0f) }
+            if (SafariCourier.PIDGEY !in park.trips) baseOf(SafariWorker.PIDGEY, park).let { mon(formOf(park, SafariWorker.PIDGEY), false, Pose(it.x, it.y), 0.3f) }
+        }
+        gifts.forEachIndexed { i, species -> mon(Dex.defaultForm(species).id, false, Pose(GIFT_SPOTS[i].x, GIFT_SPOTS[i].y), i * 0.5f) }
     } else {
-        SafariWorker.entries.forEach { mon(formOf(park, it), false, workerPose(it, park, day, seconds, still), 0f) }
+        SafariWorker.entries.filter { it != SafariWorker.PIDGEY || day.troubles.any { t -> t.job == SafariJob.ORDER } }.forEach { worker ->
+            val pose = workerPose(worker, park, day, seconds, still)
+            mon(formOf(park, worker), false, pose, 0f)
+            if (worker == SafariWorker.PIDGEY && pose.dx != 0f) item("moomoo-milk", pose.x, pose.y + 6f)
+        }
         day.troubles.filter { day.waits(it) || day.helping(it) && seconds - (it.sentAt ?: 0) / 1000f < DONE_SECONDS }.forEach { t ->
             if (t.job == SafariJob.TIDY) spotOf(t).let { item("leftovers", it.x + 10f, it.y) }
             if (t.job == SafariJob.QUEUE) repeat(3) { i ->
@@ -500,6 +519,9 @@ private fun DrawScope.park(
     if (day == null) Safari.homes(park).filter { Safari.mood(park, it) < UNHAPPY }.forEach { plot ->
         art["safari/emote_wonder"]?.let { pixels(it, left(plot) * CELL + 2f, top(plot) * CELL + 2f) }
     }
+    if (day == null) gifts.indices.forEach { i ->
+        art["safari/emote_smile"]?.let { pixels(it, GIFT_SPOTS[i].x - it.width / 2f, GIFT_SPOTS[i].y - 40f) }
+    }
     emote?.let { (pose, mood) -> art["safari/emote_$mood"]?.let { pixels(it, pose.x - it.width / 2f, pose.y - 40f) } }
     if (day != null) routes.dropLast(1).forEach { route ->
         val stop = route.stops.firstOrNull { it.asks && seconds in it.from..it.from + BUBBLE_SECONDS } ?: return@forEach
@@ -518,13 +540,14 @@ private fun DrawScope.park(
 internal fun SafariMap(
     park: SafariPark, day: SafariDay?, clock: State<Float>, dayTime: () -> Float, still: Boolean, buddy: Pair<Int, Boolean>?,
     friend: SafariGuestFriend?, selected: Int?, moving: Boolean, scroll: ScrollState, modifier: Modifier, onPlot: (Int) -> Unit, onBuddy: () -> Unit, onTrouble: (Int) -> Unit,
+    gifts: List<Int> = emptyList(), onGift: () -> Unit = {},
 ) {
     val art = rememberSafariArt(park)
     val visitor = remember(park.day, park.seed) { Safari.visitor(park) }
     var found by remember(park.day) { mutableStateOf<Float?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(said) { if (said != null) { delay(SAID_MILLIS); said = null } }
-    val mons = rememberMons(park, buddy, listOfNotNull(friend?.species, visitor?.species))
+    val mons = rememberMons(park, buddy, listOfNotNull(friend?.species, visitor?.species) + gifts)
     val friendTour = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + FRIEND_KEY), 0f) }
     val tours = remember(day?.seed) { day?.let { routes(park, it) }.orEmpty() }
     val visit = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + BUDDY_KEY), 0f) }
@@ -546,7 +569,7 @@ internal fun SafariMap(
             Canvas(Modifier.size(unit * MAP_WIDTH, unit * MAP_HEIGHT)) {
                 val seconds = dayTime()
                 withTransform({ scale(unitPx, unitPx, Offset.Zero); translate(-MAP_EDGE.toFloat(), 0f) }) {
-                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found))
+                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found), gifts)
                     for (plot in 0 until Safari.PLOTS) if (plot == selected || moving) drawRect(
                         accent, Offset(left(plot) * CELL.toFloat(), top(plot) * CELL.toFloat()), Size(HOME_WIDTH * CELL.toFloat(), HOME_HEIGHT * CELL.toFloat()),
                         alpha = if (plot == selected) 1f else DIM, style = Stroke(if (plot == selected) 2f else 1f),
@@ -555,6 +578,9 @@ internal fun SafariMap(
             }
             if (day == null) for (plot in 0 until Safari.PLOTS) PlotKey(park, plot, unit) { onPlot(plot) }
             else day.troubles.forEachIndexed { i, t -> if (day.waits(t)) TroubleMark(park, t, unit, day.busy(t.job.worker)) { onTrouble(i) } }
+            if (day == null) gifts.forEachIndexed { i, species ->
+                WalkerKey("A gift from ${Dex.species(species).name}", unit, { Pose(GIFT_SPOTS[i].x, GIFT_SPOTS[i].y) }, onGift)
+            }
             if (friend != null && park.plots.isNotEmpty()) WalkerKey("A visitor", unit, { buddyPose(friendTour, clock.value, still) }) { said = "Visiting from ${friend.from}" }
             if (visitor != null && found == null) visitorSpot(park, visitor)?.let { spot ->
                 val name = if (visitor == ParkVisitor.DITTO) "Someone odd" else Dex.species(visitor.species).name
@@ -618,7 +644,7 @@ private fun BoxScope.PlotKey(park: SafariPark, plot: Int, unit: Dp, onClick: () 
 @Composable
 private fun TroubleMark(park: SafariPark, trouble: SafariTrouble, unit: Dp, busy: Boolean, onClick: () -> Unit) {
     val at = markOf(trouble)
-    val who = park.plots[trouble.plot]?.resident?.takeIf { trouble.job == SafariJob.MEAL || trouble.job == SafariJob.WANDER }?.let { ", " + Dex.species(it.species).name }.orEmpty()
+    val who = park.plots[trouble.plot]?.resident?.takeIf { trouble.job != SafariJob.TIDY && trouble.job != SafariJob.QUEUE }?.let { ", " + Dex.species(it.species).name }.orEmpty()
     val x = (unit * (at.x - MAP_EDGE) - Spacing.Target / 2).coerceIn(0.dp, unit * MAP_WIDTH - Spacing.Target)
     val helper = Dex.defaultForm(Safari.species(park, trouble.job.worker)).id
     Box(
