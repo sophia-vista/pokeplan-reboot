@@ -10,12 +10,12 @@ import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-enum class ContestKind(val label: String, val types: Set<PokemonType>) {
-    COOL("Cool", setOf(PokemonType.FIRE, PokemonType.ELECTRIC, PokemonType.DRAGON, PokemonType.FLYING, PokemonType.DARK)),
-    BEAUTY("Beauty", setOf(PokemonType.WATER, PokemonType.ICE, PokemonType.GRASS)),
-    CUTE("Cute", setOf(PokemonType.NORMAL, PokemonType.FAIRY)),
-    SMART("Smart", setOf(PokemonType.PSYCHIC, PokemonType.GHOST, PokemonType.POISON, PokemonType.BUG)),
-    TOUGH("Tough", setOf(PokemonType.FIGHTING, PokemonType.ROCK, PokemonType.GROUND, PokemonType.STEEL)),
+enum class ContestKind(val label: String, val flavor: String, val types: Set<PokemonType>) {
+    COOL("Cool", "spicy", setOf(PokemonType.FIRE, PokemonType.ELECTRIC, PokemonType.DRAGON, PokemonType.FLYING, PokemonType.DARK)),
+    BEAUTY("Beauty", "dry", setOf(PokemonType.WATER, PokemonType.ICE, PokemonType.GRASS)),
+    CUTE("Cute", "sweet", setOf(PokemonType.NORMAL, PokemonType.FAIRY)),
+    SMART("Smart", "bitter", setOf(PokemonType.PSYCHIC, PokemonType.GHOST, PokemonType.POISON, PokemonType.BUG)),
+    TOUGH("Tough", "sour", setOf(PokemonType.FIGHTING, PokemonType.ROCK, PokemonType.GROUND, PokemonType.STEEL)),
 }
 
 enum class ContestEffect(val label: String, val help: String) {
@@ -57,8 +57,9 @@ data class ContestShow(
     val rivals: List<Int>,
     val turns: List<ContestTurn> = emptyList(),
     val crowd: Int = 0,
+    val condition: Int = 0,
 ) {
-    val appeal: Int get() = Contests.APPEAL
+    val appeal: Int get() = Contests.APPEAL + condition
     val totals: List<Int> get() = (0..rivals.size).map { i -> appeal + turns.sumOf { it.hearts[i] } }
     val over: Boolean get() = turns.size >= Contests.TURNS
     val won: Boolean get() = over && totals.first() >= totals.drop(1).max()
@@ -82,6 +83,8 @@ object Contests {
     const val CROWD_MAX = 5
     const val BURST = 4
     const val RIVALS = 3
+    const val CONDITION_MAX = 5
+    const val BLOCK_BERRIES = 3
     internal val rivalPool = listOf(25, 35, 39, 52, 113, 133, 172, 175, 300, 311, 312, 351, 417, 427, 572)
 
     fun rank(data: WorldData, kind: ContestKind): Int = data.ribbons[kind.name] ?: 0
@@ -89,6 +92,15 @@ object Contests {
     fun rank(data: WorldData, kind: ContestKind, entrantId: String): Int = data.honours[entrantId]?.ribbons?.get(kind.name) ?: 0
 
     fun setKey(kind: ContestKind, entrantId: String): String = "$entrantId:${kind.name}"
+
+    fun condition(data: WorldData, kind: ContestKind, entrantId: String): Int = data.condition[setKey(kind, entrantId)] ?: 0
+
+    fun blended(data: WorldData, kind: ContestKind, entrantId: String, perfect: Boolean): WorldData? {
+        val now = condition(data, kind, entrantId)
+        if (now >= CONDITION_MAX) return null
+        val next = (now + if (perfect) 2 else 1).coerceAtMost(CONDITION_MAX)
+        return data.copy(condition = data.condition + (setKey(kind, entrantId) to next))
+    }
 
     fun moves(data: WorldData, kind: ContestKind, p: OwnedPokemon): List<MoveInfo> {
         val saved = data.contestSets[setKey(kind, p.id)] ?: return p.activeMoves
@@ -131,7 +143,7 @@ object Contests {
         val rank = rank(data, kind, entrant.id).coerceAtMost(RANKS.lastIndex)
         val shuffled = rivalPool.filter { it != entrant.speciesId }.shuffled(Random(seed * 31 + kind.ordinal))
         val rivals = shuffled.distinctBy { RivalHabit.of(it) }.take(RIVALS)
-        return ContestShow(kind, entrant.id, rank, seed, moves(data, kind, entrant).map { it.identifier }, rivals)
+        return ContestShow(kind, entrant.id, rank, seed, moves(data, kind, entrant).map { it.identifier }, rivals, condition = condition(data, kind, entrant.id))
     }
 
     fun forecast(show: ContestShow, entrant: OwnedPokemon, choice: Int): ContestForecast {
@@ -184,4 +196,14 @@ object Contests {
             pokeEarned = data.pokeEarned + prize.poke,
         )
     }
+}
+
+object Blender {
+    const val TURN_MILLIS = 1_600L
+    const val TARGET = 135f
+    const val WINDOW = 25f
+
+    fun angle(elapsed: Long): Float = (elapsed % TURN_MILLIS) * 360f / TURN_MILLIS
+
+    fun hit(elapsed: Long): Boolean = kotlin.math.abs(angle(elapsed) - TARGET) <= WINDOW
 }

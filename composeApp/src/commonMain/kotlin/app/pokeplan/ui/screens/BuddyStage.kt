@@ -209,7 +209,7 @@ fun BuddyStage(
                     if (stride == null) Modifier.clickable(interactionSource = press, indication = null, onClickLabel = "Pet ${buddy.nickname}", role = Role.Button, onClick = pet)
                     else Modifier.combinedClickable(interactionSource = press, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onLongClickLabel = "Pet ${buddy.nickname}", onLongClick = pet, onClick = onOpen),
                 ),
-            size = spriteSize, animate = !calm, fixedScale = pixel, keepScale = stride != null,
+            size = spriteSize, animate = !calm, fixedScale = pixel, keepScale = stride != null, shadow = false, featured = true,
             mirror = walk != null && stride?.mirror == true,
             action = if (resting) SpriteAction.SLEEP else walk ?: if (action == SpriteAction.IDLE && scene == "base-shopping") SpriteAction.IDLE_UP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )

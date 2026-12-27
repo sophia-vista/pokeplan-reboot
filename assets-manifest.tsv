@@ -123,6 +123,9 @@ asset	files/badges/6.png	badges	badge	-	pokeapi-sprites	Nintendo, Game Freak, Cr
 asset	files/badges/7.png	badges	badge	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/badges/7.png	b180df51b78bd9cd996a4f49a831537cb97c8005c20b9179d879e0b10511840d	3070
 asset	files/badges/8.png	badges	badge	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/badges/8.png	4a1770a685892e31135969bd3fbd36f345ad70aa79c2b058b65e7b37e4334f38	3335
 asset	files/badges/9.png	badges	badge	-	pokeapi-sprites	Nintendo, Game Freak, Creatures	assets/badges/9.png	b9a5065aeff3ae1a21b546e24e0b490a19632a4e310d30c9fbe95fa3c9d4ed92	6360
+asset	files/contest-fx/blender-arrow.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/blender-arrow.png	900bcde1beed1b64e48957c9c0db03df7491bab926673b8953c090aea74a40bb	465
+asset	files/contest-fx/blender-wheel.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/blender-wheel.png	d9ebbe9aacb023c5cfec9486ada5a286ebe9c5a4613996e55f27246e56abd4bb	2805
+asset	files/contest-fx/blender.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/blender.png	52e9ac3da3e120c5753bb4f482e2ae63d9cf9466cdd94df8108c553a218b1512	4345
 asset	files/contest-fx/bug.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/bug.png	9af17458009b3840a37cbd064c5316e6f2fbb4e377431e2f0c60cc8f1f06ebbf	3465
 asset	files/contest-fx/dark.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/dark.png	e45a456b43e540a773ef883f05f24e27efe332838ff864edb3872453fa40d939	6208
 asset	files/contest-fx/dragon.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/dragon.png	80b57d3f513fb5e724b5eb78e3351ccb2d8e0b72379804bf852c468a43c2064c	4753
@@ -136,13 +139,18 @@ asset	files/contest-fx/ghost.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Ni
 asset	files/contest-fx/grass.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/grass.png	e54554b4604fa9ed55d2dee362ea32ca2f94744d75f795b7dee05ebd5dd57b70	8058
 asset	files/contest-fx/ground.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/ground.png	b5c0f3c618e9cdd6116f69834dec238967dc67497ea0354a5a1522c78a454f44	9415
 asset	files/contest-fx/ice.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/ice.png	e31fa413d5d295ff57fdc95a17e98e5a3bf4e0cd4879c98d06770eb6dbb344c6	4077
-asset	files/contest-fx/message.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/message.png	c889cb18a20e0a23fd474cb0bf00f0d2af699ebb9bd0a5738b76653a2a6f6185	290
+asset	files/contest-fx/message.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/message.png	c889cb18a20e0a23fd474cb0bf00f0d2af699ebb9bd0a5738b76653a2a6f6185	290
 asset	files/contest-fx/normal.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/normal.png	511a74d37d441ac842afe80d4439e7b2f18ba09592cad539a31b6353f6686f1d	4745
 asset	files/contest-fx/poison.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/poison.png	defc02dc7ab09e7853570058d573303ff83b2c070be3896cb4636ef269e66127	1996
+asset	files/contest-fx/pokeblock-bitter.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/pokeblock-bitter.png	f6a9e77574f541d6970fb33d3f763c7d0ebafbeba1a28a87c893f1c794d00061	116
+asset	files/contest-fx/pokeblock-dry.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/pokeblock-dry.png	3be1874960e12f93c8d56c39711f532e588690a6a648e75c977b2f1fdb27bd12	116
+asset	files/contest-fx/pokeblock-sour.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/pokeblock-sour.png	a4f5785a0bdea3b5310149e2ae55563c818f725c23e2b516be7fd0961d0466e6	117
+asset	files/contest-fx/pokeblock-spicy.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/pokeblock-spicy.png	827da38fc881fec7354e4dec77e7f83d0f45000238b0b834b85d1908b939d601	116
+asset	files/contest-fx/pokeblock-sweet.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/pokeblock-sweet.png	f1a667e411e55156cfd78c1f3b5012ba5d458cf5ff9d351448827c21c46fe436	116
 asset	files/contest-fx/psychic.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/psychic.png	4de74bdb4a103081f3bd445bfc51703a936b084e2833955e4777be35f09e3472	9280
 asset	files/contest-fx/rock.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/rock.png	cb27743056bc78f08915b95b334ec04c649c7732591e686776b2897123988305	7674
-asset	files/contest-fx/row-mine.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/row-mine.png	0a50881cbab0e2434c684aeb4f82b5d0188ac347e4adc34f5e8ff843fe9a1a7c	313
-asset	files/contest-fx/row.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/row.png	fdf74228f5f6730a4a3d3bbb12d870698a38d86b598d03a74696dffab2f94532	318
+asset	files/contest-fx/row-mine.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/row-mine.png	0a50881cbab0e2434c684aeb4f82b5d0188ac347e4adc34f5e8ff843fe9a1a7c	313
+asset	files/contest-fx/row.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/row.png	fdf74228f5f6730a4a3d3bbb12d870698a38d86b598d03a74696dffab2f94532	318
 asset	files/contest-fx/steel.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/steel.png	a29ee2e89bbc2d005dc811a70a50d373878a0e00b1ccae9001eca1662ef0cbe9	4579
 asset	files/contest-fx/water.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/water.png	a4a6f97e19ff934bd4735117379454aa456020428ac98a9d74afd187909d17cc	4136
 asset	files/cosmetic/1012-artisan-shiny.png	cosmetic	shiny	1012-artisan	pokeapi-sprites	not recorded per file	assets/cosmetic/1012-artisan-shiny.png	20ab4ff08667f76a1157d0e183f453b5c5bdddf23da7da1399f932ffa7f471e2	1791

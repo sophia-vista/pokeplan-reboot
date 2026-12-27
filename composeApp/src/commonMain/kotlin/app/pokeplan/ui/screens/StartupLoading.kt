@@ -63,7 +63,7 @@ private val evolution = eeveelutions.random()
 
 private const val EVOLVE_MS = 1_600
 private const val EVOLVED_HOLD_MS = 700L
-private const val FADE_MS = 350
+private const val FADE_MS = 700
 private const val WHITE_FROM = 0.1f
 private const val SWAP_FROM = 0.35f
 private const val REVEAL_FROM = 0.75f
