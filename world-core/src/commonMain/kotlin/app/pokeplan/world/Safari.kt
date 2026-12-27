@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.Shiny
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -112,6 +113,7 @@ data class SafariPark(
     val trips: Map<SafariCourier, SafariTrip> = emptyMap(),
     val flights: Map<SafariCourier, Int> = emptyMap(),
     val album: Map<SafariKeepsake, Int> = emptyMap(),
+    val prizeDate: Long = 0,
 ) {
     val stars: Int get() = Safari.STAR_FAME.count { fame >= it }
     fun level(place: SafariPlace): Int = levels[place] ?: 0
@@ -125,6 +127,7 @@ data class SafariBooks(
     val tickets: Int, val stalls: Int, val wish: Int, val shiny: Int, val pay: Int, val upkeep: Int, val net: Int,
     val helped: Int, val troubles: Int, val rating: Int, val star: Int? = null, val egg: SafariResident? = null,
     val evolved: List<SafariWorker> = emptyList(),
+    val prize: String? = null,
 )
 
 @Serializable
@@ -140,6 +143,8 @@ data class SafariDay(
 }
 
 object Safari {
+    const val PRIZE_RATING = 3
+    val PRIZE_STONES = listOf("moon-stone", "sun-stone", "fire-stone", "water-stone", "thunder-stone", "leaf-stone")
     const val PLOTS = 8
     const val START_MONEY = 120
     const val OPEN_MILLIS = 60_000
@@ -365,9 +370,19 @@ object Safari {
         return (40 * mood + 40 * care + 20 * park.plots.size / PLOTS).roundToInt()
     }
 
+    fun prize(park: SafariPark): String {
+        val random = Random(park.seed * 31 + park.day)
+        val roll = random.nextInt(100)
+        return when {
+            roll < 70 -> PRIZE_STONES.random(random)
+            roll < 95 -> Items.vitamins.keys.toList().random(random)
+            else -> Items.NATURE_MINT
+        }
+    }
+
     private fun rating(score: Int): Int = if (score >= 80) 3 else if (score >= 55) 2 else 1
 
-    fun close(park: SafariPark, day: SafariDay, week: Long): Pair<SafariPark, SafariDay> {
+    fun close(park: SafariPark, day: SafariDay, week: Long, date: Long): Pair<SafariPark, SafariDay> {
         if (!day.over || day.books != null || day.day != park.day) return park to day
         val door = day.guests * ticket(park)
         val lunches = park.plots.values.count { it.place == SafariPlace.STALL } * day.guests * 2
@@ -383,7 +398,9 @@ object Safari {
         val layer = if (park.egg == null && week >= park.eggWeek + WEEK_DAYS) streaks.filterValues { it >= EGG_DAYS }.maxByOrNull { it.value }?.key else null
         val happy = homes(park).filter { mood(park, it) >= HAPPY }.mapNotNull { park.plots.getValue(it).resident }
         val jobs = SafariWorker.entries.associateWith { worker -> (park.jobs[worker] ?: 0) + day.troubles.count { it.job.worker == worker && it.sentAt != null } }
+        val prize = if (rating == PRIZE_RATING && date > park.prizeDate) prize(park) else null
         val after = park.copy(
+            prizeDate = if (prize != null) date else park.prizeDate,
             jobs = jobs, happyDays = park.happyDays + happy.associateWith { (park.happyDays[it] ?: 0) + 1 },
             lastNet = taken - pay - upkeep, idled = 0, day = park.day + 1, money = park.money + taken - pay - upkeep, fame = park.fame + rating,
             streaks = if (layer != null) streaks - layer else streaks,
@@ -394,6 +411,7 @@ object Safari {
             helped = day.troubles.count { it.sentAt != null }, troubles = day.troubles.size, rating = rating,
             star = after.stars.takeIf { it > park.stars }, egg = layer,
             evolved = SafariWorker.entries.filter { species(after, it) != species(park, it) },
+            prize = prize,
         )
         return after.copy(wish = nextWish(after)) to day.copy(books = books)
     }

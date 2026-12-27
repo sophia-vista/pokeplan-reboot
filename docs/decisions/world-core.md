@@ -365,3 +365,7 @@ The rush is worked out from a list of shoppers fixed when the day opens, so it p
 ### Join Avenue away sales
 
 `Avenue.settle` walks fixed ten-minute slots counted from the epoch, each with its own seed, and keeps the last slot in `AvenueState.settled`. So settling every minute or once a month gives the same avenue, and a clock set back pays nothing and keeps the later mark. The keeper's cut is taken per sale, because a cut of each settle's total would round differently by how often it ran. The first settle only marks the time, so old saves are not paid for the past. `GameStore.avenueAway` waits while a rush is open, since `Avenue.close` writes that day's shops and money back over the avenue.
+
+### Safari three-star prize
+
+A park day takes a minute and can be played again at once, so the Bag item is capped at one a calendar date. The date only moves forward, so a clock set back cannot earn a second one, and a later three-star day is never used up.

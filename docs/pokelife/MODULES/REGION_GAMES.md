@@ -94,7 +94,8 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 - **Rating,** 1 to 3: mood counts 40%, help 40%, filled plots 20%; 55 points give two, 80 three. Ratings add up and are never lost: 6, 24 and 60 give the park its three stars. Stars open more residents and places.
 - **Shiny residents** (owner): a new resident is shiny at the 60-minute egg odds (about 1 in 114), plus 0.5 percentage points for each resident invited since the last shiny one. A shiny one brings 2 more guests, who prefer its home, and raises tickets and stall takings by 10%, at most 30% together. It wears its shiny colours and a star. The roll is fixed per park, so reloading changes nothing.
 - **Eggs** (owner): a resident happy for 3 park days in a row can leave an egg on the map. The player takes it home and it hatches at once, as every egg does, into the first stage of its line. At most one a calendar week: none is laid while one waits or until 7 days after the start of the week of the last one. A waiting egg never goes away. Shiny odds are those of a 60-minute egg.
-- **Kept apart:** park money buys only park things. No Bag items, no Poké and no PC Pokémon in the park.
+- **Three-star prize** (owner, 27 December 2026): a day rated 3 puts one item in the Bag, at most once a calendar date. 70 in 100 an evolution stone (Moon, Sun, Fire, Water, Thunder, Leaf), 25 a vitamin, 5 a Nature Mint *(tune)*. The item is fixed by park and day, so reloading changes nothing.
+- **Kept apart:** park money buys only park things. No Poké and no PC Pokémon in the park, and the three-star prize is its only Bag item.
 - **Days move only by playing** (ratings, moods, eggs, growing up). An open day pauses when the app is left. A day pays once.
 - **While away** (owner, 27 December 2026), once a day has been played. Nothing is lost by staying away.
   - **The park keeps selling:** takings build up over 24 hours to 30% of the last day's takings, 35% with a food stall, and wait to be collected.
@@ -134,10 +135,10 @@ The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play b
 - **Books:** rank points (double for the first Rush Hour of a date), sales, stock bought and the keepers' share.
 - **Rank** 1 to 10 from points: 3 for a cheap sale, 2 fair, 1 dear. Each rank brings 2 more shoppers. The keepers' share is a tenth of each sale. Level 2 opens at rank 2 (₽5,000), level 3 at rank 5 (₽25,000). Lots cost 800, 3,000, 10,000 (rank 3) and 25,000 (rank 4).
 - **Never stuck:** building, opening and hiring must leave 200. After the books, money and stock together are topped up to 200.
-- **Kept apart:** avenue money buys only avenue things. No Bag items, eggs, Poké or PC Pokémon.
+- **Kept apart:** avenue money buys only avenue things. No eggs, Poké or PC Pokémon, and a full regular's card is the only way a Bag item leaves.
 - **The clock:** a clock set back pays nothing until it catches up. A rush pauses when the app is left and pays once.
 - **Measured** (bot, 8 avenues of 100 days, pricing by the trend, 1 to 3 visits a day): rank 10 around day 80 to 97 with away sales alone and day 60 to 69 with one Rush Hour a day, which adds 23 to 40% to the money. Everything is bought between day 65 and 92.
-- **Regulars** (next slice, the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods.
+- **Regulars** (next slice, the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods. A full card also puts one item in the Bag (owner, 27 December 2026).
 - **Next slices:** after the regulars, the other four shop kinds, suppliers, rival streets and staff; then the rank 100 avenue and Victini.
 
 ### Galar in detail

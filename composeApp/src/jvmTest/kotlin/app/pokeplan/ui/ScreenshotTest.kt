@@ -885,11 +885,15 @@ class ScreenshotTest {
             egg = app.pokeplan.world.SafariEgg(app.pokeplan.world.SafariResident.NIDORAN_M, 0, 0), built = app.pokeplan.world.SafariPlace.entries.filter { !it.home }.associateWith { 1 },
             plots = built.plots + (6 to app.pokeplan.world.SafariPlot(app.pokeplan.world.SafariPlace.PHOTO)) + (7 to app.pokeplan.world.SafariPlot(app.pokeplan.world.SafariPlace.LOOKOUT)),
         )
-        fun shot(name: String, dark: Boolean, park: app.pokeplan.world.SafariPark, scale: Float = 1f, seconds: Int? = null, taps: List<Pair<Float, Float>> = emptyList()) {
+        fun shot(name: String, dark: Boolean, park: app.pokeplan.world.SafariPark, scale: Float = 1f, seconds: Int? = null, taps: List<Pair<Float, Float>> = emptyList(), perfect: Boolean = false) {
             val store = started()
             store.safariCamp { park }
             if (seconds != null) {
-                val open = app.pokeplan.world.Safari.open(park, 12)
+                var open = app.pokeplan.world.Safari.open(park, 12)
+                if (perfect) while (!open.over) {
+                    open = app.pokeplan.world.Safari.tick(open, 500)
+                    for (worker in app.pokeplan.world.SafariWorker.entries) open = app.pokeplan.world.Safari.send(open, app.pokeplan.world.Safari.next(open, worker))
+                }
                 store.safariSave(app.pokeplan.world.Safari.tick(open, seconds * 1_000))
             }
             val model = AppModel(store)
@@ -929,6 +933,9 @@ class ScreenshotTest {
         shot("safari-open-large-dark", true, built, 1.5f, seconds = 24)
         shot("safari-books-dark", true, dressed.copy(egg = null, streaks = mapOf(app.pokeplan.world.SafariResident.NIDORAN_M to 5)), seconds = 60)
         shot("safari-books-light", false, dressed, seconds = 60)
+        shot("safari-prize-dark", true, dressed.copy(egg = null), seconds = 60, perfect = true)
+        shot("safari-prize-light", false, dressed.copy(egg = null), seconds = 60, perfect = true)
+        shot("safari-prize-large-dark", true, dressed.copy(egg = null), 1.5f, seconds = 60, perfect = true)
         shot("safari-books-large-dark", true, dressed, 1.5f, seconds = 60)
         val seasoned = built.copy(
             jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 39 }, happyDays = app.pokeplan.world.SafariResident.entries.associateWith { 5 },

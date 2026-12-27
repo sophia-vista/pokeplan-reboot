@@ -271,11 +271,14 @@ fun GameStore.safariIdle(change: (SafariPark, Long) -> SafariPark) {
 fun GameStore.safariSave(day: SafariDay): SafariDay {
     val now = nowMillis
     val week = weekStart.toEpochDays().toLong()
+    val date = today.toEpochDays().toLong()
     return commit { d ->
         val kept = d.world.safariDay?.takeIf { it.books != null && it.day == day.day } ?: day
         if (kept.books == null && kept.day != d.world.safari.day) return@commit d to kept
-        val (park, settled) = Safari.close(SafariIdle.settle(d.world.safari, now), kept, week)
-        d.copy(world = d.world.copy(safari = park, safariDay = settled)) to settled
+        val (park, settled) = Safari.close(SafariIdle.settle(d.world.safari, now), kept, week, date)
+        val prize = settled.books?.prize?.takeIf { kept.books == null }
+        val player = if (prize == null) d.player else d.player.copy(inventory = d.player.inventory.addCapped(prize, 1).first)
+        d.copy(world = d.world.copy(safari = park, safariDay = settled), player = player) to settled
     }
 }
 
