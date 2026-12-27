@@ -6,7 +6,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
 - Kanto and Alola are kept and built up; they move on only when a day is played. No energy timers, and nothing is lost by staying away.
-- No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans visit Kanto's Safari Zone as guests, always seen from behind and never speaking (owner, 26 December 2026).
+- No human appears, with two exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans visit Kanto's Safari Zone as guests and Unova's Join Avenue as shoppers, always seen from behind and never speaking (owner, 26 December 2026).
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
 - A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
@@ -34,7 +34,7 @@ Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one up
 | **Hisui: Village Defence** | Ten waves on a map with fixed posts; pick one of three boosts between waves | Maps with new paths, strong and agile style, crafting, walls, Nobles with their own patterns | Survey tasks for each species, hard modifiers, an endless night | Enamorus |
 | **Kanto: Safari Zone** | A park day: build and arrange, open the gates, watch and fix, close the books | Six zones to unlock, habitat needs, breeding, rides, staff, guest wishes, park events | A five-star park with every habitat perfect and rare Pokémon thriving | Mew |
 | **Alola: Poké Pelago** | An island day: place Pokémon, then watch beans, berries, ore and visitors pass from isle to isle | Five islands to grow, chains between them, bonds and hobbies, expeditions, decorating | All islands complete, every resident's story, rare visitors | Manaphy |
-| **Unova: Join Avenue** | A trading day: buy stock, arrange shelves, set prices, then work the rush | Eight kinds of shop, suppliers, trends you can read ahead, rival streets, staff, a loyalty club | A rank 100 avenue, exclusive goods, a second street | Victini |
+| **Unova: Join Avenue** | A trading day: buy stock, set prices, then work the rush | Eight kinds of shop, suppliers, trends you can read ahead, rival streets, staff, a loyalty club | A rank 100 avenue, exclusive goods, a second street | Victini |
 
 **How the similar ones stay different:** Kanto is about space and animals' needs. Unova is about price and demand. Alola has no money at all. In Paldea you choose every move; in Galar you raise the fighter and watch.
 
@@ -88,6 +88,37 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 - **The park moves only when a day is played.** An open day pauses when the app is left. A day pays once.
 - **Measured** (bot, 6 parks of 100 days): a careful player has everything between day 56 (two shiny residents) and 82, earns about 60 a day at first and 200 to 310 at the end, and reaches the stars on days 2, 8 and 20. A careless one invites 16 to 20 residents, reaches three stars around day 35 and never ends a day with nothing. Both get at most 15 eggs in 100 days.
 - **Next slices:** more zones, park events, rides and training for the workers; then the perfect park and Mew.
+
+### Unova in detail
+
+First slice, the trading day (26 December 2026). Rules in `world-core` `Avenue.kt`, numbers *(tune)*.
+
+- **Avenue:** Black 2's own Join Avenue seen from above, six lots, three a side. It starts with a Market and a Café.
+- **Shops** (owner: the real Join Avenue kinds): Market, Café, Flower shop, Antique shop. Three levels with their own front. A shop sells 2 goods at level 1, 3 at level 2 and 4 at level 3 (owner, 27 December 2026), each with its own icon, cost, three prices, small shelf (3, 3 and 4 by level), stock and spoiling.
+
+| Shop | Goods in the order they open | Cost | Unsold at closing |
+|---|---|---|---|
+| Market | Potion, Poké Ball, Super Potion, Revive | 20, 12, 30, 45 | all keep |
+| Café | Fresh Water, Lemonade, Soda Pop, Moomoo Milk | 10, 15, 22, 30 | Water keeps, Lemonade and Soda Pop half spoil, Milk all spoils |
+| Flower shop | Pink, Yellow, Red, Purple Nectar | 10, 15, 18, 22 | all wilt, Red Nectar half |
+| Antique shop | Relic Copper, Vase, Band, Crown | 40, 60, 90, 120 | all keep |
+
+- **Money** is shown as ₽ (owner).
+- **Morning:** today's trend and a hint of tomorrow's that is right 3 times in 4. Stock each good, or fill the shop's shelves with one key, then pick Cheap, Fair or Dear for the shop.
+- **Trends** favour a good, which is then wanted three times as often: heat (Café, Lemonade), rain (Market, Potion), flower festival (Pink Nectar), collectors (Relic Vase), payday (each shop's dearest good), bargain day (each shop's cheapest).
+- **Demand:** a shopper wants one good of one shop. Cheap always sells; 75 in 100 buy at Fair and 40 in 100 at Dear. A shop's own trend and payday add 20; a bargain day makes it 100, 45 and 10. Each Cheap shop brings 3 shoppers more to the avenue, who go to it (owner: not only taken from the other shops). Dear draws a fifth less.
+- **Neighbours** (beside, above, below): each different kind next door draws 20% more, at most twice; the same kind 25% less.
+- **Keepers:** Audino (sells faster, +10 to every price), Pansage (wastes less), Petilil (draws shoppers) and Minccino (buys cheaper, 10%) come free. Each shop needs one. Lillipup (900), Purrloin (1,500), Munna (2,500), Emolga (8,000), Cinccino (10,000) and Musharna (14,000) are hired later as the rank rises, the last three with several knacks. A keeper can be moved at any time.
+- **Shiny keepers** draw more shoppers. The roll is at the 60-minute egg odds, fixed per avenue, with 0.5 points added for each hire since the last shiny one.
+- **Crowd:** 8, plus 4 a shop, 2 a rank above 1, a level above 1, a shop of the trend's kind (3), and a drawing or shiny keeper (2), at most 60; Cheap shops' 3 come on top.
+- **Rush:** 60 seconds. Shoppers walk up the avenue with a picture of the good they want. A tap on a shop shows a tile for each good; a tap on a tile fills that shelf (the goods arrive 6 seconds later). A new price counts for whoever is still walking up, and changes who comes after the next 6 seconds. An empty shelf or a too dear price sends them on. The shop's sign on the map shows its lowest shelf, an empty one before one that is on its way.
+- **Books:** rank points and how many are left to the next rank, sales, stock bought, keeper pay (15, 60 or 160 a shop by level, never more than the sales), spoiled goods.
+- **Rank** 1 to 10 from points: 3 for a cheap sale, 2 fair, 1 dear. Each rank brings 2 more shoppers. Level 2 opens at rank 2 (800), level 3 at rank 5 (3,500). Lots cost 300, 700, 1,500 (rank 3) and 3,000 (rank 4).
+- **Never stuck:** building, opening and hiring must leave 200. After the books, money and stock together are topped up to 200.
+- **Kept apart:** avenue money buys only avenue things. No Bag items, eggs, Poké or PC Pokémon.
+- **The avenue moves only when a day is played.** An open day pauses when the app is left. A day pays once.
+- **Measured** (bot, 8 avenues of 100 days, money earned and kept, rank points, day of rank 10): always Cheap 34,000 with 18,900 points (day 34), always Fair 61,000 with 8,100 (day 65), always Dear 74,000 with 2,400 (rank 8), pricing by the trend 76,000 with 7,900 (day 68). Reading the trend earns the most and keeps the rank moving. Restocking in the rush adds 76% to Cheap, 46% to Fair and 24% to Dear and trend pricing over filling the shelves in the morning and watching. The last keeper is bought about day 94 by a good player *(tune)*.
+- **Next slices:** the other four shop kinds, suppliers, rival streets, staff and a loyalty club; then the rank 100 avenue and Victini.
 
 ### Galar in detail
 [Uma Musume's career](https://www.goonhammer.com/getting-started-how-to-understand-career-mode-in-umamusume-pretty-derby), turned into Pokémon battles:
