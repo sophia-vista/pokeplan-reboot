@@ -567,7 +567,7 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
             }
         }
         if (opened == CampSection.PARTNERS) {
-            Text("A new partner is offered on your next expedition.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            Text("Offered on your next expedition.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             DiveStarters.partners.forEach { species ->
                 val joined = species in progress.unlocked
                 GamePokemonRow(Dex.defaultForm(species).id, false, Dex.species(species).name, if (joined) "Joined" else "${DiveStarters.PRICE} treasure", picked = joined) {
