@@ -100,6 +100,7 @@ import app.pokeplan.world.WorldSim
 import app.pokeplan.world.WorldTeam
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.Contests
+import app.pokeplan.world.Pokeathlon
 import app.pokeplan.world.Raids
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.plan.clock
@@ -262,8 +263,8 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
         WorldSection.SAFARI -> SafariView(model, onBack = toMap)
         WorldSection.AVENUE -> AvenueView(model, onBack = toMap)
         WorldSection.MAISON -> MaisonView(model, onBack = toMap)
-        WorldSection.CONTESTS -> SectionScaffold(section.label, "Ribbons ${Contests.ribbons(model.data.world)} of ${Contests.RIBBONS}", onBack = toMap, color = color) { WorldContestView(model) }
-        WorldSection.ATHLON -> SectionScaffold(section.label, null, onBack = toMap, color = color) { WorldAthlonView(model) }
+        WorldSection.CONTESTS -> SectionScaffold(section.label, "Ribbons ${Contests.ribbons(model.data.world)} of ${Contests.RIBBONS}", onBack = toMap, color = color, region = true) { WorldContestView(model) }
+        WorldSection.ATHLON -> SectionScaffold(section.label, "Medals ${Pokeathlon.medals(model.data.world)} of ${Pokeathlon.ALL_MEDALS}", onBack = toMap, color = color, region = true) { WorldAthlonView(model) }
         WorldSection.GAMES -> WorldGameCornerView(model, onBack = toToday) { WorldMenuKey(model) }
         else -> SectionScaffold(model.worldTownTitle?.takeIf { section == WorldSection.TOWN } ?: section.label, null, onBack = toToday, icon = section.icon, color = color, trailing = { WorldMenuKey(model) }) {
             when (section) {

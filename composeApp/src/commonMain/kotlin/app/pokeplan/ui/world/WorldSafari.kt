@@ -60,7 +60,6 @@ import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -283,7 +282,7 @@ internal fun safariMoney(value: Int): String {
 @Composable
 private fun ParkPurse(park: SafariPark) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(safariMoney(park.money), Modifier.semantics { contentDescription = "${safariMoney(park.money)} park money" }, style = MaterialTheme.typography.titleMedium, color = Pixel.Yellow)
+        Purse(safariMoney(park.money), "park money")
         StarRow(park.stars, "${park.stars} of ${Safari.STAR_FAME.size} park stars", Pixel.Yellow, Color.White)
     }
 }
@@ -296,11 +295,6 @@ private fun StarRow(stars: Int, spoken: String, on: Color, off: Color) {
 }
 
 private const val FAINT = 0.35f
-
-@Composable
-private fun DayBar(part: Float) = PixelBar(
-    part, Modifier.fillMaxWidth().padding(Spacing.S).semantics { contentDescription = "Open, ${(part * 100).toInt()} percent of the day" }, color = Pixel.Green,
-)
 
 @Composable
 private fun WishLine(park: SafariPark) {

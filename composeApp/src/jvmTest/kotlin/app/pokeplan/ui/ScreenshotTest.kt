@@ -1068,14 +1068,14 @@ class ScreenshotTest {
 
     @Test
     fun worldRescueBase() {
-        fun shot(name: String, dark: Boolean, tap: Boolean) {
+        fun shot(name: String, dark: Boolean, tap: Boolean, scale: Float = 1f) {
             val store = started()
             store.rescueSave(app.pokeplan.world.RescueState(apples = 940.0, stones = 320.0, floor = 12, gummis = 5, iq = mapOf(0 to 6), stage = if (tap) 1 else 0, lastAt = clock.millis, helpers = listOf(
                 app.pokeplan.world.RescueHelper(9), app.pokeplan.world.RescueHelper(6, app.pokeplan.world.RescueJob.BATTLE),
                 app.pokeplan.world.RescueHelper(3), app.pokeplan.world.RescueHelper(2, app.pokeplan.world.RescueJob.BATTLE),
             )))
             val model = AppModel(store)
-            render(name, height = 1100, frames = 60, interact = { scene ->
+            render(name, height = 1100, frames = 60, fontScale = scale, interact = { scene ->
                 if (tap) {
                     val at = androidx.compose.ui.geometry.Offset(203f, 534f)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
@@ -1086,6 +1086,7 @@ class ScreenshotTest {
         shot("rescue-gather-light", false, false)
         shot("rescue-battle-light", false, true)
         shot("rescue-gather-dark", true, false)
+        shot("rescue-gather-large-dark", true, false, 1.5f)
         val strong = started()
         strong.rescueSave(app.pokeplan.world.RescueState(apples = 940.0, stones = 320.0, floor = 12, lastAt = clock.millis, lineup = mapOf(0 to 4, 1 to 155, 2 to 252), boosts = mapOf(0 to app.pokeplan.world.RescueBoost(10196, clock.millis + 30_000, clock.millis + 630_000)), helpers = listOf(
             app.pokeplan.world.RescueHelper(50), app.pokeplan.world.RescueHelper(50), app.pokeplan.world.RescueHelper(50),
@@ -1118,7 +1119,7 @@ class ScreenshotTest {
         explorer.rescueSave(app.pokeplan.world.RescueState(apples = 3000.0, lastAt = clock.millis, areas = 4))
         val scouting = AppModel(explorer)
         render("rescue-explore-light", height = 1100, frames = 60, interact = { scene ->
-            val at = androidx.compose.ui.geometry.Offset(470f, 425f)
+            val at = androidx.compose.ui.geometry.Offset(470f, 528f)
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
             scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.RescueBaseView(scouting, {}) {} } } }
