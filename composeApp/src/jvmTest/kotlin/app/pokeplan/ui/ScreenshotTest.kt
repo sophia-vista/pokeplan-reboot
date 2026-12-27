@@ -115,6 +115,7 @@ import app.pokeplan.app.world.diveSave
 import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueSave
+import app.pokeplan.world.stockUpAll
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
@@ -913,6 +914,8 @@ class ScreenshotTest {
                 }
             }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.AvenueView(model, {}) } } }
         }
+        val hourAgo = started().nowMillis / app.pokeplan.world.Avenue.SLOT_MILLIS - 54
+        shot("avenue-away-dark", true, app.pokeplan.world.Avenue.stockUpAll(mock.copy(money = 100_000)).copy(money = 1_240, settled = hourAgo))
         shot("avenue-morning-dark", true, mock)
         shot("avenue-morning-light", false, mock)
         shot("avenue-morning-large-dark", true, mock, 1.5f)

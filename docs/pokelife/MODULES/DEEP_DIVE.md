@@ -11,7 +11,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 ## The run
 
-- **One expedition (owner, 27 December 2026):** camp has one button. The run is cut into sections of 5 floors, and each section is one place, drawn at random. No place repeats until all four have come up, and never twice in a row.
+- **One expedition (owner, 27 December 2026):** camp has one button, in the guild room with Wigglytuff. The run is cut into sections of 5 floors, and each section is one place, drawn at random. No place repeats until all four have come up, never twice in a row, and a run never starts where the last one did.
 
 | Place | Boss | First win recruits |
 |---|---|---|
@@ -22,9 +22,10 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 - **Winning:** the boss of floor 15 is the win. The run then goes on with no end, still in random sections, harder each floor. Leaving after floor 15 counts as a win.
 - **Strength** follows the floor number only, so any place can come first.
-- **A turn:** tap a square to step towards it, in any of eight directions; everyone else then moves once. Walking into a foe attacks it. A corner cannot be cut. A turn can also be waited out. No timer.
-- **Doors:** at the stairs choose 1 of 2 next floors (plain, Kecleon shop, Monster House), or leave with the treasure. A boss floor has one door.
-- **Foes:** each place has its own. They chase what is near and wander otherwise. More of them, and stronger, on each floor. Each has one move of its own type. About 1 in 4 starts asleep and wakes when you stand beside it or hit it.
+- **A turn:** tap a square to step towards it, in any of eight directions; everyone else then moves once. Walking into a foe attacks it, and the **Attack** button hits the weakest foe beside you. A corner cannot be cut. A turn can also be waited out. No timer.
+- **Doors:** at the stairs choose 1 of 2 next floors (plain, Kecleon shop, Monster House), leave with the treasure, or stay on this floor. A boss floor has one door.
+- **Foes:** each place has its own, more of them on each floor. Their level is the floor number, a boss one higher with twice the health. About 1 in 4 starts asleep and wakes when you stand beside it or hit it.
+- **How foes think (owner, 27 December 2026: follow the games' engine, from pret/pmd-red):** one that sees you comes straight at you, trying 45 then 90 degrees to each side when blocked. One that loses you walks to where it last saw you. Otherwise it picks a way out of its room at random, follows the hallway and turns at random where hallways meet. In reach it picks at random between its move and a regular attack; the games weight that choice by tables not read, so here it is even.
 - **Health:** the leader gets 1 back every 2 turns. An ally who faints is back on the next floor. If the leader faints the run is over. Real Pokémon are never harmed.
 - **Belly:** 100, falling 1 every 2 turns. An Apple fills it. At 0 you lose 1 health a turn.
 - **Saved** after every turn, so a run can be left and resumed.
@@ -60,11 +61,12 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 ## Moves, growth and base
 
 - **Moves:** the leader and each ally have up to four damaging moves from their own learnset, different types first, refilled each floor. Uses: 6 up to 50 power, 5 up to 70, else 3.
+- **Floors:** 56 by 32 squares, the games' size, with every wall piece of the games' tilesets.
 - **Fights run on the grid engine** (`FEATURES/BATTLE_SYSTEMS.md`): ranges, sight, walls and how foes think are its rules. A move aims itself; with nothing in range it is not spent.
-- **Damage:** the engine's formula from base stats held between 50 and 80. A foe hits at 0.2 plus 0.02 a floor of it; the leader adds its level and Power. *(tune)*
+- **Damage:** the games' formula (pret/pmd-red): attack plus move power, less a share of defense, plus a level term, then the type, 1.5 for a move of your own type, and a swing of an eighth either way. Move power is the main games' power divided by 3, a regular attack 8. A foe's hit is then taken at 0.14 plus 0.01 a floor. *(tune)*
 - **Types:** the games' type chart. Super effective x1.4, not very x0.7, no effect x0.5, each of a foe's two types counting.
 - **Status:** some moves burn or poison (3 turns) or paralyse a foe (acts every other turn, 4 turns). A foe loses a twelfth of its health a turn, the leader 2. The leader can be burnt or poisoned, never paralysed, and it never takes the last health.
-- **Levels:** every 5 foes beaten in a run give a level: 4 health, 1 damage and an upgrade.
+- **Levels and experience:** a beaten foe gives 4 plus twice its level, a boss five times that. Each level raises health, attack and defense by the Pokémon's own base stats and gives an upgrade. These curves are ours: the games' tables were not read. *(tune)*
 - **Gummis:** about 2 floors in 5 hold one. Each is 1 IQ, kept even after fainting.
 - **IQ skills**, 3 on at once: Trap Seer (IQ 3), Type Master (6, super effective hits x1.6), Survivor (10), PP Saver (15).
 - **Base:** saved treasure buys upgrades (health, bag space, an Apple to start) and, in slice 4, new starters.

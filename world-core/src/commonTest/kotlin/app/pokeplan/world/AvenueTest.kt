@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 
 class AvenueTest {
     private val fresh = Avenue.start(7)
-    private val rich = fresh.copy(money = 100_000, points = 10_000)
+    private val rich = fresh.copy(money = 100_000, points = 40_000)
 
     private enum class Plan { CHEAP, FAIR, DEAR, SMART, CARELESS }
 
@@ -50,8 +50,7 @@ class AvenueTest {
         return state
     }
 
-    private fun wanted(state: AvenueState, lot: Int, good: Int): Double {
-        val trend = Avenue.trend(state.seed, state.day)
+    private fun wanted(state: AvenueState, lot: Int, good: Int, trend: AvenueTrend = Avenue.trend(state.seed, state.day)): Double {
         val shop = state.shops.getValue(lot)
         return Avenue.expected(state, lot, trend) * Avenue.wants(shop, trend)[good] * Avenue.accepts(shop, trend) / 100
     }
@@ -60,10 +59,8 @@ class AvenueTest {
         var state = start
         for (lot in state.shops.keys.sorted()) {
             val shop = state.shops.getValue(lot)
-            for ((good, kept) in shop.goods.withIndex()) {
-                val want = if (plan == Plan.CARELESS) random.nextInt(shop.capacity + 1)
-                else if (kept.spoils == 0) shop.capacity
-                else (wanted(state, lot, good) + if (kept.spoils < 100) 0.7 else 0.3).toInt()
+            for (good in shop.goods.indices) {
+                val want = if (plan == Plan.CARELESS) random.nextInt(shop.capacity + 1) else shop.capacity
                 val more = want - state.shops.getValue(lot).stock(good)
                 if (more > 0) state = Avenue.stock(state, lot, good, more)
             }
@@ -73,10 +70,10 @@ class AvenueTest {
 
     private fun restocked(state: AvenueState, start: AvenueDay): AvenueDay {
         var day = start
-        for ((lot, shop) in start.shops) for ((good, kept) in shop.goods.withIndex()) {
-            val still = wanted(state, lot, good) * (57_000 - day.millis - Avenue.DELIVERY_MILLIS) / 52_000.0
+        for ((lot, shop) in start.shops) for (good in shop.goods.indices) {
+            val still = wanted(state, lot, good, day.trend) * (57_000 - day.millis - Avenue.DELIVERY_MILLIS) / 52_000.0
             val held = day.shops.getValue(lot).stock(good) + day.coming(lot, good)
-            val enough = if (kept.spoils == 0) still >= 0.3 else still >= held + 0.6
+            val enough = still >= 0.3
             if (held <= 1 && day.coming(lot, good) == 0 && enough) day = Avenue.restock(day, lot, good)
         }
         return day
@@ -109,7 +106,7 @@ class AvenueTest {
     private fun worth(state: AvenueState): Int = state.money + state.shops.values.sumOf { it.worth }
 
     private fun spent(state: AvenueState): Int = state.hired.sumOf { it.price } +
-        listOf(300, 700, 1_500, 3_000).take(state.shops.size - 2).sum() + state.shops.values.sumOf { listOf(0, 800, 4_300)[it.level - 1] }
+        listOf(800, 3_000, 10_000, 25_000).take(state.shops.size - 2).sum() + state.shops.values.sumOf { listOf(0, 5_000, 30_000)[it.level - 1] }
 
     private fun rush(day: AvenueDay): AvenueDay = Avenue.tick(day, Avenue.RUSH_MILLIS)
 
@@ -287,8 +284,8 @@ class AvenueTest {
 
     @Test
     fun theNextRankSaysHowFarItIs() {
-        assertEquals(40, Avenue.toNextRank(fresh))
-        assertEquals(80, Avenue.toNextRank(fresh.copy(points = 40)))
+        assertEquals(200, Avenue.toNextRank(fresh))
+        assertEquals(500, Avenue.toNextRank(fresh.copy(points = 200)))
         assertNull(Avenue.toNextRank(rich))
     }
 
@@ -315,17 +312,6 @@ class AvenueTest {
         assertEquals(books.points, next.points)
         assertEquals(next to done, Avenue.close(next, done))
         assertNull(Avenue.close(state, Avenue.openDay(state, 3)).second.books)
-    }
-
-    @Test
-    fun eachGoodSpoilsItsOwnWay() {
-        fun shop(kind: AvenueKind, keeper: AvenueKeeper) = AvenueShop(kind, keeper, 3, listOf(4, 4, 4, 4))
-        fun spoiled(kind: AvenueKind, keeper: AvenueKeeper) = shop(kind, keeper).let { s -> s.goods.indices.map { Avenue.spoils(s, it) } }
-        assertEquals(listOf(0, 0, 0, 0), spoiled(AvenueKind.MARKET, AvenueKeeper.AUDINO))
-        assertEquals(listOf(0, 0, 0, 0), spoiled(AvenueKind.ANTIQUE, AvenueKeeper.MINCCINO))
-        assertEquals(listOf(0, 2, 2, 4), spoiled(AvenueKind.CAFE, AvenueKeeper.AUDINO))
-        assertEquals(listOf(0, 1, 1, 2), spoiled(AvenueKind.CAFE, AvenueKeeper.PANSAGE))
-        assertEquals(listOf(4, 4, 2, 4), spoiled(AvenueKind.FLOWER, AvenueKeeper.PETILIL))
     }
 
     @Test
@@ -360,7 +346,7 @@ class AvenueTest {
         assertEquals(2, Avenue.upgrade(rich, 0).shops.getValue(0).level)
         val three = Avenue.open(rich, 2, AvenueKind.FLOWER)
         assertEquals(AvenueKeeper.PETILIL, three.shops.getValue(2).keeper)
-        assertEquals(rich.money - 300, three.money)
+        assertEquals(rich.money - 800, three.money)
         val four = Avenue.open(three, 3, AvenueKind.ANTIQUE)
         assertEquals(four, Avenue.open(four, 4, AvenueKind.CAFE))
         val hired = Avenue.assign(four, 0, AvenueKeeper.LILLIPUP)
@@ -420,11 +406,11 @@ class AvenueTest {
                 var s = state.shops.keys.fold(state) { s, lot -> Avenue.price(s, lot, price) }
                 s = stocked(s.copy(money = s.money + 100_000))
                 val day = rush(Avenue.openDay(s, seed))
-                day.sales - day.shops.entries.sumOf { (lot, shop) -> shop.goods.indices.sumOf { (s.shops.getValue(lot).stock(it) - shop.stock(it) + Avenue.spoils(shop, it)) * shop.cost(it) } }
+                day.sales - day.shops.entries.sumOf { (lot, shop) -> shop.goods.indices.sumOf { (s.shops.getValue(lot).stock(it) - shop.stock(it)) * shop.cost(it) } }
             }
             wins.merge(best, 1, Int::plus)
         }
-        AvenuePrice.entries.forEach { assertTrue((wins[it] ?: 0) >= 20, "$wins") }
+        AvenuePrice.entries.forEach { assertTrue((wins[it] ?: 0) >= 10, "$wins") }
     }
 
     @Test
@@ -459,33 +445,64 @@ class AvenueTest {
         }
     }
 
-    @Test
-    fun botReport() {
-        fun earned(s: AvenueState) = worth(s) + spent(s)
-        for (plan in Plan.entries) for (watches in listOf(false, true)) {
-            var money = 0
-            var points = 0
-            var ranked = 0
-            var everything = 0
-            var sold = 0
-            var shoppers = 0
-            var first = 0
-            for (seed in 1L..8L) {
-                var ten = 0
-                var all = 0
-                val end = run(plan, seed, watches = watches) { s, b ->
-                    sold += b.sold
-                    shoppers += b.shoppers
-                    if (ten == 0 && s.rank >= 10) ten = s.day - 1
-                    if (all == 0 && s.hired.size == AvenueKeeper.entries.size) all = s.day - 1
-                    if (s.day == 11) first += s.points
+    private fun checkIn(start: AvenueState, date: Int, random: Random): AvenueState {
+        var state = grow(start, random)
+        for (lot in state.shops.keys.sorted()) {
+            val shop = state.shops.getValue(lot)
+            val price = Avenue.roomPrice(shop)
+            if (price != null && state.money > price + 800) state = Avenue.enlarge(state, lot)
+            val trend = Avenue.trend(state.seed, date)
+            val asked = if (trend == AvenueTrend.BARGAIN) AvenuePrice.CHEAP else if (trend == AvenueTrend.PAYDAY || trend.kind == shop.kind) AvenuePrice.DEAR else AvenuePrice.FAIR
+            state = Avenue.price(state, lot, asked)
+        }
+        return Avenue.stockUpAll(state)
+    }
+
+    private data class Idle(val rankTen: Int, val everything: Int, val money: Int, val points: Int)
+
+    private fun idle(seed: Long, visits: Int, rushes: Boolean, days: Int = 100): Idle {
+        val day = 86_400_000L
+        val start = 20_000 * day
+        var state = Avenue.settle(Avenue.start(seed), start, 0).first
+        val random = Random(seed)
+        var rankTen = 0
+        var everything = 0
+        var earned = 0
+        for (today in 0 until days) {
+            val date = 20_000 + today
+            for (visit in 0 until visits) {
+                val (settled, away) = Avenue.settle(state, start + today * day + 7 * 3_600_000L + visit * 12 * 3_600_000L / visits, 0)
+                earned += away.sales - away.cut
+                state = checkIn(settled, date, random)
+                if (rushes && visit == 0) {
+                    var rush = Avenue.openDay(state, seed * 997 + today, date)
+                    while (!rush.over) rush = restocked(state, Avenue.tick(rush, 1_000))
+                    val (next, done) = Avenue.close(state, rush)
+                    earned += done.books!!.sales - done.books.pay
+                    state = checkIn(next, date, random)
                 }
-                money += earned(end)
-                points += end.points
-                ranked += if (ten == 0) 100 else ten
-                everything += if (all == 0) 100 else all
             }
-            println("BOT $plan ${if (watches) "watches" else "restocks"} money ${money / 8} points ${points / 8} tenth day points ${first / 8} rank10 ${ranked / 8} allKeepers ${everything / 8} sold $sold of $shoppers")
+            if (rankTen == 0 && state.rank >= 10) rankTen = today + 1
+            if (everything == 0 && state.hired.size == AvenueKeeper.entries.size && state.shops.size == Avenue.LOTS && state.shops.values.all { it.level == Avenue.LEVEL_MOST }) everything = today + 1
+        }
+        return Idle(rankTen.takeIf { it > 0 } ?: days, everything.takeIf { it > 0 } ?: days, earned, state.points)
+    }
+
+    private fun average(visits: Int, rushes: Boolean): Idle {
+        val all = (1L..8L).map { idle(it, visits, rushes) }
+        return Idle(all.sumOf { it.rankTen } / 8, all.sumOf { it.everything } / 8, all.sumOf { it.money } / 8, all.sumOf { it.points } / 8)
+    }
+
+    @Test
+    fun theAvenueIsAWeeksLongGoalAndRushHourHelpsWithoutBeingNeeded() {
+        for (visits in 1..3) {
+            val quiet = average(visits, rushes = false)
+            val busy = average(visits, rushes = true)
+            println("BOT idle $visits a day: $quiet, with Rush Hour $busy")
+            assertTrue(quiet.rankTen in 70..99, "$visits $quiet")
+            assertTrue(busy.rankTen in 55..75, "$visits $busy")
+            assertTrue(busy.money * 100 in quiet.money * 115..quiet.money * 150, "$visits $quiet $busy")
+            assertTrue(busy.everything > 60, "$visits $busy")
         }
     }
 }

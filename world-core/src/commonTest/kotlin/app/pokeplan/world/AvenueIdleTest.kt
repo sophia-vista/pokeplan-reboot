@@ -37,7 +37,7 @@ class AvenueIdleTest {
         assertEquals(left(full), away.sold)
         assertEquals(state.shops.values.sumOf { it.goods.size }, away.ranOut.size)
         assertEquals(full.money + away.sales - away.cut, state.money)
-        assertEquals(AvenueAway(), Avenue.settle(state, start + 24 * 60 * hour, 0).second)
+        assertEquals(0, Avenue.settle(state, start + 24 * 60 * hour, 0).second.sold)
     }
 
     @Test

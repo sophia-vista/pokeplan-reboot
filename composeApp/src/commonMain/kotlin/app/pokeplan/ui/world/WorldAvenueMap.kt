@@ -266,19 +266,19 @@ private fun LotKey(lot: Int, shop: AvenueShop?, rushing: Boolean, moving: Boolea
 
 @Composable
 private fun StockChip(lot: Int, shop: AvenueShop, day: AvenueDay?, lowAt: Int, unit: Dp) {
-    val low = day?.lowest(lot) ?: shop.lowest
+    val low = day?.lowest(lot) ?: shop.goods.indices.minBy { shop.stock(it) + shop.kept(it) }
     val good = shop.goods[low]
-    val held = shop.stock(low)
+    val held = shop.stock(low) + if (day == null) shop.kept(low) else 0
     val out = held == 0
     val coming = day?.coming(lot, low) ?: 0
-    val text = if (out && day != null) (if (coming > 0) "Soon" else "Out") else "×$held"
+    val text = if (out) (if (coming > 0) "Soon" else "Out") else "×$held"
     val color = if (out) Pixel.LostOnArt else if (day != null && held <= lowAt) Pixel.Yellow else Color.White
     Row(
         Modifier.offset(unit * (if (lot % 2 == 0) 4 else MAP_WIDTH - 72), unit * (rowTop(lot) + CHIP_DOWN))
             .defaultMinSize(minWidth = unit * 68)
-            .background(Pixel.Outline).border(Sizes.Line, if (day != null && out && coming == 0) Pixel.Yellow else Pixel.AvenueLine)
+            .background(Pixel.Outline).border(Sizes.Line, if (out && coming == 0) Pixel.Yellow else Pixel.AvenueLine)
             .padding(horizontal = Spacing.S, vertical = Spacing.XS)
-            .semantics(mergeDescendants = true) { contentDescription = "${shop.kind.label}, lowest shelf $held ${good.label}" },
+            .semantics(mergeDescendants = true) { contentDescription = "${shop.kind.label}, lowest stock $held ${good.label}" },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         PlainItemIcon(good.item, size = Sizes.IconS, description = null)

@@ -98,4 +98,16 @@ class GridBattleTest {
         battle.foeTurn()
         assertEquals(Cell(4, 1), foe.cell)
     }
+
+    @Test
+    fun aFoeWithNothingInSightPicksAWayOutAndKeepsIt() {
+        val room = map("#######", "#.....#", "#.....#", "###.###", "###.###", "#######", rooms = listOf(FloorRect(1, 1, 5, 2)))
+        val foe = fighter(2, false, 1, 1, move(DiveRange.FRONT))
+        val battle = GridBattle(room, listOf(foe))
+        battle.foeTurn()
+        assertEquals(Cell(3, 3), foe.lastSeen)
+        battle.foeTurn()
+        battle.foeTurn()
+        assertEquals(Cell(3, 3), foe.cell)
+    }
 }

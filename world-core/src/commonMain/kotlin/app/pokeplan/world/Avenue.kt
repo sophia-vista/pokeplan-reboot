@@ -10,7 +10,7 @@ enum class AvenuePrice(val label: String, val accepts: Int, val crowd: Double, v
     DEAR("Dear", 40, 0.8, 1),
 }
 
-data class AvenueGood(val item: String, val label: String, val cost: Int, val cheap: Int, val fair: Int, val dear: Int, val spoils: Int = 0) {
+data class AvenueGood(val item: String, val label: String, val cost: Int, val cheap: Int, val fair: Int, val dear: Int) {
     fun price(price: AvenuePrice): Int = when (price) {
         AvenuePrice.CHEAP -> cheap
         AvenuePrice.FAIR -> fair
@@ -29,15 +29,15 @@ enum class AvenueKind(val label: String, val crowd: Double, val goods: List<Aven
     CAFE(
         "Café", 1.0,
         listOf(
-            AvenueGood("fresh-water", "Fresh Water", 10, 17, 27, 40), AvenueGood("lemonade", "Lemonade", 15, 25, 40, 60, 50),
-            AvenueGood("soda-pop", "Soda Pop", 22, 36, 58, 86, 50), AvenueGood("moomoo-milk", "Moomoo Milk", 30, 50, 78, 115, 100),
+            AvenueGood("fresh-water", "Fresh Water", 10, 17, 27, 40), AvenueGood("lemonade", "Lemonade", 15, 25, 40, 60),
+            AvenueGood("soda-pop", "Soda Pop", 22, 36, 58, 86), AvenueGood("moomoo-milk", "Moomoo Milk", 30, 50, 78, 115),
         ),
     ),
     FLOWER(
         "Flower shop", 0.9,
         listOf(
-            AvenueGood("pink-nectar", "Pink Nectar", 10, 18, 28, 42, 100), AvenueGood("yellow-nectar", "Yellow Nectar", 15, 27, 42, 62, 100),
-            AvenueGood("red-nectar", "Red Nectar", 18, 32, 50, 75, 50), AvenueGood("purple-nectar", "Purple Nectar", 22, 38, 60, 90, 100),
+            AvenueGood("pink-nectar", "Pink Nectar", 10, 18, 28, 42), AvenueGood("yellow-nectar", "Yellow Nectar", 15, 27, 42, 62),
+            AvenueGood("red-nectar", "Red Nectar", 18, 32, 50, 75), AvenueGood("purple-nectar", "Purple Nectar", 22, 38, 60, 90),
         ),
     ),
     ANTIQUE(
@@ -51,7 +51,7 @@ enum class AvenueKind(val label: String, val crowd: Double, val goods: List<Aven
 
 enum class AvenueKnack(val label: String) {
     SELLS("sells faster"),
-    FRESH("wastes less"),
+    FRESH("keeps a bigger stockroom"),
     DRAWS("draws shoppers"),
     THRIFT("buys cheaper"),
     HAGGLE("haggles well"),
@@ -62,12 +62,12 @@ enum class AvenueKeeper(val species: Int, val knacks: List<AvenueKnack>, val pri
     PANSAGE(511, listOf(AvenueKnack.FRESH), 0, 1),
     PETILIL(548, listOf(AvenueKnack.DRAWS), 0, 1),
     MINCCINO(572, listOf(AvenueKnack.THRIFT), 0, 1),
-    LILLIPUP(506, listOf(AvenueKnack.THRIFT), 900, 2),
-    PURRLOIN(509, listOf(AvenueKnack.HAGGLE), 1_500, 3),
-    MUNNA(517, listOf(AvenueKnack.DRAWS), 2_500, 4),
-    EMOLGA(587, listOf(AvenueKnack.SELLS, AvenueKnack.HAGGLE), 8_000, 5),
-    CINCCINO(573, listOf(AvenueKnack.THRIFT, AvenueKnack.DRAWS), 10_000, 7),
-    MUSHARNA(518, listOf(AvenueKnack.SELLS, AvenueKnack.DRAWS, AvenueKnack.FRESH), 14_000, 8),
+    LILLIPUP(506, listOf(AvenueKnack.THRIFT), 4_000, 2),
+    PURRLOIN(509, listOf(AvenueKnack.HAGGLE), 10_000, 3),
+    MUNNA(517, listOf(AvenueKnack.DRAWS), 20_000, 4),
+    EMOLGA(587, listOf(AvenueKnack.SELLS, AvenueKnack.HAGGLE), 50_000, 5),
+    CINCCINO(573, listOf(AvenueKnack.THRIFT, AvenueKnack.DRAWS), 70_000, 7),
+    MUSHARNA(518, listOf(AvenueKnack.SELLS, AvenueKnack.DRAWS, AvenueKnack.FRESH), 90_000, 8),
 }
 
 enum class AvenueTrend(val words: String, val hint: String, val kind: AvenueKind?, val good: String? = null) {
@@ -109,6 +109,7 @@ data class AvenueState(
     val sinceShiny: Int = 0,
     val bought: Int = 0,
     val settled: Long = 0,
+    val doubled: Int = 0,
 ) {
     val rank: Int get() = Avenue.RANK_POINTS.count { points >= it }
 }
@@ -127,7 +128,7 @@ data class AvenueDelivery(val lot: Int, val at: Int, val count: Int, val good: I
 @Serializable
 data class AvenueBooks(
     val sales: Int, val stock: Int, val pay: Int, val net: Int, val sold: Int, val shoppers: Int,
-    val spoiled: Int, val spoiledWorth: Int, val points: Int, val rank: Int? = null, val help: Int = 0,
+    val points: Int, val rank: Int? = null, val help: Int = 0, val doubled: Boolean = false,
 )
 
 @Serializable
@@ -144,6 +145,7 @@ data class AvenueDay(
     val sales: Int = 0,
     val spent: Int = 0,
     val books: AvenueBooks? = null,
+    val date: Int = 0,
 ) {
     val over: Boolean get() = millis >= Avenue.RUSH_MILLIS
     fun coming(lot: Int, good: Int): Int = deliveries.filter { it.lot == lot && it.good == good }.sumOf { it.count }
@@ -170,13 +172,12 @@ object Avenue {
     const val KEEPER_CUT = 10
     const val FRESH_ROOM = 3
     val ROOM = listOf(3, 9, 15)
-    val ROOM_PRICES = listOf(600, 2_500)
+    val ROOM_PRICES = listOf(1_500, 12_000)
     val CAPACITY = listOf(3, 3, 4)
-    val PAY = listOf(15, 60, 160)
-    val RANK_POINTS = listOf(0, 40, 120, 280, 520, 900, 1_500, 2_300, 3_400, 5_000)
-    private val LOT_PRICES = listOf(300, 700, 1_500, 3_000)
+    val RANK_POINTS = listOf(0, 200, 700, 1_800, 3_800, 7_000, 11_500, 17_500, 25_000, 35_000)
+    private val LOT_PRICES = listOf(800, 3_000, 10_000, 25_000)
     private val LOT_RANKS = listOf(1, 1, 3, 4)
-    private val LEVEL_PRICES = listOf(800, 3_500)
+    private val LEVEL_PRICES = listOf(5_000, 25_000)
     private val LEVEL_RANKS = listOf(2, 5)
     private const val FIRST_SHOPPER = 5_000
     private const val LAST_SHOPPER = 57_000
@@ -381,9 +382,15 @@ object Avenue {
         }
     }
 
-    fun openDay(state: AvenueState, seed: Long): AvenueDay {
-        val trend = trend(state.seed, state.day)
-        return AvenueDay(seed, state.day, trend, visitors(state, trend, seed), state.shops, state.money)
+    fun openDay(state: AvenueState, seed: Long, date: Int = state.day): AvenueDay {
+        val trend = trend(state.seed, date)
+        val shops = state.shops.mapValues { (_, shop) -> shelved(shop) }
+        return AvenueDay(seed, state.day, trend, visitors(state.copy(shops = shops), trend, seed), shops, state.money, date = date)
+    }
+
+    private fun shelved(shop: AvenueShop): AvenueShop = shop.goods.indices.fold(shop) { s, good ->
+        val moved = minOf(s.capacity - s.stock(good), s.kept(good)).coerceAtLeast(0)
+        s.holding(good, s.stock(good) + moved).keeping(good, s.kept(good) - moved)
     }
 
     fun tick(day: AvenueDay, millis: Int): AvenueDay {
@@ -435,30 +442,23 @@ object Avenue {
         return day.copy(shops = shops, shoppers = day.shoppers.filter { it.at <= inside } + coming)
     }
 
-    fun spoils(shop: AvenueShop, good: Int): Int {
-        val gone = (shop.stock(good) * shop.goods[good].spoils + 99) / 100
-        return if (AvenueKnack.FRESH in shop.keeper.knacks) gone / 2 else gone
-    }
-
-    fun spoils(shop: AvenueShop): Int = shop.goods.indices.sumOf { spoils(shop, it) }
-
     fun toNextRank(state: AvenueState): Int? = RANK_POINTS.getOrNull(state.rank)?.let { it - state.points }
 
     fun close(state: AvenueState, day: AvenueDay): Pair<AvenueState, AvenueDay> {
         if (!day.over || day.books != null || day.day != state.day) return state to day
-        val arrived = day.shops.mapValues { (lot, shop) -> shop.goods.indices.fold(shop) { s, good -> s.holding(good, s.stock(good) + day.coming(lot, good)) } }
-        val spoiled = arrived.values.sumOf { spoils(it) }
-        val spoiledWorth = arrived.values.sumOf { shop -> shop.goods.indices.sumOf { spoils(shop, it) * shop.cost(it) } }
-        val shops = arrived.mapValues { (_, shop) -> shop.goods.indices.fold(shop) { s, good -> s.holding(good, shop.stock(good) - spoils(shop, good)) } }
-        val pay = shops.values.sumOf { PAY[it.level - 1] }.coerceAtMost(day.sales)
-        val points = day.results.sumOf { it.sold?.points ?: 0 }
+        val shops = day.shops.mapValues { (lot, shop) -> shop.goods.indices.fold(shop) { s, good -> s.holding(good, s.stock(good) + day.coming(lot, good)) } }
+        val pay = day.sales * KEEPER_CUT / 100
+        val doubled = day.date != state.doubled
+        val points = day.results.sumOf { it.sold?.points ?: 0 } * if (doubled) 2 else 1
         val left = day.money - pay
         val help = (FLOOR - left - shops.values.sumOf { it.worth }).coerceAtLeast(0)
-        val grown = state.copy(day = state.day + 1, money = left + help, points = state.points + points, shops = shops, bought = 0)
+        val grown = state.copy(
+            day = state.day + 1, money = left + help, points = state.points + points, shops = shops, bought = 0, doubled = day.date,
+        )
         val stock = state.bought + day.spent
         val books = AvenueBooks(
             sales = day.sales, stock = stock, pay = pay, net = day.sales - stock - pay, sold = day.results.count { it.sold != null }, shoppers = day.shoppers.size,
-            spoiled = spoiled, spoiledWorth = spoiledWorth, points = points, rank = grown.rank.takeIf { it > state.rank }, help = help,
+            points = points, rank = grown.rank.takeIf { it > state.rank }, help = help, doubled = doubled,
         )
         return grown to day.copy(shops = shops, deliveries = emptyList(), books = books)
     }
