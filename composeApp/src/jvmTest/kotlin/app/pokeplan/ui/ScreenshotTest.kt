@@ -737,7 +737,7 @@ class ScreenshotTest {
             val model = AppModel(store)
             render(name, height = 1100, frames = 40, fontScale = scale, interact = { scene ->
                 if (tab != null) {
-                    val at = androidx.compose.ui.geometry.Offset(tab, 307f)
+                    val at = androidx.compose.ui.geometry.Offset(tab, 713f)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                     repeat(30) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
@@ -765,6 +765,46 @@ class ScreenshotTest {
         shot("underground-light", false, 1f) { dug(false) }
         shot("underground-cleared-dark", true, 1f) { dug(true) }
         shot("underground-large-dark", true, 1.5f) { dug(false) }
+        app.pokeplan.world.DigCave.entries.drop(1).forEach { cave ->
+            shot("underground-${cave.name.lowercase()}-dark", true, 1f) {
+                val done = dug(true)
+                var s = under.next(done.copy(tunnels = listOf(app.pokeplan.world.DigTunnel(app.pokeplan.world.DigSort.FOSSIL, false, cave))), progress, 0)
+                repeat(12) { i -> s = under.hit(s.copy(holds = s.holdsMax, tool = app.pokeplan.world.DigTool.HAMMER), progress, app.pokeplan.world.DigSpot(1 + i % 4 * 3, 2 + i / 4 * 4)) }
+                s
+            }
+        }
+        fun laid(vararg finds: app.pokeplan.world.DigFind) = dug(false).let { s ->
+            var x = 0
+            var y = 0
+            var tall = 0
+            val buried = finds.map { f ->
+                val wide = f.rows.maxOf { it.length }
+                if (x + wide > app.pokeplan.world.Underground.WIDTH) { x = 0; y += tall; tall = 0 }
+                app.pokeplan.world.DigBuried(f, app.pokeplan.world.DigSpot(x, y)).also { x += wide; tall = maxOf(tall, f.rows.size) }
+            }
+            s.copy(buried = buried, rocks = emptyList(), layers = s.layers.map { "0".repeat(app.pokeplan.world.Underground.WIDTH) })
+        }
+        shot("underground-newfossils-dark", true, 1f) { laid(app.pokeplan.world.DigFind.COVER, app.pokeplan.world.DigFind.PLUME, app.pokeplan.world.DigFind.JAW, app.pokeplan.world.DigFind.SAIL, app.pokeplan.world.DigFind.BIRD, app.pokeplan.world.DigFind.FISH, app.pokeplan.world.DigFind.DRAKE, app.pokeplan.world.DigFind.DINO) }
+        shot("underground-newstones-dark", true, 1f) { laid(app.pokeplan.world.DigFind.DUSK_STONE, app.pokeplan.world.DigFind.DAWN_STONE, app.pokeplan.world.DigFind.SHINY_STONE, app.pokeplan.world.DigFind.ICE_STONE, app.pokeplan.world.DigFind.ROCKY_HELMET, app.pokeplan.world.DigFind.BIG_NUGGET, app.pokeplan.world.DigFind.RELIC_STATUE, app.pokeplan.world.DigFind.RELIC_CROWN, app.pokeplan.world.DigFind.FLOAT_STONE, app.pokeplan.world.DigFind.RELIC_VASE, app.pokeplan.world.DigFind.RELIC_GOLD, app.pokeplan.world.DigFind.COMET_SHARD, app.pokeplan.world.DigFind.NUGGET, app.pokeplan.world.DigFind.MAX_REVIVE) }
+        val lab = started()
+        listOf("fossilized-bird", "fossilized-drake", "fossilized-fish", "cover-fossil", "helix-fossil").forEach { lab.grant(it, 1) }
+        render("underground-lab-dark", height = 1100, frames = 40) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.foundation.layout.Column(Modifier.padding(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.world.WorldLabView(AppModel(lab)) } } } }
+        fun page(name: String, content: @androidx.compose.runtime.Composable () -> Unit) =
+            render(name, height = 1100, frames = 40) { PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } } }
+        val grown = progress.copy(
+            best = 12, spheres = 640, finds = progress.finds + mapOf(app.pokeplan.world.DigFind.HELIX to 3, app.pokeplan.world.DigFind.DOME to 1),
+            base = mapOf(0 to app.pokeplan.world.DigFind.HELIX, 2 to app.pokeplan.world.DigFind.RELIC_STATUE, 5 to app.pokeplan.world.DigFind.LARGE_PRISM, 7 to app.pokeplan.world.DigFind.OLD_AMBER),
+        )
+        page("underground-museum-dark") { app.pokeplan.ui.world.DigMuseum(grown) }
+        page("underground-seam-dark") { app.pokeplan.ui.world.DigSeam(grown) {} }
+        page("underground-base-dark") { app.pokeplan.ui.world.DigBase(grown) {} }
+        render("underground-tools-dark", height = 1100, frames = 40) {
+            val store = started()
+            store.digCamp { progress.copy(tools = app.pokeplan.world.DigTool.entries.toSet()) }
+            store.digSave(dug(false).copy(holds = 40))
+            PixelTheme(true) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.UndergroundView(AppModel(store), {}) {} } }
+        }
+        shot("underground-fallen-dark", true, 1f) { dug(false).copy(status = app.pokeplan.world.DigStatus.FALLEN, note = app.pokeplan.world.DigNote.FALLEN) }
     }
 
     @Test

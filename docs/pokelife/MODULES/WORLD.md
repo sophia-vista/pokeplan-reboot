@@ -296,7 +296,7 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Ranger field moves.** Four more floor events, each opened by a member of a type, never by a learned move: Burn (Fire, dry brush, berries), Soak (Water, embers, Exploration XP), Recharge (Electric, a stopped lift, Poké) and Tackle (Normal or Fighting, an apricorn tree, one apricorn). Like every floor event, a team that cannot open one walks around it at no cost.
 
-**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon, with no wait.
+**Fossils.** A silver (6%) or gold (12%) treasure box may hold one of the 11 whole fossils of Kanto, Hoenn, Sinnoh, Unova and Kalos. The Research Lab revives it for 500 Poké as one Pokémon, with no wait. The Underground (`REGION_GAMES.md`) gives those 11 and Galar's four halves, which come from nowhere else. The Lab joins two halves for 500 Poké: Bird and Drake make Dracozolt, Bird and Dino Arctozolt, Fish and Drake Dracovish, Fish and Dino Arctovish.
 
 **Cooking.** At the Camp, three berries make a curry for one team. It waits until that team next sets out, then gives 10% more Pokémon XP on its first 30 floors. Six berries make a big curry, which lasts 60 floors. One meal waits for a team at a time.
 

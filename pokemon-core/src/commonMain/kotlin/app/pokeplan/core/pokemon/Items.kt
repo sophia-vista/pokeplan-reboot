@@ -63,6 +63,13 @@ object Items {
         "armor-fossil" to 410, "cover-fossil" to 564, "plume-fossil" to 566, "jaw-fossil" to 696, "sail-fossil" to 698,
     )
 
+    val fossilHalves: List<String> = listOf("fossilized-bird", "fossilized-fish", "fossilized-drake", "fossilized-dino")
+
+    val fossilPairs: Map<Pair<String, String>, Int> = linkedMapOf(
+        ("fossilized-bird" to "fossilized-drake") to 880, ("fossilized-bird" to "fossilized-dino") to 881,
+        ("fossilized-fish" to "fossilized-drake") to 882, ("fossilized-fish" to "fossilized-dino") to 883,
+    )
+
     fun teraShard(type: PokemonType) = "tera-shard-${type.name.lowercase()}"
     fun megaStone(formIdentifier: String) = "mega-stone-$formIdentifier"
 
@@ -136,7 +143,7 @@ object Items {
         id.startsWith("tera-shard-") -> ItemCategory.TERA
         id.startsWith("mega-stone-") || FormRoutes.isFormItem(id) || CosmeticForms.isTypeItem(id) -> ItemCategory.FORM
         id in HeldItems.perks || id == TERA_ORB || id in zCrystals -> ItemCategory.HELD
-        id in fossils -> ItemCategory.KEY
+        id in fossils || id in fossilHalves -> ItemCategory.KEY
         id in evolutionItems || id in tradeItems || id in heldEvolutionItems -> ItemCategory.EVOLUTION
         ApricornBall.of(id) != null || id in ApricornBall.apricorns -> ItemCategory.APRICORN
         else -> null
