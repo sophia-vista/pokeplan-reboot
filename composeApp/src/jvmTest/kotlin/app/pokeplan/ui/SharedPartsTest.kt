@@ -17,12 +17,12 @@ class SharedPartsTest {
         "popup" to Job(Regex("(?<![A-Za-z])Dialog\\("), "NavSheet"),
         "date" to Job(Regex("\\b(month|dayOfWeek)\\.name\\b"), "AppFormats"),
         "timer" to Job(Regex("% 60\\)\\.toString\\(\\)\\.padStart"), "formatHms"),
-        "game" to Job(Regex("\\bmodel\\.playing = true"), "the World game kit"),
+        "game" to Job(Regex("\\bmodel\\.playing = true"), "GameSession"),
     )
 
     private val shared = setOf(
         "screens/Components.kt", "screens/Form.kt", "screens/Menu.kt", "screens/ModuleNav.kt", "screens/ModuleParts.kt",
-        "screens/SideMenu.kt", "screens/Tabs.kt",
+        "screens/SideMenu.kt", "screens/Tabs.kt", "world/WorldGameKit.kt",
     )
 
     private fun count(lines: List<String>, job: Job): Int =
