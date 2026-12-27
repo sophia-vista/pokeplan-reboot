@@ -30,6 +30,7 @@ class DeepDiveTest {
         var s = DeepDive.start(hall, stairs, seed, 393, progress)
         var guard = 0
         while (s.status == DiveStatus.PLAYING && guard++ < 8000) {
+            if (s.asks.isNotEmpty()) { s = DiveEvents.choose(s, 0); continue }
             if (s.picks > 0) { s = DivePerks.pick(s, DivePerks.choices(s).first()); continue }
             if (s.atStairs) { s = if (DiveRun.won(s)) DeepDive.leave(s) else DeepDive.descend(s, hall, stairs); continue }
             val apple = s.bag.indexOf(DiveKind.APPLE)
@@ -157,8 +158,8 @@ class DeepDiveTest {
     @Test
     fun aRunStartsAlone() {
         val s = DeepDive.start(hall, stairs, 1, 393)
-        assertEquals(null, s.partner)
-        assertEquals(null, DeepDive.descend(s.copy(atStairs = true), hall, stairs).partner)
+        assertTrue(s.allies.isEmpty())
+        assertTrue(DeepDive.descend(s.copy(atStairs = true), hall, stairs).allies.isEmpty())
     }
 
     @Test
@@ -307,7 +308,7 @@ class DeepDiveTest {
         assertEquals(1.4, DiveMoves.against(water, 74, 1.4).let { if (it > 1.4) 1.4 else it })
         assertTrue(DiveMoves.against(water, 393) < 1.0)
         val s = DeepDive.start(hall, stairs, 1, 393)
-        val old = s.copy(moves = emptyList(), partnerMoves = emptyList(), pp = listOf(5, 3), partnerPp = listOf(4, 2), seen = emptySet())
+        val old = s.copy(moves = emptyList(), pp = listOf(5, 3), seen = emptySet())
         val fixed = DeepDive.prepared(old)
         assertEquals(s.moves, fixed.moves)
         assertEquals(s.pp, fixed.pp)
@@ -374,7 +375,7 @@ class DeepDiveTest {
             val s = DeepDive.start(hall, stairs, seed, 390, ally = 393)
             val far = DeepDive.distances(hall, s.hero.spot)
             assertTrue(s.foes.all { far.getValue(it.spot) >= DeepDive.SAFE_DISTANCE })
-            assertTrue(s.hero.spot != s.stairs && s.partner!!.spot != s.hero.spot)
+            assertTrue(s.hero.spot != s.stairs && s.allies.first().unit.spot != s.hero.spot)
         }
     }
 }

@@ -15,7 +15,9 @@ import kotlin.random.Random
 
 internal object DiveGrid {
     const val HERO = 0
-    const val FRIEND = -1
+    val FRIENDS = -1 downTo -DiveEvents.MOST_ALLIES
+
+    fun seat(id: Int) = FRIENDS.first - id
     private const val FOE_BASE = 0.14
     private const val FOE_PER_FLOOR = 0.01
     private const val GUARD_SHARE = 1.4
@@ -62,7 +64,9 @@ internal object DiveGrid {
         val mine = DeepDive.level(state)
         val hero = fighter(state.hero, HERO, true, mine, known(state.moves, state.pp))
         hero.reach = DivePerks.rank(state, DivePerk.REACH)
-        val friend = state.partner?.takeIf { it.hp > 0 }?.let { fighter(it, FRIEND, true, mine, known(state.partnerMoves, state.partnerPp)) }
+        val friends = state.allies.mapIndexedNotNull { i, ally ->
+            ally.takeIf { it.unit.hp > 0 }?.let { fighter(it.unit, FRIENDS.first - i, true, mine, known(it.moves, it.pp)) }
+        }
         val foes = state.foes.map { foe ->
             val move = DiveMoves.attack(DiveMoves.signature(foe.species))
             val own = fighter(foe, foe.id, false, foeLevel(state.floor, foe.boss), listOfNotNull(move?.let { DiveAttack(it.id, it.name, it.type, it.power, it.range, FOE_USES, it.ailment) }, regular))
@@ -72,7 +76,7 @@ internal object DiveGrid {
         }
         val levels = state.foes.associate { it.id to foeLevel(state.floor, it.boss) }
         return GridBattle(
-            map, listOfNotNull(hero, friend) + foes, Random(state.seed * 53 + state.floor * 100_000L + state.turn),
+            map, listOf(hero) + friends + foes, Random(state.seed * 53 + state.floor * 100_000L + state.turn),
             base = { by, to, move ->
                 val level = if (by.friend) mine * 2 / 3.0 else by.attack / 3.0
                 val swing = SWING_LOW + SWING * Random(state.seed * 17 + state.turn * 31L + to.id).nextDouble()
