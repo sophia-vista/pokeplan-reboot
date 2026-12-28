@@ -174,6 +174,7 @@ data class StadiumRound(
     val foeMax: Int,
     val words: String,
     val dynamaxed: Boolean,
+    val strength: Double = 1.0,
 )
 
 data class StadiumFight(val team: List<Int>, val rounds: List<StadiumRound>, val won: Boolean)
@@ -430,7 +431,7 @@ object Stadium {
                 at++
                 if (at < team.size) foeHp = foeMax(at)
             }
-            rounds += StadiumRound(shownFoe, hp, max, shownFoeHp, foeMaxNow, said.joinToString(". "), boosted > 0)
+            rounds += StadiumRound(shownFoe, hp, max, shownFoeHp, foeMaxNow, said.joinToString(". "), boosted > 0, matchup(if (physical >= specially) move else kind, foeTypes))
             if (boosted > 0) {
                 boosted--
                 if (boosted == 0) {

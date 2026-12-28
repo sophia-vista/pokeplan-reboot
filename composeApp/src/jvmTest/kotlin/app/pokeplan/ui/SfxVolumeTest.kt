@@ -58,4 +58,23 @@ class SfxVolumeTest {
         assertEquals(TAP_GAIN, share(Sfx.SELECT) { tap(Sfx.SELECT) }, 0.001f)
         assertEquals(1f, share(Sfx.SELECT) { effect(Sfx.SELECT) }, 0.001f)
     }
+
+    @Test
+    fun aHitIsSofterThanAResult() {
+        val hits = Sfx.entries.filter { it.part == SfxPart.BLOW }
+        assertEquals(listOf(Sfx.HIT, Sfx.HIT_STRONG, Sfx.HIT_WEAK), hits)
+        hits.forEach { sound ->
+            assertEquals(BLOW_GAIN, share(sound) { tap(sound) }, 0.001f, sound.name)
+            assertEquals(BLOW_GAIN, share(sound) { effect(sound) }, 0.001f, sound.name)
+        }
+        assertTrue(BLOW_GAIN < 1f && BLOW_GAIN > TAP_GAIN)
+    }
+
+    @Test
+    fun anUndoLineCanHaveItsOwnSound() {
+        assertEquals(listOf(Sfx.SELECT), heard { done("Done") {} }.map { it.first })
+        assertEquals(listOf(Sfx.LOGGED), heard { done("Taken", Sfx.LOGGED) {} }.map { it.first })
+        assertEquals(emptyList(), heard { saved() })
+        assertEquals(listOf(Sfx.LOGGED), heard { saved(heard = Sfx.LOGGED) }.map { it.first })
+    }
 }

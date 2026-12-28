@@ -22,6 +22,7 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.battle.BattleSounds
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.screens.Module
@@ -258,7 +259,7 @@ private fun BattleStage(model: AppModel, career: StadiumCareer, act: (Sfx, (Stad
     LaunchedEffect(foreground, battle.shown, done) {
         if (foreground && !done) {
             delay(ROUND_MILLIS)
-            act(Sfx.CURSOR, Stadium::step)
+            act(BattleSounds.of(fight, battle.shown) ?: Sfx.CURSOR, Stadium::step)
         }
     }
     val round = fight.rounds.getOrNull(battle.shown - 1)
@@ -280,7 +281,7 @@ private fun BattleStage(model: AppModel, career: StadiumCareer, act: (Sfx, (Stad
     round?.let { Text(it.words.removeSuffix(".") + ".", style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink) }
     if (done) {
         Text(if (fight.won) "Won" else "Lost", style = MaterialTheme.typography.titleLarge, color = if (fight.won) Pixel.Green else Pixel.Danger)
-        PixelButton("Continue", { act(if (fight.won) Sfx.ITEM_GET else Sfx.SELECT, Stadium::finish) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
+        PixelButton("Continue", { act(Sfx.SELECT, Stadium::finish) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
     } else {
         val used = battle.dynamaxAt != null
         PixelButton(if (used) "Dynamax used" else "Dynamax now", { act(Sfx.CONFIRM, Stadium::dynamax) }, Modifier.fillMaxWidth(), color = Pixel.Danger, enabled = !used, main = true)

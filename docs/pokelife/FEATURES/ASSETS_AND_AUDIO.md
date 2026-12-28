@@ -136,6 +136,25 @@ Checked in the code at 0.525.0, not on a phone.
 - Town Pokémon call out quietly every 30 to 90 seconds, but not while the phone is hushed, the screen is off, other audio is playing, Town calls is off or cries are at 0.
 - The Mystery Dungeon clips rendered from the ROMs are approximate and have not been listened to. `assets/sfx/provenance.tsv` says where each clip comes from. Clips chosen by length and pitch were all turned down by ear, so a new sound is offered to the owner as three clips the games play at a like moment.
 
+**What sounds when**
+
+The owner picked these by ear on 28 December 2026, from three clips for each moment.
+
+| Moment | Emerald's sound |
+|---|---|
+| A goal or savings target is reached | A win at the slots, in place of the item sound |
+| A meal, weight or dose is logged | An item is used |
+| Something is bought or sold, a bill is paid | The Poké Mart |
+| Ripe berries are picked | Picking Berries |
+| A Pokémon is caught | The ball clicks shut |
+| An Egg shakes, an evolution is done, a shiny appears | The game's own for each |
+| A region opens | A Gym's barrier opens |
+| Ace Tournament, Stadium League, Battle Maison duel | A normal, strong or weak hit, a faint, a win over a Trainer, time running out for a loss |
+
+- A battle turn makes one sound, for its biggest news: the end, then a faint, then the hit. Hits play at 60% so they stay under the results.
+- Guild Expedition waits for Mystery Dungeon's own sounds (REP-372).
+- Silent on purpose: typing, editing, undo and delete, moving between pages, Rescue Base's constant hits, and anything that happens while the app is closed.
+
 **Credits and checks**
 
 - A Pokédex entry names its sprite and portrait artists. **Credits** in Settings lists the sources.

@@ -31,13 +31,28 @@ SOUNDS = {
     "applause": ("se_m_encore2", "the Contest crowd goes wild"),
     "star": ("se_exp_max", "a star in a Contest"),
     "contest-lost": ("mus_too_bad", "the Contest crowd is bored"),
+    "goal": ("mus_slots_win", "a win at the slots"),
+    "logged": ("se_use_item", "an item is used"),
+    "bought": ("se_shop", "buying at the Poké Mart"),
+    "berries": ("mus_obtain_berry", "Berries are picked"),
+    "caught": ("se_rg_ball_click", "the ball clicks shut"),
+    "egg-shake": ("se_ball", "the Egg cracks"),
+    "evolved": ("mus_evolved", "the evolution is done"),
+    "shiny": ("se_shiny", "a shiny Pokémon sparkles"),
+    "region-open": ("se_unlock", "a Gym's barrier opens"),
+    "hit": ("se_effective", "a normal hit"),
+    "hit-strong": ("se_super_effective", "a super effective hit"),
+    "hit-weak": ("se_not_effective", "a hit that is not very effective"),
+    "faint": ("se_faint", "a Pokémon faints"),
+    "battle-won": ("mus_victory_trainer", "a Trainer is beaten"),
+    "battle-lost": ("se_arena_timeup2", "time runs out in the Battle Arena"),
 }
 HZ = 59.7275
 SR = 262144
 OUT = 32000
-PCM = 224
-REVERB_FRAMES = 7
-GOAL = 1.0 / 512
+QUIET = 1.0 / 512
+LONG = 4.5
+FADE = 1.1
 SCALE = [2147483648, 2275179671, 2410468894, 2553802834, 2705659852, 2866546760, 3037000500, 3217589947, 3408917802, 3611622603, 3826380858, 4053909305]
 CGB = [-2004, -1891, -1785, -1685, -1591, -1501, -1417, -1337, -1262, -1192, -1125, -1062]
 NOISE = [s << 4 | r for s in range(13, 0, -1) for r in (7, 6, 5, 4)] + [7, 6, 5, 4, 3, 2, 1, 0]
@@ -58,6 +73,8 @@ NOISES = {0: lfsr(15)[0], 1: lfsr(7)[0]}
 
 
 class Data:
+    pcm, frames, master = 224, 7, 13
+
     def __init__(self, root):
         self.root = Path(root)
         sound = self.root / "sound"
@@ -121,7 +138,9 @@ class Data:
         flags = self.config[name]
         value = lambda letter, default: next((f[2:] for f in flags if f.startswith("-" + letter)), default)
         raw = (self.root / "sound" / "songs" / "midi" / f"{name}.mid").read_bytes()
-        return raw, "voicegroup" + value("G", "_dummy"), int(value("V", 127)), int(value("R", 0)), 48 if "-X" in flags else 24
+        volume, per_beat = int(value("V", 127)), 48 if "-X" in flags else 24
+        tracks, tempos = read_midi(raw, volume, per_beat)
+        return tracks, [(t, v * per_beat // 24 // 2 * 2) for t, v in tempos], self.groups["voicegroup" + value("G", "_dummy")], volume, int(value("R", 0))
 
 
 def read_midi(raw, volume, per_beat):
@@ -241,6 +260,7 @@ class Track:
 class Note:
     def __init__(self, data, track, key, velocity, gate, group):
         self.track, self.velocity, self.gate, self.side = track, velocity, gate, 0
+        self.size, self.master = data.pcm, data.master
         kind, args = group[track.voice]
         if kind.startswith("voice_keysplit"):
             whole = kind == "voice_keysplit_all"
@@ -387,20 +407,20 @@ class Note:
             step = 1.0
         else:
             key, fine = self.pitched()
-            step = self.rate * 2 ** ((key + fine / 256 - 60) / 12) / (PCM * HZ)
-        at, size = self.position + np.arange(PCM) * step, len(self.wave)
-        self.position += PCM * step
+            step = self.rate * 2 ** ((key + fine / 256 - 60) / 12) / (self.size * HZ)
+        at, size = self.position + np.arange(self.size) * step, len(self.wave)
+        self.position += self.size * step
         if self.loop is not None:
             span = size - self.loop
             at = np.where(at >= size, self.loop + (at - self.loop) % span, at)
-            alive, following = np.ones(PCM), lambda i: np.where(i + 1 >= size, self.loop, np.minimum(i + 1, size - 1))
+            alive, following = np.ones(self.size), lambda i: np.where(i + 1 >= size, self.loop, np.minimum(i + 1, size - 1))
         else:
             alive, following = (at < size) * 1.0, lambda i: np.minimum(i + 1, size - 1)
             self.dead = self.dead or self.position >= size
         i = np.minimum(at.astype(int), size - 1)
         f = at - at.astype(int)
         sound = (self.wave[i] * (1 - f) + self.wave[following(i)] * f) * alive
-        level = 13 * self.level >> 4
+        level = self.master * self.level >> 4
         left, right = self.loudness()
         return sound * (left * level >> 8) / 256, sound * (right * level >> 8) / 256
 
@@ -447,20 +467,19 @@ class Note:
 
 
 def play(data, name, seconds=8.0):
-    raw, group, volume, reverb, per_beat = data.song(name)
-    events, tempos = read_midi(raw, volume, per_beat)
+    events, tempos, group, volume, reverb = data.song(name)
     tracks = [Track(e, i, volume) for i, e in enumerate(events)]
-    group = data.groups[group]
+    size, frames = data.pcm, data.frames
     notes, cgb = [], [None] * 4
     counter, tick, tempo, c15 = 0, 0, 150, 0
-    mixed, echo = [], np.zeros((REVERB_FRAMES, 2, PCM))
+    mixed, echo = [], np.zeros((frames, 2, size))
     edges = np.round(np.arange(int(seconds * HZ) + 2) * SR / HZ).astype(int)
     for frame in range(int(seconds * HZ)):
         counter += tempo
         while counter >= 150:
             counter -= 150
             for value in [v for t, v in tempos if t == tick]:
-                tempo = value * per_beat // 24 // 2 * 2
+                tempo = value
             for track in tracks:
                 for note in notes:
                     if note.track is track and not note.dead and note.gate:
@@ -490,7 +509,7 @@ def play(data, name, seconds=8.0):
             tick += 1
         c15 = c15 - 1 if c15 else 14
         n = edges[frame + 1] - edges[frame]
-        slot, after = frame % REVERB_FRAMES, (frame + 1) % REVERB_FRAMES
+        slot, after = frame % frames, (frame + 1) % frames
         pcm = np.tile((echo[slot].sum(0) + echo[after].sum(0)) * reverb / 512, (2, 1))
         out = np.zeros((2, n))
         for note in notes:
@@ -509,7 +528,7 @@ def play(data, name, seconds=8.0):
                     out[0] += sound * (not hard or left > right)
                     out[1] += sound * (not hard or right > left)
         echo[slot] = pcm
-        out += pcm[:, np.arange(n) * PCM // n] / 128
+        out += pcm[:, np.arange(n) * size // n] / 128
         mixed.append(out)
         notes = [x for x in notes if not x.dead]
         if not notes and all(t.at >= len(t.events) for t in tracks) and np.abs(echo).max() < 1:
@@ -518,8 +537,11 @@ def play(data, name, seconds=8.0):
 
 
 def write(sound, path, peak=0.7, codec=("-c:a", "libvorbis", "-q:a", "3")):
-    loud = np.nonzero(np.abs(sound) > GOAL)[0]
+    loud = np.nonzero(np.abs(sound) > QUIET)[0]
     sound = sound[:loud[-1] + 1] if len(loud) else sound
+    if len(sound) >= LONG * SR:
+        sound = sound[:int((LONG + 0.1) * SR)].copy()
+        sound[-int(FADE * SR):] *= np.linspace(1, 0, int(FADE * SR))
     filters = f"highpass=f=20,lowpass=f=14000,aresample={OUT}"
     run = lambda extra, data: subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-i", "-", "-af", filters, *extra], input=data, capture_output=True, check=True).stdout
     raw = sound.astype("<f4").tobytes()

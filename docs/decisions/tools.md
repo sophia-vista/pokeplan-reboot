@@ -841,3 +841,17 @@ The script keeps the engine's own steps: 59.7275 frames a second, samples mixed 
 ### Rescue Team renders miss slides
 
 `extract_rescue_audio.py` was compared with recordings of the same ids: it leaves out pitch slides and loses notes in 353, 455 and 468. The trap sounds the app plays come from it.
+
+## `tools/sprites/render_rescue_sfx.py`
+
+### The game names its own sounds
+
+pret/pmd-red holds every song's notes, instruments and samples, and `src/sound_names.c` holds the names Red Rescue Team keeps for its 588 songs, in the order of the song table. The two lists have the same length, and names fit the ids that were traced by hand before: 896 to 899 are the gust, spin, sleep and poison needle traps, 341 is the stairs down, 332 is money. So a sound can be chosen by where the game plays it.
+
+### Checked against recordings
+
+The app holds 25 recordings of Rescue Team sounds. Played from the data and compared by shape with all 509 effects, 20 of the 25 match their own id best and the other five are among the four nearest. The engine is the one in `render_emerald_sfx.py`, with this game's settings: 304 samples a frame, a 5-frame echo and master volume 14. A song that loops is played once.
+
+### Hits by strength
+
+`sub_80420E8` in `src/dungeon_8041AD0.c` picks an animation by the strength of the hit, and each animation carries its sound: 607 for no effect, 608 resisted, 609 normal, 610 super effective.

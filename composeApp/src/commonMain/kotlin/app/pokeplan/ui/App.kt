@@ -487,13 +487,15 @@ class AppModel(
 
     fun dropUndo(item: app.pokeplan.ui.screens.UndoItem) { undoItems = undoItems.filterNot { it === item } }
 
-    fun done(label: String, undo: () -> Unit) {
-        confirmFeel(Sfx.SELECT)
+    fun done(label: String, undo: () -> Unit) = done(label, Sfx.SELECT, undo)
+
+    fun done(label: String, sound: Sfx, undo: () -> Unit) {
+        confirmFeel(sound)
         offerUndo(label, undo)
     }
 
-    fun saved(text: String = "Saved.") {
-        haptic()
+    fun saved(text: String = "Saved.", heard: Sfx? = null) {
+        if (heard == null) haptic() else confirmFeel(heard)
         say(text)
     }
 

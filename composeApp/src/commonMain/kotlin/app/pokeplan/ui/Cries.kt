@@ -8,7 +8,7 @@ fun interface CryPlayer {
     fun effect(sound: Sfx, volume: Float) {}
 }
 
-enum class SfxPart { MENU, TOUCH, RESULT }
+enum class SfxPart { MENU, TOUCH, BLOW, RESULT }
 
 enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart = SfxPart.RESULT) {
     SELECT("select", part = SfxPart.TOUCH),
@@ -61,6 +61,23 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     STAR("star"),
     CONTEST_LOST("contest-lost"),
 
+    GOAL("goal"),
+    LOGGED("logged"),
+    BOUGHT("bought"),
+    BERRIES("berries"),
+    CAUGHT("caught"),
+    EGG_SHAKE("egg-shake"),
+    EVOLVED("evolved"),
+    SHINY("shiny"),
+    REGION_OPEN("region-open"),
+
+    HIT("hit", part = SfxPart.BLOW),
+    HIT_STRONG("hit-strong", part = SfxPart.BLOW),
+    HIT_WEAK("hit-weak", part = SfxPart.BLOW),
+    FAINT("faint"),
+    BATTLE_WON("battle-won"),
+    BATTLE_LOST("battle-lost"),
+
     MISSION_SUCCESS("jingle-mission-success"),
 
     TEAM_RECALLED("jingle-decent-sentry-duty"),
@@ -102,5 +119,9 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     SPEED_DOWN("speed-down"),
     WARP_RISE("warp-rise");
 
-    fun gain(tap: Boolean): Float = if (part == SfxPart.MENU || (tap && part == SfxPart.TOUCH)) TAP_GAIN else 1f
+    fun gain(tap: Boolean): Float = when {
+        part == SfxPart.MENU || (tap && part == SfxPart.TOUCH) -> TAP_GAIN
+        part == SfxPart.BLOW -> BLOW_GAIN
+        else -> 1f
+    }
 }

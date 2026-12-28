@@ -500,6 +500,8 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Mystery Dungeon sprites, head points and ground points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py`, `tools/sprites/fetch_ground.py` |
 | Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
 | Emerald's sounds, from the game's own data | `tools/sprites/render_emerald_sfx.py` |
+| Red Rescue Team's sounds and their own names, from the game's data | `tools/sprites/render_rescue_sfx.py` |
+| Which sound a battle turn makes | `ui/battle/BattleSounds.kt` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
 | Scene crops for pages | `tools/sprites/compose_hot_spring.py`, `tools/sprites/compose_link_scenes.py` |
 | Dungeon floor tiles | `tools/tiles/` |
