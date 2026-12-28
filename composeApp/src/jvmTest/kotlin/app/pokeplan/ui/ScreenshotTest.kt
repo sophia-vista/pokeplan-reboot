@@ -4985,6 +4985,34 @@ class ScreenshotTest {
     }
 
     @Test
+    fun updateHeldScreens() {
+        val now = clock.nowMillis()
+        val states = mapOf(
+            "no-room" to app.pokeplan.ui.screens.HeldUpdate(app.pokeplan.ui.screens.HeldReason.NO_ROOM, missingBytes = 180L * 1024 * 1024),
+            "no-copy" to app.pokeplan.ui.screens.HeldUpdate(app.pokeplan.ui.screens.HeldReason.NO_COPY),
+            "failed" to app.pokeplan.ui.screens.HeldUpdate(app.pokeplan.ui.screens.HeldReason.FAILED, backupMillis = now - 3_600_000L),
+        )
+        for ((name, held) in states) {
+            for (dark in listOf(false, true)) render("update-held-$name-${if (dark) "dark" else "light"}", height = 1000) { app.pokeplan.ui.screens.UpdateHeld(held, now, {}, {}, {}, darkTheme = dark) }
+            render("update-held-$name-large", height = 1600, fontScale = 1.5f) { app.pokeplan.ui.screens.UpdateHeld(held, now, {}, {}, {}, darkTheme = false) }
+        }
+    }
+
+    @Test
+    fun backupsAroundAnUpdate() = listOf(false, true).forEach { dark ->
+        val now = clock.nowMillis()
+        val day = 86_400_000L
+        val model = AppModel(storeWithTeam(), backups = object : BackupAccess by FakeBackups(OffPhoneState("Google Drive: PokeLife backups", now - 10 * day, null)) {
+            override fun automatic() = listOf(BackupEntry(now - 3_600_000L, 1), BackupEntry(now - day, 1), BackupEntry(now - 2 * day, 1))
+            override fun beforeUpdate() = listOf(BackupEntry(now - 7_200_000L, 1))
+        })
+        val pages = listOf("old-copy" to app.pokeplan.ui.screens.BackupView.Root, "dates" to app.pokeplan.ui.screens.BackupView.Dates, "before-update" to app.pokeplan.ui.screens.BackupView.BeforeUpdate(now - 7_200_000L))
+        for ((name, view) in pages) render("backups-$name-${if (dark) "dark" else "light"}", height = 1000) {
+            PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) { app.pokeplan.ui.screens.BackupsPage(model, view) } }
+        }
+    }
+
+    @Test
     fun accordion() = listOf(false, true).forEach { dark ->
         render("accordion-${if (dark) "dark" else "light"}", height = 400) {
             PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {

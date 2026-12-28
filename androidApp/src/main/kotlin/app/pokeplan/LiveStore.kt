@@ -197,6 +197,9 @@ object LiveStore {
     fun heldUpgrade(context: Context): HeldUpgrade? { get(context); return held }
 
     @Synchronized
+    fun retryHeldUpgrade() { if (held != null) retry() }
+
+    @Synchronized
     fun resolveUpgrade(context: Context, choice: UpgradeChoice) {
         if (held == null) return
         File(context.applicationContext.filesDir, UPGRADE_FLAG).writeText(choice.word)
@@ -205,6 +208,15 @@ object LiveStore {
 
     internal fun upgradeBackup(context: Context): UpgradeBackup = context.applicationContext.let { app ->
         UpgradeBackup(app.getDatabasePath(AndroidDatabase.FILE_NAME), File(app.filesDir, "before-upgrade"), AndroidDatabaseFiles)
+    }
+
+    internal fun openCopy(context: Context, file: File, live: DataStore): DataStore = AndroidDatabase.open(context, file.path).apply {
+        photoFiles = live.photoFiles
+        mintCipher = live.mintCipher
+        healCipher = live.healCipher
+        careCipher = live.careCipher
+        linkCipher = live.linkCipher
+        notesCipher = live.notesCipher
     }
 
     private fun upgradeChoice(context: Context): UpgradeChoice? =

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.platform.CopyAge
 import app.pokeplan.app.ModulesInUse
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -560,9 +561,8 @@ internal fun OffPhoneSection(backups: app.pokeplan.app.platform.BackupAccess, no
             "Copies go to ${current.folderName}" + (last?.let { ", last one ${backupLabel(it)}" } ?: ", none yet"),
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
-        val stale = last == null || nowMillis - last > 3 * 24 * 60 * 60 * 1000L
         current.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) } // copy-ok: warning or legal
-            ?: if (stale && last != null) Text("No copy for ${((nowMillis - last) / (24 * 60 * 60 * 1000L))} days.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) else Unit
+            ?: if (last != null && CopyAge.isOld(last, nowMillis)) Text("No copy for ${CopyAge.days(last, nowMillis)} days.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) else Unit
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Copy now", { busy = true; backups.backUpOffPhoneNow(::done) }, Modifier.weight(1f), Pixel.Tone, enabled = !busy, loading = busy, compact = true)
             PixelButton("Restore copy", { picking = true; backups.chooseOffPhoneCopy { staged, why -> picking = false; onStaged(staged, why) } }, Modifier.weight(1f), Pixel.Warning, enabled = !busy && !picking, loading = picking, compact = true)

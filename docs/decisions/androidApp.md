@@ -901,6 +901,16 @@ Mint's screenshot reader is gone (REP-195), but a phone may still hold its seale
 - A held upgrade is not treated as damage, even when its cause says "malformed": the old data is back in place, and the daily backup is up to a day older.
 - `upgrade.choice` holds the player's answer until a start succeeds, so a kill in between does not lose it. It is then deleted: going on without a copy counts for one upgrade.
 - Opening the newest backup first checks that one can be read. The old database is moved aside, never deleted, and the copy from before the upgrade stays 30 days, so nothing done since the backup is lost.
+- `retryHeldUpgrade` runs at every start of the activity, because the process can outlive it: a player who frees some space and comes back should not need to press Try again.
+- The held screen uses the phone's own 12 or 24 hour clock. The app's setting is in the database that did not open.
+
+## `androidApp/src/main/kotlin/app/pokeplan/AndroidBackups.kt`, the copy from before an update
+
+The copy is duplicated to the cache and opened there, so its own schema step never touches the copy itself. An error while opening is worded as "cannot open", not "damaged": the checksum has already passed, and it is most likely the upgrade that failed before.
+
+## `androidApp/src/main/kotlin/app/pokeplan/OffPhone.kt`, an old copy
+
+The age is checked by a worker of its own. The one that makes the copies waits for free storage, which is one of the reasons a copy grows old. The time of the last notice is saved only when it could be shown, so allowing notifications later does not cost a week.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`, flush outside the lock
 

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Density
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
+import app.pokeplan.app.platform.OffPhoneState
 import app.pokeplan.app.platform.StagedBackup
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
@@ -21,6 +22,7 @@ import app.pokeplan.ui.screens.MeScreen
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import app.pokeplan.app.markRewardsSeen
 
@@ -37,6 +39,13 @@ class BackupsPageTest {
         override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) { saved += millis to passphrase; onDone("Saved.") }
         override fun chooseFile(onChosen: (StagedBackup?, String?) -> Unit) = onChosen(null, "")
         override fun applyChosen(passphrase: String?, onDone: (String) -> Unit) = onDone("")
+        var off: OffPhoneState? = null
+        val wentBack = mutableListOf<Long>()
+        override val hasOffPhone = true
+        override fun offPhone() = off
+        override fun backUpOffPhoneNow(onDone: (String) -> Unit) { off = off?.copy(lastCopyMillis = 1_760_000_000_000L); onDone("Copied to the folder.") }
+        override fun beforeUpdate() = listOf(BackupEntry(1_760_000_000_000L - 3_600_000L, 1))
+        override fun restoreBeforeUpdate(millis: Long): String { wentBack += millis; return "Restored. What was here is kept aside." }
     }
 
     private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
@@ -85,5 +94,61 @@ class BackupsPageTest {
         } finally {
             scene.close()
         }
+    }
+
+    @Test
+    fun theBackupFromBeforeAnUpdateCanBePutBack() {
+        val backups = Backups()
+        page(backups) {
+            tap("Go back to a backup")
+            tap("Before the update")
+            assertTrue(shows("Backup from before the update"))
+            assertTrue(shows("can be undone"), "it warns before it replaces anything")
+            tap("Restore")
+            assertEquals(listOf(1_760_000_000_000L - 3_600_000L), backups.wentBack)
+            assertTrue(shows("What was here is kept aside."))
+        }
+    }
+
+    @Test
+    fun anOldCopyOffThePhoneOffersANewOneUntilItIsMade() {
+        val backups = Backups().apply { off = OffPhoneState("Drive", 1_760_000_000_000L - 10 * 86_400_000L, null) }
+        page(backups) {
+            assertTrue(shows("Your copy there is 10 days old."))
+            tap("Make a new copy there")
+            assertTrue(shows("Copied to the folder."))
+            assertFalse(shows("days old"))
+            assertFalse(shows("Make a new copy there"))
+        }
+    }
+
+    @Test
+    fun theOldCopyNoticeOpensThisPage() {
+        page(Backups(), section = null) {
+            assertFalse(shows("Go back to a backup"))
+            model.meRequest = OPEN_BACKUPS
+            settle()
+            assertTrue(shows("Go back to a backup"))
+        }
+    }
+
+    private class Page(val model: AppModel, val scene: ImageComposeScene, val tree: (SemanticsNode) -> List<SemanticsNode>, val words: (SemanticsNode) -> String) {
+        private var nanos = 0L
+        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        private fun nodes() = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }
+        fun shows(text: String) = nodes().any { text in words(it) }
+        fun tap(text: String) {
+            nodes().last { SemanticsActions.OnClick in it.config && text in words(it) }.config[SemanticsActions.OnClick].action?.invoke()
+            settle()
+        }
+    }
+
+    private fun page(backups: Backups, section: Int? = 8, work: Page.() -> Unit) {
+        val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
+        val model = AppModel(store, backups = backups)
+        val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
+            PixelTheme { Box(Modifier.fillMaxSize()) { if (section == null) MeScreen(model) else MeScreen(model, section) } }
+        }
+        try { Page(model, scene, { it.tree() }, { it.words() }).apply { settle(); work() } } finally { scene.close() }
     }
 }

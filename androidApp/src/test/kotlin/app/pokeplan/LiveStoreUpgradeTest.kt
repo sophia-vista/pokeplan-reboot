@@ -123,6 +123,31 @@ class LiveStoreUpgradeTest : AndroidTestBase() {
         assertFalse(File(files, "upgrade.choice").exists(), "the answer is used once")
     }
 
+    @Test fun theCopyFromBeforeAnUpgradeCanBePutBackLater() {
+        write("Water the ferns")
+        asAnOlderVersionLeftIt()
+        val live = LiveStore.get(context)!!
+        write("Something newer")
+        val upgrade = LiveStore.upgradeBackup(context)
+        val scratch = File(files, "before-update.db")
+        val docs = assertNotNull(upgrade.documents(upgrade.copies().single(), scratch) { LiveStore.openCopy(context, it, live) })
+        live.live.replaceAll(docs, System.currentTimeMillis())
+        assertTrue("Water the ferns" in stored())
+        assertFalse("Something newer" in stored())
+        assertTrue(upgrade.copies().single().passed, "the copy itself is only read")
+        assertTrue(scratch.parentFile.listFiles().orEmpty().none { it.name.startsWith(scratch.name) }, "the working copy is gone afterwards")
+    }
+
+    @Test fun startingAgainTriesAHeldUpgradeOnceMore() {
+        write("Water the ferns")
+        asAnOlderVersionLeftIt()
+        upgradeCannotFinish()
+        assertNotNull(LiveStore.heldUpgrade(context))
+        upgradeCanFinish()
+        LiveStore.retryHeldUpgrade()
+        assertNull(LiveStore.heldUpgrade(context))
+    }
+
     @Test fun withoutTheKeysTheUpgradeAndItsCopyStillWork() {
         write("Water the ferns")
         asAnOlderVersionLeftIt()

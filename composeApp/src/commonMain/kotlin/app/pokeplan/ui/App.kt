@@ -1050,7 +1050,10 @@ fun App(
 internal fun hidesBar(model: AppModel, tab: Tab): Boolean =
     model.playing || (tab == Tab.MODULES && model.module == app.pokeplan.ui.screens.Module.WORLD && model.worldSection?.isRegionGame == true)
 
+const val OPEN_BACKUPS = "BACKUPS"
+
 private fun AppModel.applyTargetNamed(name: String) {
+    if (name == OPEN_BACKUPS) meRequest = name
     app.pokeplan.ui.launcher.PanelTarget.of(name)?.let { app.pokeplan.ui.launcher.applyPanelTarget(this, it) }
 }
 

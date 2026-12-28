@@ -200,6 +200,9 @@ After an old install is sealed, the file is compacted so the clear text does not
 - A LINK photo, note file or recipe photo that is gone or cannot be read is counted and said the same way, and the rest of the copy is still made. After a restore the app says how many files are on neither the phone nor the backup. A daily backup does not carry note files and recipe photos themselves; it only says which are gone.
 - **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
 
+- The archive holds every document and photo, not the raw database file: its private rows are sealed with keys that never leave the phone, so the file would not open anywhere else.
+- An off-phone copy older than three days shows its age in Backups, where making a new one becomes the main key. From seven days on, a phone notice says it too, at most once a week. It holds the number of days and nothing else.
+
 ### Restore, damage and migration
 
 - A restore refuses a file that is damaged, cut short, from a newer version, or holding something unknown. Otherwise it replaces the documents in one step and keeps the old ones aside.
@@ -207,9 +210,10 @@ After an old install is sealed, the file is compacted so the clear text does not
 - A damaged database is moved aside and the newest daily backup is put back. With no backup, if older files exist, the player chooses between those and a fresh start before anything opens.
 - A schema step runs in one transaction, after a copy of the database file (`UpgradeBackup`): unwritten changes are folded in, the file is checked for damage, copied to `before-upgrade` in app-private storage and compared by checksum. It needs twice the database's size plus 5 MB.
 - The copy is the file as it is, so private rows keep their own seal and no Keystore key is needed to make it or put it back. PLAN, BASE and WORLD are as readable in it as in the database itself.
-- If the upgrade fails, the file is compared with the copy, and the copy is put back if they differ. A kill in the middle of putting it back is finished at the next start. Until it works, nothing opens (`LiveStore.heldUpgrade`): the player can try again or open the newest daily backup.
+- If the upgrade fails, the file is compared with the copy, and the copy is put back if they differ. A kill in the middle of putting it back is finished at the next start. Until it works, nothing opens (`LiveStore.heldUpgrade`).
+- A held upgrade has one screen (`UpdateHeld`) in three wordings: no room, the copy did not work, the upgrade did not finish. Each says the data is unchanged and offers Try again. The first two also offer to go on without a copy, for that one upgrade. The last offers the newest daily backup when one can be read. Opening the app again tries once more by itself.
 - The copy of the last upgrade that worked stays until the next one. A copy from an upgrade that failed stays 30 days. Copies from before HEAL, CARE and LINK were sealed go as soon as they are sealed.
-- **Not built:** the screens for a held upgrade, and restoring the copy from Backups (REP-209). They wait for the owner's yes to the drawings.
+- The copy is in Backups as **Before the update**, next to the daily ones, and restores like them. It is opened as a second file and only read. A copy this version cannot open says so and stays.
 - Moves into tables read everything back before they count, and keep the old text aside.
 
 ### Erase
@@ -222,8 +226,6 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Decided, not built
 
-- REP-209: the messages when a copy or an upgrade fails, and restoring the copy from Backups.
-- REP-170: a notice when the off-phone copy is old. The archive holds every document and photo, not the raw database file: its private rows are sealed with keys that never leave the phone, so the file would not open anywhere else.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.

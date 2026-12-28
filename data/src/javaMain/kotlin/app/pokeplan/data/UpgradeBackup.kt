@@ -187,7 +187,7 @@ class UpgradeBackup(
 
     private fun unsettled(): Boolean = File(database.path + "-wal").length() > 0L || isHotJournal(File(database.path + "-journal"))
 
-    private fun isHotJournal(file: File): Boolean = file.length() >= JOURNAL_MAGIC.size && file.inputStream().use { it.readNBytes(JOURNAL_MAGIC.size) }.contentEquals(JOURNAL_MAGIC)
+    private fun isHotJournal(file: File): Boolean = file.length() >= JOURNAL_MAGIC.size && DataInputStream(file.inputStream()).use { input -> ByteArray(JOURNAL_MAGIC.size).also(input::readFully) }.contentEquals(JOURNAL_MAGIC)
 
     private fun needed(bytes: Long): Long = bytes * 2 + LiveBackup.MARGIN
 

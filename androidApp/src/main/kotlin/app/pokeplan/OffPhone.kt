@@ -1,7 +1,9 @@
 package app.pokeplan
 
 import android.content.Context
+import app.pokeplan.app.platform.CopyAge
 import app.pokeplan.app.storage.StoreWrites
+import app.pokeplan.reminders.CopyAgeNotice
 import android.net.Uri
 import android.util.Log
 import androidx.work.Constraints
@@ -27,6 +29,7 @@ object OffPhone {
     private const val PASS = "pass"
     private const val LAST_OK = "last_ok"
     private const val PROBLEM = "problem"
+    private const val NOTICED = "noticed"
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -51,7 +54,7 @@ object OffPhone {
 
     fun configure(context: Context, tree: Uri, passphrase: String): Boolean {
         val sealed = runCatching { KeystoreOffPhoneKey.cipher().seal(passphrase) }.onFailure { Log.w(TAG, "no key to keep the passphrase: ${it.javaClass.simpleName}") }.getOrNull() ?: return false
-        prefs(context).edit().putString(TREE, tree.toString()).putString(PASS, sealed).remove(LAST_OK).remove(PROBLEM).apply()
+        prefs(context).edit().putString(TREE, tree.toString()).putString(PASS, sealed).remove(LAST_OK).remove(PROBLEM).remove(NOTICED).apply()
         return true
     }
 
@@ -73,6 +76,7 @@ object OffPhone {
     fun forget(context: Context) {
         val tree = treeOf(context)
         prefs(context).edit().clear().apply()
+        CopyAgeNotice.clear(context)
         if (tree != null) releaseTree(context, tree)
     }
 
@@ -103,6 +107,7 @@ object OffPhone {
             when (val r = backup.run(store.live, devices, pass, DataStore.SCHEMA_VERSION, now)) {
                 is OffPhoneBackup.Result.Done -> {
                     val without = BackupNotes.without(r.leftOut, r.missing)
+                    CopyAgeNotice.clear(context)
                     p.edit().putLong(LAST_OK, r.millis).apply { if (without.isEmpty()) remove(PROBLEM) else putString(PROBLEM, "The last copy is$without.") }.apply()
                     "Copied to the folder" + (if (without.isEmpty()) "." else ",$without.")
                 }
@@ -128,6 +133,25 @@ object OffPhone {
         }
     }
 
+    fun noticeIfOld(context: Context, now: Long = System.currentTimeMillis(), show: (Int) -> Boolean = { CopyAgeNotice.show(context, it) }) {
+        if (!isSetUp(context)) return
+        val p = prefs(context)
+        fun at(key: String) = p.getLong(key, 0L).takeIf { it > 0 }
+        val last = at(LAST_OK) ?: return
+        if (CopyAge.noticeDue(last, at(NOTICED), now) && show(CopyAge.days(last, now))) p.edit().putLong(NOTICED, now).apply()
+    }
+
+    class AgeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork(): Result { noticeIfOld(applicationContext); return Result.success() }
+    }
+
+    fun watchAge(context: Context) {
+        val work = WorkManager.getInstance(context.applicationContext)
+        if (isSetUp(context)) work.enqueueUniquePeriodicWork(AGE_WORK, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<AgeWorker>(1, TimeUnit.DAYS).setInitialDelay(1, TimeUnit.HOURS).build())
+        else work.cancelUniqueWork(AGE_WORK)
+    }
+
+    private const val AGE_WORK = "offphone-age"
     private const val WORK = "offphone-backup"
 
     fun schedule(context: Context) {

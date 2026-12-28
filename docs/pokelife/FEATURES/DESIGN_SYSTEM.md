@@ -167,7 +167,7 @@ Not built (REP-221): choosing the drinks to add in HEAL, and a single line for e
 | Locks and privacy | A lock for each module, Hide amounts |
 | Backups; Launcher; Help and about | Their own pages. Backups is described below |
 
-**The Backups page** says first when the last backup was made and whether a copy is kept off the phone. While none is, setting one up is the main key; **Back up now** is the second. Then one line each: Go back to a backup, Save a copy as a file, Restore from a file, Export one module, Erase data. The dates have a page of their own; tapping one offers Restore or Save as a file.
+**The Backups page** says first when the last backup was made and whether a copy is kept off the phone. While none is, setting one up is the main key; **Back up now** is the second. A copy off the phone older than three days says its age, and **Make a new copy there** is the main key until it is made. Then one line each: Go back to a backup, Save a copy as a file, Restore from a file, Export one module, Erase data. The dates have a page of their own; tapping one offers Restore or Save as a file. The copy from before an update is in the same list and offers Restore.
 
 **These settings go:** Name the bill and both Name it switches (one Names in notifications takes their place), Scrolling floors in WORLD (Reduce motion does it), Cards side by side and Open ready to type in PLAN, Insights in HEAL, the launcher's widget grid switch, and Walk about beside How lively (one line: Still, Calm, Lively).
 
