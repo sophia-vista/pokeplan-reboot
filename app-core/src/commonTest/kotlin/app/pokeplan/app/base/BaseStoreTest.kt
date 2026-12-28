@@ -140,6 +140,52 @@ class BaseStoreTest {
     }
 
     @Test
+    fun aWheneverChoreUndoneAndDoneAnotherDayPaysOnce() {
+        val s = setup()
+        val c = s.chore("Water the plants")
+        val first = s.home.complete(c.id)
+        assertTrue(first.rewards.isNotEmpty())
+        s.home.undo(assertNotNull(first.record).id)
+        s.clock.advanceDays(1)
+        val candies = s.candies
+        val again = s.home.complete(c.id)
+        assertEquals(ChoreState.DONE, s.home.choreView(c.id)!!.state, "it is still done")
+        assertTrue(again.rewards.isEmpty())
+        assertEquals(candies, s.candies)
+    }
+
+    @Test
+    fun eachWheneverChorePaysForItselfAndARepeatingOneForEachDay() {
+        val s = setup()
+        val a = s.chore("Water the plants")
+        val b = s.chore("Fix the shelf")
+        assertTrue(s.home.complete(a.id).rewards.isNotEmpty())
+        assertTrue(s.home.complete(b.id).rewards.isNotEmpty(), "each whenever chore pays for itself")
+        val dated = s.chore("Bins", daily, today)
+        assertTrue(s.home.complete(dated.id).rewards.isNotEmpty())
+        s.clock.advanceDays(1)
+        assertTrue(s.home.complete(dated.id).rewards.isNotEmpty(), "a repeating chore pays for each day")
+    }
+
+    @Test
+    fun aWheneverChoreCanBeSkippedAndPutOffAndPaysOnceWhenDone() {
+        val s = setup()
+        val c = s.chore("Water the plants")
+        assertTrue(s.home.skip(c.id))
+        assertEquals(ChoreState.SKIPPED, s.home.choreView(c.id)!!.state)
+        assertNull(s.home.complete(c.id).record, "a skipped chore waits for tomorrow")
+        s.clock.advanceDays(1)
+        assertEquals(ChoreState.ANYTIME, s.home.choreView(c.id)!!.state)
+        assertTrue(s.home.defer(c.id, today.plus(4, kotlinx.datetime.DateTimeUnit.DAY)))
+        val put = s.home.choreView(c.id)!!
+        assertEquals(ChoreState.UPCOMING to today.plus(4, kotlinx.datetime.DateTimeUnit.DAY), put.state to put.dueDay)
+        assertTrue(s.home.defer(c.id, today.plus(8, kotlinx.datetime.DateTimeUnit.DAY)), "it can be put off again")
+        assertEquals(1, s.home.data.entries.count { it.status == app.pokeplan.base.EntryStatus.DEFERRED })
+        assertTrue(s.home.complete(c.id).rewards.isNotEmpty(), "done early still pays")
+        assertEquals(ChoreState.DONE, s.home.choreView(c.id)!!.state)
+    }
+
+    @Test
     fun anEmptyTitleAndABadRepeatAreRefusedWithAReason() {
         val s = setup()
         for (bad in listOf(

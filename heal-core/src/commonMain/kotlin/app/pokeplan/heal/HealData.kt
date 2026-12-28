@@ -191,6 +191,7 @@ data class HealSettings(
     val gentleIdeas: Boolean = true,
     val mealLabels: Map<MealSlot, String> = emptyMap(),
     val foodTargets: Map<Nutrient, Double> = emptyMap(),
+    val drinkSizesMl: List<Int>? = null,
 ) {
     companion object { const val MAX_REMINDERS = 3; const val MARK_DAYS = 45 }
 }

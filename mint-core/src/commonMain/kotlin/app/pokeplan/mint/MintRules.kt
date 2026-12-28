@@ -411,6 +411,17 @@ object MintRules {
         return SavingsProgress(target, saved, (target.targetMinor - saved).coerceAtLeast(0), (saved * 100 / target.targetMinor).coerceAtMost(9_999).toInt())
     }
 
+    fun targetsReached(before: MintData, after: MintData): List<SavingsTarget> {
+        if (before.transactions === after.transactions && before.accounts === after.accounts) return emptyList()
+        val waiting = before.savingsTargets.associateBy { it.id }
+        return after.savingsTargets.filter { target ->
+            val old = waiting[target.id]
+            old != null && old.status == PlanStatus.ACTIVE && target.status == PlanStatus.ACTIVE &&
+                old.targetMinor == target.targetMinor && old.accountIds == target.accountIds && old.currency == target.currency &&
+                savingsProgress(after, target).remainingMinor == 0L && savingsProgress(before, old).remainingMinor > 0L
+        }
+    }
+
     fun dueDay(bill: Bill, index: Int): LocalDate {
         val first = bill.firstDue
         return when (bill.frequency) {

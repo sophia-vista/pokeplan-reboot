@@ -16,6 +16,7 @@ data class AvenueAway(
 
 private const val DAY_MILLIS = 86_400_000L
 private const val HOUR_MILLIS = 3_600_000L
+private const val WAIT_SLOTS = 8 * HOUR_MILLIS / Avenue.SLOT_MILLIS
 
 fun Avenue.store(state: AvenueState, lot: Int, good: Int, change: Int): AvenueState {
     val shop = state.shops[lot] ?: return state
@@ -62,7 +63,7 @@ fun Avenue.enlarge(state: AvenueState, lot: Int): AvenueState {
 fun Avenue.settle(state: AvenueState, now: Long, utcOffsetMillis: Long): Pair<AvenueState, AvenueAway> {
     val until = now.floorDiv(SLOT_MILLIS)
     if (state.settled == 0L) return state.copy(settled = until) to AvenueAway()
-    if (until <= state.settled) return state to AvenueAway()
+    if (until <= state.settled) return state.copy(settled = state.settled - TimeAway.tooFarAhead(state.settled, until, WAIT_SLOTS)) to AvenueAway()
     val shops = state.shops.toMutableMap()
     var at = state
     var sales = 0

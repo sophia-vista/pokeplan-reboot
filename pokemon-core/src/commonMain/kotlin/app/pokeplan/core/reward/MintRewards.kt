@@ -25,5 +25,6 @@ fun RewardEngine.mint(state: PlayerState, e: MintEvent, rng: Random): Outcome {
     val candies = MINT_CANDIES.getValue(e.kind) + helped
     val (bag, overflow) = state.inventory.addCapped(Items.RARE_CANDY, candies)
     rewards += Reward.Candies(CandyType.RARE, candies)
-    return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + MODULE_POKE, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards + Reward.Coins(MODULE_POKE), helped), ModuleDrops.Module.MINT, rng, if (e.kind == MintKind.REVIEW) Items.NATURE_MINT else null)
+    val poke = if (e.kind == MintKind.TARGET) RHYTHM_POKE else MODULE_POKE
+    return ModuleDrops.add(Outcome(state.copy(pokemon = pokemon, inventory = bag, coins = state.coins + overflow + poke, trainerPoints = state.trainerPoints + LifeWeight.of(e.kind).points), rewards + Reward.Coins(poke), helped), ModuleDrops.Module.MINT, rng, if (e.kind == MintKind.REVIEW) Items.NATURE_MINT else null)
 }

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "composeApp/src/commonMain/kotlin/app/pokeplan/ui/Loudness.kt"
 CRY_TARGET = -15.0
 EFFECT_TARGET = -16.0
+BUNDLED = re.compile(r"assets/sky-sfx\"\)\) \{ include\(([^)]*)\)")
 
 
 def level(path):
@@ -27,7 +28,9 @@ def cut(path, target):
 def main():
     cries = {int(p.stem): cut(p, CRY_TARGET) for p in (ROOT / "assets/cries").glob("*.ogg") if p.stem.isdigit()}
     table = "".join(chr(ord("a") + cries.get(i, 0)) for i in range(max(cries) + 1))
-    effects = {p.stem: cut(p, EFFECT_TARGET) for p in sorted((ROOT / "assets/sfx").glob("*.ogg"))}
+    jingles = re.findall(r'"([^"]+)"', BUNDLED.search((ROOT / "composeApp/build.gradle.kts").read_text(encoding="utf-8")).group(1))
+    clips = sorted((ROOT / "assets/sfx").glob("*.ogg")) + [ROOT / "assets/sky-sfx" / name for name in jingles]
+    effects = {p.stem: cut(p, EFFECT_TARGET) for p in sorted(clips, key=lambda p: p.name)}
     rows = "".join(f'        "{name}" to {db},\n' for name, db in effects.items() if db)
     chunks = " +\n".join(f'        "{table[i:i + 120]}"' for i in range(0, len(table), 120))
     OUT.write_text(f"""package app.pokeplan.ui

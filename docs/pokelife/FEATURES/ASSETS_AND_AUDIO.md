@@ -134,7 +134,36 @@ Checked in the code at 0.525.0, not on a phone.
 - The app does not request audio focus.
 - Cries are per species; regional forms and Megas use the base cry. Pitch and speed vary slightly per Pokémon and with its mood.
 - Town Pokémon call out quietly every 30 to 90 seconds, but not while the phone is hushed, the screen is off, other audio is playing, Town calls is off or cries are at 0.
-- The Mystery Dungeon clips rendered from the ROMs are approximate and have not been listened to. Some interface clips were chosen by length and pitch and are marked `guessed` in `assets/sfx/provenance.tsv`.
+- The Mystery Dungeon clips rendered from the ROMs are approximate and have not been listened to. `assets/sfx/provenance.tsv` says where each clip comes from. Clips chosen by length and pitch were all turned down by ear, so a new sound is offered to the owner as three clips the games play at a like moment.
+
+**What sounds when**
+
+The owner picked these by ear on 28 December 2026, from two or three clips for each moment.
+
+| Moment | Sound | Game |
+|---|---|---|
+| A goal or savings target is reached | A win at the slots, in place of the item sound | Emerald |
+| A meal, weight or dose is logged | An item is used | Emerald |
+| Something is bought or sold, a bill is paid | The Poké Mart | Emerald |
+| Ripe berries are picked | Picking Berries | Emerald |
+| An Egg shakes, a shiny appears | The game's own for each | Emerald |
+| A region opens | A Gym's barrier opens | Emerald |
+| A Pokémon faints in a battle | A Pokémon faints | Emerald |
+| A Pokémon grows a level | A level grown | Red Rescue Team |
+| A Pokémon is caught | A Pokémon joins the team | Red Rescue Team |
+| An evolution is done | An evolution in a dungeon | Red Rescue Team |
+| A normal, strong or weak hit: Guild Expedition, Ace Tournament, Stadium League, Battle Maison duel | The game's own for each | Red Rescue Team |
+| A battle is won | A dungeon is cleared | Red Rescue Team |
+| A battle or an expedition is lost | A dungeon run fails | Red Rescue Team |
+| Treasure on an expedition | An item is picked up | Red Rescue Team |
+| A job is done or a run is won | A job pays its reward | Red Rescue Team |
+| An exploring team comes back | The Pelipper Post's news | Red Rescue Team |
+| Finished research is collected | An important item is received | Red Rescue Team |
+| Rescue Base's next stage, on its Battle page | The stairs up | Red Rescue Team |
+
+- A battle turn makes one sound, for its biggest news: the end, then a faint, then the hit. On an expedition each hit is heard as it lands, and the news of the turn after it.
+- Hits and Rescue Base's stages play at 60%, so they stay under the results. A stage is heard at most once in 3 seconds.
+- Silent on purpose: typing, editing, undo and delete, moving between pages, Rescue Base's constant hits, and anything that happens while the app is closed.
 
 **Credits and checks**
 

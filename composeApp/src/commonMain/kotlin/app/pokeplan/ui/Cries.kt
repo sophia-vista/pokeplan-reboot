@@ -8,8 +8,10 @@ fun interface CryPlayer {
     fun effect(sound: Sfx, volume: Float) {}
 }
 
-enum class Sfx(val file: String, val streams: Boolean = false) {
-    SELECT("select"),
+enum class SfxPart { MENU, TOUCH, BLOW, RESULT }
+
+enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart = SfxPart.RESULT) {
+    SELECT("select", part = SfxPart.TOUCH),
 
     JUMP("jump"),
 
@@ -25,20 +27,19 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
 
     LEARN("learn"),
 
-    DOOR_ENTER("door-enter"),
+    DOOR_ENTER("door-enter", part = SfxPart.TOUCH),
 
-    CURSOR("cursor"),
-    CONFIRM("confirm"),
-    BACK("back"),
-    ERROR("error"),
+    CURSOR("cursor", part = SfxPart.MENU),
+    CONFIRM("confirm", part = SfxPart.MENU),
+    BACK("back", part = SfxPart.TOUCH),
+    ERROR("error", part = SfxPart.TOUCH),
 
-    LONG_PRESS("long-press"),
-    PIN("pin"),
-    UNPIN("unpin"),
-    HIDE("hide"),
-    MOVE_PICKUP("move-pickup"),
-    MOVE_DROP("move-drop"),
-    UNINSTALL_WARN("uninstall-warn"),
+    LONG_PRESS("long-press", part = SfxPart.TOUCH),
+    PIN("pin", part = SfxPart.TOUCH),
+    UNPIN("unpin", part = SfxPart.TOUCH),
+    HIDE("hide", part = SfxPart.TOUCH),
+    MOVE_APP("move-app", part = SfxPart.TOUCH),
+    UNINSTALL_WARN("uninstall-warn", part = SfxPart.TOUCH),
 
     FOCUS_LOCK("focus-lock"),
 
@@ -54,10 +55,37 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     CALM_BREAK_START("calm-start"),
     CALM_BREAK_END("calm-end"),
 
-    MISSION_SUCCESS("jingle-mission-success"),
+    TO_PC("to-pc"),
+    GOOD_MARK("good-mark"),
+    APPLAUSE("applause"),
+    STAR("star"),
+    CONTEST_LOST("contest-lost"),
 
-    TEAM_RECALLED("jingle-decent-sentry-duty"),
-    RESEARCH_DONE("jingle-team-charm-jingle"),
+    GOAL("goal"),
+    LOGGED("logged"),
+    BOUGHT("bought"),
+    BERRIES("berries"),
+    CAUGHT("caught"),
+    EGG_SHAKE("egg-shake"),
+    EVOLVED("evolved"),
+    SHINY("shiny"),
+    REGION_OPEN("region-open"),
+
+    HIT("hit", part = SfxPart.BLOW),
+    HIT_STRONG("hit-strong", part = SfxPart.BLOW),
+    HIT_WEAK("hit-weak", part = SfxPart.BLOW),
+    FAINT("faint"),
+    BATTLE_WON("battle-won"),
+    BATTLE_LOST("battle-lost"),
+
+    MISSION_SUCCESS("job-done"),
+
+    TREASURE("treasure"),
+
+    NEXT_STAGE("next-stage", part = SfxPart.BLOW),
+
+    TEAM_RECALLED("news"),
+    RESEARCH_DONE("research"),
 
     STORY_RUMBLE("story-rumble"),
     STORY_RUMBLE_LOUD("story-rumble-loud"),
@@ -93,6 +121,11 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     SLEEP_STATUS("sleep-status"),
     POISON_STATUS("poison-status"),
     SPEED_DOWN("speed-down"),
-    WARP_RISE("warp-rise"),
+    WARP_RISE("warp-rise");
 
+    fun gain(tap: Boolean): Float = when {
+        part == SfxPart.MENU || (tap && part == SfxPart.TOUCH) -> TAP_GAIN
+        part == SfxPart.BLOW -> BLOW_GAIN
+        else -> 1f
+    }
 }

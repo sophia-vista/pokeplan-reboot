@@ -136,9 +136,10 @@ internal fun ShareBar(percents: List<Int>) {
     }
 }
 
-internal class MintPageState {
+internal class MintPageState(val scroll: androidx.compose.foundation.ScrollState? = null) {
     var foot by mutableStateOf<(@Composable RowScope.() -> Unit)?>(null)
     var title by mutableStateOf<String?>(null)
+    var icon by mutableStateOf<String?>(null)
     var add by mutableStateOf<MintAdd?>(null)
     var plansBack = 0
     var editBill: String? = null
@@ -164,11 +165,12 @@ internal fun MintFoot(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-internal fun MintTitle(title: String) {
+internal fun MintTitle(title: String, icon: String? = null) {
     val page = LocalMintPage.current ?: return
-    DisposableEffect(page, title) {
+    DisposableEffect(page, title, icon) {
         page.title = title
-        onDispose { page.title = null }
+        page.icon = icon
+        onDispose { page.title = null; page.icon = null }
     }
 }
 

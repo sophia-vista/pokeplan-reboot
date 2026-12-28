@@ -102,7 +102,7 @@ internal fun PowerSection(model: AppModel, members: List<OwnedPokemon>, favoured
             "Tera Orb", "Kecleon, 1,000 Poké. Must be held",
             lead = { ItemIcon(Items.TERA_ORB, size = Sizes.IconL, description = null) },
             action = if (model.data.player.coins >= 1_000) "Buy" else null,
-            onClick = { if (model.store.worldBuy(Items.TERA_ORB)) model.effect(Sfx.CONFIRM) },
+            onClick = { if (model.store.worldBuy(Items.TERA_ORB)) model.effect(Sfx.BOUGHT) },
         )
         if (change?.change == BattleIdentity.Change.Z_MOVE) Note("Z-Crystals turn up in silver and gold treasure boxes.")
     }

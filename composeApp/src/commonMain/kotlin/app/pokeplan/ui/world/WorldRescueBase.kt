@@ -106,6 +106,7 @@ private enum class Place(val label: String) { GATHER("Gather"), BATTLE("Battle")
 private enum class Section { SKILLS, CHALLENGES, MILESTONES }
 
 private const val TICK_MILLIS = 200L
+private const val STAGE_SOUND_GAP = 3_000L
 private const val SAVE_TICKS = 25
 private const val REPEAT_MILLIS = 160L
 private const val HOLD_MILLIS = 350L
@@ -213,10 +214,12 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
     }
     GameSession(model, foreground, save = ::save, leave = { model.store.rescueSave(state) }) {
         var ticks = 0
+        var climbed = 0L
         while (true) {
             val stage = state.floor
             settle()
-            if (state.floor > stage) model.tap(Sfx.STAIRS_DOWN)
+            val now = model.store.nowMillis
+            if (state.floor > stage && place == Place.BATTLE && now - climbed >= STAGE_SOUND_GAP) { climbed = now; model.tap(Sfx.NEXT_STAGE) }
             if (++ticks % SAVE_TICKS == 0 || state.arrivals.isNotEmpty()) save()
             delay(TICK_MILLIS)
         }
@@ -266,8 +269,8 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
                         Group("Build") { BuildCard(state) { act(Sfx.UNLOCK) { RescueBase.build(it) } } }
                         Group("Recruits, ${state.recruited.size} of ${RescueBase.recruits.size}") { RecruitCard(state) { act(Sfx.RECRUIT) { RescueBase.roll(it) } } }
                         Group("Prestige") {
-                            RestartCard(state) { act(Sfx.EVOLUTION) { RescueBase.restart(it) }; save(); place = Place.GATHER }
-                            if (state.stars > 0 || RescueBase.starGain(state) > 0) Ascend(state) { act(Sfx.EVOLUTION) { RescueBase.ascend(it) }; save(); place = Place.GATHER }
+                            RestartCard(state) { act(Sfx.UNLOCK) { RescueBase.restart(it) }; save(); place = Place.GATHER }
+                            if (state.stars > 0 || RescueBase.starGain(state) > 0) Ascend(state) { act(Sfx.UNLOCK) { RescueBase.ascend(it) }; save(); place = Place.GATHER }
                         }
                         val flip = { to: Section -> section = if (section == to) null else to }
                         if (state.points > 0) {
@@ -276,7 +279,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
                         }
                         if (state.teams > 0) {
                             Fold("Challenges, ${RescueChallenge.entries.sumOf { RescueBase.won(state, it) }} of ${RescueChallenge.entries.size * RescueBase.CHALLENGE_MOST}", section == Section.CHALLENGES) { flip(Section.CHALLENGES) }
-                            if (section == Section.CHALLENGES) Challenges(state, { act(Sfx.SELECT) { RescueBase.quit(it) }; save(); place = Place.GATHER }) { challenge -> act(Sfx.EVOLUTION) { RescueBase.take(it, challenge) }; save(); place = Place.GATHER }
+                            if (section == Section.CHALLENGES) Challenges(state, { act(Sfx.SELECT) { RescueBase.quit(it) }; save(); place = Place.GATHER }) { challenge -> act(Sfx.UNLOCK) { RescueBase.take(it, challenge) }; save(); place = Place.GATHER }
                         }
                         Fold("Milestones, ${RescueBase.milestones.count { it.reached(state) }} of ${RescueBase.milestones.size}", section == Section.MILESTONES) { flip(Section.MILESTONES) }
                         if (section == Section.MILESTONES) Milestones(state)
@@ -291,7 +294,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
                 }
             }
             if (atWork && state.helpers.isNotEmpty()) GameFoot("More", { more = true }) { modifier ->
-                HoldButton("Level all", Module.WORLD.look.accent, modifier, compact = false, main = true) { act(Sfx.LEVEL_UP) { RescueBase.levelAll(it) } }
+                HoldButton("Level all", Module.WORLD.look.accent, modifier, compact = false, main = true) { act(Sfx.SELECT) { RescueBase.levelAll(it) } }
             }
         }
         if (more && atWork) NavSheet(place.label, { more = false }) {
@@ -523,7 +526,7 @@ private fun Helpers(state: RescueState, job: RescueJob, others: Boolean, amount:
                     }
                 }
             }
-            HoldButton("+$levels  ${short(cost)}", if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, Modifier.width(Sizes.SpriteL + Spacing.L), state.apples >= cost) { act(Sfx.LEVEL_UP) { RescueBase.levelMany(it, i, RescueBase.wanted(it, i, amount)) } }
+            HoldButton("+$levels  ${short(cost)}", if (state.apples >= cost) Module.WORLD.look.accent else Pixel.InkSoft, Modifier.width(Sizes.SpriteL + Spacing.L), state.apples >= cost) { act(Sfx.SELECT) { RescueBase.levelMany(it, i, RescueBase.wanted(it, i, amount)) } }
         }
         if (opened == i) NavSheet("$name Lv ${helper.level}", { open(i) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -544,7 +547,7 @@ private fun Helpers(state: RescueState, job: RescueJob, others: Boolean, amount:
             val next = RescueBase.strength(state, i, helper.level + 1) * RescueBase.multiplier(state)
             Text("Next: ${short(next * rate)} $unit. Doubles at ${helper.level + RescueBase.toNext(helper.level)}.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             Text("IQ ${RescueBase.iq(state, i)}", style = MaterialTheme.typography.titleMedium)
-            Gummis(state, i) { type -> act(Sfx.LEARN) { RescueBase.feed(it, i, type) } }
+            Gummis(state, i) { type -> act(Sfx.EATING) { RescueBase.feed(it, i, type) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (RescueBase.branched(state, i) != null) PixelButton("Other evolution", { act(Sfx.SELECT) { RescueBase.unevolve(it, i) } }, compact = true, color = Pixel.InkSoft)
                 PixelButton(if (helper.job == RescueJob.GATHER) "Send to battle" else "Send to gather", {

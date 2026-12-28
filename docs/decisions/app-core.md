@@ -1250,6 +1250,10 @@ makeRepeating makes an open task repeat from its planned day (today when it has 
 
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/plan/EventActions.kt`
 
+### EventActions.restoreEvents
+
+An undo puts back the whole event list as it was, so days that were paid in the meantime are added back to each event. Without that, any event that ended between the change and the undo paid again (REP-298).
+
 ### EventActions.applyEventChanges
 
 Changes the calendar sync decided on: each replace or removal applies only if the event is still exactly the one the sync looked at (an edit made meanwhile wins and the next sync deals with it). A replaced event goes through the same companion rule as any edit (8.2): a new day, time, length or repeat restarts what its companion was there for. Returns how many were applied.

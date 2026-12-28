@@ -44,6 +44,7 @@ import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.TypePlate
+import app.pokeplan.ui.battle.BattleSounds
 import app.pokeplan.ui.orNull
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.screens.Confirm
@@ -108,10 +109,11 @@ internal fun AceTournamentView(model: AppModel, onBack: () -> Unit, engine: AceE
             val next = ask(state.battle?.choices.orEmpty() + choice)
             if (next == null) failed = true
             else {
+                val sound = BattleSounds.of(view, next) ?: Sfx.SELECT
                 keep { AceTournament.record(it, choice, next) }
                 view = next
                 strike += 1
-                model.tap(if (next.over && next.won) Sfx.ITEM_GET else Sfx.SELECT)
+                model.tap(sound)
             }
             busy = false
         }

@@ -153,6 +153,20 @@ object HealRules {
 
     const val FIRST_DRINK_ML = 250
 
+    val USUAL_DRINKS_ML: List<Int> = listOf(150, 250, 330, 500)
+    const val DRINK_SIZES_MAX = 6
+
+    fun drinkSizes(settings: HealSettings): List<Int> = tidyDrinkSizes(settings.drinkSizesMl) ?: USUAL_DRINKS_ML
+
+    fun tidyDrinkSizes(sizes: List<Int>?): List<Int>? =
+        sizes.orEmpty().filter { checkHydration(it) is Check.Ok }.distinct().take(DRINK_SIZES_MAX).sorted().takeIf { it.isNotEmpty() && it != USUAL_DRINKS_ML }
+
+    fun checkDrinkSize(sizes: List<Int>, ml: Int): Check = when {
+        ml in sizes -> Check.Refused("That size is there already.")
+        sizes.size >= DRINK_SIZES_MAX -> Check.Refused("Six sizes at most. Remove one first.")
+        else -> checkHydration(ml)
+    }
+
     fun nextDueDose(data: HealData, day: LocalDate): Pair<Medication, LocalTime>? =
         data.medications.flatMap { m -> medicationDueTimes(data, m, day).map { m to it } }.minByOrNull { it.second }
 

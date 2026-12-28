@@ -65,6 +65,35 @@ class EventCompanionTest {
     }
 
     @Test
+    fun undoingADeleteDoesNotPayAnotherEventAgain() {
+        val (s, clock) = started()
+        val gym = s.addEvent("Gym", s.today, at(10), 60)
+        val other = s.addEvent("Lunch", s.today, at(12), 60)
+        s.setEventCompanion(gym.id, lead(s).id)
+        clock.advanceMinutes(119)
+        val before = s.data.events
+        s.deleteEvent(other.id)
+        clock.advanceMinutes(2); s.tick()
+        assertEquals(1, expCount(s))
+        s.restoreEvents(before)
+        assertEquals(setOf("Gym", "Lunch"), s.data.events.map { it.title }.toSet())
+        s.tick()
+        assertEquals(1, expCount(s), "the Gym event ended once")
+    }
+
+    @Test
+    fun undoingADeleteStillPaysARestoredEventThatHasNotEnded() {
+        val (s, clock) = started()
+        val gym = s.addEvent("Gym", s.today, at(10), 60)
+        s.setEventCompanion(gym.id, lead(s).id)
+        val before = s.data.events
+        s.deleteEvent(gym.id); s.tick()
+        s.restoreEvents(before)
+        clock.advanceMinutes(121); s.tick()
+        assertEquals(1, expCount(s))
+    }
+
+    @Test
     fun aCompanionNamedAfterTheEventEndedPaysNothing() {
         val (s, clock) = started()
         val e = s.addEvent("Earlier", s.today, at(7), 60)

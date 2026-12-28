@@ -1,14 +1,13 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.dex.PokemonType
-import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.core.dex.TypeStrength
 
-enum class DiveRange(val title: String, val reach: Int) {
-    FRONT("Front", 1), LUNGE("Lunge", 2), LINE("Line", 4), AROUND("Around", 1), ROOM("Room", 3),
+enum class DiveRange(val title: String, val reach: Int, val cutsCorners: Boolean = false) {
+    FRONT("Front", 1), CORNER("Front", 1, true), NEAR("2 ahead", 2), LINE("Line", 10, true), AROUND("Around", 1), ROOM("Room", 1),
 }
 
 enum class DiveAilment(val title: String, val turns: Int) { BURN("Burn", 3), POISON("Poison", 3), PARALYSE("Paralysed", 4) }
@@ -20,32 +19,23 @@ object DiveMoves {
     private const val LEVEL_CAP = 36
     private const val TACKLE = "tackle"
 
-    private val room = setOf("swift", "heat-wave", "blizzard", "dazzling-gleam", "icy-wind", "disarming-voice")
-    private val around = setOf("surf", "discharge", "earthquake", "magnitude", "bulldoze", "lava-plume", "sludge-wave", "struggle-bug")
-    private val lunge = setOf("quick-attack", "aqua-jet", "mach-punch", "bullet-punch", "shadow-sneak", "ice-shard", "accelerock", "take-down", "pounce")
+    private val ranges: Map<Int, DiveRange> by lazy {
+        DIVE_RANGE_TABLE.trim().lines().flatMap { line ->
+            val words = line.split(' ')
+            words.drop(1).map { it.toInt() to DiveRange.valueOf(words.first()) }
+        }.toMap()
+    }
+
     private val skipped = setOf("self-destruct", "explosion", "dream-eater", "focus-punch", "future-sight", "last-resort", "snore", "belch")
     private val burns = setOf("ember", "flame-wheel", "fire-fang", "flamethrower", "incinerate", "heat-wave", "lava-plume", "fire-punch")
     private val poisons = setOf("poison-sting", "acid", "sludge", "poison-fang", "smog", "poison-tail", "cross-poison", "poison-jab")
     private val numbs = setOf("thunder-shock", "spark", "discharge", "nuzzle", "lick", "body-slam", "force-palm", "thunder-punch", "thunder-fang")
 
-    fun against(attack: PokemonType, defender: Int, sharp: Double = 1.4): Double =
-        Dex.defaultForm(defender).types.fold(1.0) { so, type ->
-            so * when (TypeChart.against(attack, type)) {
-                Effectiveness.IMMUNE -> 0.5
-                Effectiveness.SUPER -> sharp
-                Effectiveness.NOT_VERY -> 0.7
-                Effectiveness.NEUTRAL -> 1.0
-            }
-        }
+    fun against(attack: PokemonType, defender: Int): Double = TypeStrength.GUILD_EXPEDITION.of(attack, Dex.defaultForm(defender).types)
 
     fun attack(id: Int): DiveAttack? = Dex.move(id)?.let { move ->
         val power = move.power ?: 40
-        val range = when (move.identifier) {
-            in room -> DiveRange.ROOM
-            in around -> DiveRange.AROUND
-            in lunge -> DiveRange.LUNGE
-            else -> if (move.category == MoveCategory.SPECIAL) DiveRange.LINE else DiveRange.FRONT
-        }
+        val range = ranges[id] ?: if (move.category == MoveCategory.SPECIAL) DiveRange.CORNER else DiveRange.FRONT
         val ailment = when (move.identifier) {
             in burns -> DiveAilment.BURN
             in poisons -> DiveAilment.POISON

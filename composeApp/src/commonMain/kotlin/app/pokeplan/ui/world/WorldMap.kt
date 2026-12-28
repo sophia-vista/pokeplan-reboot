@@ -188,7 +188,7 @@ private fun ClosedRegion(model: AppModel, layer: WorldLayer) {
             Text(layer.blurb, style = MaterialTheme.typography.bodyMedium)
             if (waiting.isNotEmpty()) Text("Evolution Trial here: ${waiting.take(3).joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
             needs.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            PixelButton("Open for ${WorldRegions.price(world).poke} Poké", { if (model.store.worldOpenRegion(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = needs.isEmpty())
+            PixelButton("Open for ${WorldRegions.price(world).poke} Poké", { if (model.store.worldOpenRegion(layer)) model.confirmFeel(Sfx.REGION_OPEN) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = needs.isEmpty())
         }
     }
 }

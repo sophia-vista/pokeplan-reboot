@@ -138,7 +138,7 @@ object WorldSim {
             }
             val dungeon = Dungeons.byId(stored.dungeonId)?.let(data::here) ?: continue
             val per = floorMillis(dungeon, data.power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
-            val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
+            val real = TimeAway.counted(trip.settledTo, now, MAX_AWAY_MILLIS)
             val total = real + trip.creditMillis
             val floors = (min(total, MAX_AWAY_MILLIS) / per).toInt()
             if (floors <= 0) continue

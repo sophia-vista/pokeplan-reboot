@@ -9,7 +9,7 @@ What is missing, unheard or undecided in the app's art and sound, and where a mi
 ## Open in the app
 
 - **Two sizes in one list.** The 13 species on Black/White sheets are fitted to their box and look larger, and in another style, than Mystery Dungeon neighbours. Needs a decision on one scale.
-- **No rendered sound has been checked by ear** (REP-250). See "Sounds to listen to".
+- **No sound rendered from Rescue Team or Explorers of Sky has been checked by ear** (REP-370). See "Sounds to listen to".
 - **One face for every event** on the 332 portrait strips that hold only the normal face (208 species, a third of generation 8 and nearly half of 9). A limit of the source.
 - **Minior and one other form** have no still pair to take a shiny from, so they stay regular.
 - **Sprites drift apart:** each keeps its own frame clock, so they cannot be shown in step. 19 idle sheets have a single frame.

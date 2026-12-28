@@ -316,13 +316,12 @@ class AppModel(
         else cries?.playVoiced(speciesId, volume * (voice.gain / CryVoice.LOUD).coerceIn(0f, 1f), voice.pitch, voice.speed)
     }
 
-    fun effect(sound: Sfx) {
-        val volume = data.settings.effectsLevel * Loudness.effect(sound)
-        if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
-    }
+    fun effect(sound: Sfx) = play(sound, sound.gain(tap = false))
 
-    fun tap(sound: Sfx) {
-        val volume = data.settings.effectsLevel * Loudness.effect(sound) * TAP_GAIN
+    fun tap(sound: Sfx) = play(sound, sound.gain(tap = true))
+
+    private fun play(sound: Sfx, gain: Float) {
+        val volume = data.settings.effectsLevel * Loudness.effect(sound) * gain
         if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
     }
 
@@ -368,6 +367,27 @@ class AppModel(
 
     /** Which half of Mint's Plans place is shown: the budgets (0) or the bills and income (1). */
     var mintPlansTab: Int by mutableStateOf(0)
+    var mintChartSpan: app.pokeplan.mint.TrendSpan? by mutableStateOf(null)
+    private var reportsFrom: MintSection? = null
+
+    internal fun openReports(from: MintSection? = null) {
+        recordReturn = null
+        reportsFrom = from
+        mintPlansTab = 2
+        mintSection = MintSection.PLANS
+    }
+
+    internal fun closeReports() {
+        reportsFrom = null
+        if (mintPlansTab == 2) mintPlansTab = 0
+    }
+
+    internal fun leaveReports() = backOr {
+        val back = reportsFrom
+        reportsFrom = null
+        if (back != null) mintSection = back else mintPlansTab = 0
+    }
+
     var mintStartType: app.pokeplan.mint.TxType? by mutableStateOf(null)
     /** An account whose records Activity should open filtered to (the Records key on an account); read once. */
     var mintFilterAccount: String? by mutableStateOf(null)
@@ -488,13 +508,15 @@ class AppModel(
 
     fun dropUndo(item: app.pokeplan.ui.screens.UndoItem) { undoItems = undoItems.filterNot { it === item } }
 
-    fun done(label: String, undo: () -> Unit) {
-        confirmFeel(Sfx.SELECT)
+    fun done(label: String, undo: () -> Unit) = done(label, Sfx.SELECT, undo)
+
+    fun done(label: String, sound: Sfx, undo: () -> Unit) {
+        confirmFeel(sound)
         offerUndo(label, undo)
     }
 
-    fun saved(text: String = "Saved.") {
-        haptic()
+    fun saved(text: String = "Saved.", heard: Sfx? = null) {
+        if (heard == null) haptic() else confirmFeel(heard)
         say(text)
     }
 
@@ -699,6 +721,8 @@ class AppModel(
     var powerSaving: Boolean by mutableStateOf(false)
 
     var cutscene: Cutscene? by mutableStateOf(null)
+
+    var momentsLeft: Set<app.pokeplan.world.WorldMoment> = emptySet()
 
     val playedHatches = mutableSetOf<String>()
 

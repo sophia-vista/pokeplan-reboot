@@ -50,7 +50,7 @@ enum class LifeWeight(val id: String, val points: Int) {
 
         fun of(kind: MintKind): LifeWeight = when (kind) {
             MintKind.LOGGED -> QUICK
-            MintKind.RECONCILED, MintKind.REVIEW -> RARE
+            MintKind.RECONCILED, MintKind.REVIEW, MintKind.TARGET -> RARE
         }
 
         fun of(kind: BaseKind): LifeWeight = when (kind) {

@@ -642,10 +642,10 @@ fun GameStore.worldStoryProgress(key: String, nextScene: Int, flags: Set<String>
     if (data.world.storyResume[key] != nextScene || merged != data.world.storyFlags) update { it.copy(world = it.world.copy(storyResume = it.world.storyResume + (key to nextScene), storyFlags = merged)) }
 }
 
-fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
+fun GameStore.worldMoment(left: Set<app.pokeplan.world.WorldMoment> = emptySet()): app.pokeplan.world.WorldMoment? {
     val adopted = app.pokeplan.world.WorldMoments.adopted(data.world)
     if (adopted != data.world) update { it.copy(world = adopted) }
-    return app.pokeplan.world.WorldMoments.pending(adopted).firstOrNull()
+    return app.pokeplan.world.WorldMoments.pending(adopted).firstOrNull { it !in left }
 }
 
 fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update { it.copy(world = app.pokeplan.world.WorldMoments.seen(it.world, moment)) }
@@ -896,18 +896,18 @@ fun GameStore.worldContestStart(kind: app.pokeplan.world.ContestKind, entrantId:
 }
 
 fun GameStore.worldContestPlay(choice: Int): Pair<app.pokeplan.world.ContestShow, app.pokeplan.world.ContestPrize?>? {
-    val show = data.world.contest ?: return null
+    val show = app.pokeplan.world.Contests.running(data.world) ?: return null
     val entrant = data.player.pokemon.firstOrNull { it.id == show.entrantId } ?: return null
-    val next = app.pokeplan.world.Contests.play(show, entrant, choice)
+    val next = app.pokeplan.world.Contests.play(show, choice)
     if (!next.over) {
         update { it.copy(world = it.world.copy(contest = next)) }
         return next to null
     }
     if (next.between) {
-        update { it.copy(world = it.world.copy(contest = app.pokeplan.world.Contests.nextShow(it.world, next, entrant), rivalsMet = it.world.rivalsMet + next.rivals)) }
+        update { it.copy(world = it.world.copy(contest = app.pokeplan.world.Contests.nextShow(it.world, next, entrant))) }
         return next to null
     }
-    val done = { d: AppData -> d.copy(world = app.pokeplan.world.Contests.recorded(d.world, next, entrant).copy(contest = null, rivalsMet = d.world.rivalsMet + next.rivals)) }
+    val done = { d: AppData -> d.copy(world = app.pokeplan.world.Contests.recorded(d.world, next, entrant).copy(contest = null)) }
     val prize = app.pokeplan.world.Contests.prize(data.world, next)
     if (prize == null) {
         update { done(it) }

@@ -2,11 +2,22 @@ package app.pokeplan.core.dex
 
 import app.pokeplan.core.dex.PokemonType.*
 
-enum class Effectiveness(val multiplier: Double) {
-    IMMUNE(0.5),
-    NOT_VERY(0.9),
-    NEUTRAL(1.0),
-    SUPER(1.5),
+enum class Effectiveness { IMMUNE, NOT_VERY, NEUTRAL, SUPER }
+
+enum class TypeStrength(val superEffective: Double, val notVery: Double, val noEffect: Double) {
+    RESCUE_BASE(1.5, 0.9, 0.5),
+    GUILD_EXPEDITION(1.4, 0.7, 0.5),
+    STADIUM_LEAGUE(2.0, 0.6, 0.3),
+    BATTLE_MAISON(2.0, 0.5, 0.25);
+
+    fun of(move: PokemonType, defenders: List<PokemonType>): Double = defenders.fold(1.0) { total, type ->
+        total * when (TypeChart.against(move, type)) {
+            Effectiveness.SUPER -> superEffective
+            Effectiveness.NOT_VERY -> notVery
+            Effectiveness.IMMUNE -> noEffect
+            Effectiveness.NEUTRAL -> 1.0
+        }
+    }
 }
 
 object TypeChart {
@@ -43,6 +54,5 @@ object TypeChart {
         }
     }
 
-    fun multiplier(move: PokemonType, defenders: List<PokemonType>): Double =
-        defenders.fold(1.0) { total, type -> total * against(move, type).multiplier }
+    fun strongAgainst(move: PokemonType, defender: PokemonType): Boolean = against(move, defender) == Effectiveness.SUPER
 }

@@ -507,6 +507,8 @@ class HealStore(
 
     fun setHydrationTarget(ml: Int?) = settings { it.copy(hydrationTargetMl = ml?.takeIf { v -> v in WATER_TARGET_ML }) }
 
+    fun setDrinkSizes(sizes: List<Int>?) = settings { it.copy(drinkSizesMl = HealRules.tidyDrinkSizes(sizes)) }
+
     fun setTodayMetric(metric: TodayMetric, on: Boolean) = settings {
         if (metric == TodayMetric.WEIGHT) it.copy(showMeasurementsOnToday = on)
         else it.copy(todayHidden = if (on) it.todayHidden - metric else it.todayHidden + metric)

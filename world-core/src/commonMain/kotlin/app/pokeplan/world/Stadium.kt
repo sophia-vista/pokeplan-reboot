@@ -1,9 +1,8 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.PokemonType
-import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.core.dex.TypeStrength
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -174,6 +173,7 @@ data class StadiumRound(
     val foeMax: Int,
     val words: String,
     val dynamaxed: Boolean,
+    val strength: Double = 1.0,
 )
 
 data class StadiumFight(val team: List<Int>, val rounds: List<StadiumRound>, val won: Boolean)
@@ -332,14 +332,7 @@ object Stadium {
 
     fun types(species: Int): List<PokemonType> = Dex.defaultForm(species).types
 
-    fun matchup(move: PokemonType, defender: List<PokemonType>): Double = defender.fold(1.0) { total, type ->
-        total * when (TypeChart.against(move, type)) {
-            Effectiveness.SUPER -> 2.0
-            Effectiveness.NOT_VERY -> 0.6
-            Effectiveness.IMMUNE -> 0.3
-            Effectiveness.NEUTRAL -> 1.0
-        }
-    }
+    fun matchup(move: PokemonType, defender: List<PokemonType>): Double = TypeStrength.STADIUM_LEAGUE.of(move, defender)
 
     fun fight(career: StadiumCareer): StadiumFight? {
         val battle = career.battle ?: return null
@@ -430,7 +423,7 @@ object Stadium {
                 at++
                 if (at < team.size) foeHp = foeMax(at)
             }
-            rounds += StadiumRound(shownFoe, hp, max, shownFoeHp, foeMaxNow, said.joinToString(". "), boosted > 0)
+            rounds += StadiumRound(shownFoe, hp, max, shownFoeHp, foeMaxNow, said.joinToString(". "), boosted > 0, matchup(if (physical >= specially) move else kind, foeTypes))
             if (boosted > 0) {
                 boosted--
                 if (boosted == 0) {

@@ -328,8 +328,8 @@ class GameStoreTest {
         s.startFocus(25, deepFocus = false)
         clock.advance(12 * 60_000L)
         s.focusEvent(FocusEvent.GaveUp)
-        assertEquals(4, s.data.lastFocusEnd!!.candies)
-        assertEquals(4, s.data.player.inventory[Items.RARE_CANDY])
+        assertEquals(6, s.data.lastFocusEnd!!.candies)
+        assertEquals(6, s.data.player.inventory[Items.RARE_CANDY])
         assertEquals(1, s.data.player.pokemon.size)
         assertEquals(0, s.data.player.coins)
     }

@@ -368,7 +368,7 @@ class GameStore(
         internal val HEAL_SOURCES = mapOf(HealKind.ACTIVITY to "Field Research", HealKind.PARTICIPATION to "Field Research", HealKind.STEPS to "Field Research: steps", HealKind.IMPORT to "Field Research: records read").mapValues { HEAL_LOG_PREFIX + it.value }
 
         const val MINT_LOG_PREFIX = "Mint: "
-        internal val MINT_SOURCES = mapOf(MintKind.RECONCILED to "Ledger Research", MintKind.REVIEW to "Ledger Research", MintKind.LOGGED to "Ledger Research: records").mapValues { MINT_LOG_PREFIX + it.value }
+        internal val MINT_SOURCES = mapOf(MintKind.RECONCILED to "Ledger Research", MintKind.REVIEW to "Ledger Research", MintKind.LOGGED to "Ledger Research: records", MintKind.TARGET to "a target reached").mapValues { MINT_LOG_PREFIX + it.value }
 
         const val BASE_LOG_PREFIX = "Base: "
 
@@ -407,6 +407,7 @@ class GameStore(
         const val LEDGER_NOTES_KEPT = RewardLog.LEDGER_NOTES_KEPT
 
         const val MINT_PAID_KEPT = 1000
+        internal const val MINT_TARGET_ID = "mint:target:"
         const val TRADE_PAID_KEPT = 5000
 
         const val HEAL_PAID_KEPT = 1000

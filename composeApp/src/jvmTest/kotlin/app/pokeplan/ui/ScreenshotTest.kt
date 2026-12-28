@@ -66,6 +66,7 @@ import app.pokeplan.app.gear.timerAdd
 import app.pokeplan.app.gear.timerStart
 import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldContestQuit
+import app.pokeplan.app.world.worldContestSet
 import app.pokeplan.app.world.worldContestStart
 import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldRecruit
@@ -709,6 +710,29 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldTeamMap() {
+        val store = started()
+        listOf(4, 25, 133).forEach { store.grantPokemon(it, "test") }
+        store.worldAssign(1, store.data.player.pokemon.map { it.id }.take(3))
+        store.worldStart(1, "tiny-woods")
+        val world = store.data.world
+        val team = world.teams.first { it.id == 1 }
+        listOf(false, true).forEach { dark ->
+            render("world-team-map-${if (dark) "dark" else "light"}", height = 1170, frames = 24, interact = { scene ->
+                fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+                scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config }
+                    .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                var nanos = 3_000_000_000L
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }) {
+                PixelTheme(dark) {
+                    Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.TripRow(AppModel(store), team, "Team 1", "Exploring Tiny Woods: floor 1", null) }
+                }
+            }
+        }
+    }
+
+    @Test
     fun worldGameFrame() {
         val store = started()
         store.worldAssign(1, listOf(store.data.player.pokemon.first().id))
@@ -1221,25 +1245,62 @@ class ScreenshotTest {
         shot("safari-veterans-dark", true, seasoned.copy(jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 150 }, grown = app.pokeplan.world.SafariResident.entries.filter { it.grows != null }.toSet()), seconds = 24)
     }
 
+    private fun expedition(seed: Long, hero: Int = 4, stop: (app.pokeplan.world.DiveState) -> Boolean): app.pokeplan.world.DiveState? {
+        fun made(floor: Int, door: app.pokeplan.world.DiveDoor) = app.pokeplan.world.DiveFloors.make(seed, floor, door)
+        var run = made(1, app.pokeplan.world.DiveDoor.PLAIN).let { app.pokeplan.world.DeepDive.start(it.map, it.stairs, seed, hero, rooms = it.rooms) }
+        repeat(2_500) {
+            if (stop(run)) return run
+            run = when {
+                run.status != app.pokeplan.world.DiveStatus.PLAYING -> return null
+                run.asks.isNotEmpty() -> app.pokeplan.world.DiveEvents.choose(run, 0)
+                app.pokeplan.world.DivePerks.waiting(run) -> app.pokeplan.world.DivePerks.pick(run, app.pokeplan.world.DivePerks.choices(run).first())
+                run.atStairs -> app.pokeplan.world.DiveRoute.ways(run).last().let { way ->
+                    made(run.floor + 1, way.door).let { app.pokeplan.world.DeepDive.descend(run, it.map, it.stairs, it.shop, it.house, it.rooms, way.door, way.lane) }
+                }
+                else -> app.pokeplan.world.DivePilot.turn(run)
+            }
+        }
+        return null
+    }
+
+    private fun expedition(stop: (app.pokeplan.world.DiveState) -> Boolean) = (1L..60L).firstNotNullOf { expedition(it, stop = stop) }
+
     @Test
     fun worldDeepDive() {
-        fun shot(name: String, dark: Boolean) {
+        fun shot(name: String, dark: Boolean, run: app.pokeplan.world.DiveState, scale: Float = 1f, frames: Int = 24) {
             val store = started()
-            val made = app.pokeplan.ui.world.diveFloor(7, 1)
-            val map = made.map
-            val dive = app.pokeplan.world.DeepDive.start(map, made.stairs, 7, 393, rooms = made.rooms)
-            val near = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 2 }.keys.first()
-            val round = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it in 2..3 }.keys.filter { it != near }.take(3)
-            val things = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE, app.pokeplan.world.DiveKind.TREASURE)
-            store.diveSave(dive.copy(
-                turn = 1, foes = dive.foes + app.pokeplan.world.DiveUnit(98, near, 8, 13, 99), treasure = 34,
-                bag = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE),
-                items = round.zip(things).map { app.pokeplan.world.DiveItem(it.second, it.first, 10) },
-                traps = listOf(app.pokeplan.world.DiveTrap(app.pokeplan.world.DiveSnare.WARP, app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 4 }.keys.first(), seen = true)),
-            ))
+            store.diveSave(run)
             val model = AppModel(store)
-            render(name, height = 1100, frames = 60) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
+            render(name, height = 1170, frames = frames, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
         }
+        fun waits(run: app.pokeplan.world.DiveState, kind: app.pokeplan.world.DiveAskKind) = run.asks.firstOrNull()?.kind == kind
+        val fight = expedition { run -> run.floor >= 6 && !app.pokeplan.world.DivePilot.waits(run) && run.foes.count { app.pokeplan.world.DeepDive.visible(run, it.spot) && !it.asleep } >= 2 }
+        val path = expedition { it.floor == 6 && it.atStairs && it.picks == 0 && it.asks.isEmpty() }
+        val pick = expedition { it.floor == 7 && it.note == app.pokeplan.world.DiveNote.LEVEL && app.pokeplan.world.DivePerks.waiting(it) && it.asks.isEmpty() }
+        val boss = expedition { it.floor == 9 && it.atStairs && it.picks == 0 && it.asks.isEmpty() }
+        listOf(false to "light", true to "dark").forEach { (dark, look) ->
+            shot("deep-dive-walk-$look", dark, fight)
+            shot("deep-dive-path-$look", dark, path)
+            shot("deep-dive-upgrade-$look", dark, pick)
+            shot("deep-dive-boss-$look", dark, boss)
+        }
+        shot("deep-dive-walk-large", true, fight, 1.5f)
+        shot("deep-dive-path-large", true, path, 1.5f)
+        shot("deep-dive-upgrade-large", true, pick, 1.5f)
+        shot("deep-dive-boss-large", true, boss, 1.5f)
+        shot("deep-dive-next-place", true, expedition { it.floor == 5 && it.atStairs && it.picks == 0 && it.asks.isEmpty() })
+        val struck = expedition { run -> run.floor in 6..9 && !app.pokeplan.world.DivePilot.waits(run) && app.pokeplan.world.DivePilot.turn(run).acts.firstOrNull()?.let { it.by == 0 && it.move != 0 && it.hits.isNotEmpty() } == true }
+        listOf(8, 10, 12, 14, 17).forEach { shot("deep-dive-move-$it", true, struck, frames = it) }
+        val lake = expedition { run ->
+            !app.pokeplan.world.DivePilot.waits(run) && run.turn - run.arrived > 10 &&
+                (-3..3).sumOf { y -> (-3..3).count { x -> run.map.getOrNull(run.hero.spot.y + y)?.getOrNull(run.hero.spot.x + x) == app.pokeplan.world.DiveFloors.WATER } } >= 10
+        }
+        shot("deep-dive-water", true, lake)
+        shot("deep-dive-low", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.LOW) })
+        shot("deep-dive-guard", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.GUARD) })
+        shot("deep-dive-shop", true, expedition { waits(it, app.pokeplan.world.DiveAskKind.SHOP) })
+        shot("deep-dive-spring", true, expedition { waits(it, app.pokeplan.world.DiveAskKind.SPRING) })
+        shot("deep-dive-house", true, expedition { it.note == app.pokeplan.world.DiveNote.HOUSE })
         val camp = started()
         camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0), unlocked = setOf(133)) }
         val rested = AppModel(camp)
@@ -1254,23 +1315,6 @@ class ScreenshotTest {
             repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) } } }
         render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), {}, {}) } } }
-        fun special(name: String, shop: Boolean) {
-            val store = started()
-            val door = if (shop) app.pokeplan.world.DiveDoor.SHOP else app.pokeplan.world.DiveDoor.HOUSE
-            val seed = (1L..500L).first { val f = app.pokeplan.ui.world.diveFloor(it, 2, door); (if (shop) f.shop else f.house) != null }
-            val made = app.pokeplan.ui.world.diveFloor(seed, 2, door)
-            val dive = app.pokeplan.world.DeepDive.start(made.map, made.stairs, seed, 393, shop = made.shop, house = made.house, rooms = made.rooms)
-            val area = requireNotNull(if (shop) made.shop else made.house)
-            val inside = app.pokeplan.world.DeepDive.distances(made.map, made.stairs).keys.filter { it in area && it != dive.keeper && dive.items.none { item -> item.spot == it } }.first()
-            val here = dive.copy(turn = 1, poke = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
-            store.diveSave(if (shop) app.pokeplan.world.DeepDive.wait(here).copy(owed = dive.items.filter { it.price > 0 }.take(1), bag = listOf(app.pokeplan.world.DiveKind.APPLE)) else app.pokeplan.world.DeepDive.wait(here))
-            val model = AppModel(store)
-            render(name, height = 1100, frames = 60) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
-        }
-        special("deep-dive-shop", true)
-        special("deep-dive-house", false)
-        shot("deep-dive-light", false)
-        shot("deep-dive-dark", true)
     }
 
     @Test
@@ -1405,17 +1449,21 @@ class ScreenshotTest {
             }
             frameNanos = nanos
         }
-        val name = store.data.player.pokemon.maxByOrNull { it.level }!!.nickname
+        val lead = store.data.player.pokemon.maxByOrNull { it.level }!!
+        fun planned(kind: app.pokeplan.world.ContestKind) = app.pokeplan.world.Contests.bestSet(kind, lead)
+        app.pokeplan.world.ContestKind.entries.forEach { kind -> store.worldContestSet(kind, lead.id, planned(kind).map { it.identifier }) }
+        val name = lead.nickname
         val turn = arrayOf("Cool contest", name, "Start the show")
-        val move = store.data.player.pokemon.maxByOrNull { it.level }!!.activeMoves.map { it.name }
+        val move = planned(app.pokeplan.world.ContestKind.COOL).map { it.name }
         val shots = listOf(
             "hall" to arrayOf(), "picker" to arrayOf("Cool contest"), "backstage" to arrayOf("Cool contest", name), "moves" to arrayOf("Cool contest", name, "Change moves"), "show" to turn,
-            "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0]),
+            "choosing" to turn + arrayOf(move[0]),
+            "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0], "Why these hearts"),
         )
         for ((look, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("xl", true, 1.3f))) {
             shots.forEach { (shot, taps) ->
                 model.store.worldContestQuit()
-                render("contest-$shot-$look", height = if (shot == "moves") 2400 else 1700, fontScale = scale, interact = tap(*taps)) { PixelTheme(dark) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides (shot == "result")) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } } }
+                render("contest-$shot-$look", height = if (shot == "moves") 2400 else 1700, fontScale = scale, interact = tap(*taps)) { PixelTheme(dark) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides (shot == "result" || shot == "choosing")) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } } }
             }
         }
         model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
@@ -1445,14 +1493,14 @@ class ScreenshotTest {
                 val shown = AppModel(champion).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
                 render("contest-grand-$shot", height = 2000, fontScale = scale, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
             }
-            val move = star.activeMoves.map { it.name }
+            val move = planned(app.pokeplan.world.ContestKind.TOUGH).map { it.name }
             shoot("hall", false, 1f)
             shoot("case", false, 1f, "Ribbon case")
             shoot("winners", false, 1f, "Hall of winners")
             shoot("entry", false, 1f, "Grand Festival", star.nickname)
             shoot("pick", false, 1f, "Grand Festival")
             shoot("show", false, 1.3f, "Grand Festival", star.nickname, "Start the festival")
-            val five = Array(15) { move[it % move.size] }
+            val five = app.pokeplan.world.Contests.festivalKinds(app.pokeplan.world.Contests.season(champion.data.world)).flatMap { kind -> planned(kind).map { it.name }.let { set -> List(5) { set[it % set.size] } } }.toTypedArray()
             shoot("result", true, 1f, "Grand Festival", star.nickname, "Start the festival", *five)
             val normal = arrayOf("Tough contest", star.nickname, "Start the show", *Array(5) { move[it % move.size] })
             shoot("won", true, 1f, *normal)
@@ -1486,7 +1534,7 @@ class ScreenshotTest {
                 render("contest-audit-$shot", height = 1900, fontScale = 1.3f, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
             }
             val long = longest.maxByOrNull { it.level }!!
-            val set = long.activeMoves.map { it.name }
+            val set = planned(app.pokeplan.world.ContestKind.COOL).map { it.name }
             shoot("long-picker", crowded, false, "Cool contest")
             shoot("long-backstage", crowded, false, "Cool contest", long.nickname)
             shoot("long-show", crowded, false, "Cool contest", long.nickname, "Start the show")
@@ -3122,6 +3170,53 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, minBytes = if (gate && section == null) 3_000 else 5_000, interact = interact) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
+    private fun press(scene: ImageComposeScene, label: String) {
+        fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
+        val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+            androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && tree(n).any { c ->
+                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(label) } ||
+                    c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text.startsWith(label) }
+            }
+        }
+        node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+        repeat(20) { scene.render(frameNanos).close(); frameNanos += 50_000_000; Thread.sleep(20) }
+    }
+
+    private fun mintReports(name: String, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, hide: Boolean = false, span: app.pokeplan.mint.TrendSpan? = null, gap: Boolean = false, interact: (ImageComposeScene) -> Unit = {}) =
+        mint(name, app.pokeplan.ui.mint.MintSection.PLANS, height, fontScale = fontScale, dark = dark, interact = interact, settings = { model ->
+            val mint = model.mint
+            val bank = model.mintData.accounts.first()
+            val food = listOf(620_000L, 690_000L, 640_000L, 730_000L, 710_000L)
+            val dining = listOf(410_000L, 530_000L, 390_000L, 620_000L, 480_000L)
+            for (back in 1..5) {
+                if (gap && back == 3) continue
+                val at = app.pokeplan.kit.Calendars.addMonths(app.pokeplan.kit.Periods.monthStart(model.store.today), -back).toEpochDays() * 86_400_000L + 2 * 86_400_000L
+                mint.record(app.pokeplan.mint.TxType.INCOME, 3_800_000, bank.id, categoryId = "cat-salary", atMillis = at)
+                mint.record(app.pokeplan.mint.TxType.EXPENSE, 1_200_000, bank.id, categoryId = "cat-rent", atMillis = at)
+                mint.record(app.pokeplan.mint.TxType.EXPENSE, food[back - 1], bank.id, categoryId = "cat-food", atMillis = at)
+                mint.record(app.pokeplan.mint.TxType.EXPENSE, dining[back - 1], bank.id, categoryId = "cat-dining", atMillis = at)
+            }
+            if (hide) mint.setHideValues(true)
+            model.store.markRewardsSeen()
+            model.mintChartSpan = span
+            model.mintPlansTab = 2
+        })
+
+    @Test
+    fun mintReportsCharts() = mintReports("mint-reports")
+
+    @Test
+    fun mintReportsMore() {
+        mintReports("mint-reports-flow", height = 2200, interact = { press(it, "Money in and spent") })
+        mintReports("mint-reports-category", interact = { press(it, "Eating out") })
+        mintReports("mint-reports-gap", height = 2200, gap = true, interact = { press(it, "Money in and spent") })
+        mintReports("mint-reports-weeks", span = app.pokeplan.mint.TrendSpan.WEEKS)
+        mintReports("mint-reports-year", span = app.pokeplan.mint.TrendSpan.YEAR)
+        mintReports("mint-reports-hidden", hide = true)
+        mintReports("mint-reports-dark", dark = true)
+        mintReports("mint-reports-xl", height = 2600, fontScale = 1.3f)
+    }
+
     @Test
     fun arrivalHome() = cutscene("arrival-home", frames = 60, still = true) {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.HABITAT_EGG)
@@ -3186,6 +3281,26 @@ class ScreenshotTest {
             "supply" -> app.pokeplan.ui.base.SupplyPage(model, model.baseData.supplies.first { it.name == "Dish soap" }, {}) {}
             "item" -> app.pokeplan.ui.base.ItemPage(model, model.baseData.assets.first(), {}) {}
             else -> app.pokeplan.ui.base.RecipeBody(model, model.baseData.recipes.first { it.name == "Chicken adobo" })
+        }
+    }
+
+    @Test
+    fun smallPicks() {
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f)).forEach { (tone, dark, scale) ->
+            val store = storeWithTeam()
+            store.markRewardsSeen()
+            val model = AppModel(store)
+            model.base.addSupply("Garlic", quantityMilli = 12_000, unit = "cloves")
+            model.base.addSupply("Soy sauce", quantityMilli = 1_000, unit = "bottle")
+            model.base.addSupply("Peppercorns", quantityMilli = 1_000, unit = "pack", lowMilli = 1_000)
+            model.base.addSupply("Bay leaves")
+            model.heal.setDrinkSizes(listOf(200, 250, 500, 750))
+            fun page(name: String, content: @Composable () -> Unit) = render("small-picks-$name-$tone", fontScale = scale, height = 1500) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) { androidx.compose.foundation.layout.Column { content() } } }
+            }
+            page("recipe") { app.pokeplan.ui.base.ShoppingPicker(model, "r", listOf("1 kg chicken", "8 cloves garlic, minced", "1/2 cup soy sauce", "1/2 cup cane vinegar", "3 bay leaves", "1 tsp peppercorns")) {} }
+            page("dates") { app.pokeplan.ui.gear.EverydayTool(model, {}, app.pokeplan.ui.gear.Sum.DATES, listOf("14 Feb 2027", "30")) }
+            page("drinks") { app.pokeplan.ui.heal.DrinkSizes(model) }
         }
     }
 
@@ -4441,6 +4556,53 @@ class ScreenshotTest {
 
     @Test
     fun careTrends() = me("care-trends", 3)
+
+    private fun weekToLookBackOn(): AppModel {
+        val store = storeWithTeam(9)
+        clock.millis += 6 * 86_400_000L
+        listOf("Reply to the landlord" to 0, "Plan the trip" to 0, "Sweep the floor" to 1, "Book the dentist" to 2, "Water the plants" to 2, "Return the parcel" to 2, "Write the report" to 4).forEach { (title, day) ->
+            val task = store.addTask(title, Rank.E, planned = store.today)
+            val kept = clock.millis
+            clock.millis = kept + 11 * 60_000L - day * 86_400_000L
+            store.completeTask(task.id)
+            clock.millis = kept
+        }
+        store.addEvent("Lunch with a friend", store.today, kotlinx.datetime.LocalTime(12, 0))
+        val model = AppModel(store)
+        model.care.restore(app.pokeplan.care.CareData(diary = (0 until 70).filter { it % 7 != 3 && it % 11 != 5 }.map { app.pokeplan.care.DiaryCard("c$it", store.today.minus(DatePeriod(days = it)), 0L, mood = 1 + (it * 7 + it / 5) % 5) }))
+        return model
+    }
+
+    @Test
+    fun lookBack() {
+        for ((tone, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f))) {
+            val model = weekToLookBackOn()
+            fun page(name: String, height: Int, shown: AppModel = model, content: @Composable (AppModel) -> Unit) = render("look-back-$name-$tone", fontScale = scale, height = height) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) { content(shown) } } }
+            }
+            page("week", 1200) { app.pokeplan.ui.screens.LookBackPage(it, {}, {}) }
+            page("year", 1300) { app.pokeplan.ui.screens.LookBackPage(it, {}, {}, startYear = true) }
+            page("empty", 500, AppModel(storeWithTeam())) { app.pokeplan.ui.screens.LookBackPage(it, {}, {}, startYear = true) }
+            render("look-back-stats-$tone", fontScale = scale, height = 1300) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 4) } } }
+        }
+    }
+
+    @Test
+    fun mintCardPaymentStaysInSight() {
+        val model = AppModel(storeWithTeam())
+        val m = model.mint
+        val today = model.store.today
+        fun ahead(days: Int) = today.plus(DatePeriod(days = days))
+        m.addAccount("Wallet", app.pokeplan.mint.AccountType.EWALLET, "PHP", 2_006_800)
+        val due = ahead(9)
+        val card = m.addAccount("Credit card", app.pokeplan.mint.AccountType.CREDIT_CARD, "PHP", 0, limitMinor = 3_000_000, statementDay = today.minus(DatePeriod(days = 5)).dayOfMonth, dueDay = due.dayOfMonth).record!!
+        m.restore(m.data.copy(accounts = m.data.accounts.map { if (it.id == card.id) it.copy(openingMinor = 320_000, openingDay = today.minus(DatePeriod(days = 60))) else it }))
+        m.addBill("Internet", "PHP", app.pokeplan.mint.Frequency.MONTHLY, ahead(5), 149_900)
+        m.addBill("Music", "PHP", app.pokeplan.mint.Frequency.MONTHLY, ahead(7), 14_900, accountId = card.id)
+        render("mint-card-payment", height = 1100) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) { app.pokeplan.ui.mint.OverviewCard(model) } }
+        }
+    }
 
     @Test
     fun careDream() = care("care-dream", app.pokeplan.ui.care.CareSection.DREAM, careParty = 2)

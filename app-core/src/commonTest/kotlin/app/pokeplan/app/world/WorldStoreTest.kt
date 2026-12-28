@@ -281,6 +281,20 @@ class WorldStoreTest {
     }
 
     @Test
+    fun theOpeningLeftHalfwayWaitsAndKeepsItsPlaceAndMew() {
+        val store = store()
+        val welcome = app.pokeplan.world.WorldMoment.Welcome
+        assertEquals(welcome, store.worldMoment())
+        store.worldStoryProgress("intro:1", 2, emptySet())
+        assertTrue(store.worldMoment(left = setOf(welcome)) != welcome, "left, it does not open again by itself")
+        assertEquals(welcome, store.worldMoment(), "the next visit opens it")
+        assertEquals(2, store.data.world.storyResume["intro:1"], "where it was left")
+        store.worldEpisodeDone("intro:1", setOf(app.pokeplan.world.story.IntroMewChapter.MEW_JOINED))
+        assertEquals(1, store.data.world.finds.count { it.speciesId == 151 })
+        assertTrue(store.worldMoment() != welcome)
+    }
+
+    @Test
     fun grantPokemonCanGiveASpecificForm() {
         val store = store(Clock())
         val primal = store.grantPokemon(app.pokeplan.world.Story.GUARDIAN_SPECIES, GameStore.WORLD_SOURCE, Origin.How.WORLD, app.pokeplan.world.Story.GUARDIAN_FORM)

@@ -94,7 +94,7 @@ Checked at 0.525.0. "Not in the app" means the files are in the repository but n
 | `scenes/` | Eleven battle backdrops: city (PLAN), meadow (CARE), forest, route, mountain, volcano cave, beach, desert, thunder plains, ice cave, damp cave | Showdown client (by the Showdown artists), `fetch_scenes.py` |
 | `scenes/spring.png` | CARE's hot spring: whole tiles of Lavaridge Town, rearranged | Emerald, `compose_hot_spring.py` |
 | `backgrounds/` | Black/White PC box wallpapers 01, 07, 08, 11, 12 and 15, drawn tiled and mirrored at a whole-number scale | PKHeX (licence file beside them), no script |
-| `contest-fx/blender*.png`, `contest-fx/pokeblock-*.png` | The Berry Blender and the five Pokéblocks | Emerald, `compose_contest_halls.py` |
+| `contest-fx/blender*.png`, `contest-fx/pokeblock-*.png`, `contest-fx/kind-*.png` | The Berry Blender, the five Pokéblocks and the five contest kind plates | Emerald, `compose_contest_halls.py` |
 | `scenes/contest-*.png` | The five contest stages (Cool, Beauty, Cute, Smart, Tough), drawn from the game's own tiles and maps | Emerald, `compose_contest_halls.py` |
 | `athlon/` | Pokéathlon courts (hurdle track, relay loop, jumping wall, stage, snow court) and `prop-*` art: snowball, slabs, lamps, team rings, dust, stars, SWITCH and LAPS | HeartGold, `fetch_athlon.py` |
 | `paldea/league.png`, `court.png` | The Ace Tournament's League building and the Artazon Gym court, each cropped. Nintendo art, private use only | Scarlet and Violet images from Bulbagarden Archives, supplied with the approved mock, no script |
@@ -163,12 +163,14 @@ Cut the sand at rows 608 to 639 of `misc.png`: higher rows include the sheet's c
 | Folder | What | Source and script |
 |---|---|---|
 | `sfx/` select, jump, heal, escape, `evolution` (first 6.5 seconds), `door-enter`, `pokemon-center` | Mainline effects | pokemon-assets, `fetch_sfx.py` |
-| `sfx/` interface, launcher and emote sounds | Red Rescue Team clips. `provenance.tsv` gives each one's game sound id and whether the owner named it, the game's code shows it, or it is a guess | A sound dump not in the repository, `convert_pmd_sfx.py` |
+| `sfx/` interface, launcher and emote sounds | Red Rescue Team clips. `provenance.tsv` gives each one's game sound id and whether the owner named or picked it, the game's code shows it, or it is a guess | A sound dump not in the repository, `convert_pmd_sfx.py` |
+| `sfx/` twenty-one sounds the owner picked by ear: Focus starts, back to Focus, an Egg after Focus, a calm break, long press, pin, move and uninstall an app, to the PC, a good mark (Berry Blender hit, combo), applause, a star, Contest lost, a goal reached, a meal or weight or dose logged, buying and paying, picking berries, an Egg shaking, a shiny, a region opened, a faint | Emerald's own songs, played from the game's data by its sound engine's rules | Emerald, `render_emerald_sfx.py` |
+| `sfx/` thirteen Mystery Dungeon sounds the owner picked by ear: a level, three hits, treasure, a job done or a run won (`job-done`), a team back (`news`), research, Rescue Base's next stage, a catch, an evolution done, a battle won, a battle or expedition lost | Red Rescue Team's own songs, played from the game's data by its sound engine's rules | pret/pmd-red, `render_rescue_sfx.py` |
 | `sfx/` `recruit`, `stairs-down`, `learn` | Copied from `pmd-sfx/` for the events the game uses them for | `pick_pmd_sfx.py` |
 | `sfx/` trap and trap status sounds | Copied from `pmd-sfx/`, ids traced in the game's code | `rescue_trap_sfx.py` |
 | `sfx/story-*` | Twelve cutscene sounds: at most 4.5 seconds, faded, levelled to -15 dB and limited at -1 dB | Cut from Explorers of Sky renders, `convert_story_sfx.py` |
 | `pmd-sfx/` | All 496 Rescue Team effects. `NNN` is the game's own sound id; `triggers.tsv` says what plays it (310 known, 110 leads, 76 unknown). Not in the app | Rescue ROM, `extract_rescue_audio.py`, then `build_sfx_catalog.py` |
-| `sky-sfx/` | 52 Explorers of Sky sounds: 11 system sounds, 14 jingles, 27 short music files. Three are in the app: `jingle-mission-success` (a job claimed), `jingle-decent-sentry-duty` (a team recalled), `jingle-team-charm-jingle` (research collected) | Sky ROM, `extract_sky_audio.py` |
+| `sky-sfx/` | 52 Explorers of Sky sounds: 11 system sounds, 14 jingles, 27 short music files. Three are packed for the alarm tunes, and no other moment plays them: `jingle-mission-success`, `jingle-decent-sentry-duty`, `jingle-team-charm-jingle` | Sky ROM, `extract_sky_audio.py` |
 
 - **The ROM renders are approximate and have not been listened to.** Vibrato, reverb and pan are ignored, and some channels are plain synthesis. This covers `pmd-sfx/`, `sky-sfx/` and everything cut from them. The method and an audit of the guesses are in `assets/pmd-sfx/README.md`; the sheet to fill in while listening is in `docs/ASSETS/OPEN_ITEMS.md`.
 - Not committed: the music of either game, and Explorers of Sky's 41 event sound files, whose sound bank is not identified.

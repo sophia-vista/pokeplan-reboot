@@ -56,6 +56,17 @@ object PlanInsights {
         }
     }
 
+    data class WeekLook(val days: List<LocalDate>, val finished: List<Pair<LocalDate, Task>>, val focusMinutes: Int) {
+        val perDay: List<Int> get() = days.map { day -> finished.count { it.first == day } }
+    }
+
+    fun week(tasks: List<Task>, focus: List<FocusRecord>, start: LocalDate, zone: TimeZone): WeekLook {
+        val days = (0..6).map { start.plus(DatePeriod(days = it)) }
+        val finished = tasks.filter { it.state == TaskState.DONE && it.completedAtMillis != null }.sortedBy { it.completedAtMillis }
+            .map { dayOf(it.completedAtMillis!!, zone) to it }.filter { it.first in days }
+        return WeekLook(days, finished, focus.filter { it.completed && dayOf(it.startedAtMillis, zone) in days }.sumOf { it.minutes })
+    }
+
     enum class Bias { UNDERESTIMATES, ABOUT_RIGHT, OVERESTIMATES }
 
     data class EstimateAccuracy(val samples: Int, val averageRatio: Double, val bias: Bias)

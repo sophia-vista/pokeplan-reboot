@@ -20,6 +20,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
 | `pokeathlon` | Built | `world/WorldPokeathlon.kt` | Courts are the HeartGold ones; Snow Throw is tapped, not dragged; team pick shows the team and Start first, the roster behind Change team (UI audit) |
+| `contests-choosing`, `contests-before`, `contests-show` | Built | `world/WorldContests.kt`, `WorldContestArt.kt`, `WorldGameKit.kt` | The four moves before a show keep the grey frame of a key that is only read. Sprites keep their real sizes, so they are smaller. |
 | `region-moves` | Built | `world/WorldGameKit.kt`, `WorldAce.kt`, `WorldDeepDive.kt`, `WorldContests.kt`, `WorldMaison.kt` | - |
 | `region-pickers`, `region-pickers-more` | Built | `world/WorldTeamPicker.kt` | An empty place in the Ace Tournament reads Rental |
 | `region-battle` | Built | `world/WorldGameKit.kt`, `WorldAce.kt`, `WorldMaisonDuel.kt`, `WorldStadium.kt`, `DiveHud.kt` | - |
@@ -34,9 +35,13 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `care` | Built | `care/` | - |
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | Built | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
+| `look-back` | REP-385, screens waiting for the owner's yes | `screens/LookBackPage.kt`, `mint/Mint.kt` | The last two pictures are Mint's card payment (REP-322); the current week reads This week |
 | `heal-food` | Built (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
+| `small-picks` | Built, screens waiting for the owner's yes | `base/BaseRecipes.kt`, `gear/GearEveryday.kt`, `heal/Heal.kt` | - |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
+| `mint-charts`, `mint-charts-more` | Built | `mint/MintReports.kt`, `mint/Activity.kt`, `screens/Charts.kt` | The line about an added account leaves out "of it" |
+| `mint-stats-line` | Built | `screens/Me.kt` | - |
 | `base`, `base-more` | Built | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | Built | `base/HouseView.kt` | The pictures of further houses are finished ones |
 | `base-next` | Built | `base/BaseLists.kt`, `Base.kt`, `plan/AiChangesUi.kt` | Chore rows have no icon (owner) |
@@ -51,13 +56,13 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `pokedex-first-run` | Built | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
 | `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
 | `level-up-many` | Built | `pokemon/LevelUpMany.kt`, `Collection.kt` | - |
-| `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
+| `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | Built except Voltorb Flip, REP-273 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
+| `guild-walk-and-path`, `guild-upgrade-and-boss`, `guild-along-the-way` | Built | `world/WorldDeepDive.kt`, `DiveChoice.kt`, `DiveRouteMap.kt` | Allies share one line. The ring round your Pokémon and the dots on the maps are pixel squares (owner: no circles). Numbers are examples |
+| `team-map` | Built | `world/TripMap.kt` | - |
 | `module-scenes` | Built | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
 | `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
-
-**Not approved:** `game-corner-ad-games`, the looks for Level Tower and Flow Shooter (REP-278). Do not build from it.
 
 **No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).

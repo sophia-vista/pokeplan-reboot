@@ -282,6 +282,10 @@ The box wallpapers carry a 2 pixel frame. `PixelBackground` drops it so the tile
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Cries.kt`
 
+### SfxPart, the one volume rule
+
+Each `Sfx` says what it is, and that decides its volume, so no screen has to choose. MENU (the cursor and accept beeps) is always at TAP_GAIN. RESULT (what happened in a game or an app: a win, a find, a level, a hit) is always at normal volume, also through `AppModel.tap`; before, the region games played their fanfares through `tap` and they could hardly be heard. TOUCH is for clips that do both: `SELECT` ticks a switch quietly through `tap` and marks a finished task at normal volume through `effect`. A clip that repeats by itself or while a key is held is not a result, however well it fits: Rescue Base ticks a new floor and a held level key with `SELECT`, because a fanfare at normal volume would play over and over.
+
 ### CryPlayer platforms
 
 Each platform provides its own `CryPlayer`: Android uses MediaPlayer and the web an audio element. The desktop build has none, because the JVM cannot play Ogg without extra libraries.
@@ -436,7 +440,13 @@ Mega Stones and form items have no icon in the sprite set, so they show the form
 
 ### TAP_GAIN
 
-TAP_GAIN is 6% of the Sound effects volume because the owner found 10% still loud and 3% not audible at all; 6% is heard in a quiet room and never over a game sound. AppModel.tap is the only place it is applied.
+TAP_GAIN is 6% of the Sound effects volume because the owner found 10% still loud and 3% not audible at all; 6% is heard in a quiet room and never over a game sound. `Sfx.gain` is the only place it is applied.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/WorldContests.kt`
+
+### contestSound
+
+`contestSound` gives an act at most one clip, the biggest news first, and nothing when there is no news; then the Pokémon's cry is heard in its place. An act lasts 0.9 seconds and the player keeps three sounds at once, so a cry and a clip for each of four acts ran into each other.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/updates/Updates.kt`
 
@@ -681,6 +691,10 @@ A fee field whose text is not a valid non-negative number is reported as such an
 ### Everyday sums input
 
 Text in an Everyday sums field that is not a number is reported under the field and gives no answer; it is never read as 0 or as the field's default.
+
+### Everyday sums, Dates
+
+Its fields take letters, because a date may be typed as "14 Feb" or "tomorrow" and a number keyboard has no minus on some phones.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearField.kt`
 
@@ -1726,6 +1740,10 @@ Reward.Decoration has no Bag icon (iconItem returns null): an old reward of this
 
 In CutsceneHost the effect that opens a World moment reads `model.cutscene` when it runs, not the value captured by the composition, because the arrival effect above it may just have started a hatch scene in the same pass and the World moment must not replace it.
 
+### A story left stays left for the visit
+
+`AppModel.momentsLeft` holds the World moments closed in this visit, and is emptied when the player leaves World. The opening is the only moment that stays pending until it is finished, so without this it opened again at once. It is not saved: the next visit offers it again.
+
 ### Story scenes wait for World
 
 A story scene waits until the player is in World so it never opens over what they were doing.
@@ -2484,7 +2502,7 @@ Each module exposes an id, a label and a day, and whether it can be read now. A 
 
 ### Jump and Back
 
-Opening a linked record remembers where it came from so Back returns once, and switches tab so a tap on Home arrives in the module.
+Opening a linked record remembers where it came from so Back returns once, and switches tab so a tap on Home arrives in the module. Me, Stats opens MINT's Reports the same way, so the page stays inside MINT with its lock and Hide amounts. A module's lock screen honours the return too, or Back from a lock would strand the player in Modules.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/PersonTimelineUi.kt`
 
@@ -3032,3 +3050,7 @@ The battle engine names a move and its uses, not its type. `AceTournament.type` 
 ### No menu key in a region game
 
 The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.
+
+### Guild Expedition's next turn waits for the last one
+
+`DiveScene` plays a turn, then asks for the next. The walk so follows the animation instead of a timer, stops with the app in the background, and cannot run ahead of what is shown. With Reduce motion it waits the same time without drawing it.

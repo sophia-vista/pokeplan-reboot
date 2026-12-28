@@ -1,53 +1,26 @@
 package app.pokeplan.world
 
-import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.MoveCategory
+import app.pokeplan.core.dex.ContestRivalInfo
 import app.pokeplan.core.dex.MoveInfo
-import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.Moveset
 import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-enum class ContestKind(val label: String, val flavor: String, val types: Set<PokemonType>) {
-    COOL("Cool", "spicy", setOf(PokemonType.FIRE, PokemonType.ELECTRIC, PokemonType.DRAGON, PokemonType.FLYING, PokemonType.DARK)),
-    BEAUTY("Beauty", "dry", setOf(PokemonType.WATER, PokemonType.ICE, PokemonType.GRASS)),
-    CUTE("Cute", "sweet", setOf(PokemonType.NORMAL, PokemonType.FAIRY)),
-    SMART("Smart", "bitter", setOf(PokemonType.PSYCHIC, PokemonType.GHOST, PokemonType.POISON, PokemonType.BUG)),
-    TOUGH("Tough", "sour", setOf(PokemonType.FIGHTING, PokemonType.ROCK, PokemonType.GROUND, PokemonType.STEEL)),
-}
+enum class ContestKind(val label: String, val flavor: String) {
+    COOL("Cool", "spicy"),
+    BEAUTY("Beauty", "dry"),
+    CUTE("Cute", "sweet"),
+    SMART("Smart", "bitter"),
+    TOUGH("Tough", "sour");
 
-enum class ContestEffect(val label: String, val help: String) {
-    STEADY("Steady", "Cannot be jammed"),
-    QUICK("Quick", "2 more on the first turn"),
-    SHOWSTOPPER("Showstopper", "2 more, 1 fewer next turn"),
-    ROUSER("Rouser", "Stirs the crowd more"),
-}
-
-enum class RivalHabit(val label: String, val help: String, val extra: List<Int>) {
-    EARLY("Early bird", "Strong at the start", listOf(2, 1, 0, 0, 0)),
-    BUILDER("Builder", "Grows late", listOf(0, 0, 0, 1, 2)),
-    FINISHER("Finisher", "Saves it for the last turn", listOf(0, 0, 0, 0, 3)),
-    JAMMER("Jammer", "Interrupts once", listOf(1, 0, 1, 0, 1));
-
-    companion object {
-        fun of(species: Int): RivalHabit = entries[Contests.rivalPool.indexOf(species).mod(entries.size)]
-
-        fun second(species: Int): RivalHabit = entries[(of(species).ordinal + 1 + species.mod(entries.size - 1)) % entries.size]
+    fun feels(move: ContestKind): Int = when ((move.ordinal - ordinal).mod(entries.size)) {
+        0 -> 1
+        1, entries.size - 1 -> 0
+        else -> -1
     }
 }
-
-@Serializable
-data class ContestTurn(
-    val move: String,
-    val hearts: List<Int>,
-    val fitting: Boolean = false,
-    val combo: Boolean = false,
-    val jammed: Boolean = false,
-    val burst: Boolean = false,
-    val effect: ContestEffect? = null,
-)
 
 @Serializable
 data class ContestShow(
@@ -56,31 +29,30 @@ data class ContestShow(
     val rank: Int,
     val seed: Long,
     val moves: List<String>,
-    val rivals: List<Int>,
+    val cast: List<Int> = emptyList(),
     val turns: List<ContestTurn> = emptyList(),
     val crowd: Int = 0,
     val condition: Int = 0,
-    val seasoned: Set<Int> = emptySet(),
+    val order: List<Int> = emptyList(),
+    val stands: List<ContestStand> = emptyList(),
     val season: Int = 0,
     val stage: Int = 0,
     val banked: List<Int> = emptyList(),
 ) {
+    val current: Boolean get() = cast.size == Contests.RIVALS && order.size == cast.size + 1 && stands.size == order.size
     val festival: Boolean get() = season > 0
     val between: Boolean get() = festival && over && stage < Contests.FESTIVAL_SHOWS - 1
     val grand: List<Int> get() = totals.mapIndexed { i, hearts -> hearts + (banked.getOrNull(i) ?: 0) }
 
-    val appeal: Int get() = Contests.APPEAL + condition
-    val totals: List<Int> get() = (0..rivals.size).map { i -> (if (i == 0) appeal else Contests.APPEAL) + turns.sumOf { it.hearts[i] } }
+    val rivals: List<ContestRivalInfo> get() = cast.map { ContestRivals.of(it) }
+    val appeals: List<Int> get() = listOf(Contests.APPEAL + condition) + rivals.map { ContestRivals.opening(it, kind) + Contests.edge(season) }
+    val totals: List<Int> get() = appeals.mapIndexed { i, start -> start + turns.sumOf { it.hearts(i) } }
     val over: Boolean get() = turns.size >= Contests.TURNS
     val won: Boolean get() = over && !between && grand.first() >= grand.drop(1).max()
+    val place: Int get() = order.indexOf(0)
+    val resting: Boolean get() = !over && stands.first().idle
 
-    val jammer: Int? get() = rivals.firstOrNull { RivalHabit.JAMMER in habits(it) }
-    val jamTurn: Int? get() = if (jammer == null) null else 1 + Random(seed * 17 + 3).nextInt(3)
-    val jamComing: Boolean get() = !over && turns.size == jamTurn
-
-    fun habits(species: Int): List<RivalHabit> = listOfNotNull(RivalHabit.of(species), RivalHabit.second(species).takeIf { species in seasoned })
-
-    fun moveInfos(): List<MoveInfo> = moves.mapNotNull { Dex.move(it) }
+    fun contestMoves(): List<ContestMove> = moves.map { ContestMoves.of(it) }
 }
 
 data class ContestPrize(val poke: Int, val first: Boolean, val candy: Boolean)
@@ -88,30 +60,28 @@ data class ContestPrize(val poke: Int, val first: Boolean, val candy: Boolean)
 @Serializable
 data class ContestWin(val name: String, val form: Int, val shiny: Boolean, val kind: ContestKind? = null, val rank: Int = 0, val season: Int = 0)
 
-data class ContestForecast(val hearts: Int, val fitting: Boolean, val combo: Boolean, val repeated: Boolean, val jammed: Boolean, val burst: Boolean, val crowd: Int, val effect: ContestEffect?)
-
 object Contests {
+    private const val PAIR_POOL = 24
+    private const val SEASON_HEARTS = 2
     val RANKS = listOf("Normal", "Great", "Ultra", "Master")
     private val FIRSTS = listOf(200, 400, 600, 1_000)
-    private val RIVAL_BASE = listOf(1, 2, 4, 5)
     const val TURNS = 5
-    const val PERFORM_LEVEL = 50
     const val APPEAL = 1
-    const val CROWD_MAX = 5
-    const val BURST = 4
+    const val CROWD_MAX = ContestStage.CROWD
+    const val STARS_MAX = ContestStage.STARS
     const val RIVALS = 3
     const val CONDITION_MAX = 5
     const val BLOCK_BERRIES = 3
-    const val SEASONED_RANK = 2
     const val FESTIVAL_OPENS = 3
     const val FESTIVAL_SHOWS = 3
     const val WINNERS_KEPT = 40
     val FESTIVAL_PRIZES = listOf(600, 800, 1_000, 1_200, 1_500)
-    internal val rivalPool = listOf(25, 35, 39, 52, 113, 133, 172, 175, 300, 311, 312, 351, 417, 427, 572)
 
     val RIBBONS: Int get() = ContestKind.entries.size * RANKS.size
 
     fun ribbons(world: WorldData): Int = ContestKind.entries.sumOf { rank(world, it) }
+
+    fun running(data: WorldData): ContestShow? = data.contest?.takeIf { it.current }
 
     fun rank(data: WorldData, kind: ContestKind): Int = data.ribbons[kind.name] ?: 0
 
@@ -142,37 +112,47 @@ object Contests {
         return if (identifiers.all { it in allowed }) data.copy(contestSets = data.contestSets + (key to identifiers)) else null
     }
 
-    fun fits(kind: ContestKind, move: MoveInfo): Boolean = move.type in kind.types
+    fun fits(kind: ContestKind, move: MoveInfo): Boolean = ContestMoves.of(move).kind == kind
 
-    fun effect(move: MoveInfo): ContestEffect? {
-        val power = move.power
-        return when {
-            move.category == MoveCategory.STATUS -> ContestEffect.STEADY
-            move.priority > 0 -> ContestEffect.QUICK
-            power != null && power >= 100 -> ContestEffect.SHOWSTOPPER
-            power != null && power <= 60 -> ContestEffect.ROUSER
-            else -> null
-        }
-    }
+    private fun worth(kind: ContestKind, move: ContestMove): Int = move.effect.worth + kind.feels(move.kind)
 
     fun bestSet(kind: ContestKind, p: OwnedPokemon): List<MoveInfo> {
-        val pool = (Moveset.learnable(p) + p.activeMoves).distinctBy { it.identifier }
-            .sortedWith(compareByDescending<MoveInfo> { fits(kind, it) }.thenByDescending { effect(it) != null }.thenBy { it.name })
-        val fitting = pool.filter { fits(kind, it) }.distinctBy { effect(it) }.take(Moveset.MAX - 1)
-        val steady = pool.filter { effect(it) == ContestEffect.STEADY && it !in fitting }.take(1)
-        return (fitting + steady + pool).distinctBy { it.identifier }.take(Moveset.MAX)
+        val pool = (Moveset.learnable(p) + p.activeMoves).distinctBy { it.identifier }.map { ContestMoves.of(it) }
+            .sortedWith(compareByDescending<ContestMove> { worth(kind, it) }.thenBy { it.move.name })
+        if (pool.size <= Moveset.MAX) return pool.map { it.move }
+        fun pair(a: ContestMove, b: ContestMove): Int = 3 * worth(kind, a) + 2 * worth(kind, b) + if (b.comboAfter(a)) 2 * b.effect.hearts else 0
+        val steady = pool.filter { it.effect.worth > 1 }.ifEmpty { pool }
+        val openers = (steady.take(PAIR_POOL) + steady.filter { it.starts != null }).distinct()
+        var best = listOf(steady.first())
+        var most = -1
+        openers.forEach { a ->
+            steady.forEach { b ->
+                val sum = if (a == b) -1 else pair(a, b)
+                if (sum > most) { most = sum; best = listOf(a, b) }
+            }
+        }
+        val guard = steady.filter { it.effect == ContestEffect.AVOID_STARTLE || it.effect == ContestEffect.AVOID_STARTLE_ONCE }.firstOrNull { it !in best }
+        val rest = steady.sortedByDescending { move -> worth(kind, move) + if (best.any { move.comboAfter(it) }) move.effect.hearts else 0 }
+        return (best + (rest - best.toSet()).take(1) + listOfNotNull(guard) + rest + pool).distinct().take(Moveset.MAX).map { it.move }
     }
 
     fun suits(data: WorldData, kind: ContestKind, p: OwnedPokemon): Int = moves(data, kind, p).count { fits(kind, it) }
 
+    fun edge(season: Int): Int = (season - 1).coerceIn(0, TURNS) * SEASON_HEARTS
+
+    private fun staged(show: ContestShow): ContestShow {
+        val appeals = show.appeals
+        val order = appeals.indices.shuffled(Random(show.seed * 31 + 7)).sortedByDescending { appeals[it] }
+        return show.copy(order = order, stands = List(appeals.size) { ContestStand() })
+    }
+
+    private fun cast(kind: ContestKind, rank: Int, entrant: OwnedPokemon, seed: Long): List<Int> =
+        ContestRivals.at(rank, kind).shuffled(Random(seed * 31 + kind.ordinal)).sortedBy { ContestRivals.of(it).speciesId == entrant.speciesId }
+            .distinctBy { ContestRivals.of(it).speciesId }.take(RIVALS)
+
     fun start(data: WorldData, kind: ContestKind, entrant: OwnedPokemon, seed: Long): ContestShow {
         val rank = rank(data, kind, entrant.id).coerceAtMost(RANKS.lastIndex)
-        val shuffled = rivalPool.filter { it != entrant.speciesId }.shuffled(Random(seed * 31 + kind.ordinal))
-        val returning = rank >= SEASONED_RANK
-        val order = if (returning) shuffled.sortedByDescending { it in data.rivalsMet } else shuffled
-        val rivals = order.distinctBy { RivalHabit.of(it) }.take(RIVALS)
-        val seasoned = if (returning) rivals.filter { it in data.rivalsMet }.toSet() else emptySet()
-        return ContestShow(kind, entrant.id, rank, seed, moves(data, kind, entrant).map { it.identifier }, rivals, condition = condition(data, kind, entrant.id), seasoned = seasoned)
+        return staged(ContestShow(kind, entrant.id, rank, seed, moves(data, kind, entrant).map { it.identifier }, cast(kind, rank, entrant, seed), condition = condition(data, kind, entrant.id)))
     }
 
     fun mastered(data: WorldData): Int = ContestKind.entries.count { rank(data, it) >= RANKS.size }
@@ -187,54 +167,37 @@ object Contests {
         if (!festivalOpen(data)) return null
         val season = season(data)
         val kind = festivalKinds(season).first()
-        val rivals = rivalPool.filter { it != entrant.speciesId }.shuffled(Random(seed * 31 + season)).distinctBy { RivalHabit.of(it) }.take(RIVALS)
-        return ContestShow(kind, entrant.id, RANKS.lastIndex, seed, moves(data, kind, entrant).map { it.identifier }, rivals, condition = condition(data, kind, entrant.id), seasoned = rivals.toSet(), season = season)
+        val cast = cast(kind, RANKS.lastIndex, entrant, seed)
+        return staged(ContestShow(kind, entrant.id, RANKS.lastIndex, seed, moves(data, kind, entrant).map { it.identifier }, cast, condition = condition(data, kind, entrant.id), season = season))
     }
 
     fun nextShow(data: WorldData, show: ContestShow, entrant: OwnedPokemon): ContestShow {
         val stage = show.stage + 1
         val kind = festivalKinds(show.season)[stage]
-        return show.copy(
-            kind = kind, seed = show.seed + 7_919, moves = moves(data, kind, entrant).map { it.identifier }, turns = emptyList(), crowd = 0,
-            condition = condition(data, kind, entrant.id), stage = stage, banked = show.grand,
+        return staged(
+            show.copy(
+                kind = kind, seed = show.seed + 7_919, moves = moves(data, kind, entrant).map { it.identifier }, turns = emptyList(), crowd = 0,
+                condition = condition(data, kind, entrant.id), stage = stage, banked = show.grand,
+            ),
         )
     }
 
-    fun forecast(show: ContestShow, entrant: OwnedPokemon, choice: Int): ContestForecast {
-        val move = show.moveInfos().getOrNull(choice)
-        val last = show.turns.lastOrNull()
-        val effect = move?.let { effect(it) }
-        val fitting = move != null && fits(show.kind, move)
-        val repeated = move != null && last?.move == move.name
-        val combo = fitting && !repeated && last?.fitting == true
-        val jammed = show.jamComing && effect != ContestEffect.STEADY
-        val stirred = if (repeated) 0 else if (!fitting) -1 else if (effect == ContestEffect.ROUSER) 2 else 1
-        val raw = (show.crowd + stirred).coerceIn(0, CROWD_MAX)
-        val burst = raw == CROWD_MAX
-        var hearts = 1 + PERFORM_LEVEL / 25
-        if (fitting) hearts += 2
-        if (combo) hearts += 1
-        if (repeated) hearts -= 2
-        if (jammed) hearts -= 2
-        if (effect == ContestEffect.QUICK && show.turns.isEmpty()) hearts += 2
-        if (effect == ContestEffect.SHOWSTOPPER) hearts += 2
-        if (last?.effect == ContestEffect.SHOWSTOPPER) hearts -= 1
-        if (burst) hearts += BURST
-        return ContestForecast(hearts.coerceAtLeast(0), fitting, combo, repeated, jammed, burst, if (burst) 0 else raw, effect)
-    }
+    private fun stage(show: ContestShow): ContestStage =
+        ContestStage(show.kind, show.order, show.stands, show.crowd, show.turns.size == TURNS - 1, Random(show.seed * 131 + show.turns.size))
 
-    fun play(show: ContestShow, entrant: OwnedPokemon, choice: Int): ContestShow {
-        if (show.over) return show
-        val mine = forecast(show, entrant, choice)
-        val turn = show.turns.size
-        val random = Random(show.seed * 131 + turn)
-        val growth = if (show.festival && turn >= TURNS - (show.season - 1).coerceAtMost(TURNS)) 1 else 0
-        val others = show.rivals.map { rival -> RIVAL_BASE[show.rank] + random.nextInt(2) + show.habits(rival).maxOf { it.extra[turn] } + growth }
-        val name = show.moveInfos().getOrNull(choice)?.name ?: "Struggle"
-        return show.copy(
-            turns = show.turns + ContestTurn(name, listOf(mine.hearts) + others, mine.fitting, mine.combo, mine.jammed, mine.burst, mine.effect),
-            crowd = mine.crowd,
-        )
+    fun forecast(show: ContestShow, choice: Int): ContestForecast =
+        stage(show).forecast(0, show.contestMoves().getOrNull(choice) ?: ContestMoves.struggle)
+
+    fun play(show: ContestShow, choice: Int): ContestShow {
+        if (show.over || !show.current) return show
+        val stage = stage(show)
+        val left = TURNS - 1 - show.turns.size
+        val nerves = Random(show.seed * 257 + show.turns.size)
+        val mine = show.contestMoves().getOrNull(choice) ?: ContestMoves.struggle
+        val picks = listOf(mine) + show.rivals.mapIndexed { i, rival -> ContestRivals.pick(stage, i + 1, rival, show.order.indexOf(i + 1), left, show.festival, nerves) }
+        val (turn, stands) = stage.turn(picks)
+        val next = show.copy(turns = show.turns + turn, crowd = stage.crowd, stands = stands)
+        return next.copy(order = stage.nextOrder(next.totals))
     }
 
     fun prize(data: WorldData, show: ContestShow): ContestPrize? {

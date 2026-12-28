@@ -18,9 +18,33 @@ already holds the rule and the entry only points to it.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/Contests.kt`
 
-### Contests.PERFORM_LEVEL
+### Contests.edge
 
-Every Pokémon performs as if it were level 50. Hearts by level made Master impossible at level 20 however well it was played, and the owner's play test never got past Ultra (28 December 2026). 50 keeps the hearts, and the rivals tuned against them, where they were for the level most collections reach.
+A festival rival gets 2 hearts a season, up to 10, before the first turn. Without it, and with festival rivals as careless as Master ones, a full-condition Charizard won 40 of 40 festivals; now it wins 37 of 40 in season 1 and 34 of 40 in season 6.
+
+### ContestShow.current
+
+`ContestShow.current` is false for a show saved before the Emerald rules: it has no order and no standings, and its hearts were counted another way. Such a show is not converted. It is skipped, and replaced by the next one.
+
+### Contests.bestSet
+
+`Contests.bestSet` looks for the best pair first (a starter and its follower), because a combo is where most hearts are, then adds the strongest other move and one that shrugs off jams. Moves that cost a turn are left out: over five turns they earn less than they show.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/ContestMoves.kt`
+
+### ContestEffect.worth
+
+`ContestEffect.worth` is what a move earns on average, for the best set and for the rivals' choice. It differs from the hearts shown where those hearts depend on the order, the stars, the crowd or luck, and where the move costs later turns.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/ContestStage.kt`
+
+### ContestRivals.WANDERS
+
+`WANDERS` is how often a rival picks by chance: always at Normal, 85%, 70% and 60% at Master. The rivals' own moves are the game's, so this is the only number that sets how hard a rank is. It was tuned with 400 Pokémon at level 20 so that a player who reads the screen wins most Normal shows and about half of Master, and one who taps at random wins clearly less at every rank. The numbers are in `docs/pokelife/MODULES/CONTESTS.md`.
+
+### ContestRivals.OPENING_STEP
+
+A rival's hearts in the appeal round are its condition in Emerald in steps of 120, which gives 0 to 4. Emerald also weighs its sheen and scarf, which this app does not have.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/EvolutionTrialSites.kt`
 
@@ -440,7 +464,7 @@ The rush is worked out from a list of shoppers fixed when the day opens, so it p
 
 ### Join Avenue away sales
 
-`Avenue.settle` walks fixed ten-minute slots counted from the epoch, each with its own seed, and keeps the last slot in `AvenueState.settled`. So settling every minute or once a month gives the same avenue, and a clock set back pays nothing and keeps the later mark. The keeper's cut is taken per sale, because a cut of each settle's total would round differently by how often it ran. The first settle only marks the time, so old saves are not paid for the past. `GameStore.avenueAway` waits while a rush is open, since `Avenue.close` writes that day's shops and money back over the avenue.
+`Avenue.settle` walks fixed ten-minute slots counted from the epoch, each with its own seed, and keeps the last slot in `AvenueState.settled`. So settling every minute or once a month gives the same avenue, and a clock set back pays nothing. A clock that ran far ahead and was then corrected holds the avenue for 8 hours at most, as in the Maison. The keeper's cut is taken per sale, because a cut of each settle's total would round differently by how often it ran. The first settle only marks the time, so old saves are not paid for the past. `GameStore.avenueAway` waits while a rush is open, since `Avenue.close` writes that day's shops and money back over the avenue.
 
 ### Join Avenue regulars
 
@@ -453,6 +477,18 @@ A park day takes a minute and can be played again at once, so the Bag item is ca
 ### Battle Maison
 
 The state keeps the time it has been settled to and never moves it back, so a clock set back earns nothing and the same hours are never paid twice. A clock that ran far ahead and was then corrected would have stopped the Maison for as long as it was wrong, so it now waits 8 hours at most, the most the jump can have paid. The next arrival is kept as a time of its own, so settling in small steps plays the same battles as one long settle, and each battle is seeded from the park seed and its number. Past the 8 hours the wait that was left is carried over to now. A team is a snapshot (species form and shiny colour), so releasing the real Pokémon never breaks a team. Changing a team or the Super line ends the run: otherwise a run built with a strong team could be handed to a one-type team for its trophy. Rentals never count for a style, or four one-type rentals would win the bonus for free. Battles use the app's type chart read at the games' strength (2, a half, and a quarter for an immunity so no battle stalls), because the softened values made type matter too little here. Rentals are middling fully evolved Pokémon, weaker than a suggested team on purpose. Legendary and Mythical Pokémon stay out, as in the games' Maison, so one of them cannot decide every line.
+
+### Rescue Base after a clock change
+
+A clock far ahead that is put right holds the base for its longest away time at most, the most the jump can have paid. Power-ups and the scout move back by the same amount, so none of them is lost or stays on for longer.
+
+### Time away
+
+`TimeAway` holds the two sums every idle game needs: how much of the time since a mark counts, and how far a mark lies beyond the longest wait. The caps stay with each game. `EngineCopiesTest` fails when a game writes its own.
+
+### Wall pieces
+
+The floor art of the region games and of the launcher lists the same 47 wall pieces in two orders, because two tools cut the sheets. `WallPieces` holds the one rule (a corner counts only between two sides) and both orders.
 
 ### Special challenger
 
@@ -487,3 +523,21 @@ Neither game ever asks for ragged rooms (the setting exists and no floor uses it
 ### An arena's openings are placed first
 
 `FloorGenerator.arena` picks the two openings before the corner rocks, and no rock may stand on the square inside an opening. Before, a rock could, which left one wall square standing in the doorway.
+
+### Guild Expedition walks by itself
+
+`DivePilot` only calls the turns a player used to tap, so the rules stay in `DeepDive` and a run is still the same for the same seed and answers. It never answers a question. A question is a `DiveAsk` in the save, so a run resumes on it.
+
+`DivePilot.away` stops before low health and throws away a turn that would end the run. That is what keeps a closed app from losing one.
+
+The leader looks for the nearest square not seen yet, over the real floor, not only the part on the map. It may so turn towards a room a player could not know of; following only the drawn part made it walk back and forth between hallways.
+
+`DiveNote` and `DiveState.owed` keep entries that nothing sets any more. A save from before may hold them, and the save reader stops on a name it does not know. `DeepDive.prepared` gives an unpaid shop tab back.
+
+### A move's reach in a dungeon
+
+`DiveRangeTable.kt` is generated by `tools/rip/dive_ranges.py` from the ranges in Explorers of Sky's own move table; never edit it by hand. Six later moves come from Bulbapedia's list of ranges in later Mystery Dungeon games. The fallback for the rest follows what most special and physical moves of the game do.
+
+### A team's floor on the small map is only a picture
+
+`TripFloors` draws the floor from the trip's start time and the floor's number, so it is the same each time the page opens and nothing is saved. What the team meets or brings back is worked out elsewhere and does not look at it.

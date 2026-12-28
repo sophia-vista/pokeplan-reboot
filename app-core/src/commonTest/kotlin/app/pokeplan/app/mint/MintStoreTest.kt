@@ -443,6 +443,83 @@ class MintStoreTest {
         assertTrue(m.data.savingsTargets.isEmpty())
     }
 
+    private fun Setup.targets() = spy.events.filter { it.kind == MintKind.TARGET }
+
+    @Test
+    fun reachingASavingsTargetPaysOnceAndSaysNothingAboutTheMoney() {
+        val s = setup()
+        val m = s.mint
+        val bank = assertNotNull(m.addAccount("Zorb Savings", AccountType.BANK, "PHP", 41_357).record).id
+        val target = assertNotNull(m.addSavingsTarget("Zorb trip", 51_357, "PHP", listOf(bank)).record)
+        m.record(TxType.INCOME, 9_999, bank)
+        assertTrue(s.targets().isEmpty(), "one centavo short")
+        val before = s.candies
+        m.record(TxType.INCOME, 1, bank)
+        assertEquals(1, s.targets().size)
+        assertTrue(s.candies >= before + 15)
+        assertTrue(s.game.data.rewardLog.any { it.source == "Mint: a target reached" })
+        assertEquals(1, s.game.data.outbreaks.count { it.module == LifeModule.MINT })
+        val text = GameStore.json.encodeToString(MintEvent.serializer(), s.targets().single())
+        for (secret in listOf("51357", "41357", "Zorb", "PHP", bank)) assertTrue(secret !in text, "the event leaked $secret: $text")
+        assertEquals("mint:target:${target.id}", s.targets().single().id)
+
+        m.record(TxType.EXPENSE, 20_000, bank, categoryId = "cat-food")
+        val spent = s.candies
+        m.record(TxType.INCOME, 20_000, bank)
+        assertEquals(spent + app.pokeplan.core.reward.RewardEngine.KEPT_CANDIES, s.candies, "reached again, it pays only for the record")
+        assertEquals(1, s.game.data.outbreaks.count { it.module == LifeModule.MINT })
+    }
+
+    @Test
+    fun aTargetSetOrChangedToWhatIsAlreadyThereIsNotReached() {
+        val s = setup()
+        val m = s.mint
+        val bank = assertNotNull(m.addAccount("Savings", AccountType.BANK, "PHP", 40_000).record).id
+        val easy = assertNotNull(m.addSavingsTarget("Easy", 30_000, "PHP", listOf(bank)).record)
+        m.updateSavingsTarget(easy.copy(targetMinor = 90_000))
+        m.updateSavingsTarget(easy.copy(targetMinor = 35_000))
+        m.record(TxType.INCOME, 100, bank)
+        assertTrue(s.targets().isEmpty())
+    }
+
+    @Test
+    fun aPausedTargetRewardsOffAndARestoredCopyReachNothing() {
+        val s = setup()
+        val m = s.mint
+        val bank = assertNotNull(m.addAccount("Savings", AccountType.BANK, "PHP", 40_000).record).id
+        val target = assertNotNull(m.addSavingsTarget("Trip", 50_000, "PHP", listOf(bank)).record)
+        m.setSavingsTargetStatus(target.id, PlanStatus.PAUSED)
+        val tx = assertNotNull(m.record(TxType.INCOME, 20_000, bank).record)
+        assertTrue(s.targets().isEmpty(), "paused")
+        m.setSavingsTargetStatus(target.id, PlanStatus.ACTIVE)
+        val reached = m.data
+        m.deleteTransaction(tx.id)
+        m.restore(reached)
+        assertTrue(s.targets().isEmpty(), "an undo is not saving")
+        m.deleteTransaction(tx.id)
+        val spent = assertNotNull(m.addAccount("Old", AccountType.BANK, "PHP", 90_000).record).id
+        assertNotNull(m.record(TxType.EXPENSE, 60_000, spent, categoryId = "cat-food").record)
+        assertNotNull(m.addSavingsTarget("Old", 80_000, "PHP", listOf(spent)).record)
+        m.erase(MintKinds.TRANSACTIONS)
+        assertTrue(s.targets().isEmpty(), "clearing records is not saving")
+        m.setProgression(false)
+        m.record(TxType.INCOME, 20_000, bank)
+        assertTrue(s.targets().isEmpty(), "rewards off")
+    }
+
+    @Test
+    fun aReachedTargetIsRememberedHoweverManyRecordsFollow() {
+        val s = setup()
+        val m = s.mint
+        val bank = assertNotNull(m.addAccount("Savings", AccountType.BANK, "PHP", 40_000).record).id
+        val target = assertNotNull(m.addSavingsTarget("Trip", 50_000, "PHP", listOf(bank)).record)
+        m.record(TxType.INCOME, 10_000, bank)
+        s.game.mintAll((1..1_100).map { MintEvent("mint:logged:r$it", MintKind.LOGGED, s.clock.millis, "r$it", bulk = true) })
+        assertTrue(s.game.data.mintPaid.size <= GameStore.MINT_PAID_KEPT + 1)
+        assertTrue("mint:target:${target.id}" in s.game.data.mintPaid)
+        assertNull(s.game.mint(MintEvent("mint:target:${target.id}", MintKind.TARGET, s.clock.millis, target.id)))
+    }
+
     @Test
     fun receiptImagesStayOnTheTransactionAndFollowItsExportAndDeleteLifecycle() {
         val s = setup()

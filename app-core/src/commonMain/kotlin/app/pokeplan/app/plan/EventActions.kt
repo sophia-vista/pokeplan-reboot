@@ -18,7 +18,10 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.log
 import app.pokeplan.app.noted
 
-fun GameStore.restoreEvents(events: List<PlanEvent>) = update { it.copy(events = events) }
+fun GameStore.restoreEvents(events: List<PlanEvent>) = update { d ->
+    val paid = d.events.associate { it.id to it.paid }
+    d.copy(events = events.map { e -> e.copy(paid = e.paid + paid[e.id].orEmpty()) })
+}
 
 fun GameStore.applyEventChanges(replace: List<Pair<PlanEvent, PlanEvent>>, remove: List<PlanEvent>, add: List<PlanEvent> = emptyList()): Int {
     val current = data.events.associateBy { it.id }

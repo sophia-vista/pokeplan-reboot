@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -41,5 +42,21 @@ class EverydayTest {
     @Test fun tripAndMoneyText() {
         assertEquals(12.5, Everyday.tripCost(100.0, 16.0, 2.0)); assertNull(Everyday.tripCost(100.0, 0.0, 2.0))
         assertEquals("12.50", Everyday.money(12.5)); assertEquals("0.05", Everyday.money(0.05)); assertEquals("-3.00", Everyday.money(-3.0))
+    }
+
+    @Test fun datesCountDaysWeeksAndTheDayOfTheYear() {
+        val today = LocalDate(2026, 12, 28)
+        assertEquals(listOf("48 days from today", "6 weeks and 6 days", "A Sunday, day 45 of the year"), Everyday.dateFacts(today, LocalDate(2027, 2, 14)))
+        assertEquals(listOf("14 days ago", "2 weeks", "A Monday, day 348 of the year"), Everyday.dateFacts(today, LocalDate(2026, 12, 14)))
+        assertEquals(listOf("1 day from today", "A Tuesday, day 363 of the year"), Everyday.dateFacts(today, LocalDate(2026, 12, 29)))
+        assertEquals(listOf("Today", "A Monday, day 362 of the year"), Everyday.dateFacts(today, today))
+        assertEquals("8 days from today", Everyday.dateFacts(today, LocalDate(2027, 1, 5)).first())
+        assertEquals("1 week and 1 day", Everyday.dateFacts(today, LocalDate(2027, 1, 5))[1])
+    }
+
+    @Test fun datesMoveForwardsAndBack() {
+        assertEquals(LocalDate(2027, 3, 16), Everyday.daysLater(LocalDate(2027, 2, 14), 30)); assertEquals("30 days later", Everyday.laterWords(30))
+        assertEquals(LocalDate(2028, 2, 29), Everyday.daysLater(LocalDate(2028, 3, 1), -1)); assertEquals("1 day earlier", Everyday.laterWords(-1))
+        assertNull(Everyday.daysLater(LocalDate(2027, 2, 14), Everyday.DAYS_MAX + 1)); assertNull(Everyday.daysLater(LocalDate(2027, 2, 14), Int.MIN_VALUE))
     }
 }
