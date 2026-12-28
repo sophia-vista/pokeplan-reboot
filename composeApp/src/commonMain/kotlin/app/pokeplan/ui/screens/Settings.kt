@@ -494,7 +494,7 @@ internal fun InMe(model: AppModel, notifications: String, rewards: Boolean?, loc
 }
 
 @Composable
-private fun BlockedLine(text: String, allow: () -> Unit) {
+internal fun BlockedLine(text: String, allow: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Danger)
         PixelButton("Allow", allow, color = Pixel.Tone, compact = true)

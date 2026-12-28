@@ -102,7 +102,7 @@ object WakeAlarms {
         return (if (known) alarms.map { if (it.id == alarm.id) next else it } else alarms + next).sortedWith(ORDER)
     }
 
-    private val ORDER = compareBy<WakeAlarm>({ it.time }, { it.name }, { it.id })
+    internal val ORDER = compareBy<WakeAlarm>({ it.time }, { it.name }, { it.id })
 
     private fun tidy(alarm: WakeAlarm): WakeAlarm = alarm.copy(
         time = LocalTime(alarm.time.hour, alarm.time.minute),

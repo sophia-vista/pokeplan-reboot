@@ -118,6 +118,10 @@ import app.pokeplan.app.world.avenueSave
 import app.pokeplan.world.stockUpAll
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariSave
+import app.pokeplan.app.gear.alarmNew
+import app.pokeplan.app.gear.alarmSet
+import app.pokeplan.app.gear.alarmSkipNext
+import app.pokeplan.app.gear.alarmTurn
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
@@ -284,6 +288,42 @@ class ScreenshotTest {
         shot("wake", listOf(ring(25, "Work")), 6)
         shot("wake-last-snooze", listOf(ring(143, "", used = 3)), 15)
         shot("wake-xl", listOf(ring(25, "Early shift at the bakery"), ring(25, "Water plants")), 6, fontScale = 1.3f)
+    }
+
+    @Test
+    fun clockPages() {
+        val week = kotlinx.datetime.DayOfWeek.entries
+        pinDay()
+        val store = started()
+        val (pikachu, snorlax, jigglypuff) = listOf(25, 143, 39).map { store.grantPokemon(it, "test").id }
+        fun set(hour: Int, minute: Int, name: String, days: Set<kotlinx.datetime.DayOfWeek>, waker: String, on: Boolean = true) {
+            val alarm = store.alarmNew(kotlinx.datetime.LocalTime(hour, minute)).copy(name = name, days = days, pokemonId = waker)
+            store.alarmSet(alarm)
+            if (!on) store.alarmTurn(alarm.id, false)
+        }
+        val model = AppModel(store, phone = object : app.pokeplan.app.platform.PhoneState { override val screenOff = false; override val inCall = false; override val fullScreenAlarms = false })
+        fun shot(name: String, height: Int = 1500, fontScale: Float = 1f, dark: Boolean = false, body: @androidx.compose.runtime.Composable () -> Unit) =
+            render(name, height = height, fontScale = fontScale) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.GEAR) { body() } } } }
+        val alarms = app.pokeplan.core.pokemon.GearTool.ALARM
+        shot("clock-empty") { app.pokeplan.ui.gear.GearScreen(model, start = alarms) {} }
+        set(6, 30, "Work", week.take(5).toSet(), pikachu)
+        set(8, 0, "Slow morning", week.drop(5).toSet(), snorlax)
+        set(15, 45, "Pick up laundry", emptySet(), jigglypuff, on = false)
+        store.alarmSkipNext(store.data.gear.alarms.first().id)
+        shot("clock-alarms") { app.pokeplan.ui.gear.GearScreen(model, start = alarms) {} }
+        shot("clock-alarms-dark", dark = true) { app.pokeplan.ui.gear.GearScreen(model, start = alarms) {} }
+        shot("clock-alarms-xl", height = 2000, fontScale = 1.3f) { app.pokeplan.ui.gear.GearScreen(model, start = alarms) {} }
+        shot("clock-world") { app.pokeplan.ui.gear.GearScreen(model, start = app.pokeplan.core.pokemon.GearTool.WORLD_CLOCK) {} }
+        val first = store.data.gear.alarms.first().id
+        shot("clock-alarm", height = 2000) { app.pokeplan.ui.gear.AlarmPage(model, first) {} }
+        shot("clock-alarm-dark", height = 2000, dark = true) { app.pokeplan.ui.gear.AlarmPage(model, first) {} }
+        shot("clock-alarm-xl", height = 2600, fontScale = 1.3f) { app.pokeplan.ui.gear.AlarmPage(model, first) {} }
+        shot("clock-alarm-new", height = 2000) { app.pokeplan.ui.gear.AlarmPage(model, app.pokeplan.ui.gear.NEW_ALARM) {} }
+        store.changeSettings { it.copy(clock12Hour = true) }
+        AppFormats.apply(store.data.settings)
+        shot("clock-alarm-12h", height = 2000) { app.pokeplan.ui.gear.AlarmPage(model, first) {} }
+        store.changeSettings { it.copy(clock12Hour = false) }
+        AppFormats.apply(store.data.settings)
     }
 
     private fun millisNow(plus: Long) { clock.millis += plus }

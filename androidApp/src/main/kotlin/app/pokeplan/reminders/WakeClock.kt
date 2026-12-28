@@ -126,7 +126,7 @@ object WakeClock {
         PendingIntent.getBroadcast(context, code, Intent(context, WakeReceiver::class.java).setAction(action), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-        context, OPEN_CODE, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.GEAR.name),
+        context, OPEN_CODE, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.CLOCK.name),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 

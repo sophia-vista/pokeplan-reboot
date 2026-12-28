@@ -187,6 +187,9 @@ private fun GameStore.changeAlarm(id: String, change: (WakeAlarm) -> WakeAlarm) 
 fun GameStore.alarmTurn(id: String, on: Boolean) = changeAlarm(id) { WakeAlarms.turned(it, on, nowMillis, zone) }
 fun GameStore.alarmSkipNext(id: String) = changeAlarm(id) { WakeAlarms.skipNext(it, nowMillis, zone) }
 fun GameStore.alarmKeepNext(id: String) = changeAlarm(id) { it.copy(skip = null) }
+val GameStore.clockZone: TimeZone get() = zone
+fun GameStore.alarmNew(time: LocalTime): WakeAlarm = WakeAlarm(newId(), time)
+fun GameStore.alarmPutBack(alarm: WakeAlarm) = changeGear { g -> if (g.alarms.any { it.id == alarm.id }) g else g.copy(alarms = (g.alarms + alarm).sortedWith(WakeAlarms.ORDER)) }
 fun GameStore.alarmRemove(id: String) = changeGear { g -> g.copy(alarms = g.alarms.filter { it.id != id }) }
 
 fun GameStore.alarmsSettle() {

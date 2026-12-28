@@ -24,6 +24,7 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 | **Photo details** | Shows what a photo says about itself; removes its location or all details; corrects date, description, camera and orientation | None (system picker) | HEIC is read only. The saved copy is read back to say what is left |
 | **Locket photo dater** (temporary) | Copies the owner's Locket photos with the date and time they were taken | Accessibility service for Locket only, and photo access | See "Locket" below |
 | **PDF to text** | Takes the words out of a typed PDF, to search, copy, save as a text file or send to Notes | None (system picker) | A scanned page has no text, and the page says so. At most 30 MB and 500 pages. A PDF with a password is refused. The file is not kept |
+| **Alarm** | Up to 20 alarms, each with a time, days, name, sound and the Pokémon that wakes you | Notifications, and alarms over the lock screen | See "Clock" below |
 | **Timer** | Up to 8 named timers, 1 second to 99 hours, that ring with the app closed | Notifications | Says so when the phone cannot promise an exact ring. The shared reminders engine delivers the ring |
 | **Stopwatch** | Laps, fastest and slowest, copy the laps | None | Time must survive the app closing |
 | **World clock** | Time and date in chosen places, a time converted, date sums | None | Daylight saving comes from the phone's time zone data |
@@ -58,6 +59,7 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 - A tool fills the screen without a box around it. Its keys are large, and a row has one main key.
 - **Calculator:** the sum and its answer above keys that fill the width. History is a key in the header, and scientific keys are behind **More functions**.
 - **Timer:** each timer is a line with its time and one key. A tap on a length starts a new timer at once.
+- **Clock** is one page with four tabs: Alarm, Timer, Stopwatch and World. Each keeps its own place in the list and opens the page on its tab.
 - All tools stay. The player may remove any of them from the list and add it back: **Remove from Gear** is in the tool's Menu, and **Removed tools** at the foot of the list has **Add**. A removed tool leaves the list, search, favourites and recents. Nothing of it is deleted.
 - Removing Locket also turns its accessibility service off. Adding it back means allowing it again in Android settings.
 
@@ -67,6 +69,19 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 - Favourites and recent tools are separate. Favourites stay until changed; recents can be cleared.
 - **Units** and **Currency** are always the top two keys.
 - The whole list is always one clear step away.
+
+### Clock
+
+- **Own app icon:** PokéLife Clock opens the Alarm tab.
+- **The list** shows each alarm's time, name, days and Pokémon, with a switch, and how long until the next one rings. An alarm without days rings once, then turns itself off.
+- **Skip next** leaves out one time only. The row says which day it skips.
+- **The Pokémon** is the buddy, or one the player owns. Choosing it moves it nowhere. If it is let go, the buddy takes over.
+- **Sound:** its cry, one of four Mystery Dungeon tunes, or the phone's own alarm sound, at alarm volume, also when the phone is silent. It gets louder at once, or over 15, 30 or 60 seconds.
+- **Snooze** is off, or 5 to 20 minutes, up to 5 times. A notification says until when, with **Stop**.
+- **Ringing** fills the screen, also when the phone is locked, with only Stop and Snooze. Nothing private shows. After 10 minutes it stops and a notification says so.
+- A restart, an update or a new time zone keeps every alarm at its time on the clock. It rings before the first unlock after a restart too.
+- While an alarm is on, the page says when the phone may ring late, blocks notifications or the locked screen, or has its alarm volume off, with the setting to open.
+- No reward, no streak and no puzzle to stop it.
 
 ### Currency
 
@@ -166,7 +181,6 @@ Nothing here is a claim about how a tool behaves on a real phone.
 | Unit price, ratio, recipe scaling, tax-inclusive prices and custom shares in Everyday sums; saved timer presets; World clock search; quick tiles for flashlight and timer | REP-042 |
 | QR codes for Wi-Fi and contacts; true north and calibration for Compass; torque and density units; a helper's sprite as the tool's menu icon; notes and typed coordinates for Waypoints; clearing recents and ordering favourites; currency rate history and `pokelife://gear/<tool>` links | REP-274 |
 | **Gallery:** the phone's photos and videos, with its own app icon, good enough to replace the phone's gallery (owner, 25 December 2026) | REP-310 |
-| **Clock and alarms:** alarms a Pokémon wakes you with, plus the timers, stopwatch and world clock, with its own app icon (owner, 25 December 2026) | REP-311 |
 | **Document scanner:** paper to PDF and text, into MINT receipts and HEAL records (owner, 25 December 2026) | REP-312 |
 | A fuller video engine, installed only when needed and removable (owner, 24 December 2026) | REP-111 |
 

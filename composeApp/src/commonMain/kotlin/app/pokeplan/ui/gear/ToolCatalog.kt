@@ -30,6 +30,7 @@ class ToolInfo(val tool: GearTool, val category: ToolCategory, val description: 
 
     val face: Int get() = when (tool) {
         GearTool.PICKER -> 35
+        GearTool.ALARM -> 164
         GearTool.TIMER -> 358
         GearTool.STOPWATCH -> 291
         GearTool.WORLD_CLOCK -> 163
@@ -66,6 +67,7 @@ object ToolCatalog {
         ToolInfo(GearTool.EXIF, ToolCategory.PICTURES, "See what a photo says about itself, and remove its location or change its details in a copy", listOf("exif", "metadata", "location", "gps", "privacy", "photo", "picture", "image", "date", "camera", "strip", "remove", "geotag", "details", "info")),
         ToolInfo(GearTool.PDF, ToolCategory.PICTURES, "Take the words out of a typed PDF, then search, copy or keep them", listOf("pdf", "text", "extract", "document", "reader", "study", "notes")),
         ToolInfo(GearTool.LOCKET, ToolCategory.PICTURES, "Temporary: copy your Locket photos with the date and time they were taken (reads Locket's screen)", listOf("locket", "photo", "picture", "image", "date", "time", "metadata", "rename", "download", "copy", "backup", "widget", "exif")),
+        ToolInfo(GearTool.ALARM, ToolCategory.TIME_SUMS, "A Pokémon wakes you, also when locked", listOf("clock", "wake", "wake up", "morning", "ring", "snooze", "sleep", "buddy", "cry")),
         ToolInfo(GearTool.TIMER, ToolCategory.TIME_SUMS, "Several timers that ring even when the app is closed", listOf("countdown", "alarm", "cooking", "egg", "tea", "remind", "minutes")),
         ToolInfo(GearTool.STOPWATCH, ToolCategory.TIME_SUMS, "Time something, with laps", listOf("laps", "lap", "race", "split", "timing", "run")),
         ToolInfo(GearTool.WORLD_CLOCK, ToolCategory.TIME_SUMS, "The time in other places, a time converted, and date sums", listOf("time zone", "timezone", "zone", "tokyo", "london", "new york", "utc", "gmt", "date", "days", "countdown", "difference", "jet lag", "meeting")),

@@ -24,6 +24,8 @@ interface PhoneState {
 
     val alarmRinging: Boolean get() = false
 
+    val snoozedAlarms: Map<String, Long> get() = emptyMap()
+
     val notificationsAllowed: Boolean get() = true
 
     fun openNotificationSettings() {}

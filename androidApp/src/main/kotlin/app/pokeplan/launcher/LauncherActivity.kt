@@ -268,6 +268,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
 
     override fun open(key: String) {
         val info = entries[key] ?: return reloadApps()
+        if (info.componentName.packageName == packageName && info.componentName.className == MainActivity.CLOCK_ENTRY) return enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.CLOCK.name))
         if (info.componentName.packageName == packageName && info.componentName.className != app.pokeplan.CameraActivity::class.java.name) return enterApp(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Place.HOME.name))
         try {
             launcherApps.startMainActivity(info.componentName, info.user, null, null)

@@ -598,6 +598,16 @@ The four Dream spots for dreamers are fixed positions given as shares of the sce
 
 Dream shows only the lead, asleep until touched. The hot spring, its visitors and Care Play belong to Calm.
 
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/AlarmWords.kt`
+
+### ClockTab
+
+Each tab of the Clock page is a tool, so favourites, recents, removed tools and helpers saved under Timer, Stopwatch and World clock keep working. Changing tabs is not counted as using a tool.
+
+### AlarmWords.ringsIn
+
+The wait is rounded up to the next minute, so an alarm that has yet to ring never reads 0 min.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/CalcEngine.kt`
 
 ### CalcEngine rules

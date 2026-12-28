@@ -10,6 +10,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import androidx.compose.foundation.clickable
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.screens.NavSheet
+import app.pokeplan.ui.screens.PageTabs
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.focusRing
 import androidx.compose.ui.semantics.Role
@@ -76,6 +77,8 @@ fun GearScreen(model: AppModel, start: GearTool? = null, onClose: () -> Unit) = 
 private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
     var open by remember { mutableStateOf(start) }
     var used by remember { mutableIntStateOf(0) }
+    var tabbed by remember { mutableStateOf(false) }
+    var alarm by remember { mutableStateOf<String?>(null) }
     val tool = open
     val store = model.store
     val gear = model.data.gear
@@ -108,7 +111,13 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             }
         }
     } else {
-        LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
+        val clock = ClockTab.of(tool)
+        LaunchedEffect(tool) {
+            if (!tabbed) store.gearUsed(tool)
+            store.gearKept(tool)
+        }
+        val editing = alarm
+        if (tool == GearTool.ALARM && editing != null) return AlarmPage(model, editing) { alarm = null }
         if (tool == GearTool.COMPOSITION) {
             app.pokeplan.ui.BackHandler { open = null }
             CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used, offer = true) { sheet = true } }
@@ -116,7 +125,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
             return
         }
         SectionScaffold(
-            tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
+            if (clock != null) "Clock" else tool.label, null, { open = null; tabbed = false }, color = ModuleAccent.GEAR.header,
             trailing = {
                 if (tool == GearTool.CALCULATOR) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -128,7 +137,9 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         ) {
             val onUse: () -> Unit = { used++ }
             val helper: @Composable () -> Unit = { HelperBar(model, tool, used) { sheet = true } }
+            if (clock != null) PageTabs(ClockTab.entries, clock, { it.label }) { tabbed = true; open = it.tool }
             when (tool) {
+                GearTool.ALARM -> AlarmTool(model, onUse) { alarm = it }
                 GearTool.FLASHLIGHT -> FlashlightTool(model, onUse)
                 GearTool.CALCULATOR -> CalculatorTool(model, onUse, history, helper) { history = false }
                 GearTool.CURRENCY -> CurrencyTool(model, onUse)
@@ -259,6 +270,7 @@ private fun reactionFor(tool: GearTool): Pair<Boolean, String> = when (tool) {
     GearTool.CURRENCY -> true to "amulet-coin"
     GearTool.PICKER -> true to "star-piece"
     GearTool.UNITS -> false to "sliders"
+    GearTool.ALARM -> false to "bell"
     GearTool.TIMER -> false to "clock"
     GearTool.STOPWATCH -> false to "clock"
     GearTool.EVERYDAY -> false to "clipboard"

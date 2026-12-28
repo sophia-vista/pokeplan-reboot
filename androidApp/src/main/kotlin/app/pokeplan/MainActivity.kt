@@ -438,7 +438,7 @@ class MainActivity : ComponentActivity() {
         }
         val shared = send?.let { it.getStringExtra(Intent.EXTRA_TEXT) ?: it.getStringExtra(Intent.EXTRA_SUBJECT) }?.takeIf { it.isNotBlank() }
         return AppLaunch(
-            place = intent?.getStringExtra(EXTRA_TAB)?.let { name -> Place.entries.firstOrNull { it.name == name } },
+            place = intent?.getStringExtra(EXTRA_TAB)?.let { name -> Place.entries.firstOrNull { it.name == name } } ?: Place.CLOCK.takeIf { fromClock(intent) },
             pokemon = intent?.getStringExtra(EXTRA_POKEMON),
             addTask = intent?.extras?.get(EXTRA_ADD_TASK)?.toString() == "true",
             newNote = intent?.extras?.get(EXTRA_NEW_NOTE)?.toString() == "true",
@@ -487,6 +487,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_TAB = "app.pokeplan.TAB"
+        const val CLOCK_ENTRY = "app.pokeplan.ClockEntry"
         const val EXTRA_POKEMON = "app.pokeplan.POKEMON"
         const val EXTRA_ADD_TASK = "app.pokeplan.ADD_TASK"
         const val EXTRA_NEW_NOTE = "app.pokeplan.NEW_NOTE"
@@ -511,3 +512,6 @@ internal fun takeStartFocus(intent: Intent?): Boolean {
     intent.removeExtra(MainActivity.EXTRA_START_FOCUS)
     return intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 }
+
+internal fun fromClock(intent: Intent?): Boolean =
+    intent != null && intent.component?.className == MainActivity.CLOCK_ENTRY && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0

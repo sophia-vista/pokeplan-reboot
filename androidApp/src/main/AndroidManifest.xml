@@ -76,6 +76,18 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <activity-alias
+            android:name=".ClockEntry"
+            android:exported="true"
+            android:label="@string/clock_label"
+            android:icon="@mipmap/ic_clock"
+            android:roundIcon="@mipmap/ic_clock"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity
             android:name=".launcher.LauncherActivity"
             android:exported="true"

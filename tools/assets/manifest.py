@@ -224,6 +224,8 @@ class Classifier:
         if asset_id.startswith('android/'):
             if path.name == 'pokelife_notify.ogg':
                 return 'notification-sound', '-', 'rescue-sound-dump', MYSTERY
+            if path.name.startswith('ic_clock'):
+                return 'clock-icon', '-', 'spritecollab', self.sprite_credits.get('164', 'unknown')
             if path.name.startswith('ic_camera'):
                 return 'camera-icon', '-', 'pokeapi-sprites', GAME
             return 'app-icon', '-', 'app-icon', 'unknown'

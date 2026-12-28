@@ -60,6 +60,10 @@ The camera is declared optional, and its permission is asked only when the camer
 
 The notification listener and the SMS receiver are declared disabled. While they are off Android never binds the listener or wakes the receiver, so nothing is read at all.
 
+### PokéLife Clock entry
+
+The Clock icon is an alias of MainActivity, not an activity of its own: the page needs the save and the app's own navigation, and a second task would show two copies of the app. A return from Recents repeats the old launch, so it does not open the Clock again.
+
 ### PokéLife Camera entry points
 
 The camera has its own launcher entry and task and answers the system camera intents, including the secure lock screen camera, where it never opens the save.

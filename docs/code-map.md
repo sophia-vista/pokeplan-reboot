@@ -435,7 +435,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | GEAR's page, tool list and categories | `gear/Gear.kt`, `gear/ToolCatalog.kt` |
 | Calculator, everyday sums, units | `gear/CalcEngine.kt`, `gear/Everyday.kt`, `gear/UnitCatalog.kt` |
 | Currency, rates | `gear/GearCurrency.kt`, `gear/Currencies.kt`, `gear/Rates.kt` |
-| Timers, stopwatch, world clock | `gear/GearTime.kt`, `gear/GearClock.kt` |
+| Clock: alarms, timers, stopwatch, world clock | `gear/GearAlarm.kt`, `gear/AlarmWords.kt`, `gear/GearTime.kt`, `gear/GearClock.kt` |
 | Compass and level, flashlight | `gear/GearSensors.kt`, `gear/GearLight.kt` |
 | Waypoints, sound meter, QR codes, network | `gear/GearField.kt` |
 | Picker, coin | `gear/GearRandom.kt` |

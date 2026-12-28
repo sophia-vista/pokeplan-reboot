@@ -134,8 +134,10 @@ internal class RecordReturn(val tab: Tab, val landed: String, val restore: () ->
 val LocalRecordBack = androidx.compose.runtime.staticCompositionLocalOf<((() -> Unit) -> Unit)?> { null }
 
 enum class Place(val tab: Tab) {
-    HOME(Tab.HOME), PLAN(Tab.MODULES), PLANNER(Tab.MODULES), FOCUS(Tab.MODULES), COLLECTION(Tab.COLLECTION), PARTY(Tab.COLLECTION), ME(Tab.ME), CARE(Tab.MODULES), HEAL(Tab.MODULES), MINT(Tab.MODULES), BASE(Tab.MODULES), LINK(Tab.MODULES), GEAR(Tab.HOME), WORLD(Tab.MODULES),
+    HOME(Tab.HOME), PLAN(Tab.MODULES), PLANNER(Tab.MODULES), FOCUS(Tab.MODULES), COLLECTION(Tab.COLLECTION), PARTY(Tab.COLLECTION), ME(Tab.ME), CARE(Tab.MODULES), HEAL(Tab.MODULES), MINT(Tab.MODULES), BASE(Tab.MODULES), LINK(Tab.MODULES), GEAR(Tab.HOME), CLOCK(Tab.HOME), WORLD(Tab.MODULES),
 }
+
+class GearStart(val tool: app.pokeplan.core.pokemon.GearTool)
 
 class AppModel(
     val store: GameStore, val motion: MotionSource? = null,
@@ -238,6 +240,7 @@ class AppModel(
     val moduleLeftAt: MutableMap<String, Long> = mutableMapOf()
 
     var gearOpen: Boolean by mutableStateOf(false)
+    var gearStart: GearStart? by mutableStateOf(null)
     var playing: Boolean by mutableStateOf(false)
 
     /** Quick fill (REP-119): the deck is open, for one module or (null) for every module. */
@@ -735,7 +738,7 @@ class AppModel(
     fun open(place: Place, focusTab: Boolean) {
         recordReturn = null
         // A destination replaces the Pokégear when it is open, or the new screen would open behind it; only Gear asks for it.
-        if (place != Place.GEAR) gearOpen = false
+        if (place != Place.GEAR) { gearOpen = false; gearStart = null }
         when (place) {
             Place.PLAN -> { module = Module.PLAN; planSection = null }
             Place.PLANNER -> { module = Module.PLAN; planSection = null }
@@ -748,6 +751,7 @@ class AppModel(
             Place.LINK -> { module = Module.LINK; linkSection = null; linkPersonId = null }
             Place.PARTY -> openParty = true
             Place.GEAR -> gearOpen = true
+            Place.CLOCK -> { gearStart = GearStart(app.pokeplan.core.pokemon.GearTool.ALARM); gearOpen = true }
             Place.WORLD -> { module = Module.WORLD; worldSection = null }
             else -> {}
         }
@@ -1153,7 +1157,9 @@ internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launche
                         }
                         if (model.gearOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(app.pokeplan.ui.theme.ModuleAccent.GEAR.accent)) {
-                                app.pokeplan.ui.gear.GearScreen(model) { model.gearOpen = false }
+                                androidx.compose.runtime.key(model.gearStart) {
+                                    app.pokeplan.ui.gear.GearScreen(model, model.gearStart?.tool) { model.gearOpen = false; model.gearStart = null }
+                                }
                             }
                         }
                     }

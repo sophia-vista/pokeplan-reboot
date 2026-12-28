@@ -59,6 +59,9 @@ class AndroidPhoneState(private val context: Context) : PhoneState {
     override val alarmRinging: Boolean
         get() = app.pokeplan.reminders.WakeService.ringing.value.isNotEmpty()
 
+    override val snoozedAlarms: Map<String, Long>
+        get() = app.pokeplan.reminders.WakeClock.shelf(context).snoozed.associate { it.shelved.alarm.id to it.at }
+
     override val alarmVolumeOff: Boolean
         get() = context.getSystemService(android.media.AudioManager::class.java)?.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0
 

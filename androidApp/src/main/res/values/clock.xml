@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_clock_background">#F6E3B4</color>
+    <string name="clock_label">PokéLife Clock</string>
+</resources>

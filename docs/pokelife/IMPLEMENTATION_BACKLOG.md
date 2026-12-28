@@ -182,7 +182,7 @@ CARE and LINK have no rows of their own.
 | Id | Still open | Needs |
 |---|---|---|
 | REP-312 | **Document scanner:** paper to PDF and text, into MINT receipts and HEAL records | Rules and drawings first; ask before a new dependency |
-| REP-311 | **Clock and alarms:** alarms a Pokémon wakes you with, plus the existing timers, stopwatch and world clock, with its own app icon | Rules and drawings first |
+| REP-311 | **Clock and alarms:** alarms a Pokémon wakes you with, plus the existing timers, stopwatch and world clock, with its own app icon | Built, rules in `MODULES/GEAR.md`, "Clock". Checks on a phone are left: locked, silent, after a restart, battery saving |
 | REP-042 | **GEAR depth:** unit price, ratios, recipe scaling, prices with VAT and custom shares, date sums in a better place, kept timer presets, World clock search and free ordering, flashlight and timer quick tiles, a steadier stopwatch, focus length steps on the slider, fewer ways to reach the same tools | - |
 | REP-274 | **GEAR extras:** currency rate history and alerts, direct links to a tool, QR codes for Wi-Fi and contacts, true north and calibration for Compass, torque and density units, a helper's sprite as the tool's menu icon, notes and typed coordinates for Waypoints, clearing recents and ordering favourites | - |
 | REP-111 | **Fuller Media Converter,** installed only when needed and removable, as GEAR tools should be. First check whether an app installed from an APK can add and remove ffmpeg at all | Feasibility first |

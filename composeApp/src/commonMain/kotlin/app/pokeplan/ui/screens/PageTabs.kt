@@ -64,7 +64,7 @@ internal fun <T> PageTabs(tabs: List<T>, selected: T, label: (T) -> String, onSe
             if (fits) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup()) {
                 tabs.forEach { t -> tab(t, Modifier.weight(label(t).length + 3f).fillMaxHeight()) }
             } else FlowRow(Modifier.fillMaxWidth().selectableGroup()) {
-                tabs.forEach { t -> tab(t, Modifier.weight(1f)) }
+                tabs.forEach { t -> tab(t, Modifier.weight(measurer.measure(label(t), style).size.width.coerceAtLeast(1).toFloat())) }
             }
         }
         Rule()

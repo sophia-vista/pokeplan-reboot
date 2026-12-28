@@ -38,4 +38,13 @@ class ShortcutsTest : AndroidTestBase() {
         val intent = Intent().putExtra(MainActivity.EXTRA_START_FOCUS, "true").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
         assertFalse(takeStartFocus(intent))
     }
+
+    @Test fun theClockIconOpensTheClockButNotFromRecents() {
+        val intent = Intent(Intent.ACTION_MAIN).setClassName(context.packageName, MainActivity.CLOCK_ENTRY)
+        assertTrue(fromClock(intent))
+        assertFalse(fromClock(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)))
+        assertFalse(fromClock(Intent(context, MainActivity::class.java)))
+        val info = context.packageManager.getActivityInfo(android.content.ComponentName(context.packageName, MainActivity.CLOCK_ENTRY), 0)
+        assertEquals(MainActivity::class.java.name, info.targetActivity)
+    }
 }

@@ -18,7 +18,7 @@ class ToolCatalogTest {
     fun searchFindsToolsBySynonymAndSlip() {
         fun first(q: String) = ToolCatalog.search(q).firstOrNull()?.tool
         assertEquals(GearTool.UNITS, first("lbs")); assertEquals(GearTool.CURRENCY, first("yen")); assertEquals(GearTool.FLASHLIGHT, first("torch"))
-        assertEquals(GearTool.TIMER, first("countdown")); assertEquals(GearTool.STOPWATCH, first("laps")); assertEquals(GearTool.PICKER, first("dinner"))
+        assertEquals(GearTool.ALARM, first("alarm")); assertEquals(GearTool.ALARM, first("wake")); assertEquals(GearTool.TIMER, first("countdown")); assertEquals(GearTool.STOPWATCH, first("laps")); assertEquals(GearTool.PICKER, first("dinner"))
         assertEquals(GearTool.PICKER, first("d20")); assertEquals(GearTool.CALCULATOR, first("percent")); assertEquals(GearTool.CALCULATOR, first("Calculator"))
         assertEquals(GearTool.FLASHLIGHT, first("flashligt"), "one wrong letter in a longer word")
         assertTrue(ToolCatalog.search("convert").map { it.tool }.containsAll(listOf(GearTool.UNITS, GearTool.CURRENCY)))
