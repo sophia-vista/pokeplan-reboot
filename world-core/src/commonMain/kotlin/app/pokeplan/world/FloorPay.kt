@@ -11,7 +11,11 @@ object FloorPay {
 
     const val TRAINING_PER_HOUR = 2.0
 
-    const val HAUL_RANK_BONUS = 0.06
+    const val HAUL_ITEMS_PER_HOUR = 0.5
+
+    const val BOXES_PER_HOUR = 0.5
+
+    const val RANK_BONUS = 0.06
 
     fun hours(dungeon: DungeonDef): Double = dungeon.baseFloorSeconds / 3600.0
 
@@ -23,7 +27,7 @@ object FloorPay {
 
     fun xp(dungeon: DungeonDef, base: Int): Int = (base * share(dungeon) * XP_SHARE).roundToInt().coerceAtLeast(1)
 
-    fun boxes(dungeon: DungeonDef): Double = hours(dungeon) * pokePerHour(dungeon) / POKE_PER_HOUR.first()
+    fun boxes(dungeon: DungeonDef): Double = BOXES_PER_HOUR * timeAndRank(dungeon)
 
     fun berries(dungeon: DungeonDef): Int = 1 + hours(dungeon).toInt()
 
@@ -32,9 +36,11 @@ object FloorPay {
         return ((from + floors) * each + ROUNDING).toInt() - (from * each + ROUNDING).toInt()
     }
 
-    fun haul(dungeon: DungeonDef): Double = hours(dungeon) * TRAINING_PER_HOUR * (1 + HAUL_RANK_BONUS * dungeon.needs.ordinal)
+    fun haul(dungeon: DungeonDef): Double = TRAINING_PER_HOUR * timeAndRank(dungeon)
 
-    fun hauled(dungeon: DungeonDef, size: Int): Int = (size * haul(dungeon)).roundToInt().coerceAtLeast(size)
+    fun hauled(dungeon: DungeonDef, size: Int): Int = (size * HAUL_ITEMS_PER_HOUR * timeAndRank(dungeon)).roundToInt().coerceAtLeast(size)
+
+    private fun timeAndRank(dungeon: DungeonDef): Double = hours(dungeon) * (1 + RANK_BONUS * dungeon.needs.ordinal)
 
     private fun averageFloor(dungeon: DungeonDef): Double = 8.0 + dungeon.floors
 

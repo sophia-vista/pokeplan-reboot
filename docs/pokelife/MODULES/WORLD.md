@@ -150,7 +150,7 @@ An ability that helps a WORLD skill does not count here. **How fast?** names eve
 | Poké an hour | 11 | 13 | 15 | 19 | 22.5 | 26 |
 
 - A floor's share follows its height: later floors of a dungeon pay more than its first ones. Exploration XP is a quarter more than that share. A stronger team takes less time and earns more an hour.
-- Treasure boxes follow the same table. Berries, Pokémon XP, skill XP, feathers and hauls follow the time a floor takes.
+- Treasure boxes, berries, Pokémon XP, skill XP, feathers and hauls follow the time a floor takes. Boxes and hauls also grow 6% each rank.
 - Why: a floor of 30 minutes and one of 4 hours used to pay almost the same, so the first forest was the best place in the game at every level.
 
 **Outcome.** Power is compared with what the floor asks: the dungeon's number × floor ÷ floors.
@@ -172,7 +172,7 @@ The first floor and every Normal dungeon always clear, so a new player is never 
 | | Base | Raised by |
 |---|---|---|
 | Berries | 70% a floor: one, and one more for each full hour the floor takes | Foraging, berry season |
-| Treasure box | 6% for each 11 Poké the floor's time is worth | Camp, the Café, a lucky day, legendaries. Silver from the middle floor, gold at the last two |
+| Treasure box | 3% for each hour the floor takes, and 6% more of that each rank | Camp, the Café, a lucky day, legendaries. Silver from the middle floor, gold at the last two |
 | Wild Pokémon | 1.3 a day for each team, by the time it is out, never by floors | Scouting, Sky Guardian, the Café, curious Pokémon, legendaries: about two a day with all of them |
 
 **Member XP.** Every member gets the full amount for each floor, haul or won fight, never a share of it. Only Pokémon on that trip get it. Exploration XP is paid once a floor, not once a member.
@@ -204,7 +204,7 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | Teams | 4 | 5 | 6 | 7 | 8 |
 | Items a haul | 1 | 1 | 2 | 2 | 3 |
 
-**Gathering styles.** A team gathers in one style, chosen when it is sent. Each style has its own mastery from its own hauls: level 2 at 40 hauls, level 3 at 200. The items a haul in the table are for a place with floors of half an hour. A haul grows with the time it takes (twice the items for each hour before power counts) and by 6% for each rank the place needs, and the top floor of each pass gives one more.
+**Gathering styles.** A team gathers in one style, chosen when it is sent. Each style has its own mastery from its own hauls: level 2 at 40 hauls, level 3 at 200. The items a haul in the table are for a place with floors of up to two hours. A longer haul gives more (half the items again for each hour before power counts, and 6% more for each rank the place needs), and the top floor of each pass gives one more.
 
 | Style | Level 1 | Level 2 adds | Level 3 adds |
 |---|---|---|---|

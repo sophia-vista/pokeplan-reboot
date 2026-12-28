@@ -54,6 +54,21 @@ class FloorPayTest {
     }
 
     @Test
+    fun hardPlacesRaisePokeAndDoNotFloodTheBag() {
+        val forest = Dungeons.byId("viridian-forest")!!
+        fun boxesAnHour(d: DungeonDef) = FloorPay.boxes(d) / FloorPay.hours(d)
+        fun itemsAnHour(d: DungeonDef) = FloorPay.hauled(d, 3) / FloorPay.hours(d)
+        Dungeons.all.forEach { d ->
+            assertTrue(boxesAnHour(d) in boxesAnHour(forest)..boxesAnHour(forest) * 1.31, "${d.id} boxes ${boxesAnHour(d)}")
+            assertTrue(itemsAnHour(d) <= itemsAnHour(forest), "${d.id} items ${itemsAnHour(d)}")
+            assertTrue(FloorPay.hauled(d, 1) in 1..3, "${d.id} haul ${FloorPay.hauled(d, 1)}")
+        }
+        val cave = Dungeons.byId("cerulean-cave")!!
+        assertTrue(FloorPay.hauled(cave, 3) > FloorPay.hauled(forest, 3), "a longer haul still brings more")
+        assertTrue(FloorPay.haul(cave) > FloorPay.haul(forest) * 2, "Gathering XP keeps following time")
+    }
+
+    @Test
     fun theBestPlaceForATeamIsTheBestPaidOneItCanClear() {
         val open = WorldData(xp = 1_000_000, clears = Dungeons.all.associate { it.id to 1 })
         val best = Dungeons.byId(open.bestPlace(Pursuit.EXPLORE, strong)!!)!!

@@ -250,7 +250,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 | Source | Pays |
 |---|---|
-| A floor | (5 + 2 × floor + 0 to 4) × share Poké · 1.25 × (4 + floor) × share Exploration XP · 70% berries, one and one more a full hour · 6% × hours × rate ÷ 11 a treasure box · 2 experience an hour for each Pokémon on the team (20 make one candy's worth; none at level 100). Hours are the dungeon's floor time before power. The rate is 11, 13, 15, 19, 22.5 and 26 from Normal to Diamond, and the share is hours × rate ÷ (8 + floors) *(tune)* |
+| A floor | (5 + 2 × floor + 0 to 4) × share Poké · 1.25 × (4 + floor) × share Exploration XP · 70% berries, one and one more a full hour · 6% × half the hours, and 6% more each rank, a treasure box · 2 experience an hour for each Pokémon on the team (20 make one candy's worth; none at level 100). Hours are the dungeon's floor time before power. The rate is 11, 13, 15, 19, 22.5 and 26 from Normal to Diamond, and the share is hours × rate ÷ (8 + floors) *(tune)* |
 | A find | 1.3 a day for each exploring team, by time out, before bonuses. One not caught yet is 8 times as likely as one caught, and 14, 22 or 32 times with that region's Lookout *(tune)* |
 | A floor the team is too weak for | Half the Poké and XP, or the trip ends safely |
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins, as many times as the floor gives berries (once, and once more a full hour) |
@@ -261,7 +261,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and an Exp. Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
 | A chain | Three steps. Steps 1 and 2 add an Exp. Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
-| A gathering haul | Items by rank level, times 2 for each hour the haul takes before power, and 6% more each rank of the place. Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
+| A gathering haul | Items by rank level, times half the hours the haul takes before power and 6% more each rank of the place, never under one times. Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | The Underground | Spheres for its own upgrades and tools (50 for each museum skeleton), fossils into the Bag with no limit (500 Poké each to revive), and Regigigas once. Every other find stays in its own collection |
