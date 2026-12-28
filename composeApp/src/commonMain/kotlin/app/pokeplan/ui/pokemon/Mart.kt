@@ -60,7 +60,7 @@ private fun MartRow(model: AppModel, id: String, price: Int) {
     val buy = { n: Int ->
         val got = store.martBuy(id, n)
         if (got > 0) {
-            model.effect(if (Items.category(id) == ItemCategory.CANDY) Sfx.CANDY else Sfx.CONFIRM)
+            model.effect(if (Items.category(id) == ItemCategory.CANDY) Sfx.CANDY else Sfx.BOUGHT)
             model.say("Bought $got ${Items.name(id)}")
         }
     }

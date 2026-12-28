@@ -933,7 +933,7 @@ private fun BodyView(model: AppModel) {
             out.record == null -> (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING
             else -> null
         }
-        if (out?.record != null) { viewed = type; value = ""; label = ""; at = null; adding = false; model.saved() }
+        if (out?.record != null) { viewed = type; value = ""; label = ""; at = null; adding = false; model.saved(heard = Sfx.LOGGED) }
         else message?.let { model.refused(it.first) }
     }
     var shown by remember { mutableStateOf(10) }
@@ -946,7 +946,7 @@ private fun BodyView(model: AppModel) {
                 PixelButton("Again: $what", {
                     val out = heal.repeatWeight(model.store.today)
                     val added = out.record
-                    if (added != null) { model.haptic(); model.offerUndo("Added: $what") { model.heal.deleteMeasurement(added.id) } }
+                    if (added != null) { model.confirmFeel(Sfx.LOGGED); model.offerUndo("Added: $what") { model.heal.deleteMeasurement(added.id) } }
                     else model.refusedSave(out.refused)
                 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             }
@@ -1188,7 +1188,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                     val out = model.heal.logDose(m.id, today, model.store.nowMillis.localTime(), status)
                     val added = out.record
                     if (added == null) { message = (out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING; model.refusedSave(out.refused) }
-                    else model.done("${status.label}: ${m.name}") { model.heal.deleteDose(added.id) }
+                    else model.done("${status.label}: ${m.name}", if (status == DoseStatus.TAKEN) Sfx.LOGGED else Sfx.SELECT) { model.heal.deleteDose(added.id) }
                 }
                 androidx.compose.runtime.key(m.id) {
                     app.pokeplan.ui.screens.SwipeRow({ deleteMedicationRecord(model, m) }, "Delete medication", model.stillMotion()) {
@@ -1257,7 +1257,7 @@ private fun DueRow(model: AppModel, m: Medication, time: LocalTime, onOpen: () -
                     val out = model.heal.logDose(m.id, today, time, DoseStatus.TAKEN)
                     val added = out.record
                     if (added == null) { onMessage((out.refused ?: "Not saved. Check the entry and try again.") to NoticeTone.WARNING); model.refusedSave(out.refused) }
-                    else model.done("Taken: ${m.name}") { model.heal.deleteDose(added.id) }
+                    else model.done("Taken: ${m.name}", Sfx.LOGGED) { model.heal.deleteDose(added.id) }
                 }
             }.semantics { contentDescription = "${medicationName(m)} at ${clockText(time)}" },
             contentAlignment = Alignment.Center,

@@ -1,6 +1,7 @@
 package app.pokeplan.ui.mint
 
 import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.NavSheet
@@ -112,7 +113,7 @@ internal fun CreditPay(model: AppModel, a: FinancialAccount, problem: (String?) 
             problem,
         ) { minor, source, day ->
             val out = mint.payStatement(a.id, minor, source, day)
-            if (out.record != null) { paying = false; model.say("Paid early."); model.haptic(); null } else out.note()
+            if (out.record != null) { paying = false; model.say("Paid early."); null } else out.note()
         }
         PixelButton("Not now", { paying = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
@@ -175,7 +176,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
                         statementPay?.let { amount ->
                             PayForm(model, "statement-" + a.id, a.currency, amount, amount, "Paying a statement is a transfer to the card, never spending.", problem) { minor, source, day ->
                                 val out = mint.payStatement(a.id, minor, source, day, statementId = c.statementId)
-                                if (out.record != null) { statementPay = null; model.say("Paid."); model.haptic(); null } else out.note()
+                                if (out.record != null) { statementPay = null; model.say("Paid."); null } else out.note()
                             }
                             PixelButton("Not now", { statementPay = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                         }
@@ -327,7 +328,7 @@ private fun PayForm(
         FormSave("Pay", {
             val m = amountEdited(amount, defaultMinor, cur, hide)
             val src = from
-            onResult(if (m == null) "Check the amount." else if (src == null) "Choose where to pay from." else pay(m, src, payDay))
+            onResult(if (m == null) "Check the amount." else if (src == null) "Choose where to pay from." else pay(m, src, payDay).also { if (it == null) model.confirmFeel(Sfx.BOUGHT) })
         }, ModuleAccent.MINT.accent, enabled = (untouched(amount, hide) || !amount.isNullOrBlank()) && from != null)
     }
 }

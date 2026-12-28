@@ -45,15 +45,15 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Done, PR 875 |
 | Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Done, branch `feat/world-expedition-real` |
 | Guild Expedition as an idle roguelike, a small map of a team's floor | REP-365 | The owner, 28 December 2026 | Done, branch `feat/world-expedition-real` |
-| Real move data and ranges | REP-335 | E3 | Ranges done, branch `feat/world-expedition-real`; the contest part is open |
-| Contests on the real contest categories | REP-336 | E4 | Open, after REP-335 |
+| Real move data and ranges | REP-335 | E3 | Ranges done, branch `feat/world-expedition-real`; the contest part, branch `feat/world-contests-emerald` |
+| Contests on the real contest categories | REP-336 | E4 | Done, branch `feat/world-contests-emerald` |
 | Move effects in Guild Expedition | REP-326 | E5 | Done, branch `feat/world-expedition-real` |
 | Voltorb Flip as in the original | REP-273 | E10 | Open |
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
 | Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
 | Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Done, PR 876 |
-| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open |
-| The ten guessed sounds, heard together | REP-250 | EE | Open |
+| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Done, same branch |
+| The ten guessed sounds, heard together | REP-250 | EE | Done, same branch: the owner picked new ones |
 
 ### 4. Finish what is started
 
@@ -101,11 +101,11 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
 | REP-343 | **One way to place a Pokémon in the region games.** `stand` in `WorldGateRun.kt` still takes a point a quarter of the picture's height above the feet. Let it take the feet, and drop that quarter in its callers: Rescue Base, Gate Run, Guild Expedition, Pokéathlon, Join Avenue and Safari Zone. Nothing should look different | - |
 | REP-366 | **Guild Expedition, what is left:** foes that swim or fly should cross water, as in the games; look at the balance after real play. `MODULES/DEEP_DIVE.md` | - |
-| REP-335 | **Real move data, the contest part.** The app has no list of a move's contest category, hearts and combos. PokeAPI has it. Dungeon ranges are in `DiveRangeTable.kt` | - |
-| REP-336 | **Contests as in Emerald:** judged by each move's own contest category, with its hearts, jams and combos, in place of its battle type. `MODULES/CONTESTS.md` | REP-335. Rules first: the owner approves them |
 | REP-281 | **Finish the region games.** Poké Pelago, Stadium League, Ace Tournament and Village Defence have a session and little more; Join Avenue and Battle Maison lack parts of theirs. What each misses: `MODULES/REGION_GAMES.md`, "State of each game". From the audit: Pelago runs out of use for beans in two weeks; Galar and Hisui pay nothing; one Paldea cup a week with a rule is the cheapest use of its engine | Nothing new before these |
 | REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |
-| REP-340 | **Sounds that fit.** A short, fitting clip for each moment of a Contest and the Berry Blender (today a surprise mark stands in for a cheering crowd, and an eating sound for the blender). One volume rule: menu taps quiet, game results at normal volume | The owner listens |
+| REP-370 | **Better trap sounds.** The launcher's trap and status sounds are our own renders of Rescue Team sounds, and that renderer leaves out pitch slides and loses notes. `tools/sprites/render_rescue_sfx.py` plays the same ids the way the game does, from pret/pmd-red, so no ROM is needed. Swap them once the owner has heard them | The owner's yes by ear |
+| REP-372 | **Sounds for the rest:** the arcade, Pokéathlon, Underground, Village Defence, timers, alarms and backups, Mystery Dungeon first. The moments picked so far are in `FEATURES/ASSETS_AND_AUDIO.md` | The owner's picks by ear |
+| REP-371 | **Contests, what is left:** 179 moves made after the last contests have a kind and effect by a rule and no combos; rivals repeat from Emerald's 96 | - |
 | REP-338 | **One shared part for time away.** Six games each work out how long the player was gone. Join Avenue and Rescue Base stand still when the phone's clock goes ahead and then back: fix those two first | - |
 | REP-273 | **Visual leftovers:** Voltorb Flip as in the original (8 levels, multiplying, notes on cards), Pokémon after Unova in the quizzes, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers | - |
 | REP-271 | **WORLD extras:** a relaxed setting for the games (longer hints, lighter silhouettes), fixed board jobs for the later regions, power that counts stats, conditional abilities and what a move does | - |
@@ -194,7 +194,6 @@ CARE and LINK have no rows of their own.
 | REP-314 | **Android edges:** widget actions crash if the database cannot be opened and can be cut off; two identical purchases in a day merge as one alert; a share while loading is dropped and shared files are read on the main thread; the secure camera may be reused unlocked; bank capture switched back on reads alerts from the time it was off | - |
 | REP-315 | **The evening reminder fires when something is still due,** streak or not. Its Android channel stops being called "Streak and weekly recap" | - |
 | REP-260 | **Sound controls:** audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - |
-| REP-250 | 10 sound mappings were guessed from clip length and never heard. They were sent to the owner to listen to; `drawer-open` is played nowhere | `tools/sprites/convert_pmd_sfx.py`: the owner listens and confirms or replaces them |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed, and a missing pill lists what is on screen in the read log | Find the control on screen: the owner runs one read and sends the diagnostics report |
 
 ## Data and storage
@@ -257,5 +256,5 @@ Decided against, so not to be proposed again. Unless noted, by the owner.
 - **Game Corner:** Level Tower and Flow Shooter; their code is gone (REP-278, 28 December 2026).
 - **GEAR:** Device check, Barometer, a notes tool, removing the Locket tool.
 - **Pokémon and WORLD:** caps on how often an action pays (a record must be real and pays once); counting only the strongest legendary boost; an empty town map; a separate gameplay loop for each module (REP-070); new places in the modules, such as a Day Care, a kitchen or a museum (REP-053, 25 December 2026); Professor Oak's portrait in the introduction, and numbers in the Mystery Dungeon dialogue font, which has no peso sign (REP-048).
-- **The app:** public release, store listing or web version; a watch app (REP-262); hiding private screens from screenshots and recent-app previews (25 December 2026); a round of phone pictures; a listen-to-every-sound pass (REP-250 stays).
+- **The app:** public release, store listing or web version; a watch app (REP-262); hiding private screens from screenshots and recent-app previews (25 December 2026); a round of phone pictures; a listen-to-every-sound pass (REP-370 stays).
 - **Code:** merging look-alike code for its own sake (only the repeats are open, REP-105); a shared art-fallback lookup.

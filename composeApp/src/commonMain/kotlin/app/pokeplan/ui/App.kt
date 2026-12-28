@@ -316,13 +316,12 @@ class AppModel(
         else cries?.playVoiced(speciesId, volume * (voice.gain / CryVoice.LOUD).coerceIn(0f, 1f), voice.pitch, voice.speed)
     }
 
-    fun effect(sound: Sfx) {
-        val volume = data.settings.effectsLevel * Loudness.effect(sound)
-        if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
-    }
+    fun effect(sound: Sfx) = play(sound, sound.gain(tap = false))
 
-    fun tap(sound: Sfx) {
-        val volume = data.settings.effectsLevel * Loudness.effect(sound) * TAP_GAIN
+    fun tap(sound: Sfx) = play(sound, sound.gain(tap = true))
+
+    private fun play(sound: Sfx, gain: Float) {
+        val volume = data.settings.effectsLevel * Loudness.effect(sound) * gain
         if (volume > 0f && !phoneQuiet) cries?.effect(sound, volume)
     }
 
@@ -509,13 +508,15 @@ class AppModel(
 
     fun dropUndo(item: app.pokeplan.ui.screens.UndoItem) { undoItems = undoItems.filterNot { it === item } }
 
-    fun done(label: String, undo: () -> Unit) {
-        confirmFeel(Sfx.SELECT)
+    fun done(label: String, undo: () -> Unit) = done(label, Sfx.SELECT, undo)
+
+    fun done(label: String, sound: Sfx, undo: () -> Unit) {
+        confirmFeel(sound)
         offerUndo(label, undo)
     }
 
-    fun saved(text: String = "Saved.") {
-        haptic()
+    fun saved(text: String = "Saved.", heard: Sfx? = null) {
+        if (heard == null) haptic() else confirmFeel(heard)
         say(text)
     }
 

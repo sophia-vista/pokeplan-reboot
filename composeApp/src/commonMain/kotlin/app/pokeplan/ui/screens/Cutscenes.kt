@@ -158,6 +158,7 @@ private fun PlaceFrame(
 private fun Modifier.standing(ground: Dp, size: Dp, feet: Float = 1f): Modifier = offset(y = ground - size * feet)
 
 private const val EGG_FEET = 0.82f
+private const val SPARKLE_AFTER = 700L
 private val SOLO_SIZE = 240.dp
 private val EGG_SIZE = 144.dp
 
@@ -192,7 +193,7 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
             delay(700)
             for (burst in 0 until 3) {
                 model.haptic()
-                model.effect(Sfx.JUMP)
+                model.effect(Sfx.EGG_SHAKE)
                 val swing = 7f + burst * 5f
                 repeat(2 + burst) {
                     tilt.animateTo(swing, tween(80))
@@ -213,11 +214,13 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
         model.haptic()
         if (still) {
             flash.snapTo(0f)
+            model.sparkle(p)
             return@LaunchedEffect
         }
         flash.snapTo(1f)
         flash.animateTo(0f, tween(700))
         if (p.isShiny) {
+            model.effect(Sfx.SHINY)
             flash.animateTo(0.6f, tween(200))
             flash.animateTo(0f, tween(500))
         }
@@ -305,6 +308,12 @@ private fun VisitorLeavesEggScene(model: AppModel, visitor: app.pokeplan.app.Vis
     }
 }
 
+private suspend fun AppModel.sparkle(p: OwnedPokemon) {
+    if (!p.isShiny) return
+    delay(SPARKLE_AFTER)
+    effect(Sfx.SHINY)
+}
+
 @Composable
 private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisition, close: () -> Unit) {
     val p = scene.pokemon
@@ -344,11 +353,11 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
         model.effect(Sfx.RECRUIT)
         model.cry(p)
         model.haptic()
-        if (still) return@LaunchedEffect
-        if (p.isShiny) {
+        if (p.isShiny && !still) {
             flash.snapTo(0.6f)
             flash.animateTo(0f, tween(700))
-        }
+            model.effect(Sfx.SHINY)
+        } else model.sparkle(p)
     }
 
     val name = p.nickname
@@ -455,7 +464,7 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
             flash.animateTo(0f, tween(700))
         }
         delay(1_200)
-        model.effect(Sfx.UNLOCK)
+        model.effect(Sfx.EVOLVED)
     }
 
     val place = EvolutionPlace.of(before.form.types.firstOrNull())

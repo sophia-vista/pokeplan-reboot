@@ -94,6 +94,17 @@ internal object DexParser {
         )
     }
 
+    fun contestMoves(): List<ContestMoveInfo> = table("contest-moves").map { f ->
+        ContestMoveInfo(id = f.number(0), kind = f.text(2), effect = f.text(3), starts = f.textOrNull(4), follows = f.texts(5))
+    }
+
+    fun contestRivals(): List<ContestRivalInfo> = table("contest-rivals").map { f ->
+        ContestRivalInfo(
+            id = f.number(0), trainer = f.text(1), nickname = f.text(2), speciesId = f.number(3), rank = f.number(4),
+            kinds = f.numbers(5).toSet(), moves = f.texts(6), opening = f.numbers(7),
+        )
+    }
+
     fun learnsets(): Map<Int, Learnset> = table("learnsets").associate { f ->
         f.number(0) to Learnset(
             levelUp = f[1].jsonArray.map { it.jsonArray.let { pair -> pair[0].jsonPrimitive.int to pair[1].jsonPrimitive.int } },

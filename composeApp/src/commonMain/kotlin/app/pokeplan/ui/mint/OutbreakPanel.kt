@@ -49,7 +49,7 @@ internal fun OutbreakChoice(model: AppModel, outbreak: app.pokeplan.core.reward.
                 if (form != null) AnimatedSprite(form.id, false, species.name, size = Sizes.SpriteM, animate = !model.stillMotion(), ground = 4.dp)
                 Text(species.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                 PixelButton("Catch", {
-                    if (model.store.claimOutbreak(outbreak.id, option.speciesId, ball) != null) { model.effect(Sfx.ITEM_GET); model.haptic() }
+                    if (model.store.claimOutbreak(outbreak.id, option.speciesId, ball) != null) { model.confirmFeel(Sfx.CAUGHT) }
                 }, Modifier.fillMaxWidth(), accent, compact = true)
             }
         }

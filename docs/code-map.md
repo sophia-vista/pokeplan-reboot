@@ -414,7 +414,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
-| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Contests.kt`, Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` and `AthlonGamesMore.kt` |
+| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contests in `Contests.kt`, `ContestStage.kt` (one turn and the rivals) and `ContestMoves.kt` (move data), Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` and `AthlonGamesMore.kt` |
 | Battle systems: grid turns, move effects | `world-core` `grid/GridBattle.kt` (move rules from `DiveMoves.kt`); `composeApp` `ui/battle/MoveEffects.kt`; `tools/sprites/extract_sky_moves.py` |
 | Paldea's Ace Tournament: full Pokémon battles | `world-core` `AceTournament.kt`, `AceFoes.kt`; `app-core` `world/AceActions.kt`; `composeApp` `ui/world/WorldAce.kt`, `AceEngineHost.kt`; `tools/paldea/engine.js` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
@@ -502,6 +502,10 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Fetching sprites, cries, items, scenes, sounds | `tools/sprites/fetch.py` and the other `fetch_` scripts; their source commit in `tools/sprites/pins.py` |
 | Mystery Dungeon sprites, head points and ground points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py`, `tools/sprites/fetch_ground.py` |
 | Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
+| Emerald's sounds, from the game's own data | `tools/sprites/render_emerald_sfx.py` |
+| Red Rescue Team's sounds and their own names, from the game's data | `tools/sprites/render_rescue_sfx.py` |
+| Which sound a battle turn makes | `ui/battle/BattleSounds.kt` |
+| Which sounds a turn of Guild Expedition makes | `ui/world/DiveSounds.kt` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
 | Scene crops for pages | `tools/sprites/compose_hot_spring.py`, `tools/sprites/compose_link_scenes.py` |
 | Dungeon floor tiles | `tools/tiles/` |

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -202,7 +203,7 @@ private fun TodayKey(model: AppModel, metric: TodayMetric, modifier: Modifier) {
                 val out = heal.logDose(due.first.id, today, due.second, DoseStatus.TAKEN)
                 val added = out.record
                 if (added == null) model.refusedSave(out.refused)
-                else model.done("Taken: ${due.first.name}") { model.heal.deleteDose(added.id) }
+                else model.done("Taken: ${due.first.name}", Sfx.LOGGED) { model.heal.deleteDose(added.id) }
             }, modifier, Pixel.InkSoft, compact = true)
         }
     }

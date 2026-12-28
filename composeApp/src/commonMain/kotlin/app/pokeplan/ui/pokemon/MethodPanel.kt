@@ -156,7 +156,7 @@ internal fun EncounterScene(model: AppModel, e: Encounter) {
     var ball by remember(e.id) { mutableStateOf<ApricornBall?>(null) }
     if (pick && !trade) BallPick(model, ball) { ball = it }
     fun accept(speciesId: Int) {
-        if (model.store.meet(e.id, speciesId, ball) != null) { model.effect(Sfx.ITEM_GET); model.haptic(); model.cry(speciesId) }
+        if (model.store.meet(e.id, speciesId, ball) != null) { model.confirmFeel(if (trade) Sfx.ITEM_GET else Sfx.CAUGHT); model.cry(speciesId) }
     }
     if (trade) {
         val option = e.options.first()

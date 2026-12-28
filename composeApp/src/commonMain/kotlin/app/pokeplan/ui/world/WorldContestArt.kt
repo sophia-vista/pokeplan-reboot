@@ -34,6 +34,8 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.ContestKind
 import app.pokeplan.world.Contests
 
+private val PLATE_HEIGHT = 16.dp
+
 internal fun mascot(kind: ContestKind): Int = when (kind) {
     ContestKind.COOL -> 448
     ContestKind.BEAUTY -> 350
@@ -70,6 +72,21 @@ internal fun HallCard(kind: ContestKind, title: String, detail: String, open: ()
         }
     }
 }
+
+@Composable
+internal fun KindPlate(kind: ContestKind) =
+    ContestArt("kind-${kind.name.lowercase()}", Modifier.size(PLATE_HEIGHT * 2, PLATE_HEIGHT).semantics { contentDescription = "${kind.label} move" })
+
+@Composable
+internal fun CrowdTaste(kind: ContestKind) {
+    val dull = ContestKind.entries.filter { kind.feels(it) < 0 }.joinToString(" and ") { it.label }
+    Column {
+        Soft("The crowd likes ${kind.label} moves.")
+        Soft("$dull moves bore it.")
+    }
+}
+
+internal fun jamWords(jam: Int): String = if (jam > 0) "Jam $jam" else ""
 
 @Composable
 internal fun ConditionBlocks(kind: ContestKind, condition: Int) =

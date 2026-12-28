@@ -3,6 +3,7 @@ package app.pokeplan.world
 import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.MoveCategory
+import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.TypeChart
 import kotlin.random.Random
@@ -39,13 +40,21 @@ object MaisonBattle {
         }
     }
 
-    private fun hit(attacker: Fighter, target: Fighter): Double = attacker.moves.maxOf { move ->
+    private fun damage(move: MoveInfo, attacker: Fighter, target: Fighter): Double {
         val physical = move.category == MoveCategory.PHYSICAL
         val attack = stat(if (physical) attacker.stats.attack else attacker.stats.spAttack)
         val defence = stat(if (physical) target.stats.defense else target.stats.spDefense)
         val base = (2 * LEVEL / 5 + 2) * (move.power ?: 40) * attack / defence / 50.0 + 2
-        base * (if (move.type in attacker.types) 1.5 else 1.0) * matchup(move.type, target.types) * (move.accuracy ?: 100) / 100.0
-    } * attacker.power
+        return base * (if (move.type in attacker.types) 1.5 else 1.0) * matchup(move.type, target.types) * (move.accuracy ?: 100) / 100.0
+    }
+
+    private fun hit(attacker: Fighter, target: Fighter): Double = attacker.moves.maxOf { damage(it, attacker, target) } * attacker.power
+
+    fun strength(attacker: FormInfo, target: FormInfo): Double {
+        val me = Fighter(Side(attacker, 1.0, 1.0))
+        val them = Fighter(Side(target, 1.0, 1.0))
+        return matchup(me.moves.maxBy { damage(it, me, them) }.type, them.types)
+    }
 
     fun blow(attacker: Side, target: Side): Double {
         val them = Fighter(target)

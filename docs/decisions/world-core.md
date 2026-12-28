@@ -18,9 +18,33 @@ already holds the rule and the entry only points to it.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/Contests.kt`
 
-### Contests.PERFORM_LEVEL
+### Contests.edge
 
-Every Pokémon performs as if it were level 50. Hearts by level made Master impossible at level 20 however well it was played, and the owner's play test never got past Ultra (28 December 2026). 50 keeps the hearts, and the rivals tuned against them, where they were for the level most collections reach.
+A festival rival gets 2 hearts a season, up to 10, before the first turn. Without it, and with festival rivals as careless as Master ones, a full-condition Charizard won 40 of 40 festivals; now it wins 37 of 40 in season 1 and 34 of 40 in season 6.
+
+### ContestShow.current
+
+`ContestShow.current` is false for a show saved before the Emerald rules: it has no order and no standings, and its hearts were counted another way. Such a show is not converted. It is skipped, and replaced by the next one.
+
+### Contests.bestSet
+
+`Contests.bestSet` looks for the best pair first (a starter and its follower), because a combo is where most hearts are, then adds the strongest other move and one that shrugs off jams. Moves that cost a turn are left out: over five turns they earn less than they show.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/ContestMoves.kt`
+
+### ContestEffect.worth
+
+`ContestEffect.worth` is what a move earns on average, for the best set and for the rivals' choice. It differs from the hearts shown where those hearts depend on the order, the stars, the crowd or luck, and where the move costs later turns.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/ContestStage.kt`
+
+### ContestRivals.WANDERS
+
+`WANDERS` is how often a rival picks by chance: always at Normal, 85%, 70% and 60% at Master. The rivals' own moves are the game's, so this is the only number that sets how hard a rank is. It was tuned with 400 Pokémon at level 20 so that a player who reads the screen wins most Normal shows and about half of Master, and one who taps at random wins clearly less at every rank. The numbers are in `docs/pokelife/MODULES/CONTESTS.md`.
+
+### ContestRivals.OPENING_STEP
+
+A rival's hearts in the appeal round are its condition in Emerald in steps of 120, which gives 0 to 4. Emerald also weighs its sheen and scarf, which this app does not have.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/EvolutionTrialSites.kt`
 

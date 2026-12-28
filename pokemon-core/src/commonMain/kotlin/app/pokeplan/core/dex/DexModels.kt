@@ -136,6 +136,25 @@ data class MoveInfo(
     val generation: Int,
 )
 
+data class ContestMoveInfo(
+    val id: Int,
+    val kind: String,
+    val effect: String,
+    val starts: String?,
+    val follows: List<String>,
+)
+
+data class ContestRivalInfo(
+    val id: Int,
+    val trainer: String,
+    val nickname: String,
+    val speciesId: Int,
+    val rank: Int,
+    val kinds: Set<Int>,
+    val moves: List<String>,
+    val opening: List<Int>,
+)
+
 data class Learnset(
     val levelUp: List<Pair<Int, Int>>,
     val egg: List<Int>,

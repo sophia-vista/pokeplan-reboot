@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.kit.Calendars
@@ -129,7 +130,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
         if (mint.settle(o.bill.id, o.dueDay, status, paid, paidDay = paidOn ?: defaultReceivedDay(o, today))) {
             paidOn = null; openKey = null
             if (status == SettleStatus.SKIPPED) model.offerUndo("$label: ${o.bill.name}", mint.undoTo(before))
-            else model.done("$label: ${o.bill.name}", mint.undoTo(before))
+            else model.done("$label: ${o.bill.name}", Sfx.BOUGHT, mint.undoTo(before))
         }
     }
     fun pay(o: Occurrence, amount: Long, from: String?) {
@@ -148,7 +149,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
             mint.settle(o.bill.id, o.dueDay, status, total, tx.id, day)
         }
         paidOn = null; openKey = null
-        model.done((if (from == null) label else "$label and recorded") + ": ${o.bill.name}", mint.undoTo(before))
+        model.done((if (from == null) label else "$label and recorded") + ": ${o.bill.name}", Sfx.BOUGHT, mint.undoTo(before))
     }
     fun delete(b: app.pokeplan.mint.Bill) {
         val before = model.mintData

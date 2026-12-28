@@ -94,6 +94,8 @@ object MaisonChallenge {
 
     fun foeForm(duel: MaisonDuel): FormInfo = Dex.defaultForm(duel.challenger.team[duel.foe])
 
+    fun strength(duel: MaisonDuel): Double = MaisonBattle.strength(form(duel, duel.active), foeForm(duel))
+
     private fun mine(state: MaisonState, duel: MaisonDuel, at: Int): MaisonBattle.Side {
         val boost = if (duel.mega == at && Maison.mega(duel.team[at]) == null) BOOST else 1.0
         val power = 1 + TRAINING_STEP * state.level(MaisonUpgrade.TRAINING)
