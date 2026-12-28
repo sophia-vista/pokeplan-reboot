@@ -178,6 +178,6 @@ private fun SaveCopy(backups: BackupAccess, millis: Long?, note: String?, onNote
     PixelButton("Save the copy", {
         saving = true
         onNote(null)
-        backups.saveCopy(millis, pass) { saving = false; onNote(it); if (it == "Saved.") { pass = ""; again = "" } }
+        backups.saveCopy(millis, pass) { saving = false; onNote(it); if (it.startsWith("Saved")) { pass = ""; again = "" } }
     }, Modifier.fillMaxWidth(), Pixel.Blue, enabled = !saving && pass.length >= backups.minPassphrase && pass == again, loading = saving, main = true)
 }
