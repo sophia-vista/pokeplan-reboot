@@ -368,6 +368,26 @@ class AppModel(
 
     /** Which half of Mint's Plans place is shown: the budgets (0) or the bills and income (1). */
     var mintPlansTab: Int by mutableStateOf(0)
+    var mintChartSpan: app.pokeplan.mint.TrendSpan? by mutableStateOf(null)
+    private var reportsFrom: MintSection? = null
+
+    internal fun openReports(from: MintSection? = null) {
+        reportsFrom = from
+        mintPlansTab = 2
+        mintSection = MintSection.PLANS
+    }
+
+    internal fun closeReports() {
+        reportsFrom = null
+        if (mintPlansTab == 2) mintPlansTab = 0
+    }
+
+    internal fun leaveReports() {
+        val back = reportsFrom
+        reportsFrom = null
+        if (back != null) mintSection = back else mintPlansTab = 0
+    }
+
     var mintStartType: app.pokeplan.mint.TxType? by mutableStateOf(null)
     /** An account whose records Activity should open filtered to (the Records key on an account); read once. */
     var mintFilterAccount: String? by mutableStateOf(null)

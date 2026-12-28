@@ -2,7 +2,6 @@ package app.pokeplan.ui.heal
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,15 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.pokeplan.heal.HealInsights
 import app.pokeplan.heal.HealRules
@@ -42,7 +36,16 @@ import app.pokeplan.heal.TrendKind
 import app.pokeplan.heal.TrendView
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.screens.ChartEnds
+import app.pokeplan.ui.screens.ChartLabels
+import app.pokeplan.ui.screens.ChartPlot
+import app.pokeplan.ui.screens.Headline
 import app.pokeplan.ui.screens.TabButton
+import app.pokeplan.ui.screens.chartDot
+import app.pokeplan.ui.screens.chartDotted
+import app.pokeplan.ui.screens.chartGap
+import app.pokeplan.ui.screens.chartLine
+import app.pokeplan.ui.screens.chartPicked
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.shortDate
 import app.pokeplan.ui.theme.ModuleAccent
@@ -53,8 +56,6 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
-private val PLOT_HEIGHT = 132.dp
-private val AXIS_WIDTH = 52.dp
 private const val WEEK = 7
 
 @Composable
@@ -88,13 +89,14 @@ internal fun TrendChart(
                 large = bare,
             )
             day?.let(trend::versusAverage)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                AxisLabels(trend)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    TrendPlot(trend, selected, { picked = it }, Modifier.fillMaxWidth().height(PLOT_HEIGHT))
-                    DayAxis(trend, today)
-                }
-            }
+            val ink = Pixel.Ink
+            val soft = Pixel.InkSoft
+            val accent = ModuleAccent.HEAL.accent
+            val empty = trend.logged.isEmpty()
+            ChartPlot(
+                if (empty) "" else trend.numberLabel(trend.axisHigh), if (empty) "" else trend.numberLabel(trend.axisLow), trend.values.size, trend.summary,
+                onPick = { picked = it }, under = { DayAxis(trend, today) },
+            ) { drawTrend(trend, selected, accent, ink, soft, dense = false) }
             if (bare) RangeKeys(range, long) { onRange?.invoke(it) ?: run { model.healChartRange = it } }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -110,14 +112,6 @@ internal fun TrendChart(
 
 @Composable
 private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else OpenSection(content)
-
-@Composable
-internal fun Headline(value: String, caption: String, large: Boolean = false) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(value, style = if (large) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
-        Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
-}
 
 @Composable
 internal fun RangeKeys(range: Int, long: Boolean = true, onPick: (Int) -> Unit) {
@@ -143,43 +137,9 @@ private fun partsNote(view: TrendView, d: app.pokeplan.heal.TrendDay?): String {
 }
 
 @Composable
-private fun AxisLabels(trend: Trend, height: Dp = PLOT_HEIGHT) {
-    Column(Modifier.width(AXIS_WIDTH).height(height).clearAndSetSemantics { }, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-        Text(if (trend.logged.isEmpty()) "" else trend.numberLabel(trend.axisHigh), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-        Text(if (trend.logged.isEmpty()) "" else trend.numberLabel(trend.axisLow), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-    }
-}
-
-@Composable
-private fun TrendPlot(trend: Trend, selected: Int?, onPick: (Int) -> Unit, modifier: Modifier) {
-    val ink = Pixel.Ink
-    val soft = Pixel.InkSoft
-    val grid = Pixel.Border
-    val accent = ModuleAccent.HEAL.accent
-    Canvas(
-        modifier
-            .semantics { contentDescription = trend.summary }
-            .pointerInput(trend) { detectTapGestures { at -> onPick((at.x / (size.width / trend.values.size)).toInt().coerceIn(0, trend.values.size - 1)) } },
-    ) {
-        drawGrid(grid)
-        drawTrend(trend, selected, accent, ink, soft, dense = false)
-    }
-}
-
-@Composable
 private fun DayAxis(trend: Trend, today: LocalDate) {
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = if (trend.days.size <= WEEK) Arrangement.Start else Arrangement.SpaceBetween) {
-        if (trend.days.size <= WEEK) trend.days.forEach { d ->
-            Text(
-                initial(d.dayOfWeek), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall,
-                color = if (d == today) Pixel.Ink else Pixel.InkSoft,
-            )
-        } else {
-            Text(trend.days.first().short(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            Text(trend.days[trend.days.size / 2].short(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            Text("Today", style = MaterialTheme.typography.bodySmall, color = Pixel.Ink)
-        }
-    }
+    if (trend.days.size <= WEEK) ChartLabels(trend.days.map { initial(it.dayOfWeek) }, trend.days.indexOf(today))
+    else ChartEnds(trend.days.first().short(), trend.days[trend.days.size / 2].short(), "Today")
 }
 
 private fun initial(d: DayOfWeek): String = d.name.first().toString()
@@ -188,16 +148,6 @@ internal fun dayName(d: LocalDate, today: LocalDate): String = when (d.toEpochDa
     0L -> "Today"
     -1L -> "Yesterday"
     else -> d.short()
-}
-
-private fun DrawScope.drawGrid(color: Color) {
-    val dash = 4.dp.toPx()
-    val t = 1.dp.toPx().coerceAtLeast(1f)
-    for (k in 0..2) {
-        val y = (size.height - t) * k / 2f
-        var x = 0f
-        while (x < size.width) { drawRect(color, Offset(x, y), Size(minOf(dash, size.width - x), t)); x += dash * 2 }
-    }
 }
 
 internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, ink: Color, soft: Color, dense: Boolean) {
@@ -210,16 +160,12 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
     fun y(v: Double): Float = (h - pad - ((v - low) / span).toFloat() * (h - 2 * pad)).coerceIn(pad, h - pad)
     val barW = (colW * (if (n <= WEEK) 0.52f else if (dense) 0.7f else 0.66f)).coerceAtLeast(if (dense) 2.dp.toPx() else 3.dp.toPx())
     val tick = (if (dense) 1.dp else 2.dp).toPx()
-    if (selected != null && !dense) drawRect(soft.copy(alpha = 0.16f), Offset((selected * colW).toInt().toFloat(), 0f), Size(colW, h))
-    if (!dense) trend.baseline?.let { b ->
-        val yb = y(b); val t = 1.dp.toPx().coerceAtLeast(1f)
-        var px = 0f
-        while (px < w) { drawRect(ink.copy(alpha = 0.6f), Offset(px, yb), Size(minOf(2.dp.toPx(), w - px), t)); px += 5.dp.toPx() }
-    }
+    if (selected != null && !dense) chartPicked(selected, n, soft)
+    if (!dense) trend.baseline?.let { chartDotted(y(it), ink) }
     when (trend.view.kind) {
         TrendKind.BARS -> trend.values.forEachIndexed { i, d ->
             val left = (x(i) - barW / 2f).toInt().toFloat()
-            if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
+            if (d == null) { chartGap(left, barW, soft, dense); return@forEachIndexed }
             val top = y(d.high).coerceAtMost(h - tick * 2)
             if (!dense && d.parts.size > 1) {
                 val gap = 1.dp.toPx().coerceAtLeast(1f)
@@ -235,35 +181,20 @@ internal fun DrawScope.drawTrend(trend: Trend, selected: Int?, accent: Color, in
         }
         TrendKind.RANGE -> trend.values.forEachIndexed { i, d ->
             val left = (x(i) - barW / 2f).toInt().toFloat()
-            if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(left, h - tick), Size(barW, tick)); return@forEachIndexed }
+            if (d == null) { chartGap(left, barW, soft, dense); return@forEachIndexed }
             val hi = y(d.high); val lo = y(d.low)
             drawRect(accent, Offset(left, hi.toInt().toFloat()), Size(barW, (lo - hi).coerceAtLeast(if (dense) 4.dp.toPx() else 4.dp.toPx())))
         }
         TrendKind.LINE -> {
-            val stroke = (if (dense) 1.5.dp else 2.dp).toPx()
-            val dashed = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
-            var prev = -1
-            for (i in 0 until n) {
-                val b = trend.values[i] ?: continue
-                val a = trend.values.getOrNull(prev)
-                if (prev >= 0 && a != null) {
-                    if (i == prev + 1) drawLine(accent, Offset(x(prev), y(a.high)), Offset(x(i), y(b.high)), strokeWidth = stroke, cap = StrokeCap.Square)
-                    else drawLine(accent.copy(alpha = 0.55f), Offset(x(prev), y(a.high)), Offset(x(i), y(b.high)), strokeWidth = stroke, pathEffect = dashed)
-                }
-                prev = i
-            }
+            val points = trend.values.mapIndexed { i, d -> d?.let { Offset(x(i), y(it.high)) } }
+            chartLine(points, accent, dense)
             if (!dense) trend.moving?.let { m ->
                 for (i in 1 until n) {
                     val a = m[i - 1]; val b = m[i]
                     if (a != null && b != null) drawLine(ink.copy(alpha = 0.7f), Offset(x(i - 1), y(a)), Offset(x(i), y(b)), strokeWidth = 1.dp.toPx().coerceAtLeast(1f))
                 }
             }
-            val dot = (if (dense) 3.dp else 6.dp).toPx()
-            trend.values.forEachIndexed { i, d ->
-                if (d == null) { drawRect(soft.copy(alpha = 0.55f), Offset(x(i) - barW / 2f, h - tick), Size(barW, tick)); return@forEachIndexed }
-                if (i == selected && !dense) drawRect(ink, Offset(x(i) - dot / 2f - 2.dp.toPx(), y(d.high) - dot / 2f - 2.dp.toPx()), Size(dot + 4.dp.toPx(), dot + 4.dp.toPx()))
-                drawRect(accent, Offset(x(i) - dot / 2f, y(d.high) - dot / 2f), Size(dot, dot))
-            }
+            points.forEachIndexed { i, at -> if (at == null) chartGap(x(i) - barW / 2f, barW, soft, dense) else chartDot(at, i == selected && !dense, accent, ink, dense) }
         }
     }
 }

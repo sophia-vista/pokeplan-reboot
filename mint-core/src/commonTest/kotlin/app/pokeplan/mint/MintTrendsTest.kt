@@ -277,6 +277,7 @@ class MintTrendsTest {
         assertEquals(listOf(0L, 0L, 0L, 200_000L, -50_000L, 0L), line.points.map { it.addedMinor })
         assertEquals(160_000L, line.changeMinor)
         assertEquals(150_000L, line.addedMinor)
+        assertEquals(2, line.addedCount)
         assertEquals(day(7, 1), line.first?.period?.from)
     }
 
@@ -307,6 +308,7 @@ class MintTrendsTest {
         val kept = data(accounts, tx(TxType.EXPENSE, 10_000, day(8), "old"), tx(TxType.EXPENSE, 5_000, day(11)))
         assertEquals(listOf(null, 150_000L, null, null, 95_000L, 95_000L), net(kept).points.map { it.netMinor })
         assertEquals(50_000L, net(kept).leftMinor)
+        assertEquals(1, net(kept).leftCount)
     }
 
     @Test
@@ -364,6 +366,16 @@ class MintTrendsTest {
             assertTrue(values.all { it in axis.lowMinor..axis.highMinor })
             if (zero) assertTrue(0L in axis.lowMinor..axis.highMinor)
         }
+    }
+
+    @Test
+    fun aChartFigureIsRoundedToTheWholePeso() {
+        assertEquals("\u20B177,150", Money.whole(7_715_049, "PHP"))
+        assertEquals("\u20B177,151", Money.whole(7_715_050, "PHP"))
+        assertEquals("-\u20B11,700", Money.whole(-170_000, "PHP"))
+        assertEquals("\u20B10", Money.whole(-49, "PHP"))
+        assertEquals("JPY 1,234", Money.whole(1_234, "JPY"))
+        assertFalse(Money.whole(7_715_049, "PHP", hidden = true).any { it.isDigit() })
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.screens.Headline
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.Rule

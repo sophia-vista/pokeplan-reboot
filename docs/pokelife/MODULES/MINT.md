@@ -251,6 +251,19 @@ A bill is money to pay. A recurring income is money expected. They share one sch
 
 - Reports use recorded figures only, and label partial periods, missing accounts, old balances, imports and estimates.
 - **Insights** are hints, not verdicts: likely subscriptions, this month against last, top payees, and a 30-day forecast that says it is one.
+- **Charts** are on the Reports page, over 8 weeks, 6 months or 12 months, with one choice for the whole page. Each says its fact in words, and tapping a column shows that week or month.
+
+| Chart | What it shows |
+|---|---|
+| Net position | The figure at the end of each period, counted as the Overview counts it. The last point is today's |
+| Money in and spent | Income and spending as in "How each record counts": no transfer, repayment or installment |
+| Spending by category | One row each with small bars. Its own page has the chart, the usual period, the highest one and **Show records** |
+
+- **A period with nothing recorded is a gap,** never a zero. The running one is drawn as not over yet.
+- **"Usual" is the average of whole periods:** recorded, over, and begun in the first week of the month (or on the week's first day). It needs two.
+- **Money that came with an added account,** or left with an archived one, is named beside the change, so it does not read as saved or lost.
+- An archived account stays in the periods up to its last record. **Hide from total** leaves an account out of every period.
+- A chart rounds to the whole peso. With **Hide amounts** it draws nothing.
 - **The review list** is made from the records:
 
 | Item | When it appears |
@@ -349,6 +362,7 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 - **Accounts and groups** can be moved up and down.
 - **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list). Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
 - **Today order now:** scene, Quick fill, in the one framed box the available amount (no label) with net position under it and an eye key beside Today that hides or shows amounts, Expense, Income and Transfer, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
+- **Reports** opens on the net position chart. **Money in and spent**, **This month** and **Insights** fold; the first six categories show, the rest behind a line. It opens on 6 months once there is a whole month, on 8 weeks before that. Plans has a line to it, and the month on Activity opens it too; Back returns to whichever it was.
 - **Page places:** Activity is at Pokémon Square with Kecleon, Accounts at Treasure Sea with Shellder, Plans at Stratos Lookout with Xatu, each with the lead standing in it. The add form and the other pages have none.
 - **Settings** holds no Hide amounts or currency: Hide amounts is in Me under Locks and privacy, the currency under Date, time and units. Turning Hide amounts off or opening the currency asks for the screen lock while MINT is locked. Rewards, bill reminders, export, erase and the lock are in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.
@@ -365,7 +379,6 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 | Work | Number |
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
-| Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |
 

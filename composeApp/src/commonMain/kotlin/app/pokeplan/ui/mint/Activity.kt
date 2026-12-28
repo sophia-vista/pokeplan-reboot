@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
@@ -585,8 +586,11 @@ private fun MonthSummary(model: AppModel) {
     val currency = data.settings.currency
     val spent = remember(data, today) { MintRules.spent(data, from, end, currency) }
     val shares = remember(data, today) { app.pokeplan.mint.MintInsights.shares(data, from, end, currency) }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        HeadedFigure(app.pokeplan.kit.Calendars.monthName(today.monthNumber, short = false), model.mint.show(spent, currency) + " spent")
+    Column(Modifier.fillMaxWidth().rowTap("Open Reports") { model.openReports(MintSection.ACTIVITY) }, verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            HeadedFigure(app.pokeplan.kit.Calendars.monthName(today.monthNumber, short = false), model.mint.show(spent, currency) + " spent", Modifier.weight(1f))
+            app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
+        }
         if (shares.isNotEmpty() && !data.settings.hideValues) {
             ShareBar(shares.map { it.percent })
             Text(

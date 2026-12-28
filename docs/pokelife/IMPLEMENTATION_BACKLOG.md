@@ -59,7 +59,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | Pelago, Stadium League, Ace Tournament and Village Defence get a campaign and a long goal, with Rescue Base as the model | REP-281 | F15 | Open |
-| Mint's trend charts | REP-039 | F16 | Open |
+| Mint's trend charts | REP-039 | F16 | Done, branch `feat/mint-trend-charts` |
 | A recipe leaves unticked what Stock already has | REP-333 | F18 | Open, needs a yes |
 | One set of shared parts: rows, pop-ups, forms, pages, widgets | REP-327 | F19, S2 to S6, E11 | Under way |
 | The today screens and the visual polish | REP-163, 177 | F19 | Open |
@@ -160,7 +160,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-039 | **Specialist level.** Charts for trend, cash flow, net position and categories. Several receipts and other attachment types. Custom repeat rules for bills. | - |
+| REP-039 | **Specialist level.** Several receipts and other attachment types. Custom repeat rules for bills. | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile (the check is built, the Reconcile page remains), holidays as one switch. The category line of an activity row looks clipped at large text. Rules in `MODULES/MINT.md`, "Today screen" | REP-177 |
 | REP-308 | **A cancelled account edit comes back** when the form is opened again | - |
 | REP-322 | **A bill linked to a card hides what the card owes on Mint's pages,** even an unrelated or settled one (`CardCycles.alreadyABill`). The forecast is already right | It changes a screen: pictures first |

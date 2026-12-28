@@ -27,13 +27,17 @@ data class CategoryTrend(val categoryId: String?, val spentMinor: List<Long?>, v
     val nowMinor: Long get() = spentMinor.lastOrNull() ?: 0L
 }
 
-data class NetPoint(val period: TrendPeriod, val netMinor: Long?, val addedMinor: Long = 0, val leftMinor: Long = 0)
+data class NetPoint(
+    val period: TrendPeriod, val netMinor: Long?, val addedMinor: Long = 0, val addedCount: Int = 0, val leftMinor: Long = 0, val leftCount: Int = 0,
+)
 
 data class NetTrend(val points: List<NetPoint>) {
     val first: NetPoint? get() = points.firstOrNull { it.netMinor != null }
     val changeMinor: Long? get() = first?.let { start -> if (start === points.last()) null else points.last().netMinor?.minus(start.netMinor ?: 0L) }
     val addedMinor: Long get() = points.sumOf { it.addedMinor }
+    val addedCount: Int get() = points.sumOf { it.addedCount }
     val leftMinor: Long get() = points.sumOf { it.leftMinor }
+    val leftCount: Int get() = points.sumOf { it.leftCount }
 }
 
 data class SameDaysBefore(val through: LocalDate, val spentMinor: Long)
@@ -99,12 +103,16 @@ object MintTrends {
             val at = if (period.running) data else asOf(data, day, ids)
             val before = previous
             previous = day to ids
-            val left = before?.let { (then, held) -> (held - ids).takeIf { it.isNotEmpty() }?.let { gone -> MintRules.netPosition(asOf(data, then, gone), then)[currency] } } ?: 0L
-            val added = if (before == null) 0L else holding.filter { it.id !in before.second }.sumOf { a ->
-                val counted = if (a.type.liability) -OverviewCounts.liabilityCounted(at, a, a.openingMinor, day) else a.openingMinor
-                counted
-            }
-            NetPoint(period, MintRules.netPosition(at, day)[currency] ?: 0L, added, left)
+            val net = MintRules.netPosition(at, day)[currency] ?: 0L
+            if (before == null) return@map NetPoint(period, net)
+            val (then, held) = before
+            val added = holding.filter { it.id !in held && it.openingMinor != 0L }
+            val gone = asOf(data, then, held - ids)
+            NetPoint(
+                period, net,
+                added.sumOf { if (it.type.liability) -OverviewCounts.liabilityCounted(at, it, it.openingMinor, day) else it.openingMinor }, added.size,
+                MintRules.netPosition(gone, then)[currency] ?: 0L, MintRules.balances(gone).count { it.postedMinor != 0L },
+            )
         })
     }
 
@@ -141,8 +149,7 @@ object MintTrends {
     }
 
     fun axisLabel(minor: Long, axis: TrendAxis, currency: String): String {
-        var unit = 1L
-        repeat(Money.scale(currency)) { unit *= 10 }
+        val unit = Money.minorPerUnit(currency)
         val whole = minor / unit
         val top = maxOf(kotlin.math.abs(axis.lowMinor), kotlin.math.abs(axis.highMinor)) / unit
         val (size, letter) = when {
