@@ -145,7 +145,7 @@ class LevelUpManyPageTest {
         }
         scene(1) { p ->
             p.click("Level up")
-            assertTrue(p.has("From level"), p.words().toString())
+            assertTrue(p.has("Show from"), p.words().toString())
             assertFalse(p.has("To Lv."), p.words().toString())
             p.click("Back")
             assertTrue(p.has("PC boxes"), p.words().toString())

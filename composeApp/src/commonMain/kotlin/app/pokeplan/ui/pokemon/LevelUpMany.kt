@@ -144,8 +144,8 @@ private fun LevelRange(pokemon: List<OwnedPokemon>, range: IntRange?, onChange: 
     val label = { at: Int? -> if (at == null) "Any" else "Lv. $at (${counts.firstOrNull { it.first == at }?.second ?: 0})" }
     val owned = counts.map { it.first }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelDropdown(listOf<Int?>(null) + owned, range?.first, label, { onChange(it?.let { low -> low..low }) }, Modifier.weight(1f), label = "From level")
-        PixelDropdown(owned.filter { it >= (range?.first ?: 0) }, range?.last, label, { last -> if (last != null && range != null) onChange(range.first..last) }, Modifier.weight(1f), placeholder = "Any", enabled = range != null, label = "To level")
+        PixelDropdown(listOf<Int?>(null) + owned, range?.first, label, { onChange(it?.let { low -> low..low }) }, Modifier.weight(1f), label = "Show from")
+        PixelDropdown(owned.filter { it >= (range?.first ?: 0) }, range?.last, label, { last -> if (last != null && range != null) onChange(range.first..last) }, Modifier.weight(1f), placeholder = "Any", enabled = range != null, label = "Show to")
     }
 }
 
