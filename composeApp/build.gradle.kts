@@ -85,7 +85,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     }
     from(rootProject.file("assets/cries")) { include("*.ogg"); into("files/cries") }
     from(rootProject.file("assets/sfx")) { include("*.ogg"); exclude("pokemon-center.ogg", "drawer-open.ogg", "drawer-close.ogg", "reminder.ogg", "timer-done.ogg"); into("files/sfx") }
-    from(rootProject.file("assets/sky-sfx")) { include("jingle-mission-success.ogg", "jingle-failed-sentry-duty.ogg", "jingle-decent-sentry-duty.ogg", "jingle-team-charm-jingle.ogg"); into("files/sfx") }
+    from(rootProject.file("assets/sky-sfx")) { include("jingle-mission-success.ogg", "jingle-decent-sentry-duty.ogg", "jingle-team-charm-jingle.ogg"); into("files/sfx") }
     from(rootProject.file("assets/status")) { include("*.png"); exclude("sheet.png", "sheet2.png"); into("files/status") }
     from(rootProject.file("assets/water")) { include("*.png"); into("files/water") }
     from(rootProject.file("assets/weather")) { include("*.png", "ramps.tsv"); into("files/weather") }

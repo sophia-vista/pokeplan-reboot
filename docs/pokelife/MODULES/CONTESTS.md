@@ -83,14 +83,13 @@ One sound for each act, the biggest news first. An act without news is the Poké
 | Moment | Sound | Clip |
 |---|---|---|
 | Picking a move, starting | The quiet menu beep | - |
-| The crowd meter is filled | Applause, as Emerald does | Encore |
-| Combo | All eyes on it | Follow Me |
+| The crowd meter is filled | Surprise | The buddy's surprise mark |
+| Combo | A rank up | Rescue Team's level up |
 | It jams another | A hit | The default hit |
-| It earns a star | Powering up | Focus Energy and Growth |
 | Repeated or too nervous | Puzzled | The buddy's puzzled mark |
 | The crowd is bored | Sad | The buddy's sad mark |
-| Won, lost | A jingle each | Sky's job done, Sky's failed sentry duty |
-| Berry Blender: a hit | A berry goes in | Picking up an item |
+| Won, lost | A jingle, sad | Sky's job done, the buddy's sad mark |
+| Berry Blender: a hit | The quiet menu beep | - |
 | Berry Blender: a perfect block, any other block | A fanfare, a short one | Rescue Team's level up and item clips |
 
-The clips are the games' own and were picked by what the game uses them for. Nobody has heard them in the app yet (REP-370).
+These stay until the owner picks new ones by ear: four clips tried here first were turned down on 28 December 2026 (REP-370).

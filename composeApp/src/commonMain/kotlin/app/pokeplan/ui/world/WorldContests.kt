@@ -297,10 +297,9 @@ private fun actWords(act: ContestAct, names: List<String>): String {
 internal fun contestSound(act: ContestAct): Sfx? = when {
     act.idle -> null
     act.nervous || act.repeated -> Sfx.CONFUSED
-    act.burst -> Sfx.APPLAUSE
-    act.combo -> Sfx.ALL_EYES
+    act.burst -> Sfx.SURPRISE
+    act.combo -> Sfx.RANK_UP
     act.jamming -> Sfx.DAMAGE
-    act.star -> Sfx.POWER_UP
     act.crowd < 0 -> Sfx.SAD
     else -> null
 }
@@ -480,7 +479,7 @@ private fun Results(model: AppModel, p: OwnedPokemon, show: ContestShow, prize: 
     var detail by remember(show) { mutableStateOf(false) }
     val totals = show.grand
     val order = totals.indices.sortedByDescending { totals[it] }
-    LaunchedEffect(show) { model.effect(if (show.won) Sfx.MISSION_SUCCESS else Sfx.CONTEST_LOST) }
+    LaunchedEffect(show) { model.effect(if (show.won) Sfx.MISSION_SUCCESS else Sfx.SAD) }
     WorldHead(if (show.won) "${p.nickname} won" else "${p.nickname} did not win")
     HallStage(show.kind, 216.dp) {
         AnimatedSprite(

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""The launcher's trap sounds and the Contest and Berry Blender sounds: Red Rescue Team's own, copied from the renders in assets/pmd-sfx into assets/sfx under the names the app plays.
+"""The launcher's trap sounds: Red Rescue Team's own, copied from the renders in assets/pmd-sfx into assets/sfx under the names the app plays.
 
     python3 -I tools/sprites/rescue_trap_sfx.py
 
 assets/pmd-sfx/NNN.ogg is song-table index NNN rendered from the owner's ROM by tools/sprites/extract_rescue_audio.py. Every id here was traced in
-pret/pmd-red (docs/pokelife/FEATURES/LAUNCHER.md 4.5 has the order the game plays the trap sounds in, docs/pokelife/MODULES/CONTESTS.md where the
-Contest sounds play). Each clip is peak-normalised like convert_pmd_sfx.py does and
+pret/pmd-red (docs/pokelife/FEATURES/LAUNCHER.md 4.5 has the order the game plays them in). Each clip is peak-normalised like convert_pmd_sfx.py does and
 its line in assets/sfx/provenance.tsv is written or replaced; the other lines are kept.
 """
 import subprocess
@@ -31,10 +30,6 @@ SOUNDS = {
     "poison-status": (846, "status animation 314"),
     "speed-down": (901, "status animation 394, PlaySpeedDownEffect"),
     "warp-rise": (884, "status animation 359, sub_80421AC"),
-    "applause": (630, "Encore, move animation 31"),
-    "all-eyes": (757, "Follow Me, move animation 206"),
-    "power-up": (355, "Focus Energy and Growth, the move's sound"),
-    "pick-up": (330, "TryLeaderItemPickUp_Async"),
 }
 
 

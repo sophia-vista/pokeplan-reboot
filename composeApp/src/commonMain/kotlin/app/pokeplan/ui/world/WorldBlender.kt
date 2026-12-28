@@ -138,7 +138,7 @@ private fun Machine(model: AppModel, kind: ContestKind, finish: (Boolean) -> Uni
         counted = turn
         hits++
         if (hits == HITS) return finish(true)
-        model.effect(Sfx.PICK_UP)
+        model.tap(Sfx.CONFIRM)
         model.haptic()
     }
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(MACHINE_WIDTH / MACHINE_HEIGHT).clickable(role = Role.Button, onClickLabel = "Tap", onClick = ::tap)) {

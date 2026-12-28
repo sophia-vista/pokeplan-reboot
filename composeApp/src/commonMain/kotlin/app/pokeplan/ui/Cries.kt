@@ -57,11 +57,6 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     CALM_BREAK_END("calm-end"),
 
     MISSION_SUCCESS("jingle-mission-success"),
-    CONTEST_LOST("jingle-failed-sentry-duty"),
-    APPLAUSE("applause"),
-    ALL_EYES("all-eyes"),
-    POWER_UP("power-up"),
-    PICK_UP("pick-up"),
 
     TEAM_RECALLED("jingle-decent-sentry-duty"),
     RESEARCH_DONE("jingle-team-charm-jingle"),

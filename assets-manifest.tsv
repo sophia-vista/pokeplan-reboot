@@ -47056,8 +47056,6 @@ asset	files/scenes/route.png	scenes	battle-backdrop	-	showdown-backdrops	Pokemon
 asset	files/scenes/spring.png	scenes	scene	-	emerald	Nintendo, Game Freak, Creatures	assets/scenes/spring.png	5a7f40c424d2468f80692c41f55cd27ebe8fe0a46f5bda5f1ccc0cdae0cb2063	5357
 asset	files/scenes/thunderplains.png	scenes	battle-backdrop	-	showdown-backdrops	Pokemon Showdown artists (names not recorded)	assets/scenes/thunderplains.png	b579d7e290ec48d76df64f3c19be4a0324b5bc324ef40f5ff8c2460196d6c9e7	8138
 asset	files/scenes/volcanocave.png	scenes	battle-backdrop	-	showdown-backdrops	Pokemon Showdown artists (names not recorded)	assets/scenes/volcanocave.png	86b8c1e68adc291ebeae46a58a96dae3cb08f50ad4ff6e9c5beb607652b3fbcf	8586
-asset	files/sfx/all-eyes.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/all-eyes.ogg	a43676d12f6390c2619eeeed93e736fa945482fc8442647b9b524d327b77dd4d	7675
-asset	files/sfx/applause.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/applause.ogg	a628f7a777a9adfa6599e5ef5fd19ef3a5e1b58c01c571c7f95a778aa6c11108	9560
 asset	files/sfx/back.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/back.ogg	ed85d6dbfee55f3e207f514b0c2d6eeb3a3bb0e9883fe7d952d91cb5cd1ff11e	4671
 asset	files/sfx/blown-away.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/blown-away.ogg	7287a7627094886795a2c8a4d31cec08f5bee6693311cc99ae2731f11bf67771	5337
 asset	files/sfx/calm-end.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/calm-end.ogg	22db9ca423ce52a25c1d85b297037cc0979c91c7e8c4b7eb38242849c04def13	9959
@@ -47083,7 +47081,6 @@ asset	files/sfx/heal.ogg	sfx	sound	-	pokemon-assets	Nintendo, Game Freak, Creatu
 asset	files/sfx/hide.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/hide.ogg	336adb4a982683cb689aaf797877fd53f78dd0fd9797868effd33ad1dd0c3682	5108
 asset	files/sfx/item-get.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/item-get.ogg	f805f45633f9f527be2d1c19462c5a38531de1da33947deab84b50ff54ec7313	7534
 asset	files/sfx/jingle-decent-sentry-duty.ogg	sky-sfx	sound	-	sky-rom	Chunsoft, Nintendo	assets/sky-sfx/jingle-decent-sentry-duty.ogg	e41944ee6079ec0ae91d9fa79cfa59f31830742105201bbdaed779ae4235f681	32158
-asset	files/sfx/jingle-failed-sentry-duty.ogg	sky-sfx	sound	-	sky-rom	Chunsoft, Nintendo	assets/sky-sfx/jingle-failed-sentry-duty.ogg	c0c9cff9a49550b08ea944cbd26fc5ca5319f20f3b47ea44551d90fe4fafaf53	14841
 asset	files/sfx/jingle-mission-success.ogg	sky-sfx	sound	-	sky-rom	Chunsoft, Nintendo	assets/sky-sfx/jingle-mission-success.ogg	c3c39531342870611ec231e4bf419285a90092481f66329f1399fd7334c79c85	15720
 asset	files/sfx/jingle-team-charm-jingle.ogg	sky-sfx	sound	-	sky-rom	Chunsoft, Nintendo	assets/sky-sfx/jingle-team-charm-jingle.ogg	84fed10ec771f2f66b45f9c7e86cdad6f36f9e5d2ab391010164e797f115525f	11730
 asset	files/sfx/jump.ogg	sfx	sound	-	pokemon-assets	Nintendo, Game Freak, Creatures	assets/sfx/jump.ogg	56597bcbb82eea740a47e02d4ed455ebeee83ba6275d51721fb03245ba8e2ba9	5713
@@ -47093,10 +47090,8 @@ asset	files/sfx/long-press.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	
 asset	files/sfx/mad.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/mad.ogg	dae5b3e592416263967e8b4c33b461ff784ec60cbc72602c5f17b65f1f897ffa	9924
 asset	files/sfx/move-drop.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/move-drop.ogg	232a919a12ec1e0d23c109290ded8695aad99fb4849ece6c0a9fc1833f116716	5078
 asset	files/sfx/move-pickup.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/move-pickup.ogg	3dad1f230b6083eae52d2a72384910ffe46adb64b81f300118448bf428db1637	4202
-asset	files/sfx/pick-up.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/pick-up.ogg	8e7ed822e07782e3ecb452c76b402c7cc4ddaf63dce97b5d1964a29757ba1d48	5772
 asset	files/sfx/pin.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/pin.ogg	644172860e14848c2096bd0118317f2063bc0c2847752b893dad00253d913345	4974
 asset	files/sfx/poison-status.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/poison-status.ogg	0e4c4b1fba5ddc1ba077f7c9c230e6fc7e7b5c68fd229a56dc3622162ccdba75	7442
-asset	files/sfx/power-up.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/power-up.ogg	e40556702983e657e82cf1668957c18fd5d4033ce365b1cc63be2e9921501b4e	5150
 asset	files/sfx/quick-escape.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/quick-escape.ogg	efdf489a430d616729a3c96c0cd5c45af24d6fa15f5c413319999704a7a2bcb5	7392
 asset	files/sfx/rank-up.ogg	sfx	sound	-	rescue-sound-dump	Chunsoft, Nintendo	assets/sfx/rank-up.ogg	a29f7397ca46a486c764b0dbd5fd0b4cf422785663bec73677b1906dab2b0ada	12705
 asset	files/sfx/recruit.ogg	sfx	sound	-	rescue-rom	Chunsoft, Nintendo	assets/sfx/recruit.ogg	09dc175a248bf63ed2781ebe1efaf06c92269283e422f13e479c9acc357d38d1	11750
