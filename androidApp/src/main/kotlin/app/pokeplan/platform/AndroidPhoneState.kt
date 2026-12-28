@@ -56,6 +56,9 @@ class AndroidPhoneState(private val context: Context) : PhoneState {
         if (android.os.Build.VERSION.SDK_INT >= 34) open(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:${context.packageName}")))
     }
 
+    override val alarmRinging: Boolean
+        get() = app.pokeplan.reminders.WakeService.ringing.value.isNotEmpty()
+
     override val alarmVolumeOff: Boolean
         get() = context.getSystemService(android.media.AudioManager::class.java)?.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0
 

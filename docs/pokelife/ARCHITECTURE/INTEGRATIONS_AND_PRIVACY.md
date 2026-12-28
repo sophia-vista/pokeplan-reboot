@@ -196,7 +196,7 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 |---|---|---|
 | `INTERNET`, `ACCESS_NETWORK_STATE` | The network features below | No prompt |
 | `POST_NOTIFICATIONS` | Reminders and alerts | When a feature needs it |
-| `USE_EXACT_ALARM`, `SCHEDULE_EXACT_ALARM` (to Android 12L) | Reminders and timers on time | Android's settings |
+| `USE_EXACT_ALARM`, `SCHEDULE_EXACT_ALARM` (to Android 12L) | Reminders, timers and alarms on time | Android's settings |
 | `RECEIVE_BOOT_COMPLETED` | Set reminders again after a restart | No prompt |
 | `READ_CALENDAR` | Show phone calendars in PLAN | On connecting |
 | `WRITE_CALENDAR` | PLAN's calendar sync | On turning it on |
@@ -212,7 +212,8 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | GEAR's location tools; optional place on a photo | On use |
 | `ACCESS_BACKGROUND_LOCATION` | Noticing arriving at and leaving a saved place (`FEATURES/PLACES.md`) | With the first saved place |
 | `ACTIVITY_RECOGNITION` | Step counter for a walking evolution | When one starts |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The notification of a running Focus session, and nothing else | No prompt |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | The notification of a running Focus session. Also rings an alarm where exact alarms are refused | No prompt |
+| `FOREGROUND_SERVICE_SYSTEM_EXEMPTED`, `USE_FULL_SCREEN_INTENT` | Ringing an alarm, and its screen over the lock screen | No prompt. The Clock page says so when the phone refuses the screen |
 | `QUERY_ALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, `EXPAND_STATUS_BAR` | Launcher | No prompt |
 | `REQUEST_INSTALL_PACKAGES` | Installing an app update | Android's settings |
 | `SET_ALARM`, `VIBRATE`, `WAKE_LOCK` | Hand an alarm to the clock app; haptics; keep a run awake | No prompt |

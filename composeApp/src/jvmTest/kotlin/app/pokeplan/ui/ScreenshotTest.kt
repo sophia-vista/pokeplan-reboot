@@ -278,7 +278,7 @@ class ScreenshotTest {
         fun shot(name: String, rings: List<app.pokeplan.app.gear.WakeRing>, hour: Int, fontScale: Float = 1f) = render(name, height = 1200, fontScale = fontScale) {
             app.pokeplan.ui.gear.WakeScreen(
                 rings, app.pokeplan.kit.DisplayFormat(hour12 = hour > 12), true, {}, {}, zone,
-                now = { kotlinx.datetime.LocalDateTime(2026, 12, 29, hour, 30).toEpochMillis(zone) },
+                now = { kotlinx.datetime.LocalDateTime(2026, 12, 29, hour, 30).toInstant(zone).toEpochMilliseconds() },
             )
         }
         shot("wake", listOf(ring(25, "Work")), 6)

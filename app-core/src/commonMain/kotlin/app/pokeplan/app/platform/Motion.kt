@@ -22,6 +22,8 @@ interface PhoneState {
 
     val alarmVolumeOff: Boolean get() = false
 
+    val alarmRinging: Boolean get() = false
+
     val notificationsAllowed: Boolean get() = true
 
     fun openNotificationSettings() {}

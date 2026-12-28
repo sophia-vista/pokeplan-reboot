@@ -30,6 +30,22 @@ GearTimer.pausedLeftMs is the time left while paused, in milliseconds; -1 means 
 
 GearStopwatch.laps stores each lap as the total elapsed time at that moment, not the split since the previous lap.
 
+### WakeAlarm.since
+
+WakeAlarm.since is when the alarm was last turned on or changed. Moments before it never count, so an alarm set at 9:00 for 7:00 does not ring as a late one. A changed `since` also ends a snooze of the older version.
+
+### WakeAlarm.onceOn
+
+An alarm with no days rings once, on the date in onceOn, at its clock time wherever the phone is then. After that it turns itself off and stays in the list.
+
+### WakeAlarm.skip
+
+WakeAlarm.skip is the one date a repeating alarm stays quiet. It is cleared once that moment has passed.
+
+### WakeShelf.rung
+
+WakeShelf.rung remembers the last moment each alarm rang for, so a phone clock that is set back a few seconds does not ring it twice, while the same clock time in another zone still rings.
+
 ### GearData.manualRates
 
 GearData.manualRates are rates the player typed (a money changer's quote), by currency code, in units of that currency per one unit of the home currency.

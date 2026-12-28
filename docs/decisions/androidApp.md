@@ -82,6 +82,10 @@ Opening the store takes no backup, because AES sealing and file writes there cou
 
 ## `androidApp/src/main/kotlin/app/pokeplan/CrashGuard.kt`
 
+### PokeLifeApp.startWhenUnlocked
+
+An alarm can start the process before the first unlock after a restart, when ordinary storage is closed. The rest of the app's start waits for the unlock.
+
 ### CrashGuard and launcher safe mode
 
 An uncaught exception is recorded (time and a log with no exception messages) before the process dies. More than two crashes within a minute start the launcher in safe mode, a plain list of apps with the log to copy, so the phone can always open its apps. The previous handler still runs, so system crash reporting is unchanged.
@@ -501,11 +505,27 @@ An alarm is exact where the phone allows it; otherwise it is set as close as the
 
 A receiver's own time is only about ten seconds, so work runs off the main thread and the receiver is kept alive with goAsync until it ends.
 
+## `androidApp/src/main/kotlin/app/pokeplan/reminders/WakeClock.kt`
+
+### WakeClock
+
+An alarm must ring after a restart before the phone is unlocked, when the save cannot be opened. So the alarms that are on are copied to a shelf in the storage Android opens at once, with the time, name, sound and which Pokémon rings, and nothing else of the save. Ringing, snoozing and planning the next one read the shelf alone. The save is brought up to date (a one-time alarm turns itself off) when the phone is unlocked.
+
+One alarm is given to Android, for the earliest moment, with setAlarmClock: it is exempt from Doze and shows the alarm sign in the status bar. When it goes off, the next is planned before anything rings. An alarm up to ten minutes late rings; an older one leaves a "Missed alarm" note.
+
+### WakeService
+
+The service rings as `systemExempted`, the type Android keeps for apps that may set exact alarms. Where that is refused it falls back to `specialUse`, and where Android refuses a service from the background, a notification with the phone's alarm sound rings instead. Two alarms due together ring as one, with both names.
+
+### WakeRinger
+
+If the chosen sound cannot be played, the next is tried: the phone's alarm sound, then an app tune that is inside the app, so an alarm is never silent. In a call it stays very quiet.
+
 ## `androidApp/src/main/kotlin/app/pokeplan/reminders/AppAlerts.kt`
 
 ### AppAlerts
 
-AppAlerts holds the app's own notifications beyond task reminders: the focus halfway and end alerts, World job alerts and Pokégear timers. When they are due comes from the pure rules in Nudges; each gets an alarm and NudgeReceiver checks the save again when one goes off, since the save may have changed. None counts as leaving the app: a notification posted by the app never pauses its activity and none uses a full-screen intent, so a running focus session never sees them as Left.
+AppAlerts holds the app's own notifications beyond task reminders and alarms: the focus halfway and end alerts, World job alerts and Pokégear timers. When they are due comes from the pure rules in Nudges; each gets an alarm and NudgeReceiver checks the save again when one goes off, since the save may have changed. None counts as leaving the app: a notification posted by the app never pauses its activity and none uses a full-screen intent, so a running focus session never sees them as Left.
 
 ### AppAlerts.Kind.JOB
 

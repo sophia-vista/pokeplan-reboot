@@ -388,14 +388,14 @@ fun FocusWatch(model: AppModel) {
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         store.focusEvent(
             when {
-                phone?.inCall == true -> FocusEvent.CallStarted
+                phone?.inCall == true || phone?.alarmRinging == true -> FocusEvent.CallStarted
                 phone?.screenOff == true -> FocusEvent.ScreenLocked
                 else -> FocusEvent.Left
             },
         )
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        if (phone?.inCall == true) store.focusEvent(FocusEvent.CallStarted)
+        if (phone?.inCall == true || phone?.alarmRinging == true) store.focusEvent(FocusEvent.CallStarted)
         else if (phone?.screenOff == true) store.focusEvent(FocusEvent.ScreenLocked)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
