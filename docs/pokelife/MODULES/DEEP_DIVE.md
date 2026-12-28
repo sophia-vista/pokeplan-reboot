@@ -111,7 +111,7 @@ All four parts are built: map and starter, the run, rooms and growth, the base. 
 
 ## Seeing and the map
 
-- **Rooms:** entering a room shows all of it and its doorways. In a hallway you see 2 squares around you. Foes in sight move on screen; items and stairs stay on the map once seen.
+- **Rooms:** entering a room shows all of it and its doorways. In a hallway you see 2 squares around you. Foes in sight move on screen; items and stairs stay on the map once seen. Ground not seen yet is drawn darker, with nothing on it (owner, 28 December 2026: no blank gaps).
 - **Map:** drawn over the floor as in the games, with room and hallway shapes, the stairs, items, allies and foes each in their own colour. A tap on the floor makes it bigger or hides it.
 - **Top bar (owner, 27 December 2026):** "Guild Expedition", the level, the belly, the floor and the Poké. Tapping it lists the run's upgrades.
 - **Messages:** in the games' dialogue box over the floor, away from the leader, letting taps through. A choice takes the lower part of the screen and the floor stays in view; the path takes the floor's place. With large text the floor gives way to the choice.

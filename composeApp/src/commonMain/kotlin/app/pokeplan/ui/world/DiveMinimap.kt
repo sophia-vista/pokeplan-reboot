@@ -4,7 +4,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import app.pokeplan.ui.theme.Pixel
@@ -14,6 +13,7 @@ import app.pokeplan.world.DiveSpot
 import app.pokeplan.world.DiveState
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.round
 
 private const val CORNER_SHARE = 0.46f
 private const val WHOLE_SHARE = 0.96f
@@ -58,10 +58,14 @@ internal fun DrawScope.mapStairs(spot: DiveSpot, origin: Offset, dot: Float) {
     square(Pixel.Outline, dot * 0.5f)
 }
 
+private fun DrawScope.mapMark(middle: Offset, color: Color, side: Float, line: Float) {
+    val corner = Offset(round(middle.x - side / 2), round(middle.y - side / 2))
+    drawRect(Pixel.Outline, corner - Offset(line, line), Size(side + line * 2, side + line * 2))
+    drawRect(color, corner, Size(side, side))
+}
+
 internal fun DrawScope.mapDot(spot: DiveSpot, color: Color, origin: Offset, dot: Float) {
-    val middle = origin + Offset((spot.x + 0.5f) * dot, (spot.y + 0.5f) * dot)
-    drawCircle(Pixel.Outline, dot * 0.7f + max(1f, dot / 4), middle)
-    drawCircle(color, dot * 0.7f, middle)
+    mapMark(origin + Offset((spot.x + 0.5f) * dot, (spot.y + 0.5f) * dot), color, round(dot * 1.4f), max(1f, round(dot / 4)))
 }
 
 internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset) {
@@ -75,27 +79,19 @@ internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset
     fun known(spot: DiveSpot) = spot.x in 0 until wide && spot.y in state.map.indices && spot.y * wide + spot.x in state.seen
     fun at(spot: DiveSpot) = Offset(bounds.left + spot.x * dot, bounds.top + spot.y * dot)
     fun middle(spot: DiveSpot) = at(spot) + Offset(dot / 2, dot / 2)
-    fun square(spot: DiveSpot, color: Color, side: Float) {
-        drawRect(Pixel.Outline, middle(spot) - Offset(side / 2 + line, side / 2 + line), Size(side + line * 2, side + line * 2))
-        drawRect(color, middle(spot) - Offset(side / 2, side / 2), Size(side, side))
-    }
-    fun diamond(spot: DiveSpot, color: Color) {
-        fun shape(reach: Float) = Path().apply {
-            val c = middle(spot)
-            moveTo(c.x, c.y - reach)
-            lineTo(c.x + reach, c.y)
-            lineTo(c.x, c.y + reach)
-            lineTo(c.x - reach, c.y)
-            close()
+    fun cross(spot: DiveSpot, color: Color) {
+        val arm = max(1f, round(dot * 0.6f))
+        val corner = Offset(round(middle(spot).x - arm * 1.5f), round(middle(spot).y - arm * 1.5f))
+        listOf(Pixel.Outline to line, color to 0f).forEach { (ink, edge) ->
+            drawRect(ink, corner + Offset(-edge, arm - edge), Size(arm * 3 + edge * 2, arm + edge * 2))
+            drawRect(ink, corner + Offset(arm - edge, -edge), Size(arm + edge * 2, arm * 3 + edge * 2))
         }
-        drawPath(shape(dot * 0.9f + line), Pixel.Outline)
-        drawPath(shape(dot * 0.9f), color)
     }
     drawRect(Pixel.Outline, bounds.topLeft, bounds.size, alpha = SHADE)
     state.seen.forEach { cell -> mapSquare(state.map, DiveSpot(cell % wide, cell / wide), bounds.topLeft, dot) }
-    state.items.filter { known(it.spot) }.forEach { square(it.spot, Pixel.Amber, dot * 0.7f) }
+    state.items.filter { known(it.spot) }.forEach { mapMark(middle(it.spot), Pixel.Amber, round(dot * 0.7f), line) }
     if (known(state.stairs)) mapStairs(state.stairs, bounds.topLeft, dot)
-    state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { diamond(it.spot, Pixel.GateTake) }
+    state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { cross(it.spot, Pixel.GateTake) }
     state.allies.map { it.unit }.filter { it.hp > 0 }.forEach { mapDot(it.spot, Pixel.Meadow, bounds.topLeft, dot) }
     mapDot(state.hero.spot, Pixel.Yellow, bounds.topLeft, dot)
 }

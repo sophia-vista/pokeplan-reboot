@@ -114,6 +114,7 @@ private const val TILES_ACROSS = 11
 private const val KEEPER = -99
 private const val LAST_FRAME = 0.001f
 private const val GROUND_DIM = 0.22f
+private const val UNSEEN_DIM = 0.45f
 private const val AWAY_MILLIS = 500L
 private const val SAVE_TURNS = 25
 private const val CONTROLS_SHARE = 0.5f
@@ -434,7 +435,6 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val wide = state.map.first().length
         fun known(x: Int, y: Int) = x in 0 until wide && y in state.map.indices && y * wide + x in state.seen
         for (y in (middle.y - reachY)..(middle.y + reachY)) for (x in (middle.x - reachX)..(middle.x + reachX)) {
-            if (!known(x, y)) continue
             val corner = place(Offset(x - 0.5f, y - 0.5f))
             val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
             if (map.at(x, y) != TownCell.GROUND) {
@@ -443,6 +443,10 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
             } else {
                 val (ax, ay) = map.atlas(x, y, seed)
                 drawTile(image, ax, ay, dest, tile)
+            }
+            if (!known(x, y)) {
+                if (map.at(x, y) != TownCell.WALL) drawRect(Pixel.Outline, Offset(dest.x.toFloat(), dest.y.toFloat()), Size(tile.toFloat(), tile.toFloat()), alpha = UNSEEN_DIM)
+                continue
             }
             if (state.shop?.contains(DiveSpot(x, y)) == true && DeepDive.open(state.map, DiveSpot(x, y))) things?.let {
                 drawTile(it, CARPET_AT, 0, dest, tile)

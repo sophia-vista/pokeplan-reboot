@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -89,7 +88,9 @@ internal fun DiveLocked(name: String) {
         Canvas(Modifier.size(Spacing.L)) {
             val unit = size.width / 8
             drawRect(ink, Offset(unit, unit * 3.5f), Size(unit * 6, unit * 4.5f))
-            drawArc(ink, 180f, 180f, false, Offset(unit * 2, unit * 0.5f), Size(unit * 4, unit * 4), style = Stroke(unit))
+            drawRect(ink, Offset(unit * 2, unit * 0.5f), Size(unit * 4, unit))
+            drawRect(ink, Offset(unit * 1.5f, unit), Size(unit, unit * 2.5f))
+            drawRect(ink, Offset(unit * 5.5f, unit), Size(unit, unit * 2.5f))
         }
         Text("$name: locked", style = MaterialTheme.typography.bodyLarge, color = ink)
     }

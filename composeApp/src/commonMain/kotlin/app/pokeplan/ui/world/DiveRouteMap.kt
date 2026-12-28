@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
@@ -24,6 +24,7 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
+import app.pokeplan.ui.theme.drawPixelLine
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.DiveDoor
 import app.pokeplan.world.DiveRoute
@@ -32,6 +33,7 @@ import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveWay
 
 private const val APART = 0.31f
+private const val HERE = 0.35f
 private val NODE = 48.dp
 
 private fun column(width: Int, lane: Int): Float = 0.5f + (lane - (width - 1) / 2f) * APART
@@ -58,7 +60,7 @@ internal fun DiveRouteMap(state: DiveState, ways: List<DiveWay>, modifier: Modif
                 val from = if (row == 0) listOf(state.lane) else rows[row].indices.toList()
                 from.forEach { lane ->
                     DiveRoute.lanes(floor, lane).forEach { next ->
-                        drawLine(
+                        drawPixelLine(
                             if (row == 0) accent else lines, Offset(x(floor, lane).toPx(), y(row).toPx()), Offset(x(floor + 1, next).toPx(), y(row + 1).toPx()), (if (row == 0) Sizes.Frame else Sizes.Line).toPx(),
                         )
                     }
@@ -73,7 +75,7 @@ internal fun DiveRouteMap(state: DiveState, ways: List<DiveWay>, modifier: Modif
                 val edge = if (here || (row == 1 && lane in open)) accent else if (door == DiveDoor.BOSS) Pixel.Danger else lines
                 Box(
                     Modifier.offset(x(floor, at) - node / 2, y(row) - node / 2).size(node)
-                        .then(if (here) Modifier.background(Pixel.Paper, CircleShape).border(Sizes.Frame, edge, CircleShape) else Modifier.background(Pixel.Paper).border(Sizes.Frame, edge)),
+                        .background(Pixel.Paper).background(if (here) accent.copy(alpha = HERE) else Color.Transparent).border(Sizes.Frame, edge),
                     contentAlignment = Alignment.Center,
                 ) { if (here) DiveFace(state.hero.species) else DiveDoorIcon(state, door) }
             }
