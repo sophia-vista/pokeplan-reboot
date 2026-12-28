@@ -75,7 +75,6 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | One base for the five stores and the five reminder planners | REP-327 | E12, S7 | Open, after PR 870 |
 | One repeat format | REP-105 | E13 | Open, ask first |
 | Unused code goes | REP-299 | E17 | Open |
-| Quicker tests, builds and releases | REP-317 | The owner, 28 December 2026 | Written, PR 880 |
 
 ### 6. Then add
 
