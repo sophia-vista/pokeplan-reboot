@@ -196,6 +196,7 @@ def main():
     write_lines(variants_path, {k: f'{k}\t{v}' for k, v in variants.items()})
     write_lines(os.path.join(base.OUT, 'standins.tsv'), {str(k): f'{k}\t{v}' for k, v in STANDINS.items()})
     print(f'{added} of {len(jobs)} looks added at SpriteCollab {args.commit[:7]}')
+    print('now run tools/sprites/fetch_ground.py, then tools/assets/manifest.py', file=sys.stderr)
 
 
 if __name__ == '__main__':

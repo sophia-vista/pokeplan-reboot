@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
+import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.theme.Pixel
 
 import androidx.compose.foundation.Canvas
@@ -28,7 +29,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import res.Res
@@ -36,6 +39,7 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.max
 import kotlin.math.min
 
 private val cache = BitmapCache(CacheBudget.STILL_SPRITES)
@@ -136,9 +140,7 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
         return
     }
     if (look.still != null) {
-        val variant = loadedCosmeticArt()
-        val name = "cosmetic/${look.still}" + if (shiny && variant?.get(look.still) == true) "-shiny" else ""
-        val bitmap = rememberCachedImage(cache, name) { decodeAsset("files/$name.png") }
+        val bitmap = rememberStill(formId, shiny, look)
         Box(modifier.size(size)) {
             bitmap?.let {
                 Image(
@@ -157,24 +159,72 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
     if (a != null && frame != null) {
         Canvas(modifier.size(size).semantics { contentDescription = description }) {
             val scale = pixelScale(min(this.size.width, this.size.height), a, screenPixel, featured)
-            val w = a.width * scale
-            val h = a.height * scale
-            if (silhouette == null) spriteShadow(this.size.width / 2f, ((this.size.height - h) / 2).toInt() + h.toFloat(), a.width, scale)
+            val left = ((this.size.width - a.width * scale) / 2).toInt()
+            val line = ((this.size.height + a.tall * scale) / 2).toInt()
+            val foot = footing(a.ground, a.height, 0, left + a.ground.x * scale, line, scale)
+            if (silhouette == null) spriteShadow(a.ground.shadow, foot.shadowX, foot.shadowY, scale)
             drawImage(
                 frame, srcOffset = IntOffset.Zero, srcSize = IntSize(a.width, a.height),
-                dstOffset = IntOffset(((this.size.width - w) / 2).toInt(), ((this.size.height - h) / 2).toInt()), dstSize = IntSize(w, h),
+                dstOffset = IntOffset(foot.left, foot.top), dstSize = IntSize(a.width * scale, a.height * scale),
                 filterQuality = FilterQuality.None, colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
             )
         }
         return
     }
-    val name = if (shiny) "$formId-shiny" else "$formId"
-    val bitmap = rememberCachedImage(cache, name) { decodeAsset("files/sprites/$name.png") }
+    val bitmap = rememberStill(formId, shiny, look)
     Box(modifier.size(size)) {
         bitmap?.let {
             WholePixelImage(it, description, size, silhouette)
         }
     }
+}
+
+@Composable
+private fun rememberStill(formId: Int, shiny: Boolean, look: Look): ImageBitmap? {
+    val name = if (look.still != null) "cosmetic/${look.still}" + if (shiny && loadedCosmeticArt()?.get(look.still) == true) "-shiny" else ""
+    else if (shiny) "sprites/$formId-shiny" else "sprites/$formId"
+    return rememberCachedImage(cache, name) { decodeAsset("files/$name.png") }
+}
+
+@Composable
+internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, modifier: Modifier, size: Dp, ground: Dp, scenePixel: Int, soak: Boolean, flash: () -> Float, lift: Density.() -> Float, cosmetic: String?) {
+    val look = rememberLook(formId, shiny, cosmetic)
+    val bitmap = look?.let { rememberStill(formId, shiny, it) }
+    val body = remember(bitmap) { bitmap?.let(::drawnPart) }
+    val ripple = if (soak) rememberRipple(!LocalReduceMotion.current) else null
+    Canvas(modifier.size(size).semantics { contentDescription = description }) {
+        if (bitmap == null || body == null) return@Canvas
+        val line = (this.size.height - ground.toPx()).toInt()
+        val scale = olderPixel(scenePixel, min(this.size.width, line.toFloat()), body.width, body.height)
+        val centre = (this.size.width / 2).toInt()
+        val foot = olderFooting(body.width, body.height, centre, line, scale, scenePixel)
+        val dry = if (soak) soaked(0, body.height) else body.height
+        ripple?.let { rippleAt(it, centre, line, scenePixel) }
+        if (!soak) spriteShadow(olderShadow(body.width, scale, scenePixel), foot.shadowX, foot.shadowY, scenePixel)
+        flashed(flash()) { alpha, filter ->
+            drawImage(
+                bitmap, srcOffset = body.topLeft, srcSize = IntSize(body.width, dry),
+                dstOffset = IntOffset(foot.left, foot.top + (body.height - dry) * scale - lift().toInt()), dstSize = IntSize(body.width, dry) * scale,
+                alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
+            )
+        }
+    }
+}
+
+internal fun drawnPart(image: ImageBitmap): IntRect? {
+    val pixels = IntArray(image.width * image.height)
+    image.readPixels(pixels)
+    var left = image.width
+    var top = image.height
+    var right = 0
+    var bottom = 0
+    for (y in 0 until image.height) for (x in 0 until image.width) if (pixels[y * image.width + x] ushr 24 != 0) {
+        left = min(left, x)
+        top = min(top, y)
+        right = max(right, x + 1)
+        bottom = y + 1
+    }
+    return if (right == 0) null else IntRect(left, top, right, bottom)
 }
 
 private const val SPILL = 1.1f

@@ -361,6 +361,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Accordion, header, notices | `theme/ThemeWidgets.kt` |
 | Dialogue font, and the Chinese pixel font fallback (`PmdWide`) | `theme/PmdFont.kt` |
 | Drawing sprites, animations, portraits, item icons | `Sprite.kt`, `AnimatedSprite.kt`, `Portrait.kt` |
+| Where a Pokémon's feet and shadow go, in the app and its widgets | `SpriteGround.kt` (`footing`), drawn by `SpriteEngine.kt` |
 | Sound effects and cries | `Cries.kt` (`Sfx`), `CryVoice.kt`, `UiSound.kt` |
 | Background and scenes behind pages | `DayBackground.kt`, `AppBackdrop.kt`, `Background.kt`, `Scene.kt` |
 | Motion and Reduce motion | `Ease.kt`, `PixelMotion.kt`, `theme/Reveal.kt` |
@@ -496,7 +497,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Generating the Dex JSON | `tools/species/generate.py`, `tools/species/custom_forms.txt` |
 | Which species each module's region holds | `tools/species/regions/` |
 | Fetching sprites, cries, items, scenes, sounds | `tools/sprites/fetch.py` and the other `fetch_` scripts; their source commit in `tools/sprites/pins.py` |
-| Mystery Dungeon sprites and head points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py` |
+| Mystery Dungeon sprites, head points and ground points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py`, `tools/sprites/fetch_ground.py` |
 | Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
 | Scene crops for pages | `tools/sprites/compose_hot_spring.py`, `tools/sprites/compose_link_scenes.py` |

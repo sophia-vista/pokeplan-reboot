@@ -49,6 +49,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A moving scene's clock | `rememberRunningSeconds` | |
 | A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
 | One line of a game's books | `BookLine` | |
+| A Pokémon's feet and shadow, wherever it stands | `AnimatedSprite`, `Sprite`; on a canvas `footing` and `spriteShadow` | A person or an object |
 | Pokémon standing on a game's backdrop | `GameScene` | A map the player scrolls or taps |
 | A region game's header, with its money | `SectionScaffold` with `region = true`, `Purse` | The slim header of a full-screen dungeon |
 | How much of a game's day is left | `DayBar` | |

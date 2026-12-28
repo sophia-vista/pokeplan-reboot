@@ -772,6 +772,12 @@ The script renders the real town code with one kind of trap on every other floor
 
 Offsets are stored as twice the distance right of the sheet centre, so half pixels stay whole, plus the distance up from the bottom. Heads are kept only for sheets we cut, since a few forms lack a side or up idle row.
 
+## `tools/sprites/fetch_ground.py`
+
+### Ground points
+
+Every sheet is cropped on its own, so the ground is measured in the crop, not in SpriteCollab's frame. The white pixel's top left corner is the middle of the shadow, which is an even number of pixels wide and high. The sheets in the app come from several commits, so each point is read at the commit whose frames and crop match the sheet. A lunge moves the shadow with the body, so those sheets keep a point for each frame; the others keep one.
+
 ## `tools/ui-check/device-accessibility.sh`
 
 ### What the device pass covers

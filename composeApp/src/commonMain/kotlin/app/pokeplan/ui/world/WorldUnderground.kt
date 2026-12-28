@@ -364,7 +364,7 @@ private fun ToolKey(tool: DigTool, on: Boolean, many: Boolean, modifier: Modifie
 @Composable
 private fun HelperKey(helper: DigHelper, ready: Boolean, on: Boolean, wall: Int, modifier: Modifier, call: () -> Unit) {
     KeyFrame(on, modifier.semantics { selected = on }.clickable(enabled = ready, role = Role.Button, onClick = call)) {
-        AnimatedSprite(Dex.defaultForm(helper.species).id, false, "", size = Sizes.SpriteS, ground = 0.dp, fixedScale = 2, action = if (ready) SpriteAction.IDLE else SpriteAction.ATTACK, actionKey = wall)
+        AnimatedSprite(Dex.defaultForm(helper.species).id, false, "", size = Sizes.SpriteS, ground = 0.dp, fixedScale = 2, action = if (ready) SpriteAction.IDLE else SpriteAction.ATTACK, actionKey = wall, keepIn = true)
         Column {
             Text(helper.move, style = MaterialTheme.typography.bodyMedium, color = if (ready) Pixel.Ink else Pixel.InkSoft, maxLines = 2)
             Text(if (ready) name(helper) else "Next wall", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)

@@ -10,8 +10,17 @@ import android.graphics.Path
 import android.graphics.RectF
 import androidx.compose.ui.graphics.toArgb
 import app.pokeplan.app.ReactionIcon
+import app.pokeplan.ui.Footing
+import app.pokeplan.ui.Ground
+import app.pokeplan.ui.SHADOW_ALPHA
+import app.pokeplan.ui.SpriteShadow
 import app.pokeplan.ui.StatusKind
 import app.pokeplan.ui.emote
+import app.pokeplan.ui.footing
+import app.pokeplan.ui.lineInside
+import app.pokeplan.ui.olderFooting
+import app.pokeplan.ui.olderShadow
+import app.pokeplan.ui.standingCentre
 import app.pokeplan.ui.status
 import kotlin.math.roundToInt
 
@@ -109,21 +118,24 @@ object WidgetArt {
 
     private const val CANVAS = 192
 
-    private fun standing(sprite: Bitmap, scale: Int): Bitmap {
-        val scaled = Bitmap.createScaledBitmap(sprite, sprite.width * scale, sprite.height * scale, false)
+    private const val LINE = CANVAS - 12
+    private const val PMD_PIXEL = LINE / 32
+
+    private fun standing(sprite: Bitmap, scale: Int, foot: Footing, shadow: SpriteShadow, shadowPixel: Int): Bitmap {
         val out = Bitmap.createBitmap(CANVAS, CANVAS, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        val shadow = Paint().apply { color = Color.argb(70, 0, 0, 0); isAntiAlias = false }
-        val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
-        val rowHeight = 4f
-        rows.forEachIndexed { i, share ->
-            val width = CANVAS * 0.34f * share
-            val top = CANVAS - 6f - rowHeight * (rows.size - i)
-            canvas.drawRect(CANVAS / 2f - width / 2, top, CANVAS / 2f + width / 2, top + rowHeight, shadow)
+        val dark = Paint().apply { color = Color.argb((SHADOW_ALPHA * 255).roundToInt(), 0, 0, 0); isAntiAlias = false }
+        shadow.rows.forEachIndexed { row, wide ->
+            val left = foot.shadowX - wide / 2 * shadowPixel
+            val top = foot.shadowY + (row - shadow.half) * shadowPixel
+            canvas.drawRect(left.toFloat(), top.toFloat(), (left + wide * shadowPixel).toFloat(), (top + shadowPixel).toFloat(), dark)
         }
-        canvas.drawBitmap(scaled, (CANVAS - scaled.width) / 2f, CANVAS - scaled.height - 12f, Paint().apply { isFilterBitmap = false })
+        canvas.drawBitmap(Bitmap.createScaledBitmap(sprite, sprite.width * scale, sprite.height * scale, false), foot.left.toFloat(), foot.top.toFloat(), Paint().apply { isFilterBitmap = false })
         return out
     }
+
+    private fun standingOlder(sprite: Bitmap, scale: Int): Bitmap =
+        standing(sprite, scale, olderFooting(sprite.width, sprite.height, CANVAS / 2, LINE, scale, PMD_PIXEL), olderShadow(sprite.width, scale, PMD_PIXEL), PMD_PIXEL)
 
     fun still(context: Context, formId: Int, shiny: Boolean, cosmetic: String? = null): Bitmap? =
         remember("still:$formId:$shiny:$cosmetic") {
@@ -131,7 +143,7 @@ object WidgetArt {
             val sprite = cosmetic?.let { key -> (if (shiny) asset(context, "cosmetic/$key-shiny.png") else null) ?: asset(context, "cosmetic/$key.png") }
                 ?: asset(context, "sprites/${if (shiny) "$formId-shiny" else "$formId"}.png")
                 ?: return@remember null
-            standing(withoutEmptyRowsBelow(sprite), 2)
+            standingOlder(drawnPart(sprite), 2)
         }
 
     private fun pmdFrames(context: Context, formId: Int, shiny: Boolean, cosmetic: String?): List<Bitmap>? {
@@ -146,18 +158,18 @@ object WidgetArt {
         return if (asset(context, "cosmetic/$cosmetic.png") != null) null else formId
     }
 
-    private fun withoutEmptyRowsBelow(sprite: Bitmap): Bitmap {
-        val row = IntArray(sprite.width)
-        var bottom = sprite.height
-        while (bottom > 1) {
-            sprite.getPixels(row, 0, sprite.width, 0, bottom - 1, sprite.width, 1)
-            if (row.any { it ushr 24 != 0 }) break
-            bottom--
-        }
-        return if (bottom == sprite.height) sprite else Bitmap.createBitmap(sprite, 0, 0, sprite.width, bottom)
+    private fun drawnPart(sprite: Bitmap): Bitmap {
+        val pixels = IntArray(sprite.width * sprite.height)
+        sprite.getPixels(pixels, 0, sprite.width, 0, 0, sprite.width, sprite.height)
+        val columns = (0 until sprite.width).filter { x -> (0 until sprite.height).any { y -> pixels[y * sprite.width + x] ushr 24 != 0 } }
+        val rows = (0 until sprite.height).filter { y -> (0 until sprite.width).any { x -> pixels[y * sprite.width + x] ushr 24 != 0 } }
+        if (columns.isEmpty()) return sprite
+        return Bitmap.createBitmap(sprite, columns.first(), rows.first(), columns.last() - columns.first() + 1, rows.last() - rows.first() + 1)
     }
 
-    private class Sheet(val dir: String, val art: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean)
+    private class Sheet(val dir: String, val art: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean, groundRow: String? = null) {
+        val ground: Ground? by lazy { groundRow?.let { Ground.of(it, dir) } }
+    }
 
     private var animations: Map<Int, Sheet>? = null
 
@@ -172,10 +184,19 @@ object WidgetArt {
     private fun variants(context: Context): Map<String, Int> =
         variantIds ?: rows(context, "pmd/variants.tsv").associate { it[0] to it[1].toInt() }.also { variantIds = it }
 
+    private var groundRows: Map<Int, String>? = null
+
+    private fun groundRows(context: Context): Map<Int, String> = groundRows ?: try {
+        context.assets.open("$RESOURCES/pmd/ground.tsv").use { Ground.rows(it.bufferedReader().readText()) }
+    } catch (e: Exception) {
+        emptyMap()
+    }.also { groundRows = it }
+
     private fun table(context: Context, dir: String, file: String): Map<Int, Sheet> {
+        val grounds = if (dir.startsWith("pmd")) groundRows(context) else emptyMap()
         val sheets = rows(context, "$dir/$file").associate { c ->
             val id = c[0].toInt()
-            id to Sheet(dir, id, c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
+            id to Sheet(dir, id, c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1", grounds[id])
         }
         if (!dir.startsWith("pmd")) return sheets
         return sheets + rows(context, "pmd/standins.tsv").mapNotNull { (form, art) ->
@@ -208,14 +229,17 @@ object WidgetArt {
         val sheet = asset(context, "${a.dir}/${if (shiny) "${a.art}-shiny" else "${a.art}"}.png") ?: asset(context, "${a.dir}/${a.art}.png") ?: return null
         val total = times.sum()
         val count = minOf(MAX_FRAMES, (total + FLIP_MILLIS - 1) / FLIP_MILLIS).coerceAtLeast(1)
-        val fit = (CANVAS - 12) / maxOf(w, h)
-        val scale = (if (a.dir.startsWith("pmd")) minOf(fit, (CANVAS - 12) / 32) else fit).coerceAtLeast(1)
+        val ground = if (a.dir.startsWith("pmd")) a.ground ?: Ground.under(w) else null
+        val fit = LINE / maxOf(w, h + (ground?.raised ?: 0).coerceAtLeast(0))
+        val scale = (if (ground != null) minOf(fit, PMD_PIXEL) else fit).coerceAtLeast(1)
         return (0 until count).map { j ->
             val at = (j.toLong() * total / count).toInt()
             var index = 0
             var elapsed = 0
             while (index < times.size - 1 && elapsed + times[index] <= at) { elapsed += times[index]; index++ }
-            standing(Bitmap.createBitmap(sheet, index * w, 0, w, h), scale)
+            val picture = Bitmap.createBitmap(sheet, index * w, 0, w, h)
+            if (ground == null) standingOlder(picture, scale)
+            else standing(picture, scale, footing(ground, h, index, standingCentre(CANVAS, w, ground, scale), lineInside(LINE, CANVAS, ground, scale), scale, reach = 0), ground.shadow, scale)
         }
     }
 

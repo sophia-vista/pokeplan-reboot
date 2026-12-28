@@ -2129,6 +2129,50 @@ class ScreenshotTest {
         app.pokeplan.ui.screens.Cutscene.Evolve(before, before.evolvedInto(5, "charmeleon"))
     }
 
+    private fun evolving(name: String, from: Int, into: Int) {
+        for ((stage, frames) in listOf("start" to 12, "flash" to 34, "end" to 260)) cutscene("evolving-$name-$stage", frames = frames, still = false) {
+            val before = it.grantPokemon(from, "test")
+            app.pokeplan.ui.screens.Cutscene.Evolve(before, before.evolvedInto(into, app.pokeplan.core.dex.Dex.defaultForm(into).identifier))
+        }
+    }
+
+    @Test
+    fun evolvingShortToTall() = evolving("tall", 129, 130)
+
+    @Test
+    fun evolvingPikachu() = evolving("pikachu", 25, 26)
+
+    @Test
+    fun evolvingToOlderArt() = evolving("older", 519, 520)
+
+    @Test
+    fun evolvingToAStill() = evolving("still", 731, 732)
+
+    @Test
+    fun spriteShadows() {
+        val worst = listOf(41, 315, 478, 417, 411, 409, 482, 669, 479, 166, 483, 146, 264, 959, 25, 143)
+        render("sprite-shadows", frames = 60, width = 1080, height = 2000, density = 2.625f) {
+            PixelTheme {
+                Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(12.dp)) {
+                    worst.chunked(4).forEach { row -> Row { row.forEach { Sprite(it, false, "", size = 92.dp) } } }
+                    worst.chunked(4).forEach { row -> Row { row.forEach { AnimatedSprite(it, false, "", size = 92.dp, animate = false) } } }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun spritePoses() {
+        val poses = listOf(SpriteAction.IDLE, SpriteAction.WALK_DOWN, SpriteAction.IDLE_SIDE, SpriteAction.WALK_SIDE, SpriteAction.HOP, SpriteAction.SLEEP)
+        render("sprite-poses", frames = 60, width = 1080, height = 1400, density = 2.625f) {
+            PixelTheme {
+                Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(12.dp)) {
+                    listOf(19, 98, 921, 41, 483).forEach { id -> Row { poses.forEach { AnimatedSprite(id, false, "", size = 64.dp, animate = false, action = it, fixedScale = 3, ground = 8.dp) } } }
+                }
+            }
+        }
+    }
+
     @Test
     fun largeTextPlaces() {
         listOf("home" to Place.HOME, "plan" to Place.PLAN, "planner" to Place.PLANNER, "focus" to Place.FOCUS, "care" to Place.CARE, "pokemon" to Place.COLLECTION, "me" to Place.ME, "world" to Place.WORLD).forEach { (name, place) ->

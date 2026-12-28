@@ -105,6 +105,7 @@ def main():
         for fid in sorted(credits):
             fh.write(f'{fid}\t{credits[fid]}\n')
     print(f'{len(added)} forms added at SpriteCollab {args.commit[:7]}')
+    print('now run tools/sprites/fetch_ground.py, then tools/assets/manifest.py', file=sys.stderr)
 
 
 if __name__ == '__main__':

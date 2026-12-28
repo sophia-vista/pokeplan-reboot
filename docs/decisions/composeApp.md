@@ -2979,7 +2979,14 @@ Settings is last in `CareSection`, so a place saved by number still names the sa
 ## Sprite pixel size and shadows
 - The sprite pixel size comes from screen density (`density * 1.75`), which matches the launcher town's pixel on common phones. The window width is not used: it is unreliable in the screenshot renderer, so pictures would not show what a phone shows.
 - Featured Pokémon (Home buddy, Pokédex entry, cutscenes) may use double that size.
-- Surfaces with their own shadow (the launcher town, the buddy stage) pass `shadow = false`.
+- The shadow's size and place come from the artists (`assets/pmd/ground.tsv`), never from the picture's width: wings, petals and a hammer are not feet.
+- The ground line of a scene is where the front of the standing Pokémon is: its feet, or its shadow's near edge when that is lower. So a small one, a big one and one that hovers stand on the same line, and the line is the same for every pose. A frame that dips lower than the first one may cross it; a widget has no room there, so its line moves up (`lineInside`).
+- A pose is placed by its own ground point, so a Pokémon no longer moves when it changes pose. A lunge goes past the line on a map; in a tile (`keepIn`) it stops at the tile's edge.
+- `lift` raises the body and leaves the shadow on the ground, for a hop, a bob or a warp. `flash` paints the body white and leaves the shadow, for an evolution.
+- A tile (`keepIn`) keeps the picture inside its box, so a wide one may stand beside the middle. On a map the shadow is always on the spot itself.
+- `headPoints` are turned into distances from the ground spot when they load, so a bubble follows the head wherever the picture goes.
+- Older art (Black/White sheets and stills) has no ground data and about twice the detail. In a scene it is drawn at half the scene's pixel, on the same line, with a shadow from its width.
+- `stand` in the World canvas games still takes a point a quarter of the picture's height above the feet. New code calls `footing` with the feet's own place.
 - On a map or scene a Pokémon is drawn at the scene's pixel size and big ones take more room (`fixedScale`, or `scene = true`). Only list tiles and icons shrink to fit their box (owner, 27 December 2026).
 
 ### Battle Maison screen

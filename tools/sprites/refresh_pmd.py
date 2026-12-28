@@ -73,6 +73,7 @@ def main():
     with open(cpath, 'w', encoding='utf-8') as fh:
         for fid in sorted(credits):
             fh.write(f'{fid}\t{credits[fid]}\n')
+    print(f'now run tools/sprites/fetch_ground.py --commit {args.commit}, then tools/assets/manifest.py', file=sys.stderr)
 
 
 if __name__ == '__main__':

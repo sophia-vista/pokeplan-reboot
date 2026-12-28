@@ -48,14 +48,14 @@ private const val PLACE_ZOOM = 3f
 private const val GROUND = 0.55f
 
 @Composable
-internal fun PlaceBackdrop(place: EvolutionPlace, content: @Composable BoxWithConstraintsScope.(ground: Dp) -> Unit) {
+internal fun PlaceBackdrop(place: EvolutionPlace, content: @Composable BoxWithConstraintsScope.(ground: Dp, pixel: Int) -> Unit) {
     val image = rememberScene(place.area)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         if (image == null) {
-            content(maxHeight * GROUND)
+            content(maxHeight * GROUND, (PLACE_ZOOM * density.density).roundToInt())
             return@BoxWithConstraints
         }
         val zoom = max((PLACE_ZOOM * density.density).roundToInt(), max(ceil(width.toFloat() / image.width).toInt(), ceil(height.toFloat() / image.height).toInt()))
@@ -66,6 +66,6 @@ internal fun PlaceBackdrop(place: EvolutionPlace, content: @Composable BoxWithCo
         Canvas(Modifier.fillMaxSize()) {
             drawImage(image, IntOffset(left, top), IntSize(wide, tall), IntOffset.Zero, IntSize(wide * zoom, tall * zoom), filterQuality = FilterQuality.None)
         }
-        content(with(density) { ((place.y - top) * zoom).toDp() })
+        content(with(density) { ((place.y - top) * zoom).toDp() }, zoom)
     }
 }
