@@ -38,6 +38,10 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 Three processes took 174 seconds against 329 for one (26 December 2026), but in 2 of 8 suite runs with three a page test failed with Compose's "LayoutNode not found in RectList" (`CarePagesTest`, then `MintActivityTapTest`). The same tests alone passed 240 times each under full load, and keeping every scene's coroutines on the test thread did not stop it, so the cause is not known. Do not raise `maxParallelForks` until it is (REP-317).
 
+### World page tests wait in real time
+
+`kecleonsOneShopSellsWhatIsTapped` failed once on GitHub (28 December 2026, "no control says Buy for") on code that had passed there minutes before. It did not fail again in 8 local suite runs or in repeats of the test alone, so the cause is not known. As a precaution the page's coroutines stay on the test thread, a control is waited for up to 10 seconds, and a failure lists the controls on screen. If it fails again, start from that list.
+
 ### Files the guards read are test inputs
 
 Some tests read files Gradle does not see: Android source and pictures, `assets/`, the asset list. Until they were declared, a banned date format added to `androidApp` left `:composeApp:jvmTest` up to date and the gate passed without running the guard. A new test that reads a file from disk adds it to `guardedFiles`.
