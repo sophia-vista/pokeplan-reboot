@@ -1218,25 +1218,55 @@ class ScreenshotTest {
         shot("safari-veterans-dark", true, seasoned.copy(jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 150 }, grown = app.pokeplan.world.SafariResident.entries.filter { it.grows != null }.toSet()), seconds = 24)
     }
 
+    private fun expedition(seed: Long, hero: Int = 4, stop: (app.pokeplan.world.DiveState) -> Boolean): app.pokeplan.world.DiveState? {
+        fun made(floor: Int, door: app.pokeplan.world.DiveDoor) = app.pokeplan.world.DiveFloors.make(seed, floor, door)
+        var run = made(1, app.pokeplan.world.DiveDoor.PLAIN).let { app.pokeplan.world.DeepDive.start(it.map, it.stairs, seed, hero, rooms = it.rooms) }
+        repeat(2_500) {
+            if (stop(run)) return run
+            run = when {
+                run.status != app.pokeplan.world.DiveStatus.PLAYING -> return null
+                run.asks.isNotEmpty() -> app.pokeplan.world.DiveEvents.choose(run, 0)
+                app.pokeplan.world.DivePerks.waiting(run) -> app.pokeplan.world.DivePerks.pick(run, app.pokeplan.world.DivePerks.choices(run).first())
+                run.atStairs -> app.pokeplan.world.DiveRoute.ways(run).last().let { way ->
+                    made(run.floor + 1, way.door).let { app.pokeplan.world.DeepDive.descend(run, it.map, it.stairs, it.shop, it.house, it.rooms, way.door, way.lane) }
+                }
+                else -> app.pokeplan.world.DivePilot.turn(run)
+            }
+        }
+        return null
+    }
+
+    private fun expedition(stop: (app.pokeplan.world.DiveState) -> Boolean) = (1L..60L).firstNotNullOf { expedition(it, stop = stop) }
+
     @Test
     fun worldDeepDive() {
-        fun shot(name: String, dark: Boolean) {
+        fun shot(name: String, dark: Boolean, run: app.pokeplan.world.DiveState, scale: Float = 1f) {
             val store = started()
-            val made = app.pokeplan.ui.world.diveFloor(7, 1)
-            val map = made.map
-            val dive = app.pokeplan.world.DeepDive.start(map, made.stairs, 7, 393, rooms = made.rooms)
-            val near = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 2 }.keys.first()
-            val round = app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it in 2..3 }.keys.filter { it != near }.take(3)
-            val things = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE, app.pokeplan.world.DiveKind.TREASURE)
-            store.diveSave(dive.copy(
-                turn = 1, foes = dive.foes + app.pokeplan.world.DiveUnit(98, near, 8, 13, 99), treasure = 34,
-                bag = listOf(app.pokeplan.world.DiveKind.APPLE, app.pokeplan.world.DiveKind.PEBBLE),
-                items = round.zip(things).map { app.pokeplan.world.DiveItem(it.second, it.first, 10) },
-                traps = listOf(app.pokeplan.world.DiveTrap(app.pokeplan.world.DiveSnare.WARP, app.pokeplan.world.DeepDive.distances(map, dive.hero.spot).filterValues { it == 4 }.keys.first(), seen = true)),
-            ))
+            store.diveSave(run)
             val model = AppModel(store)
-            render(name, height = 1100, frames = 60) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
+            render(name, height = 1170, frames = 24, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
         }
+        fun waits(run: app.pokeplan.world.DiveState, kind: app.pokeplan.world.DiveAskKind) = run.asks.firstOrNull()?.kind == kind
+        val fight = expedition { run -> run.floor >= 6 && !app.pokeplan.world.DivePilot.waits(run) && run.foes.count { app.pokeplan.world.DeepDive.visible(run, it.spot) && !it.asleep } >= 2 }
+        val path = expedition { it.floor == 6 && it.atStairs && it.picks == 0 && it.asks.isEmpty() }
+        val pick = expedition { it.floor == 7 && it.note == app.pokeplan.world.DiveNote.LEVEL && app.pokeplan.world.DivePerks.waiting(it) && it.asks.isEmpty() }
+        val boss = expedition { it.floor == 9 && it.atStairs && it.picks == 0 && it.asks.isEmpty() }
+        listOf(false to "light", true to "dark").forEach { (dark, look) ->
+            shot("deep-dive-walk-$look", dark, fight)
+            shot("deep-dive-path-$look", dark, path)
+            shot("deep-dive-upgrade-$look", dark, pick)
+            shot("deep-dive-boss-$look", dark, boss)
+        }
+        shot("deep-dive-walk-large", true, fight, 1.5f)
+        shot("deep-dive-path-large", true, path, 1.5f)
+        shot("deep-dive-upgrade-large", true, pick, 1.5f)
+        shot("deep-dive-boss-large", true, boss, 1.5f)
+        shot("deep-dive-next-place", true, expedition { it.floor == 5 && it.atStairs && it.picks == 0 && it.asks.isEmpty() })
+        shot("deep-dive-low", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.LOW) })
+        shot("deep-dive-guard", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.GUARD) })
+        shot("deep-dive-shop", true, expedition { waits(it, app.pokeplan.world.DiveAskKind.SHOP) })
+        shot("deep-dive-spring", true, expedition { waits(it, app.pokeplan.world.DiveAskKind.SPRING) })
+        shot("deep-dive-house", true, expedition { it.note == app.pokeplan.world.DiveNote.HOUSE })
         val camp = started()
         camp.diveCamp { it.copy(treasure = 260, iq = 7, cleared = setOf(0), unlocked = setOf(133)) }
         val rested = AppModel(camp)
@@ -1251,23 +1281,6 @@ class ScreenshotTest {
             repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
         }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(rested, {}) } } }
         render("deep-dive-starter", height = 1100, frames = 90) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.DiveStarterPick(listOf(393, 4, 152), {}, {}) } } }
-        fun special(name: String, shop: Boolean) {
-            val store = started()
-            val door = if (shop) app.pokeplan.world.DiveDoor.SHOP else app.pokeplan.world.DiveDoor.HOUSE
-            val seed = (1L..500L).first { val f = app.pokeplan.ui.world.diveFloor(it, 2, door); (if (shop) f.shop else f.house) != null }
-            val made = app.pokeplan.ui.world.diveFloor(seed, 2, door)
-            val dive = app.pokeplan.world.DeepDive.start(made.map, made.stairs, seed, 393, shop = made.shop, house = made.house, rooms = made.rooms)
-            val area = requireNotNull(if (shop) made.shop else made.house)
-            val inside = app.pokeplan.world.DeepDive.distances(made.map, made.stairs).keys.filter { it in area && it != dive.keeper && dive.items.none { item -> item.spot == it } }.first()
-            val here = dive.copy(turn = 1, poke = 40, hero = dive.hero.copy(spot = inside), foes = emptyList())
-            store.diveSave(if (shop) app.pokeplan.world.DeepDive.wait(here).copy(owed = dive.items.filter { it.price > 0 }.take(1), bag = listOf(app.pokeplan.world.DiveKind.APPLE)) else app.pokeplan.world.DeepDive.wait(here))
-            val model = AppModel(store)
-            render(name, height = 1100, frames = 60) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
-        }
-        special("deep-dive-shop", true)
-        special("deep-dive-house", false)
-        shot("deep-dive-light", false)
-        shot("deep-dive-dark", true)
     }
 
     @Test

@@ -16,7 +16,7 @@ enum class DiveAskKind(val title: String) {
     CHEST("A sealed chest"),
     STONE("A humming stone"),
     LOW("Your health is low. What now?"),
-    GUARD("Something strong guards a chest"),
+    GUARD("Something strong guards a chest."),
     SHOP("Welcome! Welcome! ♪"),
 }
 

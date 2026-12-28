@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +71,7 @@ private fun DiveChoiceKey(title: String, does: String, more: String = "", warm: 
 }
 
 @Composable
-internal fun DiveFace(species: Int) = AnimatedSprite(Dex.defaultForm(species).id, false, "", size = Sizes.IconL)
+internal fun DiveFace(species: Int) = AnimatedSprite(Dex.defaultForm(species).id, false, "", Modifier.requiredSize(Sizes.SpriteS), size = Sizes.SpriteS, ground = Spacing.S)
 
 @Composable
 private fun DiveThing(icon: String) = ItemIcon(icon, size = Sizes.Icon, description = null)
@@ -206,7 +207,10 @@ internal fun DiveControls(
     }
     DiveStances(state, change)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        state.bag.forEachIndexed { slot, kind -> DiveBagKey(kind.icon, if (kind == DiveKind.APPLE) "Eat Apple" else "Throw Pebble") { use(slot) } }
+        state.bag.distinct().forEach { kind ->
+            val held = state.bag.count { it == kind }
+            DiveBagKey(kind.icon, held, if (kind == DiveKind.APPLE) "Eat an Apple, $held left" else "Throw a Pebble, $held left") { use(state.bag.indexOf(kind)) }
+        }
         PixelButton("Upgrades", list, color = Pixel.InkSoft, compact = true)
         PixelButton("Speed ${if (fast) 2 else 1}x", speed, color = if (fast) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
     }

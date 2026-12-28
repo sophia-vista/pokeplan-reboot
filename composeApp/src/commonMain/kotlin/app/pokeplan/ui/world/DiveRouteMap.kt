@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,6 +79,6 @@ internal fun DiveRouteMap(state: DiveState, ways: List<DiveWay>, modifier: Modif
             }
         }
         val boss = DiveRun.places[DiveRun.place(state.seed, floors.last(), state.after)].boss
-        Text("${Dex.species(boss).name} waits", Modifier.offset(maxWidth / 2 + node / 2 + Spacing.S, y(floors.lastIndex) - Spacing.S), style = MaterialTheme.typography.titleSmall)
+        Text("${Dex.species(boss).name} waits", Modifier.offset(maxWidth / 2 + node / 2 + Spacing.S, y(floors.lastIndex) - Spacing.S).widthIn(max = maxWidth / 2 - node / 2 - Spacing.L), style = MaterialTheme.typography.titleSmall)
     }
 }

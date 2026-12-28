@@ -264,7 +264,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
                 return@Column
             }
             DiveHealth(now.hero)
-            now.allies.forEach { DiveHealth(it.unit) }
+            if (now.allies.isNotEmpty()) EvenGrid(now.allies.size, if (wideText()) 1 else now.allies.size) { at, cell -> Box(cell) { DiveHealth(now.allies[at].unit) } }
             val playing = now.status == DiveStatus.PLAYING
             val asked = DiveEvents.waiting(now)
             val upgrading = DivePerks.waiting(now)
@@ -273,7 +273,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
             val boss = ways.singleOrNull()?.takeIf { it.door == DiveDoor.BOSS }
             val deciding = asked != null || upgrading || leaving
             if (leaving && boss == null && !listing) DiveRouteMap(now, ways, Modifier.fillMaxWidth().weight(1f))
-            else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            else if (!deciding || !wideText()) BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 DiveScene(
                     now, before, Modifier.fillMaxSize(), if (deciding) DiveMapSize.OFF else mapSize, progress.fast,
                     going = caught && playing && !deciding && !listing, resizeMap = { mapSize = mapSize.next() }, played = { walk() },
@@ -287,7 +287,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
                 }
             }
             Column(
-                Modifier.fillMaxWidth().heightIn(max = tall * if (deciding || listing) CHOICE_SHARE else CONTROLS_SHARE).verticalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().heightIn(max = tall * if (deciding && wideText()) 1f else if (deciding || listing) CHOICE_SHARE else CONTROLS_SHARE).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Spacing.S),
             ) {
                 when {
