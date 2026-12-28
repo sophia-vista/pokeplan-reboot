@@ -14,6 +14,7 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.platform.Paper
 import app.pokeplan.app.platform.PaperPage
 import app.pokeplan.app.platform.PaperPiece
+import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.mint.AccountType
 import app.pokeplan.ui.theme.Pixel
@@ -30,7 +31,7 @@ class PaperShareTest {
 
     private fun paper(vararg lines: String) = Paper(listOf(PaperPage(picture, lines.mapIndexed { i, text -> PaperPiece(text, 0, i * 30, 400, i * 30 + 20) })))
 
-    private fun model(paper: Paper) = AppModel(GameStore(MemoryStorage()).also { it.start("Red", 25) }).also {
+    private fun model(paper: Paper) = AppModel(GameStore(MemoryStorage(), object : Clock { override fun nowMillis() = 1_798_000_000_000L }).also { it.start("Red", 25) }).also {
         it.mint.addAccount("Wallet", AccountType.CASH, "PHP", 500_000)
         it.pendingShare = PendingShare(paper = paper)
     }
