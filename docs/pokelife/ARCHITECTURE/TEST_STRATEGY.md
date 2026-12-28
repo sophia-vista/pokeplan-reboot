@@ -56,8 +56,10 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 
 | Gate | Command | When |
 |---|---|---|
-| **The gate** | `./gradlew jvmTest` | Once, on the merged head, before the pull request |
-| Android | `./gradlew :androidApp:testDebugUnitTest` | With the gate, when Kotlin, resources or Gradle files changed. It also compiles the Android app |
+| **The gate** | `./gradlew gate --continue` | Once, on the merged head, before the pull request. It runs the three below in one go |
+| Tests | `./gradlew jvmTest` | Enough on its own when no Kotlin, resources or Gradle files changed |
+| Android | `./gradlew :androidApp:testDebugUnitTest` | Part of the gate |
+| The app | `./gradlew :androidApp:assembleDebug` | Part of the gate |
 | Release | `./gradlew jvmTest :androidApp:testDebugUnitTest -PfreshTests` | By GitHub, before every release. One failure and nothing is published |
 | Screenshots | `./gradlew jvmTest -Pscreenshots`, or `ScreenshotTest` by name | When screens change. The gate skips them |
 | Targeted | `:module:jvmTest --tests ...`, `:composeApp:compileKotlinJvm` | While working |

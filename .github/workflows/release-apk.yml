@@ -39,14 +39,15 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew jvmTest :androidApp:testDebugUnitTest -PfreshTests --continue --no-daemon
 
-  apk:
-    name: Build and publish the APK
-    needs: tests
+  build:
+    name: Build the APK
     if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.name }}
+      sha256: ${{ steps.build.outputs.sha256 }}
+      key: ${{ steps.build.outputs.key }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -69,6 +70,7 @@ jobs:
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
           python3 tools/update/version.py notes > release-notes.md
       - name: Build
+        id: build
         env:
           # The "build N" shown in Settings -> About and in the release title. It is a label only: the Android
           # versionCode comes from VERSION, so a run number can never leave a release unable to install (downgrade).
@@ -80,10 +82,43 @@ jobs:
           # Back on the debug build: the first R8 release build (0.373.0) did not open on the owner's phone (12 December 2026).
           ./gradlew :androidApp:assembleDebug --no-daemon
           cp androidApp/build/outputs/apk/debug/androidApp-debug.apk pokeplan.apk
-          cp pokeplan.apk "pokeplan-v${{ steps.version.outputs.name }}.apk"
+          echo "sha256=$(sha256sum pokeplan.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "key=apk-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Hand the APK to the publish job
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: pokeplan.apk
+          key: ${{ steps.build.outputs.key }}
+
+  publish:
+    name: Publish the APK
+    needs: [tests, build]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Take the APK from the build job
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: pokeplan.apk
+          key: ${{ needs.build.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Check the APK and that nothing newer is out
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          echo "$SHA256  pokeplan.apk" | sha256sum --check --strict
+          python3 tools/update/version.py newest
+          cp pokeplan.apk "pokeplan-v$VERSION.apk"
       - name: Write the update manifest
         env:
-          VERSION: ${{ steps.version.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           # The app reads this small file first (Me -> Settings -> About -> Updates) to learn of the build, its size
           # and its checksum without touching the 120 MB APK, and without the GitHub API's unauthenticated rate limit.
@@ -97,7 +132,7 @@ jobs:
       - name: Publish this version's own release (once per version)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           TAG="v$VERSION"
@@ -137,7 +172,7 @@ jobs:
       - name: Publish as the latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest pokeplan.apk update.json --prerelease --target "$GITHUB_SHA" \

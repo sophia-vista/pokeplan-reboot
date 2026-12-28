@@ -14,8 +14,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.Rule
 
 class OverlayRoomTest {
+    @get:Rule val uiThread = UiThread()
     private fun scrollRange(inset: Float): Int {
         val state = androidx.compose.foundation.ScrollState(0)
         val scene = ImageComposeScene(width = 200, height = 400, density = Density(1f, 1f)) {

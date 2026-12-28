@@ -45,6 +45,7 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 
 ```sh
 ./gradlew jvmTest                            # tests
+./gradlew gate --continue                    # every check before a merge: tests, Android tests and the app
 ./gradlew :composeApp:run                    # desktop
 ./gradlew :androidApp:assembleDebug          # the installed build: APK in androidApp/build/outputs/apk/debug/ (the R8 release build is on hold: 0.373.0 did not open)
 ```

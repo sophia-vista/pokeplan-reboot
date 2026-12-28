@@ -11,8 +11,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import app.pokeplan.app.plan.startFocus
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 class StartFocusShortcutTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = Clock { 1_700_000_000_000L }
 
     private fun store() = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }

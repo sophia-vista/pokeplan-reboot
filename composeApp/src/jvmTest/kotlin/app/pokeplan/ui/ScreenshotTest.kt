@@ -121,9 +121,11 @@ import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenshotTest {
+    @get:Rule val uiThread = UiThread()
     /** The scene's clock as an `interact` block may advance it: it renders its own frames from here and leaves the new time behind. */
     private var frameNanos = 0L
 

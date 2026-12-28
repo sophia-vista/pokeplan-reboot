@@ -13,9 +13,11 @@ import app.pokeplan.ui.world.GameSession
 import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class GameSessionTest {
+    @get:Rule val uiThread = UiThread()
     @Test
     fun aGameWakesPausesAndLeavesWithItsNewestState() {
         val model = AppModel(GameStore(MemoryStorage(), object : Clock { override fun nowMillis() = 1_760_000_000_000L }))
