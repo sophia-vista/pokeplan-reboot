@@ -5,7 +5,7 @@ import app.pokeplan.core.pokemon.Items
 enum class WorldSkill(val label: String, val blurb: String, val bonus: String) {
     EXPLORATION("Exploration", "Climbing floors", "2% more Poké per level"),
     FORAGING("Foraging", "Finding berries", "1% more chance of a berry per level"),
-    SCOUTING("Scouting", "Spotting wild Pokémon", "0.3% more chance of a find per level"),
+    SCOUTING("Scouting", "Spotting wild Pokémon", "3% more Pokémon found per level"),
     ;
 
     companion object {

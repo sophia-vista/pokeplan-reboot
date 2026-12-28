@@ -64,7 +64,7 @@ internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
 
 internal fun pursuitPreview(job: Pursuit, world: WorldData, place: DungeonDef, members: List<OwnedPokemon>, roster: List<OwnedPokemon> = members, style: app.pokeplan.world.GatherStyle = app.pokeplan.world.GatherStyle.FARM, pick: String? = null): String? = when (job) {
     Pursuit.EXPLORE -> null
-    Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.Gathering.let { it.haulSize(PursuitRank.level(world.gatherXp)) + it.depthBonus(place) }.let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, style, world.mastery(style)).size} kinds of find."
+    Pursuit.GATHER -> "A haul every ${WorldSimFloor.minutes(world, place, members, roster)} min, ${app.pokeplan.world.FloorPay.hauled(place, app.pokeplan.world.Gathering.haulSize(PursuitRank.level(world.gatherXp))).let { "$it ${if (it == 1) "item" else "items"}" }}, one more on the top floor, from ${app.pokeplan.world.Gathering.table(place, style, world.mastery(style)).size} kinds of find."
     Pursuit.BATTLE -> Ladders.byId(place.id)?.let { l ->
         Battling.next(world, l)?.let { foe ->
             val power = Pursuits.power(members, foe.favoured, pick)

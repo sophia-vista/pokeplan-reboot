@@ -16,8 +16,8 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 ### What always holds
 
-- **Every region is open from the first day**, with places at entry level. A dungeon, chapter or Guardian may need a rank or progress. A region never does.
-- Regions can be played in any order. No region needs another one finished.
+- **Regions open as you play** (owner, 28 December 2026: "unlock as you play"). A new game starts with two, and each Guardian faced opens the next (*Opening regions*). A save from before keeps every region it had open, unless its owner restarts WORLD. An evolution trial is never out of reach: a region where a trial waits is offered first.
+- The player chooses the order from the regions offered.
 - **No humans** and no human institutions. Every role is held by Pokémon. Exceptions (`REGION_GAMES.md`): a team in Paldea's tournament is labelled with its owner's name, and silent humans visit Kanto's Safari Zone as guests, Unova's Join Avenue as shoppers, who turn their back whenever they stop, and Kalos's Battle Maison as challengers, seen from behind (owner, 26 and 27 December 2026).
 - **Nothing is lost.** No stamina, streaks, expiring rewards, injury, recovery time, item loss, durability or Pokémon loss. Nothing can be missed because of time, weather or season. The Battle Maison counts wins in a row, as the games do: a run ends only by a lost battle, never by a day missed (owner, 27 December 2026).
 - No location, account or network is ever needed.
@@ -37,10 +37,10 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 | **Game Corner** | Optional games that shorten a trip |
 | **Settings** | WORLD's own options |
 
-The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own game opens from that region on the map (`REGION_GAMES.md`).
+The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own game opens from that region on the map (`REGION_GAMES.md`) and, like the Game Corner, has no menu key (owner, 28 December 2026).
 
 - **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
-- **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. **Jobs** is a key in its header. A place with a held, unfinished job or an open evolution trial is marked on the map and in the list, and the chosen place lists each under **For you here** with its own send key; the trial key sends that Pokémon plus the best of the free others, and is off while it is out or busy elsewhere.
+- **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. Every place and every region says how many of its Pokémon are still missing, and the chosen place shows the missing ones first (owner, 28 December 2026: "picking places for recruiting Pokémon I don't have yet"). **Jobs** is a key in its header. A place with a held, unfinished job or an open evolution trial is marked on the map and in the list, and the chosen place lists each under **For you here** with its own send key; the trial key sends that Pokémon plus the best of the free others, and is off while it is out or busy elsewhere.
 - **Sending** is one page: the team, how far it gets, how it suits the place, what it may find, a job waiting there, **Send**.
 - **Town** is the picture of the game's town square with its places to tap, and the same places as a list below.
 - **Game Corner** is a short list, with the team it helps on top.
@@ -60,7 +60,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - **A dungeon** has floors, a floor time, a rank it needs, a chapter it needs, favoured types, a table of wild Pokémon, and two one-time milestones: berries at a middle floor, Rare Candies and Poké at the top. A few give something special instead.
 - Each dungeon lists **Pokémon found here**: every species in its table, most common first, each marked caught or not, with a count. The list is the same before and after a trip.
 - A map uses real game map art, unsmoothed, and always has a list beside it. A marker's state never depends on colour alone. A locked dungeon says what opens it and never makes the region look locked.
-- Early dungeons of every region pay about the same, and so do late ones. A new region is simulated before it is added.
+- **A dungeon pays by the time its floors take and by its rank** (*Pay*, below), so a harder place that the team clears is always the better one, and the same rank pays the same in every region. A new region is simulated before it is added.
 
 **Dungeons in the ten mainline regions** (nine each)
 
@@ -75,6 +75,29 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - Floor time before the team's power counts rises from 30 minutes (48 where the first dungeon has 8 floors) to 4 hours. The ninth dungeon holds the region's Guardian.
 - **Rescue Team** has five: Tiny Woods (5 floors), Thunderwave Cave (8), Mt. Steel (10), Frosty Forest (12), Sky Tower (18, Guardian).
 - **Explorers** has nine: Beach Cave (5), Drenched Bluff (8), Waterfall Cave (12), Crystal Cave (12), Crevice Cave (14), Sealed Ruin (16), Hidden Land (16), Temporal Tower (20, Guardian), and after the story the Spacial Rift (25 floors, 5 hours a floor).
+
+### Opening regions
+
+All numbers are *(tune)*.
+
+- **Start:** Rescue Team and Kanto.
+- **Each Guardian faced opens one more region.** There are 11 Guardians before the last region and 10 regions to open, so no order can get stuck.
+- **Two regions are offered at a time.** Regions where an owned Pokémon's evolution trial waits come first, the most waiting first, and holding an Everstone does not count. A region not offered yet can be looked at and says which to open first.
+- **The price** of the first region is 10,000 Poké and 15 species met; of the second twice that; and so on to the tenth. The regions open always hold more species than the next price asks.
+- **Each region opened is a step up.** What a floor asks is multiplied by 0.70 in the first two regions and by 0.06 more for each step, up to 1.30. What an hour of floors is worth is multiplied by 0.75, and 0.025 more for each step, up to 1.00. From the first region opened on, the ranks below Diamond are also lifted halfway to it, in both. Only the first two regions' Normal places clear whatever the team.
+- A region that is not open has no trips, jobs, raid, Battle ladder, story or region game. Its game keeps its progress.
+- A save that had every region open keeps the numbers under *Pay* and *Outcome* as they stand there.
+
+**Restart WORLD** (owner, 28 December 2026: "Add a restart") is a key in WORLD's settings. It is optional, asks first, makes a backup first, and does nothing when that backup fails. Nothing else starts it, and no other page brings it up.
+
+| Starts again | Stays |
+|---|---|
+| The three ranks, dungeon clears and depths, Guardians faced and the bonuses they gave, Battle ladders in progress, open regions, chapters | Every Pokémon, the Pokédex, Poké, the Bag, Finds and treasure |
+| Jobs not done yet and the daily offers | Research and its rewards, photos. Jobs done are paid first; one that waits for berries is kept |
+| Trips under way, after what they earned is paid. Exploring teams above the first rank's four, and Gather and Battle teams, send their Pokémon home, after a raid if one is on | The other teams, team names, saved teams, skills, Town, Lookouts, honours, ribbons, best records |
+| | Region games, evolution trials done, legendary Pokémon and their boosts, scenes and episodes seen |
+
+A one-time reward is never paid a second time: not a floor's milestone, a Guardian, a legendary Pokémon, a one-time job, a raid's first win or research.
 
 ### Jobs
 
@@ -143,6 +166,16 @@ An ability that helps a WORLD skill does not count here. **How fast?** names eve
 
 **Floor time** = the dungeon's floor time ÷ (1 + power ÷ 100), never under a quarter. The Temporal Tower's Guardian then takes off a tenth, everywhere. Legendary boosts take off up to 50%. Skills, facilities and the Café never change it.
 
+**Pay** *(tune)*. Before the team's power counts, an hour of floors is worth:
+
+| Rank needed | Normal | Bronze | Silver | Gold | Platinum | Diamond |
+|---|---|---|---|---|---|---|
+| Poké an hour | 11 | 13 | 15 | 19 | 22.5 | 26 |
+
+- A floor's share follows its height: later floors of a dungeon pay more than its first ones. Exploration XP is a quarter more than that share. A stronger team takes less time and earns more an hour.
+- Treasure boxes, berries, Pokémon XP, skill XP, feathers and hauls follow the time a floor takes. Boxes and hauls also grow 6% each rank.
+- Why: a floor of 30 minutes and one of 4 hours used to pay almost the same, so the first forest was the best place in the game at every level.
+
 **Outcome.** Power is compared with what the floor asks: the dungeon's number × floor ÷ floors.
 
 | Rank needed | Bronze | Silver | Gold | Platinum | Diamond |
@@ -151,19 +184,19 @@ An ability that helps a WORLD skill does not count here. **How fast?** names eve
 
 | Power against that | Result |
 |---|---|
-| 40% or more | Cleared in full |
-| 20% to 40% | **Setback:** half the Poké and Exploration XP. No treasure, find, event, choice, milestone or dungeon clear. Only berry jobs move on. Members still get their XP, and berries still count |
-| Under 20% | **Turns back:** the team comes home safely and can go again at once |
+| 70% or more | Cleared in full |
+| 35% to 70% | **Setback:** half the Poké and Exploration XP. No treasure, find, event, choice, milestone or dungeon clear. Only berry jobs move on. Members still get their XP, and berries still count |
+| Under 35% | **Turns back:** the team comes home safely and can go again at once |
 
-The first floor and every Normal dungeon always clear, so a new player is never stuck. A later failure never takes back what an earlier floor gave. The team page says beforehand how far the team clears.
+The first floor always clears, and so does every Normal dungeon outside the regions opened later, so a new player is never stuck. A later failure never takes back what an earlier floor gave. The team page says beforehand how far the team clears.
 
-**Chances on each floor**
+**What a floor may give** *(tune)*
 
 | | Base | Raised by |
 |---|---|---|
-| Berry | 70% | Foraging, berry season |
-| Treasure box | 6% | Camp, the Café, a lucky day, legendaries. Silver from the middle floor, gold at the last two |
-| Wild Pokémon | 3% | Scouting, the Café, curious Pokémon, legendaries |
+| Berries | 70% a floor: one, and one more for each full hour the floor takes | Foraging, berry season |
+| Treasure box | 3% for each hour the floor takes, and 6% more of that each rank | Camp, the Café, a lucky day, legendaries. Silver from the middle floor, gold at the last two |
+| Wild Pokémon | 1.3 a day for each team, by the time it is out, never by floors | Scouting, Sky Guardian, the Café, curious Pokémon, legendaries: about two a day with all of them |
 
 **Member XP.** Every member gets the full amount for each floor, haul or won fight, never a share of it. Only Pokémon on that trip get it. Exploration XP is paid once a floor, not once a member.
 
@@ -171,7 +204,7 @@ The first floor and every Normal dungeon always clear, so a new player is never 
 
 - **Floor events:** one floor in ten, never the first. Seven are opened by a field move (Cut, Surf, Rock Smash, Strength, Flash, Dig, Fly) that a member can learn, from level 10. Four hazards (fumes, heat, ice, static) need a member of a matching type. A traveller needs nothing. A team that cannot open one walks around it at no cost.
 - **Choices:** 4% of floors from the third offer a fork or a spring, with two safe rewards. At most three wait at once. An unanswered one takes the first option after 12 hours, and a fourth takes it at once.
-- **Today's bonus:** about a third of dungeons have one each day (UTC). It is 20% more Poké, berries 20 points likelier, treasure 4 points likelier, or finds 1 point likelier.
+- **Today's bonus:** about a third of dungeons have one each day (UTC). It is 20% more Poké, berries 20 points likelier, treasure 4 points likelier, or 20% more finds.
 - **Evolution Trials:** some special evolutions are done by a team member reaching a set floor of a dungeon in the right region. Evolutions that ask for a long walk are done at floor 5 of any dungeon.
 
 ### Gather and Battle
@@ -182,9 +215,9 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 |---|---|---|
 | Opens at | Bronze Exploration Rank | Gathering Rank 2 |
 | Where | A dungeon cleared at least once | A region's ladder of Pokémon teams, or the Battle Tower |
-| A floor is | One haul, at the pace Exploring has there | One fight, 30 minutes before power counts, never under a quarter |
+| A floor is | One haul, at the pace Exploring has there. A slower place gives a bigger haul | One fight, 30 minutes before power counts, never under a quarter |
 | Can fail | Never | Power (on the types that beat that team) below the sum of the team's levels |
-| Rank XP | 3 a haul | 10 a win, and 5 more for each step up the ladder on a first win |
+| Rank XP | 6 for each hour a haul takes before power counts, 6% more each rank, at least 3 | 10 a win, and 5 more for each step up the ladder on a first win |
 
 **Ranks**, the same for both, each earned only from its own work:
 
@@ -194,7 +227,7 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | Teams | 4 | 5 | 6 | 7 | 8 |
 | Items a haul | 1 | 1 | 2 | 2 | 3 |
 
-**Gathering styles.** A team gathers in one style, chosen when it is sent. Each style has its own mastery from its own hauls: level 2 at 40 hauls, level 3 at 200. One item more where the place needs Silver or Gold, two more at Platinum or Diamond, and one more at the top floor of each pass.
+**Gathering styles.** A team gathers in one style, chosen when it is sent. Each style has its own mastery from its own hauls: level 2 at 40 hauls, level 3 at 200. The items a haul in the table are for a place with floors of up to two hours. A longer haul gives more (half the items again for each hour before power counts, and 6% more for each rank the place needs), and the top floor of each pass gives one more.
 
 | Style | Level 1 | Level 2 adds | Level 3 adds |
 |---|---|---|---|
@@ -223,11 +256,12 @@ Everything here is a small help. Nothing locks core progress, and there is no ci
 |---|---|
 | **Camp** (5 levels) | 1 point more treasure chance a level. Recruited Pokémon walk in its yard |
 | **Research Lab** (5 levels) | 10% more Exploration XP a level |
-| **Spinda's Café** | Three berries make a 3-hour brew: 30% more Exploration XP, treasure 5 points and finds 1 point likelier. One at a time |
+| **Spinda's Café** | Three berries make a 3-hour brew: 30% more Exploration XP, treasure 5 points likelier and 10% more finds. One at a time |
 | **Kecleon** | Evolution stones and a few items always, and five others that change each day, plus Mega Stones and form items, Plates and memories among them. No candy. Silver and gold treasure boxes can also hold a Plate or a memory |
 | **Mega Stones, Form Items** | Every one, always for sale |
 | **Swap Shop** | Three berries of one flavour for one of another |
 | **Dojo** | Poké for 60 XP in a chosen skill |
+| **Lookouts** | One in each region, on its map. Three levels, for 25,000, 60,000 and 120,000 Poké *(tune)*. Missing Pokémon of that region become 14, 22 and 32 times likelier than caught ones, from 8 (owner, 28 December 2026: something big to save Poké for) |
 
 Each place says in one line what it does and what the next step costs. A silver or gold treasure box may hold a Mega Stone, picked from those not owned while any is missing.
 
@@ -323,9 +357,9 @@ Only WORLD earns Exploration XP: from floors, floor events, choices and jobs.
 |---|---|
 | **Exploration** | 2% Poké |
 | **Foraging** | 1 point berry chance |
-| **Scouting** | 0.3 points find chance |
+| **Scouting** | 3% more finds |
 
-**Sky Guardian** (the Rescue Team story complete) adds 5 points of find chance on every floor, in every region, on top of the 3 every floor starts with (owner, 22 December 2026).
+**Sky Guardian** (the Rescue Team story complete) finds 40% more Pokémon in every region (owner, 22 December 2026; the number follows finds by time, 28 December 2026).
 
 Skills go to level 10, and a level takes 30 × level² XP in all. They grow with use or at the Dojo. Each member with a helpful ability (Pickup for Foraging, Keen Eye for Scouting, Run Away for Exploration, and others) counts as one level more, at most three.
 
@@ -335,6 +369,7 @@ Skills go to level 10, and a level takes 30 × level² XP in all. They grow with
 - Meeting a species marks it discovered. **It counts as caught only when recruited.** Recruiting makes one Pokémon in the shared collection. Doubles are allowed.
 - A region's Pokémon are chosen by hand from its own Pokédex and habitats. A species that does not belong there needs a lasting special encounter.
 - A Find takes the form of its region: Alolan, Galarian, Hisuian or Paldean. Every regional form can be had in its home region, by a Find or by evolving one. A species whose regional form is not owned in ordinary colour is 12 times as likely as a Find in that region, and the missing form comes first.
+- **A species not caught yet is 8 times as likely** as one already caught, more with a Lookout. One already waiting in Finds does not count as missing, so the next find is another species. Everything in a dungeon's table can still be met.
 - **Legendary and mythical Pokémon are never floor finds.** They come from quests, Guardians, story scenes, invitations and the Max Lair.
 
 ### Legendary Pokémon
@@ -351,18 +386,18 @@ Skills go to level 10, and a level takes 30 × level² XP in all. They grow with
 |---|---|---|
 | Rescue Team | None | Sky Tower. Gives no Pokémon |
 | Explorers | None | **Primal Dialga**, Temporal Tower: every trip 10% faster |
-| Kanto | Zapdos, Power Plant (Electric). Articuno, Seafoam Islands (Ice). Moltres, Mt. Ember (Fire). Mew, Cerulean Cave after the Guardian (treasure +3) | **Mewtwo**, Cerulean Cave: finds +1 |
-| Johto | Lugia, Whirl Islands (Water, Flying) | **Ho-Oh**, Tin Tower: treasure +3, finds +0.5 |
-| Hoenn | Groudon, Mt. Chimney (Ground, Fire). Kyogre, Seafloor Cavern (Water) | **Rayquaza**, Sky Pillar (Flying, Dragon): finds +0.5 |
+| Kanto | Zapdos, Power Plant (Electric). Articuno, Seafoam Islands (Ice). Moltres, Mt. Ember (Fire). Mew, Cerulean Cave after the Guardian (treasure +3) | **Mewtwo**, Cerulean Cave: 10% more finds |
+| Johto | Lugia, Whirl Islands (Water, Flying) | **Ho-Oh**, Tin Tower: treasure +3, 5% more finds |
+| Hoenn | Groudon, Mt. Chimney (Ground, Fire). Kyogre, Seafloor Cavern (Water) | **Rayquaza**, Sky Pillar (Flying, Dragon): 5% more finds |
 | Sinnoh | Dialga, Mt. Coronet (Steel). Palkia, Spear Pillar (Water) | **Giratina**, Distortion World (Ghost): treasure +3 |
 | Unova | Reshiram, Dragonspiral Tower (Fire). Zekrom, N's Castle (Electric) | **Kyurem**, Giant Chasm (Ice): treasure +3 |
 | Kalos | Xerneas, Victory Road (Fairy). Yveltal, Lysandre Labs (Dark) | **Zygarde**, Terminus Cave (Ground): treasure +3 |
 | Alola | Solgaleo, Mount Lanakila (Steel). Lunala, Aether Paradise (Ghost) | **Necrozma**, Ultra Megalopolis (Psychic): treasure +3 |
-| Galar | Zacian, Route 10 (Fairy). Zamazenta, Giant's Seat (Fighting). Galarian Articuno, Slumbering Weald (Psychic, finds +0.5). Galarian Zapdos, Dusty Bowl (Fighting, finds +0.5). Galarian Moltres, Galar Mine No. 2 (Dark, treasure +3) | **Eternatus**, Energy Plant (Poison): treasure +3 |
+| Galar | Zacian, Route 10 (Fairy). Zamazenta, Giant's Seat (Fighting). Galarian Articuno, Slumbering Weald (Psychic, 5% more finds). Galarian Zapdos, Dusty Bowl (Fighting, 5% more finds). Galarian Moltres, Galar Mine No. 2 (Dark, treasure +3) | **Eternatus**, Energy Plant (Poison): treasure +3 |
 | Paldea | Koraidon, Socarrat Trail (Dragon). Miraidon, Zero Lab (Electric) | **Terapagos**, Area Zero (Normal): treasure +3 |
 | Hisui | None | **Arceus**, Temple of Sinnoh (Normal): treasure +3 |
 
-Treasure and finds are points of chance on a floor. Galar's birds are shown everywhere as their Galarian forms, and owning the Kanto bird does not block one. Side legendaries (the beasts, Celebi, Latias and Latios, Jirachi, Deoxys, the regis and others) belong to modules, not regions, apart from Mew in Kanto.
+Treasure is points of chance on a floor. Galar's birds are shown everywhere as their Galarian forms, and owning the Kanto bird does not block one. Side legendaries (the beasts, Celebi, Latias and Latios, Jirachi, Deoxys, the regis and others) belong to modules, not regions, apart from Mew in Kanto.
 
 ### Story
 
@@ -405,7 +440,7 @@ Checked in the code at 0.525.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
 - The **Menu** key lists Today, Map, Teams, Town, Journal, Game Corner and Settings. Finds and Skills are in Town's Menu, Research notebook and All events in the Journal's.
-- **Settings** has no switch of its own, only the line to Me's notifications, where the World job alert and World news are. Reduce motion stops the scrolling floors.
+- **Settings** has no switch of its own, only the line to Me's notifications, where the World job alert and World news are, and **Restart WORLD**. Reduce motion stops the scrolling floors.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
 - **Alerts:** the finished job, on by default, and World news, off by default. Neither goes through the shared reminder engine, so quiet hours and rest days do not hold them yet (REP-309). Berry, Investigate and Story jobs cannot be forecast.
 - **The widget** shows rank, Exploring teams, Finds and jobs ready, and opens WORLD.
@@ -433,7 +468,7 @@ Checked in the code at 0.525.0.
 
 ## Ideas
 
-- Extending WORLD most often bends three rules: every region open from the first day, no humans, and nothing gained from real-life activity.
+- Extending WORLD most often bends two rules: no humans, and nothing gained from real-life activity.
 - From earlier lists: Friend Area camps, team roles and equipment, Picross from sprites (would turn real art into generated puzzles), games for two, a game of manual battling, Unown and Berry Blend games.
 - Special spaces (Hyperspace Lumiose, Ultra Space) as Guardian-level places in their own region.
 - A cry that bends over its length, or follows voice acting. The cries would have to be made again outside the app.

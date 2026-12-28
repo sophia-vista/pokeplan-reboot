@@ -63,6 +63,14 @@ class ProviderEditTest {
         assertEquals("P3D", next.duration); assertNull(next.endMillis); assertEquals("FREQ=YEARLY", next.rrule)
     }
 
+    @Test fun changingOnlyTheWordsLeavesTheTimesLengthAndZoneExactlyAsTheyWere() {
+        val abroad = series.copy(duration = "PT1H20S", timezone = "America/New_York")
+        val f = ProviderEdit.fields(abroad, zone)!!.copy(title = "Renamed")
+        assertEquals(abroad.copy(title = "Renamed"), ProviderEdit.series(abroad, f, zone))
+        val first = ProviderEdit.occurrence(series, ProviderEdit.fields(series, zone)!!.copy(title = "Only today"), zone)
+        assertEquals(at(day, 11), first.endMillis, "one day of a series still has its own end")
+    }
+
     private class Provider : CalendarWriter {
         val rows = mutableMapOf<Long, ProviderRow>()
         val log = mutableListOf<String>()

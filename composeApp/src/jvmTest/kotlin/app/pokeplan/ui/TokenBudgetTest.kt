@@ -13,7 +13,7 @@ class TokenBudgetTest {
     private val rawSp = Regex("\\b\\d+\\.sp\\b")
 
     private val dpBudget = mapOf(
-        "plan/Growth.kt" to 1, "screens/BuddyStage.kt" to 2,
+        "plan/Growth.kt" to 1, "screens/BuddyStage.kt" to 1,
     )
     private val colourBudget = mapOf(
         "DayBackground.kt" to 10, "Scene.kt" to 1, "gear/GearLight.kt" to 1, "launcher/LauncherScreen.kt" to 1,

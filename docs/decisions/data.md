@@ -240,6 +240,11 @@ LiveBackup.restoreNewest restores the newest backup that can be opened: a backup
 - Each entry is sealed with its own path as associated data, so entries cannot be swapped.
 - Photos are written one at a time so a large archive is never one string in memory.
 - The manifest is in clear, like the older format. It holds names and checksums only.
+- `write` answers how many LINK photos it could not read, or null when a document could not be opened. A missing photo never stops a copy, because the rest is worth having (REP-318).
+
+## Files a copy misses
+
+`LiveDocuments.withFiles` reads and opens each note file and recipe photo, so it finds a file that is there but cannot be opened. `missingFiles` only asks whether each file exists: it runs in the daily backup and after a restore, where opening every file would take too long. `LiveBackup` keeps the counts in a `MISSING` file beside `LEFT`.
 
 ## `data/src/javaMain/kotlin/app/pokeplan/data/OffPhoneBackup.kt`
 

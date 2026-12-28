@@ -2983,7 +2983,14 @@ Settings is last in `CareSection`, so a place saved by number still names the sa
 ## Sprite pixel size and shadows
 - The sprite pixel size comes from screen density (`density * 1.75`), which matches the launcher town's pixel on common phones. The window width is not used: it is unreliable in the screenshot renderer, so pictures would not show what a phone shows.
 - Featured Pokémon (Home buddy, Pokédex entry, cutscenes) may use double that size.
-- Surfaces with their own shadow (the launcher town, the buddy stage) pass `shadow = false`.
+- The shadow's size and place come from the artists (`assets/pmd/ground.tsv`), never from the picture's width: wings, petals and a hammer are not feet.
+- The ground line of a scene is where the front of the standing Pokémon is: its feet, or its shadow's near edge when that is lower. So a small one, a big one and one that hovers stand on the same line, and the line is the same for every pose. A frame that dips lower than the first one may cross it; a widget has no room there, so its line moves up (`lineInside`).
+- A pose is placed by its own ground point, so a Pokémon no longer moves when it changes pose. A lunge goes past the line on a map; in a tile (`keepIn`) it stops at the tile's edge.
+- `lift` raises the body and leaves the shadow on the ground, for a hop, a bob or a warp. `flash` paints the body white and leaves the shadow, for an evolution.
+- A tile (`keepIn`) keeps the picture inside its box, so a wide one may stand beside the middle. On a map the shadow is always on the spot itself.
+- `headPoints` are turned into distances from the ground spot when they load, so a bubble follows the head wherever the picture goes.
+- Older art (Black/White sheets and stills) has no ground data and about twice the detail. In a scene it is drawn at half the scene's pixel, on the same line, with a shadow from its width.
+- `stand` in the World canvas games still takes a point a quarter of the picture's height above the feet. New code calls `footing` with the feet's own place.
 - On a map or scene a Pokémon is drawn at the scene's pixel size and big ones take more room (`fixedScale`, or `scene = true`). Only list tiles and icons shrink to fit their box (owner, 27 December 2026).
 
 ### Battle Maison screen
@@ -2993,3 +3000,35 @@ Sprites and people are drawn at a whole number of screen pixels for each art pix
 ### Ace Tournament engine
 
 `assets/paldea/showdown.js` is `@pkmn/sim` with the small adapter in `tools/paldea/engine.js`, run by quickjs-kt. It sits in composeApp, not world-core, because world-core has only a JVM target and Android needs quickjs-kt's Android library. QuickJS is confined to one lane and closed when the screen is left, which frees about 27 MB. The team screen keeps "Start the battle" at the foot, because a large collection would push it far below the list.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/RescueRoom.kt`
+
+### The room and everyone in it share one grid
+
+The room is an odd number of squares wide and is centred, so what the screen cuts off is the same on both sides and the middle of the screen is the middle of a square. Pokémon used to be placed by shares of the picture while the floor started at its left edge, which put them a fifth of a square off and the back row on the bottom wall. The square is the largest that still gives six rows, so a wide screen gets a wider room, not a lower one.
+
+### The room follows the foe that is shown
+
+The room, its tiles and the foe all go by the floor that is held on screen for a second, not the live floor, which can pass several floors a second and changed the walls behind a foe still standing there. It is built once per floor and size.
+
+### Walls use the full wall sheet
+
+Walls are drawn from the tileset's `-auto` sheet with all 47 pieces. The nine-piece sheet has none for a wall one square thick. `tiny-woods` reads from `rr-14`, the same tileset in full, because the third ground square of the old sheet is the edge of a pond.
+
+## Region game screens, 28 December 2026
+
+### Even rows and pixel keys
+
+`EvenGrid` gives a row one height by asking each cell for its smallest height. `PixelButton` draws its label inside a `BoxWithConstraints`, which cannot answer that question and crashes. So `EvenGrid`, `MoveKeys` and `PickKeys` hold `Text` cells only; a row of `PixelButton`s is a plain `Row` with weights.
+
+### Two Pokémon with the same name
+
+The team pickers show no level (owner). The level is still read out by a screen reader, and "By level" still sorts, so two Pokémon of one species can be told apart.
+
+### Move types in the Ace Tournament
+
+The battle engine names a move and its uses, not its type. `AceTournament.type` looks the move up in the Pokémon's own set first and by name second. A move the Dex does not know shows no type plate.
+
+### No menu key in a region game
+
+The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.

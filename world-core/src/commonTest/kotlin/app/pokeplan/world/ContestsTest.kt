@@ -106,12 +106,39 @@ class ContestsTest {
     }
 
     @Test
-    fun normalIsOpenToAYoungPokemonAndMasterAsksForLevels() {
+    fun everyRankCanBeWonAtAnyLevel() {
         repeat(5) { seed ->
             assertTrue(winnable(mon("y", 4, 10), 0, seed.toLong()), "Normal, seed $seed")
-            assertTrue(!winnable(mon("y", 4, 10), 3, seed.toLong()), "Master at level 10, seed $seed")
-            assertTrue(winnable(star, 3, seed.toLong()), "Master at level 50, seed $seed")
+            assertTrue(winnable(star, 3, seed.toLong()), "Master, seed $seed")
         }
+    }
+
+    @Test
+    fun theSameMovesEarnTheSameHeartsAtEveryLevel() {
+        val moves = Contests.bestSet(ContestKind.COOL, star).map { it.identifier }
+        fun run(level: Int) = lines(star.copy(level = level), show(star, 3, 4, moves, Contests.rivalPool.take(3))).map { it.totals }
+        assertEquals(run(50), run(5))
+        assertEquals(run(50), run(100))
+    }
+
+    @Test
+    fun choicesDecideMasterAndLevelDoesNot() {
+        val young = mon("y", 4, 20)
+        val rounds = 0L until 200L
+        fun wins(pick: (ContestShow, Random) -> Int) = rounds.count { seed ->
+            val random = Random(seed)
+            val moves = Contests.bestSet(ContestKind.COOL, young).map { it.identifier }
+            var s = Contests.start(WorldData(honours = mapOf("y" to Honours(ribbons = mapOf("COOL" to 3))), contestSets = mapOf(Contests.setKey(ContestKind.COOL, "y") to moves)), ContestKind.COOL, young, seed)
+            assertEquals(3, s.rank)
+            while (!s.over) s = Contests.play(s, young, pick(s, random))
+            s.won
+        }
+        val careful = wins { s, _ -> s.moves.indices.maxBy { i -> Contests.forecast(s, young, i).let { it.hearts * 10 + it.crowd } } }
+        val careless = wins { s, random -> random.nextInt(s.moves.size) }
+        println("Master at level 20: careful $careful of 200, random $careless of 200")
+        assertTrue(careful >= 150, "careful play won $careful of 200")
+        assertTrue(careless <= 100, "random play won $careless of 200")
+        assertTrue(careful >= careless * 2)
     }
 
     @Test

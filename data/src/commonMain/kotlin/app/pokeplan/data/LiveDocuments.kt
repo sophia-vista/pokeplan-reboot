@@ -241,17 +241,39 @@ class LiveDocuments(private val store: DataStore) {
         return replaceAll(docs, nowMillis)
     }
 
-    fun withFiles(docs: Map<String, String>): Map<String, String> {
-        val noted = docs[NOTES]?.let { docs + (NOTES to attached(it)) } ?: docs
-        return noted[BASE]?.let { noted + (BASE to attachedPhotos(it)) } ?: noted
+    class WithFiles(val documents: Map<String, String>, val missing: Map<String, Int>)
+
+    fun withFiles(docs: Map<String, String>): WithFiles {
+        val missing = mutableMapOf<String, Int>()
+        val out = docs.toMutableMap()
+        for ((name, attach) in listOf(NOTES to ::attached, BASE to ::attachedPhotos)) {
+            val (text, gone) = attach(docs[name] ?: continue)
+            out[name] = text
+            if (gone > 0) missing[name] = gone
+        }
+        return WithFiles(out, missing)
     }
 
-    private fun attachedPhotos(stored: String): String {
-        val files = store.recipeFiles ?: return stored
-        val doc = JSON.parseToJsonElement(stored) as? JsonObject ?: return stored
-        val ids = (doc["recipes"] as? JsonArray).orEmpty().mapNotNull { ((it as? JsonObject)?.get("photo") as? JsonPrimitive)?.content?.takeIf(String::isNotEmpty) }
-        val found = ids.mapNotNull { id -> files.get(id)?.let { id to JsonPrimitive(Base64.encode(it)) } }.toMap()
-        return if (found.isEmpty()) stored else JSON.encodeToString(JsonObject.serializer(), JsonObject(doc + (BLOBS to JsonObject(found))))
+    fun missingFiles(): Map<String, Int> {
+        fun gone(files: PhotoFiles?, ids: List<String>) = ids.count { files?.size(it) == null }
+        return mapOf(
+            LINK to { if (store.linkTables.isActive()) store.linkTables.missingPhotos() else 0 },
+            NOTES to { read(NOTES)?.let { gone(store.noteFiles, noteFileIds(it)) } ?: 0 },
+            BASE to { read(BASE)?.let { text -> gone(store.recipeFiles, (JSON.parseToJsonElement(text) as? JsonObject)?.let(::recipePhotoIds).orEmpty()) } ?: 0 },
+        ).mapValues { (_, count) -> runCatching(count).getOrDefault(0) }.filterValues { it > 0 }
+    }
+
+    private fun recipePhotoIds(base: JsonObject): List<String> =
+        (base["recipes"] as? JsonArray).orEmpty().mapNotNull { ((it as? JsonObject)?.get("photo") as? JsonPrimitive)?.content?.takeIf(String::isNotEmpty) }.distinct()
+
+    private fun noteFileIds(notes: String): List<String> = NOTE_FILE.findAll(notes).map { it.groupValues[1] }.distinct().toList()
+
+    private fun attachedPhotos(stored: String): Pair<String, Int> {
+        val doc = JSON.parseToJsonElement(stored) as? JsonObject ?: return stored to 0
+        val ids = recipePhotoIds(doc)
+        val found = ids.mapNotNull { id -> store.recipeFiles?.get(id)?.let { id to JsonPrimitive(Base64.encode(it)) } }.toMap()
+        val text = if (found.isEmpty()) stored else JSON.encodeToString(JsonObject.serializer(), JsonObject(doc + (BLOBS to JsonObject(found))))
+        return text to ids.size - found.size
     }
 
     private fun takePhotos(json: String): String {
@@ -266,16 +288,14 @@ class LiveDocuments(private val store: DataStore) {
         return JSON.encodeToString(JsonObject.serializer(), JsonObject(doc - BLOBS))
     }
 
-    private fun attached(stored: String): String {
-        val files = store.noteFiles ?: return stored
-        val rows = store.notesCipher ?: return stored
-        val blobs = rows as? BlobCipher ?: return stored
-        val text = (if (RowCipher.isSealed(stored)) rows.open(stored) else stored) ?: return stored
-        val found = NOTE_FILE.findAll(text).map { it.groupValues[1] }.distinct()
-            .mapNotNull { id -> files.get(id)?.let(blobs::openBytes)?.let { id to JsonPrimitive(Base64.encode(it)) } }.toList()
-        if (found.isEmpty()) return stored
-        val doc = JSON.parseToJsonElement(text) as? JsonObject ?: return stored
-        return rows.seal(JSON.encodeToString(JsonObject.serializer(), JsonObject(doc + (BLOBS to JsonObject(found.toMap())))))
+    private fun attached(stored: String): Pair<String, Int> {
+        val rows = store.notesCipher ?: return stored to 0
+        val text = (if (RowCipher.isSealed(stored)) rows.open(stored) else stored) ?: return stored to 0
+        val ids = noteFileIds(text)
+        val doc = JSON.parseToJsonElement(text) as? JsonObject ?: return stored to ids.size
+        val found = ids.mapNotNull { id -> store.noteFiles?.get(id)?.let { (rows as? BlobCipher)?.openBytes(it) }?.let { id to JsonPrimitive(Base64.encode(it)) } }.toMap()
+        val whole = if (found.isEmpty()) stored else rows.seal(JSON.encodeToString(JsonObject.serializer(), JsonObject(doc + (BLOBS to JsonObject(found)))))
+        return whole to ids.size - found.size
     }
 
     private fun takeNoteFiles(json: String): String {

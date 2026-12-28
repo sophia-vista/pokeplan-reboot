@@ -8,10 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,9 +37,6 @@ import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveUnit
 
-private const val HURT_SHARE = 0.5f
-private const val DANGER_SHARE = 0.25f
-
 internal fun diveCamera(state: DiveState, across: Float, down: Float): Offset {
     val hero = state.hero.spot
     val room = state.rooms.firstOrNull { hero in it } ?: return Offset(hero.x.toFloat(), hero.y.toFloat())
@@ -54,21 +49,7 @@ internal fun diveCamera(state: DiveState, across: Float, down: Float): Offset {
 }
 
 @Composable
-internal fun DiveHealth(unit: DiveUnit) {
-    val name = Dex.species(unit.species).name
-    val share = unit.hp.toFloat() / unit.maxHp
-    val color = if (share <= DANGER_SHARE) Pixel.Danger else if (share <= HURT_SHARE) Pixel.Warning else Pixel.Green
-    Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-        Box(Modifier.weight(1f).height(Spacing.M).border(Sizes.Line, Pixel.Ink).padding(Sizes.Line)) {
-            Box(Modifier.fillMaxWidth(share.coerceIn(0f, 1f)).fillMaxHeight().background(color))
-        }
-        Text("${unit.hp}/${unit.maxHp} HP", style = MaterialTheme.typography.titleMedium, maxLines = 1)
-    }
-}
+internal fun DiveHealth(unit: DiveUnit) = BattleHealth(Dex.species(unit.species).name, unit.hp.toFloat() / unit.maxHp, "${unit.hp}/${unit.maxHp}")
 
 internal fun diveLine(run: DiveState): String = "Lv. ${DeepDive.level(run)}   Belly ${run.belly}   B${run.floor}F"
 

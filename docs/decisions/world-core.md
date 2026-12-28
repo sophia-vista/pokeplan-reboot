@@ -16,6 +16,12 @@ already holds the rule and the entry only points to it.
 
 `Choices.WAIT_MILLIS` is 12 hours, deliberately the same as the longest time away World counts (`WorldSim.MAX_AWAY_MILLIS`), so a choice cannot outlive the offline progress that raised it.
 
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/Contests.kt`
+
+### Contests.PERFORM_LEVEL
+
+Every Pokémon performs as if it were level 50. Hearts by level made Master impossible at level 20 however well it was played, and the owner's play test never got past Ultra (28 December 2026). 50 keeps the hearts, and the rivals tuned against them, where they were for the level most collections reach.
+
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/EvolutionTrialSites.kt`
 
 ### EvolutionTrialSites.WALK_FLOORS
@@ -27,6 +33,42 @@ already holds the rule and the entry only points to it.
 ### FloorEvents.kindAt floor and index
 
 In `FloorEvents.kindAt` and the matching `Choices.kindAt`, `floor` is the 1-based floor within the dungeon (floors below 2 never have an event) while `index` is the floor's position in the whole trip; the index feeds the seed (`WorldSim.eventSeed`) so a settle gives the same result however it is split.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/FloorPay.kt`
+
+### FloorPay pays by time and rank
+
+A floor used to pay by its height only, so floors of 30 minutes paid 3 to 8 times more an hour than floors of 4 hours and the first forest was the best place at every level (audit, 28 December 2026; the old best was 102.7 Poké an hour in Viridian Forest against 25.1 in Cerulean Cave for four Pokémon of level 50). `FloorPay.share` spreads the hour's worth over a dungeon's floors, so later floors still pay more than the first ones and a whole climb pays its time times the rank's rate.
+
+### FloorPay.POKE_PER_HOUR
+
+The rates keep a full set of strong teams near what the best place paid before, so nobody earns less by playing on, while the first forest falls to what its half hours are worth. 11, 14, 17, 21, 25 and 30 were tried first and paid about a third more a day at level 100 than the old best.
+
+### FloorPay.BOXES_PER_HOUR
+
+Treasure boxes follow time and a little rank, not the Poké rate. At the Poké rate, a player whose teams already work the hard places got three and a half times the boxes they got before. The owner chose to keep boxes, berries and stones near the old pace and let Poké be what a harder place pays more of (28 December 2026).
+
+### FloorPay.VERSION
+
+`FloorPay.VERSION` must be bumped whenever a rate, the XP share or the training pace changes.
+
+### FloorPay.training
+
+Pokémon experience is counted as the difference between two running totals, not rounded floor by floor, so a trip teaches the same however it is split between settlements.
+
+### FindPace
+
+Finds come by the time a team is out, not by floors. By floors, three visits a day in quick places brought over a hundred Pokémon a day, far more than anyone meets one by one (audit, 28 December 2026). The bonuses that used to add points of chance now add a share, in the same order of worth.
+
+### Lookouts
+
+A Lookout changes which Pokémon turns up, never how many, so it can be sold for Poké without bringing the flood of finds back.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/Missing.kt`
+
+### Missing counts a find that waits as caught
+
+A species waiting in Finds is left out of the missing ones when the next find is drawn, so two teams do not bring the same new species again and again. On the map it is left out as well, because the player already has it to meet.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/Missions.kt`
 
@@ -45,6 +87,10 @@ The research notebook of a layer is derived from data already saved and has no f
 ### Outcomes.VERSION
 
 `Outcomes.VERSION` must be bumped whenever `CLEAR`, `RETREAT` or the recommended-power numbers change, so a report can say which rule it was settled under.
+
+### Outcomes.CLEAR and RETREAT
+
+0.7 and 0.35 since version 3, from 0.4 and 0.2 (audit, 28 December 2026). At 0.4 a team cleared the last dungeons at well under half the strength they ask, and nothing late in the game was ever hard.
 
 ### Outcomes.recommended
 
@@ -109,6 +155,28 @@ acceptMission must be given the same UTC offset the mission board and the claim 
 ### WorldData.brew
 
 WorldData.brew returns null while a brew is still running. The caller takes the berries only when it gets a result, so berries are never wasted on a brew that would change nothing.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/WorldRegions.kt`
+
+### WorldData.regions
+
+Null means every region is open, so a save from before the rule loads unchanged and is never migrated. A list holds the open regions in the order they were opened, and that order is what a region's step is counted from.
+
+### WorldRegions.offers
+
+Offers are worked out from the save each time and never stored, so a trial that starts to wait after a Guardian was faced still brings its region to the front.
+
+### WorldRegions.grade
+
+A `DungeonDef` from the catalogue carries the even grade. `WorldData.here` gives the same place with its region's grade, and everything that compares power with a floor or pays for one must use it.
+
+### WorldRegions.ASK_FIRST
+
+At a full ask the first Guardian took a player who opens the app once a day more than six weeks. At 0.7 the career run meets the first Guardian on day 17, 30 and 48 for three, two and one visits a day, and faces the last one on day 47, 80 and 132.
+
+### WorldRegions.restarted
+
+Choices still open are answered with their first option, as when their time runs out, so nothing earned is dropped. The marks that say a reward was paid stay, and `legendClears` starts empty, which the store reads as a new baseline and not as a new legendary.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/WorldMoments.kt`
 
@@ -290,6 +358,10 @@ Gathering uses the dungeon floor time and speed ups so that an hour of it is pac
 
 Evolution stones are a rare draw, because equal odds would out earn Exploring against the Kecleon Shop price of 400 Poké (economy report, 18 December 2026). Deeper sites bring more items per haul so the hardest places are not the worst to work.
 
+### Hauls follow time
+
+A haul's Gathering XP grows with the time a floor of the place takes and a little with its rank (`FloorPay.haul`), as floors do for Exploring. Half an hour at Normal is one haul as before. Its items grow a quarter as fast (`FloorPay.hauled`) and never fall under one haul: at the full rate, a player whose teams already work the hard places got more than twice the berries and stones they got before, with nothing to spend them on (owner, 28 December 2026).
+
 ### Hauls are recomputed
 
 Hauls are deterministic for a team, trip and index, so they are recomputed rather than stored.
@@ -403,3 +475,15 @@ A battle is not saved as rounds: it is worked out from the season seed, the turn
 The battles run on Pokémon Showdown's simulator, not on an engine of our own: it knows every move, ability and Terastallizing. A battle is saved as its seed, its team snapshot and the player's choices, and the engine replays them, so a closed app resumes exactly and no engine state is stored. If an engine update makes a saved choice illegal, the screen says the battle could not load and the player goes back to the bracket. The team is a copy taken at the start, so levelling or releasing a Pokémon never changes a battle under way.
 
 Opponents' teams are three Pokémon each from that trainer's teams in the games, rematches and later tournaments included. Where their own team is smaller (Viola, Grant and a few more) the third comes from the same Gym or family. Their moves are the strongest attacks of each Pokémon's learnset, the same picker the Battle Maison uses, so no status moves and no held items yet. Rounds get harder in two ways: the opponent's IVs rise from 12 to 22 to 31, and it picks a random move 30, 15 and then 0 times in 100. The opponent never looks at the player's choice and does not Terastallize. The other three matches of a round are a seeded coin flip.
+
+### Floor settings come from the games
+
+`FloorTable.kt` is generated by `tools/tiles/floor_styles.py`; never edit it by hand. One line a tileset: name, dungeon, then that dungeon's floors in order, such as `S5.15.5dp10w25*2`: shape (S small, M medium, L large, R outer ring, X crossroads, I line, C cross, B beetle), rooms asked for, links, extra hallways, `d` dead ends allowed, `p` the number of water structures, `w` water in walls with that many separate lakes, `*` repeated. A `~` before the dungeon means no dungeon uses that tileset and the one whose ground and walls look closest was taken. Floors with a fixed room or one of the two Monster House shapes are left out, because the generator does not make those, and a long dungeon keeps 20 floors, evenly spread. Scenes that share a tileset under another name are looked up through `TownTiles.source`, so the pairs are kept once.
+
+### Where our floors still differ from the games
+
+Neither game ever asks for ragged rooms (the setting exists and no floor uses it). They stay on wherever the art allows, as the owner's app has had them. Extra hallways and lakes scale with the floor's area, because 25 lakes made for 56 by 32 squares would cover a phone screen. The rooms a floor asks for are drawn over the whole grid, left-out columns included, as the games do it, so a small floor gets hallway corners as well as rooms. Linking always starts on a grid square that is in use; starting on a left-out one links nothing, and ten such tries in a row gave one big hall.
+
+### An arena's openings are placed first
+
+`FloorGenerator.arena` picks the two openings before the corner rocks, and no rock may stand on the square inside an opening. Before, a rock could, which left one wall square standing in the doorway.

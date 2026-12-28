@@ -248,4 +248,18 @@ class HuaweiRecordsTest {
         val steps = HuaweiRecords.read(HuaweiSeen(listOf(list, live.copy(atMillis = now))), now, utc).filterIsInstance<Imported.Steps>()
         assertEquals(listOf(8432), steps.map { it.steps }, "one record for the day, the larger count")
     }
+
+    @Test
+    fun aNightTheClockChangesKeepsTheTimesOnTheScreen() {
+        val zone = TimeZone.of("America/New_York")
+        fun ny(d: Int, h: Int, mi: Int) = LocalDateTime(2026, 11, d, h, mi).toInstant(zone).toEpochMilliseconds()
+        val later = ny(1, 21, 0)
+        val span = ScreenCapture(20, "PrivacyDataModelActivity", listOf(n("action_bar_title", "11/01/2026 data"), n("privacy_content_title", "8 h"), n("privacy_time", "10/31, 11:00 PM-6:00 AM")))
+        val slept = HuaweiRecords.read(HuaweiSeen(listOf(span)), later, zone).filterIsInstance<Imported.Sleep>().single()
+        assertEquals(ny(1, 6, 0), slept.endMillis)
+        assertEquals(8 * 60L, (slept.endMillis - slept.startMillis) / 60_000)
+        val page = ScreenCapture(21, "KnitSleepDetailActivity", listOf(n("action_bar_title", "Sleep"), n("fitness_detail_time_date_tv", "Today"), n("common_sleep_sleep_time", "5 h 9 min")))
+        val today = HuaweiRecords.read(HuaweiSeen(listOf(home, page)), later, zone).filterIsInstance<Imported.Sleep>().single()
+        assertEquals(ny(1, 7, 12), today.endMillis)
+    }
 }

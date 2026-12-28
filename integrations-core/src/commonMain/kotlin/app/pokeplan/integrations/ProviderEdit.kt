@@ -50,6 +50,14 @@ object ProviderEdit {
     }
 
     fun series(old: ProviderEvent, f: ProviderFields, zone: TimeZone): ProviderEvent {
+        val was = fields(old, zone)
+        if (was != null && was.copy(title = f.title, description = f.description, location = f.location) == f) {
+            return old.copy(title = f.title.trim().ifEmpty { old.title }, description = f.description.trim().ifEmpty { null }, location = f.location.trim().ifEmpty { null })
+        }
+        return rewritten(old, f, zone)
+    }
+
+    private fun rewritten(old: ProviderEvent, f: ProviderFields, zone: TimeZone): ProviderEvent {
         val repeating = repeats(old)
         return if (f.allDay) {
             val start = f.day.atStartOfDayIn(UTC).toEpochMilliseconds()
@@ -72,7 +80,7 @@ object ProviderEdit {
     }
 
     fun occurrence(old: ProviderEvent, f: ProviderFields, zone: TimeZone): ProviderEvent {
-        val single = series(old.copy(rrule = null, exdate = null), f, zone)
+        val single = rewritten(old.copy(rrule = null, exdate = null), f, zone)
         return single.copy(rrule = null, exdate = null, duration = null)
     }
 

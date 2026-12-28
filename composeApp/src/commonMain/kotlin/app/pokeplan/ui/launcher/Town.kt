@@ -1,6 +1,5 @@
 package app.pokeplan.ui.launcher
 
-import app.pokeplan.ui.spriteShadow
 import app.pokeplan.ui.loadedArtId
 import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.rememberCachedImage
@@ -9,7 +8,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -177,7 +175,8 @@ internal fun Town(
         } else if (!dungeon) null else {
             val (perScreen, rows) = FloorGeometry.size(screenPx, heightPx, pixel)
             val floor = remember(scene, day, layoutRoll, screens, home, perScreen, rows, avoid.isEmpty()) {
-                DungeonFloor.build(screens, perScreen, rows, TownTiles.seed(scene, day, layoutRoll), home, TownTiles.organic(scene), soft = soft)
+                val seed = TownTiles.seed(scene, day, layoutRoll)
+                DungeonFloor.build(screens, perScreen, rows, seed, home, TownTiles.organic(scene), soft = soft, look = TownTiles.look(scene, seed))
                     .let { floorEdit?.invoke(it) ?: it }
             }
             remember(floor, screenPx, heightPx, pixel) { FloorGeometry.of(floor, pixel, screenPx, heightPx) }
@@ -293,7 +292,7 @@ private fun Resident(
     life.movers[mon.id] = moverOf(mon)
     var unmasked by remember(mon.id) { mutableStateOf(false) }
     val shown = if (disguise != null && !unmasked) disguise else mon
-    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))?.let { it.width to it.height } ?: TownLife.MEDIAN
+    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))?.sizeIn(pixel) ?: TownLife.MEDIAN
     val startRandom = remember(mon.id) { Random(mon.id.hashCode()) }
     val random = remember(mon.id) { Random(Random.nextLong()) }
     val mover = remember(mon.shownForm.id) { moverOf(mon) }
@@ -770,11 +769,10 @@ private fun Resident(
     ) {
         val frame = life.sizes[mon.id] ?: TownLife.MEDIAN
         val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (hurt != null) facingLeft else if (spinning != null) facingLeft else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
-        Canvas(Modifier.fillMaxSize()) { spriteShadow(size.width / 2f, size.height, frame.first, pixel) }
         AnimatedSprite(
-            shown.shownForm.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize().graphicsLayer { translationY = -lift * pixel }, size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
+            shown.shownForm.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize(), size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
             action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else hurt ?: spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false; if (!hurtHeld) hurt = null },
-            fixedScale = pixel, mirror = mirrored, cosmetic = CosmeticForms.artKey(shown), shadow = false,
+            fixedScale = pixel, mirror = mirrored, cosmetic = CosmeticForms.artKey(shown), lift = { lift * pixel },
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {

@@ -54,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
@@ -118,7 +117,6 @@ fun BuddyStage(
 ) {
     val stageHeight = height ?: if (pixel != null) 208.dp else if (compact) 112.dp else 248.dp
     val spriteSize = stride?.size ?: if (compact) 72.dp else 144.dp
-    val low = keep < 1f
     val shop = KEPT_SHOPS[scene]
     val feet = if (shop != null) maxOf(0.dp, with(LocalDensity.current) { ((pixel ?: 1) * shop.leadFeet).toDp() } - SPRITE_GROUND) else if (height != null) (if (scene == "base-today") HOUSE_FEET else if (scene in FRONT_SCENES) FRONT_FEET else (stageHeight - spriteSize) / 2) else if (compact) 24.dp else 34.dp
     var taps by remember { mutableIntStateOf(0) }
@@ -161,7 +159,7 @@ fun BuddyStage(
     }
 
     // Species without an animation drift up and down very slowly so the scene is never frozen. The value is read in the
-    // offset lambda below (layout), not in composition: otherwise the whole stage would recompose every frame.
+    // lift lambda below (drawing), not in composition: otherwise the whole stage would recompose every frame.
     val drift = if (calm || resting) null else rememberInfiniteTransition().animateFloat(
         0f, 1f, infiniteRepeatable(tween(2_600, easing = app.pokeplan.ui.Ease.InOut), RepeatMode.Reverse),
     )
@@ -173,14 +171,6 @@ fun BuddyStage(
         SceneImage(scene, Modifier.matchParentSize(), darkness, scale = pixel, drop = drop, keep = keep)
         if (stride != null) Canvas(Modifier.matchParentSize()) { drawRect(Pixel.Scrim, alpha = stride.veil()) }
         val leadX = shop?.leadX ?: 0.dp
-        val grid = pixel?.let { with(LocalDensity.current) { (24 * it).toDp() to (5 * it).toDp() } }
-        Canvas(Modifier.align(Alignment.BottomCenter).then(moved).offset(x = leadX).padding(bottom = feet + 6.dp).size(grid?.first ?: if (low) 40.dp else Sizes.SpriteM, grid?.second ?: if (low) 10.dp else 12.dp)) {
-            val rows = floatArrayOf(0.55f, 0.85f, 1f, 0.85f, 0.55f)
-            val rowHeight = size.height / rows.size
-            rows.forEachIndexed { i, share ->
-                drawRect(Pixel.Scrim.copy(alpha = 0.25f), Offset((size.width - size.width * share) / 2, i * rowHeight), Size(size.width * share, rowHeight))
-            }
-        }
         guests.take(2).forEachIndexed { i, guest ->
             StageGuestSprite(guest, calm, Modifier.align(Alignment.BottomCenter).padding(bottom = if (compact) feet else 60.dp).offset(x = if (i == 0) (-108).dp else 108.dp))
         }
@@ -201,15 +191,12 @@ fun BuddyStage(
         AnimatedSprite(
             buddy.shownForm.id, buddy.isShiny, if (stride == null) "${buddy.nickname}, level ${buddy.level}" else contentDescriptionWithProgress,
             Modifier.align(Alignment.BottomCenter).then(moved).offset(x = leadX).padding(bottom = feet)
-                .offset {
-                    val bob = if (calm || resting) 0f else -3f * (drift?.value ?: 0f)
-                    IntOffset(0, (hop.value + bob).dp.roundToPx())
-                }
                 .then(
                     if (stride == null) Modifier.clickable(interactionSource = press, indication = null, onClickLabel = "Pet ${buddy.nickname}", role = Role.Button, onClick = pet)
                     else Modifier.combinedClickable(interactionSource = press, indication = null, onClickLabel = "Open ${buddy.nickname}", role = Role.Button, onLongClickLabel = "Pet ${buddy.nickname}", onLongClick = pet, onClick = onOpen),
                 ),
-            size = spriteSize, animate = !calm, fixedScale = pixel, keepScale = stride != null, shadow = false, featured = true, scene = true,
+            size = spriteSize, animate = !calm, fixedScale = pixel, keepScale = stride != null, featured = true, scene = true,
+            lift = { -(hop.value + if (calm || resting) 0f else -3f * (drift?.value ?: 0f)).dp.toPx() },
             mirror = walk != null && stride?.mirror == true,
             action = if (resting) SpriteAction.SLEEP else walk ?: if (action == SpriteAction.IDLE && scene == "base-shopping") SpriteAction.IDLE_UP else action, actionKey = reactionId, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(buddy),
         )

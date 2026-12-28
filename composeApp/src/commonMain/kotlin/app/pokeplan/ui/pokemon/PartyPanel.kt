@@ -222,8 +222,8 @@ private fun PartySlot(model: AppModel, p: OwnedPokemon, leads: Boolean, modifier
     ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedSprite(
-                p.shownForm.id, p.isShiny, p.nickname, Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) },
-                size = COMPACT_SPRITE, animate = !calm, ground = 4.dp,
+                p.shownForm.id, p.isShiny, p.nickname,
+                size = COMPACT_SPRITE, animate = !calm, ground = 4.dp, lift = { -lift.value.dp.toPx() },
                 keepHead = true,
                 fixedScale = with(androidx.compose.ui.platform.LocalDensity.current) { (PARTY_PIXEL_BOX.toPx() / PARTY_PIXELS).toInt().coerceAtLeast(1) },
                 action = action, actionKey = hops, onActionDone = { action = SpriteAction.IDLE }, cosmetic = CosmeticForms.artKey(p),

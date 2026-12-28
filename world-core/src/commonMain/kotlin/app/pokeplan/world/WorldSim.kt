@@ -53,6 +53,7 @@ data class WorldReport(
     val perTeam: Map<Int, List<WorldEvent>>,
     val memberFloors: Map<String, Int> = emptyMap(),
     val mealFloors: Map<String, Int> = emptyMap(),
+    val training: Map<String, Int> = emptyMap(),
 ) {
     val events: List<WorldEvent> get() = perTeam.values.flatten()
     val isEmpty: Boolean get() = events.isEmpty()
@@ -62,10 +63,6 @@ object WorldSim {
     const val MAX_AWAY_MILLIS = 24L * 60 * 60 * 1000
 
     const val XP_BASE = 4
-
-    const val FIND_PERCENT = 3
-
-    const val RESCUE_FIND_PERMILLE = 50
 
     const val BERRY_PERCENT = 70
     const val TREASURE_PERCENT = 6
@@ -109,11 +106,13 @@ object WorldSim {
         return data.withTeam(team.copy(expedition = trip.copy(mealFloors = trip.mealFloors - eaten)))
     }
 
-    fun settle(data: WorldData, roster: List<OwnedPokemon>, now: Long): WorldReport {
+    fun settle(data: WorldData, roster: List<OwnedPokemon>, now: Long, caught: Set<Int> = emptySet()): WorldReport {
         var out = data
         val perTeam = mutableMapOf<Int, List<WorldEvent>>()
         val memberFloors = mutableMapOf<String, Int>()
         val mealFloors = mutableMapOf<String, Int>()
+        val training = mutableMapOf<String, Int>()
+        fun train(members: List<OwnedPokemon>, amount: Int) = members.forEach { training[it.id] = (training[it.id] ?: 0) + amount }
         var rewound = data.rewoundFrom
         for (team in data.teams) {
             val stored = team.expedition ?: continue
@@ -133,10 +132,11 @@ object WorldSim {
                 if (done.events.isNotEmpty()) perTeam[team.id] = done.events
                 val paid = maxOf(done.wins, if (stored.job == Pursuit.GATHER) done.units else 0)
                 if (done.units > 0) members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + paid }
+                train(members, if (stored.job == Pursuit.GATHER) Dungeons.byId(stored.dungeonId)?.let { FloorPay.training(it.baseFloorSeconds, trip.floorsClimbed, paid) } ?: paid else paid)
                 out = fed(out, team.id, members, paid, mealFloors)
                 continue
             }
-            val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
+            val dungeon = Dungeons.byId(stored.dungeonId)?.let(data::here) ?: continue
             val per = floorMillis(dungeon, data.power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
             val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
             val total = real + trip.creditMillis
@@ -146,7 +146,7 @@ object WorldSim {
             var done = 0
             var retreated = false
             for (n in 0 until floors) {
-                out = climb(out, team.id, trip, dungeon, trip.floorsClimbed + n, trip.settledTo + (n + 1) * per, members, data.power(members, dungeon), WorldSkill.entries.associateWith { AbilityPerks.bonus(members.map { m -> m.ability }, it) }, events, roster)
+                out = climb(out, team.id, trip, dungeon, trip.floorsClimbed + n, trip.settledTo + (n + 1) * per, per, caught, members, data.power(members, dungeon), WorldSkill.entries.associateWith { AbilityPerks.bonus(members.map { m -> m.ability }, it) }, events, roster)
                 if (events.lastOrNull() is WorldEvent.Retreat) { retreated = true; break }
                 done = n + 1
             }
@@ -156,6 +156,7 @@ object WorldSim {
             out = out.withTeam(current.copy(expedition = if (retreated) null else next.copy(floorsClimbed = trip.floorsClimbed + floors)))
             perTeam[team.id] = events
             members.forEach { memberFloors[it.id] = (memberFloors[it.id] ?: 0) + done }
+            train(members, FloorPay.training(dungeon.baseFloorSeconds, trip.floorsClimbed, done))
             out = fed(out, team.id, members, done, mealFloors)
         }
         val lines = perTeam.flatMap { (teamId, events) -> events.mapNotNull { journalLine(out.team(teamId)?.title ?: "Team $teamId", it, now) } }
@@ -164,7 +165,7 @@ object WorldSim {
                 acc
             }.map { (l, n) -> if (n > 1) l.copy(text = l.text.removeSuffix(".") + " ($n times).") else l }
         out = Choices.expire(out, now)
-        return WorldReport(out.copy(lastSeenAt = now, rewoundFrom = if (rewound <= now) 0 else rewound, journal = (out.journal + lines).takeLast(WorldData.JOURNAL_SIZE)), perTeam, memberFloors, mealFloors)
+        return WorldReport(out.copy(lastSeenAt = now, rewoundFrom = if (rewound <= now) 0 else rewound, journal = (out.journal + lines).takeLast(WorldData.JOURNAL_SIZE)), perTeam, memberFloors, mealFloors, training)
     }
 
     fun nextFloorAt(data: WorldData, roster: List<OwnedPokemon>, now: Long): Long? {
@@ -193,7 +194,7 @@ object WorldSim {
         for (p in data.missions) {
             if (p.done) continue
             val m = Missions.byId(p.id) ?: continue
-            val dungeon = m.dungeonId?.let { Dungeons.byId(it) } ?: continue
+            val dungeon = m.dungeonId?.let { Dungeons.byId(it) }?.let(data::here) ?: continue
             for (team in data.teams) {
                 val trip = team.expedition?.takeIf { it.dungeonId == dungeon.id && it.job == Pursuit.EXPLORE } ?: continue
                 val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
@@ -258,7 +259,7 @@ object WorldSim {
     fun suitability(dungeon: DungeonDef, members: List<OwnedPokemon>, mastery: Boolean = false, fasterPercent: Int = 0): Suitability =
         Suitability(floorMillis(dungeon, power(members, dungeon), mastery, fasterPercent), members.count { p -> p.form.types.any { it in dungeon.favored } }, members.size)
 
-    private fun climb(data: WorldData, teamId: Int, trip: Expedition, dungeon: DungeonDef, index: Int, at: Long, members: List<OwnedPokemon>, power: Double, perk: Map<WorldSkill, Int>, events: MutableList<WorldEvent>, roster: List<OwnedPokemon>): WorldData {
+    private fun climb(data: WorldData, teamId: Int, trip: Expedition, dungeon: DungeonDef, index: Int, at: Long, per: Long, caught: Set<Int>, members: List<OwnedPokemon>, power: Double, perk: Map<WorldSkill, Int>, events: MutableList<WorldEvent>, roster: List<OwnedPokemon>): WorldData {
         val teamSize = members.size
         val firstEvent = events.size
         val floor = index % dungeon.floors + 1
@@ -269,20 +270,21 @@ object WorldSim {
         if (outcome == Outcomes.Outcome.RETREAT) { events += WorldEvent.Retreat(dungeon.id, floor); return data }
         val partial = outcome == Outcomes.Outcome.SETBACK
         events += if (partial) WorldEvent.Setback(dungeon.id, floor) else WorldEvent.FloorCleared(dungeon.id, floor)
-        val gained = (XP_BASE + floor) * (10 + d.facilityLevel(Facility.LAB) + if (brewed) 3 else 0) / 10
+        val gained = FloorPay.xp(dungeon, (XP_BASE + floor) * (10 + d.facilityLevel(Facility.LAB) + if (brewed) 3 else 0)) / 10
+        val work = FloorPay.training(dungeon.baseFloorSeconds, index, 1)
         d = d.copy(xp = d.xp + if (partial) gained / 2 else gained, deepest = if (partial) d.deepest else d.deepest + (dungeon.id to maxOf(floor, d.deepest[dungeon.id] ?: 0)))
         val modifier = DungeonModifiers.at(dungeon.id, at)
         var berries = 0
         if (random.nextInt(100) < BERRY_PERCENT + (d.skillLevel(WorldSkill.FORAGING) + perk.getValue(WorldSkill.FORAGING)) + if (modifier == DungeonModifier.BERRY_SEASON) DungeonModifiers.BERRY_POINTS else 0) {
-            berries = 1
+            berries = FloorPay.berries(dungeon)
             val flavor = listOf("sweet", "dry", "sour", "spicy", "bitter").random(random)
             val berry = Items.berry(flavor)
-            events += WorldEvent.Item(berry, 1)
-            d = d.copy(items = d.items + (berry to (d.items[berry] ?: 0) + 1))
+            events += WorldEvent.Item(berry, berries)
+            d = d.copy(items = d.items + (berry to (d.items[berry] ?: 0) + berries))
         }
         if (!partial) {
             val featherDice = Random(seed(teamId, trip, index) xor 0x3C6EF372L)
-            if (featherDice.nextInt(100) < Growth.FEATHER_PERCENT) {
+            if (featherDice.nextDouble() * 100 < Growth.FEATHER_PERCENT * FloorPay.TRAINING_PER_HOUR * FloorPay.hours(dungeon)) {
                 val feather = Items.feathers.keys.random(featherDice)
                 events += WorldEvent.Item(feather, 1)
                 d = d.copy(items = d.items + (feather to (d.items[feather] ?: 0) + 1))
@@ -291,23 +293,28 @@ object WorldSim {
         if (!partial && dungeon.layer == WorldLayer.PALDEA) {
             val coinDice = Random(seed(teamId, trip, index) xor 0x6A09E667L)
             if (coinDice.nextInt(100) < COIN_PERCENT) {
-                val n = 1 + coinDice.nextInt(COIN_MAX)
+                val n = (1 + coinDice.nextInt(COIN_MAX)) * FloorPay.berries(dungeon)
                 events += WorldEvent.Item(Items.GIMMIGHOUL_COIN, n)
                 d = d.copy(items = d.items + (Items.GIMMIGHOUL_COIN to (d.items[Items.GIMMIGHOUL_COIN] ?: 0) + n))
             }
         }
-        val poke = (5 + floor * 2 + random.nextInt(5)) * (100 + 2 * (d.skillLevel(WorldSkill.EXPLORATION) + perk.getValue(WorldSkill.EXPLORATION)) + if (modifier == DungeonModifier.BOUNTY) DungeonModifiers.POKE_PERCENT else 0) / 100
+        val poke = FloorPay.poke(dungeon, (5 + floor * 2 + random.nextInt(5)) * (100 + 2 * (d.skillLevel(WorldSkill.EXPLORATION) + perk.getValue(WorldSkill.EXPLORATION)) + if (modifier == DungeonModifier.BOUNTY) DungeonModifiers.POKE_PERCENT else 0)) / 100
         val paid = if (partial) poke / 2 else poke
         events += WorldEvent.Poke(paid)
         d = d.copy(pokeEarned = d.pokeEarned + paid)
-        if (!partial && random.nextInt(100) < TREASURE_PERCENT + d.facilityLevel(Facility.CAMP) + (if (brewed) 5 else 0) + (if (modifier == DungeonModifier.LUCKY) DungeonModifiers.TREASURE_POINTS else 0) + d.legendTreasurePercent(dungeon, roster)) {
-            val tier = if (floor >= dungeon.floors - 1) 3 else if (floor >= dungeon.floors / 2) 2 else 1
-            events += WorldEvent.Treasure(tier)
-            d = d.copy(treasure = d.treasure + (tier to (d.treasure[tier] ?: 0) + 1))
+        val boxPercent = FloorPay.boxes(dungeon) * (TREASURE_PERCENT + d.facilityLevel(Facility.CAMP) + (if (brewed) 5 else 0) + (if (modifier == DungeonModifier.LUCKY) DungeonModifiers.TREASURE_POINTS else 0) + d.legendTreasurePercent(dungeon, roster))
+        val boxes = if (partial) 0 else ((boxPercent + random.nextDouble() * 100) / 100).toInt()
+        if (boxes > 0) {
+            val tier = FloorEvents.treasureTier(dungeon, floor)
+            repeat(boxes) { events += WorldEvent.Treasure(tier) }
+            d = d.copy(treasure = d.treasure + (tier to (d.treasure[tier] ?: 0) + boxes))
         }
-        val have = (roster.filterNot { it.isShiny }.map { it.formIdentifier } + d.finds.mapNotNull { it.formIdentifier }).toSet()
-        if (!partial) findFor(dungeon, floor, random, 10 * FIND_PERCENT + 3 * (d.skillLevel(WorldSkill.SCOUTING) + perk.getValue(WorldSkill.SCOUTING)) + (if (brewed) 10 else 0) + (if (modifier == DungeonModifier.CURIOUS) DungeonModifiers.FIND_PERMILLE else 0) + d.legendFindPermille(dungeon, roster) + (if (d.layerDone(WorldLayer.RESCUE)) RESCUE_FIND_PERMILLE else 0), have)?.let { species ->
-            val form = RegionalForms.formFor(species, dungeon.layer, random, have)
+        val findBonus = FindPace.SCOUTING_PERCENT * (d.skillLevel(WorldSkill.SCOUTING) + perk.getValue(WorldSkill.SCOUTING)) + (if (brewed) FindPace.BREW_PERCENT else 0) +
+            (if (modifier == DungeonModifier.CURIOUS) FindPace.CURIOUS_PERCENT else 0) + d.legendFindPercent(dungeon, roster) + (if (d.layerDone(WorldLayer.RESCUE)) FindPace.SKY_GUARDIAN_PERCENT else 0)
+        val met = random.nextDouble() < FindPace.chance(per, findBonus)
+        val missing = if (partial || !met) null else Missing.of(roster, d.finds, caught)
+        if (missing != null) findFor(dungeon, floor, random, missing, Lookouts.weight(Lookouts.level(d, dungeon.layer)))?.let { species ->
+            val form = RegionalForms.formFor(species, dungeon.layer, random, missing.forms)
             events += WorldEvent.Found(species, dungeon.id, floor, form)
             d = d.copy(finds = d.finds + Find(species, dungeon.id, floor, at, form), discovered = d.discovered + species).withSkillXp(WorldSkill.SCOUTING, 20)
         }
@@ -336,7 +343,7 @@ object WorldSim {
                 )
             }
         }
-        d = d.withSkillXp(WorldSkill.EXPLORATION, 1).withSkillXp(WorldSkill.SCOUTING, 1).withSkillXp(WorldSkill.FORAGING, berries)
+        d = d.withSkillXp(WorldSkill.EXPLORATION, work).withSkillXp(WorldSkill.SCOUTING, work).withSkillXp(WorldSkill.FORAGING, if (berries > 0) work else 0)
         d = Missions.advance(d, dungeon.id, if (partial) 0 else floor, berries, at, teamSize, power, events, opened = events.drop(firstEvent).count { it is WorldEvent.FloorEvent && it.userName != null }, types = members.flatMap { it.form.types }.toSet())
         d = EvolutionTrialSites.advance(d, dungeon.id, if (partial) 0 else floor, members, events)
         if (!partial && floor == dungeon.floors && dungeon.guardian && !d.layerDone(dungeon.layer)) {
@@ -355,10 +362,15 @@ object WorldSim {
         return d
     }
 
-    private fun findFor(dungeon: DungeonDef, floor: Int, random: Random, permille: Int, have: Set<String>): Int? {
-        if (random.nextInt(1000) >= permille) return null
+    private fun findFor(dungeon: DungeonDef, floor: Int, random: Random, missing: Missing, likelier: Int): Int? {
         val pool = dungeon.wild.filter { floor in it.fromFloor..it.toFloor && Dex.speciesOrNull(it.speciesId)?.let { s -> !s.isSpecial } == true && HatchRules.rarity(it.speciesId) != null }
-        val weights = pool.map { it.weight * if (RegionalForms.missing(it.speciesId, dungeon.layer, have).isEmpty()) 1 else CollectionRules.MISSING_WEIGHT.toInt() }
+        val weights = pool.map {
+            it.weight * when {
+                missing.form(dungeon.layer, it.speciesId) -> maxOf(likelier, CollectionRules.MISSING_WEIGHT.toInt())
+                missing.lacks(dungeon.layer, it.speciesId) -> likelier
+                else -> 1
+            }
+        }
         val total = weights.sum()
         if (total == 0) return null
         var roll = random.nextInt(total)

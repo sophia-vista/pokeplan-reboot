@@ -42,7 +42,7 @@ object Story {
     fun dungeonsCleared(data: WorldData, layer: WorldLayer = WorldLayer.RESCUE): Int = Dungeons.of(layer).count { (data.clears[it.id] ?: 0) > 0 }
 
     fun opened(data: WorldData, layer: WorldLayer = WorldLayer.RESCUE): Int =
-        chaptersOf(layer).count { data.rank >= it.needsRank && dungeonsCleared(data, layer) >= it.needsDungeons }
+        if (!WorldRegions.isOpen(data, layer)) 0 else chaptersOf(layer).count { data.rank >= it.needsRank && dungeonsCleared(data, layer) >= it.needsDungeons }
 
     fun complete(data: WorldData, layer: WorldLayer = WorldLayer.RESCUE): Boolean = data.layerDone(layer)
 

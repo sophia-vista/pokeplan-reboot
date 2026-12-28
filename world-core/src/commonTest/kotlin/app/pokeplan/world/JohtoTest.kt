@@ -57,6 +57,6 @@ class JohtoTest {
         assertEquals(0, has.legendFaster(Dungeons.byId("power-plant")!!))
         assertEquals(3, has.legendTreasurePercent(Dungeons.byId("ilex-forest")!!))
         assertEquals(0, has.legendTreasurePercent(Dungeons.byId("viridian-forest")!!))
-        assertEquals(5, has.legendFindPermille(Dungeons.byId("tin-tower")!!))
+        assertEquals(5, has.legendFindPercent(Dungeons.byId("tin-tower")!!))
     }
 }

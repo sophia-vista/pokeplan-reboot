@@ -25,10 +25,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -78,11 +75,6 @@ private fun whiteAt(t: Float) = when {
     t < SWAP_FROM -> (t - WHITE_FROM) / (SWAP_FROM - WHITE_FROM)
     t < REVEAL_FROM -> 1f
     else -> ((1f - t) / (1f - REVEAL_FROM)).coerceIn(0f, 1f)
-}
-
-private fun Modifier.whitened(amount: () -> Float) = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
-    drawContent()
-    drawRect(Color.White, alpha = amount(), blendMode = BlendMode.SrcAtop)
 }
 
 @Composable
@@ -136,12 +128,12 @@ fun StartupLoading(
             val evolved = evolvedAt(morph)
             val at = Modifier.align(Alignment.Center).padding(top = Spacing.XXL)
             AnimatedSprite(
-                STARTUP_POKEMON, startupShiny, "Eevee", at.alpha(if (evolved) 0f else 1f).whitened { whiteAt(progress.value) },
-                size = SPRITE_BOX, fixedScale = pixel,
+                STARTUP_POKEMON, startupShiny, "Eevee", at.alpha(if (evolved) 0f else 1f),
+                size = SPRITE_BOX, fixedScale = pixel, flash = { whiteAt(progress.value) },
             )
             if (morph > 0f) AnimatedSprite(
-                evolution.formId, startupShiny, evolution.name, at.alpha(if (evolved) 1f else 0f).whitened { whiteAt(progress.value) },
-                size = SPRITE_BOX, fixedScale = pixel,
+                evolution.formId, startupShiny, evolution.name, at.alpha(if (evolved) 1f else 0f),
+                size = SPRITE_BOX, fixedScale = pixel, flash = { whiteAt(progress.value) },
             )
             Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(Spacing.L).widthIn(max = 480.dp).alpha(lit.value)) {
                 TextBox {

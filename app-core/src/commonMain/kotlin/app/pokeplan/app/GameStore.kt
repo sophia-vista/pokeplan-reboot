@@ -151,9 +151,10 @@ class GameStore(
         )
         update {
             it.copy(
-                trainerName = trainerName.trim().ifEmpty { "Trainer" }, onboarded = true,
+                trainerName = trainerName.trim().ifEmpty { "Trainer" }, onboarded = true, transfers = TransferTally(since = today),
                 player = it.player.copy(pokemon = listOf(starter), buddyId = starter.id, rolesVersion = ROLES_VERSION, caught = setOf(starter.speciesId)).counted(starter),
                 placesVersion = Places.VERSION, tasks = listOf(first), origins = mapOf(starter.id to Origin(Origin.How.STARTER)),
+                world = if (it.world.clears.isEmpty() && it.world.teams.isEmpty()) it.world.copy(regions = app.pokeplan.world.WorldRegions.starting) else it.world,
             )
         }
     }

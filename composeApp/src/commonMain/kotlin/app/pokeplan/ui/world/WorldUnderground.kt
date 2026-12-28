@@ -94,7 +94,7 @@ private const val LARGE_FONT = 1.2f
 internal enum class DigPage(val title: String) { WALL("Underground"), CAMP("Underground"), MUSEUM("Museum"), SEAM("Deep seam"), BASE("Secret base") }
 
 @Composable
-internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
+internal fun UndergroundView(model: AppModel, onBack: () -> Unit) {
     var state by remember { mutableStateOf(model.data.world.dig) }
     var progress by remember { mutableStateOf(model.data.world.digProgress) }
     var page by remember { mutableStateOf(if (state?.status?.let { it == DigStatus.FALLEN } != false) DigPage.CAMP else DigPage.WALL) }
@@ -156,8 +156,8 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit, menu: @Composa
     val wall = now?.takeIf { page == DigPage.WALL }
     val large = LocalDensity.current.fontScale > LARGE_FONT
     SectionScaffold(
-        page.title, digLine(page, wall, progress), onBack = onBack, color = Pixel.Night, scroll = false, region = true,
-        trailing = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { if (!large) SphereCount(progress.spheres); menu() } },
+        page.title, digLine(page, wall, progress), onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
+        trailing = { if (!large) SphereCount(progress.spheres) },
         headFoot = if (wall == null && !large) null else ({
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (large) SphereCount(progress.spheres)
@@ -364,7 +364,7 @@ private fun ToolKey(tool: DigTool, on: Boolean, many: Boolean, modifier: Modifie
 @Composable
 private fun HelperKey(helper: DigHelper, ready: Boolean, on: Boolean, wall: Int, modifier: Modifier, call: () -> Unit) {
     KeyFrame(on, modifier.semantics { selected = on }.clickable(enabled = ready, role = Role.Button, onClick = call)) {
-        AnimatedSprite(Dex.defaultForm(helper.species).id, false, "", size = Sizes.SpriteS, ground = 0.dp, fixedScale = 2, action = if (ready) SpriteAction.IDLE else SpriteAction.ATTACK, actionKey = wall)
+        AnimatedSprite(Dex.defaultForm(helper.species).id, false, "", size = Sizes.SpriteS, ground = 0.dp, fixedScale = 2, action = if (ready) SpriteAction.IDLE else SpriteAction.ATTACK, actionKey = wall, keepIn = true)
         Column {
             Text(helper.move, style = MaterialTheme.typography.bodyMedium, color = if (ready) Pixel.Ink else Pixel.InkSoft, maxLines = 2)
             Text(if (ready) name(helper) else "Next wall", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)

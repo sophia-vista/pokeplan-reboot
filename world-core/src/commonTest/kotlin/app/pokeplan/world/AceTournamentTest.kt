@@ -1,8 +1,10 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.PokemonType
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AceTournamentTest {
@@ -47,5 +49,20 @@ class AceTournamentTest {
         assertEquals(3, team.size)
         assertEquals(3, team.map { it.set.num }.toSet().size)
         assertTrue(team.all { it.set.level == AceTournament.LEVEL && it.set.moves.isNotEmpty() })
+    }
+
+    @Test
+    fun everyMoveOfAnyTeamHasAType() {
+        val teams = AceFoes.all.flatMap { it.forms }.map(AceTournament::stock) + AceTournament.filled(emptyList(), 3)
+        teams.forEach { mon -> mon.set.moves.forEach { id ->
+            assertEquals(Dex.move(id)?.type, AceTournament.type(mon, AceMove(Dex.move(id)?.name ?: id)), "${mon.info.identifier} $id")
+        } }
+    }
+
+    @Test
+    fun aMoveOutsideTheSetIsFoundByNameAndAnUnknownOneHasNoType() {
+        val mon = AceTournament.stock(Dex.defaultForm(162))
+        assertEquals(PokemonType.GRASS, AceTournament.type(mon, AceMove("Leaf Blade")))
+        assertNull(AceTournament.type(mon, AceMove("Not a move")))
     }
 }

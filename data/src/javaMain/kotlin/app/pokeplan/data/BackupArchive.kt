@@ -38,6 +38,8 @@ object BackupArchive {
 
     class Unlocked(val documents: Map<String, String>, val photos: List<String>, val photo: (String) -> ByteArray?)
 
+    class Written(val missingPhotos: Int)
+
     fun isArchive(file: File): Boolean = file.inputStream().use { val head = it.readNBytes(2); head.size == 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() }
 
     fun write(
@@ -50,11 +52,12 @@ object BackupArchive {
         createdAtMillis: Long,
         leftOut: List<String> = emptyList(),
         photo: (String) -> ByteArray? = { null },
-    ): Boolean {
+    ): Written? {
         require(PassphraseSealer.refusal(passphrase) == null) { "the passphrase is too short" }
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val key = sealer.keyed(passphrase, salt, sealer.iterations)
         val sums = sortedMapOf<String, String>()
+        var missing = 0
         ZipOutputStream(file.outputStream().buffered()).use { zip ->
             fun entry(path: String, bytes: ByteArray) {
                 zip.putNextEntry(ZipEntry(path))
@@ -68,11 +71,11 @@ object BackupArchive {
                     continue
                 }
                 var plain = when {
-                    RowCipher.isSealed(stored) -> devices[name]?.open(stored) ?: return false
-                    PassphraseSealer.isSealed(stored) -> return false
+                    RowCipher.isSealed(stored) -> devices[name]?.open(stored) ?: return null
+                    PassphraseSealer.isSealed(stored) -> return null
                     else -> stored
                 }
-                if (name == LiveDocuments.LINK) plain = apart(plain, photo) { id, bytes -> entry(PHOTO + id, key.seal(bytes, PHOTO + id)) }
+                if (name == LiveDocuments.LINK) plain = apart(plain, photo, { missing++ }) { id, bytes -> entry(PHOTO + id, key.seal(bytes, PHOTO + id)) }
                 entry(DOCUMENT + name, key.seal(plain.encodeToByteArray(), DOCUMENT + name))
             }
             val manifest = buildJsonObject {
@@ -85,10 +88,10 @@ object BackupArchive {
             zip.write(json.encodeToString(JsonObject.serializer(), manifest).encodeToByteArray())
             zip.closeEntry()
         }
-        return true
+        return Written(missing)
     }
 
-    private fun apart(document: String, photo: (String) -> ByteArray?, keep: (String, ByteArray) -> Unit): String {
+    private fun apart(document: String, photo: (String) -> ByteArray?, gone: () -> Unit, keep: (String, ByteArray) -> Unit): String {
         val doc = json.parseToJsonElement(document) as? JsonObject ?: return document
         val array = doc["photos"] as? JsonArray ?: return document
         val written = mutableSetOf<String>()
@@ -96,7 +99,11 @@ object BackupArchive {
             val o = element as? JsonObject ?: return@map element
             val id = (o["id"] as? JsonPrimitive)?.contentOrNull?.takeIf(photoId::matches) ?: return@map element
             val inline = (o["data"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-            val bytes = (if (inline.isEmpty()) photo(id) else runCatching { Base64.getDecoder().decode(inline) }.getOrNull()) ?: return@map element
+            val bytes = if (inline.isEmpty()) photo(id) else runCatching { Base64.getDecoder().decode(inline) }.getOrNull()
+            if (bytes == null) {
+                if (written.add(id)) gone()
+                return@map element
+            }
             if (written.add(id)) keep(id, bytes)
             JsonObject(o + ("data" to JsonPrimitive("")))
         }

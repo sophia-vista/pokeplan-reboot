@@ -49,10 +49,17 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A moving scene's clock | `rememberRunningSeconds` | |
 | A WORLD game that saves: pause, save and leave | `GameSession` | A short round with nothing to keep |
 | One line of a game's books | `BookLine` | |
+| A Pokémon's feet and shadow, wherever it stands | `AnimatedSprite`, `Sprite`; on a canvas `footing` and `spriteShadow` | A person or an object |
 | Pokémon standing on a game's backdrop | `GameScene` | A map the player scrolls or taps |
-| A region game's header, with its money | `SectionScaffold` with `region = true`, `Purse` | The slim header of a full-screen dungeon |
+| A region game's header, with its money, and every other WORLD page with Back | `SectionScaffold` with `region = true`, `Purse` | The slim header of a full-screen dungeon |
 | How much of a game's day is left | `DayBar` | |
 | A picked box or key in a game | `pickFrame`, `KeyFrame`: WORLD purple with a tint | Starred, shiny or complete, which is gold |
+| A move, in every game | `MoveKey`, laid out by `MoveKeys`: name, type plate, uses, one note. A grey frame is only to read | Any other key |
+| Picking one of the player's Pokémon, or a team | `TeamGrid`, with `TeamSlots` above it for a team: sort, type and search, 24 at a time, no levels shown | A cast that belongs to one game |
+| Who is fighting, and how they are doing | `BattleBlock` with two `BattleHealth`: green, yellow under half, red under a quarter | A fight on a map with many foes |
+| A row of two to four short choices, one picked | `PickKeys` | Choices that need a line each |
+| The foot of a game screen | `GameFoot`: one filled main key, and a small neutral one beside it. What is used less waits in a `NavSheet` behind **More** | A screen with one key |
+| A small heading with a fact at its right | `SheetHead` | |
 | A floor tile in a drawn scene | `drawTile`, `ATLAS_TILE` | Art that is not on a 24-pixel sheet |
 
 - **Extend, do not copy.** A part that almost fits gets an option. A module makes no private version.

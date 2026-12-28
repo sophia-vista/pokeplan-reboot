@@ -150,8 +150,15 @@ data class WorldData(
     val ace: AceState = AceState(),
     val village: VillageState = VillageState(),
     val stadium: StadiumState = StadiumState(),
+    val lookouts: Map<String, Int> = emptyMap(),
+    val regions: List<String>? = null,
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
+
+    fun opens(dungeon: DungeonDef): Boolean =
+        rank >= dungeon.needs && Story.opened(this, dungeon.layer) >= dungeon.chapter && (!dungeon.postStory || layerDone(dungeon.layer))
+
+    fun here(dungeon: DungeonDef): DungeonDef = dungeon.copy(grade = WorldRegions.grade(this, dungeon.layer))
 
     fun layerDone(layer: WorldLayer): Boolean = if (layer == WorldLayer.EXPLORERS) guardianDone else layer.id in layersDone
 
@@ -162,8 +169,8 @@ data class WorldData(
     fun legendFaster(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).filter { q -> q.types.any { it in dungeon.favored } }.sumOf { LegendPower.scaled(Legends.FASTER_PERCENT, it.levelIn(roster)) }
 
-    fun legendFindPermille(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
-        given(dungeon.layer).sumOf { LegendPower.scaled(it.findPermille, it.levelIn(roster)) }
+    fun legendFindPercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
+        given(dungeon.layer).sumOf { LegendPower.scaled(it.findPercent, it.levelIn(roster)) }
 
     fun legendTreasurePercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).sumOf { LegendPower.scaled(it.treasurePercent, it.levelIn(roster)) }
@@ -207,7 +214,7 @@ data class WorldData(
             val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }
             val old = members.map { if (it.id == before.id) before else it }
             val new = members.map { if (it.id == after.id) after else it }
-            Dungeons.all.filter { it.id in deepest && Outcomes.clearsUpTo(power(old, it), it) < it.floors && Outcomes.clearsUpTo(power(new, it), it) >= it.floors }
+            Dungeons.all.map(::here).filter { it.id in deepest && Outcomes.clearsUpTo(power(old, it), it) < it.floors && Outcomes.clearsUpTo(power(new, it), it) >= it.floors }
                 .map { team to it }
         }
 
@@ -260,7 +267,7 @@ data class WorldData(
     fun start(id: Int, dungeonId: String, now: Long): WorldData? {
         val team = team(id)?.takeUnless { raiding(id) } ?: return null
         val dungeon = Dungeons.byId(dungeonId) ?: return null
-        if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || rank < dungeon.needs || Story.opened(this, dungeon.layer) < dungeon.chapter || (dungeon.postStory && !layerDone(dungeon.layer))) return null
+        if (team.pursuit != Pursuit.EXPLORE || team.members.isEmpty() || team.expedition != null || !opens(dungeon)) return null
         return replace(team.copy(last = dungeonId, expedition = served(id, Expedition(dungeonId, now, now)))).copy(meals = meals - id, bigMeals = bigMeals - id)
     }
 
@@ -288,9 +295,9 @@ data class WorldData(
 
     fun bestPlace(pursuit: Pursuit, members: List<OwnedPokemon>, pick: String? = null): String? = when (pursuit) {
         Pursuit.EXPLORE -> {
-            val open = Dungeons.all.filter { rank >= it.needs && Story.opened(this, it.layer) >= it.chapter && (!it.postStory || layerDone(it.layer)) }
+            val open = Dungeons.all.filter(::opens).map(::here)
             val power = power(members, open.firstOrNull() ?: Dungeons.all.first())
-            open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id ?: open.firstOrNull()?.id
+            open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { FloorPay.pokePerHour(it) * 100 + it.floors }?.id ?: open.firstOrNull()?.id
         }
         Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
         Pursuit.BATTLE -> {

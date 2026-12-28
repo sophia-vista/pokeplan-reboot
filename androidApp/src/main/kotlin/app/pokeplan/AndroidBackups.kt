@@ -22,6 +22,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     private val tag = "AndroidBackups"
     private var pendingFile: File? = null
     private var onSaved: ((String) -> Unit)? = null
+    private var savedWithout = ""
     private var staged: BackupBundle.Staged.Ready? = null
     private var archive: BackupArchive.Checked.Ready? = null
     private val chosenFile get() = File(activity.cacheDir, "restore-backup.tmp")
@@ -29,10 +30,10 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     private var onChosen: ((StagedBackup?, String?) -> Unit)? = null
 
     private val create = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
-        val file = pendingFile; val done = onSaved; pendingFile = null; onSaved = null
+        val file = pendingFile; val done = onSaved; val without = savedWithout; pendingFile = null; onSaved = null; savedWithout = ""
         if (uri == null || file == null) { file?.delete(); done?.invoke("Nothing was saved."); return@registerForActivityResult }
         Thread {
-            val note = runCatching { activity.contentResolver.openOutputStream(uri, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } }; "Saved." }.getOrElse { "Could not save the file." }
+            val note = runCatching { activity.contentResolver.openOutputStream(uri, "wt")!!.use { out -> file.inputStream().use { it.copyTo(out) } }; if (without.isEmpty()) "Saved." else "Saved,$without." }.getOrElse { "Could not save the file." }
             file.delete()
             activity.runOnUiThread { done?.invoke(note) }
         }.start()
@@ -118,7 +119,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
     private val store: DataStore? get() = LiveStore.get(activity)
     private val backups get() = LiveStore.backups(activity)
 
-    override fun automatic(): List<BackupEntry> = backups?.list()?.map { BackupEntry(it.millis, it.bytes, BackupNotes.names(it.leftOut)) }.orEmpty()
+    override fun automatic(): List<BackupEntry> = backups?.list()?.map { BackupEntry(it.millis, it.bytes, BackupNotes.names(it.leftOut) + BackupNotes.files(it.missing)) }.orEmpty()
 
     override fun eraseLeftovers(): String = runCatching {
         StoreWrites.flush()
@@ -135,7 +136,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val b = backups ?: return "No backup folder."
         if (!StoreWrites.flush()) return STILL_SAVING
         return runCatching {
-            if (b.take(s.live, System.currentTimeMillis()) != null) BackupNotes.without(s.live.unopenable()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.keyMissing) NO_KEY else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
+            if (b.take(s.live, System.currentTimeMillis()) != null) BackupNotes.without(s.live.unopenable(), s.live.missingFiles()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.keyMissing) NO_KEY else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
         }.getOrElse { Log.w(tag, "backup failed: ${it.javaClass.simpleName}"); "The backup could not be written." }
     }
 
@@ -153,16 +154,19 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             // A stored backup does not depend on the queue; a copy of the data now does.
             if (!StoreWrites.flush() && millis == null) { activity.runOnUiThread { onDone(STILL_SAVING) }; return@Thread }
             val made = madeFile
+            var without = ""
             val problem = runCatching {
                 val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot(photosApart = true)) ?: return@runCatching "That backup is gone."
                 PassphraseSealer.refusal(passphrase)?.let { return@runCatching it }
                 val leftOut = if (millis == null) s.live.unopenable() else backups?.list()?.firstOrNull { it.millis == millis }?.leftOut.orEmpty()
-                val ok = BackupArchive.write(made, s.live.withFiles(docs), keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, s.live::linkPhoto)
-                if (ok) null else "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it."
+                val whole = s.live.withFiles(docs)
+                val written = BackupArchive.write(made, whole.documents, keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, s.live::linkPhoto)
+                without = BackupNotes.without(leftOut, whole.missing + (if (written != null && written.missingPhotos > 0) mapOf(LiveDocuments.LINK to written.missingPhotos) else emptyMap()))
+                if (written != null) null else "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it."
             }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." }
             activity.runOnUiThread {
                 if (problem != null) { made.delete(); onDone(problem) }
-                else { pendingFile = made; onSaved = onDone; create.launch("pokelife-backup-${java.time.LocalDate.now()}.zip") }
+                else { pendingFile = made; onSaved = onDone; savedWithout = without; create.launch("pokelife-backup-${java.time.LocalDate.now()}.zip") }
             }
         }.start()
     }
@@ -200,7 +204,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     private fun restoredNote(left: List<String>): String {
         val names = left.map { if (it == LiveDocuments.SAVE) "Plan and Pokémon" else it.replaceFirstChar(Char::uppercase) }
-        return "Restored. What was here is kept aside." + if (names.isEmpty()) "" else " Not in this backup, so left as ${if (names.size == 1) "it was" else "they were"}: ${names.joinToString(", ")}."
+        return "Restored. What was here is kept aside." + if (names.isEmpty()) "" else " Not in this backup, so left as ${if (names.size == 1) "it was" else "they were"}: ${names.joinToString(", ")}." + BackupNotes.gone(store?.live?.missingFiles().orEmpty())
     }
 
     private companion object {

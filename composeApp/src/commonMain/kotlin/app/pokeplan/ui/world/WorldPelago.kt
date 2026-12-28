@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +40,10 @@ import app.pokeplan.app.world.pelagoSettle
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.PlainItemIcon
+import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.SectionScaffold
@@ -59,6 +64,8 @@ private const val PLATE_WIDE = 320
 private const val PLATE_HIGH = 240
 private const val SPRITE_EXTRA = 2
 private const val TICK_MILLIS = 60_000L
+private const val ACROSS = 4
+private const val FACES = 2
 
 private enum class PelagoStep { ISLE, RESIDENTS, GROW }
 
@@ -126,10 +133,10 @@ internal fun PelagoView(model: AppModel, onBack: () -> Unit) {
                             model.tap(if (got.empty) Sfx.SELECT else Sfx.ITEM_GET)
                             gift = words(got)
                             state = model.store.pelagoSettle()
-                        }, Modifier.fillMaxWidth(), color = Pixel.Gold, enabled = Pelago.canPlay(state, isle), maxLines = 2)
+                        }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, enabled = Pelago.canPlay(state, isle), maxLines = 2)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                             PixelButton("Residents", { step = PelagoStep.RESIDENTS }, Modifier.weight(1f), color = Pixel.InkSoft)
-                            PixelButton(if (isle in state.grown) "Grown" else "Grow", { step = PelagoStep.GROW }, Modifier.weight(1f), color = Module.WORLD.look.accent, enabled = isle !in state.grown, main = true)
+                            PixelButton(if (isle in state.grown) "Grown" else "Grow", { step = PelagoStep.GROW }, Modifier.weight(1f), color = Pixel.InkSoft, enabled = isle !in state.grown)
                         }
                     }
                 }
@@ -140,7 +147,7 @@ internal fun PelagoView(model: AppModel, onBack: () -> Unit) {
 
 @Composable
 private fun Beans(count: Int) = Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-    gamePicture("pelago/bean")?.let { Image(it, null, Modifier.size(Sizes.Icon), filterQuality = FilterQuality.None) }
+    Bean()
     Purse("$count", "Poké Beans")
 }
 
@@ -169,12 +176,44 @@ private fun Strip(state: PelagoState, picked: Isle, onPick: (Isle) -> Unit) {
 
 @Composable
 private fun Waiting(haul: PelagoHaul) {
-    GamePanel(Modifier.fillMaxWidth()) {
-        Text("Since you last collected, ${haul.hours} h", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-        if (haul.beans > 0) BookLine("Poké Beans", "+${haul.beans}")
-        haul.items.forEach { (item, count) -> BookLine(Items.name(item), "+$count") }
-        haul.newcomers.forEach { BookLine("Washed ashore", nameOf(it)) }
+    var named by remember(haul) { mutableStateOf("") }
+    val gathered = buildList {
+        if (haul.beans > 0) add(null to haul.beans)
+        haul.items.forEach { (item, count) -> add(item to count) }
     }
+    GamePanel(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Text("Gathered in ${haul.hours} h", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+                    if (named.isNotEmpty()) Text(named, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                haul.newcomers.take(FACES).forEach { species ->
+                    val words = "${nameOf(species)} washed ashore"
+                    Box(Modifier.quietClickable(onClickLabel = "Say the name") { named = words }) {
+                        Portrait(Dex.defaultForm(species).id, false, words, size = pagePortraitSize())
+                    }
+                }
+                if (haul.newcomers.size > FACES) Text("+${haul.newcomers.size - FACES}", style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+            }
+            EvenGrid(gathered.size, if (wideText()) ACROSS - 1 else ACROSS) { at, modifier ->
+                val (item, count) = gathered[at]
+                val words = item?.let(Items::name) ?: "Poké Beans"
+                Row(
+                    modifier.heightIn(min = Spacing.Target).quietClickable(onClickLabel = "Say the name") { named = words }.clearAndSetSemantics { contentDescription = "$words, $count" },
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (item == null) Bean() else PlainItemIcon(item, size = Sizes.Icon)
+                    Text("+$count", style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Bean() {
+    gamePicture("pelago/bean")?.let { Image(it, null, Modifier.size(Sizes.Icon), filterQuality = FilterQuality.None) }
 }
 
 @Composable

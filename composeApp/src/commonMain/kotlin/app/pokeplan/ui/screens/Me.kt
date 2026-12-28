@@ -220,6 +220,7 @@ private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
             StatLine("Tasks finished", "${data.tasks.count { it.state == TaskState.DONE }}")
             StatLine("Minutes focused", "${data.focusHistory.filter { it.completed }.sumOf { it.minutes }}")
             StatLine("Active days", plural(data.activeDays.size, "day"))
+            StatLine("Pokémon transferred", data.transfers.run { since?.let { "$total since ${AppFormats.date(it)}" } ?: "$total" })
     }
     MarksBox(model)
     Column {

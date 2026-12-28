@@ -24,16 +24,16 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 |---|---|---|---|
 | Sealed data is never lost, no plain text left behind, save recovery | REP-300, 301, 302 | F1 | Written, PR 870 |
 | No release when a test fails | REP-316 | F2 | Done, PRs 868 and 873. PR 873 hardens a shop test that failed once on GitHub; the cause is not known |
-| Calendar sync never changes real events | REP-303 | F3 | Written, PR 869 |
-| A backup says what it missed | REP-318 | F4 | Written, PR 869 |
+| Calendar sync never changes real events | REP-303 | F3 | Done, PR 869 |
+| A backup says what it missed | REP-318 | F4 | Done, PR 869 |
 | A restore and an event across midnight, tried on a phone | "Waiting on the owner" | F5 | The owner's |
 
 ### 2. WORLD's main loop
 
 | Step | Row | From | State |
 |---|---|---|---|
-| Dungeons pay by time and rank; missing Pokémon shown and likelier; Contests equal on level; real strength late and Lookouts to save for; about two finds a day for each team | PR 871 (REP-329) | F6, F8 to F11 | Written, PR 871 |
-| Guardians open regions, with an optional restart | PR 872 (REP-330) | F7 | Written, PR 872 |
+| Dungeons pay by time and rank; missing Pokémon shown and likelier; Contests equal on level; real strength late and Lookouts to save for; about two finds a day for each team | PR 871 (REP-329) | F6, F8 to F11 | Done, PR 871 |
+| Guardians open regions, with an optional restart | PR 872 (REP-330) | F7 | Done, PR 872 |
 | A Mint target reached pays; focus is worth more than tiny tasks | REP-332 | F12 | Open |
 | Reward and story bugs | REP-298 | F14 | Open |
 
@@ -41,17 +41,17 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 
 | Step | Row | From | State |
 |---|---|---|---|
-| Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Written, branch `design/world-region-screens` |
-| Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Written, PR 875 |
-| Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open, after REP-331 |
+| Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Done, branch `design/world-region-screens` |
+| Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Done, PR 875 |
+| Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open |
 | Real move data and ranges | REP-335 | E3 | Open |
-| Contests on the real contest categories | REP-336 | E4 | Open, after PR 871 and REP-331 |
-| Move effects in Guild Expedition | REP-326 | E5 | Open, after REP-331 |
+| Contests on the real contest categories | REP-336 | E4 | Open, after REP-335 |
+| Move effects in Guild Expedition | REP-326 | E5 | Open |
 | Voltorb Flip as in the original | REP-273 | E10 | Open |
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
 | Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
-| Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Under way |
-| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open, after REP-331 |
+| Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Done, PR 876 |
+| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open |
 | The ten guessed sounds, heard together | REP-250 | EE | Open |
 
 ### 4. Finish what is started
@@ -70,7 +70,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | One place for type strengths | REP-337 | E6 | Open, one question below |
-| Join Avenue and Rescue Base never stand still after a clock change; one shared part for time away | REP-338 | E7 | Open, after PR 872 |
+| Join Avenue and Rescue Base never stand still after a clock change; one shared part for time away | REP-338 | E7 | Open |
 | The guard against copies covers engines; one way to draw walls; floor code out of the launcher | REP-327 | E8, E9 | Open |
 | One base for the five stores and the five reminder planners | REP-327 | E12, S7 | Open, after PR 870 |
 | One repeat format | REP-105 | E13 | Open, ask first |
@@ -91,22 +91,19 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-300 | **A key or decrypt fault must never lose sealed data.** Any decrypt error reads as empty, after which a save moves the real HEAL or MINT rows aside; CARE, and MINT after a failed table move, show as empty and editable instead of locked; backup pruning can drop the last copy that held a locked module | Ask first: sealed data |
 | REP-301 | **Plain text left behind.** A restore into a new database after damage writes plain until the same opening seals it; old `heal.json`, `home.json` and `.bak` files are never deleted, even by Erase this device; one failed decrypt empties the list of banks MINT reads | Ask first: sealed data |
 | REP-302 | **Save recovery.** A reward note that cannot be afforded can silently roll back a restore or later saves; a damaged database with no backup can start an empty game without asking; one backup made with a future clock stops automatic backups until that date | - |
-| REP-303 | **Calendar sync must not change events.** One crossing midnight imports cut short and a later edit writes that back; a repeat rule that only names the start day is not read, so PLAN overwrites the linked event; linked events shift with the time zone. Also: monthly on the 31st, turning sync off during a run, nothing past 500 links, skipped days of a Weekdays series, Huawei sleep on clock-change days | - |
-| REP-318 | **A backup that misses photo or note files says it is complete** | Ask first: it touches backups |
 
 ## WORLD
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-331 | **Region game screens decluttered:** one kind of move key, team picker and battle panel, one main key a screen, less text, one small header, no menu key. Rules in `MODULES/REGION_GAMES.md`, "What always holds" | Merge after PR 871 and 872; pictures of the built screens for the owner first |
-| REP-334 | **Each dungeon has its own floors.** The generator is Red Rescue Team's, but every place asks for the same 6 rooms, 15 links and 5 extra hallways, those of the game's first dungeon. Give each place the numbers of its real dungeon (`rip/sky/data/floors.tsv` has Explorers'). Rescue Base makes its battle room once, not on every drawn frame. Later: Monster House floors, and lakes on their own | - |
+| REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
+| REP-343 | **One way to place a Pokémon in the region games.** `stand` in `WorldGateRun.kt` still takes a point a quarter of the picture's height above the feet. Let it take the feet, and drop that quarter in its callers: Rescue Base, Gate Run, Guild Expedition, Pokéathlon, Join Avenue and Safari Zone. Nothing should look different | - |
 | REP-280 | **Guild Expedition, what is left:** water and ragged rooms are switched off though the art is in the app; of six floors the one with most room is kept, so one huge room comes up too often; an old fix opens about 8 wall squares a floor. `MODULES/DEEP_DIVE.md` | - |
 | REP-326 | **Battle systems, what is left:** move effects and attack poses in Guild Expedition's own fights. The effects, the grid engine and Rescue Base's poses are built. `MODULES/DEEP_DIVE.md`, "The grid engine" | - |
 | REP-335 | **Real move data.** The app has no list of a move's range in a dungeon or its contest category, hearts and combos. About 62% of Guild Expedition's ranges match the game. PokeAPI has the contest part | - |
 | REP-336 | **Contests as in Emerald:** judged by each move's own contest category, with its hearts, jams and combos, in place of its battle type. `MODULES/CONTESTS.md` | REP-335. Rules first: the owner approves them |
 | REP-281 | **Finish the region games.** Poké Pelago, Stadium League, Ace Tournament and Village Defence have a session and little more; Join Avenue and Battle Maison lack parts of theirs. What each misses: `MODULES/REGION_GAMES.md`, "State of each game". From the audit: Pelago runs out of use for beans in two weeks; Galar and Hisui pay nothing; one Paldea cup a week with a rule is the cheapest use of its engine | Nothing new before these |
 | REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |
-| REP-339 | **Sprites stand right.** On the evolution screen the feet stay on the ground, at the scenery's size. Shadows and feet come from the artists' own data for every pose and screen: today the app guesses the shadow and places feet in three different ways | - |
 | REP-340 | **Sounds that fit.** A short, fitting clip for each moment of a Contest and the Berry Blender (today a surprise mark stands in for a cheering crowd, and an eating sound for the blender). One volume rule: menu taps quiet, game results at normal volume | The owner listens |
 | REP-338 | **One shared part for time away.** Six games each work out how long the player was gone. Join Avenue and Rescue Base stand still when the phone's clock goes ahead and then back: fix those two first | - |
 | REP-278 | **Two more Game Corner games,** Level Tower and Flow Shooter: logic built and tested, screens not. Rules in `MODULES/WORLD.md` | New looks the owner likes, or a yes to drop them |
@@ -131,7 +128,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; one way to draw walls, with the floor code moved out of the launcher; one base for the module stores and one reminder planner. The guard (`SharedPartsTest`) also watches type strengths, walls and time away | Pictures first for each change to a screen. No change to saved data |
+| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one set of move, picker and battle parts for the region games (REP-331), one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; one way to draw walls, with the floor code moved out of the launcher; one base for the module stores and one reminder planner. The guard (`SharedPartsTest`) also watches type strengths, walls and time away | Pictures first for each change to a screen. No change to saved data |
 | REP-163 | **Module pages, what is left:** GEAR as a row at the top of the Modules list (today a header key); item icons and one large chart on the domain pages that lack them (HEAL is done). `FEATURES/DESIGN_SYSTEM.md`, "Moving around" | - |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes on the inner pages, Berry plots text off its frame. Fewer frames (BASE, CARE, LINK and WORLD not done). The last forms in the one style: food, memory, routine steps, tracker, question sets, quick add. Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. "Log care" and "Log maintenance done" reworded to the verb rule. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout", "Forms and typed values" and "Wording" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |

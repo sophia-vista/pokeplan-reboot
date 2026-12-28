@@ -155,9 +155,8 @@ internal fun FestivalEntry(model: AppModel, start: (OwnedPokemon) -> Unit) {
     }
     if (entrant == null) {
         WorldHead(kinds.joinToString(", ") { it.label })
-        WorldPokemonPicker(model.data.player.pokemon, listOf(byLevel, byName)) { p ->
-            FactRow(p.nickname, "Level ${p.level}", lead = { OwnedFace(p) }, chevron = true, onClick = { entrantId = p.id })
-        }
+        val faces = remember(model.data.player.pokemon) { model.data.player.pokemon.sortedByDescending { it.level }.map { teamFace(it) } }
+        TeamGrid(faces, one = true) { entrantId = it.id }
         return
     }
     UpTo { entrantId = null }

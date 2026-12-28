@@ -308,6 +308,16 @@ A payment is worked out from the save inside the update that writes it, so a cha
 
 Each Pokémon is checked against what the transfers before it changed. A batch leaves one line in Recently, so thirty transfers leave a trace.
 
+## `app-core/src/commonMain/kotlin/app/pokeplan/app/TransferTally.kt`
+
+### TransferTally
+
+`AppData.transfers` answers how many Pokémon were transferred, when, from where and for how much, which the owner needs to judge the economy: a transfer removes the Pokémon and its origin, and Recently keeps only 50 entries. It is written in the same update as the transfer, so the two cannot disagree. Candy and Poké are what arrived, so candy past a full stack counts as the Poké it became.
+
+It stays small: one sum for each of the last 90 days and one for each month, each with a count for each origin. `total` adds the months, never the days, which are the same transfers in more detail. Origins are kept by name as text, so an app that does not know a later origin still opens the save. `UNKNOWN` is a Pokémon from before origins were kept.
+
+`since` is the day an app with the count first opened the save, not the day of the first transfer, so that a pace worked out from it is right. A save or a backup without the field starts at that day with nothing counted: earlier transfers cannot be recovered. It is part of the `save` document, so it needed no schema migration.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/Places.kt`
 
 ### Places.vacate
@@ -1072,7 +1082,7 @@ A reminder for a day already over (held to the morning by quiet hours) is droppe
 
 ### PlanCalendarSync scope and Undo
 
-The sync is off until the player turns it on and picks a calendar. Undo is offered only when the sync changed or removed something in Plan, not for events brought in. Turning it off can remove only events the app itself put in the calendar. Direct edits of other events keep no Plan copy and never touch the sync links.
+The sync is off until the player turns it on and picks a calendar. Undo is offered only when the sync changed or removed something in Plan, not for events brought in. Turning it off can remove only events the app itself put in the calendar. Direct edits of other events keep no Plan copy and never touch the sync links. A pass that is still running when the player turns the sync off or changes a switch keeps the new setting: it saves its links only, and "Remove them" also removes what that pass wrote.
 
 ### PlanCalendarSync.sync ordering
 

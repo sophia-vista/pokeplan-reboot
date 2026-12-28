@@ -16,14 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.world.stadiumAct
 import app.pokeplan.app.world.stadiumStart
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.SectionScaffold
@@ -33,7 +32,6 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.world.Stadium
 import app.pokeplan.world.StadiumCareer
 import app.pokeplan.world.StadiumGym
@@ -77,8 +75,9 @@ internal fun StadiumView(model: AppModel, onBack: () -> Unit) {
             }
             battle != null -> BattleStage(model, career, act)
             else -> {
+                val gymDay = career.event == null && !career.over && Stadium.goalDue(career)
                 Scene("galar/stadium", trainingCast(model, career), model.stillMotion())
-                if (career.note.isNotEmpty()) Text(career.note, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+                if (career.note.isNotEmpty() && !gymDay) Text(career.note, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
                 when {
                     career.over -> Season(career) { act(Sfx.ITEM_GET, Stadium::graduate) }
                     career.event != null -> EventPanel(career) { second -> act(Sfx.SELECT) { Stadium.choose(it, second) } }
@@ -88,7 +87,7 @@ internal fun StadiumView(model: AppModel, onBack: () -> Unit) {
                         val tactics = Stadium.tactics(career)
                         val picked = tactic.takeIf { it in tactics } ?: StadiumTactic.STEADY
                         val choose = { one: StadiumTactic -> model.tap(Sfx.CURSOR); tactic = one }
-                        if (Stadium.goalDue(career)) {
+                        if (gymDay) {
                             if (tactics.size > 1) Tactics(tactics, picked, choose)
                             PixelButton("Start the battle", { act(Sfx.CONFIRM) { Stadium.enter(it, false, picked) } }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
                         } else {
@@ -168,17 +167,15 @@ private fun NextGoal(career: StadiumCareer) {
     val gym = Stadium.gym(career)
     val left = Stadium.turnsToGoal(career)
     GamePanel(Modifier.fillMaxWidth(), edge = if (left == 0) Pixel.Gold else Pixel.Border) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-            if (gym != StadiumGym.CHAMPION) gamePicture("galar/badge-${career.badges + 1}")?.let { Image(it, null, Modifier.size(Sizes.SpriteS)) }
-            Column(Modifier.weight(1f)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            if (gym != StadiumGym.CHAMPION) gamePicture("galar/badge-${career.badges + 1}")?.let { Image(it, null, Modifier.size(Sizes.IconL)) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 val title = gym.type?.let { "Gym ${career.badges + 1}: ${it.label}" } ?: "Champion Cup"
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                 val wait = if (left == 0) "Now" else if (left == 1) "In 1 turn" else "In $left turns"
                 Text(wait, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    gym.team.forEach { Portrait(formOf(it), false, speciesName(it), size = Sizes.SpriteS) }
-                }
             }
+            gym.team.forEach { Portrait(formOf(it), false, speciesName(it), size = pagePortraitSize()) }
         }
     }
 }
@@ -186,21 +183,19 @@ private fun NextGoal(career: StadiumCareer) {
 @Composable
 private fun Condition(career: StadiumCareer) {
     GamePanel(Modifier.fillMaxWidth()) {
-        BookLine("Stamina", "${career.stamina} of ${Stadium.STAMINA}")
-        PixelBar(career.stamina / Stadium.STAMINA.toFloat(), label = "Stamina ${career.stamina}")
-        BookLine("Mood", Stadium.moods[career.mood])
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Text("Stamina ${career.stamina}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+            Text("Mood: ${Stadium.moods[career.mood]}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
+        PixelBar(career.stamina / Stadium.STAMINA.toFloat(), label = "Stamina ${career.stamina} of ${Stadium.STAMINA}")
     }
 }
 
 @Composable
 private fun Tactics(open: List<StadiumTactic>, picked: StadiumTactic, pick: (StadiumTactic) -> Unit) {
-    open.forEach { one ->
-        KeyFrame(one == picked, Modifier.fillMaxWidth().quietClickable { pick(one) }.semantics(mergeDescendants = true) { selected = one == picked }) {
-            Column {
-                Text(one.label, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-                Text(one.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PickKeys(open, picked, { it.label }, pick = pick)
+        Text(picked.does, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -225,11 +220,10 @@ private fun Training(career: StadiumCareer, train: (StadiumSkill) -> Unit) {
 
 @Composable
 private fun Knacks(career: StadiumCareer) {
-    if (career.knacks.isEmpty()) return
-    GamePanel(Modifier.fillMaxWidth()) {
-        Text("Learned", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-        Text(career.knacks.joinToString { it.label }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    }
+    val known = career.knacks.map { it.label }
+    if (known.isEmpty()) return
+    val words = if (known.size == 1) known.first() else known.dropLast(1).joinToString(", ") + " and " + known.last()
+    Text("Knows $words", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable
@@ -278,14 +272,12 @@ private fun BattleStage(model: AppModel, career: StadiumCareer, act: (Sfx, (Stad
         ),
         model.stillMotion(),
     )
-    GamePanel(Modifier.fillMaxWidth()) {
-        val full = fight.rounds.first()
-        BookLine(speciesName(foe), if (round == null) "Ready" else "${round.foeHp} of ${round.foeMax}")
-        PixelBar(if (round == null) 1f else round.foeHp / round.foeMax.toFloat(), color = Pixel.Danger, label = "${speciesName(foe)} health")
-        BookLine(speciesName(career.species), "${round?.hp ?: full.hpMax} of ${round?.hpMax ?: full.hpMax}")
-        PixelBar(if (round == null) 1f else round.hp / round.hpMax.toFloat(), label = "${speciesName(career.species)} health")
-    }
-    round?.let { Text(it.words, style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink) }
+    val full = fight.rounds.first()
+    BattleBlock(
+        { if (round == null) BattleHealth(speciesName(foe), 1f, "Ready") else BattleHealth(speciesName(foe), round.foeHp / round.foeMax.toFloat(), "${round.foeHp}/${round.foeMax}") },
+        { (round ?: full).let { BattleHealth(speciesName(career.species), if (round == null) 1f else it.hp / it.hpMax.toFloat(), "${if (round == null) it.hpMax else it.hp}/${it.hpMax}") } },
+    )
+    round?.let { Text(it.words.removeSuffix(".") + ".", style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink) }
     if (done) {
         Text(if (fight.won) "Won" else "Lost", style = MaterialTheme.typography.titleLarge, color = if (fight.won) Pixel.Green else Pixel.Danger)
         PixelButton("Continue", { act(if (fight.won) Sfx.ITEM_GET else Sfx.SELECT, Stadium::finish) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)

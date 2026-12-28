@@ -48,7 +48,7 @@ interface CalendarWriter {
 
 /** One PLAN event (by series id) tied to one provider event, and what both held when they last agreed. */
 @Serializable
-data class SyncLink(val eventId: String, val providerId: Long, val fingerprint: String)
+data class SyncLink(val eventId: String, val providerId: Long, val fingerprint: String, val zone: String? = null)
 
 @Serializable
 data class CalendarSyncState(
@@ -83,11 +83,12 @@ data class SyncOutcome(
     val imported: Int = 0,
     /** Events already on both sides with the same content, linked instead of copied. */
     val matched: Int = 0,
-    /** Linked events the provider holds in a form PLAN cannot show: PLAN's version was kept and written back. */
+    /** Linked events the provider holds in a form PLAN cannot show: both sides are left as they are. */
     val unreadable: Int = 0,
     val failed: Int = 0,
+    val waiting: Int = 0,
 ) {
-    val quiet: Boolean get() = changes.isEmpty() && pushed + created + removedInCalendar + unreadable + failed + matched == 0
+    val quiet: Boolean get() = changes.isEmpty() && pushed + created + removedInCalendar + unreadable + failed + matched + waiting == 0
 }
 
 /**
@@ -101,7 +102,7 @@ data class SyncOutcome(
  *  - Colour only goes out (the provider may drop it), and companion, people and rewards never leave PokéLife.
  */
 object CalendarSync {
-    const val MAX_LINKS = 500
+    const val MAX_NEW_PER_RUN = 500
 
     /** How far back an unlinked event is still worth sending: older ones stay in PokéLife only. */
     const val RECENT_DAYS = 30
@@ -119,7 +120,9 @@ object CalendarSync {
         var pushed = 0; var pulled = 0; var created = 0; var removedInCalendar = 0; var removedHere = 0; var unreadable = 0; var failed = 0
         var imported = 0; var matched = 0
 
-        for (link in state.links) {
+        for (old in state.links) {
+            val link = if (old.zone == null) old.copy(zone = zone.id) else old
+            val zone = runCatching { TimeZone.of(link.zone.orEmpty()) }.getOrDefault(zone)
             val local = byId[link.eventId]
             val row = remote[link.providerId]?.takeUnless { it.deleted }
             if (local == null) {
@@ -132,16 +135,15 @@ object CalendarSync {
                 if (localChanged) {
                     // Gone in the calendar but edited here since: keep it and write it again.
                     val id = writer.insert(calendar, CalendarEventMapping.toProvider(local, zone))
-                    if (id != null) { links += SyncLink(local.id, id, localPrint); created++ } else { links += link; failed++ }
+                    if (id != null) { links += SyncLink(local.id, id, localPrint, zone.id); created++ } else { links += link; failed++ }
                 } else { changes += LocalChange.Remove(local); removedHere++ }
                 continue
             }
-            val seen = CalendarEventMapping.fromProvider(row.event, zone, local.id)
-                ?.withoutDays(changed[link.providerId].orEmpty().map { CalendarEventMapping.occurrenceDay(it, row.event.allDay, zone) })
+            val changedThere = changed[link.providerId].orEmpty().map { CalendarEventMapping.occurrenceDay(it, row.event.allDay, zone) }.toSet()
+            val seen = CalendarEventMapping.fromProvider(row.event, zone, local.id)?.withoutDays(changedThere)
             if (seen == null) {
-                // Held in a form PLAN cannot show: keep PLAN's version and write it back.
                 unreadable++
-                if (writer.update(link.providerId, CalendarEventMapping.toProvider(local, zone))) { pushed++; links += link.copy(fingerprint = localPrint) } else { failed++; links += link }
+                links += link
                 continue
             }
             val seenPrint = CalendarEventMapping.fingerprint(seen)
@@ -154,7 +156,13 @@ object CalendarSync {
                     pulled++
                 }
                 localChanged -> {
-                    if (writer.update(link.providerId, CalendarEventMapping.toProvider(local, zone))) { pushed++; links += link.copy(fingerprint = localPrint) } else { failed++; links += link }
+                    val next = CalendarEventMapping.patch(row.event, seen, local, zone, changedThere)
+                    if (writer.update(link.providerId, next)) {
+                        pushed++
+                        val landed = CalendarEventMapping.fromProvider(next, zone, local.id)?.withoutDays(changedThere)?.takeIf { CalendarEventMapping.fingerprint(it) != localPrint }
+                        if (landed != null) changes += LocalChange.Replace(local, local.withFieldsOf(landed), overwroteLocalEdit = false)
+                        links += link.copy(fingerprint = landed?.let(CalendarEventMapping::fingerprint) ?: localPrint)
+                    } else { failed++; links += link }
                 }
                 else -> links += link
             }
@@ -175,24 +183,23 @@ object CalendarSync {
         unlinkedHere.forEach { e ->
             val print = CalendarEventMapping.fingerprint(e)
             val twin = readable.firstOrNull { (row, seen) -> row.id !in taken && CalendarEventMapping.fingerprint(seen) == print }
-            if (twin != null) { taken += twin.first.id; links += SyncLink(e.id, twin.first.id, print); matched++ } else toSend += e
+            if (twin != null) { taken += twin.first.id; links += SyncLink(e.id, twin.first.id, print, zone.id); matched++ } else toSend += e
         }
 
-        val room = (MAX_LINKS - links.size).coerceAtLeast(0)
-        toSend.take(room).forEach { e ->
+        toSend.take(MAX_NEW_PER_RUN).forEach { e ->
             val id = writer.insert(calendar, CalendarEventMapping.toProvider(e, zone))
-            if (id != null) { links += SyncLink(e.id, id, CalendarEventMapping.fingerprint(e)); created++ } else failed++
+            if (id != null) { links += SyncLink(e.id, id, CalendarEventMapping.fingerprint(e), zone.id); created++ } else failed++
         }
 
         // What is left in the calendar is new here: bring it in. It pays nothing and has no companion until the player gives it one.
-        val roomForImports = (MAX_LINKS - links.size).coerceAtLeast(0)
-        readable.filter { (row, seen) -> row.id !in taken && recent(seen, today) }.take(roomForImports).forEach { (row, seen) ->
+        val toBringIn = readable.filter { (row, seen) -> row.id !in taken && recent(seen, today) }
+        toBringIn.take(MAX_NEW_PER_RUN).forEach { (row, seen) ->
             val e = seen.copy(id = newId())
             changes += LocalChange.Add(e)
-            links += SyncLink(e.id, row.id, CalendarEventMapping.fingerprint(e))
+            links += SyncLink(e.id, row.id, CalendarEventMapping.fingerprint(e), zone.id)
             imported++
         }
-        return SyncOutcome(changes, links, pushed, pulled, created, removedInCalendar, removedHere, imported, matched, unreadable, failed)
+        return SyncOutcome(changes, links, pushed, pulled, created, removedInCalendar, removedHere, imported, matched, unreadable, failed, waiting = (toSend.size - MAX_NEW_PER_RUN).coerceAtLeast(0) + (toBringIn.size - MAX_NEW_PER_RUN).coerceAtLeast(0))
     }
 
     /** Takes the calendar's version of the fields PLAN syncs and keeps everything that is PokéLife's own. */
@@ -201,7 +208,7 @@ object CalendarSync {
         repeat = seen.repeat, until = seen.until, skipped = seen.skipped, description = seen.description, location = seen.location,
     )
 
-    private fun PlanEvent.withoutDays(days: List<LocalDate>): PlanEvent = if (repeat == null) this else copy(skipped = skipped + days)
+    private fun PlanEvent.withoutDays(days: Set<LocalDate>): PlanEvent = if (repeat == null) this else copy(skipped = skipped + days)
 
     private fun recent(e: PlanEvent, today: LocalDate): Boolean {
         val cutoff = today.minus(DatePeriod(days = RECENT_DAYS))

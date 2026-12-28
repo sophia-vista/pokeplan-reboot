@@ -95,6 +95,7 @@ object Contests {
     private val FIRSTS = listOf(200, 400, 600, 1_000)
     private val RIVAL_BASE = listOf(1, 2, 4, 5)
     const val TURNS = 5
+    const val PERFORM_LEVEL = 50
     const val APPEAL = 1
     const val CROWD_MAX = 5
     const val BURST = 4
@@ -210,7 +211,7 @@ object Contests {
         val stirred = if (repeated) 0 else if (!fitting) -1 else if (effect == ContestEffect.ROUSER) 2 else 1
         val raw = (show.crowd + stirred).coerceIn(0, CROWD_MAX)
         val burst = raw == CROWD_MAX
-        var hearts = 1 + entrant.level / 25
+        var hearts = 1 + PERFORM_LEVEL / 25
         if (fitting) hearts += 2
         if (combo) hearts += 1
         if (repeated) hearts -= 2

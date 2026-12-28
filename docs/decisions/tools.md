@@ -772,6 +772,12 @@ The script renders the real town code with one kind of trap on every other floor
 
 Offsets are stored as twice the distance right of the sheet centre, so half pixels stay whole, plus the distance up from the bottom. Heads are kept only for sheets we cut, since a few forms lack a side or up idle row.
 
+## `tools/sprites/fetch_ground.py`
+
+### Ground points
+
+Every sheet is cropped on its own, so the ground is measured in the crop, not in SpriteCollab's frame. The white pixel's top left corner is the middle of the shadow, which is an even number of pixels wide and high. The sheets in the app come from several commits, so each point is read at the commit whose frames and crop match the sheet. A lunge moves the shadow with the body, so those sheets keep a point for each frame; the others keep one.
+
 ## `tools/ui-check/device-accessibility.sh`
 
 ### What the device pass covers
@@ -805,3 +811,9 @@ Adds ₽ (U+20BD) to both Pokémon DP weights: the font's own P, moved one art p
 ## `tools/sprites/compose_maison_xy.py`
 
 Flattens the X and Y Battle Maison maps (COLLADA, from the owner; too big and not ours to commit) with `render_maison_xy.js`, three.js in Chromium, then crops them. The 3D pictures from a slant looked wrong to the owner next to the 2D screens, so both cameras look down with no perspective. The chandelier covers the stage from above, so the triangles around it are left out. Give it the unzipped folder and a `three` package folder (0.169.0).
+
+## `tools/tiles/floor_styles.py`
+
+### Where the floor settings are read from
+
+`python3 -I tools/tiles/floor_styles.py --red <pret/pmd-red checkout> --sky <pret/pmd-sky checkout>` (numpy and Pillow) writes `FloorTable.kt`. Red Rescue Team's come from `data/dungeon/main_data.inc` and each dungeon's `floor_id.json`. Explorers of Sky's come from `files/BALANCE/mappa_s.bin` and `DUNGEON_DATA_LIST`, not from `rip/sky/data/floors.tsv`, which leaves out the flag that says whether a floor has water. A tileset several dungeons share goes to the one that uses it for most of its floors; the catch-all dungeons (Destiny Tower, Zero Isle, Purity Forest and the like) count only when nothing else uses it.

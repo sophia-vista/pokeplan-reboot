@@ -234,6 +234,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Town upgrades, research, cafe, dojo, swap shop | `Progression.kt` |
 | Kecleon Shop | `KecleonShop.kt` |
 | Explorer rank | `Rank.kt` |
+| Which regions are open, their price and step, the restart | `WorldRegions.kt` |
 | Next-step hint, journal, scene moments | `WorldGuide.kt`, `Notebook.kt`, `WorldMoments.kt` |
 | Game Corner | `GameCorner.kt`, `GameCornerGames.kt` |
 | Story text, one file per arc or region | `story/`, listed in `story/StoryCatalog.kt` |
@@ -289,7 +290,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | Reward log, tutorial eggs, Mini-quest rules | `RewardLog.kt`, `TutorialEggs.kt`, `plan/Nudges.kt` |
 | Mini-quests from module records: picking, ticking, wording | `plan/MiniQuestRecords.kt` (composeApp opens the stores in `screens/MiniQuestLinks.kt`) |
 | Where a Pokémon is: party, team, helper, PC | `Places.kt` |
-| PC sorting, spare copies | `PcView.kt`, `PcSpares.kt` |
+| PC sorting, spare copies, the running count of transfers | `PcView.kt`, `PcSpares.kt`, `TransferTally.kt` |
 | Pokédex "Where to find", form Dex | `DexLocations.kt`, `FormDex.kt` |
 | Buddy reactions | `BuddyMood.kt` |
 | Special Pokémon: progress, waiting meetings, joining | `special/SpecialFinds.kt`, `special/SpecialState.kt`, `special/SpecialActions.kt` |
@@ -360,6 +361,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Accordion, header, notices | `theme/ThemeWidgets.kt` |
 | Dialogue font, and the Chinese pixel font fallback (`PmdWide`) | `theme/PmdFont.kt` |
 | Drawing sprites, animations, portraits, item icons | `Sprite.kt`, `AnimatedSprite.kt`, `Portrait.kt` |
+| Where a Pokémon's feet and shadow go, in the app and its widgets | `SpriteGround.kt` (`footing`), drawn by `SpriteEngine.kt` |
 | Sound effects and cries | `Cries.kt` (`Sfx`), `CryVoice.kt`, `UiSound.kt` |
 | Background and scenes behind pages | `DayBackground.kt`, `AppBackdrop.kt`, `Background.kt`, `Scene.kt` |
 | Motion and Reduce motion | `Ease.kt`, `PixelMotion.kt`, `theme/Reveal.kt` |
@@ -413,7 +415,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Battle systems: grid turns, move effects | `world-core` `grid/GridBattle.kt` (move rules from `DiveMoves.kt`); `composeApp` `ui/battle/MoveEffects.kt`; `tools/sprites/extract_sky_moves.py` |
 | Paldea's Ace Tournament: full Pokémon battles | `world-core` `AceTournament.kt`, `AceFoes.kt`; `app-core` `world/AceActions.kt`; `composeApp` `ui/world/WorldAce.kt`, `AceEngineHost.kt`; `tools/paldea/engine.js` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
-| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldContestArt.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
+| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldContestArt.kt`, `world/WorldTeamPicker.kt` (every team picker), `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
@@ -451,7 +453,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Side panel | `launcher/SidePanel.kt`, `launcher/PanelModel.kt`, `launcher/PanelTiles.kt`, `launcher/PanelEditors.kt` |
 | Clock band and app band on the home page | `launcher/Bands.kt` |
 | Pokémon walking in the town | `launcher/Town.kt`, `launcher/TownBehavior.kt`, `launcher/TownQuirks.kt` |
-| Dungeon floors, traps, tiles | `world-core` `floor/FloorGenerator.kt`, `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
+| Dungeon floors, traps, tiles | `world-core` `floor/FloorGenerator.kt`, `floor/FloorStyles.kt` (each dungeon's real settings; `floor/FloorTable.kt` is written by `tools/tiles/floor_styles.py`), `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
 | Town maps from the games | `launcher/TownMapFloor.kt` |
 | Weather and forecast | `launcher/Forecast.kt`, `launcher/ForecastPage.kt`, `launcher/WeatherLayer.kt` |
 | Launcher boxes, menus and settings lines | `launcher/PmdUi.kt`, `launcher/LauncherControls.kt` |
@@ -495,7 +497,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Generating the Dex JSON | `tools/species/generate.py`, `tools/species/custom_forms.txt` |
 | Which species each module's region holds | `tools/species/regions/` |
 | Fetching sprites, cries, items, scenes, sounds | `tools/sprites/fetch.py` and the other `fetch_` scripts; their source commit in `tools/sprites/pins.py` |
-| Mystery Dungeon sprites and head points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py` |
+| Mystery Dungeon sprites, head points and ground points | `tools/sprites/fetch_pmd.py`, `tools/sprites/refresh_pmd.py`, `tools/sprites/fetch_heads.py`, `tools/sprites/fetch_ground.py` |
 | Status icons, emotes, trap effects and trap sounds | The `cut_` scripts and `tools/sprites/rescue_trap_sfx.py` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
 | Scene crops for pages | `tools/sprites/compose_hot_spring.py`, `tools/sprites/compose_link_scenes.py` |

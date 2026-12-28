@@ -32,7 +32,7 @@ class NoteFilesBackupTest {
 
         assertFalse("blobs" in key(1).open(home.live.snapshot().getValue("notes"))!!, "daily copies leave the files out")
         val sealer = Pbkdf2Sealer(iterations = 1_000)
-        val portable = assertNotNull(BackupBundle.portable(home.live.withFiles(home.live.snapshot()), mapOf("notes" to key(1)), "correct horse battery", sealer))
+        val portable = assertNotNull(BackupBundle.portable(home.live.withFiles(home.live.snapshot()).documents, mapOf("notes" to key(1)), "correct horse battery", sealer))
         val staged = BackupBundle.stage(BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 4), DataStore.SCHEMA_VERSION) as BackupBundle.Staged.Ready
 
         val new = Files()
@@ -53,7 +53,7 @@ class NoteFilesBackupTest {
         home.live.write(LiveDocuments.BASE, base, 3)
 
         val sealer = Pbkdf2Sealer(iterations = 1_000)
-        val portable = assertNotNull(BackupBundle.portable(home.live.withFiles(home.live.snapshot()), emptyMap(), "correct horse battery", sealer))
+        val portable = assertNotNull(BackupBundle.portable(home.live.withFiles(home.live.snapshot()).documents, emptyMap(), "correct horse battery", sealer))
         val staged = BackupBundle.stage(BackupBundle.encode(portable, DataStore.SCHEMA_VERSION, 4), DataStore.SCHEMA_VERSION) as BackupBundle.Staged.Ready
 
         val new = Files()
@@ -79,5 +79,37 @@ class NoteFilesBackupTest {
         val other = phone(2, Files())
         other.live.replaceAll(assertNotNull(BackupBundle.unlock(staged, "correct horse battery", sealer)), 5)
         assertEquals(places, other.live.read("places"))
+    }
+
+    @Test
+    fun aFileThatIsGoneOrCannotBeOpenedIsCountedAndTheRestStillGoes() {
+        val notes = Files(); val recipes = Files()
+        val home = phone(1, notes).also { it.recipeFiles = recipes }
+        notes.put("a1", key(1).sealBytes("kept".encodeToByteArray()))
+        notes.put("a2", key(2).sealBytes("sealed on another phone".encodeToByteArray()))
+        recipes.put("b1", "kept".encodeToByteArray())
+        home.live.write("notes", """{"notes":[{"body":"![x](note-file:a1) ![y](note-file:a2) ![z](note-file:a3) ![z](note-file:a3)"}]}""", 3)
+        home.live.write(LiveDocuments.BASE, """{"recipes":[{"id":"r","photo":"b1"},{"id":"s","photo":"b2"},{"id":"t","photo":""}]}""", 3)
+
+        val whole = home.live.withFiles(home.live.snapshot())
+        assertEquals(mapOf("notes" to 2, "home" to 1), whole.missing)
+        assertEquals(true, "blobs" in key(1).open(whole.documents.getValue("notes"))!!)
+        assertEquals(mapOf("notes" to 1, "home" to 1), home.live.missingFiles(), "a daily look only asks whether the file is there")
+        recipes.put("b2", ByteArray(3)); notes.put("a3", key(1).sealBytes(ByteArray(3))); notes.put("a2", key(1).sealBytes(ByteArray(3)))
+        assertEquals(emptyMap(), home.live.withFiles(home.live.snapshot()).missing)
+        assertEquals(emptyMap(), home.live.missingFiles())
+    }
+
+    @Test
+    fun aDailyBackupRemembersWhatWasMissing() {
+        val dir = kotlin.io.path.createTempDirectory("daily").toFile()
+        val home = phone(1, Files()).also { it.recipeFiles = Files() }
+        home.live.write(LiveDocuments.BASE, """{"recipes":[{"id":"r","photo":"b1"}]}""", 3)
+        val backups = LiveBackup(dir)
+        assertNotNull(backups.take(home.live, 1_000))
+        assertEquals(mapOf("home" to 1), backups.list().single().missing)
+        home.recipeFiles!!.put("b1", ByteArray(3))
+        assertNotNull(backups.take(home.live, 2_000))
+        assertEquals(emptyMap(), backups.list().first().missing)
     }
 }

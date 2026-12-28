@@ -137,7 +137,7 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most). One that cannot be opened is set aside, sealed, until a week after its last write | Yes, with MINT's key |
 | BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired), room (retired), plots, recipes, state | No |
 | LINK | `link_*`: people, notes, dates, follow-ups, state (which holds the memories and photo records). Photo images are files in `link-photos/` | Yes, every row and photo file |
-| WORLD, GEAR, settings, reward history | Inside the `save` document | No |
+| WORLD, GEAR, settings, reward history, transfer count | Inside the `save` document | No |
 | Links between modules | The `integrations` document | No |
 | Pokémon | `owned_pokemon`, `pokemon_place`, `dex_history`, `player_progress`, `pokemon_state` | No |
 | Economy | `currency_balance`, `bag_stack`, `reward_event`, `reward_ledger_entry` | No |
@@ -194,6 +194,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 - PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
 - The launcher's layout and settings are in every backup, as the `launcher` document, not sealed in a saved file. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
 - When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.
+- A LINK photo, note file or recipe photo that is gone or cannot be read is counted and said the same way, and the rest of the copy is still made. After a restore the app says how many files are on neither the phone nor the backup. A daily backup does not carry note files and recipe photos themselves; it only says which are gone.
 - **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
 
 ### Restore, damage and migration

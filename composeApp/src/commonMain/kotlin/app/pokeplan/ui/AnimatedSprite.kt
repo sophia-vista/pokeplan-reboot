@@ -13,12 +13,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -31,10 +36,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import res.Res
-import kotlin.math.max
 import kotlin.math.min
 
-internal class Animation(val dir: String, val art: Int, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean) {
+internal class Animation(val dir: String, val art: Int, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean, private val groundRow: String? = null) {
+    val ground: Ground by lazy { groundRow?.let { Ground.of(it, dir) } ?: Ground.under(width) }
+
+    val tall: Int get() = height + ground.raised.coerceAtLeast(0)
+
+    fun sizeIn(scenePixel: Int): Pair<Int, Int> =
+        if (dir.startsWith("pmd")) width to height else width * halfPixel(scenePixel) / scenePixel to height * halfPixel(scenePixel) / scenePixel
+
     fun sheetName(shiny: Boolean) = if (shiny && hasShiny) "$dir/$art-shiny" else "$dir/$art"
 
     fun shows(shiny: Boolean) = dir.startsWith("pmd") && (!shiny || hasShiny)
@@ -43,13 +54,20 @@ internal class Animation(val dir: String, val art: Int, val frames: Int, val wid
 private var animations: Map<Int, Animation>? = null
 private val sheets = BitmapCache(CacheBudget.SPRITE_SHEETS)
 
+private var groundRows: Map<Int, String>? = null
+
+private suspend fun groundRows(): Map<Int, String> = groundRows ?: withContext(Dispatchers.Default) {
+    orNull { Ground.rows(Res.readBytes("files/pmd/ground.tsv").decodeToString()) } ?: emptyMap()
+}.also { groundRows = it }
+
 private suspend fun table(dir: String, file: String): Map<Int, Animation> {
+    val grounds = if (dir.startsWith("pmd")) groundRows() else emptyMap()
     val rows = withContext(Dispatchers.Default) {
         orNull {
             Res.readBytes("files/$dir/$file").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
                 val c = line.split('\t')
                 val id = c[0].toInt()
-                id to Animation(dir, id, c[1].toInt(), c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
+                id to Animation(dir, id, c[1].toInt(), c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1", grounds[id])
             }
         } ?: emptyMap()
     }
@@ -69,20 +87,25 @@ internal suspend fun animations(): Map<Int, Animation> {
     }
 }
 
-internal data class HeadPoint(val dx2: Int, val up: Int)
-
 internal data class HeadPoints(val front: HeadPoint?, val side: HeadPoint?, val away: HeadPoint?)
 
 private var headPoints: Map<Int, HeadPoints>? = null
 
 internal suspend fun headPoints(): Map<Int, HeadPoints> {
     headPoints?.let { return it }
+    val sheets = listOf(animations(), actionTable(SpriteAction.IDLE_SIDE), actionTable(SpriteAction.IDLE_UP))
     val read = withContext(Dispatchers.Default) {
         orNull {
             Res.readBytes("files/pmd/heads.tsv").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
                 val c = line.split('\t')
-                fun at(i: Int) = c.getOrNull(i)?.toIntOrNull()?.let { x -> c.getOrNull(i + 1)?.toIntOrNull()?.let { y -> HeadPoint(x, y) } }
-                c[0].toInt() to HeadPoints(at(1), at(3), at(5))
+                val id = c[0].toInt()
+                fun at(view: Int): HeadPoint? {
+                    val dx2 = c.getOrNull(1 + 2 * view)?.toIntOrNull() ?: return null
+                    val up = c.getOrNull(2 + 2 * view)?.toIntOrNull() ?: return null
+                    val sheet = sheets[view][id] ?: return null
+                    return HeadPoint(dx2, up).aboveGround(sheet.width, sheet.ground)
+                }
+                id to HeadPoints(at(0), at(1), at(2))
             }
         } ?: emptyMap()
     }.withStandins(standins())
@@ -118,10 +141,14 @@ enum class SpriteAction(internal val folder: String?, internal val plays: Int, i
 
 private val actionTables = mutableMapOf<SpriteAction, Map<Int, Animation>>()
 
+private suspend fun actionTable(action: SpriteAction): Map<Int, Animation> {
+    val folder = action.folder ?: return emptyMap()
+    return actionTables[action] ?: table("pmd/$folder", "$folder.tsv").also { actionTables[action] = it }
+}
+
 internal suspend fun actionAnimation(formId: Int, shiny: Boolean, action: SpriteAction): Animation? {
-    val folder = action.folder ?: return null
-    val all = actionTables[action] ?: table("pmd/$folder", "$folder.tsv").also { actionTables[action] = it }
-    return all[formId]?.takeIf { !shiny || it.hasShiny } ?: action.stand?.let { actionAnimation(formId, shiny, it) }
+    if (action.folder == null) return null
+    return actionTable(action)[formId]?.takeIf { !shiny || it.hasShiny } ?: action.stand?.let { actionAnimation(formId, shiny, it) }
 }
 
 suspend fun hasAction(formId: Int, shiny: Boolean, action: SpriteAction, cosmetic: String? = null): Boolean {
@@ -167,19 +194,24 @@ fun AnimatedSprite(
     soak: Boolean = false,
     keepScale: Boolean = false,
     keepHead: Boolean = false,
-    shadow: Boolean = true,
     featured: Boolean = false,
     scene: Boolean = false,
+    flash: () -> Float = { 0f },
+    lift: Density.() -> Float = { 0f },
+    keepIn: Boolean = fixedScale == null && !scene,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
+    val screenPixel = rememberScreenPixel()
+    val scenePixel = fixedScale ?: if (scene) with(LocalDensity.current) { scenePixel((size - ground).toPx(), screenPixel, featured) } else null
     val look = rememberLook(formId, shiny, cosmetic)
     if (look == null) {
         Box(modifier.size(size).semantics { contentDescription = description })
         return
     }
     if (look.still != null) {
-        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
+        if (scenePixel != null) StillOnGround(formId, shiny, description, modifier, size, ground, scenePixel, soak, flash, lift, cosmetic)
+        else Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
     val id = look.formId
@@ -208,7 +240,8 @@ fun AnimatedSprite(
         return
     }
     if (idle == null || idleImage == null) {
-        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
+        if (scenePixel != null) StillOnGround(formId, shiny, description, modifier, size, ground, scenePixel, soak, flash, lift, cosmetic)
+        else Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
     val a = special?.animation ?: idle
@@ -234,29 +267,46 @@ fun AnimatedSprite(
     }
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     val headroom = remember(image, a, keepHead) { if (keepHead) headroom(image, a.width, a.height) else 0 }
-    val screenPixel = rememberScreenPixel()
+    val older = !idle.dir.startsWith("pmd")
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
-        val scale = fixedScale ?: pixelScale(box, idle, screenPixel, featured, scene)
-        val w = a.width * scale
-        val h = a.height * scale
-        val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
-        val top = (this.size.height - ground.toPx() - h).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
-            .let { if (keepHead) max(it, -headroom * scale) else it }
+        val scale = if (older && scenePixel != null) olderPixel(scenePixel, box, idle.width, idle.height) else fixedScale ?: pixelScale(box, idle, screenPixel, featured, scene)
+        val grid = if (fixedScale != null) scale else 1
+        val line = (this.size.height - ground.toPx()).toInt() / grid * grid
+        val middle = (this.size.width / 2).toInt() / grid * grid
+        val centre = if (keepIn && !older) standingCentre(this.size.width.toInt(), idle.width, idle.ground, scale) else middle
+        val foot = if (older) olderFooting(a.width, a.height, centre, line, scale, scenePixel ?: scale)
+        else footing(a.ground, a.height, frame, centre, line, scale, if (keepIn) (this.size.height - line).toInt() else Int.MAX_VALUE)
+        val left = foot.left
+        val lower = if (keepHead) (-headroom * scale - foot.top).coerceAtLeast(0) else if (keepIn) (-foot.top).coerceIn(0, (this.size.height - line).toInt()) else 0
+        val top = foot.top + lower
         val above = waterline ?: a.height
         val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
-        ripple?.invoke(this, IntOffset(((this.size.width / 2).toInt() / scale - RIPPLE_CENTRE_X) * scale, ((this.size.height - ground.toPx()).toInt() / scale - RIPPLE_CENTRE_Y) * scale), scale)
-        if (shadow && !soak && idle.dir.startsWith("pmd")) spriteShadow(this.size.width / 2f, (top + h).toFloat(), idle.width, scale)
-        withTransform({ if (mirror) scale(-1f, 1f, Offset(this.size.width / 2f, 0f)) }) {
-            drawImage(
-                image,
-                srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, above),
-                dstOffset = IntOffset(left, top + sunk), dstSize = IntSize(w, above * scale),
-                filterQuality = FilterQuality.None,
-            )
+        ripple?.let { rippleAt(it, (this.size.width / 2).toInt(), (this.size.height - ground.toPx()).toInt(), if (older) scenePixel ?: scale else scale) }
+        val raised = lift().toInt()
+        withTransform({ if (mirror) scale(-1f, 1f, Offset(middle.toFloat(), 0f)) }) {
+            if (!soak && (!older || scenePixel != null)) {
+                val dark = if (older) olderShadow(idle.width, scale, scenePixel ?: scale) else idle.ground.shadow
+                spriteShadow(dark, foot.shadowX, foot.shadowY + lower, if (older) scenePixel ?: scale else scale)
+            }
+            flashed(flash()) { alpha, filter ->
+                drawImage(
+                    image,
+                    srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, above),
+                    dstOffset = IntOffset(left, top + sunk - raised), dstSize = IntSize(a.width * scale, above * scale),
+                    alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
+                )
+            }
         }
     }
 }
+
+internal inline fun flashed(flash: Float, paint: (alpha: Float, filter: ColorFilter?) -> Unit) {
+    paint(1f, null)
+    if (flash > 0f) paint(flash, WhiteFlash)
+}
+
+internal val WhiteFlash = ColorFilter.tint(Color.White, BlendMode.SrcIn)
 
 private const val SOAKED_UNDER = 0.3f
 
@@ -266,14 +316,18 @@ private fun headroom(sheet: ImageBitmap, width: Int, height: Int): Int {
     return (0 until height).firstOrNull { y -> (0 until width).any { x -> pixels[y * width + x] ushr 24 != 0 } } ?: 0
 }
 
+internal fun soaked(top: Int, bottom: Int): Int = bottom - ((bottom - top) * SOAKED_UNDER).toInt()
+
 private fun waterline(sheet: ImageBitmap, width: Int, height: Int): Int {
     val pixels = IntArray(width * height)
     sheet.readPixels(pixels, width = width, height = height)
     val drawn = (0 until height).filter { y -> (0 until width).any { x -> pixels[y * width + x] ushr 24 != 0 } }
     if (drawn.isEmpty()) return height
-    val bottom = drawn.last() + 1
-    return bottom - ((bottom - drawn.first()) * SOAKED_UNDER).toInt()
+    return soaked(drawn.first(), drawn.last() + 1)
 }
+
+internal fun DrawScope.rippleAt(ripple: DrawScope.(IntOffset, Int) -> Unit, x: Int, y: Int, pixel: Int) =
+    ripple(IntOffset((x / pixel - RIPPLE_CENTRE_X) * pixel, (y / pixel - RIPPLE_CENTRE_Y) * pixel), pixel)
 
 private const val RIPPLE_WIDTH = 64
 private const val RIPPLE_HEIGHT = 40
@@ -285,7 +339,7 @@ private const val RIPPLE_MILLIS = 200L
 private val ripples = BitmapCache(CacheBudget.SPRITE_SHEETS)
 
 @Composable
-private fun rememberRipple(animate: Boolean): (DrawScope.(IntOffset, Int) -> Unit)? {
+internal fun rememberRipple(animate: Boolean): (DrawScope.(IntOffset, Int) -> Unit)? {
     val image = rememberCachedImage(ripples, "ripple") { orNull { Res.readBytes("files/water/ripple.png").decodeToImageBitmap() } }
     var frame by remember { mutableIntStateOf(0) }
     val foreground = rememberInForeground()

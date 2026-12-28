@@ -90,6 +90,7 @@ data class AppData(
     val gear: GearData = GearData(),
     val gearRates: GearRates? = null,
     val origins: Map<String, Origin> = emptyMap(),
+    val transfers: TransferTally = TransferTally(),
     val shinySpecies: Set<Int> = emptySet(),
     val caughtForms: Set<Int> = emptySet(),
     val shinyForms: Set<Int> = emptySet(),
@@ -462,6 +463,10 @@ enum class DexState(val label: String) {
         }
     }
 }
+
+val AppData.caughtSpecies: Set<Int> get() = player.caught + player.pokemon.map { it.speciesId }
+
+fun AppData.worldMissing(): app.pokeplan.world.Missing = app.pokeplan.world.Missing.of(player.pokemon, world.finds, caughtSpecies)
 
 val AppData.perks: PerkBonuses get() = player.let { Perks.total(it.planLead, it.party, guardians = listOfNotNull(it.guardianOf(app.pokeplan.core.pokemon.PartyIds.PLAN)), companion = it.buddy) }
 

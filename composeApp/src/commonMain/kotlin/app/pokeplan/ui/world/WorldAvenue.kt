@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,13 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import app.pokeplan.app.world.avenueAway
 import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueNextDay
@@ -53,6 +49,7 @@ import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.screens.Module
+import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.SectionScaffold
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.stillMotion
@@ -114,6 +111,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit, opened: AvenueRegul
     var day by remember { mutableStateOf(model.data.world.avenueDay) }
     var selected by remember { mutableStateOf(state.shops.keys.minOrNull()) }
     var step by remember { mutableStateOf(AvenueStep.LOOK) }
+    var more by remember { mutableStateOf(false) }
     val still = model.stillMotion()
     val foreground = rememberInForeground()
     val rushing = day != null && day?.books == null
@@ -249,7 +247,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit, opened: AvenueRegul
                             }
                             else -> if (lot != null) state.shops[lot]?.let { shop ->
                                 ShopSheet(
-                                    state, lot, shop, date, { step = AvenueStep.CHOOSE },
+                                    state, lot, shop, date, { change { Avenue.stockUp(it, lot) } },
                                     { good, by -> change { Avenue.add(it, lot, good, by) } }, { price -> change { Avenue.price(it, lot, price) } },
                                 )
                             }
@@ -265,20 +263,8 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit, opened: AvenueRegul
                         }
                     } else if (books == null && open == null && step == AvenueStep.LOOK) {
                         val ready = state.shops.values.any { it.worth > 0 } || state.money < Avenue.FLOOR
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            val shop = lot?.takeIf { regular == null }?.let { state.shops[it] }
-                            if (lot != null && shop != null) {
-                                PixelButton(
-                                    "Stock up", { change { Avenue.stockUp(it, lot) } }, Modifier.weight(1f),
-                                    color = Pixel.InkSoft, enabled = Avenue.stockUp(state, lot) != state,
-                                )
-                                Avenue.roomPrice(shop)?.let { price ->
-                                    PixelButton(
-                                        "Bigger room", { change { Avenue.enlarge(it, lot) } }, Modifier.weight(1f),
-                                        color = Pixel.InkSoft, enabled = Avenue.affords(state, price),
-                                    )
-                                }
-                            }
+                        val shop = lot?.takeIf { regular == null }?.let { state.shops[it] }
+                        val rush: @Composable (Modifier) -> Unit = { modifier ->
                             PixelButton(
                                 if (ready) "Rush Hour" else "Buy stock first", {
                                     comeBack()
@@ -286,9 +272,13 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit, opened: AvenueRegul
                                     model.tap(Sfx.SELECT)
                                     keep(Avenue.openDay(state, model.store.nowMillis, date))
                                 },
-                                Modifier.weight(1f), color = Module.WORLD.look.accent, enabled = ready, main = true,
+                                modifier, color = Module.WORLD.look.accent, enabled = ready, main = true,
                             )
                         }
+                        if (shop == null) rush(Modifier.fillMaxWidth()) else GameFoot("More", { more = true }, main = rush)
+                        if (more && lot != null && shop != null) MoreSheet(
+                            state, shop, { more = false }, { change { Avenue.enlarge(it, lot) } }, { step = AvenueStep.CHOOSE },
+                        )
                     }
                 }
             }
@@ -326,40 +316,32 @@ private fun TrendLine(seed: Long, date: Int) {
 }
 
 @Composable
-private fun PriceKeys(shop: AvenueShop, onPrice: (AvenuePrice) -> Unit) {
-    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        AvenuePrice.entries.forEach { price ->
-            val on = shop.price == price
-            Box(
-                Modifier.weight(1f).fillMaxHeight().defaultMinSize(minHeight = Spacing.Target)
-                    .pickFrame(on)
-                    .clickable(role = Role.Button) { onPrice(price) }.semantics(mergeDescendants = true) { selected = on }.padding(Spacing.S),
-                contentAlignment = Alignment.Center,
-            ) { Text(price.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink, textAlign = TextAlign.Center) }
+private fun PriceKeys(shop: AvenueShop, onPrice: (AvenuePrice) -> Unit) = PickKeys(AvenuePrice.entries, shop.price, { it.label }, pick = onPrice)
+
+@Composable
+private fun MoreSheet(state: AvenueState, shop: AvenueShop, onClose: () -> Unit, onRoom: () -> Unit, onChange: () -> Unit) {
+    NavSheet(shop.kind.label, onClose) {
+        Column {
+            Avenue.roomPrice(shop)?.let { price ->
+                val extra = Avenue.ROOM[shop.storeroom + 1] - Avenue.ROOM[shop.storeroom]
+                val ready = Avenue.affords(state, price)
+                FactRow("Bigger room", "$extra more of each", value = if (ready) amount(price) else needs(price), chevron = ready, onClick = if (ready) ({ onClose(); onRoom() }) else null)
+            }
+            FactRow("Change the shop", "Level, keeper or place", chevron = true, onClick = { onClose(); onChange() })
         }
     }
 }
 
 @Composable
-private fun SheetHead(title: String, right: String, color: Color = Pixel.InkSoft) {
+private fun ShopSheet(state: AvenueState, lot: Int, shop: AvenueShop, date: Int, onFill: () -> Unit, onStock: (Int, Int) -> Unit, onPrice: (AvenuePrice) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Text(right, style = MaterialTheme.typography.bodyMedium, color = color)
-    }
-}
-
-@Composable
-private fun ShopSheet(state: AvenueState, lot: Int, shop: AvenueShop, date: Int, onChange: () -> Unit, onStock: (Int, Int) -> Unit, onPrice: (AvenuePrice) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        val helped = Avenue.helpers(state, lot)
-        val rivals = Avenue.rivals(state, lot)
-        val beside = if (rivals > 0) ". A rival next door" else if (helped > 0) ". Good neighbours" else ""
-        val lasts = Avenue.lasts(state, lot, date)?.let { ". Stock lasts about $it h" } ?: ". Nothing to sell"
-        Column(Modifier.weight(1f)) {
+        val rival = if (Avenue.rivals(state, lot) > 0) ". A rival next door" else ""
+        val lasts = Avenue.lasts(state, lot, date)?.let { "Stock lasts about $it h" } ?: "Nothing to sell"
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text("${shop.kind.label}, level ${shop.level}", style = MaterialTheme.typography.titleMedium)
-            Text("${name(shop.keeper)} ${knacks(shop.keeper)}$beside$lasts", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(lasts + rival, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
-        PixelButton("Change", onChange, color = Pixel.InkSoft, compact = true)
+        PixelButton("Stock up", onFill, color = Pixel.InkSoft, enabled = Avenue.stockUp(state, lot) != state)
     }
     PriceKeys(shop, onPrice)
     val wants = Avenue.wants(shop, Avenue.trend(state.seed, date))
@@ -371,7 +353,7 @@ private fun ShopSheet(state: AvenueState, lot: Int, shop: AvenueShop, date: Int,
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                 Text(kind.label, style = MaterialTheme.typography.bodyLarge)
                 if (wants[good] > 1.0 / wants.size + 0.01) Text("Wanted today", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
-                Text("Costs ${amount(shop.cost(good))}, sells ${amount(kind.price(shop.price))}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text("${amount(shop.cost(good))}, sells ${amount(kind.price(shop.price))}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             PixelButton("-", { onStock(good, -1) }, Modifier.width(Spacing.Target).semantics { contentDescription = "Buy less ${kind.label}" }, color = Pixel.InkSoft, enabled = held > 0, compact = true)
             Text(
@@ -380,10 +362,6 @@ private fun ShopSheet(state: AvenueState, lot: Int, shop: AvenueShop, date: Int,
             )
             PixelButton("+", { onStock(good, 1) }, Modifier.width(Spacing.Target).semantics { contentDescription = "Buy more ${kind.label}" }, color = Pixel.InkSoft, enabled = held < most && state.money >= shop.cost(good), compact = true)
         }
-    }
-    Avenue.roomPrice(shop)?.let { price ->
-        val more = Avenue.ROOM[shop.storeroom + 1] - Avenue.ROOM[shop.storeroom]
-        Text("Bigger room: $more more each, ${amount(price)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

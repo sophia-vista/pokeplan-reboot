@@ -28,6 +28,7 @@ class PlanCalendarSync(
 ) {
     private val lock = newStoreLock()
     private var running = false
+    private var removeWhenDone = false
 
     val state: CalendarSyncState get() = integrations.data.calendarSync
 
@@ -36,18 +37,27 @@ class PlanCalendarSync(
     fun calendars(): List<TargetCalendar> = writer.writableCalendars()
 
     fun enable(calendar: TargetCalendar): SyncReport? {
-        val keep = if (state.calendarId == calendar.id) state.links else emptyList()
-        integrations.setCalendarSync(CalendarSyncState(enabled = true, calendarId = calendar.id, calendarName = calendar.name, links = keep, importNew = state.importNew))
+        lock.withLock { removeWhenDone = false }
+        integrations.changeCalendarSync { s ->
+            CalendarSyncState(enabled = true, calendarId = calendar.id, calendarName = calendar.name, links = if (s.calendarId == calendar.id) s.links else emptyList(), importNew = s.importNew)
+        }
         return sync()
     }
 
-    fun setImport(on: Boolean) = integrations.setCalendarSync(state.copy(importNew = on))
+    fun setImport(on: Boolean) = integrations.changeCalendarSync { it.copy(importNew = on) }
 
     fun disable(removeFromCalendar: Boolean) {
-        if (removeFromCalendar) {
-            state.links.forEach { writer.delete(it.providerId) }
-            integrations.setCalendarSync(CalendarSyncState(calendarId = state.calendarId, calendarName = state.calendarName, importNew = state.importNew))
-        } else integrations.setCalendarSync(state.copy(enabled = false, lastNote = ""))
+        integrations.changeCalendarSync { it.copy(enabled = false, lastNote = "") }
+        val busy = lock.withLock { running.also { if (it) removeWhenDone = removeFromCalendar } }
+        if (removeFromCalendar && !busy) removeLinked()
+    }
+
+    private fun removeLinked() {
+        val calendar = state.calendarId ?: return
+        val refused = state.links.filterNot { writer.delete(it.providerId) }
+        val held = if (refused.isEmpty()) emptyMap() else writer.read(calendar, refused.map { it.providerId }.toSet())
+        val left = refused.filter { held == null || held[it.providerId]?.deleted == false }
+        integrations.changeCalendarSync { it.copy(links = left) }
     }
 
     fun canEdit(calendarId: Long, providerId: Long): Boolean =
@@ -79,7 +89,7 @@ class PlanCalendarSync(
             val before = store.data.events
             val outcome = CalendarSync.run(before, s, writer, zone(), store.today, store::newEventId)
             if (outcome == null) {
-                integrations.setCalendarSync(s.copy(lastNote = "The calendar could not be read"))
+                integrations.changeCalendarSync { if (it.enabled && it.calendarId == s.calendarId) it.copy(lastNote = "The calendar could not be read") else it }
                 return null
             }
             val replace = outcome.changes.filterIsInstance<LocalChange.Replace>().map { it.old to it.new }
@@ -93,10 +103,17 @@ class PlanCalendarSync(
             val landed = store.data.events.map { it.id }.toSet()
             val links = outcome.links.filter { l -> l.eventId in landed || add.none { it.id == l.eventId } }
             val note = noteOf(outcome)
-            integrations.setCalendarSync(s.copy(links = links, lastSyncMillis = store.nowMillis, lastNote = note))
+            integrations.changeCalendarSync { now ->
+                when {
+                    now.calendarId != s.calendarId -> now
+                    !now.enabled -> now.copy(links = links)
+                    else -> now.copy(links = links, lastSyncMillis = store.nowMillis, lastNote = note)
+                }
+            }
             return SyncReport(outcome, applied, before, note)
         } finally {
-            lock.withLock { running = false }
+            val remove = lock.withLock { running = false; removeWhenDone.also { removeWhenDone = false } }
+            if (remove) removeLinked()
         }
     }
 
@@ -109,7 +126,8 @@ class PlanCalendarSync(
             "brought in ${o.imported}".takeIf { o.imported > 0 },
             "linked ${o.matched}".takeIf { o.matched > 0 },
             "removed ${o.removedHere + o.removedInCalendar}".takeIf { o.removedHere + o.removedInCalendar > 0 },
-            "${o.unreadable} kept as here".takeIf { o.unreadable > 0 },
+            "${o.unreadable} left as the calendar has it".takeIf { o.unreadable > 0 },
+            "${o.waiting} more next time".takeIf { o.waiting > 0 },
         ).joinToString(", ").replaceFirstChar { it.uppercase() }
     }
 }

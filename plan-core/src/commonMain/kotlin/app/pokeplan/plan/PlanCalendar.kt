@@ -34,6 +34,7 @@ object PlanCalendar {
                 else -> e.lastDay?.plusDays(shift)
             }
             if (at != null) shown = PlanEvent.occurrenceId(seriesId, to)
+            val along = if (e.repeat == EventRepeat.WEEKDAYS) 0 else shift
             e.copy(
                 title = title?.trim()?.ifEmpty { null } ?: e.title,
                 day = first,
@@ -43,8 +44,8 @@ object PlanCalendar {
                 lastDay = last?.takeIf { it > first },
                 color = color ?: e.color,
                 until = e.until?.plusDays(shift),
-                skipped = e.skipped.map { it.plusDays(shift) }.toSet(),
-                paid = e.paid.map { it.plusDays(shift) }.toSet(),
+                skipped = e.skipped.map { it.plusDays(along) }.toSet(),
+                paid = e.paid.map { it.plusDays(along) }.toSet(),
             )
         }
         return Edit(changed, shown)

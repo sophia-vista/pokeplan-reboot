@@ -217,11 +217,11 @@ class DungeonFloor(
 
         fun build(
             screens: Int, colsPerScreen: Int, rows: Int, seed: Long, home: Int = 0, organic: Boolean = true,
-            finds: Int = 3, soft: (Cell) -> Boolean = { false }, shop: Boolean = false, house: Boolean = false,
+            finds: Int = 3, soft: (Cell) -> Boolean = { false }, shop: Boolean = false, house: Boolean = false, look: FloorStyle = FloorStyle(),
         ): DungeonFloor {
             val random = Random(seed)
             val cols = screens * colsPerScreen
-            val style = FloorStyle(organic = organic, shopChance = if (shop) 100 else 0, houseChance = if (house) 100 else 0)
+            val style = look.copy(organic = organic, shopChance = if (shop) 100 else 0, houseChance = if (house) 100 else 0)
             val made = (0 until LAYOUT_TRIES).map { FloorGenerator.generate(cols, rows, seed + it * 7919L, style) }
                 .let { tries -> tries.filter { (!shop || it.shop != null) && (!house || it.monsterHouse != null) }.ifEmpty { tries } }
                 .maxBy { floor -> floor.rooms.sumOf { r -> Room(r.x, r.y, r.w, r.h).cells.sumOf { c -> if (floor.at(c.x, c.y) != FloorTile.FLOOR) 0 else if (soft(c)) -1 else 2 } } }
@@ -294,4 +294,10 @@ internal object Autotile {
     }
 
     fun column(map: TownMap, x: Int, y: Int): Int = column[mask(map, x, y)]
+
+    fun piece(map: TownMap, x: Int, y: Int, seed: Int): Pair<Int, Int> {
+        val roll = ((x * 73856093) xor (y * 19349663) xor (seed * 83492791)).let { (it ushr 3) % 100 }
+        val variant = if (roll < 80) 0 else if (roll < 90) 1 else 2
+        return column(map, x, y) to (if (map.at(x, y) == TownCell.WATER) 3 else 0) + variant
+    }
 }
