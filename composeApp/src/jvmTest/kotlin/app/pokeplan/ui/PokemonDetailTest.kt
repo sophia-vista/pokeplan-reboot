@@ -22,9 +22,11 @@ import app.pokeplan.app.grant
 import app.pokeplan.app.isFavorite
 import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.setMoves
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class PokemonDetailTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
 
     private fun model(): AppModel {

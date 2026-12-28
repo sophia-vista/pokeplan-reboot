@@ -32,9 +32,11 @@ import app.pokeplan.app.plan.addSubtask
 import app.pokeplan.app.plan.addTask
 import app.pokeplan.app.plan.seriesOf
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class TasksPageTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Trainer", 25); it.markRewardsSeen() })
         .also { it.module = Module.PLAN; it.planSection = PlanSection.TASKS }

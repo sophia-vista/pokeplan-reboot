@@ -26,9 +26,11 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class EventsViewTest {
+    @get:Rule val uiThread = UiThread()
     private val today = LocalDate(2026, 3, 2)
     private fun day(n: Int) = LocalDate(2026, 3, 2 + n)
     private fun at(d: LocalDate, h: Int, m: Int = 0) = LocalDateTime(d, LocalTime(h, m))

@@ -53,8 +53,9 @@ import app.pokeplan.world.MaisonTeams
 private const val STAGE_WIDE = 160
 private const val STAGE_HIGH = 144
 private const val STAGE_BOX = 64
-private const val FOE_TOP = 37
-private const val MINE_TOP = 80
+private const val FOE_TOP = 12
+private const val MINE_TOP = 62
+private const val HIT_Y = 62
 
 @Composable
 private fun pixels(count: Int) = with(LocalDensity.current) { count.toDp() }
@@ -122,7 +123,7 @@ private fun Stage(duel: MaisonDuel, still: Boolean) {
             }
             Canvas(Modifier.fillMaxSize()) {
                 val playing = effect
-                if (playing != null && millis >= 0) moveEffect(playing, millis, size.width / 2, (FOE_TOP + STAGE_BOX / 2f) * scale, scale)
+                if (playing != null && millis >= 0) moveEffect(playing, millis, size.width / 2, HIT_Y * scale.toFloat(), scale)
             }
         }
     }

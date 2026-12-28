@@ -24,9 +24,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class MintAlertsTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_793_880_000_000L }
 
     private class Box(var held: List<CaptureCandidate>, var works: Boolean) : MessageCapture {

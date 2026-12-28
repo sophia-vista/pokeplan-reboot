@@ -32,9 +32,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.pokeplan.app.plan.addTask
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class NotesPageTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
 
     private val body = "Plain words\n> a quote\n| a | b |\n|---|---|\n```js\nlet x = 1\n```\n- [ ] Watch\n<details><summary>Who patches?</summary>\nThe customer.\n</details>\n~~old~~ [link](x)\n"

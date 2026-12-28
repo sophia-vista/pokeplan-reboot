@@ -28,10 +28,13 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.jobs = {name: blocks(body, 4) for name, body in blocks(self.top["jobs"], 2).items()}
 
     def test_nothing_is_published_before_every_test_passed(self):
-        self.assertEqual({"tests", "apk"}, set(self.jobs))
-        self.assertEqual("tests", self.jobs["apk"]["needs"])
-        self.assertEqual("github.ref == 'refs/heads/main'", self.jobs["apk"]["if"])
+        self.assertEqual({"tests", "build", "publish"}, set(self.jobs))
+        self.assertEqual("[tests, build]", self.jobs["publish"]["needs"])
+        for name in ("build", "publish"):
+            self.assertEqual("github.ref == 'refs/heads/main'", self.jobs[name]["if"])
         self.assertNotIn("if", self.jobs["tests"])
+        for name in ("tests", "build"):
+            self.assertNotIn("needs", self.jobs[name])
         self.assertNotIn("continue-on-error", self.text)
 
     def test_the_tests_are_the_whole_gate_run_fresh(self):
@@ -41,9 +44,21 @@ class ReleaseWorkflowTest(unittest.TestCase):
 
     def test_only_the_publishing_job_can_write(self):
         self.assertEqual("contents: read", self.top["permissions"].strip())
-        self.assertNotIn("permissions", self.jobs["tests"])
-        self.assertEqual("contents: write", self.jobs["apk"]["permissions"].strip())
-        self.assertNotIn("gh release", self.jobs["tests"]["steps"])
+        self.assertEqual("contents: write", self.jobs["publish"]["permissions"].strip())
+        for name in ("tests", "build"):
+            self.assertNotIn("permissions", self.jobs[name])
+            self.assertNotIn("gh release", self.jobs[name]["steps"])
+
+    def test_the_published_apk_is_the_one_this_run_built(self):
+        build, publish = self.jobs["build"], self.jobs["publish"]
+        self.assertIn("steps.version.outputs.name", build["outputs"])
+        self.assertIn('echo "key=apk-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"', build["steps"])
+        self.assertIn("key: ${{ needs.build.outputs.key }}", publish["steps"])
+        self.assertIn("fail-on-cache-miss: true", publish["steps"])
+        self.assertIn("SHA256: ${{ needs.build.outputs.sha256 }}", publish["steps"])
+        self.assertNotIn("./gradlew", publish["steps"])
+        order = [publish["steps"].index(part) for part in ("sha256sum --check --strict", "version.py newest", "gh release")]
+        self.assertEqual(sorted(order), order)
 
     def test_a_run_on_a_branch_cannot_push_out_a_waiting_release(self):
         self.assertIn("group: latest-apk-${{ github.ref }}", self.top["concurrency"])
@@ -63,9 +78,12 @@ class ReleaseWorkflowTest(unittest.TestCase):
             self.assertNotRegex(command, r":\s| #|:$")
 
     def test_the_versioned_release_comes_before_the_rolling_one(self):
-        steps = self.jobs["apk"]["steps"]
-        order = [steps.index(part) for part in ("version.py newest", "version.py next", "assembleDebug", 'gh release create "$TAG"', "gh release delete latest", "gh release create latest")]
-        self.assertEqual(sorted(order), order)
+        for name, parts in (
+            ("build", ("version.py newest", "version.py next", "assembleDebug")),
+            ("publish", ('gh release create "$TAG"', "gh release delete latest", "gh release create latest")),
+        ):
+            order = [self.jobs[name]["steps"].index(part) for part in parts]
+            self.assertEqual(sorted(order), order)
 
 
 if __name__ == "__main__":

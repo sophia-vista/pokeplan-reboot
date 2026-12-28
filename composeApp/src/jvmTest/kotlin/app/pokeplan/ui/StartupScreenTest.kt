@@ -9,9 +9,11 @@ import androidx.compose.ui.unit.Density
 import app.pokeplan.app.storage.MemoryStorage
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class StartupScreenTest {
+    @get:Rule val uiThread = UiThread()
     private fun words(node: SemanticsNode): String =
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString(" ") { it.text } + " " + node.children.joinToString(" ") { words(it) }
 

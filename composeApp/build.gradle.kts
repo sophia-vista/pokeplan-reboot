@@ -160,6 +160,7 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation("com.google.zxing:core:3.5.3")
+            implementation("junit:junit:4.13.2")
         }
         jvmMain.dependencies {
             implementation(compose.desktop.currentOs)
@@ -184,7 +185,9 @@ val guardedFiles = files(
     rootProject.file("androidApp/src/main/res"), rootProject.file("assets-manifest.tsv"),
     rootProject.file("assets"), rootProject.file("rip/sky/text/strings.tsv"),
 )
+val testForks = providers.gradleProperty("testForks").map { it.toInt() }.getOrElse((Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3))
 tasks.withType<Test>().configureEach {
+    if (name == "jvmTest") maxParallelForks = testForks
     if (name == "jvmTest" && !allScreenshots && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
     if (name == "jvmTest" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
     if (name == "jvmTest") {

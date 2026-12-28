@@ -18,9 +18,11 @@ import app.pokeplan.ui.theme.Reveal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class RevealMotionTest {
+    @get:Rule val uiThread = UiThread()
     private fun heights(calm: Boolean, from: Boolean): List<Int> {
         var open by mutableStateOf(from)
         var height = 0

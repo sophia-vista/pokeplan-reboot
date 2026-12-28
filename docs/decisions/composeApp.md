@@ -34,9 +34,13 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 `ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. The release run skips it too. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
 
-### The UI tests run in one process
+### The UI tests run in three processes
 
-Three processes took 174 seconds against 329 for one (26 December 2026), but in 2 of 8 suite runs with three a page test failed with Compose's "LayoutNode not found in RectList" (`CarePagesTest`, then `MintActivityTapTest`). The same tests alone passed 240 times each under full load, and keeping every scene's coroutines on the test thread did not stop it, so the cause is not known. Do not raise `maxParallelForks` until it is (REP-317).
+On four cores (28 December 2026) `:composeApp:jvmTest --rerun` took 418 seconds in one process and 158 to 170 in three, and passed ten times out of ten. The count follows the machine: one less than its cores, between 1 and 3. `-PtestForks=1` runs them in one. A test class must not depend on another class or write a file another one writes. `ScreenshotTest` is one class, so `-Pscreenshots` gains nothing.
+
+### Page tests run on the UI thread
+
+In 2 of 8 suite runs with three processes a page test failed with "LayoutNode not found in RectList" (`CarePagesTest`, `MintActivityTapTest`), and the tests went back to one process. The cause, read in the source of Compose 1.12.2 (REP-317) and shown by `UiThreadTest` failing without the rule: a layout change starts a 16 ms timer (`RectManager.scheduleDebounceCallback`) that fires on the desktop's UI thread, whatever `coroutineContext` the scene has. The end of the frame normally cancels it. When a layout takes longer, as on a busy machine, the timer tidies the list of positions while the test's own thread is still using it. So every test that draws an `ImageComposeScene` has the `UiThread` rule, which runs the test on that same thread: the timer then waits its turn. `UiThreadTest` fails when a test lacks the rule, or when the timer runs on another thread. The phone has one UI thread, so the app itself is not affected.
 
 ### World page tests wait in real time
 

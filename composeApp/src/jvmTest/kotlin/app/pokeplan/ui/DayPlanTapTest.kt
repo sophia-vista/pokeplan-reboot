@@ -18,9 +18,11 @@ import java.io.File
 import kotlin.test.Test
 import app.pokeplan.app.plan.addTask
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class DayPlanTapTest {
+    @get:Rule val uiThread = UiThread()
     @Test
     fun tapATaskThenAnHour() {
         val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
