@@ -852,6 +852,10 @@ pret/pmd-red holds every song's notes, instruments and samples, and `src/sound_n
 
 The app holds 25 recordings of Rescue Team sounds. Played from the data and compared by shape with all 509 effects, 20 of the 25 match their own id best and the other five are among the four nearest. The engine is the one in `render_emerald_sfx.py`, with this game's settings: 304 samples a frame, a 5-frame echo and master volume 14. A song that loops is played once.
 
+### The owner's picks
+
+Thirteen clips come from here, each the one the owner heard on the listening page (28 December 2026). Running the script with only the checkout writes them again.
+
 ### Hits by strength
 
 `sub_80420E8` in `src/dungeon_8041AD0.c` picks an animation by the strength of the hit, and each animation carries its sound: 607 for no effect, 608 resisted, 609 normal, 610 super effective.

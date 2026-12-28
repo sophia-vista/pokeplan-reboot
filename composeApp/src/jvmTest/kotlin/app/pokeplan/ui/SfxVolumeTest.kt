@@ -60,9 +60,9 @@ class SfxVolumeTest {
     }
 
     @Test
-    fun aHitIsSofterThanAResult() {
+    fun aSoundThatComesOftenIsSofterThanAResult() {
         val hits = Sfx.entries.filter { it.part == SfxPart.BLOW }
-        assertEquals(listOf(Sfx.HIT, Sfx.HIT_STRONG, Sfx.HIT_WEAK), hits)
+        assertEquals(setOf(Sfx.HIT, Sfx.HIT_STRONG, Sfx.HIT_WEAK, Sfx.NEXT_STAGE), hits.toSet())
         hits.forEach { sound ->
             assertEquals(BLOW_GAIN, share(sound) { tap(sound) }, 0.001f, sound.name)
             assertEquals(BLOW_GAIN, share(sound) { effect(sound) }, 0.001f, sound.name)

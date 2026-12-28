@@ -27,6 +27,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -95,6 +96,7 @@ import app.pokeplan.ui.battle.moveEffect
 import app.pokeplan.world.DiveMoves
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -205,16 +207,20 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
         save = { caught = false; state?.let { run -> parked(run).let { state = it; keep(it) } } }, leave = { state?.let { model.store.diveSave(parked(it)) } },
     )
 
+    var due by remember { mutableStateOf<Sfx?>(null) }
+    fun settled() {
+        due?.let { model.tap(it) }
+        due = null
+    }
+
     fun take(next: DiveState) {
         val old = state
         if (next == old) return
         if (old == null || next.turn != old.turn || next.floor != old.floor) before = old
         state = next
-        when {
-            next.status == DiveStatus.CLEARED || (next.atStairs && next.floor == DiveRun.WIN_FLOOR && old?.atStairs == false) -> model.tap(Sfx.MISSION_SUCCESS)
-            next.note == DiveNote.LEVEL || next.note == DiveNote.VAULT -> model.tap(Sfx.ITEM_GET)
-            next.note == DiveNote.HOUSE || next.note == DiveNote.SHOP_THIEF -> { model.haptic(); model.tap(Sfx.SURPRISE) }
-            next.note == DiveNote.SHOP_PAID -> model.tap(Sfx.ITEM_GET)
+        DiveSounds.result(old, next)?.let {
+            if (it == Sfx.SURPRISE) model.haptic()
+            due = it
         }
         if (old == null || next.floor != old.floor || next.bosses != old.bosses || (DivePilot.waits(next) && !DivePilot.waits(old)) || next.status != DiveStatus.PLAYING || next.turn % SAVE_TURNS == 0) keep(next)
     }
@@ -273,11 +279,14 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
             val ways = if (leaving) DiveRoute.ways(now) else emptyList()
             val boss = ways.singleOrNull()?.takeIf { it.door == DiveDoor.BOSS }
             val deciding = asked != null || upgrading || leaving
-            if (leaving && boss == null && !listing) DiveRouteMap(now, ways, Modifier.fillMaxWidth().weight(1f))
-            else if (!deciding || !wideText()) BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val choosing = leaving && boss == null && !listing
+            val watching = !choosing && (!deciding || !wideText())
+            LaunchedEffect(due, watching) { if (!watching) settled() }
+            if (choosing) DiveRouteMap(now, ways, Modifier.fillMaxWidth().weight(1f))
+            else if (watching) BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 DiveScene(
                     now, before, Modifier.fillMaxSize(), if (deciding) DiveMapSize.OFF else mapSize, progress.fast,
-                    going = caught && playing && !deciding && !listing, resizeMap = { mapSize = mapSize.next() }, played = { walk() },
+                    going = caught && playing && !deciding && !listing, resizeMap = { mapSize = mapSize.next() }, due = due, struck = { model.tap(it) }, settled = { settled() }, played = { walk() },
                 )
                 if (playing && !deciding && !listing && now.note != DiveNote.NONE) {
                     val width = constraints.maxWidth.toFloat()
@@ -365,7 +374,10 @@ private fun message(state: DiveState): String {
 }
 
 @Composable
-private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, mapSize: DiveMapSize, fast: Boolean, going: Boolean, resizeMap: () -> Unit, played: suspend () -> Unit) {
+private fun DiveScene(
+    state: DiveState, before: DiveState?, modifier: Modifier, mapSize: DiveMapSize, fast: Boolean, going: Boolean, resizeMap: () -> Unit,
+    due: Sfx?, struck: (Sfx) -> Unit, settled: () -> Unit, played: suspend () -> Unit,
+) {
     val resize by rememberUpdatedState(resizeMap)
     val reduce = LocalReduceMotion.current
     val foreground = rememberInForeground()
@@ -382,10 +394,10 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     }
     val known = (listOf(REGULAR) + state.moves + state.allies.flatMap { it.moves } + (DiveRun.places[state.dungeon].let { it.foes + it.boss } + DeepDive.KECLEON).map(DiveMoves::signature)).toSet()
     val effects by produceState(emptyMap<Int, MoveEffect>(), known) { value = known.mapNotNull { move -> moveEffect(move)?.let { move to it } }.toMap() }
-    val play = remember(state.turn, state.floor) {
-        val acts = state.acts.filter { act -> DeepDive.visible(state, act.from) || act.hits.any { DeepDive.visible(state, it.spot) } }
-        divePlay(if (reduce) emptyList() else acts) { effects[it]?.millis ?: 0 }
+    val shown = remember(state.turn, state.floor) {
+        state.acts.filter { act -> DeepDive.visible(state, act.from) || act.hits.any { DeepDive.visible(state, it.spot) } }
     }
+    val play = remember(state.turn, state.floor) { divePlay(if (reduce) emptyList() else shown) { effects[it]?.millis ?: 0 } }
     val clockwork = remember(play) { Animatable(if (reduce) play.total.toFloat() else 0f) }
     val then by rememberUpdatedState(played)
     val ready = cast != null
@@ -394,6 +406,21 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val left = ((play.total - if (reduce) 0f else clockwork.value) / if (fast) FAST else 1f).toInt()
         if (reduce) delay(left.toLong()) else clockwork.animateTo(play.total.toFloat(), tween(left, easing = LinearEasing))
         if (going) then()
+    }
+    val strike by rememberUpdatedState(struck)
+    val settle by rememberUpdatedState(settled)
+    LaunchedEffect(play, ready) {
+        if (!ready) return@LaunchedEffect
+        if (reduce) DiveSounds.hit(shown)?.let { strike(it) }
+        DiveSounds.hits(play).forEach { (at, sound) ->
+            snapshotFlow { clockwork.value }.first { it >= at }
+            strike(sound)
+        }
+    }
+    LaunchedEffect(play, ready, due) {
+        if (!ready || due == null) return@LaunchedEffect
+        snapshotFlow { clockwork.value }.first { it >= play.restAt }
+        settle()
     }
     val measure = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelMedium

@@ -6,6 +6,7 @@ import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.world.grid.REGULAR
 
 enum class DiveRange(val title: String, val reach: Int, val cutsCorners: Boolean = false) {
     FRONT("Front", 1), CORNER("Front", 1, true), NEAR("2 ahead", 2), LINE("Line", 10, true), AROUND("Around", 1), ROOM("Room", 1),
@@ -41,6 +42,8 @@ object DiveMoves {
                 Effectiveness.NEUTRAL -> 1.0
             }
         }
+
+    fun strength(move: Int, defender: Int): Double = if (move == REGULAR) 1.0 else Dex.move(move)?.let { against(it.type, defender) } ?: 1.0
 
     fun attack(id: Int): DiveAttack? = Dex.move(id)?.let { move ->
         val power = move.power ?: 40

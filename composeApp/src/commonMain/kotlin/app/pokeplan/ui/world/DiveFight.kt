@@ -20,6 +20,8 @@ internal class DiveBeat(val act: DiveAct, val start: Int, val hitAt: Int, val hu
 }
 
 internal class DivePlay(val beats: List<DiveBeat>, private val glideAt: Int, val total: Int) {
+    val restAt: Int = (total - STEP_MILLIS / 2).coerceAtLeast(0)
+
     fun glide(now: Int): Float = ((now - glideAt).toFloat() / STEP_MILLIS).coerceIn(0f, 1f)
 
     fun acting(id: Int, now: Int): DiveBeat? = beats.firstOrNull { it.act.by == id && now in it.start until it.end }

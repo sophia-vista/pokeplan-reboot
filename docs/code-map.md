@@ -503,6 +503,7 @@ Package `app.pokeplan`. It wires the ports, the database and the system to `App(
 | Emerald's sounds, from the game's own data | `tools/sprites/render_emerald_sfx.py` |
 | Red Rescue Team's sounds and their own names, from the game's data | `tools/sprites/render_rescue_sfx.py` |
 | Which sound a battle turn makes | `ui/battle/BattleSounds.kt` |
+| Which sounds a turn of Guild Expedition makes | `ui/world/DiveSounds.kt` |
 | Maps, audio and effects out of the games | The `extract_` scripts in `tools/sprites/` |
 | Scene crops for pages | `tools/sprites/compose_hot_spring.py`, `tools/sprites/compose_link_scenes.py` |
 | Dungeon floor tiles | `tools/tiles/` |

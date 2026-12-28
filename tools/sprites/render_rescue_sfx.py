@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Red Rescue Team's sound effects, played from a pret/pmd-red checkout by the rules of the game's sound engine.
 
+    python3 tools/sprites/render_rescue_sfx.py CHECKOUT
     python3 tools/sprites/render_rescue_sfx.py CHECKOUT FOLDER [ID ...]
 
-Writes FOLDER/ID.ogg for each id, or for every effect. An id is the number the game passes to its sound functions; names() gives the game's own name for it.
+The first form writes every clip in SOUNDS into assets/sfx and its line in provenance.tsv. The second writes FOLDER/ID.ogg for each id, or for every effect, to listen to. An id is the number the game passes to its sound functions; names() gives the game's own name for it.
 Checked with pret/pmd-red b75098a5.
 """
 import re
@@ -12,8 +13,23 @@ from pathlib import Path
 
 import numpy as np
 
-from render_emerald_sfx import play, write
+from render_emerald_sfx import SFX, play, write
 
+SOUNDS = {
+    "level-up": (200, "a Pokémon grows a level"),
+    "hit": (609, "a normal hit"),
+    "hit-strong": (610, "a super effective hit"),
+    "hit-weak": (608, "a hit that is not very effective"),
+    "treasure": (330, "an item is picked up"),
+    "job-done": (203, "a job pays its reward"),
+    "news": (213, "the Pelipper Post brings the news"),
+    "research": (212, "an important item is received"),
+    "next-stage": (340, "the stairs up are taken"),
+    "caught": (204, "a Pokémon joins the team"),
+    "evolved": (211, "a Pokémon evolves in a dungeon"),
+    "battle-won": (52, "a dungeon is cleared"),
+    "battle-lost": (51, "a dungeon run fails"),
+}
 FIRST_EFFECT = 200
 LONGEST = 1200
 KINDS = {0: "voice_directsound", 8: "voice_directsound_no_resample", 1: "voice_square_1", 2: "voice_square_2", 3: "voice_programmable_wave", 4: "voice_noise"}
@@ -164,7 +180,17 @@ class Rescue:
 
 
 def main():
-    root, folder, *wanted = sys.argv[1:]
+    root, *rest = sys.argv[1:]
+    if not rest:
+        data = Rescue(root)
+        for name, (number, _) in SOUNDS.items():
+            write(play(data, number), SFX / f"{name}.ogg")
+        table = SFX / "provenance.tsv"
+        rows = [r for r in table.read_text(encoding="utf-8").splitlines() if r.split("\t")[0] not in SOUNDS]
+        rows += [f"{name}\t{number}\towner-picked (Red Rescue Team: {moment}, pret/pmd-red)" for name, (number, moment) in SOUNDS.items()]
+        table.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        return
+    folder, *wanted = rest
     data, folder, known = Rescue(root), Path(folder), names(root)
     folder.mkdir(parents=True, exist_ok=True)
     for number in map(int, wanted) if wanted else [n for n in known if n >= FIRST_EFFECT]:

@@ -106,6 +106,7 @@ private enum class Place(val label: String) { GATHER("Gather"), BATTLE("Battle")
 private enum class Section { SKILLS, CHALLENGES, MILESTONES }
 
 private const val TICK_MILLIS = 200L
+private const val STAGE_SOUND_GAP = 3_000L
 private const val SAVE_TICKS = 25
 private const val REPEAT_MILLIS = 160L
 private const val HOLD_MILLIS = 350L
@@ -213,10 +214,12 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
     }
     GameSession(model, foreground, save = ::save, leave = { model.store.rescueSave(state) }) {
         var ticks = 0
+        var climbed = 0L
         while (true) {
             val stage = state.floor
             settle()
-            if (state.floor > stage) model.tap(Sfx.SELECT)
+            val now = model.store.nowMillis
+            if (state.floor > stage && place == Place.BATTLE && now - climbed >= STAGE_SOUND_GAP) { climbed = now; model.tap(Sfx.NEXT_STAGE) }
             if (++ticks % SAVE_TICKS == 0 || state.arrivals.isNotEmpty()) save()
             delay(TICK_MILLIS)
         }

@@ -8,7 +8,6 @@ drawer-close	337	owner-named
 unpin	342	owner-named
 hide	333	owner-named
 focus-end	200	owner-named
-level-up	201	owner-named
 rank-up	201	owner-named
 candy	332	owner-named
 item-get	203	owner-named
@@ -55,14 +54,20 @@ goal	mus_slots_win	owner-picked (Emerald: a win at the slots, pret/pokeemerald)
 logged	se_use_item	owner-picked (Emerald: an item is used, pret/pokeemerald)
 bought	se_shop	owner-picked (Emerald: buying at the Poké Mart, pret/pokeemerald)
 berries	mus_obtain_berry	owner-picked (Emerald: Berries are picked, pret/pokeemerald)
-caught	se_rg_ball_click	owner-picked (Emerald: the ball clicks shut, pret/pokeemerald)
 egg-shake	se_ball	owner-picked (Emerald: the Egg cracks, pret/pokeemerald)
-evolved	mus_evolved	owner-picked (Emerald: the evolution is done, pret/pokeemerald)
 shiny	se_shiny	owner-picked (Emerald: a shiny Pokémon sparkles, pret/pokeemerald)
 region-open	se_unlock	owner-picked (Emerald: a Gym's barrier opens, pret/pokeemerald)
-hit	se_effective	owner-picked (Emerald: a normal hit, pret/pokeemerald)
-hit-strong	se_super_effective	owner-picked (Emerald: a super effective hit, pret/pokeemerald)
-hit-weak	se_not_effective	owner-picked (Emerald: a hit that is not very effective, pret/pokeemerald)
 faint	se_faint	owner-picked (Emerald: a Pokémon faints, pret/pokeemerald)
-battle-won	mus_victory_trainer	owner-picked (Emerald: a Trainer is beaten, pret/pokeemerald)
-battle-lost	se_arena_timeup2	owner-picked (Emerald: time runs out in the Battle Arena, pret/pokeemerald)
+level-up	200	owner-picked (Red Rescue Team: a Pokémon grows a level, pret/pmd-red)
+hit	609	owner-picked (Red Rescue Team: a normal hit, pret/pmd-red)
+hit-strong	610	owner-picked (Red Rescue Team: a super effective hit, pret/pmd-red)
+hit-weak	608	owner-picked (Red Rescue Team: a hit that is not very effective, pret/pmd-red)
+treasure	330	owner-picked (Red Rescue Team: an item is picked up, pret/pmd-red)
+job-done	203	owner-picked (Red Rescue Team: a job pays its reward, pret/pmd-red)
+news	213	owner-picked (Red Rescue Team: the Pelipper Post brings the news, pret/pmd-red)
+research	212	owner-picked (Red Rescue Team: an important item is received, pret/pmd-red)
+next-stage	340	owner-picked (Red Rescue Team: the stairs up are taken, pret/pmd-red)
+caught	204	owner-picked (Red Rescue Team: a Pokémon joins the team, pret/pmd-red)
+evolved	211	owner-picked (Red Rescue Team: a Pokémon evolves in a dungeon, pret/pmd-red)
+battle-won	52	owner-picked (Red Rescue Team: a dungeon is cleared, pret/pmd-red)
+battle-lost	51	owner-picked (Red Rescue Team: a dungeon run fails, pret/pmd-red)

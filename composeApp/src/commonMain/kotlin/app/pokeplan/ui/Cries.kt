@@ -78,10 +78,14 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     BATTLE_WON("battle-won"),
     BATTLE_LOST("battle-lost"),
 
-    MISSION_SUCCESS("jingle-mission-success"),
+    MISSION_SUCCESS("job-done"),
 
-    TEAM_RECALLED("jingle-decent-sentry-duty"),
-    RESEARCH_DONE("jingle-team-charm-jingle"),
+    TREASURE("treasure"),
+
+    NEXT_STAGE("next-stage", part = SfxPart.BLOW),
+
+    TEAM_RECALLED("news"),
+    RESEARCH_DONE("research"),
 
     STORY_RUMBLE("story-rumble"),
     STORY_RUMBLE_LOUD("story-rumble-loud"),

@@ -18,7 +18,6 @@ SOUNDS = {
     'unpin': 342,
     'hide': 333,
     'focus-end': 200,
-    'level-up': 201,
     'rank-up': 201,
     'candy': 332,
     'item-get': 203,

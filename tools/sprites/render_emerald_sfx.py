@@ -35,17 +35,10 @@ SOUNDS = {
     "logged": ("se_use_item", "an item is used"),
     "bought": ("se_shop", "buying at the Poké Mart"),
     "berries": ("mus_obtain_berry", "Berries are picked"),
-    "caught": ("se_rg_ball_click", "the ball clicks shut"),
     "egg-shake": ("se_ball", "the Egg cracks"),
-    "evolved": ("mus_evolved", "the evolution is done"),
     "shiny": ("se_shiny", "a shiny Pokémon sparkles"),
     "region-open": ("se_unlock", "a Gym's barrier opens"),
-    "hit": ("se_effective", "a normal hit"),
-    "hit-strong": ("se_super_effective", "a super effective hit"),
-    "hit-weak": ("se_not_effective", "a hit that is not very effective"),
     "faint": ("se_faint", "a Pokémon faints"),
-    "battle-won": ("mus_victory_trainer", "a Trainer is beaten"),
-    "battle-lost": ("se_arena_timeup2", "time runs out in the Battle Arena"),
 }
 HZ = 59.7275
 SR = 262144
