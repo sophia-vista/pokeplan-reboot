@@ -19,14 +19,11 @@ import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.world.WorldSection
 import app.pokeplan.ui.world.openSend
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineDispatcher
 import app.pokeplan.app.grantPokemon
 import app.pokeplan.app.markRewardsSeen
 
@@ -34,12 +31,6 @@ import app.pokeplan.app.markRewardsSeen
 class WorldPagesTest {
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() })
-
-    private class TestThreadQueue : CoroutineDispatcher() {
-        private val waiting = ConcurrentLinkedQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) { waiting.add(block) }
-        fun drain() { while (true) (waiting.poll() ?: return).run() }
-    }
 
     private class Page(val scene: ImageComposeScene, private val queue: TestThreadQueue? = null) {
         private var nanos = 0L

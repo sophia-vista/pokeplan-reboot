@@ -86,6 +86,21 @@ data class OwnedPokemon(
         }
     }
 
+    fun candiesTo(target: Int, partnerLevel: Int = level): Int {
+        val growth = species.growthPercent
+        return (level until target.coerceAtMost(CandyRules.MAX_LEVEL)).sumOf { at ->
+            val full = CandyRules.candiesNeeded(at, partnerLevel, growth)
+            if (at == level) maxOf(1, full - candyProgress) else full
+        }
+    }
+
+    fun raisedTo(target: Int, partnerLevel: Int = level): OwnedPokemon {
+        val to = target.coerceAtMost(CandyRules.MAX_LEVEL)
+        if (to <= level) return this
+        val grown = friendship + (to - level) * FriendshipRules.amount(FriendshipRules.Source.LEVEL_UP, bondStyle)
+        return copy(level = to, candyProgress = 0, totalCandies = totalCandies + candiesTo(to, partnerLevel), friendship = grown.coerceAtMost(FriendshipRules.MAX))
+    }
+
     fun gainXp(points: Int, partnerLevel: Int = level): OwnedPokemon {
         if (points <= 0 || !canFeed) return this
         var p = this

@@ -10,6 +10,8 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
+internal fun grouped(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
+
 object AppFormats {
     var display by mutableStateOf(DisplayFormat())
         private set

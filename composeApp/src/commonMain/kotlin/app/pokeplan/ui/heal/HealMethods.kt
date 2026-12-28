@@ -19,6 +19,7 @@ import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.heal.HealRules
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.grouped
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.Pixel

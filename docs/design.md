@@ -31,6 +31,7 @@ Numbers marked *(tune)* are starting values.
 - The growth percentage is the species' experience at level 100 against medium-fast (`dex/species.json`): erratic 60, fast 80, medium-fast 100, medium-slow 106, slow 125, fluctuating 164.
 - A Rare Candy (`true-rare-candy`) is one full level, and keeps the candy already fed. Exp. Candy is `rare-candy` in the code.
 - More than 5 levels behind the party's best, it costs half, rounded up.
+- Levelling many at once (`LevelPlan`) costs the same as feeding them one by one, the party first and the highest level first.
 - WORLD experience and event companions move the same bar: 20 points are one candy.
 
 ## Friendship

@@ -68,6 +68,7 @@ import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.EvolutionRules
 import app.pokeplan.core.reward.TrainerRank
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.grouped
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.spriteCredit
@@ -126,8 +127,6 @@ private fun dexCounts(data: AppData, rows: List<Pair<Int, SpeciesInfo>>): DexCou
         forms.count { FormDex.caught(data, it, sets) }, forms.count { FormDex.shiny(data, it, sets) }, forms.size,
     )
 }
-
-private fun grouped(n: Int) = n.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
 private fun DexBar(label: String, have: Int, all: Int, color: Color) {

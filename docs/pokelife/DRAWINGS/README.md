@@ -44,6 +44,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `side-panel` | Built | `launcher/SidePanel.kt`, `PanelEditors.kt` | - |
 | `pokedex-first-run` | Built | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
 | `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
+| `level-up-many` | Built | `pokemon/LevelUpMany.kt`, `Collection.kt` | - |
 | `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | Built except Voltorb Flip, REP-273 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |

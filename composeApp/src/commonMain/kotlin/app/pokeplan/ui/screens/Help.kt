@@ -43,7 +43,7 @@ internal val helpTopics = listOf(
         listOf(
             HelpItem("Where do new Pokémon come from?", "Each module brings Pokémon from its region through what you do there. Examples: Plan hatches eggs, Care has the Honey Tree, Heal the Poké Radar, Mint Gimmighoul coins, Base the Secret Base and Link Pokémon Snap. World and quests bring others."),
             HelpItem("Does logging real life pay?", "Many things you do or log in a module earn rewards, such as candies, Poké and trainer points. You can turn them off per module in Me, then Pokémon rewards."),
-            HelpItem("What are Exp. Candies and Super Candies?", "Exp. Candies level a Pokémon up; higher levels need more. A Super Candy evolves it once it is ready, such as Charmander at level 16. Some need a stone, a happy buddy or a time of day instead."),
+            HelpItem("What are Exp. Candies and Super Candies?", "Exp. Candies level a Pokémon up; higher levels need more. Level up in Party and in PC boxes raises many at once. A Super Candy evolves it once it is ready, such as Charmander at level 16. Some need a stone, a happy buddy or a time of day instead."),
             HelpItem("Where do new Pokémon go?", "Into the module's party until it has six, then to the PC boxes. Use Sort and filters in the PC to find one."),
             HelpItem("How do I keep a Pokémon safe?", "Star it in its details. A starred Pokémon cannot be transferred by mistake."),
             HelpItem("What is a shiny?", "A rare colour variant. It plays like any other Pokémon; the Pokédex has a Shiny tab for the ones you have."),
