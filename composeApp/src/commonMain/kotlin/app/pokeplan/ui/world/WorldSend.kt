@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.pokeplan.app.worldMissing
 import app.pokeplan.app.world.worldAcceptMission
 import app.pokeplan.app.world.worldApplyPreset
 import app.pokeplan.app.world.worldAssign
@@ -176,8 +177,10 @@ internal fun SendPage(s: Sending) {
     when (s.job) {
         Pursuit.EXPLORE -> {
             val finds = Dungeons.finds(place)
-            FactRow("May find", "Berries, a treasure box, ${finds.size} Pokémon", chevron = true, onClick = { s.state.finds = !s.state.finds })
-            if (s.state.finds) PlaceFinds(model, place)
+            val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
+            val lacks = missing.at(place).size
+            FactRow("May find", "Berries, a treasure box, ${finds.size} Pokémon${if (lacks > 0) ", $lacks missing" else ""}", chevron = true, onClick = { s.state.finds = !s.state.finds })
+            if (s.state.finds) PlaceFinds(place, missing)
             JobHere(model, place)
         }
         else -> Unit

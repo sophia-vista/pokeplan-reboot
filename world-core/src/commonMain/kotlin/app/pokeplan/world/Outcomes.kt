@@ -1,10 +1,10 @@
 package app.pokeplan.world
 
 object Outcomes {
-    const val VERSION = 2
+    const val VERSION = 3
 
-    const val CLEAR = 0.4
-    const val RETREAT = 0.2
+    const val CLEAR = 0.7
+    const val RETREAT = 0.35
 
     fun recommended(rank: ExplorerRank): Int = when (rank) {
         ExplorerRank.NORMAL -> 24

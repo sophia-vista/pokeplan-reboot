@@ -141,8 +141,8 @@ class PursuitsTest {
         val stones = drawn.count { it in stonesAtSite }
         assertTrue(stones in 1..drawn.size / 10, "stones are rare: $stones of ${drawn.size}")
         val deep = Dungeons.all.first { it.needs.ordinal >= 4 }
-        assertEquals(Gathering.haulSize(3) + 2, Gathering.haul(101, trip, 0, deep, 3).size - if (0 % deep.floors == deep.floors - 1) 1 else 0)
-        assertEquals(0, Gathering.depthBonus(Dungeons.all.first { it.needs.ordinal == 0 }))
+        assertEquals(FloorPay.hauled(deep, Gathering.haulSize(3)), Gathering.haul(101, trip, 0, deep, 3).size)
+        assertEquals(Gathering.haulSize(3), Gathering.haul(101, trip, 0, Dungeons.byId("viridian-forest")!!, 3).size)
     }
 
     @Test

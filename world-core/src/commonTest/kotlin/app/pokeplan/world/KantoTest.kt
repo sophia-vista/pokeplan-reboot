@@ -112,8 +112,8 @@ class KantoTest {
         assertEquals(3, data.legendTreasurePercent(mine))
         assertEquals(6, data.legendTreasurePercent(mine, moltres))
         val articuno = listOf(bird("a", 144, "articuno-galar", 100))
-        assertEquals(10, data.legendFindPermille(mine), "Zapdos and Articuno give 5 permille each at level 1")
-        assertEquals(20, data.legendFindPermille(mine, articuno + level100), "both find birds at level 100 give 10 permille each")
+        assertEquals(10, data.legendFindPercent(mine), "Zapdos and Articuno give 5 permille each at level 1")
+        assertEquals(20, data.legendFindPercent(mine, articuno + level100), "both find birds at level 100 give 10 permille each")
     }
 
     @Test
@@ -121,7 +121,7 @@ class KantoTest {
         val q = Legends.byId("galar-zapdos")!!
         assertTrue(q.bonusText().contains("10% faster"))
         assertTrue(q.bonusText(100).contains("20% faster"))
-        assertTrue(q.bonusText(100).contains("1.0% more chance of a wild Pokémon"))
+        assertTrue(q.bonusText(100).contains("10% more Pokémon found"))
     }
 
     @Test

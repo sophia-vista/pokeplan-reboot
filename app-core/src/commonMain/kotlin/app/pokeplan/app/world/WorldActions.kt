@@ -154,6 +154,7 @@ import app.pokeplan.app.Place
 import app.pokeplan.app.Places
 import app.pokeplan.app.RewardEntry
 import app.pokeplan.app.World
+import app.pokeplan.app.caughtSpecies
 import app.pokeplan.app.gameGrant
 import app.pokeplan.app.grantIn
 import app.pokeplan.app.noted
@@ -177,7 +178,7 @@ private fun GameStore.worldSettleTrips(): WorldReport? {
     if (kept !== data.world) update { it.copy(world = kept) }
     if (data.world.digProgress.finds.isNotEmpty() && bagFossils(data) != data) update(::bagFossils)
     val before = data.world
-    val report = WorldSim.settle(before, data.player.pokemon, nowMillis)
+    val report = WorldSim.settle(before, data.player.pokemon, nowMillis, data.caughtSpecies)
     val worked = !report.isEmpty || report.memberFloors.isNotEmpty() || report.data.gatherXp != before.gatherXp || report.data.battleXp != before.battleXp ||
         report.data.items != before.items || report.data.pokeEarned != before.pokeEarned
     if (!worked) {
@@ -197,10 +198,11 @@ private fun GameStore.worldSettleTrips(): WorldReport? {
         var world = report.data
         val pokemon = d.player.pokemon.map { p ->
             val floors = report.memberFloors[p.id] ?: return@map p
-            val meal = (report.mealFloors[p.id] ?: 0) * CandyRules.XP_PER_FLOOR * app.pokeplan.world.Cooking.XP_BONUS_PERCENT / 100
+            val taught = (report.training[p.id] ?: floors) * CandyRules.XP_PER_FLOOR
+            val meal = if (floors == 0) 0 else taught * (report.mealFloors[p.id] ?: 0) * app.pokeplan.world.Cooking.XP_BONUS_PERCENT / (100 * floors)
             val (next, trained) = app.pokeplan.world.Growth.climbed(world, p, floors)
             world = next
-            trained.gainXp(floors * CandyRules.XP_PER_FLOOR + meal, partner ?: p.level)
+            trained.gainXp(taught + meal, partner ?: p.level)
         }
         d.copy(world = world, player = d.player.copy(pokemon = pokemon))
     }
@@ -712,6 +714,12 @@ fun GameStore.worldUpgrade(facility: app.pokeplan.world.Facility): Boolean {
     val next = data.world.upgrade(facility, data.player.coins) ?: return false
     update { it.copy(world = next, player = it.player.copy(coins = it.player.coins - cost)) }
     return true
+}
+
+fun GameStore.worldBuildLookout(layer: app.pokeplan.world.WorldLayer): Boolean = commit { d ->
+    val cost = app.pokeplan.world.Lookouts.cost(d.world, layer)
+    val next = app.pokeplan.world.Lookouts.build(d.world, layer, d.player.coins)
+    if (cost == null || next == null) d to false else d.copy(world = next, player = d.player.copy(coins = d.player.coins - cost)) to true
 }
 
 fun GameStore.worldClaimResearch(species: Int): Boolean {

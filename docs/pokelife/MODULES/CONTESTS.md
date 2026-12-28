@@ -19,7 +19,7 @@ Opened from Hoenn on the WORLD map. The player's own Pokémon play in Cool, Beau
 
 - **Appeal round:** 1 heart each, plus the player's condition in that contest.
 - **Five turns** against three rivals. Each turn the player picks a move.
-- Hearts: 1, plus 2 for a move of the contest's types, plus 1 for each 25 levels.
+- Hearts: 3, plus 2 for a move of the contest's types. **A Pokémon's level never counts:** every level can win every rank, and only the moves decide (owner's play test, 28 December 2026: contests were always lost below level 50).
 - **Combo:** a fitting move after a different fitting move adds 1. **Repeat:** the same move twice in a row takes 2.
 - **Crowd meter, 0 to 5:** a fitting move adds 1 and another move takes 1. A repeated move adds nothing. When it reaches 5 that move gets 4 more hearts and the meter empties. Only the player moves it.
 

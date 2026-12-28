@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.Origin
+import app.pokeplan.app.worldMissing
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.Items
@@ -596,7 +597,7 @@ private fun WorldTownView(model: AppModel) {
                 Text("A brew for the road", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 FxBurst("steam", steam, 56.dp, play = play)
             }
-            Text("${app.pokeplan.world.Cafe.BERRIES} berries from your Bag make a brew for ${app.pokeplan.world.Cafe.HOURS} hours: 30% more Exploration XP, 5% more treasure chance and 1% more find chance on every floor.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
+            Text("${app.pokeplan.world.Cafe.BERRIES} berries from your Bag make a brew for ${app.pokeplan.world.Cafe.HOURS} hours: 30% more Exploration XP, 5% more treasure chance and ${app.pokeplan.world.FindPace.BREW_PERCENT}% more Pokémon found.", style = MaterialTheme.typography.bodyMedium) // copy-ok: game
             if (brewing) Text("A brew is working for ${(world.brewUntil - clock) / 60_000} more minutes.", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green) // copy-ok: game
             PixelButton("Brew", { cafeMessage = if (brewing) "A brew is still working." else if (store.worldBrew()) { steam++; model.effect(Sfx.EATING); ShopLines.SPINDA_BREWED } else ShopLines.SPINDA_NO_FOOD }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
         }
@@ -773,10 +774,11 @@ private fun SendList(model: AppModel) {
             .flatMap { p -> app.pokeplan.world.EvolutionTrialSites.open(p, world.evolutionTrials).map { (_, site) -> site.dungeonId to p.nickname } }
             .groupBy({ it.first }, { it.second })
         val (openPlaces, locked) = Dungeons.of(model.worldLayer).partition { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() }
+        val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
         Column {
             openPlaces.forEach { d ->
                 val trial = trials[d.id]?.let { names -> ", Evolution Trial: ${names.distinct().take(3).joinToString(", ")}" }.orEmpty()
-                FactRow(d.name, "${d.floors} floors, ${d.needs.label} rank$trial", chevron = true, onClick = { open(d.id) })
+                FactRow(d.name, "${d.floors} floors, ${d.needs.label} rank$trial", value = missing.at(d).size.let { if (it == 0) "" else "$it missing" }, chevron = true, onClick = { open(d.id) })
             }
         }
         if (locked.isNotEmpty()) Column {
@@ -1060,7 +1062,7 @@ private fun ChoicesCard(model: AppModel) {
 }
 
 private fun rewardText(r: app.pokeplan.world.EventReward): String = when (r) {
-    app.pokeplan.world.EventReward.BERRIES -> "2 berries"
+    app.pokeplan.world.EventReward.BERRIES -> "berries"
     app.pokeplan.world.EventReward.POKE -> "Poké"
     app.pokeplan.world.EventReward.XP -> "Exploration XP"
     app.pokeplan.world.EventReward.TREASURE -> "a treasure box"

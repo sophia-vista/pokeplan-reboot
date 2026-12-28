@@ -59,7 +59,7 @@ class FinishTest {
             assertTrue(r.data.guardianDone)
             assertEquals(1, r.events.count { it == WorldEvent.GuardianFaced })
         }
-        val forced = WorldSim.settle(start.copy(teams = start.teams.map { it.copy(expedition = it.expedition!!.copy(floorsClimbed = d.floors - 1)) }), roster, 12L * 3_600_000)
+        val forced = WorldSim.settle(start.copy(teams = start.teams.map { it.copy(expedition = it.expedition!!.copy(floorsClimbed = d.floors - 1)) }), roster.map { it.copy(level = 100) }, 12L * 3_600_000)
         assertTrue(forced.data.guardianDone && Story.complete(forced.data, WorldLayer.EXPLORERS))
         assertEquals(WorldSim.floorMillis(d, 100.0) * 9 / 10, WorldSim.floorMillis(d, 100.0, mastery = true))
     }

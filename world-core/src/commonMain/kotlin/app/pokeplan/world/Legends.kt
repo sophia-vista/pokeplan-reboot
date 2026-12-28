@@ -17,7 +17,7 @@ data class LegendQuest(
     val afterGuardian: Boolean,
     val blurb: String,
     val types: Set<PokemonType> = emptySet(),
-    val findPermille: Int = 0,
+    val findPercent: Int = 0,
     val treasurePercent: Int = 0,
     val form: String? = null,
 )
@@ -39,7 +39,7 @@ fun LegendQuest.levelIn(roster: List<OwnedPokemon>): Int {
 fun LegendQuest.bonusText(level: Int = 1): String {
     val parts = buildList {
         if (types.isNotEmpty()) add("${types.joinToString(" and ") { it.name.lowercase().replaceFirstChar { c -> c.uppercase() } }}-favouring dungeons climb ${LegendPower.scaled(Legends.FASTER_PERCENT, level)}% faster")
-        if (findPermille > 0) add("${LegendPower.scaled(findPermille, level) / 10.0}% more chance of a wild Pokémon on a floor")
+        if (findPercent > 0) add("${LegendPower.scaled(findPercent, level)}% more Pokémon found")
         if (treasurePercent > 0) add("${LegendPower.scaled(treasurePercent, level)}% more chance of a treasure box")
     }
     return if (parts.isEmpty()) "No bonus." else parts.joinToString("; ") + " in ${layer.label}."
@@ -52,16 +52,16 @@ object Legends {
         LegendQuest("kanto-zapdos", 145, "Zapdos", WorldLayer.KANTO, "power-plant", 3, false, "Storms gather where the Power Plant hums. Clear it three times.", setOf(PokemonType.ELECTRIC)),
         LegendQuest("kanto-articuno", 144, "Articuno", WorldLayer.KANTO, "seafoam-islands", 3, false, "Something cold watches from the deepest Seafoam cave. Clear it three times.", setOf(PokemonType.ICE)),
         LegendQuest("kanto-moltres", 146, "Moltres", WorldLayer.KANTO, "mt-ember", 3, false, "A fire bird nests at the top of Mt. Ember. Clear it three times.", setOf(PokemonType.FIRE)),
-        LegendQuest("kanto-mewtwo", 150, "Mewtwo", WorldLayer.KANTO, "cerulean-cave", 1, true, "Kanto's Guardian waits on the last floor of Cerulean Cave.", findPermille = 10),
+        LegendQuest("kanto-mewtwo", 150, "Mewtwo", WorldLayer.KANTO, "cerulean-cave", 1, true, "Kanto's Guardian waits on the last floor of Cerulean Cave.", findPercent = 10),
         LegendQuest("kanto-mew", 151, "Mew", WorldLayer.KANTO, "cerulean-cave", 3, true, "Where Mewtwo came from. Clear Cerulean Cave three times once its Guardian has been faced.", treasurePercent = 3),
         LegendQuest("johto-lugia", 249, "Lugia", WorldLayer.JOHTO, "whirl-islands", 3, false, "The guardian of the sea sleeps in the deepest Whirl Islands cave. Clear it three times.", setOf(PokemonType.WATER, PokemonType.FLYING)),
-        LegendQuest("johto-ho-oh", 250, "Ho-Oh", WorldLayer.JOHTO, "tin-tower", 1, true, "Johto's Guardian waits on the top floor of the Tin Tower.", treasurePercent = 3, findPermille = 5),
+        LegendQuest("johto-ho-oh", 250, "Ho-Oh", WorldLayer.JOHTO, "tin-tower", 1, true, "Johto's Guardian waits on the top floor of the Tin Tower.", treasurePercent = 3, findPercent = 5),
         LegendQuest("hoenn-groudon", 383, "Groudon", WorldLayer.HOENN, "mt-chimney", 3, false, "The land's ancient Pokémon stirs under Mt. Chimney. Clear it three times.", setOf(PokemonType.GROUND, PokemonType.FIRE)),
         LegendQuest("hoenn-kyogre", 382, "Kyogre", WorldLayer.HOENN, "seafloor-cavern", 3, false, "The sea's ancient Pokémon sleeps beneath the Seafloor Cavern. Clear it three times.", setOf(PokemonType.WATER)),
         LegendQuest("sinnoh-dialga", 483, "Dialga", WorldLayer.SINNOH, "mt-coronet", 3, false, "Time itself is thin at the summit of Mt. Coronet. Clear it three times.", setOf(PokemonType.STEEL)),
         LegendQuest("sinnoh-palkia", 484, "Palkia", WorldLayer.SINNOH, "spear-pillar", 3, false, "Space folds around the Spear Pillar. Clear it three times.", setOf(PokemonType.WATER)),
         LegendQuest("sinnoh-giratina", 487, "Giratina", WorldLayer.SINNOH, "distortion-world", 1, true, "Sinnoh's Guardian waits in the Distortion World.", setOf(PokemonType.GHOST), treasurePercent = 3),
-        LegendQuest("hoenn-rayquaza", 384, "Rayquaza", WorldLayer.HOENN, "sky-pillar", 1, true, "Hoenn's Guardian waits at the top of the Sky Pillar.", setOf(PokemonType.FLYING, PokemonType.DRAGON), findPermille = 5),
+        LegendQuest("hoenn-rayquaza", 384, "Rayquaza", WorldLayer.HOENN, "sky-pillar", 1, true, "Hoenn's Guardian waits at the top of the Sky Pillar.", setOf(PokemonType.FLYING, PokemonType.DRAGON), findPercent = 5),
         LegendQuest("unova-reshiram", 643, "Reshiram", WorldLayer.UNOVA, "dragonspiral-tower", 3, false, "The tower's top burns white. Clear the Dragonspiral Tower three times.", setOf(PokemonType.FIRE)),
         LegendQuest("unova-zekrom", 644, "Zekrom", WorldLayer.UNOVA, "n-castle", 3, false, "A storm gathers in N's Castle. Clear it three times.", setOf(PokemonType.ELECTRIC)),
         LegendQuest("unova-kyurem", 646, "Kyurem", WorldLayer.UNOVA, "giant-chasm", 1, true, "Unova's Guardian waits in the Giant Chasm.", setOf(PokemonType.ICE), treasurePercent = 3),
@@ -74,8 +74,8 @@ object Legends {
         LegendQuest("galar-zacian", 888, "Zacian", WorldLayer.GALAR, "route-10", 3, false, "The sword's old hero waits where the snow is deepest. Clear Route 10 three times.", setOf(PokemonType.FAIRY)),
         LegendQuest("galar-zamazenta", 889, "Zamazenta", WorldLayer.GALAR, "giants-seat", 3, false, "The shield's old hero waits at Giant's Seat. Clear it three times.", setOf(PokemonType.FIGHTING)),
         LegendQuest("galar-eternatus", 890, "Eternatus", WorldLayer.GALAR, "energy-plant", 1, true, "Galar's Guardian waits in the Energy Plant.", setOf(PokemonType.POISON), treasurePercent = 3),
-        LegendQuest("galar-articuno", 144, "Articuno", WorldLayer.GALAR, "slumbering-weald", 3, false, "A ghostly blue flame haunts the Slumbering Weald: Galar's Articuno. Clear it three times.", setOf(PokemonType.PSYCHIC), findPermille = 5, form = "articuno-galar"),
-        LegendQuest("galar-zapdos", 145, "Zapdos", WorldLayer.GALAR, "dusty-bowl", 3, false, "A fighting bird's cry rolls over the Dusty Bowl: Galar's Zapdos. Clear it three times.", setOf(PokemonType.FIGHTING), findPermille = 5, form = "zapdos-galar"),
+        LegendQuest("galar-articuno", 144, "Articuno", WorldLayer.GALAR, "slumbering-weald", 3, false, "A ghostly blue flame haunts the Slumbering Weald: Galar's Articuno. Clear it three times.", setOf(PokemonType.PSYCHIC), findPercent = 5, form = "articuno-galar"),
+        LegendQuest("galar-zapdos", 145, "Zapdos", WorldLayer.GALAR, "dusty-bowl", 3, false, "A fighting bird's cry rolls over the Dusty Bowl: Galar's Zapdos. Clear it three times.", setOf(PokemonType.FIGHTING), findPercent = 5, form = "zapdos-galar"),
         LegendQuest("galar-moltres", 146, "Moltres", WorldLayer.GALAR, "galar-mine-2", 3, false, "A dark bird circles Galar Mine No. 2: Galar's Moltres. Clear it three times.", setOf(PokemonType.DARK), treasurePercent = 3, form = "moltres-galar"),
         LegendQuest("paldea-koraidon", 1007, "Koraidon", WorldLayer.PALDEA, "socarrat-trail", 3, false, "An old partner runs the Socarrat Trail. Clear it three times.", setOf(PokemonType.DRAGON)),
         LegendQuest("paldea-miraidon", 1008, "Miraidon", WorldLayer.PALDEA, "zero-lab", 3, false, "A future partner hums inside the Zero Lab. Clear it three times.", setOf(PokemonType.ELECTRIC)),

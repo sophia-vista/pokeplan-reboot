@@ -53,6 +53,6 @@ class HoennTest {
         assertEquals(Legends.FASTER_PERCENT, has.legendFaster(Dungeons.byId("mt-chimney")!!), "Groudon: Fire")
         assertEquals(Legends.FASTER_PERCENT, has.legendFaster(Dungeons.byId("seafloor-cavern")!!), "Kyogre: Water")
         assertEquals(0, has.legendFaster(Dungeons.byId("viridian-forest")!!))
-        assertEquals(5, has.legendFindPermille(Dungeons.byId("sky-pillar")!!))
+        assertEquals(5, has.legendFindPercent(Dungeons.byId("sky-pillar")!!))
     }
 }

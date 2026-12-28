@@ -12,7 +12,6 @@ object DungeonModifiers {
 
     const val BERRY_POINTS = 20
     const val TREASURE_POINTS = 4
-    const val FIND_PERMILLE = 10
     const val POKE_PERCENT = 20
 
     fun day(millis: Long): Long = millis.floorDiv(86_400_000L)
