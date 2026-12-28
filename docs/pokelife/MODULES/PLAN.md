@@ -229,20 +229,15 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 ## As built
 
-**Small parts the rules above do not name**
-
 - **Lists:** each has a colour and an icon, and a new one can start from an example.
 - **Events:** a colour of their own. A repeat ends on a day or never.
 - **Repeats:** a monthly task can fall on the last day of the month.
 - **Day view:** a placed task can be made shorter or longer, or lose its time.
-
-Checked in the code at 0.389.0. None of this file is confirmed on a phone.
-
 - The **Menu** key lists Today, Tasks, Events, Notes, Settings. The module page has no events or notes of its own, and also carries the Quick fill entry (open tasks of the next 7 days with no estimate). A card pays what a MINT card does (1 candy, 10 Poké, 2 points, lead friendship), once for each task.
 - Goals are gone from every screen. Saved ones stay in the save and its backups; an old link to one shows its name and opens nothing. Old habits and frequency targets were turned into repeating tasks, paying nothing.
 - A session is at most 180 minutes. At most three allowed apps. Suggest times offers at most six at once. A checklist resets never, every day or every week.
 - Calendar sync and direct editing were tested against a stand-in only. Untested on a real phone: whole-day repeats with skipped days, how Google treats edited single days, and a calendar account that is removed and added again (additions then show as kept and cannot be re-attached).
-- **Uxie's quest** counts any day something is written in a note, new or old, or a quiz is finished. Adding to a note that has paid counts and pays nothing.
+- **Adding to a note** that has already paid pays nothing.
 - **Notes settings:** Sort by, which is also in the list's Menu.
 - **A note's page** still shows some Markdown signs: `_italic_`, `~~strike~~`, links, inline code, `>`, `---` and tables. A hidden answer turned back into a normal line keeps its answer below. Unsaved text of a quiz question is kept until the app closes.
 - Note import takes files up to 5 MB and 500 files in a `.zip`.
@@ -251,7 +246,7 @@ Checked in the code at 0.389.0. None of this file is confirmed on a phone.
 
 | Work | Backlog |
 |---|---|
-| Links from a note to records other than tasks and events | follow-ups |
+| Links from a note to records other than tasks and events | REP-153 |
 | CARE routines shown as CARE's own entries in the calendar, if switched on | REP-266 |
 | **PokéLife Calendar** and **PokéLife Notes** each have their own app icon and card in the app switcher, like the camera. Same data and rewards as PLAN (owner, 25 December 2026) | REP-305 |
 | The evening reminder without the streak condition | REP-315 |

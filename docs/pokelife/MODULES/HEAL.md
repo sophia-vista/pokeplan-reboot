@@ -223,14 +223,9 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 ## As built
 
-**Small parts the rules above do not name**
-
 - **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock. It is one line with the time on a tap.
 - **Weight unit,** kg or lb, is in Me under Date, time and units. While HEAL is locked, changing it asks for the screen lock first.
 - **Drinks to add** are fixed at 150, 250, 330 and 500 ml. Choosing them is not built (REP-221).
-
-Checked in the code at 0.389.0.
-
 - **Places:** the side menu has Today, Activity, Body, Records and Settings. Connections opens from Settings and from Today's read key. Body is one list; a line opens Water, Sleep, Measures, one reading's page or the period calendar. The Period line is there before the first start. Activity's weekly goals open from the figure beside "This week", and the longer chart is behind "Longer view".
 - **Today:** the lead in Mt. Discipline, saying the day's first idea; today's lines with icons, bars and keys; the read key; the next visit; one line when Pokémon are waiting; then the party. Each way of finding Pokémon sits on its own page: Safari walk and Poké Radar on Activity, the fishing rod on Water, Pokémon Sleep on Sleep, the nurse's egg on Records (`FEATURES/POKEMON_ECOSYSTEM.md`). HEAL has no egg meter any more; eggs already waiting still hatch. With rewards off, none of them count, and Undo does not let a drink or record count twice.
 - **Pages:** Activity, Body, Water, Sleep, Measures and Records each open with a scene. Body shows the week's water above its lines and folds the watch readings into one line. Activity offers the last three kinds to start again. Records has one Add key for a medicine, visit, symptom or note; the medicine list folds into one line, and search appears past 8 records. Water leads with today's amount against the target, its drinks, and the keys for the usual amount and another one; Sleep leads with the week's chart and the nights. Trends, the target and the alarm fold below.
@@ -249,7 +244,6 @@ Checked in the code at 0.389.0.
 
 | What | Backlog |
 |---|---|
-| The common order for the today screen | REP-163 |
 | Checking which metrics the watch really supplies | REP-040 |
 
 ## Ideas

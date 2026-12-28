@@ -341,15 +341,10 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 - **Lock Mint** asks for the phone's own screen lock, and again after 30 seconds away. It has no password of its own, so it cannot lock the owner out. It is a door; the sealing protects the files.
 - Export and erase work by kind or for everything. MINT never claims to have deleted anything at a provider.
 
-## As built (0.389.0)
-
-**Small parts the rules above do not name**
+## As built
 
 - **A savings plan** can have a target date.
 - **Accounts and groups** can be moved up and down.
-
-Checked against the code, not on a phone.
-
 - **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list). Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
 - **Today order now:** scene, Quick fill, in the one framed box the available amount (no label) with net position under it and an eye key beside Today that hides or shows amounts, Expense, Income and Transfer, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
 - **Page places:** Activity is at Pokémon Square with Kecleon, Accounts at Treasure Sea with Shellder, Plans at Stratos Lookout with Xatu, each with the lead standing in it. The add form and the other pages have none.
@@ -368,7 +363,6 @@ Checked against the code, not on a phone.
 | Work | Number |
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
-| The shared order of the today screen | REP-163 |
 | Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |
@@ -377,7 +371,7 @@ Checked against the code, not on a phone.
 
 **Wanted (owner, 24 December 2026):**
 
-- a statement matched row by row in a balance check; PDF and spreadsheet statements, saved column choices, rules from description to category (REP-267)
+- statement import: CSV, PDF and spreadsheet files, a statement matched row by row in a balance check, saved column choices, rules from description to category (REP-267)
 - yearly and custom budget periods, budgets for one account, budget alerts (REP-268)
 - filters in reports, sub-categories, entry templates (REP-269). Category icons are built.
 - clear loading, offline and out-of-date states; the lock covering MINT's party on the Pokémon side (REP-270)

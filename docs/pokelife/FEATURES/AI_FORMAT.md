@@ -1,6 +1,6 @@
 # AI answer files
 
-The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built (REP-195), not checked on a phone. Me, AI prompt, copies the prompt, and Plan's settings export the tasks. The prompt lists each field's fixed values and no name from the player's records, and works as a chat app's project instructions. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
+The one format for adding and changing records through an AI app. The rules are in `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md`, "AI". Built. Me, AI prompt, copies the prompt, and Plan's settings export the tasks. The prompt lists each field's fixed values and no name from the player's records, and works as a chat app's project instructions. A file or text shared to PokéLife opens **Add to PokéLife**, which saves nothing until Add.
 
 ## What it can do
 
@@ -9,15 +9,13 @@ The one format for adding and changing records through an AI app. The rules are 
 - Add and edit events (PLAN)
 - Add notes, reviewers and quizzes (PLAN, through `NOTES_FORMAT.md`)
 - Add routines (CARE)
-- Add water, weight, sleep and activity (HEAL)
-- Add expenses, income, transfers and bills, and buy in installments (MINT, REP-235)
+- Add water, weight, sleep, activity and meals (HEAL)
+- Add expenses, income, transfers and bills, and buy in installments (MINT)
 - Add shopping items, chores and supplies (BASE)
 - Import recipes from a link, and add whole recipes (BASE)
-- Add memories, dates and follow-ups, and edit open follow-ups (LINK, REP-236)
+- Add memories, dates and follow-ups, and edit open follow-ups (LINK)
 - Edit routines (CARE)
-- Edit shopping lines and chores (BASE, REP-232)
-
-- Add meals (HEAL)
+- Edit shopping lines and chores (BASE)
 
 **Never through an AI file:** deleting anything, journal entries, Diary Cards and medicines.
 
@@ -56,6 +54,7 @@ The one format for adding and changing records through an AI app. The rules are 
 | `heal.weight` | `value`*, `unit` (`kg`, `lb`), `date`, `time` |
 | `heal.sleep` | `asleep`*, `woke`* (times), `date` (day woken), `note` |
 | `heal.activity` | `type`* (`WALK`, `RUN`, `CYCLE`, `SWIM`, `STRENGTH`, `STRETCH`, `OTHER`), `minutes`*, `km`, `date`, `time` (ended), `note` |
+| `heal.meal` | `meal`* (`BREAKFAST`, `LUNCH`, `DINNER`, `SNACKS`), `food`*, `serving` (such as `1 cup`), `portions`, `kcal`, `protein`, `carbs`, `fat`, `fibre`, `sugar`, `sodium` (each a number, left out if unknown), `date`, `time` |
 | `mint.expense`, `mint.income` | `amount`*, `account`*, `category`, `payee`, `note`, `date`, `time`, `split` (two or more, `Food 150, Transport 100`, adding up to `amount`, instead of `category`) |
 | `mint.expense` only | `installments` (1 to 36 months, on a credit card or pay later account), `installmentFee` (each one), `firstDue` (left out, the account's own due day) |
 | `mint.transfer` | `amount`*, `from`*, `to`*, `fee`, `note`, `date`, `time` |
@@ -69,7 +68,7 @@ The one format for adding and changing records through an AI app. The rules are 
 | `link.date` | `title`*, `date`*, `person` |
 | `link.followup` | `title`*, `day`, `person` |
 
-## MINT: installments, transfers and doubles (REP-235)
+## MINT: installments, transfers and doubles
 
 - **Installments:** `amount` is the full price. The purchase and its monthly plan are saved as MINT's own form saves them (`MODULES/MINT.md`, "Installment plans"). It cannot be split.
 - **A transfer** is between two of the player's own open accounts in one currency. One to a card or pay later account is a repayment: it goes to the unpaid installments by due date, and cannot come from a credit account or be dated ahead.
@@ -105,7 +104,7 @@ The one format for adding and changing records through an AI app. The rules are 
 - The export is its own tick, off by default, under `routines`: `id`, `name`, `days` (left out is every day) and `time`. A locked CARE is not offered.
 - Nothing is saved until Add. A routine changed after the export is left out.
 
-## `base.shopping` and `base.chore` changes (REP-232)
+## `base.shopping` and `base.chore` changes
 
 - A shopping line the player wrote: `name` only. Lines from low supplies and from recipes are not exported and cannot change.
 - A chore that is not archived: `name`, `day` (its first date) and `repeat`. An unchanged kind of repeat keeps its "every" and weekdays.
@@ -129,7 +128,7 @@ The one format for adding and changing records through an AI app. The rules are 
 
 The reward choice, subtasks and reminders cannot be set. Tasks owned by another module, tutorial tasks and deleted tasks are not exported and cannot be changed.
 
-## `link.followup` changes (REP-236)
+## `link.followup` changes
 
 - Only an open follow-up that is not a Plan task can change: `title`, `day` and `done`. The person cannot.
 - The export is its own tick, off by default, under `linkTodos`: `id`, `title`, `day` and `person`. Every name of a person in LINK is replaced by a code such as `{a1}`, in the title too, and no phone, email, address or note goes with it. A nickname the player typed that LINK does not hold stays as written.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The formulas and tables behind the Pokémon game, as the code runs them at 0.409.0. The rules they serve are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, and that file wins where they differ. Amounts paid and prices are in `economy.md`. How focus, tasks and habits work is in `pokelife/MODULES/PLAN.md`; screens are in `pokelife/FEATURES/DESIGN_SYSTEM.md`; WORLD's numbers are in `pokelife/MODULES/WORLD.md`.
+The formulas and tables behind the Pokémon game, as the code runs them at 0.525.0. The rules they serve are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, and that file wins where they differ. Amounts paid and prices are in `economy.md`. How focus, tasks and habits work is in `pokelife/MODULES/PLAN.md`; screens are in `pokelife/FEATURES/DESIGN_SYSTEM.md`; WORLD's numbers are in `pokelife/MODULES/WORLD.md`.
 
 Numbers marked *(tune)* are starting values.
 
@@ -10,7 +10,7 @@ Numbers marked *(tune)* are starting values.
 
 - **Many real actions beat one big one.**
 - **An old partner stays worth using.** New Pokémon catch up quickly but do not replace it.
-- **Fast at first, deep at the end.** The first region fills in about six weeks *(tune)*. Shinies and perfect builds take months or years.
+- **Fast at first, deep at the end.** PLAN's region is nearly full after about three months, simulated (`economy.md`, "Pace"). Shinies and perfect builds take months or years.
 - **Every module region gives about as many Pokémon** as PLAN's does, for similar use.
 
 ## Stats
@@ -145,16 +145,15 @@ Legendary, mythical, Ultra Beast and Paradox Pokémon come by the ways in `pokel
 - The day turns at 4:00.
 - One missed day a week does not break the run of days. A run is history: Home shows active days, which never fall.
 - **Rest days:** up to 14 a month. Every module's reminders are quiet, except medicine reminders. Repeating tasks and routines do not skip.
-- **Lifetime marks** (`LifetimeMarks`): 30, 100, 250, 500 and 1,000 active days, every 100 species caught and each completed module region give one fixed item, once (`AppData.marksPaid`). Checked on each tick, so past progress pays when the app opens. Restore and import never pay again.
+- **Lifetime marks** (`LifetimeMarks`) are checked on each tick, so past progress pays when the app opens. What was paid is kept in `AppData.marksPaid`. Amounts: `economy.md`, "Prices and uses".
 - **Pokémon history:** `originalNature` (set at creation) and `evolutions` (species before and after, with the time) live on the Pokémon.
-- **Weekly bonus:** every fixed repeat day of a task done inside its week pays 10 candy a day, at most 100 a week (`WeeklyBonus`, paid when the last undo window closes).
+- **Weekly bonus** (`WeeklyBonus`) is paid when the last undo window closes. Amounts: `economy.md`, "PLAN".
 - **Mini-quests:** three a day, one reroll. They come first from the player's own records, at most one from each module (a Plan task due, a Care routine, a drink in Heal, a Mint bill or balance check, a Base chore, a Link to do), and tick themselves when that action is done. They are picked once a day. General tips from a pool of about 30 fill the rest and are ticked on trust; the reroll changes only those.
 - **A Pokémon's page:** the portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
 - **Level up** says when a saved WORLD team is now ready to clear every floor of a place already visited.
 - **Hidden modules:** Settings offers "Mute <module> reminders"; showing the module again brings them back.
 - **Reward messages** of CARE, HEAL, MINT, BASE and LINK add the progress to the module's next Pokémon.
-- **In-game trade:** paying a MINT bill, card payment or instalment, dated today, brings one free trade offer to accept or decline. A bill's occurrence is its due day, an instalment is its number on its plan, and a card without plans is its cycle. Each is claimed once, one import of an AI answer offers at most one, at most 5 offers wait and they never expire. MINT has no egg meter.
-- **Outbreaks:** a rare action in any module brings a pick of three Pokémon of its region (`economy.md`, "Everywhere"). The shiny odds are the outbreak's rolls times the Shiny hunter help of that module's party. Each action pays one once, at most 5 wait in each module, and a waiting one is never dropped.
+- **In-game trade:** a bill's occurrence is its due day, an instalment is its number on its plan, and a card without plans is its cycle. Each is claimed once. One import of an AI answer offers at most one. Offers never expire. The rest: `economy.md`, "MINT".
 
 ## What there is to collect
 
@@ -163,12 +162,11 @@ Legendary, mythical, Ultra Beast and Paradox Pokémon come by the ways in `pokel
 | Pokédex | Every species |
 | Forms | Every form, normal and shiny, except battle and boss forms. Mega and item forms count while the item is held, and stay counted. A held form shows on the Pokémon. Arceus shows a Plate's look and Silvally a memory's, Burmy takes its cloak from the last WORLD place it was sent to, Mothim has one look |
 | Shiny | A shiny of each species |
+| Cosmetic looks | A side collection of what is owned now |
 
 The full collection is one ordinary and one shiny copy of each, each a separate Pokémon (`pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "The goal of collecting").
-| Cosmetic looks | A side collection of what is owned now |
 
 ## Ideas
 
 - **Perfect builds** as a collection of their own: 31 IVs, a full EV spread, a fitting nature and ability.
-- **Lures** work everywhere and are set from the Bag (`pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures"). Nothing makes one from berries.
 - Secret Base scenes with a photo mode, contests and seasonal days. See the ideas in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.

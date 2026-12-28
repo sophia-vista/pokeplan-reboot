@@ -39,8 +39,6 @@ The order of the screen is in `../FEATURES/DESIGN_SYSTEM.md`, "Moving around".
 
 ### How the pages look
 
-Built (REP-198, REP-219, and the page scenes).
-
 - **Home screen widget "Chores today":** chores and upkeep due today or overdue, each with a tick. No names while BASE is locked.
 - **Menu:** Today, Chores, Stock, Things (items and warranties), Recipes, Settings.
 - **Today:** the scene, what is due with a tick, what runs low with **To list**, the berry plots as one line with **Pick**, then the keys Chore and Shopping.
@@ -50,7 +48,7 @@ Built (REP-198, REP-219, and the page scenes).
 - **Recipes** is a page of its own, with **From a link**, **Browse** and **Add** at its foot. **Cooking** shows one step at a time in large text, with a timer, the servings and the next step.
 - Each list page opens on a scene with BASE's lead: inside the team base for Chores, Kangaskhan's storage for Stock, Kecleon's shop for Shopping, the guild's dining hall for Recipes.
 
-**One record's page** (built, REP-219). The less-used keys of a record sit under **More** on its page. An upkeep schedule has no page of its own: it opens under its row and on its item's page.
+**One record's page.** The less-used keys of a record sit under **More** on its page. An upkeep schedule has no page of its own: it opens under its row and on its item's page.
 
 - **Shopping:** a line to add on top, things by area with what is left or the recipe they are for, then the basket. **Put away** and **Share list** are at the foot; a line written from a recipe says which one.
 - **A supply:** what is left in large figures between minus and plus, whether it is low, its settings, then its last changes.
@@ -127,7 +125,7 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 
 ### The house
 
-A team base from Red Rescue Team that finished chores and upkeep build. It took the place of the Secret Base room and its decorations (REP-200).
+A team base from Red Rescue Team that finished chores and upkeep build. It took the place of the Secret Base room and its decorations.
 
 - **Points:** a paid chore adds 1 and paid upkeep 2. Chores and upkeep recorded before the house existed count the same, once.
 - **Stages:** a small hut, a building site from 10 points, the finished house from 40.
@@ -188,14 +186,8 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 ## As built
 
-**Small parts the rules above do not name**
-
 - **Supply units** of the player's own.
 - **Examples with More ideas** for supplies, upkeep and items too, not only chores.
-
-Checked in the code at 0.389.0.
-
-- **The new pages are built (REP-198)** with their scenes. The menu lists Chores, Stock, Things, Recipes and Settings.
 - **Today:** the house with BASE's lead, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, one line each for the Secret Base visitor, Rotom, Pokéblocks and rock digging, and the party. Upkeep shows from 14 days ahead and warranties from 30.
 - **Ways to find Pokémon** (`../FEATURES/POKEMON_ECOSYSTEM.md`): chores, upkeep, cooking with **Finish** on the last step, and **Put away**. BASE has no egg meter. All follow the reward switch.
 - **Home** can tick a chore that is due: the chore's own completion, with the same Undo, hidden while BASE is locked. BASE upkeep and other rows have no such key.
@@ -205,8 +197,12 @@ Checked in the code at 0.389.0.
 - The first **Remind me** on a chore turns BASE reminders on. The other kinds offer theirs once reminders are on.
 - Recipe limits: 1,000 recipes, 100 ingredients, 100 steps, servings to 999.
 - Items are always both inventory and upkeep records.
-- Reminders, the reward switch, the lock, export and erase are in Me (REP-162). The today screen follows the common order (REP-163).
+- Reminders, the reward switch, the lock, export and erase are in Me. The today screen follows the common order.
 - Sharing a page to the recipe import and a live fetch have not been tried on a phone.
+
+## Decided, not built
+
+Nothing. One idea waits for a yes: a recipe leaves unticked what Stock already has (REP-333).
 
 ## Ideas
 

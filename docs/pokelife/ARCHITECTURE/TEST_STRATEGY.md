@@ -50,8 +50,6 @@ A change to storage, rewards, reminders, Pokémon ownership or a privacy boundar
 
 ## As built
 
-Checked at 0.389.0.
-
 ### Gates
 
 | Gate | Command | When |
@@ -80,14 +78,15 @@ The Android suite runs on the computer through Robolectric. It covers the databa
 
 ### Simulations
 
-Run these after changing a number, and compare the result with the targets in `docs/design.md`. They write reports and do not pass or fail.
+Run these after changing a number, and compare the result with "Pace" in `docs/economy.md`. They write reports and do not pass or fail.
 
 | Command | Plays | Report |
 |---|---|---|
 | `./gradlew :plan-core:simulateEconomy` | PLAN only: rewards, rank, eggs, candy, transfers | `docs/economy-report.md` |
+| `./gradlew :plan-core:simulateCollection` | Years of collecting, from the finds of six modules a day | `docs/collection-report.md` |
 | `./gradlew :world-core:simulateWorldEconomy` | A year of WORLD: floors, jobs, facilities, shops | `docs/world-economy-report.md` |
 
-No simulation covers CARE, HEAL, MINT, BASE or LINK. The steps for a rule change are in [`game-rules`](../../../.claude/skills/game-rules/SKILL.md).
+No simulation plays CARE, HEAL (except its steps), MINT, BASE or LINK. `ModuleParityTest` measures how many Pokémon each finds and writes `docs/module-parity-report.md`. The steps for a rule change are in [`game-rules`](../../../.claude/skills/game-rules/SKILL.md).
 
 ### Limits today
 

@@ -138,15 +138,13 @@ GEAR keeps only its own settings, lists, histories, timers and saved places, in 
 
 ## As built
 
-**Small parts the rules above do not name**
-
 - **Timer:** 1 minute more, also on the notification beside Stop. **Units:** number of decimals. **Picker:** shuffle an order, keep the last picks and rolls.
 - **Currency:** a rate someone offers can be typed in to compare.
 - **GIF maker:** play forward then back, smoother colours. **Locket:** show and fix the dates of copies already saved.
 
-Checked against the code at 0.389.0. Nothing here is a claim about how a tool behaves on a real phone.
+Nothing here is a claim about how a tool behaves on a real phone.
 
-- 21 tools. **Gear** is a key in the Modules header.
+- 22 tools. **Gear** is a key in the Modules header.
 - The first page shows search, favourites (Units and Currency first), then Time and sums, Pictures and sound, and Around you, each tool with a portrait. Recent tools are under Menu and cannot be cleared yet; a favourite's order is the order it was starred. The camera fills the screen with no header.
 - A helper can only be one of the few species that suit the tool. Its portrait shows inside the tool.
 - **Everyday sums** has six sums. Date sums live in World clock.

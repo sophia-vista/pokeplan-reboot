@@ -416,9 +416,9 @@ A card pays 1 candy, 10 Poké, 2 points and lead +1, once per record. A supply a
 Read from the code at 0.525.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
-- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence. 
+- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence.
 - **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. It has a line for each group under "Settings" above, with AI prompt and Stats; Launcher is there on Android.
-- **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
+- **Space between boxes is not even.** The rule is 16, and the shared page frame gives it. Focus and CARE's writing pages still use 12, and the today pages of BASE and LINK set their own gaps.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's Goals open from Today and from the pages they belong to, and Connections from its Settings and Today.
 - **Settings:** a module's Settings hold only their own, with lines at the foot to Me's notifications, rewards and lock (PLAN has no lock line, WORLD only notifications). The reminder switches, reward switches, locks, export and erase are in Me.
 - **GEAR** opens from a key in the Modules header.
