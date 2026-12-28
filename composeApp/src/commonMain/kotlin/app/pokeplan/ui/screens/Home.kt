@@ -193,7 +193,7 @@ private fun TodayCard(model: AppModel) {
 private fun NumbersSection(model: AppModel, go: (Place) -> Unit) {
     val store = model.store
     val data = model.data
-    val locked = data.settings.lockedModules + ModulesInUse.hidden(data.settings.hiddenModules)
+    val locked = model.closedModules + ModulesInUse.hidden(data.settings.hiddenModules)
     val day = store.today
     val mintOn = Module.MINT.name !in locked && !model.mintData.settings.gate
     val money = if (mintOn) MintRules.upcoming(model.mintData, day, 0).filter { it.state == OccurrenceState.DUE || it.state == OccurrenceState.OVERDUE } else emptyList()

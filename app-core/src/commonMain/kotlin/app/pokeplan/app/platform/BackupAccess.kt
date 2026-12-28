@@ -19,7 +19,11 @@ interface BackupAccess {
 
     fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit)
 
-    fun eraseLeftovers(): String = ""
+    fun eraseLeftovers(locked: List<String> = emptyList()): String = ""
+
+    val canStartFresh: Boolean get() = false
+
+    fun startFresh(document: String, onDone: (String) -> Unit) = onDone("")
 
     fun chooseFile(onChosen: (StagedBackup?, String?) -> Unit)
 

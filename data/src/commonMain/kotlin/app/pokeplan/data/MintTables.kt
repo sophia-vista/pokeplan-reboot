@@ -39,7 +39,7 @@ class MintTables(private val store: DataStore) {
     fun write(document: String) {
         val parsed = parse(document)
         store.transaction {
-            if (!openChecked) { if (locked()) keepLockedAside(); openChecked = true }
+            if (!openChecked) { if (locked()) throw MintLockedException(); openChecked = true }
             replaceRows(parsed)
         }
     }
@@ -52,7 +52,7 @@ class MintTables(private val store: DataStore) {
                 rows.state("mint_state", codec)
             }
             false
-        } catch (e: MintLockedException) {
+        } catch (e: SealedRowsException) {
             true
         }
     }
@@ -61,9 +61,11 @@ class MintTables(private val store: DataStore) {
 
     fun sealedSnapshot(): String? = readOrNull()?.let { cipher().seal(it) }
 
-    private fun keepLockedAside() {
-        val raw = JsonObject(SLICES.associate { it.table to JsonArray(rows.records(it.table).map { r -> JsonPrimitive(r.json) }) } + ("mint_state" to JsonArray(rows.state("mint_state").values.map { JsonPrimitive(it) })))
-        val text = JSON.encodeToString(JsonElement.serializer(), raw)
+    fun holdsSealedRows(): Boolean = !rows.isEmpty(SLICES.map { it.table } + "mint_state")
+
+    fun setLockedAside() = store.transaction {
+        openChecked = false
+        val text = rows.asSealedText(SLICES.map { it.table }, "mint_state")
         store.db.dataQueries.liveWrite("aside:mint:locked:" + Sha256.hex(text).take(16), text, 0L)
         for (slice in SLICES) store.driver.execute(null, "DELETE FROM ${slice.table}", 0)
         store.driver.execute(null, "DELETE FROM mint_state", 0)

@@ -50,7 +50,7 @@ object OffPhone {
         context.contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }
 
     fun configure(context: Context, tree: Uri, passphrase: String): Boolean {
-        val sealed = runCatching { KeystoreOffPhoneKey.cipher().seal(passphrase) }.onFailure { Log.w(TAG, "no key to keep the passphrase: ${it.javaClass.simpleName}") }.getOrNull() ?: return false
+        val sealed = runCatching { KeystoreOffPhoneKey.cipher(create = true).seal(passphrase) }.onFailure { Log.w(TAG, "no key to keep the passphrase: ${it.javaClass.simpleName}") }.getOrNull() ?: return false
         prefs(context).edit().putString(TREE, tree.toString()).putString(PASS, sealed).remove(LAST_OK).remove(PROBLEM).apply()
         return true
     }

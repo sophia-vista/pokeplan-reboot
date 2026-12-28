@@ -80,6 +80,20 @@ class OffPhoneBackupTest {
         assertEquals("keep me too", File(f.dir, "pokelife-backup-notes.json").readText())
     }
 
+    @Test fun aCopyThatHoldsALockedModuleOutlivesTheSevenUntilTheModuleOpens() {
+        val (home, _) = withMint()
+        val f = folder()
+        val b = OffPhoneBackup(f, sealer = sealer)
+        fun run(d: Int, seed: Int) = assertIs<OffPhoneBackup.Result.Done>(b.run(home.live, mapOf("mint" to key(seed)), phrase, DataStore.SCHEMA_VERSION, t0 + d * day))
+        for (d in 0..2) run(d, 1)
+        home.mintCipher = key(2)
+        for (d in 3..12) assertEquals(listOf("mint"), run(d, 2).leftOut)
+        assertEquals((listOf(0, 1, 2) + (6..12)).map { t0 + it * day }.reversed(), b.copies().map { it.millis })
+        home.mintCipher = key(1)
+        run(13, 1)
+        assertEquals((7..13).map { t0 + it * day }.reversed(), b.copies().map { it.millis })
+    }
+
     @Test fun aFailedCopyLeavesEarlierOnesUntouched() {
         val (home, _) = withMint()
         val f = folder()

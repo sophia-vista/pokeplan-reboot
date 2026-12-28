@@ -88,11 +88,15 @@ private val MODULES = listOf(Module.PLAN, Module.CARE, Module.HEAL, Module.MINT,
 
 internal class ModuleLocks(val model: AppModel) {
     var opened by mutableStateOf(emptySet<String>())
+    private fun cannotOpen(module: String): Module? = model.lockedModules.firstOrNull { it.name == module }
+
     fun locked(module: String): Boolean {
+        if (cannotOpen(module) != null) return true
         val on = module in model.data.settings.lockedModules || (module == Module.MINT.name && model.mintData.settings.gate)
         return on && module !in opened && model.gate?.available() == true
     }
     fun unlock(module: String) {
+        cannotOpen(module)?.let { model.pendingShare = null; model.module = it; return }
         model.gate?.authenticate { ok -> if (ok) opened = opened + module }
     }
 }

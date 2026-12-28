@@ -12,7 +12,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import kotlinx.datetime.LocalDate
 
 class LinkCalendarOverlay(private val model: AppModel) : CalendarOverlay {
-    private val locked: Boolean get() = Module.LINK.name in model.data.settings.lockedModules
+    private val locked: Boolean get() = Module.LINK.name in model.closedModules
 
     override fun events(from: LocalDate, to: LocalDate): List<CalendarEvent> {
         val settings = model.integrationData

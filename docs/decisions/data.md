@@ -44,7 +44,7 @@ Care keeps the opened diary and journal rows in memory only, so a save need not 
 
 Every Care table is sealed (REP-034). A phone that had sealed only the diary and journal keeps reading with that scope until `seal` converts the rest, marked by `care_sealed_all`. The days a routine was ticked move inside its sealed row, because `care_routine_completion` has a plain date column; the table stays, empty, so no schema change is needed.
 
-The sealed marker is never cleared. Sealing runs in one transaction and reads the whole document back equal. Without a key nothing is written. Exceptions are caught inside the transaction body because one leaving a nested transaction would roll back the outer one. Rows sealed with another key are set aside still sealed. Afterwards a vacuum and checkpoint remove old plain text from free pages and the log, retried until it succeeds.
+The sealed marker is never cleared. Sealing runs in one transaction and reads the whole document back equal. Without a key nothing is written. Exceptions are caught inside the transaction body because one leaving a nested transaction would roll back the outer one. Afterwards a vacuum and checkpoint remove old plain text from free pages and the log, retried until it succeeds.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/HealTables.kt`
 
@@ -349,3 +349,14 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Ph
 ## Saved places
 
 - Places, their tracker marks and place reminders live in one sealed document, so tasks and trackers need no schema change. It is read again before every change, because a geofence can write it while the app is open.
+
+## Records this phone cannot open (REP-300)
+
+- A null from `RowCipher.open` means a wrong key or damaged text. Anything else the keystore throws is a fault, asked three times and then thrown as `KeyFaultException`. Reading a fault as null once made a full module look empty, and the next save moved the real rows aside.
+- `write` on a sealed module throws while its rows cannot be opened. `startOver` is the only way rows are set aside, because only the player's own choice or a restore says the old rows may leave their place.
+- A set-aside copy holds each row's key and position with the sealed text, so it can be put back. The older format held the text alone.
+- `canOpen` catches inside the transaction body. An exception that leaves a nested transaction rolls the outer one back, even when it is caught.
+- `DataStore.transaction` throws when the outer transaction was rolled back without an exception. A reward note that could not be paid once undid whole saves that were reported as saved.
+- `replaceAll` lets a key fault through, so a restore that meets one changes nothing instead of leaving a module out.
+- `LiveBackup` names what a copy left out from the copy itself, because a key that answers a moment later would hide the gap.
+- `markInUse` is set before a database is handed to the app. A recovery only ever deletes a database without that mark.

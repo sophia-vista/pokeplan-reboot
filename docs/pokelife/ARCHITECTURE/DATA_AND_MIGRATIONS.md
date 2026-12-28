@@ -170,15 +170,15 @@ The shared save opens before the first frame. Module stores open in the backgrou
 
 | Situation | What happens |
 |---|---|
-| No MINT key | MINT shows as locked. Nothing is read or stored for it |
-| No HEAL key, HEAL sealed | The same |
+| A key that does not answer | It is asked three times. If it still fails, the module shows as locked for this run and its rows are not touched |
+| No key, or another phone's key, with sealed rows (HEAL, MINT, CARE, LINK) | The module shows as locked. Nothing is read, written or moved for it, and no new key is made |
+| No key and no sealed rows | A new key is made |
 | No HEAL key, HEAL never sealed (an old install) | HEAL works in clear for that run and is sealed at the first start with the key |
-| No CARE key, CARE sealed | All of CARE is unavailable for the run and appears empty, with no locked screen |
-| No notes key | Notes are locked |
-| No LINK key, LINK sealed | LINK shows as locked. Nothing is read or stored for it |
-| Another phone's key | The module reads as empty. Its rows are set aside, sealed, at the first write |
+| Notes that cannot be opened | Notes are locked. They are not overwritten |
 
-After an old install is sealed, the file is compacted so the clear text does not remain in it, and older daily backups that hold it in clear are deleted. LINK's old `link.json` file, from before the database, is deleted once LINK is sealed. Blocks the phone's storage chip keeps after a delete are out of reach.
+A locked module leaves its records off every other screen, and links to its records are kept. It opens again when the key answers, when a passphrase copy is restored, or when the player chooses to start it fresh. Only a restore or a fresh start sets its rows aside, sealed and with their places.
+
+After an old install is sealed, the file is compacted so the clear text does not remain in it, and older daily backups that hold it in clear are deleted. The files from before the database are deleted too: `link.json` once LINK is sealed, `heal.json`, `home.json` and their `.bak` copies once a daily backup holds those records. They stay if the player started fresh after damage. `save.json` and `care.json` stay, because they are the older data a damaged phone may offer. Blocks the phone's storage chip keeps after a delete are out of reach.
 
 ### Backups
 
@@ -196,6 +196,9 @@ After an old install is sealed, the file is compacted so the clear text does not
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
 - PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
 - The launcher's layout and settings are in every backup, as the `launcher` document. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
+- While a module cannot be opened, the newest daily backup that still holds it is never deleted, and neither are off-phone copies that hold it.
+- A lost backup key is replaced only after a day, or at once when no sealed backup exists.
+- A backup dated in the future does not stop the daily one, and is the last to be put back.
 - When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.
 - A LINK photo, note file or recipe photo that is gone or cannot be read is counted and said the same way, and the rest of the copy is still made. After a restore the app says how many files are on neither the phone nor the backup. A daily backup does not carry note files and recipe photos themselves; it only says which are gone.
 - **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
@@ -204,7 +207,8 @@ After an old install is sealed, the file is compacted so the clear text does not
 
 - A restore refuses a file that is damaged, cut short, from a newer version, or holding something unknown. Otherwise it replaces the documents in one step and keeps the old ones aside.
 - A HEAL, MINT, CARE, LINK or notes document this phone cannot open is kept aside, sealed, and what is here stays.
-- A damaged database is moved aside and the newest daily backup is put back. With no backup, if older files exist, the player chooses between those and a fresh start before anything opens.
+- A damaged or missing database is moved aside and the newest daily backup that opens is put back, into tables that are already sealed. If the app stops halfway, the next start does it again.
+- When no backup opens, the player chooses before anything opens: try again, use the older files if there are any, or start fresh. An empty app never starts by itself on a phone that was in use.
 - A schema step runs in one transaction, after a copy of the database file (`UpgradeBackup`): unwritten changes are folded in, the file is checked for damage, copied to `before-upgrade` in app-private storage and compared by checksum. It needs twice the database's size plus 5 MB.
 - The copy is the file as it is, so private rows keep their own seal and no Keystore key is needed to make it or put it back. PLAN, BASE and WORLD are as readable in it as in the database itself.
 - If the upgrade fails, the file is compared with the copy, and the copy is put back if they differ. A kill in the middle of putting it back is finished at the next start. Until it works, nothing opens (`LiveStore.heldUpgrade`): the player can try again or open the newest daily backup.
@@ -214,7 +218,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 
 ### Erase
 
-**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. It deletes damaged database copies and the copies from before an upgrade too.
+**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, every old save file and its copies, modules that were locked, and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. It deletes damaged database copies and the copies from before an upgrade too.
 
 ### Not proven on a phone
 

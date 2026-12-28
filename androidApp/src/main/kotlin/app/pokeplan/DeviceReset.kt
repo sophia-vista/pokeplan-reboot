@@ -17,7 +17,8 @@ internal object DeviceReset {
         runCatching { SharedReminders.reschedule(app) }.onFailure { Log.w(TAG, "reminders reschedule failed: ${it.javaClass.simpleName}") }
         runCatching { AppAlerts.rescheduleFromSave(app) }.onFailure { Log.w(TAG, "alerts reschedule failed: ${it.javaClass.simpleName}") }
         preferenceNames(app).forEach { name -> app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit() }
-        listOf("save.json", "care.json", "mint-capture-scope.sealed").forEach { File(app.filesDir, it).delete() }
+        SaveRecovery(app).eraseOldFiles()
+        File(app.filesDir, "mint-capture-scope.sealed").delete()
         MintCaptureBox.clear(app)
         app.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile?.let(LiveStore::deleteCorruptCopies)
         LiveStore.upgradeBackup(app).deleteAll()

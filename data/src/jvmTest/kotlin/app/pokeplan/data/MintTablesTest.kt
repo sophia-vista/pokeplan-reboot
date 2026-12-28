@@ -309,7 +309,9 @@ class MintTablesTest {
         assertFalse("mint" in other.live.names())
         val fresh = mintOn(other, g)
         assertTrue(fresh.data.accounts.isEmpty())
-        fresh.addAccount("New", AccountType.CASH, "PHP", 100)
+        assertFailsWith<MintLockedException> { fresh.addAccount("New", AccountType.CASH, "PHP", 100) }
+        assertTrue(other.live.startOver("mint"))
+        mintOn(other, g).addAccount("New", AccountType.CASH, "PHP", 100)
         assertEquals(1, other.live.names().count { it.startsWith("aside:mint:locked:") })
         assertEquals(1, mintOn(other, g).data.accounts.size)
         other.live.replaceAll(snap, 21)
