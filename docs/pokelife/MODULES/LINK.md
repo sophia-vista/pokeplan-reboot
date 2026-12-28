@@ -23,6 +23,7 @@ LINK is not:
 - Never show relationship health, contact frequency, response time, "days since" counts, meters, hearts, scores, leaderboards or urgency colours.
 - Never infer a relationship, trait or identity from names, contacts, photos or messages. No face recognition and no automatic tagging or categories.
 - PokéLife never contacts, notifies or messages anyone. It may only open the phone's own app when the player taps a key.
+- Old notes and memories are kept forever and never rolled up (owner, 24 December 2026).
 - LINK works fully with every Pokémon reward off, and without contacts permission.
 
 ### Domains
@@ -167,13 +168,13 @@ A link is an id, never a copy. Linking pays nothing. The shared rules are in `..
 
 ### Settings
 
-LINK Settings holds the options of its domains (the slambook question sets), the contacts import. Reminders, reward switches, locks, export and erase belong in Me.
+LINK Settings holds the options of its domains, such as the slambook question sets. The contacts import is on People, under **More**. Reminders, reward switches, locks, export and erase belong in Me.
 
 **Check my archive** looks for links to records that are gone, reading ids only. The repair drops dead links in one step with Undo. It keeps every photo, moving lost ones into "Recovered photos" memories. Repeated ids are reported, never changed.
 
 ### Pokémon
 
-The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module promises" and the method table. Amounts are in `docs/economy.md`. What is special to LINK:
+The shared rules are in `../FEATURES/POKEMON_ECOSYSTEM.md`: "What every module promises" and the method table. Amounts are in `../../economy.md`. What is special to LINK:
 
 - **The boundary.** A reward is for the player's own act of recording or finishing something. It is never for a person, a relationship, how often anyone is contacted or how it went. It must not encourage needless contact or made-up follow-ups.
 - **What never pays:** importing people, editing, tagging, pinning, browsing, photos added later, linking, cancelling, rescheduling and reopening. A new record that earns nothing else pays the flat kept-record reward once.
@@ -227,37 +228,32 @@ Both are off until added by the player, and are read from the phone only.
 
 ## As built
 
-**Small parts the rules above do not name**
+Checked in the code and in desktop pictures.
 
 - **Write about this** on a follow-up or a memory starts a journal entry in CARE.
 - **Gallery order** can be turned around.
 - **Birthplace** is picked from a list or typed as latitude and longitude.
-Checked in the code and in desktop pictures (REP-201). Not looked at on a phone.
-
 - **Today** covers 14 days of dates. Places open from the **Menu** key.
 - **A person's page** also lists their dates and open to dos. Likes, stars, notes, to dos, connections, memories and Friend Safari open as their own pages. Phone, email, address, tags, a **To dos** key, **Plan a catch-up** (starts a PLAN event) and the combined timeline sit under **More**.
 - **Search** on People and Memories is the word on the first heading. On Memories it also brings out the year keys.
 - Pages with a scene of their own leave the lead's name plate off.
 - **Reminders:** a to do has a day but no time. Its reminder choice appears only once LINK's reminders are on.
-- **Settings** holds Link's own options and three lines that lead to Me for notifications, rewards and the lock. Export and erase are on Me, Backups. The contacts import sits in People under **More**.
+- **Settings** holds Link's own options and three lines that lead to Me for notifications, rewards and the lock. Export and erase are on Me, Backups.
 - **Contacts import** reads names, phones, emails, companies and birthdays, and keeps every number and email (one main, up to four others).
 - **A second import** shows what differs, person by person. A blank in LINK is filled unless unticked; where LINK already has a value it stays picked until the player picks the contact's. A further number or email is added only when ticked. A birthday LINK holds is left alone. Nothing is written without Save.
 - **Phone groups** come in only when the player ticks it on import (off at the start). A LINK group with the same name is reused; nobody is taken out of a group.
 - **Several numbers and emails.** Call, Message and Email use the main one. Others are under More, each number with its own Call key, and are added, removed or made main in the edit form.
 - **People on an event's row** (day, week, month list and Home's coming days) read "with Ana, Ben and 2 more", first names, in the app only. Nothing shows while LINK is locked, and nothing reaches the phone's calendar or the launcher widget.
-- **Search** reads everything on each keystroke, with no index: 12 to 29 ms on a desktop with 500 people and 5,000 memories (REP-089). Not timed on a phone.
+- **Search** reads everything on each keystroke, with no index: 12 to 29 ms on a desktop with 500 people and 5,000 memories. Not timed on a phone.
 - **Quick fill** offers, for a person who is missing it: a group (Family, Friends, Work and the player's own), a birthday, a phone or email. At most 30 cards at a time. A person pays once (1 candy, 10 Poké, 2 points, lead +1), with no daily limit, and only while "Find Pokémon from finished records" is on. A birthday given on a card pays nothing extra as a new date.
-- **Sealing (REP-043).** Every LINK record and photo file is sealed on the phone with LINK's own Keystore key; existing ones are sealed once, at the first start of the update. Without the key LINK shows as locked. A copy you save or send off the phone carries LINK only sealed, so it opens on another phone only with the passphrase. LINK's own export stays a readable file.
+- **Sealing.** Every LINK record and photo file is sealed on the phone with LINK's own Keystore key; existing ones are sealed once, at the first start of the update. Without the key LINK shows as locked. A copy you save or send off the phone carries LINK only sealed, so it opens on another phone only with the passphrase. LINK's own export stays a readable file.
+
+- **Long lists** show a page at a time with Show more: people, the timeline, the gallery, done to dos, a person's history and search results.
 
 ## Decided, not built
 
-| Item | What to build | Backlog |
-|---|---|---|
-| One home per setting | Built: reminders, reward switches, export and erase are in Me. Imports and connections sit in LINK Settings | REP-162 |
-
-Long lists show a page at a time with Show more: people, the timeline, the gallery, done to dos, a person's history and search results.
+Nothing.
 
 ## Ideas
 
-- Old notes and memories are kept forever and never rolled up (owner, 24 December 2026).
 - An extension may bend the domain list or the sources of photos and people. It should not bend "never nags" or "never infers", which are the reason LINK exists.
