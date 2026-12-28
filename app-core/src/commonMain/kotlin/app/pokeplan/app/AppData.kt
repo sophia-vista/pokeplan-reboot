@@ -90,6 +90,7 @@ data class AppData(
     val gear: GearData = GearData(),
     val gearRates: GearRates? = null,
     val origins: Map<String, Origin> = emptyMap(),
+    val transfers: TransferTally = TransferTally(),
     val shinySpecies: Set<Int> = emptySet(),
     val caughtForms: Set<Int> = emptySet(),
     val shinyForms: Set<Int> = emptySet(),

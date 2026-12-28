@@ -201,6 +201,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Transfer** turns an extra Pokémon into candy and Poké. It is refused for the buddy, a lead, the last of PLAN's party, and any legendary or mythical. It warns before a shiny or perfect one. A Pokémon that joined from a game pays a quarter *(tune)*.
 - **Spares:** the PC can highlight copies beyond the best one, or only where the whole evolution line is owned. The best copy (level, then IVs, then the first caught), a starred, shiny or item-holding one, and the only female of a line that needs one are never spares.
 - Several can be chosen and transferred together, held to confirm, after showing exactly what arrives.
+- **Transfers are counted:** how many, where those Pokémon came from, and the candy and Poké they paid, by day for the last 90 days and by month for good. Me, Stats shows the total and the day counting began; the export holds the rest. Earlier transfers are never guessed. It holds no name or species, pays nothing and changes no rule.
 - The PC shows Pokémon with no other place. **Show all Pokémon** lists every one with its place.
 
 ### Bag, items and Poké

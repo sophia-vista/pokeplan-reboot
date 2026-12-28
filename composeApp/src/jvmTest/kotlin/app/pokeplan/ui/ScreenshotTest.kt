@@ -119,6 +119,7 @@ import app.pokeplan.world.stockUpAll
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
+import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -4445,7 +4446,9 @@ class ScreenshotTest {
     fun meSettings() = me("me-settings", 0)
 
     @Test
-    fun meStats() = me("me-stats", 4)
+    fun meStats() = meStore("me-stats", prepare = { m -> m.store.transferMany(List(3) { m.store.grantPokemon(16, "Quest").id }) }) { model ->
+        app.pokeplan.ui.screens.MeScreen(model, 4)
+    }
 
     @Test
     fun meSettingsGeneral() = meStore("me-settings-general", height = 2300) { model -> app.pokeplan.ui.screens.MeScreen(model, 5) }

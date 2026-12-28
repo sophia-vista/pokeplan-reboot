@@ -8,6 +8,7 @@ import app.pokeplan.core.pokemon.TransferQuote
 import app.pokeplan.core.pokemon.TransferBlock
 import app.pokeplan.core.reward.Reward
 import app.pokeplan.app.GameStore.Companion.TRANSFER_SOURCE
+import kotlinx.datetime.LocalDate
 
 fun GameStore.transferBlock(id: String): TransferBlock? = blockOf(data, pokemon(id))
 
@@ -22,7 +23,7 @@ fun GameStore.transferMany(ids: Collection<String>): Int {
     return commit { start ->
         var d = start
         var sent = 0
-        ids.distinct().forEach { id -> transferred(d, id)?.let { d = it; sent++ } }
+        ids.distinct().forEach { id -> transferred(d, id, today)?.let { d = it; sent++ } }
         if (sent > 1) {
             val candies = d.player.inventory[Items.RARE_CANDY] - start.player.inventory[Items.RARE_CANDY]
             val poke = d.player.coins - start.player.coins
@@ -43,19 +44,21 @@ fun GameStore.rememberPcView(view: PcView) {
 
 fun GameStore.setPcHighlight(highlight: PcHighlight) = update { it.copy(settings = it.settings.copy(pcHighlight = highlight)) }
 
-private fun transferred(before: AppData, id: String): AppData? {
+private fun transferred(before: AppData, id: String, today: LocalDate): AppData? {
     val p = before.player.pokemon.firstOrNull { it.id == id } ?: return null
     if (blockOf(before, p) != null || id in before.favorites || !Places.movable(before, id)) return null
     val quote = before.transferQuote(p)
     val d = Places.vacate(before, id)
     var (bag, overflow) = d.player.inventory.addCapped(Items.RARE_CANDY, quote.rareCandies)
     quote.returnedItem?.let { item -> bag.addCapped(item, 1).let { (b, over) -> bag = b; overflow += over } }
+    val candies = bag[Items.RARE_CANDY] - d.player.inventory[Items.RARE_CANDY]
+    val poke = quote.coins + overflow
     return d.copy(player = d.player.copy(
-        pokemon = d.player.pokemon.filter { it.id != id }, inventory = bag, coins = d.player.coins + quote.coins + overflow,
-    ), origins = d.origins - id)
+        pokemon = d.player.pokemon.filter { it.id != id }, inventory = bag, coins = d.player.coins + poke,
+    ), origins = d.origins - id, transfers = d.transfers.add(today, before.origins[id], candies, poke))
 }
 
 fun GameStore.transfer(id: String): Boolean {
     if (!canTransfer(id)) return false
-    return commit { d -> transferred(d, id)?.let { it to true } ?: (d to false) }
+    return commit { d -> transferred(d, id, today)?.let { it to true } ?: (d to false) }
 }
