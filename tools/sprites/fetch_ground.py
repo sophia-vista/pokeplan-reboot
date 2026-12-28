@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Where each sprite touches the ground and how big its shadow is, from SpriteCollab's own shadow images, in our cropped sheets.
 
-    python3 -I tools/sprites/fetch_ground.py [--checkout <SpriteCollab folder at fetch_pmd.py's COMMIT>]
+    python3 -I tools/sprites/fetch_ground.py [--checkout <SpriteCollab folder at fetch_pmd.py's COMMIT>] [--commit <sha>]...
 
 `<Anim>-Shadow.png` has the same size as the animation; in each frame one white pixel marks the ground under the body, and
 `ShadowSize` in `AnimData.xml` is 0, 1 or 2 (8 x 4, 14 x 6 and 22 x 8 pixels). A row of `assets/pmd/ground.tsv` is
@@ -9,7 +9,8 @@
 ground (negative when it floats). A cell is `x,up`, the ground's distance from the sheet's left edge and
 up from its bottom edge (negative when the body floats). A cell holds one point for each frame, split by `;`, when the
 ground moves, as in a lunge, and is empty for a sheet the form lacks. A sheet is only measured at a commit where its frames
-and its crop match the table, so a point always belongs to the picture in the app.
+and its crop match the table, so a point always belongs to the picture in the app. After `refresh_pmd.py --commit <sha>`, give
+the same `--commit` here: it is tried first. The run ends with an error, and writes nothing, when a sheet has no point.
 """
 import argparse
 import concurrent.futures
@@ -134,8 +135,9 @@ def cell(spots):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--checkout')
+    p.add_argument('--commit', action='append', default=[])
     args = p.parse_args()
-    sources = [Source(c, args.checkout if c == base.COMMIT else None) for c in COMMITS]
+    sources = [Source(c, args.checkout if c == base.COMMIT else None) for c in (*args.commit, *COMMITS)]
     tables = {sub: new.read_table(sub) for sub in SHEETS}
     where = folders(json.loads(sources[0].read('tracker.json')))
     rows, lacking = {}, []
@@ -148,11 +150,13 @@ def main():
                 lacking += [f'{fid} {sub}' for sub in SHEETS if fid in tables[sub] and sub not in cells]
             if n % 200 == 0:
                 print(f'{n}/{len(jobs)}', file=sys.stderr)
+    absent = sorted(set(tables['']) - set(rows))
+    if absent or lacking:
+        sys.exit(f'nothing written. No ground for forms {absent}; no point for sheets {lacking}. Give the commit they came from with --commit.')
     with open(os.path.join(base.OUT, 'ground.tsv'), 'w', encoding='utf-8', newline='\n') as fh:
         for fid in sorted(rows):
             fh.write(rows[fid] + '\n')
-    print(f'{len(rows)} of {len(tables[""])} forms have their ground; none for {sorted(set(tables[""]) - set(rows))}', file=sys.stderr)
-    print(f'{len(lacking)} sheets without a point: {lacking}', file=sys.stderr)
+    print(f'{len(rows)} forms have their ground', file=sys.stderr)
 
 
 if __name__ == '__main__':

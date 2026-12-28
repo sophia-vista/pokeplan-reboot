@@ -8,24 +8,35 @@ A rule is written once, in the file that owns it. Other files link to it.
 
 | Topic | Owner |
 |---|---|
-| What the app is, its modules, its principles | `PRODUCT_BIBLE.md` |
-| Screens, navigation, spacing, type, colour, motion, wording | `FEATURES/DESIGN_SYSTEM.md` |
-| Pokémon rules: finding, owning, party, buddy, levels, Pokédex, Bag, how life earns rewards | `FEATURES/POKEMON_ECOSYSTEM.md` |
-| Plan for Lures, special Pokémon ways and the full collection | `FEATURES/SPECIAL_AND_COLLECTION.md` |
-| Amounts: what each action pays, prices, caps | `docs/economy.md` |
-| Game mechanics as the code runs them: eggs, levels, focus, perks, pacing | `docs/design.md` |
+| What the app is, its modules, its principles and limits | `PRODUCT_BIBLE.md` |
+| Open work, what comes first, questions for the owner, what was dropped | `IMPLEMENTATION_BACKLOG.md` |
+| The approved drawings, and how to build a screen | `DRAWINGS/README.md` |
+| **Life modules** | `MODULES/PLAN.md`, `CARE.md`, `HEAL.md`, `MINT.md`, `BASE.md`, `LINK.md` |
+| **Tools** | `MODULES/GEAR.md` |
+| **WORLD**: the map, teams, jobs, Town, Journal, Game Corner | `MODULES/WORLD.md` |
+| WORLD's stories: how they read and how a scene is written | `FEATURES/STORIES.md` |
+| WORLD's region games: what they share, and Kanto, Sinnoh, Unova, Kalos, Alola, Galar, Paldea, Hisui | `MODULES/REGION_GAMES.md` |
+| The four region games with a file of their own | `MODULES/RESCUE_BASE.md`, `DEEP_DIVE.md` (Guild Expedition), `CONTESTS.md`, `POKEATHLON.md` |
+| Pokémon rules: finding, owning, party, buddy, levels, Lures, special Pokémon, Pokédex, Bag, the full collection | `FEATURES/POKEMON_ECOSYSTEM.md` |
+| Screens, shared parts, navigation, spacing, type, colour, motion, wording | `FEATURES/DESIGN_SYSTEM.md` |
+| Launcher, widgets, quick tiles | `FEATURES/LAUNCHER.md` |
+| Art and sound policy | `FEATURES/ASSETS_AND_AUDIO.md` |
+| Saved places | `FEATURES/PLACES.md` |
+| Files from an AI app; note files | `FEATURES/AI_FORMAT.md`, `FEATURES/NOTES_FORMAT.md` |
 | Reminders engine, permissions, imports, connections, privacy | `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` |
 | Storage, backups, migrations, sealing | `ARCHITECTURE/DATA_AND_MIGRATIONS.md` |
 | How things are tested | `ARCHITECTURE/TEST_STRATEGY.md` |
-| Art and sound policy (sources: `docs/assets.md`) | `FEATURES/ASSETS_AND_AUDIO.md` |
-| One module | `MODULES/<name>.md`: PLAN, CARE, HEAL, MINT, BASE, LINK, WORLD, GEAR |
-| Launcher, widgets, quick tiles | `FEATURES/LAUNCHER.md` |
-| What is built, and how the code is laid out | `IMPLEMENTATION_GUIDE.md`, `docs/code-map.md` |
-| Open work | `IMPLEMENTATION_BACKLOG.md` |
-| The product review | `REVIEW.md` |
-| The approved drawings, and how to build a screen | `DRAWINGS/README.md` |
 
-`docs/decisions/` keeps the reasons behind pieces of code.
+**Beside this folder,** describing what the code does today:
+
+| Topic | File |
+|---|---|
+| Amounts: what each action pays, prices, caps, measured pace | `docs/economy.md` |
+| Formulas and tables: stats, levels, eggs, help, ranks | `docs/design.md` |
+| Where the code lives and where data is saved | `docs/code-map.md` |
+| Where art and sound come from; what is still missing | `docs/assets.md`, `docs/ASSETS/OPEN_ITEMS.md` |
+| Why pieces of code are the way they are | `docs/decisions/` |
+| What shipped in each version | `CHANGELOG.md`, `changes/` |
 
 ## How a file is written
 
@@ -40,16 +51,38 @@ Five parts, in this order. Leave out a part that would be empty.
 And:
 
 - **Short and plain.** Aim for 2,500 words a file. Prefer a table or a list to a paragraph. Say what holds, not how it came to be.
-- **No history.** No dates, "was, then", old options or version diaries. Git keeps them.
+- **No history.** No "was, then", old options, finished plans or version diaries. Git keeps them. A rule may carry the owner's name and the day it was given.
 - **Link by file and heading, not by section number.**
-- **Never fill a gap.** Something undecided goes in the file's Ideas as an open question, or in `REVIEW.md`.
+- **Never fill a gap.** Something undecided goes in the file's Ideas as an open question. One that holds up work goes in the backlog, "Waiting on the owner".
 - **Never call a thing built, tested or seen on a phone from a document alone.**
+- **A plan is not a file here.** It lives in the pull request or the backlog row. What it decided goes into the owning file, and the plan goes.
 
-Change the owning file first, then the backlog, in the same pull request.
+## Status words
+
+| Word | Means |
+|---|---|
+| Decided | The owner agreed; it is written in the owning file; no code |
+| Built | The code exists |
+| Tested | An automated test ran and passed |
+| Seen on a phone | Someone used it on a real phone, and said so |
+
+One never implies the next. What only a phone can prove is in `ARCHITECTURE/TEST_STRATEGY.md`, "On a phone".
+
+## How a change is made
+
+1. Read the owning file. If the change alters a rule, the owner agrees first and the file changes first.
+2. Look at the code that exists. Do not build a second owner, scheduler, currency, Bag or store for something that has one.
+3. Rules before screens, with a test for what pays, moves, saves, seals or migrates.
+4. Look at the changed screens in light, dark and large text.
+5. Update the owning file's As built part and the backlog, and add a fragment in `changes/`, in the same pull request. Shipping rules are in `.claude/skills/ship-pr/SKILL.md`.
+
+- The local test run is the gate; GitHub Actions is used sparingly.
+- The committed debug key signs every build. That is on purpose: the app is private and never published.
+- Tests are lean: they guard rules that pay or move a Pokémon, privacy, saving and recovery, and Android behaviour. No test for a label, a constant or something removed.
 
 ## Old section numbers
 
-Comments in the code cite sections such as `MINT.md 10.4`. Those numbers belong to the documents as they were at 0.389.0, before the rewrite. To read one: `git fetch origin 67922999e && git show 67922999e:docs/pokelife/MODULES/MINT.md`. The same goes for two files that no longer exist, `FEATURES/POKEMON_PLACES_IDEAS.md` and `REWARDS_LONG_TERM_EFFORT.md`: what is still open in them moved to `FEATURES/POKEMON_ECOSYSTEM.md`.
+Some comments, tests and decision records still cite sections such as `MINT.md 10.4`. Those numbers belong to the documents as they were at 0.389.0. To read one: `git fetch origin 67922999e && git show 67922999e:docs/pokelife/MODULES/MINT.md`. Do not add new ones.
 
 ## Older names
 
@@ -58,6 +91,7 @@ Comments in the code cite sections such as `MINT.md 10.4`. Those numbers belong 
 | Health region, Finance region, Connect region | HEAL, MINT, LINK |
 | Pokégear | GEAR |
 | Explore region | Part of WORLD |
+| Deep Dive | Guild Expedition. The file and the code keep the old name |
 | HOME, the household module | BASE. Stored names keep `home_*` and `HOME`. WORLD's old "Base" is Town |
 | PokéPlan, the whole app | PokéLife. PLAN is the planning module. Packages, the repository and the Android id keep `pokeplan` |
 | Plan coins, World Poké | Poké, the one currency |

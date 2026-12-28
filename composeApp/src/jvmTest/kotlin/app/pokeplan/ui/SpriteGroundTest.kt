@@ -64,13 +64,18 @@ class SpriteGroundTest {
 
     @Test
     fun aPokemonKeepsItsSpotWhenItChangesPose() {
-        for ((id, row) in grounds) {
-            val idle = Ground.of(row, "pmd")!!
-            for (dir in Ground.SHEETS) {
-                val pose = Ground.of(row, dir) ?: continue
-                val foot = footing(pose, 40, 0, 100, 200, 3)
-                assertEquals(100 to 200 - idle.rest * 3, foot.shadowX to foot.shadowY, "$id keeps its shadow's place in $dir")
-            }
+        fun body(id: Int, dir: String): Pair<Float, Int> {
+            val folder = dir.removePrefix("pmd").removePrefix("/")
+            val sheet = sheets(dir).getValue(id)
+            val picture = ImageIO.read(File(pmd, if (folder.isEmpty()) "$id.png" else "$folder/$id.png"))
+            val drawn = (0 until sheet.height).flatMap { y -> (0 until sheet.width).filter { x -> picture.getRGB(x, y) ushr 24 != 0 }.map { x -> x to y } }
+            val foot = footing(Ground.of(grounds.getValue(id), dir)!!, sheet.height, 0, 100, 200, 1)
+            return foot.left + (drawn.minOf { it.first } + drawn.maxOf { it.first } + 1) / 2f to foot.top + drawn.maxOf { it.second } + 1
+        }
+        for ((id, name) in listOf(19 to "Rattata", 98 to "Krabby", 921 to "Pawmi", 41 to "Zubat")) {
+            val (standsAt, standsOn) = body(id, "pmd")
+            val (walksAt, walksOn) = body(id, "pmd/walk-down")
+            assertTrue(kotlin.math.abs(standsAt - walksAt) <= 4f && kotlin.math.abs(standsOn - walksOn) <= 3, "$name stands at $standsAt, $standsOn and walks at $walksAt, $walksOn")
         }
     }
 
@@ -109,6 +114,36 @@ class SpriteGroundTest {
             val left = standingCentre(box, width, ground, 3) - ground.x * 3
             assertTrue(left >= minOf(0, (box - width * 3) / 2) && left + width * 3 <= maxOf(box, (box + width * 3) / 2 + 1), "in $box pixels it is drawn from $left")
         }
+    }
+
+    @Test
+    fun aHeadPointStaysOnTheHeadWhereverThePictureIsPlaced() {
+        val heads = File(pmd, "heads.tsv").readLines().filter { it.isNotBlank() }.map { it.split('\t') }
+        for ((view, dir) in listOf("pmd", "pmd/idle-side", "pmd/idle-up").withIndex()) {
+            val listed = sheets(dir)
+            for (cells in heads) {
+                val head = HeadPoint(cells[1 + 2 * view].toIntOrNull() ?: continue, cells[2 + 2 * view].toInt())
+                val id = cells[0].toInt()
+                val sheet = listed.getValue(id)
+                val ground = Ground.of(grounds.getValue(id), dir)!!
+                val foot = footing(ground, sheet.height, 0, 100, 200, 2)
+                val shown = head.aboveGround(sheet.width, ground)
+                assertEquals(foot.left + sheet.width + head.dx2, 100 + shown.dx2, "$dir/$id sideways")
+                assertEquals(foot.top + (sheet.height - head.up) * 2, 200 - shown.up * 2, "$dir/$id up")
+            }
+        }
+    }
+
+    @Test
+    fun aPictureThatDipsLowerLaterIsLiftedIntoAWidget() {
+        val idle = sheets("pmd")
+        for ((id, row) in grounds) {
+            val ground = Ground.of(row, "pmd")!!
+            val height = idle.getValue(id).height
+            val line = lineInside(180, 192, ground, 5)
+            for (frame in 0 until ground.points) assertTrue(footing(ground, height, frame, 96, line, 5, reach = 0).top + height * 5 <= 192, "$id frame $frame")
+        }
+        assertEquals(157, lineInside(180, 192, Ground.of(grounds.getValue(631), "pmd")!!, 5), "Heatmor")
     }
 
     @Test

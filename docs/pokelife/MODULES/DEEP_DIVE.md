@@ -2,12 +2,12 @@
 
 Explorers' own small game (owner's choice, 26 December 2026): turn-based Mystery Dungeon runs as a roguelike. Rescue Team's is `RESCUE_BASE.md`.
 
-The owner asked for the roguelike on 26 December 2026. It ships in four slices: **1** map and starter (built), **2** the run, **3** rooms and growth, **4** base. All four slices are built.
+All four parts are built: map and starter, the run, rooms and growth, the base. What is left is under "Decided, not built".
 
 ## Start
 
-- **Starter (1):** a run offers 3 Pokémon drawn from your unlocked pool; you pick 1 and go in alone. The offer is saved, so leaving does not draw it again. A new offer is drawn when a run starts.
-- **Pool (1):** the first partners of all nine regions that can be drawn walking. Unlocks (4) add other young Pokémon: Pikachu, Eevee, Meowth, Psyduck, Machop, Growlithe, Vulpix, Phanpy, Skitty, Shinx, Riolu and Rockruff.
+- **Starter:** a run offers 3 Pokémon drawn from your unlocked pool; you pick 1 and go in alone. The offer is saved, so leaving does not draw it again. A new offer is drawn when a run starts.
+- **Pool:** the first partners of all nine regions that can be drawn walking. Unlocks add other young Pokémon: Pikachu, Eevee, Meowth, Psyduck, Machop, Growlithe, Vulpix, Phanpy, Skitty, Shinx, Riolu and Rockruff.
 
 ## The run
 
@@ -32,7 +32,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 ## Rooms and growth
 
-- **Special floors:** a monster house and Kecleon's shop are built (`## Kecleon Shops and Monster Houses`); two more doors may come up, a treasure room (six heaps, three traps) and a choice.
+- **Special floors:** a monster house and Kecleon's shop are built ("Kecleon Shops and Monster Houses"); two more doors may come up, a treasure room (six heaps, three traps) and a choice.
 - **Upgrades in a run:** pick 1 of 3 on a level, after a Monster House is beaten and after a boss. They end with the run. *(tune)*
 
 | Upgrade | Does | Most |
@@ -63,7 +63,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 
 - **Moves:** the leader and each ally have up to four damaging moves from their own learnset, different types first, refilled each floor. Uses: 6 up to 50 power, 5 up to 70, else 3.
 - **Floors:** 56 by 32 squares, the games' size, with every wall piece of the games' tilesets.
-- **Fights run on the grid engine** (`FEATURES/BATTLE_SYSTEMS.md`): ranges, sight, walls and how foes think are its rules. A move aims itself; with nothing in range it is not spent.
+- **Fights run on the grid engine** (below). A move aims itself; with nothing in range it is not spent.
 - **Damage:** the games' formula (pret/pmd-red): attack plus move power, less a share of defense, plus a level term, then the type, 1.5 for a move of your own type, and a swing of an eighth either way. Move power is the main games' power divided by 3, a regular attack 8. A foe's hit is then taken at 0.14 plus 0.01 a floor. *(tune)*
 - **Types:** the games' type chart. Super effective x1.4, not very x0.7, no effect x0.5, each of a foe's two types counting.
 - **Status:** some moves burn or poison (3 turns) or paralyse a foe (acts every other turn, 4 turns). A foe loses a twelfth of its health a turn, the leader 2. The leader can be burnt or poisoned, never paralysed, and it never takes the last health.
@@ -72,10 +72,21 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 - **IQ skills**, 3 on at once: Trap Seer (IQ 3), Type Master (6, super effective hits x1.6), Survivor (10), PP Saver (15).
 - **Base:** saved treasure buys upgrades (health, bag space, an Apple to start) and new starters, 200 treasure each *(tune)*. A new starter is one of the three offered on the next expedition, then joins the pool.
 
+## The grid engine
+
+`world-core/.../world/grid/GridBattle.kt`. Any fight on a floor of squares may use it. Move types, ranges, uses and ailments come from `DiveMoves`.
+
+- Eight directions. No step and no close attack cuts a wall corner.
+- **Sight:** the whole room a Pokémon stands in, two squares in a hallway.
+- **Line** moves travel up to four squares and stop at the first Pokémon or wall. A **lunge** closes one square and hits. **Room** moves reach every foe in sight.
+- Foes start awake or asleep. A sleeper wakes when a foe stands next to it or hits it. An awake one attacks when a move reaches, else walks to where it last saw a target, else follows its hallway or leaves its room by an exit.
+
+**Move effects.** An attacking move plays the effect Explorers of Sky plays for it, read from the game's own move table, and the attacker plays Attack, Shoot or Charge as the game says, or a hop. A move with no readable effect, or newer than the game, shows the plain hit. Rescue Base and the Battle Maison's special challenger use them. Contests have a set of their own, one effect for each type.
+
 ## Seeing and the map
 
-- **Rooms (1):** entering a room shows all of it and its doorways. In a hallway you see 2 squares around you. Foes in sight move on screen; items and stairs stay on the map once seen.
-- **Map (1):** drawn over the floor as in the games, with room and hallway shapes, the stairs, items, allies and foes each in their own colour. A tap on it makes it bigger or hides it.
+- **Rooms:** entering a room shows all of it and its doorways. In a hallway you see 2 squares around you. Foes in sight move on screen; items and stairs stay on the map once seen.
+- **Map:** drawn over the floor as in the games, with room and hallway shapes, the stairs, items, allies and foes each in their own colour. A tap on it makes it bigger or hides it.
 - **Top bar (owner, 27 December 2026):** "Guild Expedition", the level, the belly, the floor and the Poké. Tapping it lists the run's upgrades.
 - **Messages:** in the games' dialogue box over the floor, away from the leader, letting taps through. Doors and upgrade picks are drawn over the floor too.
 
@@ -90,3 +101,7 @@ A floor has one only when you choose its door. Never floor 1 or a boss floor.
 ## What leaves the game
 
 The first win over the boss of Beach Cave, Drenched Bluff or Apple Woods recruits its partner to the PC (origin "Joined in Guild Expedition") and gives 3 Sweet Berries, once. It is paid as the boss falls, even if you faint later. A recruit transfers for a quarter. Crystal Cave and endless floors pay treasure only. Nothing else leaves.
+
+## Decided, not built
+
+- Move effects and attack poses in Guild Expedition's own fights (REP-326).

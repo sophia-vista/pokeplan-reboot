@@ -39,7 +39,7 @@ Commits are the ones pinned in the scripts.
 
 ## As built
 
-Checked at 0.389.0. "Not in the app" means the files are in the repository but not bundled. Scripts are in `tools/sprites/` unless a path says otherwise.
+Checked at 0.525.0. "Not in the app" means the files are in the repository but not bundled. Scripts are in `tools/sprites/` unless a path says otherwise.
 
 ### Pokémon
 
@@ -70,8 +70,8 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 - `credits.tsv` names each sprite's artists and `portraits/portraits.tsv` each portrait's. The Pokédex entry shows both.
 - `heads.tsv` holds the head centre of 1,096 forms for the front, side and away views: `id dx2 up dx2 up dx2 up`, where `dx2` is twice the distance right of the sheet's centre, `up` the distance above its bottom, and `-` a missing sheet. From SpriteCollab's offset images, `fetch_heads.py`. Bubbles and status icons use it.
 - `ground.tsv` holds where all 1,319 forms and looks touch the ground in every sheet, and which of the three shadows they have (8 x 4, 14 x 6 or 22 x 8 pixels). From SpriteCollab's shadow images, `fetch_ground.py`, whose first lines give the format. Every shadow and every pose is placed by it.
-- `derived-shiny.tsv` lists the 282 forms (95 species, 187 other forms) with a derived shiny. `derive_shiny.py` gives each colour of the form's own sheets the change of hue, saturation and value between its real regular and shiny stills. No pixel is drawn.
-- Species still missing, their possible sources and the art waiting for permission: `docs/ASSETS/PMD_SPRITE_GAPS.md`.
+- `derived-shiny.tsv` lists the 293 forms with a derived shiny. `derive_shiny.py` gives each colour of the form's own sheets the change of hue, saturation and value between its real regular and shiny stills. No pixel is drawn.
+- Species still missing, where their art may come from and what waits for permission: `docs/ASSETS/OPEN_ITEMS.md`.
 
 ### Items, badges, types and interface
 
@@ -170,7 +170,7 @@ Cut the sand at rows 608 to 639 of `misc.png`: higher rows include the sheet's c
 | `pmd-sfx/` | All 496 Rescue Team effects. `NNN` is the game's own sound id; `triggers.tsv` says what plays it (310 known, 110 leads, 76 unknown). Not in the app | Rescue ROM, `extract_rescue_audio.py`, then `build_sfx_catalog.py` |
 | `sky-sfx/` | 52 Explorers of Sky sounds: 11 system sounds, 14 jingles, 27 short music files. Three are in the app: `jingle-mission-success` (a job claimed), `jingle-decent-sentry-duty` (a team recalled), `jingle-team-charm-jingle` (research collected) | Sky ROM, `extract_sky_audio.py` |
 
-- **The ROM renders are approximate and have not been listened to.** Vibrato, reverb and pan are ignored, and some channels are plain synthesis. This covers `pmd-sfx/`, `sky-sfx/` and everything cut from them. The method and an audit of the guesses are in `assets/pmd-sfx/README.md`; the sheet to fill in while listening is `docs/ASSETS/SKY_SOUND_LISTENING_SHEET.md`.
+- **The ROM renders are approximate and have not been listened to.** Vibrato, reverb and pan are ignored, and some channels are plain synthesis. This covers `pmd-sfx/`, `sky-sfx/` and everything cut from them. The method and an audit of the guesses are in `assets/pmd-sfx/README.md`; the sheet to fill in while listening is in `docs/ASSETS/OPEN_ITEMS.md`.
 - Not committed: the music of either game, and Explorers of Sky's 41 event sound files, whose sound bank is not identified.
 - `pokemon-center`, `drawer-open`, `drawer-close`, `reminder` and `timer-done` are not bundled as app sounds. Android's notification sound is its own file, `pokelife_notify.ogg`.
 
@@ -197,7 +197,7 @@ Cut the sand at rows 608 to 639 of `misc.png`: higher rows include the sheet's c
 2. Put them back with `fetch_pmd_new.py`. It exists because SpriteCollab's `tracker.json` is behind its folders; it adds named forms without touching the rest.
 3. `refresh_pmd.py --commit <sha>` fetches again the forms SpriteCollab has redrawn. `--dry-run` only lists them.
 4. Fetch the other rows with `diag`, `hurt`, `extra` and `faces` as needed.
-5. After a full fetch, delete `derived-shiny.tsv` and run `derive_shiny.py`, then `fetch_heads.py`. After any fetch that adds or changes a sheet, run `fetch_ground.py`; `SpriteGroundTest` fails until you do.
+5. After a full fetch, delete `derived-shiny.tsv` and run `derive_shiny.py`, then `fetch_heads.py`. After any fetch that adds or changes a sheet, run `fetch_ground.py`; `SpriteGroundTest` fails until you do. After `refresh_pmd.py --commit <sha>`, give it the same `--commit`. Last, run `tools/assets/manifest.py`.
 6. Compare the form counts with the table above and check that every new form has its artists in `credits.tsv`.
 
 `pmd_audit.py --cache DIR --write` lists which species have a sprite in SpriteCollab or its forks, in `docs/ASSETS/PMD_SPRITE_MANIFEST.json`. Fork sprites without permission stay out of `assets/`.
@@ -209,11 +209,9 @@ Cut the sand at rows 608 to 639 of `misc.png`: higher rows include the sheet's c
 
 **After a change**
 
-Update the row here, keep the receipt table beside the files, and run the asset tests in `composeApp` (sounds, PMD sheets, item icons, story maps, launcher art).
+`assets-manifest.tsv` lists every packaged asset with its source, creators, licence and checksum, and `jvmTest` fails when it is out of date. Run `python3 -I tools/assets/manifest.py` after adding or changing an asset, update the row here, keep the receipt table beside the files, and run the asset tests in `composeApp` (sounds, PMD sheets, item icons, story maps, launcher art).
 
 ## Ideas
 
 - The pokemon-assets package also has GBC, GBA and DS fonts, menu sprites, ribbons, marks, type badges, more effects and music.
-- Region maps for Unova, Kalos, Alola, Galar, Paldea and Hisui: sources in `docs/world-map-sources.md`.
-
-`assets-manifest.tsv` lists every packaged asset with its source, creators, licence and checksum. `jvmTest` fails when it is out of date: run `python3 -I tools/assets/manifest.py` after adding or changing an asset.
+- Region maps for Unova, Kalos, Alola, Galar, Paldea and Hisui: `docs/ASSETS/OPEN_ITEMS.md`, "Region maps we could use".

@@ -472,9 +472,9 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
         },
     ) { ground, pixel ->
         val evolved = done || showNew
-        if (!done) Evolving(before, before.nickname, ground, pixel, shown = !evolved, flash = white.value)
+        if (!done) Evolving(before, before.nickname, ground, pixel, shown = !evolved, flash = { white.value })
         Evolving(
-            after, if (done) after.nickname else before.nickname, ground, pixel, shown = evolved, flash = white.value, animate = done && !still,
+            after, if (done) after.nickname else before.nickname, ground, pixel, shown = evolved, flash = { white.value }, animate = done && !still,
             action = if (done && spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false },
         )
     }
@@ -482,7 +482,7 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
 
 @Composable
 private fun BoxScope.Evolving(
-    p: OwnedPokemon, name: String, ground: Dp, pixel: Int, shown: Boolean = true, flash: Float = 0f, animate: Boolean = false,
+    p: OwnedPokemon, name: String, ground: Dp, pixel: Int, shown: Boolean = true, flash: () -> Float = { 0f }, animate: Boolean = false,
     action: SpriteAction = SpriteAction.IDLE, onActionDone: () -> Unit = {},
 ) {
     AnimatedSprite(

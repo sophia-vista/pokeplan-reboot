@@ -17,7 +17,7 @@ const val SHADOW_ALPHA = 0.32f
 internal fun rememberScreenPixel(): Int = (LocalDensity.current.density * SCREEN_PIXELS_PER_DP).roundToInt().coerceAtLeast(1)
 
 internal fun pixelScale(boxPx: Float, a: Animation, screenPixel: Int, featured: Boolean = false, scene: Boolean = false): Int {
-    val fit = min(boxPx / a.width, boxPx / a.tall).toInt()
+    val fit = min(boxPx / a.width, boxPx / a.height).toInt()
     if (!a.dir.startsWith("pmd")) return fit.coerceAtLeast(1)
     return minOf(if (scene) Int.MAX_VALUE else fit, scenePixel(boxPx, screenPixel, featured)).coerceAtLeast(1)
 }

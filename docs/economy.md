@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 67 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 68 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -21,7 +21,7 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
 | **Subtask** | 1 candy, once each |
 | **Every repeat day of a task done in one week** (2 days or more) | 10 candy a day · at most 100 candy a week over all tasks · once per task per week |
-| **Timed event with a companion** | To that Pokémon: From 15 minutes: 1 candy's worth of experience for each 30 minutes, at least 1 and 4 at most, and a 10% item chance. Settled only for events of the last 2 days |
+| **Timed event with a companion** | To that Pokémon, for 15 minutes or more: 1 candy's worth of experience for each 30 minutes, at least 1 and 4 at most, and a 10% item chance. Settled only for events of the last 2 days |
 | **Writing in Notes** (a note grown by 20 characters in all); **finishing a quiz** (5 or more questions answered) | The flat record reward: once for each note, and once a day for each note's quiz. No overall limit |
 
 Candy for a task grows by a tenth for each of these: done on time, focused on, chosen by "Pick for me". Then the party's help is applied, and the result rounds and never falls below the base.
@@ -59,18 +59,12 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Sleep, a measurement, a goal or a medicine dose** typed by the player | The flat record reward |
 | **A second drink, a short or old activity, a new medication, a period start, a workout template** | Nothing |
 
-### LINK
-
-| Action | Pays |
-|---|---|
-| **Quick fill card** that gives a person a group, birthday, phone or email | 1 candy · 10 Poké · 2 pts · lead +1, once for each person, however many cards are filled, with no daily limit |
-
 ### MINT
 
 | Action | Pays |
 |---|---|
 | **Expense, transfer or bill paid,** typed and dated today | 1 candy · 10 Poké · 2 pts · lead +1 · Gimmighoul coins +1 |
-| **Each imported row,** income and old dates too (nothing imports today) | The same, but one import brings at most one Gimmighoul-coin Pokémon |
+| **Each imported row,** income and old dates too (no statement import today; records from an AI file pay as typed ones do) | The same, but one import brings at most one Gimmighoul-coin Pokémon |
 | **Quick fill card** that gives a record its category | The same, once for each record filled. A record that already paid when typed or imported pays nothing here |
 | **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · an outbreak |
 | **Bill, card payment or instalment paid,** dated today | Also a free trade offer of one Pokémon, once for each paid occurrence, at most one for each import |
@@ -92,11 +86,11 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **House points** | Building site at 10, finished house at 40, one more house for every 50 after that (`MODULES/BASE.md`, "The house") |
 | **A new area, chore, supply, item, warranty, upkeep, note, project or recipe** | The flat record reward |
 
-
 ### LINK
 
 | Action | Pays |
 |---|---|
+| **Quick fill card** that gives a person a group, birthday, phone or email | 1 candy · 10 Poké · 2 pts · lead +1, once for each person, however many cards are filled, with no daily limit |
 | **Follow-up finished** | 2 candy · 10 Poké · 4 pts · lead +1 · egg meter +1 |
 | **New memory** | 1, 2 or 3 candy for 0 to 1, 2 to 3, or 4 to 5 details filled in · 10 Poké · 4 pts · lead +1 · Pokémon Snap +1 |
 | **Friend Safari visit,** once for each person a day | One Pokémon, and the new-species gift if it is new |
@@ -174,7 +168,7 @@ Within a rarity, a species is weighted by its evolution stage (first 1, second 0
 
 For a focus egg, the day's spotlight type is twice as likely.
 
-**Lures** last 10 finds in their scope and bend the roll of module finds, task and focus eggs, ways and outbreaks, never WORLD. Common: a type 3 times as likely, Rare and Super Rare weighing 3 times as much, 3 in 4 finds from a module region. Rare: a type or region every time, 90% Rare and 10% Super Rare, 3 times the shiny chance, or a 5% chance of a legendary of the region. Great outbreaks also give 8% a Max Lure, 2% Shiny, 1% Special; a Gold treasure box 4%, 1%, 0.5%. A module region half caught gives a Shiny Lure, all caught a Shiny and a Special Lure, once each. Full table: `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
+**Lures** bend the roll for 10 finds in their scope, never in WORLD. What each does and where it comes from: `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
 
 ## Items
 
@@ -291,10 +285,6 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Pace
 
-- PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
+- PLAN, simulated for a typical player (`./gradlew :plan-core:simulateEconomy`, 28 December 2026): 142 of the 157 species of its region after 90 days, and not all of them within 180. A heavy player fills it by about day 109. Trainer rank 4 after 30 days, 6 after 60, 7 after 90. In 60 days: 254 Task Eggs, 21,000 Poké, 11,700 Exp. Candies, and the buddy at level 100. The older target of about 45 days for the region is not met since finds were slowed to fit the full collection *(tune)*.
 - The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.1 years at 3, and 3.2 with three modules and a region Lure always on. About 240 shinies a year. 100% of ordinary Pokémon takes 2.5 years at 5 finds and 4.3 at 3. 100% of shinies takes more than 8 years. The special ways are simulated from their thresholds and all finish inside 18 months (WORLD quests, sets, contests and evolutions are assumed rates).
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
-
-## Decided, not built
-
-Nothing.

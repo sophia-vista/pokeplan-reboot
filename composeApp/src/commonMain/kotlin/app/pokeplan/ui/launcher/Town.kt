@@ -291,7 +291,7 @@ private fun Resident(
     life.movers[mon.id] = moverOf(mon)
     var unmasked by remember(mon.id) { mutableStateOf(false) }
     val shown = if (disguise != null && !unmasked) disguise else mon
-    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))?.sceneSize ?: TownLife.MEDIAN
+    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))?.sizeIn(pixel) ?: TownLife.MEDIAN
     val startRandom = remember(mon.id) { Random(mon.id.hashCode()) }
     val random = remember(mon.id) { Random(Random.nextLong()) }
     val mover = remember(mon.shownForm.id) { moverOf(mon) }
@@ -776,15 +776,13 @@ private fun Resident(
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
             val shownAction = if (sleeps || hopping || grazing) SpriteAction.IDLE else if (hold != null) SpriteAction.IDLE_SIDE else walk ?: facing
-            val art = loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown))
-            val heads = life.heads?.get(art)
-            val raised = remember(life.sheets, art, shownAction) { life.sheets?.get(art)?.raisedIn(shownAction) ?: 0 }
+            val heads = life.heads?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))
             val head = when (shownAction) {
                 SpriteAction.WALK_SIDE, SpriteAction.WALK_DIAG_DOWN, SpriteAction.IDLE_SIDE -> heads?.side
                 SpriteAction.WALK_UP, SpriteAction.WALK_DIAG_UP, SpriteAction.IDLE_UP -> heads?.away
                 else -> heads?.front
             } ?: heads?.front
-            val rise = TownBehavior.bubbleRise(frame.second, head?.up, icon.gap, icon.height) + raised
+            val rise = TownBehavior.bubbleRise(frame.second, head?.up, icon.gap, icon.height)
             val shift = if (head == null) 0f else head.dx2 / 2f * (if (mirrored) -1 else 1)
             val density = LocalDensity.current.density
             StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(x = (shift * pixel / density).dp, y = (-rise * pixel / density).dp), loop = icon == StatusKind.SLEEP || icon.repeats || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm, mirror = icon.flipsRight && !(if (hold != null) hold.faceLeft ?: facingLeft else facingLeft))

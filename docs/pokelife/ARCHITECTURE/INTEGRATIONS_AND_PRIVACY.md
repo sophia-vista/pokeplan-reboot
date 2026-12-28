@@ -73,7 +73,7 @@ Three opt-in readers exist. Common rules: off until the player turns them on in 
 
 ### AI
 
-**Answers from any AI app** (REP-195, built; what is left is in the backlog)
+**Answers from any AI app** (built; what is left is in the backlog)
 
 - PokéLife calls no AI. It gives a **prompt with a JSON format**. The player uses it in any AI app (Claude, ChatGPT, Gemini, DeepSeek) and shares or pastes the answer back. A file made in the chat can be shared straight to PokéLife. No Drive or server is needed. The file format is `FEATURES/AI_FORMAT.md`.
 - Each item in the answer says where it goes, such as `plan.task` or `mint.expense`. One answer can hold items for several modules. All six life modules take part.
@@ -184,13 +184,11 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 
 ## As built
 
-**Small parts the rules above do not name**
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0. Not checked on a phone.
 
 - **One share entry, PokéLife,** for text, links and files. It opens **Add to PokéLife**: the module, then what to add it as. A web link offers BASE's recipe import, a note or zip file PLAN's note import, and an AI answer file lists its items (`FEATURES/AI_FORMAT.md`).
 - **App update:** a notification when a new version is ready, and an Update mark in Me.
 - **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
-
-Checked against the code at 0.389.0. Not checked on a phone.
 
 ### Permissions in the manifest
 
@@ -274,7 +272,7 @@ It also deletes damaged database copies and the sealed list of banks MINT reads.
 
 ### Sealing
 
-Sealed: all of HEAL and MINT, CARE's journal and diary, PLAN's notes and quizzes, and all of LINK with its photos. Not sealed on the phone: the rest of PLAN and CARE, BASE, and the link list. They stay in the app's private storage. CARE is sealed whole (`DATA_AND_MIGRATIONS.md`). BASE stays as it is.
+Sealed: all of HEAL, MINT, CARE and LINK with its photos, and PLAN's notes and quizzes. Not sealed on the phone: the rest of PLAN, BASE, and the link list. They stay in the app's private storage (`DATA_AND_MIGRATIONS.md`, "Stores"). BASE stays as it is.
 
 ## Decided, not built
 

@@ -41,7 +41,7 @@ The database is `pokelife.db`. Its schema is `data/src/commonMain/sqldelight/app
 | WORLD | part of `save` | `AppData.world` (`WorldData`) | The `save` row in `live_document` | No |
 | GEAR | part of `save` | `AppData.gear` (`GearData`), `gearHelpers`, `gearRates` | The `save` row | No |
 | App settings, quests, reward log, counters | part of `save` | `AppData`, `Settings` | The `save` row | No |
-| CARE | `care` | `CareData` | `care_*` through `CareTables` | Diary, journal and `care_state` rows |
+| CARE | `care` | `CareData` | `care_*` through `CareTables` | Yes, every row |
 | HEAL | `heal` | `HealData` | `heal_*` through `HealTables` | Yes, every row |
 | MINT | `mint` | `MintData` | `mint_*` through `MintTables` | Yes, every row |
 | BASE | `home` | `BaseData` | `home_*` through `BaseTables` | No |
@@ -97,13 +97,17 @@ Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex
 | Items, Bag, what an item is for, Mart stock | `pokemon/Items.kt`, `pokemon/ItemGuide.kt`, `pokemon/Shop.kt` |
 | Perks: party, held item, ability, Guardian | `pokemon/Perks.kt` |
 | Transfer to the Professor | `pokemon/Transfer.kt` |
+| Lures; what is still missing from the collection; a person's team; Apricorn Balls | `pokemon/Lures.kt`, `pokemon/CollectionNeeds.kt`, `pokemon/PersonTeams.kt`, `pokemon/ApricornBalls.kt` |
+| Special Pokémon: which species, their ways, the meetings | `dex/SpecialSpecies.kt`, `special/SpecialWays.kt`, `special/SpecialMeetings.kt` |
+| How often each module finds a Pokémon; type strengths | `life/FindPace.kt`, `dex/TypeChart.kt` |
+| Lifetime marks | `reward/LifetimeMarks.kt` |
 | List of GEAR tools (saved by name) | `pokemon/Gear.kt` (`GearTool`) |
 | What any event pays | `reward/RewardEngine.kt` (`RewardEngine` and its constants, `ModuleDrops`, `BuddyFind`), with one `reward/*Rewards.kt` per kind: `Effort` (session, achievement), `Befriend` (eggs, visitors), `Care`, `Heal`, `Mint` (and outbreaks), `Base`, `Link` (and Safari visits), `Fill` (small module pay) |
 | Version of the reward rules | `reward/RewardRules.kt` (`VERSION`) |
 | Candy tables, trainer rank | `reward/CandyReward.kt`, `reward/TrainerRank.kt` |
 | Friend Safari, MINT outbreak, launcher town finds | `reward/Safari.kt`, `reward/Outbreak.kt`, `reward/TownFinds.kt` |
 | Each module's way to meet Pokémon | `life/Methods.kt`, `life/LifeModule.kt` |
-| Region curation report | `./gradlew :pokemon-core:curationReport` |
+| Region curation report, writes `docs/region-candidates.md` | `./gradlew :pokemon-core:curationReport` |
 
 ## plan-core
 
@@ -124,9 +128,10 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Focus sessions and the allowed-app grace | `FocusSession.kt` (`FocusRules`), `FocusDuration.kt` |
 | Reminders, quiet hours, pick for me, mini-quests | `Reminders.kt`, `Nudges.kt` |
 | Streak and rest days | `Streak.kt` |
+| Countdowns, tracked days, weekly bonus | `Countdowns.kt`, `Trackers.kt`, `WeeklyBonus.kt` |
 | Notes: model, Markdown blocks, note files, quizzes | `notes/Note.kt`, `notes/Markdown.kt`, `notes/NoteFormat.kt`, `notes/Quiz.kt` |
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
-| Economy simulation, writes `docs/economy-report.md` | `./gradlew :plan-core:simulateEconomy` (`EconomySimulator.kt` in `jvmMain`) |
+| Simulations, writing `docs/economy-report.md` and `docs/collection-report.md` | `./gradlew :plan-core:simulateEconomy`, `:plan-core:simulateCollection` (`EconomySimulator.kt`, `CollectionSimulator.kt` in `jvmMain`) |
 
 **Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `PlanViews.kt`), and `NotesStore`.
 
@@ -236,6 +241,13 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Economy simulation, printed story script | `./gradlew :world-core:simulateWorldEconomy`, `./gradlew :world-core:storyScript` |
 | Galar's Stadium League: seasons, training, battles, graduates | `world-core` `Stadium.kt`; `app-core` `world/StadiumActions.kt`; `composeApp` `ui/world/WorldStadium.kt` |
 | Guild Expedition: turns, sections and doors, run upgrades | `world-core` `DeepDive.kt`, `DiveRun.kt`, `DivePerks.kt`, `DiveGrid.kt` (fights on `grid/GridBattle.kt`), `DiveStats.kt` (levels, damage), `DiveWalls.kt`; `composeApp` `ui/world/WorldDeepDive.kt`, `DiveChoice.kt`, `DiveHud.kt`, `DiveMinimap.kt` |
+| Rescue Base | `world-core` `RescueBase.kt`, `RescueFoes.kt`; `composeApp` `ui/world/WorldRescueBase.kt` |
+| Kanto's Safari Zone | `world-core` `SafariIdle.kt`; `composeApp` `ui/world/WorldSafari.kt`, `WorldSafariIdle.kt`, `WorldSafariMap.kt` |
+| Sinnoh's Underground | `world-core` `Underground.kt`, `UndergroundCamp.kt`; `composeApp` `ui/world/WorldUnderground.kt` and the other `WorldUnderground*` files |
+| Unova's Join Avenue | `world-core` `Avenue.kt`, `AvenueIdle.kt`, `AvenueRegulars.kt`; `app-core` `world/AvenueRegularActions.kt`; `composeApp` `ui/world/WorldAvenue.kt`, `WorldAvenueMap.kt` |
+| Kalos's Battle Maison | `world-core` `Maison.kt`, `MaisonBattle.kt`, `MaisonChallenge.kt`, `MaisonTeams.kt`; `composeApp` `ui/world/WorldMaison.kt`, `WorldMaisonDuel.kt` |
+| Alola's Poké Pelago | `world-core` `Pelago.kt`; `app-core` `world/PelagoActions.kt`; `composeApp` `ui/world/WorldPelago.kt` |
+| Hisui's Village Defence | `world-core` `Village.kt`; `app-core` `world/VillageActions.kt`; `composeApp` `ui/world/WorldVillage.kt` |
 
 **Store:** `GameStore`, through the `world...` functions in `app-core` `world/WorldActions.kt`.
 
@@ -280,6 +292,9 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | PC sorting, spare copies | `PcView.kt`, `PcSpares.kt` |
 | Pokédex "Where to find", form Dex | `DexLocations.kt`, `FormDex.kt` |
 | Buddy reactions | `BuddyMood.kt` |
+| Special Pokémon: progress, waiting meetings, joining | `special/SpecialFinds.kt`, `special/SpecialState.kt`, `special/SpecialActions.kt` |
+| Lures in use, outbreaks, lifetime marks | `LureActions.kt`, `Outbreaks.kt`, `MarkActions.kt` |
+| Saved places, arriving and leaving | `PlacesStore.kt`, `platform/PlaceServices.kt` |
 | WORLD actions, alerts, digest | `world/WorldActions.kt`, `world/WorldAlerts.kt`, `world/WorldDigest.kt` |
 | GEAR helpers, timers, stopwatch | `gear/GearActions.kt`, `gear/GearTimers.kt` |
 | Tasks linked to chores | `plan/TaskLinks.kt` |
@@ -329,6 +344,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Home | `screens/Home.kt`, `HomeToday.kt`, `HomeAgenda.kt`, `HomeModules.kt` (module rows), `HomeActions.kt`, `HomeOpportunities.kt` |
 | Me and its pages (one line for each group of settings), backups, privacy, help, the "In Me" foot of module Settings (`InMe`) | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt`, `screens/BackupsPage.kt` |
 | The launcher's temperature unit and settings page reached from Me | `launcher/LauncherAccess.kt` (composeApp), `launcher/AndroidLauncherAccess.kt` (androidApp) |
+| AI prompt page; What's new | `screens/AiPromptPage.kt`; `WhatsNew.kt`, `screens/Changelog.kt` |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |
 | Onboarding, tutorials | `screens/Onboarding.kt`, `screens/Tutorials.kt` |
 | New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` (`nextPokemonStep` for the next Pokémon) |
@@ -336,6 +352,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Choice after a damaged database | `screens/RecoveryChoice.kt` |
 | Forms, date picker, typed times | `screens/Form.kt`, `screens/DatePicker.kt`, `screens/ExactFields.kt` |
 | Confirm, record rows, archived list, empty state | `screens/ModuleParts.kt`, `screens/Components.kt` |
+| The one page every module opens on, today boxes, what a form keeps when closed | `screens/ModuleHome.kt`, `screens/TodayStack.kt`, `screens/Drafts.kt` |
 | Tabs, chips, dropdown, swipe row, pull-down search | `screens/Tabs.kt`, `screens/SwipeRow.kt`, `screens/PullReveal.kt` |
 | Colours, spacing, sizes | `theme/PixelTheme.kt` (`Pixel`, `Spacing`, `Sizes`) |
 | Module colours and scenes | `theme/RegionLook.kt` |
@@ -370,6 +387,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | PLAN Today and quick add | `plan/Planner.kt` (`PlanView`) |
 | PLAN Tasks, lists, bulk select | `plan/Tasks.kt`, `plan/TaskPage.kt`, `plan/AllTasks.kt`, `plan/Lists.kt`, `plan/TaskSelection.kt` |
 | PLAN Events: day, month, event forms | `plan/EventsScreen.kt`, `plan/EventList.kt`, `plan/EventForm.kt`, `plan/DayPlan.kt`, `plan/MonthView.kt`, `plan/EventPanels.kt`, `plan/DeviceEventPanel.kt` |
+| PLAN countdowns, tracked days, places, repeats | `plan/CountdownsPage.kt`, `plan/TrackedDays.kt`, `plan/PlacesPage.kt`, `plan/RepeatPage.kt` |
 | PLAN Focus; progress charts shown in Me | `plan/Focus.kt`, `plan/Growth.kt` |
 | PLAN Notes: list, one note, quiz, quiz questions | `plan/notes/Notes.kt`, `plan/notes/NoteScreen.kt`, `plan/notes/QuizScreen.kt`, `plan/notes/QuizEdit.kt` |
 | CARE | `care/Care.kt` (Today, routines, skills list), `care/CarePages.kt` (Dream's days, a day, Check in, Write), `care/CareRoutines.kt` (routine editor, step by step), `care/CareHistory.kt` (a routine's days done), `care/CareSettings.kt` (CARE's Settings), `care/CareCalm.kt` (breathing break), `care/CareSkill.kt` (a skill), `care/CareTrendsPage.kt` (Trends in Me), `care/CareDream.kt` (both scenes, visitors, Care Play), `care/CareSpring.kt` (scene art) |
@@ -377,15 +395,16 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | HEAL Today list and footed pages | `heal/HealToday.kt` |
 | HEAL metric page top and period calendar | `heal/HealMetric.kt` |
 | HEAL visits, symptoms and notes | `heal/HealRecords.kt` |
-| HEAL food: the day by meal, adding, foods and recipes | `heal/HealFood.kt`, rules in `heal-core/.../Food.kt` |
+| HEAL food: the day by meal, adding, foods and recipes | `heal/HealFood.kt`, rules in `heal-core` `Food.kt`, barcodes and Open Food Facts in `heal-core` `FoodImport.kt` and `heal/FoodLookupClient.kt` |
 | HEAL Body, charts, exercises | `heal/HealOverview.kt`, `heal/HealTrendChart.kt`, `heal/Exercises.kt` |
+| HEAL goals, scenes | `heal/HealGoals.kt`, `heal/HealScenes.kt` |
 | HEAL connections, Huawei reader | `heal/HealConnections.kt`, `heal/HealHuawei.kt` |
 | MINT shell and Overview | `mint/Mint.kt`, `mint/Overview.kt` |
 | MINT accounts, card look, Receive money QR | `mint/Accounts.kt`, `mint/AccountList.kt`, `mint/CardColor.kt` |
 | MINT transactions, budgets, bills | `mint/Activity.kt`, `mint/Budgets.kt`, `mint/Bills.kt` |
 | MINT credit, installments, paydays | `mint/Plans.kt`, `mint/CardDays.kt`, `mint/Paydays.kt` |
 | MINT waiting records and interest; review | `mint/Interest.kt`, `mint/MintReview.kt` |
-| MINT outbreak, settings | `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
+| Outbreak pick, MINT settings | `mint/OutbreakPanel.kt`, `mint/MintSettings.kt` |
 | BASE | `base/Base.kt` (page shell, Today, record forms, Things), `base/BaseLists.kt` (Chores, Done before, Stock, Shopping), `base/RecordPages.kt` (a chore, a supply, an item), `base/BaseRecipes.kt`, `base/CookView.kt`, `base/HouseView.kt`, `base/BerryPlots.kt` |
 | LINK Today, People, settings | `link/Link.kt`, `link/TodayPage.kt`, `link/LinkPages.kt` (scenes and shared rows) |
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
@@ -400,9 +419,12 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |
 | WORLD game kit: pause, save and leave, book lines, floor tiles, purse, day bar, picked frame | `world/WorldGameKit.kt` |
-| WORLD art, Game Corner | `world/WorldArt.kt`, `world/WorldGameCorner.kt`, `world/WorldGames2.kt` |
+| WORLD art, Game Corner | `world/WorldArt.kt`, `world/WorldGameCorner.kt`, `world/WorldGames2.kt`, `world/WorldGateRun.kt` |
+| WORLD region games' screens | See `world-core` above, one row for each game |
 | Pokémon tab and PC | `pokemon/Collection.kt` |
 | One Pokémon, Pokédex, Bag, Mart | `pokemon/PokemonDetail.kt`, `pokemon/Pokedex.kt`, `pokemon/Bag.kt`, `pokemon/Mart.kt` |
+| Lures, a found Pokémon, Apricorn Ball choice, using an item | `pokemon/Lures.kt`, `pokemon/EncounterPopup.kt`, `pokemon/BallPick.kt`, `pokemon/ItemUse.kt` |
+| Special Pokémon page, lifetime marks | `screens/Special.kt`, `screens/MarksBox.kt` |
 | Parties, perks, Guardians, module methods | `pokemon/PartyPanel.kt`, `pokemon/PerksPanel.kt`, `pokemon/Guardians.kt`, `pokemon/MethodPanel.kt` |
 
 ### GEAR (`gear/`)
@@ -430,7 +452,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Side panel | `launcher/SidePanel.kt`, `launcher/PanelModel.kt`, `launcher/PanelTiles.kt`, `launcher/PanelEditors.kt` |
 | Clock band and app band on the home page | `launcher/Bands.kt` |
 | Pokémon walking in the town | `launcher/Town.kt`, `launcher/TownBehavior.kt`, `launcher/TownQuirks.kt` |
-| Dungeon floors, traps, tiles | `world-core/.../floor/FloorGenerator.kt`, `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
+| Dungeon floors, traps, tiles | `world-core` `floor/FloorGenerator.kt`, `launcher/DungeonFloor.kt`, `launcher/TownFloor.kt` |
 | Town maps from the games | `launcher/TownMapFloor.kt` |
 | Weather and forecast | `launcher/Forecast.kt`, `launcher/ForecastPage.kt`, `launcher/WeatherLayer.kt` |
 | Launcher boxes, menus and settings lines | `launcher/PmdUi.kt`, `launcher/LauncherControls.kt` |

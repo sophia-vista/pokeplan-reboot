@@ -651,9 +651,9 @@ A box wallpaper is tiled and mirrored like the app's PixelBackground, with its t
 
 The night tint is quantized to 20 steps so a slowly changing dusk does not build a new picture every minute.
 
-### WidgetArt.withoutEmptyRowsBelow
+### WidgetArt.drawnPart
 
-The regular sprites have empty rows under the feet. They are trimmed so the buddy stands on its shadow, as the animated frames do.
+The regular sprites have empty space on every side. It is trimmed so the buddy stands on the line and its shadow fits its body, as in the app.
 
 ### WidgetArt frame scale
 

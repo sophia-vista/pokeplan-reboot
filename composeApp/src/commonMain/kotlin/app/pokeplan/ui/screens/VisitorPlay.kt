@@ -113,13 +113,12 @@ internal fun StageGuestSprite(guest: StageGuest, calm: Boolean, modifier: Modifi
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
         AnimatedSprite(
             guest.formId, false, guest.name,
-            Modifier.offset { IntOffset(0, lift.value.dp.roundToPx()) }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Pat ${guest.name}", role = Role.Button) {
+            Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Pat ${guest.name}", role = Role.Button) {
                     guest.onTap()
                     if (!calm) action = SpriteAction.HOP
                     taps++
                 },
-            size = 80.dp, animate = !calm, ground = 6.dp,
+            size = 80.dp, animate = !calm, ground = 6.dp, lift = { -lift.value.dp.toPx() },
             action = action, actionKey = taps, onActionDone = { action = SpriteAction.IDLE },
         )
         AnimatedVisibility(heart, Modifier.align(Alignment.TopCenter).offset(y = (-14).dp), enter = fadeIn() + scaleIn(initialScale = 0.5f), exit = fadeOut()) {
@@ -290,7 +289,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
         )
         Box(
             Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.S)
-                .offset { IntOffset(roam.value.dp.roundToPx(), lift.value.dp.roundToPx()) }
+                .offset { IntOffset(roam.value.dp.roundToPx(), 0) }
                 .onGloballyPositioned { spriteBounds = it.boundsInRoot() }
                 .pointerInput(doing, play, bid) {
                     when {
@@ -331,7 +330,7 @@ internal fun VisitorScene(model: AppModel, visitor: Visitor, visit: Visit?, say:
                 },
         ) {
             AnimatedSprite(
-                formId, false, name, size = 96.dp, animate = !reduce,
+                formId, false, name, size = 96.dp, animate = !reduce, lift = { -lift.value.dp.toPx() },
                 action = action, actionKey = moves, onActionDone = { action = SpriteAction.IDLE }, cosmetic = look,
             )
         }

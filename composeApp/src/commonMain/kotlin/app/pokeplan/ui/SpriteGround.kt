@@ -47,6 +47,10 @@ class Ground internal constructor(val shadow: SpriteShadow, val rest: Int, priva
     }
 }
 
+data class HeadPoint(val dx2: Int, val up: Int) {
+    fun aboveGround(width: Int, ground: Ground): HeadPoint = HeadPoint(dx2 + width - 2 * ground.x, up + ground.raised)
+}
+
 class Footing internal constructor(val left: Int, val top: Int, val shadowX: Int, val shadowY: Int)
 
 fun footing(ground: Ground, height: Int, frame: Int, centreX: Int, line: Int, scale: Int, reach: Int = Int.MAX_VALUE): Footing {
@@ -57,16 +61,20 @@ fun footing(ground: Ground, height: Int, frame: Int, centreX: Int, line: Int, sc
     return Footing(left, top, left + (ground.x + ground.right(frame)) * scale, line - (ground.rest - down + held) * scale)
 }
 
+fun lineInside(line: Int, bottom: Int, ground: Ground, scale: Int): Int = minOf(line, bottom + ground.raised * scale)
+
+fun halfPixel(scenePixel: Int): Int = (scenePixel + 1) / 2
+
 fun olderPixel(scenePixel: Int, boxPx: Float, width: Int, height: Int): Int =
-    minOf((scenePixel + 1) / 2, (boxPx / maxOf(width, height)).toInt()).coerceAtLeast(1)
+    minOf(halfPixel(scenePixel), (boxPx / maxOf(width, height)).toInt()).coerceAtLeast(1)
 
 fun olderFooting(width: Int, height: Int, centreX: Int, line: Int, scale: Int, scenePixel: Int): Footing =
     Footing(centreX - width * scale / 2, line - height * scale, centreX, line - olderShadow(width, scale, scenePixel).half * scenePixel)
 
 fun olderShadow(width: Int, scale: Int, scenePixel: Int): SpriteShadow = SpriteShadow.under(width * scale / scenePixel)
 
-fun standingCentre(boxWidth: Int, width: Int, ground: Ground, scale: Int, grid: Int = 1): Int {
+fun standingCentre(boxWidth: Int, width: Int, ground: Ground, scale: Int): Int {
     val spare = boxWidth - width * scale
     val left = if (spare <= 0) spare / 2 else (boxWidth / 2 - ground.x * scale).coerceIn(0, spare)
-    return left.floorDiv(grid) * grid + ground.x * scale
+    return left + ground.x * scale
 }

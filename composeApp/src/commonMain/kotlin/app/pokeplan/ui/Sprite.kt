@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
+import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.theme.Pixel
 
 import androidx.compose.foundation.Canvas
@@ -38,6 +39,7 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.max
 import kotlin.math.min
 
 private val cache = BitmapCache(CacheBudget.STILL_SPRITES)
@@ -185,21 +187,24 @@ private fun rememberStill(formId: Int, shiny: Boolean, look: Look): ImageBitmap?
 }
 
 @Composable
-internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, modifier: Modifier, size: Dp, ground: Dp, scenePixel: Int, shadow: Boolean, flash: Float, lift: Density.() -> Float, cosmetic: String?) {
+internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, modifier: Modifier, size: Dp, ground: Dp, scenePixel: Int, soak: Boolean, flash: () -> Float, lift: Density.() -> Float, cosmetic: String?) {
     val look = rememberLook(formId, shiny, cosmetic)
     val bitmap = look?.let { rememberStill(formId, shiny, it) }
     val body = remember(bitmap) { bitmap?.let(::drawnPart) }
+    val ripple = if (soak) rememberRipple(!LocalReduceMotion.current) else null
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         if (bitmap == null || body == null) return@Canvas
         val line = (this.size.height - ground.toPx()).toInt()
         val scale = olderPixel(scenePixel, min(this.size.width, line.toFloat()), body.width, body.height)
         val centre = (this.size.width / 2).toInt()
         val foot = olderFooting(body.width, body.height, centre, line, scale, scenePixel)
-        if (shadow) spriteShadow(olderShadow(body.width, scale, scenePixel), foot.shadowX, foot.shadowY, scenePixel)
-        flashed(flash) { alpha, filter ->
+        val dry = if (soak) soaked(0, body.height) else body.height
+        ripple?.let { rippleAt(it, centre, line, scenePixel) }
+        if (!soak) spriteShadow(olderShadow(body.width, scale, scenePixel), foot.shadowX, foot.shadowY, scenePixel)
+        flashed(flash()) { alpha, filter ->
             drawImage(
-                bitmap, srcOffset = body.topLeft, srcSize = body.size,
-                dstOffset = IntOffset(foot.left, foot.top - lift().toInt()), dstSize = body.size * scale,
+                bitmap, srcOffset = body.topLeft, srcSize = IntSize(body.width, dry),
+                dstOffset = IntOffset(foot.left, foot.top + (body.height - dry) * scale - lift().toInt()), dstSize = IntSize(body.width, dry) * scale,
                 alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
             )
         }
@@ -209,9 +214,17 @@ internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, mod
 internal fun drawnPart(image: ImageBitmap): IntRect? {
     val pixels = IntArray(image.width * image.height)
     image.readPixels(pixels)
-    val drawn = pixels.indices.filter { pixels[it] ushr 24 != 0 }
-    if (drawn.isEmpty()) return null
-    return IntRect(drawn.minOf { it % image.width }, drawn.first() / image.width, drawn.maxOf { it % image.width } + 1, drawn.last() / image.width + 1)
+    var left = image.width
+    var top = image.height
+    var right = 0
+    var bottom = 0
+    for (y in 0 until image.height) for (x in 0 until image.width) if (pixels[y * image.width + x] ushr 24 != 0) {
+        left = min(left, x)
+        top = min(top, y)
+        right = max(right, x + 1)
+        bottom = y + 1
+    }
+    return if (right == 0) null else IntRect(left, top, right, bottom)
 }
 
 private const val SPILL = 1.1f

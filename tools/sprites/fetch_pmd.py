@@ -279,6 +279,7 @@ def main():
             for fid in sorted(credits):
                 fh.write(f'{fid}\t{credits[fid]}\n')
     print(f'portraits: {len(portraits)} strips ({sum(p[1] for p in portraits.values())} with a shiny)', file=sys.stderr)
+    print('now run tools/sprites/fetch_ground.py, then tools/assets/manifest.py', file=sys.stderr)
 
 
 if __name__ == '__main__':

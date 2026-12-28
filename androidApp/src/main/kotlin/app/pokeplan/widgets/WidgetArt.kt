@@ -17,6 +17,7 @@ import app.pokeplan.ui.SpriteShadow
 import app.pokeplan.ui.StatusKind
 import app.pokeplan.ui.emote
 import app.pokeplan.ui.footing
+import app.pokeplan.ui.lineInside
 import app.pokeplan.ui.olderFooting
 import app.pokeplan.ui.olderShadow
 import app.pokeplan.ui.standingCentre
@@ -142,7 +143,7 @@ object WidgetArt {
             val sprite = cosmetic?.let { key -> (if (shiny) asset(context, "cosmetic/$key-shiny.png") else null) ?: asset(context, "cosmetic/$key.png") }
                 ?: asset(context, "sprites/${if (shiny) "$formId-shiny" else "$formId"}.png")
                 ?: return@remember null
-            standingOlder(withoutEmptyRowsBelow(sprite), 2)
+            standingOlder(drawnPart(sprite), 2)
         }
 
     private fun pmdFrames(context: Context, formId: Int, shiny: Boolean, cosmetic: String?): List<Bitmap>? {
@@ -157,15 +158,13 @@ object WidgetArt {
         return if (asset(context, "cosmetic/$cosmetic.png") != null) null else formId
     }
 
-    private fun withoutEmptyRowsBelow(sprite: Bitmap): Bitmap {
-        val row = IntArray(sprite.width)
-        var bottom = sprite.height
-        while (bottom > 1) {
-            sprite.getPixels(row, 0, sprite.width, 0, bottom - 1, sprite.width, 1)
-            if (row.any { it ushr 24 != 0 }) break
-            bottom--
-        }
-        return if (bottom == sprite.height) sprite else Bitmap.createBitmap(sprite, 0, 0, sprite.width, bottom)
+    private fun drawnPart(sprite: Bitmap): Bitmap {
+        val pixels = IntArray(sprite.width * sprite.height)
+        sprite.getPixels(pixels, 0, sprite.width, 0, 0, sprite.width, sprite.height)
+        val columns = (0 until sprite.width).filter { x -> (0 until sprite.height).any { y -> pixels[y * sprite.width + x] ushr 24 != 0 } }
+        val rows = (0 until sprite.height).filter { y -> (0 until sprite.width).any { x -> pixels[y * sprite.width + x] ushr 24 != 0 } }
+        if (columns.isEmpty()) return sprite
+        return Bitmap.createBitmap(sprite, columns.first(), rows.first(), columns.last() - columns.first() + 1, rows.last() - rows.first() + 1)
     }
 
     private class Sheet(val dir: String, val art: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean, groundRow: String? = null) {
@@ -240,7 +239,7 @@ object WidgetArt {
             while (index < times.size - 1 && elapsed + times[index] <= at) { elapsed += times[index]; index++ }
             val picture = Bitmap.createBitmap(sheet, index * w, 0, w, h)
             if (ground == null) standingOlder(picture, scale)
-            else standing(picture, scale, footing(ground, h, index, standingCentre(CANVAS, w, ground, scale), LINE, scale, reach = CANVAS - LINE), ground.shadow, scale)
+            else standing(picture, scale, footing(ground, h, index, standingCentre(CANVAS, w, ground, scale), lineInside(LINE, CANVAS, ground, scale), scale, reach = 0), ground.shadow, scale)
         }
     }
 
