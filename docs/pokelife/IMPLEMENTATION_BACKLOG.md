@@ -25,7 +25,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | Sealed data is never lost, no plain text left behind, save recovery | REP-300, 301, 302 | F1 | Written, PR 870 |
-| No release when a test fails | REP-316 | F2 | Done, PR 868. A shop test that sometimes fails holds the next release: PR 873 |
+| No release when a test fails | REP-316 | F2 | Done, PRs 868 and 873. PR 873 hardens a shop test that failed once on GitHub; the cause is not known |
 | Calendar sync never changes real events | REP-303 | F3 | Written, PR 869 |
 | A backup says what it missed | REP-318 | F4 | Written, PR 869 |
 | A restore and an event across midnight, tried on a phone | "Waiting on the owner" | F5 | The owner's |
