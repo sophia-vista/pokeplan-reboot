@@ -1039,6 +1039,7 @@ class ScreenshotTest {
             shot("offer-$tag", gentleman, dark, scale, 2280, "Special challenger, 1 of 3")
             shot("duel-$tag", duel, dark, scale)
         }
+        shot("duel-start-dark", app.pokeplan.world.MaisonChallenge.start(mature, false), true)
         shot("duel-won-dark", duel.copy(duel = duel.duel!!.copy(foeHp = listOf(0, 0, 0))), true)
         shot("team-empty-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 3000, "More", "Team")
         shot("fresh-dark", app.pokeplan.world.Maison.start(9, now))

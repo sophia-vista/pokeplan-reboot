@@ -53,9 +53,9 @@ import app.pokeplan.world.MaisonTeams
 private const val STAGE_WIDE = 160
 private const val STAGE_HIGH = 144
 private const val STAGE_BOX = 64
-private const val FOE_TOP = 18
-private const val MINE_TOP = 60
-private const val HIT_Y = 68
+private const val FOE_TOP = 12
+private const val MINE_TOP = 62
+private const val HIT_Y = 62
 
 @Composable
 private fun pixels(count: Int) = with(LocalDensity.current) { count.toDp() }
