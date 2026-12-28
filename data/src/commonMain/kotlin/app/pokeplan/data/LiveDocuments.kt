@@ -65,7 +65,7 @@ class LiveDocuments(private val store: DataStore) {
             LINK -> store.linkTables.holdsSealedRows()
             else -> false
         }
-        return rows || q.liveNames().executeAsList().any { (it == name || it.startsWith("$ASIDE$name:")) && q.liveRead(it).executeAsOne().let { text -> RowCipher.isSealed(text) || it.startsWith("$ASIDE$name:locked:") } }
+        return rows || q.liveSealedCopies(name, "$ASIDE$name:%", "$ASIDE$name:locked:%").executeAsOne() > 0L
     }
 
     private fun lockedNow(name: String): Boolean = when (name) {

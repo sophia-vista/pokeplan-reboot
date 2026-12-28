@@ -60,8 +60,18 @@ class OffPhoneBackup(
             made.delete()
             back.delete()
         }
-        copies().drop(keep).forEach { runCatching { folder.delete(it.name) } }
+        copies().drop(keep).filterNot { leftOut.isNotEmpty() && mayHoldAny(it, leftOut, schema) }.forEach { runCatching { folder.delete(it.name) } }
         return Result.Done(nowMillis, leftOut, missing)
+    }
+
+    private fun mayHoldAny(copy: Copy, modules: List<String>, schema: Int): Boolean {
+        val file = File.createTempFile("offphone-old", ".zip", scratch)
+        return try {
+            val inside = (if (read(copy, file)) BackupArchive.check(file, schema) as? BackupArchive.Checked.Ready else null)?.names
+            inside == null || modules.any { it in inside }
+        } finally {
+            file.delete()
+        }
     }
 
     fun read(copy: Copy, into: File): Boolean = try { folder.read(copy.name, into) } catch (e: Exception) { false }

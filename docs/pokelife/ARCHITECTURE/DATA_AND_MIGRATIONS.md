@@ -193,7 +193,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
 - PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
 - The launcher's layout and settings are in every backup, as the `launcher` document, not sealed in a saved file. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
-- While a module cannot be opened, the newest daily backup that still holds it is never deleted.
+- While a module cannot be opened, the newest daily backup that still holds it is never deleted, and neither are off-phone copies that hold it.
 - A lost backup key is replaced only after a day, or at once when no sealed backup exists.
 - A backup dated in the future does not stop the daily one, and is the last to be put back.
 - When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.

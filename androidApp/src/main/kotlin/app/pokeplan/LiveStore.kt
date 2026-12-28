@@ -275,7 +275,7 @@ object LiveStore {
             }
             return Opened(AndroidDatabase.open(context), legacy = step == SaveRecovery.Step.OLDER, restore = step == SaveRecovery.Step.PENDING)
         }
-        val gone = recovery.wasLive && !recovery.databaseExists
+        val gone = !recovery.databaseExists && (recovery.wasLive || step == SaveRecovery.Step.MOVING)
         if (!gone) {
             val first = runCatching { AndroidDatabase.open(context).also { s -> if (s.integrityIssues(full = false).isNotEmpty()) { s.close(); error("integrity") } } }
             first.getOrNull()?.let { return Opened(it, legacy = !recovery.oldFilesKept, restore = false) }
@@ -290,8 +290,9 @@ object LiveStore {
     private fun backupKey(context: Context, now: Long): RowCipher {
         val missing = File(context.filesDir, SaveRecovery.KEY_MISSING)
         return try {
-            KeystoreBackupKey.cipher(create = !LiveBackup.anySealed(File(context.filesDir, "backups"))).also { missing.delete() }
+            KeystoreBackupKey.cipher().also { missing.delete() }
         } catch (e: KeyMissingException) {
+            if (!LiveBackup.anySealed(File(context.filesDir, "backups"))) return KeystoreBackupKey.cipher(create = true)
             val since = missing.takeIf { it.exists() }?.readText()?.toLongOrNull()?.takeIf { it <= now }
             if (since == null) missing.writeText(now.toString())
             if (since == null || now - since < LiveBackup.DAY) throw e
@@ -310,9 +311,10 @@ object LiveStore {
     private fun hasEveryKey(s: DataStore): Boolean = listOf(s.mintCipher, s.healCipher, s.careCipher, s.linkCipher, s.notesCipher).none { it == null }
 
     private fun useKeys(s: DataStore) {
-        fun key(name: String): RowCipher? =
-            runCatching { keyFor(name, create = !s.live.holdsSealed(name) && !(name == LiveDocuments.NOTES && s.live.holdsSealed(LiveDocuments.PLACES))) }
-                .onFailure { Log.w(TAG, "no key for $name this run: ${it.javaClass.simpleName}") }.getOrNull()
+        fun held(name: String) = s.live.holdsSealed(name) || (name == LiveDocuments.NOTES && s.live.holdsSealed(LiveDocuments.PLACES))
+        fun key(name: String): RowCipher? = runCatching {
+            try { keyFor(name, create = false) } catch (e: KeyMissingException) { if (held(name)) throw e; keyFor(name, create = true) }
+        }.onFailure { Log.w(TAG, "no key for $name this run: ${it.javaClass.simpleName}") }.getOrNull()
         if (s.mintCipher == null) s.mintCipher = key(LiveDocuments.MINT)
         if (s.healCipher == null) s.healCipher = key(LiveDocuments.HEAL)
         if (s.careCipher == null) s.careCipher = key(LiveDocuments.CARE)
