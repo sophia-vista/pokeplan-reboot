@@ -813,7 +813,7 @@ private fun RescueScene(state: RescueState, place: Place, visiting: Int?, tap: (
                     val frames = listOfNotNull(calm, strips.hurt[foe])
                     val tall = frames.maxOf { it.animation.height }
                     val zoom = minOf(if (boss) pixel * 3 else pixel * 2, (w * 0.4f / frames.maxOf { it.animation.width }).toInt(), (h * 0.38f / tall).toInt()).coerceAtLeast(pixel)
-                    stand(shown, now, room.middle(room.foe) + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, room.feet(room.foe) - 0.25f * tall * zoom, zoom)
+                    stand(shown, now, room.middle(room.foe) + if (struck) sin(now * 60f) * 4.dp.toPx() else 0f, room.feet(room.foe) - 0.25f * shown.animation.height * zoom, zoom)
                 }
                 val fighters = attackers
                 val spots = room.fighters(fighters.size)
