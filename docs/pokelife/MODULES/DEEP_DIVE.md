@@ -62,7 +62,7 @@ The owner asked for the roguelike on 26 December 2026. It ships in four slices: 
 ## Moves, growth and base
 
 - **Moves:** the leader and each ally have up to four damaging moves from their own learnset, different types first, refilled each floor. Uses: 6 up to 50 power, 5 up to 70, else 3.
-- **Floors:** 56 by 32 squares, the games' size, with every wall piece of the games' tilesets.
+- **Floors:** 56 by 32 squares, the games' size, with every wall piece of the games' tilesets. Each place uses its real dungeon's settings (rooms, links, hallways, dead ends, shape), its five floors spread from that dungeon's first to its last. Water is still left out.
 - **Fights run on the grid engine** (`FEATURES/BATTLE_SYSTEMS.md`): ranges, sight, walls and how foes think are its rules. A move aims itself; with nothing in range it is not spent.
 - **Damage:** the games' formula (pret/pmd-red): attack plus move power, less a share of defense, plus a level term, then the type, 1.5 for a move of your own type, and a swing of an eighth either way. Move power is the main games' power divided by 3, a regular attack 8. A foe's hit is then taken at 0.14 plus 0.01 a floor. *(tune)*
 - **Types:** the games' type chart. Super effective x1.4, not very x0.7, no effect x0.5, each of a foe's two types counting.

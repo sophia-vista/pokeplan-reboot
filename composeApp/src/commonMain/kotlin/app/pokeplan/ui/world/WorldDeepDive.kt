@@ -100,6 +100,8 @@ import app.pokeplan.world.DivePerks
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
 import app.pokeplan.world.DiveWalls
+import app.pokeplan.world.floor.FloorStyle
+import app.pokeplan.world.floor.FloorStyles
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -151,10 +153,12 @@ private val DiveSnare.tile: Int get() = when (this) {
 
 internal class DiveFloor(val map: List<String>, val stairs: DiveSpot, val shop: DiveRoom?, val house: DiveRoom?, val rooms: List<DiveRoom>)
 
-internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN): DiveFloor {
+internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN, before: Int = -1): DiveFloor {
+    val place = FloorStyles.of(DiveRun.places[DiveRun.place(seed, floor, before)].tiles)
     val made = DungeonFloor.build(
         2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0,
         shop = door == DiveDoor.SHOP, house = door == DiveDoor.HOUSE || door == DiveDoor.VAULT,
+        look = place?.deep((floor - 1) % DiveRun.SECTION, DiveRun.SECTION) ?: FloorStyle(),
     )
     val map = (0 until made.rows).map { y -> (0 until made.cols).joinToString("") { x -> if (made.map.at(x, y) == TownCell.GROUND) "." else "#" } }
     fun room(r: app.pokeplan.world.floor.FloorRect?) = r?.let { DiveRoom(it.x, it.y, it.w, it.h) }
@@ -173,7 +177,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
     var progress by remember { mutableStateOf(model.data.world.diveProgress) }
     fun fresh(hero: Int): DiveState {
         val seed = model.store.nowMillis
-        val made = diveFloor(seed, 1)
+        val made = diveFloor(seed, 1, before = model.data.world.diveProgress.lastStart)
         return DeepDive.start(made.map, made.stairs, seed, hero, model.data.world.diveProgress, made.shop, made.house, made.rooms)
     }
     var state by remember { mutableStateOf(model.data.world.dive?.let { DeepDive.prepared(it) }) }
@@ -219,7 +223,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
     fun deeper(door: DiveDoor) {
         val now = state?.takeIf { it.atStairs } ?: return
         model.tap(Sfx.STAIRS_DOWN)
-        val made = diveFloor(now.seed, now.floor + 1, door)
+        val made = diveFloor(now.seed, now.floor + 1, door, now.after)
         take(DeepDive.descend(now, made.map, made.stairs, made.shop, made.house, made.rooms, door))
     }
 

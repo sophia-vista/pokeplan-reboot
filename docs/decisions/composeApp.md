@@ -2985,3 +2985,17 @@ Sprites and people are drawn at a whole number of screen pixels for each art pix
 ### Ace Tournament engine
 
 `assets/paldea/showdown.js` is `@pkmn/sim` with the small adapter in `tools/paldea/engine.js`, run by quickjs-kt. It sits in composeApp, not world-core, because world-core has only a JVM target and Android needs quickjs-kt's Android library. QuickJS is confined to one lane and closed when the screen is left, which frees about 27 MB. The team screen keeps "Start the battle" at the foot, because a large collection would push it far below the list.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/RescueRoom.kt`
+
+### The room and everyone in it share one grid
+
+The room is an odd number of squares wide and is centred, so what the screen cuts off is the same on both sides and the middle of the screen is the middle of a square. Pokémon used to be placed by shares of the picture while the floor started at its left edge, which put them a fifth of a square off and the back row on the bottom wall. The square is the largest that still gives six rows, so a wide screen gets a wider room, not a lower one.
+
+### The room follows the foe that is shown
+
+The room, its tiles and the foe all go by the floor that is held on screen for a second, not the live floor, which can pass several floors a second and changed the walls behind a foe still standing there. It is built once per floor and size.
+
+### Walls use the full wall sheet
+
+Walls are drawn from the tileset's `-auto` sheet with all 47 pieces. The nine-piece sheet has none for a wall one square thick. `tiny-woods` reads from `rr-14`, the same tileset in full, because the third ground square of the old sheet is the edge of a pond.

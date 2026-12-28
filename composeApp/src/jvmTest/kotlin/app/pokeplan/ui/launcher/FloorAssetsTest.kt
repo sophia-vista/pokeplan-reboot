@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.world.RescueFoes
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +17,9 @@ class FloorAssetsTest {
 
     @Test
     fun everyOrganicTownHasItsFullAutotileSet() {
-        (TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { it.first }.filter(TownTiles::organic).forEach { scene ->
+        val rescue = RescueFoes.themes.flatMap { it.tiles }
+        assertTrue(rescue.all(TownTiles::organic))
+        (rescue + (TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { it.first }.filter(TownTiles::organic)).forEach { scene ->
             val auto = File(tiles, TownTiles.source(scene) + "-auto.png")
             assertTrue(auto.isFile, "$scene needs ${auto.name}")
             val image = javax.imageio.ImageIO.read(auto)

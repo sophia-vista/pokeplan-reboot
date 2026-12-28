@@ -10,7 +10,7 @@ Game rules stay owned by `docs/pokelife/` (it wins on any disagreement); these p
 | [app-core](app-core.md) | 272 |
 | [base-core](base-core.md) | 16 |
 | [care-core](care-core.md) | 19 |
-| [composeApp](composeApp.md) | 629 |
+| [composeApp](composeApp.md) | 632 |
 | [data](data.md) | 64 |
 | [heal-core](heal-core.md) | 34 |
 | [integrations-core](integrations-core.md) | 37 |
@@ -20,5 +20,5 @@ Game rules stay owned by `docs/pokelife/` (it wins on any disagreement); these p
 | [plan-core](plan-core.md) | 36 |
 | [pokemon-core](pokemon-core.md) | 65 |
 | [repo-tooling](repo-tooling.md) | 11 |
-| [tools](tools.md) | 173 |
-| [world-core](world-core.md) | 70 |
+| [tools](tools.md) | 174 |
+| [world-core](world-core.md) | 73 |

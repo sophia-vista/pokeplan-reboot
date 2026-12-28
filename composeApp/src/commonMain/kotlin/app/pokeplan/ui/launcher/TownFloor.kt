@@ -44,6 +44,8 @@ import app.pokeplan.ui.orNull
 import app.pokeplan.ui.rememberFadeIn
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PmdText
+import app.pokeplan.world.floor.FloorStyle
+import app.pokeplan.world.floor.FloorStyles
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import res.Res
 import kotlin.math.ceil
@@ -52,16 +54,18 @@ import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 internal object TownTiles {
-    private val explorersOf = mapOf(
+    private val fullSheets = mapOf(
         "lush-prairie" to "ex-090", "apple-woods" to "ex-005", "dusk-forest" to "ex-033", "deep-dusk-forest" to "ex-035", "drenched-bluff" to "ex-002",
         "craggy-coast" to "ex-006", "beach-cave" to "ex-001", "brine-cave" to "ex-039", "crystal-cave" to "ex-022", "crystal-cave-deep" to "ex-023",
         "crystal-crossing" to "ex-024", "dark-hill" to "ex-028", "dark-hill-deep" to "ex-029", "deep-sealed-ruin" to "ex-031", "concealed-ruins" to "ex-050",
-        "amp-plains" to "ex-014",
+        "amp-plains" to "ex-014", "tiny-woods" to "rr-14",
     )
 
-    fun source(scene: String): String = explorersOf[scene] ?: scene
+    fun source(scene: String): String = fullSheets[scene] ?: scene
 
     fun organic(scene: String): Boolean = source(scene).let { it.startsWith("ex-") || it.startsWith("rr-") }
+
+    fun look(scene: String, seed: Long): FloorStyle = FloorStyles.of(scene)?.on(seed)?.acrossPages() ?: FloorStyle()
 
     fun seed(scene: String, epochDay: Long, roll: Int): Long = scene.hashCode().toLong() * 1_000_003L + epochDay * 7_919L + roll
 }
@@ -144,9 +148,8 @@ internal fun FloorBackdrop(scene: String, floor: DungeonFloor, pixel: Int, weath
                 val i = (y * floor.cols + x) * 3
                 val cell = map.at(x, y)
                 if (cell != TownCell.GROUND && floor.organic) {
-                    val roll = ((x * 73856093) xor (y * 19349663) xor (seed * 83492791)).let { (it ushr 3) % 100 }
-                    val variant = if (roll < 80) 0 else if (roll < 90) 1 else 2
-                    out[i] = Autotile.column(map, x, y) * TILE; out[i + 1] = ((if (cell == TownCell.WATER) 3 else 0) + variant) * TILE; out[i + 2] = 1
+                    val (ax, ay) = Autotile.piece(map, x, y, seed)
+                    out[i] = ax * TILE; out[i + 1] = ay * TILE; out[i + 2] = 1
                 } else {
                     val (ax, ay) = map.atlas(x, y, seed)
                     out[i] = ax * TILE; out[i + 1] = ay * TILE; out[i + 2] = map.innerCorners(x, y) shl 1
