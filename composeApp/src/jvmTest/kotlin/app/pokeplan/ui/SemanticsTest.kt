@@ -22,11 +22,13 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 private fun SemanticsNode.semanticsTree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.semanticsTree() }
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SemanticsTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
     private val density = 1.5f
 

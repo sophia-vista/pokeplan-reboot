@@ -121,9 +121,11 @@ import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class ScreenshotTest {
+    @get:Rule val uiThread = UiThread()
     /** The scene's clock as an `interact` block may advance it: it renders its own frames from here and leaves the new time behind. */
     private var frameNanos = 0L
 
@@ -1005,13 +1007,13 @@ class ScreenshotTest {
             var nanos = frameNanos
             labels.forEach { label ->
                 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.filter { n ->
                     androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
                         tree(n).any { c ->
                             c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
                                 c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
                         }
-                }
+                }.minBy { tree(it).size }
                 node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
                 repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
             }
@@ -1037,6 +1039,7 @@ class ScreenshotTest {
             shot("offer-$tag", gentleman, dark, scale, 2280, "Special challenger, 1 of 3")
             shot("duel-$tag", duel, dark, scale)
         }
+        shot("duel-start-dark", app.pokeplan.world.MaisonChallenge.start(mature, false), true)
         shot("duel-won-dark", duel.copy(duel = duel.duel!!.copy(foeHp = listOf(0, 0, 0))), true)
         shot("team-empty-dark", app.pokeplan.world.Maison.start(9, now), true, 1f, 3000, "More", "Team")
         shot("fresh-dark", app.pokeplan.world.Maison.start(9, now))

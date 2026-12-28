@@ -17,14 +17,17 @@ import app.pokeplan.core.pokemon.LevelPlan
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.TestThreadQueue
+import app.pokeplan.ui.UiThread
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class LevelUpManyPageTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
 
     private fun model(candies: Int, more: List<OwnedPokemon>.() -> List<OwnedPokemon> = { this }): AppModel {

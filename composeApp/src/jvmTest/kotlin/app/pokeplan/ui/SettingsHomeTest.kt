@@ -24,9 +24,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class SettingsHomeTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock {
         override fun nowMillis() = 1_750_000_000_000L
     }
