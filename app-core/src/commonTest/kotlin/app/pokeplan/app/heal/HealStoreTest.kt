@@ -670,4 +670,28 @@ class HealStoreTest {
         s.heal.erase(HealKinds.FOODS)
         assertTrue(s.heal.data.foodTable.isEmpty() && s.heal.data.foods.isEmpty())
     }
+
+    @Test
+    fun drinkSizesAreKeptSortedAndTheUsualOnesAreNotStored() {
+        val s = setup()
+        assertEquals(listOf(150, 250, 330, 500), HealRules.drinkSizes(s.heal.data.settings))
+        s.heal.setDrinkSizes(listOf(750, 200, 250, 200, 0, 9000))
+        assertEquals(listOf(200, 250, 750), HealRules.drinkSizes(s.heal.data.settings))
+        assertEquals(listOf(200, 250, 750), HealRules.drinkSizes(HealStore(s.storage, s.clock, s.spy, utc).data.settings), "they survive a restart")
+        s.heal.setDrinkSizes(listOf(500, 330, 250, 150))
+        assertNull(s.heal.data.settings.drinkSizesMl)
+        s.heal.setDrinkSizes(listOf(1, 2, 3, 4, 5, 6, 7))
+        assertEquals(6, HealRules.drinkSizes(s.heal.data.settings).size)
+        s.heal.setDrinkSizes(emptyList())
+        assertEquals(HealRules.USUAL_DRINKS_ML, HealRules.drinkSizes(s.heal.data.settings))
+    }
+
+    @Test
+    fun aNewDrinkSizeIsCheckedBeforeItIsAdded() {
+        val six = listOf(100, 200, 300, 400, 500, 600)
+        assertTrue(HealRules.checkDrinkSize(listOf(250), 750) is app.pokeplan.kit.Check.Ok)
+        listOf(listOf(250) to 250, six to 700, listOf(250) to 0, listOf(250) to 5001).forEach { (sizes, ml) ->
+            assertTrue(HealRules.checkDrinkSize(sizes, ml) is app.pokeplan.kit.Check.Refused, "$ml")
+        }
+    }
 }

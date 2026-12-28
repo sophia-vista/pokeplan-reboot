@@ -150,4 +150,42 @@ class RecipesTest {
         val added = RecipeRules.newShoppingLines(lines, existing)
         assertEquals(listOf("1 cup flour", "x".repeat(BaseRules.TITLE_MAX)), added)
     }
+
+    private fun kept(name: String, quantity: Long? = 1000, low: Long? = null, unit: String = "", archived: Boolean = false) =
+        Supply(name, name, quantityMilli = quantity, lowMilli = low, unit = unit, archived = archived)
+
+    private fun note(line: String, vararg supplies: Supply): String? = RecipeRules.inStock(line, supplies.toList())?.let(RecipeRules::stockNote)
+
+    @Test
+    fun anIngredientIsInStockWhenItsNameIsTheSameFood() {
+        assertEquals("In Stock: 12 cloves", note("8 cloves garlic, minced", kept("Garlic", 12_000, unit = "cloves")))
+        assertEquals("In Stock: 1 bottle", note("1/2 cup soy sauce", kept("Soy sauce", unit = "bottle")))
+        assertEquals("In Stock: 1", note("2 large eggs (beaten)", kept("egg")))
+        assertEquals("In Stock: 1", note("3 bay leaves", kept("Bay leaf")))
+        assertEquals("In Stock: 1", note("4 tomatoes", kept("Tomato")))
+        assertEquals("In Stock: 1", note("1 pinch of salt", kept("Salt")))
+        assertEquals("In Stock: 1", note("salt to taste", kept("Salt")))
+    }
+
+    @Test
+    fun aLookAlikeIsNeverTakenForTheIngredient() {
+        assertNull(note("2 tbsp sesame oil", kept("Oil")))
+        assertNull(note("1 tbsp rice vinegar", kept("Rice"), kept("Vinegar")))
+        assertNull(note("1 eggplant", kept("Egg")))
+        assertNull(note("salt and pepper", kept("Salt")))
+        assertNull(note("2 cups", kept("Cups of tea")))
+    }
+
+    @Test
+    fun onlyACountedSupplyThatIsNotLowIsEnough() {
+        fun enough(vararg s: Supply) = RecipeRules.inStock("1 kg rice", s.toList())?.enough
+        assertEquals(true, enough(kept("Rice", 5000, low = 1000)))
+        assertEquals(false, enough(kept("Rice", 1000, low = 1000)))
+        assertEquals("In Stock, but low", note("1 kg rice", kept("Rice", 1000, low = 1000)))
+        assertEquals(false, enough(kept("Rice", null)))
+        assertEquals("In Stock, not counted", note("1 kg rice", kept("Rice", null)))
+        assertNull(enough(kept("Rice", 0)))
+        assertNull(enough(kept("Rice", archived = true)))
+        assertEquals(true, enough(kept("Rice", null), kept("rice", 2000)), "the counted one decides")
+    }
 }

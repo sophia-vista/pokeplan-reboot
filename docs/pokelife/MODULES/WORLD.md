@@ -295,13 +295,6 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 **Look** (not built for Voltorb Flip, REP-273): all the games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
 
-**Decided, not built** (REP-278; the looks in `../DRAWINGS/game-corner-ad-games.png` were not approved):
-
-| Game | Rules | Points |
-|---|---|---|
-| **Level Tower** | Start at level 5. Three towers, one after another, rooms in any order. A foe below your level is beaten and adds its level; any other ends the round. Some rooms double the level or take a little away. The third tower ends in a boss | Towers cleared: 0, 1, 3, 5 |
-| **Flow Shooter** | A block picture of a Pokémon in four colours. Three queues of shooters; only the front of each can be sent. A shooter goes once round the picture and hits exposed blocks of its colour. One with ammo left takes one of five waiting places and can be sent again; a sixth ends the round. Every board can be cleared | 5 for clearing it, else each full fifth of the blocks is a point |
-
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
 ### Region games

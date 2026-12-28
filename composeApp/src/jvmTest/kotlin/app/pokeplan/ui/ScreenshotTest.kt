@@ -3187,6 +3187,26 @@ class ScreenshotTest {
     }
 
     @Test
+    fun smallPicks() {
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f)).forEach { (tone, dark, scale) ->
+            val store = storeWithTeam()
+            store.markRewardsSeen()
+            val model = AppModel(store)
+            model.base.addSupply("Garlic", quantityMilli = 12_000, unit = "cloves")
+            model.base.addSupply("Soy sauce", quantityMilli = 1_000, unit = "bottle")
+            model.base.addSupply("Peppercorns", quantityMilli = 1_000, unit = "pack", lowMilli = 1_000)
+            model.base.addSupply("Bay leaves")
+            model.heal.setDrinkSizes(listOf(200, 250, 500, 750))
+            fun page(name: String, content: @Composable () -> Unit) = render("small-picks-$name-$tone", fontScale = scale, height = 1500) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) { androidx.compose.foundation.layout.Column { content() } } }
+            }
+            page("recipe") { app.pokeplan.ui.base.ShoppingPicker(model, "r", listOf("1 kg chicken", "8 cloves garlic, minced", "1/2 cup soy sauce", "1/2 cup cane vinegar", "3 bay leaves", "1 tsp peppercorns")) {} }
+            page("dates") { app.pokeplan.ui.gear.EverydayTool(model, {}, app.pokeplan.ui.gear.Sum.DATES, listOf("14 Feb 2027", "30")) }
+            page("drinks") { app.pokeplan.ui.heal.DrinkSizes(model) }
+        }
+    }
+
+    @Test
     fun basePages() {
         listOf("chore", "supply", "item", "recipe").forEach { kind ->
             basePage("base-record-$kind", null, height = 1500) { model -> RecordPreview(model, kind) }

@@ -15,7 +15,7 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 | Tool | What it does | Permission | Limits that must hold |
 |---|---|---|---|
 | **Calculator** | Editable sums with brackets and percent, scientific keys, memory, optional history | None | Steps are not rounded silently. Degrees or radians is always visible. Errors are explained |
-| **Everyday sums** | Tip and split, percent, sale and tax, loan, savings, trip cost | None | Results are estimates, never quotes. Rates and assumptions stay beside the result. MINT owns real money |
+| **Everyday sums** | Tip and split, percent, sale and tax, loan, savings, trip cost, dates | None | Results are estimates, never quotes. Rates and assumptions stay beside the result. MINT owns real money |
 | **Currency** | A board of up to 12 currencies; typing in any row changes the rest. A section works out what a purchase really costs with fees | None. Network only to fetch rates | See "Currency" below |
 | **Units** | Converts 16 kinds of measure, with search and starred pairs | None | Bits and bytes, and decimal and binary sizes, are kept apart. No volume to weight without a named ingredient and its density |
 | **Image converter** | Up to 20 pictures to PNG, JPEG or WebP, with quality and a smaller size | None (system picker) | Longest side at most 4096 px. Never enlarges. Location and camera details are always left out. Size and any flattening are shown before saving |
@@ -26,7 +26,7 @@ GEAR is not a life module. It has no trainer rank, no party and no records of a 
 | **PDF to text** | Takes the words out of a typed PDF, to search, copy, save as a text file or send to Notes | None (system picker) | A scanned page has no text, and the page says so. At most 30 MB and 500 pages. A PDF with a password is refused. The file is not kept |
 | **Timer** | Up to 8 named timers, 1 second to 99 hours, that ring with the app closed | Notifications | Says so when the phone cannot promise an exact ring. The shared reminders engine delivers the ring |
 | **Stopwatch** | Laps, fastest and slowest, copy the laps | None | Time must survive the app closing |
-| **World clock** | Time and date in chosen places, a time converted, date sums | None | Daylight saving comes from the phone's time zone data |
+| **World clock** | Time and date in chosen places, a time converted | None | Daylight saving comes from the phone's time zone data |
 | **Flashlight** | Torch, SOS signal, and a screen light in white, warm, red or amber | None | SOS warns about flashing, stops after 5 minutes, and is off under Reduce motion. Screen brightness is not the phone's own brightness. No brightness control where the torch has none |
 | **Picker** | Picks from a list with weights and "skip last"; its second chip tosses a coin and rolls dice (up to 20 dice of 2 to 1000 sides) | None | For fun and choices, not a secure or certified random source |
 | **Compass** | Rose and heading | None | Magnetic north. Never shows an invented heading. True north only with location and a real correction |
@@ -149,7 +149,7 @@ Nothing here is a claim about how a tool behaves on a real phone.
 - 22 tools. **Gear** is a key in the Modules header.
 - The first page shows search, favourites (Units and Currency first), then Time and sums, Pictures and sound, and Around you, each tool with a portrait. Recent tools are under Menu and cannot be cleared yet; a favourite's order is the order it was starred. The camera fills the screen with no header.
 - A helper can only be one of the few species that suit the tool. Its portrait shows inside the tool.
-- **Everyday sums** has six sums. Date sums live in World clock.
+- **Everyday sums** has seven sums. **Dates** says how far a date is from today, in days and in weeks, its weekday and its day of the year, and what date is some days later or earlier.
 - **Timer** and **Stopwatch** use the phone's clock on purpose, so changing the phone's time changes them.
 - **World clock** has 28 fixed places.
 - **Compass** is magnetic only and shows no accuracy or calibration advice.

@@ -272,14 +272,14 @@ private fun RecipeView(model: AppModel, state: RecipesState, r: Recipe, onEdit: 
     }
 }
 
-/** The ingredient lines as shown, all ticked; the player unticks what is already in the cupboard (4.4B). */
 @Composable
-private fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String>, onDone: () -> Unit) {
+internal fun ShoppingPicker(model: AppModel, recipeId: String, lines: List<String>, onDone: () -> Unit) {
     val home = model.base
-    var ticked by remember(lines) { mutableStateOf(lines.indices.toSet()) }
+    val stock = remember(lines) { lines.map { RecipeRules.inStock(it, model.baseData.supplies) } }
+    var ticked by remember(lines) { mutableStateOf(lines.indices.filter { stock[it]?.enough != true }.toSet()) }
     app.pokeplan.ui.screens.UpTo(onDone)
     FormGroup(title = "Add to Shopping") {
-        lines.forEachIndexed { i, line -> ToggleRow(line, i in ticked) { on -> ticked = if (on) ticked + i else ticked - i } }
+        lines.forEachIndexed { i, line -> ToggleRow(line, i in ticked, detail = stock[i]?.let(RecipeRules::stockNote)) { on -> ticked = if (on) ticked + i else ticked - i } }
         PixelButton("Add ${ticked.size}", {
             val before = model.baseData
             val added = home.addToShopping(lines.filterIndexed { i, _ -> i in ticked }, recipeId)

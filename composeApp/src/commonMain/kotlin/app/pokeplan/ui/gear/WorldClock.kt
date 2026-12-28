@@ -1,6 +1,5 @@
 package app.pokeplan.ui.gear
 
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -8,7 +7,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.offsetAt
-import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
@@ -58,12 +56,6 @@ object WorldClock {
         val to = zone(toId) ?: return null
         return time.toInstant(from).toLocalDateTime(to)
     }
-
-    fun daysBetween(a: LocalDate, b: LocalDate): Int = a.daysUntil(b)
-
-    fun addDays(date: LocalDate, days: Int): LocalDate = date.plus(days, DateTimeUnit.DAY)
-
-    fun dayOfYear(date: LocalDate): Int = date.dayOfYear
 
     fun startOf(date: LocalDate, id: String): Instant? = zone(id)?.let { date.atStartOfDayIn(it) }
 }

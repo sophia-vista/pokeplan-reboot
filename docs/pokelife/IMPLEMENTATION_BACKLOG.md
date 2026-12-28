@@ -5,7 +5,7 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-344.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
+- One row per item. Ids are never reused. **Next free id: REP-386.** REP-344 to 384 are given to branches of 28 December 2026. REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** "Order of work" is the one ranked list. A row that is not in it has no place yet.
@@ -60,7 +60,8 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 |---|---|---|---|
 | Pelago, Stadium League, Ace Tournament and Village Defence get a campaign and a long goal, with Rescue Base as the model | REP-281 | F15 | Open |
 | Mint's trend charts | REP-039 | F16 | Open |
-| A recipe leaves unticked what Stock already has | REP-333 | F18 | Open, needs a yes |
+| A recipe leaves unticked what Stock already has | REP-333 | F18 | Done, branch `feat/repo-small-picks` |
+| One look-back page in Me, Stats: PLAN's week and CARE's year of moods | REP-385 | F17 | Open, approved 28 December 2026, pictures first |
 | One set of shared parts: rows, pop-ups, forms, pages, widgets | REP-327 | F19, S2 to S6, E11 | Under way |
 | The today screens and the visual polish | REP-163, 177 | F19 | Open |
 | The documents are true and joined into one set | - | F20 | Done, PR 874 |
@@ -69,7 +70,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 
 | Step | Row | From | State |
 |---|---|---|---|
-| One place for type strengths | REP-337 | E6 | Open, one question below |
+| One place for type strengths, each game keeping its own | REP-337 | E6 | Open |
 | Join Avenue and Rescue Base never stand still after a clock change; one shared part for time away | REP-338 | E7 | Open |
 | The guard against copies covers engines; one way to draw walls; floor code out of the launcher | REP-327 | E8, E9 | Open |
 | One base for the five stores and the five reminder planners | REP-327 | E12, S7 | Open, after PR 870 |
@@ -80,7 +81,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 
 Document scanner (REP-312, F21), alarms (REP-311, F22), a module for games, books and shows (F23, `PRODUCT_BIBLE.md`, "Ideas"), Orre with Shadow Pokémon (REP-037, F24).
 
-**Suggested to pause or drop:** Level Tower and Flow Shooter (REP-278); the gallery (REP-310), until the rest is done; more region games, since every region has one.
+**Paused by the owner** (28 December 2026): the gallery (REP-310), until the rest is done. **Suggested to drop:** more region games, since every region has one.
 
 Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-038 T2.23, REP-058 B1, REP-037 T3.24, REP-039 and REP-040 T3.27, REP-020 T4.34, REP-015 T4.35.
 
@@ -106,7 +107,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |
 | REP-340 | **Sounds that fit.** A short, fitting clip for each moment of a Contest and the Berry Blender (today a surprise mark stands in for a cheering crowd, and an eating sound for the blender). One volume rule: menu taps quiet, game results at normal volume | The owner listens |
 | REP-338 | **One shared part for time away.** Six games each work out how long the player was gone. Join Avenue and Rescue Base stand still when the phone's clock goes ahead and then back: fix those two first | - |
-| REP-278 | **Two more Game Corner games,** Level Tower and Flow Shooter: logic built and tested, screens not. Rules in `MODULES/WORLD.md` | New looks the owner likes, or a yes to drop them |
 | REP-273 | **Visual leftovers:** Voltorb Flip as in the original (8 levels, multiplying, notes on cards), Pokémon after Unova in the quizzes, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers | - |
 | REP-271 | **WORLD extras:** a relaxed setting for the games (longer hints, lighter silhouettes), fixed board jobs for the later regions, power that counts stats, conditional abilities and what a move does | - |
 | REP-037 | **Content.** More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Storage, the Duskull Bank and more skills. Notifications for story moments. Town and dungeon music. Which module earns which side legendary and which Guardian helps which module: propose a table by theme | The owner approves the table |
@@ -129,10 +129,11 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | Id | Still open | Needs |
 |---|---|---|
 | REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one set of move, picker and battle parts for the region games (REP-331), one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; one way to draw walls, with the floor code moved out of the launcher; one base for the module stores and one reminder planner. The guard (`SharedPartsTest`) also watches type strengths, walls and time away | Pictures first for each change to a screen. No change to saved data |
+| REP-385 | **One look-back page,** opened from Me, Stats: PLAN's week and CARE's year of moods (owner, 28 December 2026). It changes two earlier decisions, no task statistics and no looking back in CARE. Charts themselves live in their own module | Pictures first |
 | REP-163 | **Module pages, what is left:** GEAR as a row at the top of the Modules list (today a header key); item icons and one large chart on the domain pages that lack them (HEAL is done). `FEATURES/DESIGN_SYSTEM.md`, "Moving around" | - |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes on the inner pages, Berry plots text off its frame. Fewer frames (BASE, CARE, LINK and WORLD not done). The last forms in the one style: food, memory, routine steps, tracker, question sets, quick add. Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. "Log care" and "Log maintenance done" reworded to the verb rule. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout", "Forms and typed values" and "Wording" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
-| REP-221 | **Settings, what is left:** choosing HEAL's drinks to add, and one line for each setting on the module pages that still use fields | The drinks are a new stored field: ask first |
+| REP-221 | **Settings, what is left:** one line for each setting on the module pages that still use fields | - |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: a card put off stays put off until tomorrow (a small stored field, approved), and more card types (MINT imports to confirm). CARE and HEAL have no cards | - |
 | REP-038 | **Search across every module.** No private text may leave its module's screen. The today part, the share sheet and the Add task, Focus and Camera tiles are built | A spec first |
 | REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
@@ -173,7 +174,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-333 | **A recipe leaves unticked what Stock already has,** when its ingredients go to Shopping | The owner's yes: `MODULES/BASE.md`, "Recipes", says every line starts ticked |
 
 CARE and LINK have no rows of their own.
 
@@ -183,7 +183,7 @@ CARE and LINK have no rows of their own.
 |---|---|---|
 | REP-312 | **Document scanner:** paper to PDF and text, into MINT receipts and HEAL records | Rules and drawings first; ask before a new dependency |
 | REP-311 | **Clock and alarms:** alarms a Pokémon wakes you with, plus the existing timers, stopwatch and world clock, with its own app icon | Rules and drawings first |
-| REP-042 | **GEAR depth:** unit price, ratios, recipe scaling, prices with VAT and custom shares, date sums in a better place, kept timer presets, World clock search and free ordering, flashlight and timer quick tiles, a steadier stopwatch, focus length steps on the slider, fewer ways to reach the same tools | - |
+| REP-042 | **GEAR depth:** unit price, ratios, recipe scaling, prices with VAT and custom shares, kept timer presets, World clock search and free ordering, flashlight and timer quick tiles, a steadier stopwatch, focus length steps on the slider, fewer ways to reach the same tools | - |
 | REP-274 | **GEAR extras:** currency rate history and alerts, direct links to a tool, QR codes for Wi-Fi and contacts, true north and calibration for Compass, torque and density units, a helper's sprite as the tool's menu icon, notes and typed coordinates for Waypoints, clearing recents and ordering favourites | - |
 | REP-111 | **Fuller Media Converter,** installed only when needed and removable, as GEAR tools should be. First check whether an app installed from an APK can add and remove ffmpeg at all | Feasibility first |
 | REP-139 | **Camera extras:** side-by-side check, giving a photo back to another app, the other camera extras | - |
@@ -237,15 +237,7 @@ CARE and LINK have no rows of their own.
 
 **Questions**
 
-1. **Strength of types** (REP-337): should "super effective" be the same strength in every game, or keep its own number in each? Suggested: keep them, from one shared list, since each game is balanced around its own.
-2. **Expedition floors** (E, "Your call"): should a team's floor show on a small map?
-3. **Home** (F13): should Home get an Add key and show how close the next find is? Today's rule is that Home adds nothing (`FEATURES/DESIGN_SYSTEM.md`, "Home").
-4. **Looking back** (F17): one page for PLAN's week and CARE's year of moods? It would change two earlier decisions: no task statistics, and no looking back in CARE.
-5. **Pause or drop** Level Tower and Flow Shooter (REP-278) and the gallery (REP-310)?
-6. Should date sums move from World clock to Everyday sums? Until answered they stay in World clock.
-7. Does "Remind me" stay on each medicine and chore, with only the general switches in Me? Until answered it stays.
-8. The old Firebase key left the repository's files but stays in its history. Is that Firebase project shut down or locked? Only the owner can check, in the Firebase console.
-9. Which module features which side legendary, and which Guardian helps which module (REP-037)?
+1. **Expedition floors** (E, "Your call"): should a team's floor show on a small map?
 
 **Never shown to the owner:** the picture, GIF, video, photo details, compass, level, waypoints, sound meter and Locket tools of GEAR, and parts of QR, flashlight and network, because they need a phone; the Android widgets, quick tiles, locks and permission lines. The QR code in full screen was shown and has no answer yet.
 
@@ -260,10 +252,12 @@ CARE and LINK have no rows of their own.
 Decided against, so not to be proposed again. Unless noted, by the owner.
 
 - **PLAN:** goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, a longer focus break cycle, more focus app rules.
-- **CARE:** a safety plan, starter routines, looking back.
+- **CARE:** a safety plan, starter routines, looking back other than the page of REP-385.
+- **Home:** an Add key and a line for the closest find, both seen as a picture (28 December 2026).
 - **MINT:** card designs, a Game Corner of its own.
 - **BASE:** home projects and home notes.
 - **LINK:** keep-in-touch reminders, OneDrive.
+- **Game Corner:** Level Tower and Flow Shooter; their code is gone (REP-278, 28 December 2026).
 - **GEAR:** Device check, Barometer, a notes tool, removing the Locket tool.
 - **Pokémon and WORLD:** caps on how often an action pays (a record must be real and pays once); counting only the strongest legendary boost; an empty town map; a separate gameplay loop for each module (REP-070); new places in the modules, such as a Day Care, a kitchen or a museum (REP-053, 25 December 2026); Professor Oak's portrait in the introduction, and numbers in the Mystery Dungeon dialogue font, which has no peso sign (REP-048).
 - **The app:** public release, store listing or web version; a watch app (REP-262); hiding private screens from screenshots and recent-app previews (25 December 2026); a round of phone pictures; a listen-to-every-sound pass (REP-250 stays).

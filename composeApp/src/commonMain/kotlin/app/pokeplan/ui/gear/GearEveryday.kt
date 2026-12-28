@@ -18,6 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import kotlin.math.roundToLong
+import kotlinx.datetime.LocalDate
+import app.pokeplan.app.ExactInput
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.gear.Everyday
 import app.pokeplan.ui.theme.FieldLabel
@@ -31,13 +34,13 @@ import app.pokeplan.ui.screens.label
 
 internal const val NOT_A_NUMBER = "Enter a number, like 12.5."
 
-private enum class Sum(val label: String) { TIP("Tip and split"), PERCENT("Percent"), SALE("Sale and tax"), LOAN("Loan"), SAVINGS("Savings"), TRIP("Trip cost") }
+internal enum class Sum(val label: String) { TIP("Tip and split"), PERCENT("Percent"), SALE("Sale and tax"), LOAN("Loan"), SAVINGS("Savings"), TRIP("Trip cost"), DATES("Dates") }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EverydayTool(model: AppModel, onUse: () -> Unit) {
-    var sum by remember { mutableStateOf(Sum.TIP) }
-    val inputs = remember(sum) { mutableStateOf(List(4) { "" }) }
+internal fun EverydayTool(model: AppModel, onUse: () -> Unit, start: Sum = Sum.TIP, typed: List<String> = emptyList()) {
+    var sum by remember { mutableStateOf(start) }
+    val inputs = remember(sum) { mutableStateOf(List(4) { i -> typed.getOrNull(i).orEmpty().takeIf { sum == start }.orEmpty() }) }
     var values by inputs
     fun num(i: Int): Double? = values[i].trim().replace(',', '.').toDoubleOrNull()
     fun bad(i: Int): Boolean = values[i].isNotBlank() && num(i) == null
@@ -48,7 +51,8 @@ internal fun EverydayTool(model: AppModel, onUse: () -> Unit) {
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelDropdown(Sum.entries, sum, { it?.label ?: "" }, { s -> if (s != null) sum = s }, Modifier.fillMaxWidth())
-            val answer: List<String>? = if (values.indices.any(::bad)) null else when (sum) {
+            val answer: List<String>? = if (sum != Sum.DATES && values.indices.any(::bad)) null else when (sum) {
+                Sum.DATES -> dateSum(model.store.today, values) { i, v -> values = values.toMutableList().also { it[i] = v } }
                 Sum.TIP -> {
                     field(0, "Bill"); field(1, "Tip percent", "15"); field(2, "People", "1")
                     val people = num(2)?.toInt() ?: 1
@@ -87,6 +91,26 @@ internal fun EverydayTool(model: AppModel, onUse: () -> Unit) {
             answer?.forEach { Text(it, style = MaterialTheme.typography.titleSmall) }
         }
     }
+}
+
+@Composable
+private fun dateSum(today: LocalDate, values: List<String>, set: (Int, String) -> Unit): List<String>? {
+    val typed = values[0].trim()
+    val date = ExactInput.parseDate(typed, today, AppFormats.monthFirst)
+    val shift = values[1].trim()
+    val days = shift.toIntOrNull()
+    val then = if (date == null || days == null) null else Everyday.daysLater(date, days)
+    val typing = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+    PixelField(
+        values[0], { set(0, it.take(24)) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = typing, label = "A date", placeholder = AppFormats.dateTyped(today),
+        error = if (typed.isNotEmpty() && date == null) "Enter a date, like ${AppFormats.dateTyped(today)}." else null,
+    )
+    PixelField(
+        values[1], { set(1, it.take(6)) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = typing, label = "Add days, or take them away", placeholder = "30 or -30",
+        error = if (shift.isNotEmpty() && (days == null || date != null && then == null)) "Enter whole days, like 30 or -30." else null,
+    )
+    if (date == null) return null
+    return Everyday.dateFacts(today, date) + listOfNotNull(then?.let { "${Everyday.laterWords(days ?: 0)}: ${AppFormats.weekdayShort(it)} ${AppFormats.date(it)}" }) // copy-ok: result
 }
 
 private fun trim(x: Double): String {
