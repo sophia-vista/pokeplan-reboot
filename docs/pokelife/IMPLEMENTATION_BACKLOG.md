@@ -59,7 +59,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | Pelago, Stadium League, Ace Tournament and Village Defence get a campaign and a long goal, with Rescue Base as the model | REP-281 | F15 | Open |
-| Mint's trend charts | REP-039 | F16 | Done, branch `feat/mint-trend-charts` |
+| Mint's trend charts | REP-039 | F16 | Done, draft PR 883 |
 | A recipe leaves unticked what Stock already has | REP-333 | F18 | Open, needs a yes |
 | One set of shared parts: rows, pop-ups, forms, pages, widgets | REP-327 | F19, S2 to S6, E11 | Under way |
 | The today screens and the visual polish | REP-163, 177 | F19 | Open |
