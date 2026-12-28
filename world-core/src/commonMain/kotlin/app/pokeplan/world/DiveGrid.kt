@@ -20,6 +20,7 @@ internal object DiveGrid {
     fun seat(id: Int) = FRIENDS.first - id
     private const val FOE_BASE = 0.12
     private const val FOE_PER_FLOOR = 0.018
+    private const val ENDLESS_LEVELS = 3
     private const val GUARD_SHARE = 1.4
     private const val FOE_USES = 99
     private const val POWER_SCALE = 3
@@ -33,7 +34,7 @@ internal object DiveGrid {
 
     val regular = DiveAttack(REGULAR, "Attack", PokemonType.NORMAL, REGULAR_POWER * POWER_SCALE, DiveRange.FRONT, FOE_USES, null)
 
-    fun foeLevel(floor: Int, strong: Boolean) = floor + if (strong) STRONG_LEVELS else 0
+    fun foeLevel(floor: Int, strong: Boolean) = floor + ENDLESS_LEVELS * (floor - DiveRun.WIN_FLOOR).coerceAtLeast(0) + if (strong) STRONG_LEVELS else 0
 
     fun foeLevel(state: DiveState, foe: DiveUnit) = foeLevel(state.floor, foe.strong)
 

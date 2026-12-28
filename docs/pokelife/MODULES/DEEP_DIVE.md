@@ -36,7 +36,7 @@ All four parts are built: map and starter, the run, rooms and growth, the base. 
 | Something stirs | A choice |
 
 - **How to fight,** changed at any time: **Close in** hits 15% harder and is hurt 10% more; **Keep away** is hurt 25% less and hits 10% softer, shoots along a line, lets foes come and backs into a hallway from a crowd; **Save moves** keeps moves for strong foes, a crowd and low health *(tune)*. A tap on a move uses it first whenever it reaches.
-- **Foes:** each place has its own, more of them on each floor. Their level is the floor number, a boss one higher with twice the health. About 1 in 4 starts asleep and wakes when you stand beside it or hit it.
+- **Foes:** each place has its own, more of them on each floor. Their level is the floor number, and past floor 15 three more for each floor beyond it *(tune)*. A boss is one higher with twice the health. About 1 in 4 starts asleep and wakes when you stand beside it or hit it.
 - **How foes think (owner, 27 December 2026: follow the games' engine, from pret/pmd-red):** one that sees you comes straight at you, trying 45 then 90 degrees to each side when blocked. One that loses you walks to where it last saw you. Otherwise it picks a way out of its room at random, follows the hallway and turns at random where hallways meet. In reach it picks at random between its move and a regular attack; the games weight that choice by tables not read, so here it is even.
 - **Health:** the leader gets 1 back every 2 turns. An ally who faints is back on the next floor. If the leader faints the run is over. Real Pokémon are never harmed.
 - **Belly:** 100, falling 1 every 2 turns. An Apple fills it. At 0 you lose 1 health a turn.
@@ -130,7 +130,7 @@ The first win over the boss of Beach Cave, Drenched Bluff or Apple Woods recruit
 
 ## Measured
 
-An automatic player on real floors, 200 runs each *(28 December 2026)*: with a new camp it wins 29% with poor choices, 48% with any and 60% with good ones; with a grown camp 79% with any. Before this change any choices won 50% and 73%. Most losses are at floor 5's boss.
+An automatic player on real floors, 200 runs each *(28 December 2026)*: with a new camp it wins 29% with poor choices, 48% with any and 60% with good ones; with a grown camp 79% with any. Before this change any choices won 50% and 73%. Most losses are at floor 5's boss. Runs that go on after floor 15 mostly end between floors 20 and 30.
 
 ## Not built
 

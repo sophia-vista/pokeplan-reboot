@@ -337,4 +337,10 @@ class DeepDiveTest {
             assertTrue(s.hero.spot != s.stairs && s.allies.first().unit.spot != s.hero.spot)
         }
     }
+
+    @Test
+    fun foesPullAheadAfterTheWin() {
+        assertEquals(DiveRun.WIN_FLOOR, DiveGrid.foeLevel(DiveRun.WIN_FLOOR, false))
+        assertTrue(DiveGrid.foeLevel(DiveRun.WIN_FLOOR + 5, false) >= DiveRun.WIN_FLOOR + 15)
+    }
 }
