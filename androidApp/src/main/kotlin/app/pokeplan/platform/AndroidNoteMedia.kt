@@ -138,7 +138,7 @@ internal fun shrunk(context: Context, uri: Uri): ByteArray? {
     return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
 }
 
-private object PdfPages {
+internal object PdfPages {
     private val thread by lazy { HandlerThread("note-pdf").apply { start() } }
 
     private fun <T> open(context: Context, pdf: ByteArray, use: (PdfRenderer) -> T): T {
@@ -160,13 +160,16 @@ private object PdfPages {
 
     fun count(context: Context, pdf: ByteArray): Int = open(context, pdf) { it.pageCount }
 
-    fun png(context: Context, pdf: ByteArray, index: Int, width: Int): ByteArray = open(context, pdf) { renderer ->
+    fun png(context: Context, pdf: ByteArray, index: Int, width: Int): ByteArray =
+        ByteArrayOutputStream().also { bitmap(context, pdf, index, width).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+
+    fun bitmap(context: Context, pdf: ByteArray, index: Int, width: Int): Bitmap = open(context, pdf) { renderer ->
         renderer.openPage(index).use { page ->
             val wide = width.coerceIn(200, 2048)
             val bitmap = Bitmap.createBitmap(wide, (wide.toLong() * page.height / page.width).toInt().coerceIn(1, 4096), Bitmap.Config.ARGB_8888)
             bitmap.eraseColor(Color.WHITE)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-            ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            bitmap
         }
     }
 }

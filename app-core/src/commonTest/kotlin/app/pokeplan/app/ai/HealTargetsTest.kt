@@ -36,6 +36,18 @@ class HealTargetsTest {
     }
 
     @Test
+    fun aPaperBecomesAHealthNoteAndIsNoKindForAnAiAnswer() {
+        val note = healNoteTarget { heal }
+        val added = note.add(mapOf("text" to "City Eye Clinic\nNext check in one year", "date" to "2026-11-06"))
+        assertEquals("City Eye Clinic\nNext check in one year", heal.data.healthNotes.single().text)
+        assertFailsWith<AiRefused> { note.check(mapOf("text" to "x".repeat(501))) }
+        assertFailsWith<AiRefused> { note.check(mapOf("text" to "x", "date" to "2026-11-08")) }
+        assertEquals(true, added.undo?.invoke())
+        assertTrue(heal.data.healthNotes.isEmpty())
+        assertTrue(targets.none { it.id == note.id })
+    }
+
+    @Test
     fun weightIsAddedAndUndoneAndNeverAheadOfTime() {
         val weight = target("heal.weight")
         val added = weight.add(mapOf("value" to "68,4", "unit" to "kg", "date" to "2026-11-06"))

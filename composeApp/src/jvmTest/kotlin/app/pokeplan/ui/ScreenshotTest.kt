@@ -5148,6 +5148,21 @@ class ScreenshotTest {
     }
 
     @Test
+    fun addToPokeLifePaper() = listOf("light" to 1f, "dark" to 1f, "large" to 1.3f).forEach { (name, scale) ->
+        val receipt = listOf("CORNER HARDWARE STORE", "Paint brush 240.00", "Wall paint 1,044.00", "TOTAL 1,284.00")
+        val visit = listOf("City Eye Clinic", "Right eye -1.25", "Left eye -1.50", "Next check in one year")
+        listOf("receipt" to receipt, "paper" to visit).forEach { (kind, lines) ->
+            val model = AppModel(started())
+            if (model.mint.data.accounts.isEmpty()) model.mint.addAccount("Wallet", app.pokeplan.mint.AccountType.CASH, "PHP", 500_000)
+            val pieces = lines.mapIndexed { i, text -> app.pokeplan.app.platform.PaperPiece(text, 0, i * 30, 400, i * 30 + 20) }
+            model.pendingShare = app.pokeplan.ui.PendingShare(paper = app.pokeplan.app.platform.Paper(listOf(app.pokeplan.app.platform.PaperPage(ByteArray(0), pieces))))
+            render("share-$kind-$name", height = 1400, fontScale = scale) {
+                PixelTheme(name == "dark") { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.ShareScreen(model) } }
+            }
+        }
+    }
+
+    @Test
     fun addToPokeLifeMoney() = listOf("light" to 1f, "dark" to 1f, "large" to 1.3f).forEach { (name, scale) ->
         val model = AppModel(started())
         fun account(label: String, type: app.pokeplan.mint.AccountType) = model.mint.data.accounts.firstOrNull { it.name == label } ?: model.mint.addAccount(label, type, "PHP", 500_000).record!!

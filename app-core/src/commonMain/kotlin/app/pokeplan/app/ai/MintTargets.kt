@@ -31,6 +31,9 @@ fun mintTargets(store: () -> MintStore): List<AiTarget> = listOf(
     MintBillTarget(store),
 )
 
+fun receiptTarget(store: () -> MintStore, picture: String): AiTarget =
+    MintRecordTarget(store, "mint.expense", "Expense", TxType.EXPENSE, CategoryKind.EXPENSE, "Paid to", picture)
+
 private fun accountField(store: () -> MintStore, required: Boolean, key: String = "account", label: String = "Account", hint: String = "") = AiField(key, label, AiKind.CHOICE, required, hint = hint) {
     store().data.accounts.filter { it.status == AccountStatus.ACTIVE }.map { it.id to it.name }
 }
@@ -138,6 +141,7 @@ private class MintRecordTarget(
     private val type: TxType,
     private val categoryKind: CategoryKind,
     payeeLabel: String,
+    private val picture: String = "",
 ) : AiTarget {
     override val module = "MINT"
     override val sensitive = true
@@ -211,7 +215,7 @@ private class MintRecordTarget(
         } else {
             mint.record(type, entry.amountMinor, entry.accountId, categoryId = entry.categoryId, payee = entry.payee, note = entry.note, atMillis = at, splits = entry.splits)
         }
-        val saved = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
+        val saved = pictured(mint, out.record ?: throw AiRefused(out.refused ?: "Mint could not add that."))
         return AiAdded(entry.payee.ifEmpty { label }, mint.show(saved.amountMinor, saved.currency)) {
             val data = store().data
             val untouched = data.transactions.any { it == saved } && data.transactions.none { it.refundOf == saved.id } &&
@@ -225,13 +229,16 @@ private class MintRecordTarget(
 
     override fun recorded(marks: Set<AiMark>): String? = recordedIn(store(), marks)
 
+    private fun pictured(mint: MintStore, saved: Transaction): Transaction =
+        if (picture.isEmpty()) saved else mint.updateTransaction(saved.copy(receiptImage = picture)).record ?: saved
+
     private fun addPlan(mint: MintStore, entry: Entry, terms: Terms): AiAdded {
         val out = mint.addPlanPurchase(
             entry.accountId, entry.payee, entry.amountMinor, entry.categoryId, terms.count, PlanEvery.MONTH, terms.firstDue, terms.fee,
             day = entry.day, note = entry.note, time = entry.time,
         )
         val plan = out.record ?: throw AiRefused(out.refused ?: "Mint could not add that.")
-        val saved = mint.data.transactions.first { it.id == plan.purchaseTxId }
+        val saved = pictured(mint, mint.data.transactions.first { it.id == plan.purchaseTxId })
         val detail = "${mint.show(plan.totalMinor, plan.currency)}, installments: ${plan.installments.size}, first due ${mint.display.date(plan.installments.first().dueDay)}"
         return AiAdded(entry.payee.ifEmpty { label }, detail) {
             val data = store().data

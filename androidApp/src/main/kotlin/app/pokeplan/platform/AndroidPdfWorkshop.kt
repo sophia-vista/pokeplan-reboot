@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import app.pokeplan.app.platform.PaperText
 import app.pokeplan.app.platform.PdfText
 import app.pokeplan.app.platform.PdfWorkshop
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -12,6 +13,7 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.ByteArrayInputStream
+import java.util.concurrent.ExecutionException
 
 class AndroidPdfWorkshop(private val activity: ComponentActivity) : PdfWorkshop {
     private var waiting: ((PdfText?, String?) -> Unit)? = null
@@ -59,11 +61,11 @@ class AndroidPdfWorkshop(private val activity: ComponentActivity) : PdfWorkshop 
                     if (doc.numberOfPages > MAX_PAGES) null to "That PDF is over $MAX_PAGES pages, which is too long."
                     else {
                         val stripper = PDFTextStripper()
-                        PdfText(name, (1..doc.numberOfPages).map { page ->
+                        withPictures(PdfText(name, (1..doc.numberOfPages).map { page ->
                             stripper.startPage = page
                             stripper.endPage = page
                             stripper.getText(doc).trim()
-                        }) to null
+                        }), bytes)
                     }
                 }
             }
@@ -76,7 +78,20 @@ class AndroidPdfWorkshop(private val activity: ComponentActivity) : PdfWorkshop 
         null to "That PDF is too big for this phone."
     }
 
+    private fun withPictures(pdf: PdfText, bytes: ByteArray): Pair<PdfText, String?> {
+        val blank = pdf.pages.indices.filter { pdf.pages[it].isEmpty() }.take(MAX_PICTURES)
+        if (blank.isEmpty()) return pdf to null
+        val read = try {
+            blank.associateWith { PaperText.lines(PaperReader.pieces(PdfPages.bitmap(activity, bytes, it, PAGE_WIDTH))) }
+        } catch (e: ExecutionException) {
+            return pdf to READER_MISSING.takeIf { pdf.text.isEmpty() }
+        }
+        return pdf.copy(pages = pdf.pages.mapIndexed { i, text -> read[i] ?: text }) to null
+    }
+
     private companion object {
+        const val MAX_PICTURES = 30
+        const val PAGE_WIDTH = 1600
         const val MAX_BYTES = 30 * 1024 * 1024
         const val MAX_PAGES = 500
     }

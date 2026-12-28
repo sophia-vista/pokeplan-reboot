@@ -9,6 +9,7 @@ import app.pokeplan.heal.Nutrient
 import app.pokeplan.heal.Nutrients
 import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.HealRules
+import app.pokeplan.heal.HealthNote
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.kit.Check
 import app.pokeplan.kit.Names
@@ -221,6 +222,24 @@ private fun refuse(check: Check) {
 }
 
 private fun <T : Any> saved(logged: Logged<T>): T = logged.record ?: throw AiRefused(logged.refused ?: "Not saved.")
+
+fun healNoteTarget(store: () -> HealStore): AiTarget = HealTarget(
+    "heal.note", "Health note",
+    listOf(AiField("text", "Note", required = true), AiField("date", "Date", AiKind.DATE, past = true)),
+    textField = "text",
+) { v ->
+    val text = v.getValue("text").trim()
+    if (text.length > HealRules.NOTE_MAX) throw AiRefused("A health note holds ${HealRules.NOTE_MAX} characters. Cut it down first.", "text")
+    val day = v["date"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() ?: throw AiRefused("Date is not a date.", "date") } ?: store().today
+    if (day > store().today) throw AiRefused("Date is in the future.", "date")
+    return@HealTarget {
+        val s = store()
+        val note = saved(s.saveHealthNote(HealthNote("", day, text)))
+        AiAdded("Health note", s.display.dayMonth(day)) {
+            (s.data.healthNotes.firstOrNull { it.id == note.id } == note).also { if (it) s.deleteHealthNote(note.id) }
+        }
+    }
+}
 
 private class HealTarget(
     override val id: String,

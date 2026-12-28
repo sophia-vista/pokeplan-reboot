@@ -30,4 +30,5 @@ class GearServices(
     val exif: ExifWorkshop? = null,
     val locket: LocketProbe? = null,
     val pdf: PdfWorkshop? = null,
+    val paper: PaperScanner? = null,
 )

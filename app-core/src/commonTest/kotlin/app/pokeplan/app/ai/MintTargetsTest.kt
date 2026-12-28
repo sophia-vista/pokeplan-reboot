@@ -48,6 +48,19 @@ class MintTargetsTest {
     }
 
     @Test
+    fun aScannedReceiptStaysWithItsExpenseAndLeavesWithUndo() {
+        val s = setup()
+        val picture = app.pokeplan.mint.MintRules.PNG_BASE64_PREFIX + "AAAA"
+        val values = mapOf("amount" to "89.50", "account" to s.account, "payee" to "Corner Store")
+        val added = receiptTarget({ s.mint }, picture).add(values)
+        assertEquals(picture, s.mint.data.transactions.single().receiptImage)
+        assertTrue(assertNotNull(added.undo).invoke())
+        assertTrue(s.mint.data.transactions.isEmpty())
+        receiptTarget({ s.mint }, "not a picture").add(values)
+        assertEquals("", s.mint.data.transactions.single().receiptImage)
+    }
+
+    @Test
     fun anExpenseIsAddedUndoneAndABadAmountRefused() {
         val s = setup()
         val t = s.target("mint.expense")

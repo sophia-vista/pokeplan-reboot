@@ -38,12 +38,18 @@ import app.pokeplan.app.ai.AiTarget
 import app.pokeplan.app.ai.baseTargets
 import app.pokeplan.app.ai.careTargets
 import app.pokeplan.app.ai.planTargets
+import app.pokeplan.app.ai.receiptTarget
 import app.pokeplan.app.ai.clean
+import app.pokeplan.app.ai.healNoteTarget
 import app.pokeplan.app.ai.healTargets
 import app.pokeplan.app.ai.linkTargets
 import app.pokeplan.app.ai.mintTargets
 import app.pokeplan.app.platform.NoteFile
+import app.pokeplan.app.platform.Paper
 import app.pokeplan.base.RecipeRules
+import app.pokeplan.mint.Money
+import app.pokeplan.mint.ReceiptRead
+import app.pokeplan.mint.Receipts
 import app.pokeplan.plan.QuickAdd
 import app.pokeplan.ui.base.openRecipeImport
 import app.pokeplan.ui.screens.FormDisclosure
@@ -74,13 +80,21 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.CheckRow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
-data class PendingShare(val text: String? = null, val files: List<NoteFile> = emptyList()) {
+data class PendingShare(val text: String? = null, val files: List<NoteFile> = emptyList(), val paper: Paper? = null) {
     val answer: String? get() = (text ?: files.singleOrNull()?.text)?.takeIf { AiAnswers.looksLike(it) }
 }
 
 internal fun AppModel.aiTargets(): List<AiTarget> =
     planTargets(store) + careTargets { care } + healTargets({ heal }, { store.nowMillis }) + mintTargets { mint } + baseTargets { base } + linkTargets { link }
+
+@OptIn(ExperimentalEncodingApi::class)
+private fun AppModel.paperTargets(paper: Paper): List<AiTarget> {
+    val receipt = receiptTarget({ mint }, paper.pages.firstOrNull()?.let { Base64.encode(it.picture) }.orEmpty())
+    return aiTargets().map { if (it.id == receipt.id) receipt else it } + healNoteTarget { heal }
+}
 
 private const val NOTE = "Note"
 private const val RECIPE = "Recipe"
@@ -107,13 +121,14 @@ internal fun Toned(module: String, content: @Composable () -> Unit) =
 internal fun ShareScreen(model: AppModel) {
     val share = model.pendingShare ?: return
     val close = { model.pendingShare = null }
-    val targets = remember(share) { model.aiTargets() }
+    val targets = remember(share) { share.paper?.let(model::paperTargets) ?: model.aiTargets() }
     val locks = remember(share) { ModuleLocks(model) }
+    val receipt = remember(share) { share.paper?.let { Receipts.read(it.text, model.mintData.settings.currency, model.store.today) } }
     val answer = share.answer
     when {
         answer != null -> FromAi(model, targets, locks, answer, close)
         share.files.isNotEmpty() -> FromFiles(model, share.files, close)
-        else -> FromText(model, targets, locks, share.text.orEmpty(), close)
+        else -> FromText(model, targets, locks, share.paper?.text ?: share.text.orEmpty(), receipt, close)
     }
 }
 
@@ -194,13 +209,23 @@ private class Draft(val model: AppModel, val target: AiTarget, start: Map<String
 }
 
 private const val SHOPPING = "base.shopping"
+private const val EXPENSE = "mint.expense"
+private const val HEALTH_NOTE = "heal.note"
 private const val NOTES_KEY = "notes"
 
-private fun draftOf(model: AppModel, target: AiTarget, text: String): Draft {
+private fun draftOf(model: AppModel, target: AiTarget, text: String, receipt: ReceiptRead?): Draft {
     val key = target.textField
     val words = text.trim()
     var start = emptyMap<String, String>()
-    if (key != null && words.isNotEmpty()) {
+    if (receipt != null && target.id == EXPENSE) {
+        start = listOfNotNull(
+            receipt.amountMinor?.let { "amount" to Money.plain(it, model.mintData.settings.currency) },
+            receipt.shop.takeIf { it.isNotEmpty() }?.let { "payee" to it },
+            receipt.day?.let { "date" to it.toString() },
+        ).toMap()
+    } else if (receipt != null && target.id == HEALTH_NOTE) {
+        start = mapOf("text" to words)
+    } else if (key != null && words.isNotEmpty()) {
         val first = words.lineSequence().first().trim()
         val parsed = if (target.id == AiAnswers.PLAN_TASK) QuickAdd.parse(first, model.store.today) else null
         val named = parsed?.takeIf { it.planned != null && it.due == null && it.title.isNotBlank() }
@@ -243,10 +268,10 @@ private fun Keys(options: List<String>, selected: String, onSelect: (String) -> 
 }
 
 @Composable
-private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks, text: String, close: () -> Unit) {
+private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLocks, text: String, receipt: ReceiptRead?, close: () -> Unit) {
     val link = remember(text) { RecipeRules.findLink(text) }
     val modules = MODULES.filter { model.uses(it) }.ifEmpty { listOf(Module.PLAN) }
-    var module by remember(text) { mutableStateOf(Module.BASE.takeIf { link != null && it in modules } ?: Module.PLAN.takeIf { it in modules } ?: modules.first()) }
+    var module by remember(text) { mutableStateOf(Module.MINT.takeIf { receipt?.amountMinor != null && it in modules } ?: Module.BASE.takeIf { link != null && it in modules } ?: Module.PLAN.takeIf { it in modules } ?: modules.first()) }
     fun kindsOf(m: Module) = buildList {
         if (m == Module.BASE && link != null) add(RECIPE)
         targets.filter { it.module == m.name && it.label != RECIPE }.forEach { add(it.label) }
@@ -257,7 +282,7 @@ private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLock
     val drafts = remember(text) { mutableStateMapOf<String, Draft>() }
     val shut = locks.locked(module.name)
     val target = targets.firstOrNull { it.module == module.name && it.label == kind }.takeUnless { shut }
-    val draft = target?.let { t -> remember(t.id, text) { drafts.getOrPut(t.id) { draftOf(model, t, text) } } }
+    val draft = target?.let { t -> remember(t.id, text) { drafts.getOrPut(t.id) { draftOf(model, t, text, receipt) } } }
     Toned(module.name) {
         val accent = accentOf(module.name).accent
         Page(null, close, {
