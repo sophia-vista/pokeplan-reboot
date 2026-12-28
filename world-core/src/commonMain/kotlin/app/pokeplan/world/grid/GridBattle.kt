@@ -79,6 +79,9 @@ class Fighter(
 ) {
     var hp = maxHp
     var reach = 0
+    var pierces = false
+    var lingers = 0
+    var spreads = 0
     var facing = Cell(0, 1)
     var ailment: DiveAilment? = null
     var ailmentTurns = 0
@@ -94,7 +97,7 @@ sealed interface GridEvent {
     data class Moved(val id: Int, val from: Cell, val to: Cell) : GridEvent
     data class Used(val id: Int, val move: Int, val facing: Cell) : GridEvent
     data class Hurt(val id: Int, val damage: Int, val hpLeft: Int) : GridEvent
-    data class Ailed(val id: Int, val ailment: DiveAilment) : GridEvent
+    data class Ailed(val id: Int, val ailment: DiveAilment, val turns: Int = ailment.turns) : GridEvent
     data class Woke(val id: Int) : GridEvent
     data class Fainted(val id: Int) : GridEvent
 }
@@ -120,23 +123,24 @@ class GridBattle(
     private fun foesOf(who: Fighter) = fighters.filter { it.alive && it.friend != who.friend }
 
     fun targets(who: Fighter, move: DiveAttack, dir: Cell): List<Fighter> = when (move.range) {
-        DiveRange.FRONT, DiveRange.CORNER, DiveRange.NEAR -> listOfNotNull(along(who, dir, move.range.reach + if (move.id == REGULAR) 0 else who.reach, move.range.cutsCorners))
-        DiveRange.LINE -> listOfNotNull(along(who, dir, move.range.reach, true))
+        DiveRange.FRONT, DiveRange.CORNER, DiveRange.NEAR -> along(who, dir, move.range.reach + if (move.id == REGULAR) 0 else who.reach, move.range.cutsCorners).take(1)
+        DiveRange.LINE -> along(who, dir, move.range.reach, true).take(if (who.pierces) fighters.size else 1)
         DiveRange.AROUND -> foesOf(who).filter { it.cell.distance(who.cell) == 1 }
         DiveRange.ROOM -> foesOf(who).filter { map.sees(who.cell, it.cell) }
     }
 
     fun inView(who: Fighter, move: DiveAttack, dir: Cell): List<Fighter> = targets(who, move, dir).filter { map.sees(who.cell, it.cell) }
 
-    private fun along(who: Fighter, dir: Cell, reach: Int, cutsCorners: Boolean): Fighter? {
-        if (!cutsCorners && map.cornered(who.cell, dir)) return null
+    private fun along(who: Fighter, dir: Cell, reach: Int, cutsCorners: Boolean): List<Fighter> {
+        if (!cutsCorners && map.cornered(who.cell, dir)) return emptyList()
+        val met = mutableListOf<Fighter>()
         var cell = who.cell
         repeat(reach) {
             cell += dir
-            if (!map.passes(cell)) return null
-            at(cell)?.let { return it.takeIf { hit -> hit.friend != who.friend } }
+            if (!map.passes(cell)) return met
+            at(cell)?.let { if (it.friend == who.friend) return met else met += it }
         }
-        return null
+        return met
     }
 
     fun damage(by: Fighter, to: Fighter, move: DiveAttack): Int =
@@ -176,12 +180,18 @@ class GridBattle(
             wake(hit, events)
             hurt(hit, damage(who, hit, move), events)
             val ailment = move.ailment
-            if (hit.alive && ailment != null && hit.ailment == null) {
-                hit.ailment = ailment
-                hit.ailmentTurns = ailment.turns
-                events += GridEvent.Ailed(hit.id, ailment)
+            if (ailment != null) {
+                (listOf(hit) + if (who.spreads > 0) foesOf(who).filter { it !in hits && it.cell.distance(hit.cell) <= who.spreads } else emptyList())
+                    .forEach { ail(it, ailment, ailment.turns + who.lingers, events) }
             }
         }
+    }
+
+    private fun ail(who: Fighter, ailment: DiveAilment, turns: Int, events: MutableList<GridEvent>) {
+        if (!who.alive || who.ailment != null) return
+        who.ailment = ailment
+        who.ailmentTurns = turns
+        events += GridEvent.Ailed(who.id, ailment, turns)
     }
 
     private fun hurt(who: Fighter, damage: Int, events: MutableList<GridEvent>) {

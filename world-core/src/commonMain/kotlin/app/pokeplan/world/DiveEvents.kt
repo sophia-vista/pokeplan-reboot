@@ -15,16 +15,20 @@ enum class DiveAskKind(val title: String) {
     STRAY("A lost Pokémon"),
     CHEST("A sealed chest"),
     STONE("A humming stone"),
+    LOW("Your health is low. What now?"),
+    GUARD("Something strong guards a chest"),
+    SHOP("Welcome! Welcome! ♪"),
 }
 
 @Serializable
 data class DiveAsk(val kind: DiveAskKind, val species: Int = 0)
 
-data class DiveOption(val title: String, val does: String)
+data class DiveOption(val title: String, val does: String, val kind: DiveKind? = null, val species: Int = 0)
 
 object DiveEvents {
     const val MOST_ALLIES = 2
     const val JOIN_ODDS = 8
+    const val WELCOME_ODDS = 4
     const val EVOLVE_UNTIL = 10
     const val GROW_HP = 20
     const val STONE_HUNGER = 30
@@ -44,7 +48,7 @@ object DiveEvents {
 
     fun joins(state: DiveState, species: Int): Boolean =
         !state.thief && species != DeepDive.KECLEON && state.allies.size < MOST_ALLIES &&
-            state.asks.none { it.kind == DiveAskKind.JOIN } && Random(state.seed * 97 + state.floor * 1_000L + state.beaten).nextInt(JOIN_ODDS) == 0
+            state.asks.none { it.kind == DiveAskKind.JOIN } && Random(state.seed * 97 + state.floor * 1_000L + state.beaten).nextInt(if (DivePerks.rank(state, DivePerk.WELCOME) > 0) WELCOME_ODDS else JOIN_ODDS) == 0
 
     fun options(state: DiveState): List<DiveOption> {
         val ask = waiting(state) ?: return emptyList()
@@ -69,8 +73,50 @@ object DiveEvents {
                 DiveOption("Touch it", "An upgrade, but you get hungry"),
                 DiveOption("Leave it", "Nothing happens"),
             )
+            DiveAskKind.LOW -> low(state).map { it.first }
+            DiveAskKind.GUARD -> guard(state, ask.species).map { it.first }
+            DiveAskKind.SHOP -> shop(state).map { it.first }
         }
     }
+
+    private fun low(state: DiveState): List<Pair<DiveOption, (DiveState) -> DiveState>> {
+        val apples = state.bag.count { it == DiveKind.APPLE }
+        val near = state.foes.count { !it.asleep && DeepDive.visible(state, it.spot) }
+        val boss = state.foes.any { it.boss }
+        return listOfNotNull(
+            (DiveOption("Eat an Apple", "${DeepDive.APPLE_HEAL} health back. " + if (apples == 1) "It is your last one" else "You have $apples", DiveKind.APPLE) to { s: DiveState -> eat(s) }).takeIf { apples > 0 },
+            (DiveOption("Throw a Pebble", "${DeepDive.PEBBLE_DAMAGE} damage to the nearest foe", DiveKind.PEBBLE) to { s: DiveState -> toss(s) }).takeIf { boss && DiveKind.PEBBLE in state.bag },
+            (DiveOption("Run for the stairs", "No more fights or loot on this floor") to { s: DiveState -> s.copy(fleeing = true) }).takeIf { !boss },
+            DiveOption("Fight on", if (near == 1) "One foe left in sight" else "$near foes in sight", species = state.foes.firstOrNull { !it.asleep && DeepDive.visible(state, it.spot) }?.species ?: 0) to { s: DiveState -> s },
+        )
+    }
+
+    private fun guard(state: DiveState, species: Int): List<Pair<DiveOption, (DiveState) -> DiveState>> = listOfNotNull(
+        DiveOption("Fight ${name(species)}", "Hard. The chest holds an upgrade", species = species) to { s: DiveState -> s.copy(heed = DiveHeed.FIGHT) },
+        DiveOption("Go around it", "Safe, and the chest stays shut") to { s: DiveState -> s.copy(heed = DiveHeed.PASS) },
+        (DiveOption("Throw a Pebble first", "It wakes up hurt. Uses 1 Pebble", DiveKind.PEBBLE) to { s: DiveState -> toss(s.copy(heed = DiveHeed.FIGHT), DeepDive.KEEPER_ID) }).takeIf { DiveKind.PEBBLE in state.bag },
+    )
+
+    private fun shop(state: DiveState): List<Pair<DiveOption, (DiveState) -> DiveState>> {
+        val wares = state.items.filter { it.price > 0 }.distinctBy { it.kind }
+        val offers = wares.filter { it.price <= state.poke && (it.kind == DiveKind.GUMMI || state.bag.size < state.bagSize) }.map { item ->
+            DiveOption(item.kind.title, "${item.price} Poké. ${item.kind.does}", item.kind) to { s: DiveState -> buy(s, item) }
+        }
+        return offers + listOfNotNull(
+            (DiveOption("Take it all and run", "${DeepDive.GUARDS} Kecleon will chase you", species = DeepDive.KECLEON) to { s: DiveState -> DeepDive.steal(s) }).takeIf { wares.isNotEmpty() },
+            DiveOption("Move on", "Come back another time") to { s: DiveState -> s },
+        )
+    }
+
+    private fun buy(state: DiveState, item: DiveItem): DiveState {
+        val paid = state.copy(poke = state.poke - item.price, items = state.items - item, note = DiveNote.SHOP_PAID)
+        val held = if (item.kind == DiveKind.GUMMI) paid.copy(gummis = paid.gummis + 1) else paid.copy(bag = paid.bag + item.kind)
+        return if (held.items.any { it.price > 0 }) held.copy(asks = listOf(DiveAsk(DiveAskKind.SHOP, DeepDive.KECLEON)) + held.asks) else held
+    }
+
+    private fun eat(state: DiveState): DiveState = DeepDive.use(state.copy(alarmed = false), state.bag.indexOf(DiveKind.APPLE))
+
+    private fun toss(state: DiveState, at: Int? = null): DiveState = DeepDive.use(state, state.bag.indexOf(DiveKind.PEBBLE), at)
 
     fun choose(state: DiveState, at: Int): DiveState {
         val ask = waiting(state) ?: return state
@@ -92,6 +138,9 @@ object DiveEvents {
                 hero = now.hero.copy(hp = (now.hero.hp - now.hero.maxHp / 4).coerceAtLeast(1)),
             )
             DiveAskKind.STONE -> if (!first) now else now.copy(picks = now.picks + 1, belly = (now.belly - STONE_HUNGER).coerceAtLeast(0))
+            DiveAskKind.LOW -> low(state)[at].second(now)
+            DiveAskKind.GUARD -> guard(state, ask.species)[at].second(now)
+            DiveAskKind.SHOP -> shop(state)[at].second(now)
         }
     }
 

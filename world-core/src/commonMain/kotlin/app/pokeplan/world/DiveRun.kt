@@ -5,9 +5,9 @@ import kotlin.random.Random
 class DivePlace(val title: String, val tiles: String, val foes: List<Int>, val boss: Int, val recruit: Int)
 
 enum class DiveDoor(val title: String, val does: String) {
-    PLAIN("Quiet floor", "Nothing special"),
-    SHOP("Kecleon shop", "Spend your Poké"),
-    HOUSE("Monster House", "A fight, then an upgrade"),
+    PLAIN("Quiet floor", "Fewer foes, and you rest first"),
+    SHOP("Kecleon Shop", "Spend your Poké, or steal"),
+    HOUSE("Monster House", "A hard fight, then an upgrade"),
     BOSS("Boss floor", "Beat it for an upgrade"),
     VAULT("Treasure room", "Riches, and traps"),
     EVENT("Something stirs", "A choice waits there"),
@@ -41,10 +41,6 @@ object DiveRun {
     }
 
     fun bossFloor(floor: Int): Boolean = floor % SECTION == 0
-
-    fun doors(seed: Long, floor: Int): List<DiveDoor> =
-        if (bossFloor(floor + 1)) listOf(DiveDoor.BOSS)
-        else listOf(DiveDoor.PLAIN, DiveDoor.SHOP, DiveDoor.HOUSE, DiveDoor.VAULT, DiveDoor.EVENT).shuffled(Random(seed * 43 + floor)).take(2)
 
     fun won(state: DiveState): Boolean = state.floor > WIN_FLOOR || (state.floor == WIN_FLOOR && state.atStairs)
 }
