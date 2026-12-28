@@ -5,7 +5,7 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-343.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
+- One row per item. Ids are never reused. **Next free id: REP-344.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** "Order of work" is the one ranked list. A row that is not in it has no place yet.
@@ -43,15 +43,15 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 |---|---|---|---|
 | Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Done, branch `design/world-region-screens` |
 | Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Done, PR 875 |
-| Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open, after REP-331 |
+| Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open |
 | Real move data and ranges | REP-335 | E3 | Open |
-| Contests on the real contest categories | REP-336 | E4 | Open, after PR 871 and REP-331 |
-| Move effects in Guild Expedition | REP-326 | E5 | Open, after REP-331 |
+| Contests on the real contest categories | REP-336 | E4 | Open, after REP-335 |
+| Move effects in Guild Expedition | REP-326 | E5 | Open |
 | Voltorb Flip as in the original | REP-273 | E10 | Open |
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
 | Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
 | Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Done, PR 876 |
-| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open, after REP-331 |
+| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open |
 | The ten guessed sounds, heard together | REP-250 | EE | Open |
 
 ### 4. Finish what is started
@@ -70,7 +70,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | One place for type strengths | REP-337 | E6 | Open, one question below |
-| Join Avenue and Rescue Base never stand still after a clock change; one shared part for time away | REP-338 | E7 | Open, after PR 872 |
+| Join Avenue and Rescue Base never stand still after a clock change; one shared part for time away | REP-338 | E7 | Open |
 | The guard against copies covers engines; one way to draw walls; floor code out of the launcher | REP-327 | E8, E9 | Open |
 | One base for the five stores and the five reminder planners | REP-327 | E12, S7 | Open, after PR 870 |
 | One repeat format | REP-105 | E13 | Open, ask first |
@@ -97,6 +97,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | Id | Still open | Needs |
 |---|---|---|
 | REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
+| REP-343 | **One way to place a Pokémon in the region games.** `stand` in `WorldGateRun.kt` still takes a point a quarter of the picture's height above the feet. Let it take the feet, and drop that quarter in its callers: Rescue Base, Gate Run, Guild Expedition, Pokéathlon, Join Avenue and Safari Zone. Nothing should look different | - |
 | REP-280 | **Guild Expedition, what is left:** water and ragged rooms are switched off though the art is in the app; of six floors the one with most room is kept, so one huge room comes up too often; an old fix opens about 8 wall squares a floor. `MODULES/DEEP_DIVE.md` | - |
 | REP-326 | **Battle systems, what is left:** move effects and attack poses in Guild Expedition's own fights. The effects, the grid engine and Rescue Base's poses are built. `MODULES/DEEP_DIVE.md`, "The grid engine" | - |
 | REP-335 | **Real move data.** The app has no list of a move's range in a dungeon or its contest category, hearts and combos. About 62% of Guild Expedition's ranges match the game. PokeAPI has the contest part | - |
