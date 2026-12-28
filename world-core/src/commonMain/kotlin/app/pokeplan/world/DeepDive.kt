@@ -175,7 +175,7 @@ object DeepDive {
     const val KEEPER_ID = 900
     private const val KEEPER_HEALTH = 1.5
     private const val KEEPER_ODDS = 2
-    private const val KEEPER_FROM = 2
+    private const val KEEPER_FROM = 3
     private const val QUIET_FEWER = 2
     private const val QUIET_HEAL = 3
     private const val SWAP_ODDS = 97

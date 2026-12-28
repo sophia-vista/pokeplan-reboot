@@ -18,8 +18,8 @@ internal object DiveGrid {
     val FRIENDS = -1 downTo -DiveEvents.MOST_ALLIES
 
     fun seat(id: Int) = FRIENDS.first - id
-    private const val FOE_BASE = 0.14
-    private const val FOE_PER_FLOOR = 0.01
+    private const val FOE_BASE = 0.12
+    private const val FOE_PER_FLOOR = 0.018
     private const val GUARD_SHARE = 1.4
     private const val FOE_USES = 99
     private const val POWER_SCALE = 3
@@ -100,12 +100,12 @@ internal object DiveGrid {
     private fun multiplier(state: DiveState, by: Fighter, to: Fighter, move: DiveAttack): Double {
         if (!by.friend) {
             val guard = state.thief && by.species == DeepDive.KECLEON
-            return (FOE_BASE + FOE_PER_FLOOR * state.floor) * (if (guard) GUARD_SHARE else 1.0)
+            return (FOE_BASE + FOE_PER_FLOOR * state.floor) * (if (to.id == HERO) state.stance.takes else 1.0) * (if (guard) GUARD_SHARE else 1.0)
         }
         if (by.id != HERO) return 1 + DivePerks.LEADER_SHARE * DivePerks.rank(state, DivePerk.LEADER)
         val own = if (move.type in Dex.defaultForm(state.hero.species).types) 1 + DivePerks.FOCUS_SHARE * DivePerks.rank(state, DivePerk.FOCUS) else 1.0
         val master = DiveSkill.TYPE_MASTER in state.skills && DiveMoves.against(move.type, to.species) > 1.0
-        return own * boosts(state, by, to) * if (master) DeepDive.MASTER_SHARP / DeepDive.SHARP else 1.0
+        return own * state.stance.deals * boosts(state, by, to) * if (master) DeepDive.MASTER_SHARP / DeepDive.SHARP else 1.0
     }
 
     private fun boosts(state: DiveState, by: Fighter, to: Fighter): Double {

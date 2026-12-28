@@ -2,7 +2,11 @@ package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
 
-enum class DiveStance(val title: String) { CLOSE("Close in"), AWAY("Keep away"), SAVE("Save moves") }
+enum class DiveStance(val title: String, val does: String, val deals: Double, val takes: Double) {
+    CLOSE("Close in", "Hits harder, gets hurt more", 1.15, 1.1),
+    AWAY("Keep away", "Gets hurt less, hits softer", 0.9, 0.75),
+    SAVE("Save moves", "Keeps moves for strong foes", 1.0, 1.0),
+}
 
 enum class DivePrep(val title: String, val does: String) {
     REST("Rest", "Full health"),

@@ -59,7 +59,7 @@ class DiveFloorsTest {
         val s = DeepDive.start(made.map, made.stairs, 3, 4, rooms = made.rooms).copy(traps = emptyList(), items = emptyList())
         val beside = DeepDive.around(made.map, s.hero.spot).first { it != made.stairs }
         val foe = DiveUnit(98, beside, 90, 90, 1, lastSeen = s.hero.spot)
-        val hit = DeepDive.swing(s.copy(foes = listOf(foe)))
+        val hit = DivePilot.turn(s.copy(foes = listOf(foe), pp = s.pp.map { 0 }))
         assertEquals(DiveGrid.HERO, hit.acts.first().by)
         assertEquals(foe.id, hit.acts.first().hits.single().id)
         assertEquals(90 - hit.foes.single().hp, hit.acts.first().hits.single().damage)

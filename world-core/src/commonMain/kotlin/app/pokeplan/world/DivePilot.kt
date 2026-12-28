@@ -9,8 +9,10 @@ object DivePilot {
     private const val HURRY = 260
     private const val CHASE = 9
     private const val FIRING = 10
+    private const val RETREAT = 5
     private const val SPARE_PERCENT = 50
     private const val SPARE_HITS = 3
+    private val far = setOf(DiveRange.LINE, DiveRange.ROOM)
     private val compass = (-1..1).flatMap { y -> (-1..1).map { x -> DiveSpot(x, y) } }.filter { it.x != 0 || it.y != 0 }
 
     fun waits(state: DiveState): Boolean =
@@ -48,7 +50,7 @@ object DivePilot {
         val route = Route(state)
         val step = goal(state, route, rushed)
         if (!rushed || step == null || state.foes.any { it.spot == step }) strike(state)?.let { return it }
-        return DeepDive.step(state, step ?: return state)
+        return if (step == null || step == state.hero.spot) DeepDive.wait(state) else DeepDive.step(state, step)
     }
 
     private fun hurried(state: DiveState) = state.arrived >= 0 && state.turn - state.arrived > HURRY
@@ -89,9 +91,18 @@ object DivePilot {
     private fun hunt(state: DiveState, route: Route): DiveSpot? {
         val prey = state.foes.filter { !spared(state, it) && DeepDive.visible(state, it.spot) }
         if (prey.isEmpty()) return null
-        if (state.stance == DiveStance.AWAY && ranged(state)) route.toward(prey.flatMap { firing(state, it.spot) }.toSet(), CHASE)?.let { return it }
-        return route.toward(prey.map { it.spot }.toSet(), CHASE)
+        if (state.stance != DiveStance.AWAY) return route.toward(prey.map { it.spot }.toSet(), CHASE)
+        val awake = prey.filter { !it.asleep }
+        if (awake.size > 1 && hall(state, state.hero.spot).not()) route.near(RETREAT) { hall(state, it) }?.let { return it }
+        if (awake.any { comes(state, it) }) return state.hero.spot
+        val targets = if (ranged(state)) prey.flatMap { firing(state, it.spot) } else awake.map { it.spot }
+        return route.toward(targets.toSet(), CHASE) ?: route.toward(prey.filter { it.strong }.map { it.spot }.toSet(), CHASE)
     }
+
+    private fun hall(state: DiveState, spot: DiveSpot) = state.rooms.isNotEmpty() && state.rooms.none { spot in it }
+
+    private fun comes(state: DiveState, foe: DiveUnit): Boolean =
+        foe.lastSeen == state.hero.spot && DiveMoves.attack(DiveMoves.signature(foe.species))?.range !in far
 
     private fun ranged(state: DiveState): Boolean = state.moves.indices.any { slot ->
         state.pp.getOrElse(slot) { 0 } > 0 && DiveMoves.attack(state.moves[slot])?.range == DiveRange.LINE
@@ -141,6 +152,8 @@ object DivePilot {
 
         fun toward(goals: Set<DiveSpot>, most: Int = Int.MAX_VALUE): DiveSpot? =
             if (goals.isEmpty() || from in goals) null else if (most < Int.MAX_VALUE) search(careful, most) { it in goals } else either(most) { it in goals }
+
+        fun near(most: Int, found: (DiveSpot) -> Boolean): DiveSpot? = search(careful, most, found)
 
         fun unseen(seen: (DiveSpot) -> Boolean): DiveSpot? = either(Int.MAX_VALUE) { it !in shut && !seen(it) }
     }
