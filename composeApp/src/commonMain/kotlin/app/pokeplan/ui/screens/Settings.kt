@@ -68,6 +68,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
 import app.pokeplan.ui.theme.DialogueShape
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.PixelToggle
 import app.pokeplan.ui.theme.focusRing
 import androidx.compose.runtime.remember
@@ -95,21 +96,8 @@ import app.pokeplan.ui.updates.UpdateRelease
 import app.pokeplan.ui.updates.updateSize
 
 @Composable
-internal fun SettingsSection(title: String = "", caption: String = "", glyph: String? = null, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    TextBox(modifier) {
-        Column(Modifier.fillMaxWidth()) {
-            if (title.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (glyph != null) app.pokeplan.ui.Glyph(glyph, Pixel.Ink, description = null)
-                PixelTitle(title, Modifier.semantics { heading() })
-            }
-            if (caption.isNotEmpty()) {
-                if (title.isNotEmpty()) Spacer(Modifier.height(Spacing.XS))
-                Text(caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-            if (title.isNotEmpty() || caption.isNotEmpty()) Spacer(Modifier.height(Spacing.S))
-            BoxRows(content)
-        }
-    }
+internal fun SettingsSection(title: String = "", caption: String = "", modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    GroupBox(title.ifEmpty { null }, modifier, footer = caption.ifEmpty { null }) { BoxRows(content) }
 }
 
 @Composable
@@ -517,7 +505,7 @@ internal fun CalendarsCard(model: AppModel) {
     LaunchedEffect(permitted) { if (permitted) calendars = withContext(Dispatchers.Default) { source.calendars() } }
     val shown = model.data.shownCalendars
 
-    SettingsSection("Calendars", glyph = "calendar") {
+    SettingsSection("Calendars") {
         val list = calendars
         when {
             !permitted -> SettingBlock { PixelButton("Choose calendars", { source.requestPermission { permitted = it } }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true) }
@@ -778,7 +766,7 @@ private fun VolumeRow(label: String, value: Int, onChange: (Int) -> Unit) {
 
 @Composable
 internal fun AboutCard(model: AppModel) {
-    SettingsSection("About", glyph = "info-box") {
+    SettingsSection("About") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text("PokéLife ${AppVersion.display}", style = MaterialTheme.typography.bodyLarge)
             Text(
@@ -845,7 +833,7 @@ private fun UpdatesCard(model: AppModel) {
         }
     }
 
-    SettingsSection("Updates", glyph = "download") {
+    SettingsSection("Updates") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             when (val state = ui) {
                 UpdateUi.Idle, UpdateUi.Checking -> Text("Checking for updates…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -901,8 +889,8 @@ private fun UpdatesCard(model: AppModel) {
 }
 
 @Composable
-internal fun SettingsGroup(title: String, glyph: String? = null, content: @Composable () -> Unit) {
-    SettingsSection(title, glyph = glyph) {
+internal fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    SettingsSection(title) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
     }
 }
@@ -948,7 +936,7 @@ internal fun PlanSettings(model: AppModel) {
     when (open) {
         PlanPrefs.TASKS -> {
             SettingsSection { SettingBlock { ListsSettings(model) } }
-            SettingsSection("Rewards", glyph = "zap") {
+            SettingsSection("Rewards") {
                 PickLine("Finished tasks pay most in", app.pokeplan.core.reward.RewardFocus.entries.toList(), settings.defaultReward, { it.label }) { r -> store.changeSettings { s -> s.copy(defaultReward = r) } }
             }
             app.pokeplan.ui.plan.AiSettingsGroup(model)

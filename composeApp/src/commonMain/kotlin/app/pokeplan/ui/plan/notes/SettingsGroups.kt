@@ -19,13 +19,13 @@ internal fun NotesSettingsGroups(model: AppModel) {
     LaunchedEffect(Unit) { model.openNotes() }
     val store = model.notes ?: return
     val s = model.notesData.settings
-    SettingsGroup("Notes", "pencil") {
+    SettingsGroup("Notes") {
         PixelDropdown(
             NoteSort.entries, s.sort, { it?.let(::sortName).orEmpty() },
             { v -> if (v != null) store.settings(s.copy(sort = v)) }, Modifier.fillMaxWidth(), label = "Sort by",
         )
     }
-    SettingsGroup("Quizzes", "check") {
+    SettingsGroup("Quizzes") {
         PixelDropdown(listOf(0, 5, 10, 20), s.perRun, { if (it == 0) "All" else "$it" }, { v -> if (v != null) store.settings(s.copy(perRun = v)) }, Modifier.fillMaxWidth(), label = "Questions in a run")
         ToggleRow("Shuffle questions", s.shuffleQuestions) { store.settings(s.copy(shuffleQuestions = it)) }
         ToggleRow("Shuffle choices", s.shuffleChoices) { store.settings(s.copy(shuffleChoices = it)) }
@@ -33,7 +33,7 @@ internal fun NotesSettingsGroups(model: AppModel) {
         ToggleRow("Ask AI for multiple choice only", s.choiceOnly, detail = "Changes the text from Copy format for AI") { store.settings(s.copy(choiceOnly = it)) }
     }
     val goals = model.data.goals
-    if (goals.isNotEmpty() && model.notesData.notes.none { it.title == GoalExport.TITLE }) SettingsGroup("Old goals", "pencil") {
+    if (goals.isNotEmpty() && model.notesData.notes.none { it.title == GoalExport.TITLE }) SettingsGroup("Old goals") {
         PixelButton("Copy ${plural(goals.size, "goal")} to a note", { store.saveGoals(goals) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
 }

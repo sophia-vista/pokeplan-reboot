@@ -1,19 +1,10 @@
 package app.pokeplan.ui.screens
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -30,12 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.base.BaseSection
@@ -43,17 +28,13 @@ import app.pokeplan.ui.care.CareSection
 import app.pokeplan.ui.heal.HealSection
 import app.pokeplan.ui.link.LinkSection
 import app.pokeplan.ui.mint.MintSection
-import app.pokeplan.ui.theme.DialogueShape
-import app.pokeplan.ui.theme.KeyLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.PixelKey
+import app.pokeplan.ui.theme.PixelSheet
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.world.WorldSection
 
 val LocalFocusTab = staticCompositionLocalOf { true }
@@ -86,32 +67,15 @@ internal fun ModuleMenuKey(
 
 @Composable
 fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
-    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = onClose)
-                .semantics { contentDescription = "Close" },
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            Column(
-                Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = 620.dp).background(Pixel.Paper)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-            ) {
-                Box(Modifier.fillMaxWidth().height(2.dp).background(Pixel.Tone))
-                Row(Modifier.fillMaxWidth().padding(start = Spacing.Page, top = Spacing.S, end = Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    PixelTitle(title, Modifier.weight(1f), maxLines = 2)
-                    Box(Modifier.size(Spacing.Target).rowTap("Close", onClick = onClose).semantics { contentDescription = "Close" }, contentAlignment = Alignment.Center) {
-                        app.pokeplan.ui.Glyph("close", Pixel.InkSoft, size = 20.dp)
-                    }
-                }
-                Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.M),
-                ) {
-                    content()
-                }
-            }
+    PixelSheet(onClose) { grip, close ->
+        Row(grip.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelTitle(title, Modifier.weight(1f), maxLines = 2)
+            PixelIconButton("close", "Close", close)
         }
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
+            verticalArrangement = Arrangement.spacedBy(Spacing.M),
+        ) { content() }
     }
 }
 
@@ -180,5 +144,5 @@ fun JumpSearch(model: AppModel, query: String, onQuery: (String) -> Unit, onDone
     }
     val rows = found.mapIndexed { i, t -> MenuEntry(i.toString(), t.icon, t.title, count = t.area, tint = t.tint) }
     val open: (String) -> Unit = { key -> found[key.toInt()].go(); onDone() }
-    MenuList(rows, rowTint = true, onOpen = open)
+    MenuList(rows, tiles = true, onOpen = open)
 }

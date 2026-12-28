@@ -46,7 +46,7 @@ class BackChainTest {
         private var nanos = 0L
         fun settle(frames: Int = 40) = repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(2) }
         fun back() {
-            val at = Offset(90f, 58f)
+            val at = Offset(42f, 50f)
             scene.sendPointerEvent(PointerEventType.Press, at); settle(2)
             scene.sendPointerEvent(PointerEventType.Release, at); settle()
             scene.sendPointerEvent(PointerEventType.Exit, at); settle()

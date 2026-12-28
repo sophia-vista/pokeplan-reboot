@@ -2004,6 +2004,10 @@ Mint's cave scene is only a backdrop and never sits behind a figure, since Mint 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/ThemeWidgets.kt`
 
+### `MainText` changes the text scale, not the styles
+
+The three main screens draw their text a fifth larger by raising the density's font scale, so rows that change their layout at large text do so at the size the player really sees. It stops at 150%: a player who chose larger text gets exactly what they chose.
+
 ### Rank meaning
 
 A difficulty rank says how hard a task feels to the player, not how urgent it is; harder ranks earn more.
@@ -2788,6 +2792,10 @@ Diagnostics record only numbers and code locations, on this phone, and share not
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/HomeAgenda.kt`
 
+### A row is crossed out only when it was ticked here
+
+Home's list holds open things only, so a finished one simply is not in it any more, and neither is one that was deleted or moved. `AgendaRows` therefore remembers which rows were ticked on this page and crosses out only those.
+
 ### Agenda rows show no amounts
 
 The Home agenda shows a title and a time, never an amount, and a locked module adds nothing. It uses the same gather as the calendar's bill and chore overlays, showing at most six rows a day or four a day in the week view.
@@ -3050,6 +3058,20 @@ The battle engine names a move and its uses, not its type. `AceTournament.type` 
 ### No menu key in a region game
 
 The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.
+
+## `composeApp/src/commonMain/.../ui/PixelGlide.kt`
+
+### Pixel motion runs its own frame loop
+
+`rememberGlide` sets the first position while the change is composed, so the press's own frame already shows movement; an `Animatable` shows its old value for one more frame. Positions are rounded in the layout or draw phase, so a moving part never recomposes, and the loop ends with the motion. It reads `MotionDurationScale`, so the phone's own animation speed counts.
+
+### A finished row stays by itself, not in the save
+
+`rememberFinishing` keeps the last open copy of a task on the page while it is crossed out. The save changes at once: a tick is never lost because the app closed during half a second of motion.
+
+### Keys stay down for 80 ms
+
+A quick tap inside a scrolling page sends its press and its release almost together, so without a shortest time the key would never be seen to sink.
 
 ### Guild Expedition's next turn waits for the last one
 

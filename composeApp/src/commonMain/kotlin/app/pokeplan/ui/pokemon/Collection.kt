@@ -85,13 +85,15 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.quietClickable
+import app.pokeplan.ui.theme.GroupBox
+import app.pokeplan.ui.theme.MainText
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.RegionLook
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.ui.screens.MenuEntry
-import app.pokeplan.ui.screens.MenuList
+import app.pokeplan.ui.screens.MenuRows
 import app.pokeplan.ui.screens.SpecialView
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
@@ -163,19 +165,24 @@ fun CollectionScreen(
         val current = page.section
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
-                ScreenHeader("Pokémon", icon = "poke-ball")
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
-                    val waiting = model.data.special.waiting.size + model.data.special.keys.size
-                    MenuList(
-                        listOfNotNull(
-                            MenuEntry("DEX", "great-ball", "Pokédex", count = "${player.caught.size} caught"),
-                            MenuEntry("PARTY", "premier-ball", "Party", count = "${player.party.size} of 6"),
-                            MenuEntry("PC", "storage-key", "PC boxes", count = "${player.pokemon.count { inPc(store, it) }}"),
-                            if (store.sees(Feature.BAG)) MenuEntry("BAG", "seal-bag", "Bag", count = "${player.inventory.counts.count { it.value > 0 }}") else null,
-                            if (store.sees(Feature.COINS)) MenuEntry("MART", "amulet-coin", "Poké Mart", count = "${player.coins} Poké") else null,
-                            if (!store.sees(Feature.LEGENDARY_QUESTS) && waiting == 0) null else MenuEntry("SPECIAL", "oaks-letter", "Special Pokémon", count = if (waiting == 0) "" else "$waiting waiting", badge = waiting),
-                        ),
-                    ) { key -> section = Section.valueOf(key) }
+                ScreenHeader("Pokémon")
+                val waiting = model.data.special.waiting.size + model.data.special.keys.size
+                val groups = listOf(
+                    "Collection" to listOfNotNull(
+                        MenuEntry("DEX", "great-ball", "Pokédex", count = "${player.caught.size} caught"),
+                        MenuEntry("PARTY", "premier-ball", "Party", count = "${player.party.size} of 6"),
+                        MenuEntry("PC", "storage-key", "PC boxes", count = "${player.pokemon.count { inPc(store, it) }}"),
+                        if (!store.sees(Feature.LEGENDARY_QUESTS) && waiting == 0) null else MenuEntry("SPECIAL", "oaks-letter", "Special Pokémon", count = if (waiting == 0) "" else "$waiting waiting", badge = waiting),
+                    ),
+                    "Items" to listOfNotNull(
+                        if (store.sees(Feature.BAG)) MenuEntry("BAG", "seal-bag", "Bag", count = "${player.inventory.counts.count { it.value > 0 }}") else null,
+                        if (store.sees(Feature.COINS)) MenuEntry("MART", "amulet-coin", "Poké Mart", count = "${player.coins} Poké") else null,
+                    ),
+                ).filter { it.second.isNotEmpty() }
+                MainText {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(), verticalArrangement = Arrangement.spacedBy(Spacing.XXL)) {
+                        groups.forEach { (title, rows) -> GroupBox(title) { MenuRows(rows) { key -> section = Section.valueOf(key) } } }
+                    }
                 }
             }
             return@ScreenSwitch

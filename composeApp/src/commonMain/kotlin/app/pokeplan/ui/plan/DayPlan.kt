@@ -262,7 +262,7 @@ internal fun Modifier.dragToPlan(
 
 @Composable
 internal fun ArrowButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    PixelKey(onClick, Modifier.semantics { contentDescription = label }, key = Pixel.InkSoft, enabled = enabled, fill = true, sound = app.pokeplan.ui.Sfx.CURSOR, horizontal = Spacing.S) { look ->
+    PixelKey(onClick, Modifier.semantics { contentDescription = label }, key = Pixel.InkSoft, enabled = enabled, fill = true, sound = app.pokeplan.ui.Sfx.CURSOR, horizontal = Spacing.S, icon = true) { look ->
         Text(symbol, style = MaterialTheme.typography.titleMedium, color = if (enabled) Pixel.Ink else look.ink)
     }
 }

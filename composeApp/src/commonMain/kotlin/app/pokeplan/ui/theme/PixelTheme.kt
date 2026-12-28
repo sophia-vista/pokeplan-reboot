@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.size
-import app.pokeplan.ui.pressScale
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import app.pokeplan.ui.Glide
+import app.pokeplan.ui.PixelGlide
+import app.pokeplan.ui.rememberGlide
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,7 +71,7 @@ object Pixel {
     val Ink: Color get() = if (dark) Color(0xFFECEDF5) else Color(0xFF252637)
     val OnInk: Color get() = if (dark) Color(0xFF14151F) else Color.White
     val Outline: Color get() = Color(0xFF252637)
-    val InkSoft: Color get() = if (dark) Color(0xFFA9AEC4) else Color(0xFF666B7E)
+    val InkSoft: Color get() = if (dark) Color(0xFFB4B9CD) else Color(0xFF5A5F72)
     val Red: Color get() = if (dark) Color(0xFFF2665A) else Color(0xFFD23B2E)
     val Blue: Color get() = if (dark) Color(0xFF5B96EE) else Color(0xFF2C6CCC)
     val Tone: Color @androidx.compose.runtime.Composable get() = LocalFrameTone.current?.band ?: Blue
@@ -122,7 +126,7 @@ object Spacing {
 
     val Tight = 2.dp
 
-    val Page = 20.dp
+    val Page = 16.dp
 
     val Section = 24.dp
 
@@ -139,6 +143,7 @@ object Sizes {
     val IconS = 24.dp
     val Icon = 32.dp
     val IconL = 40.dp
+    val TileM = 36.dp
     val SpriteS = 56.dp
     val SpriteM = 72.dp
     val SpriteL = 96.dp
@@ -221,11 +226,8 @@ val LocalOpenSections = androidx.compose.runtime.staticCompositionLocalOf { fals
 @Composable
 fun TextBox(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.BoxY), content: @Composable () -> Unit) {
     if (LocalOpenSections.current) {
-        androidx.compose.foundation.layout.Column(modifier.fillMaxWidth()) {
-            androidx.compose.material3.HorizontalDivider(color = Pixel.Border)
-            Box(Modifier.fillMaxWidth().padding(top = Spacing.L)) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalOpenSections provides false, content = content)
-            }
+        Box(modifier.fillMaxWidth().groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.M)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalOpenSections provides false, content = content)
         }
         return
     }
@@ -273,16 +275,15 @@ fun PixelButton(
 fun TickButton(description: String, onClick: () -> Unit, color: Color = Pixel.Tone, done: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, glyph: String = "check") {
     val source = remember { MutableInteractionSource() }
     val ui = app.pokeplan.ui.LocalUiSound.current
+    val tappable = enabled && LocalFinishing.current == null
     Box(
-        modifier.pressScale(source).size(Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
-            .clickable(interactionSource = source, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button) { onClick(); ui(app.pokeplan.ui.Sfx.CONFIRM) }
+        modifier.size(Spacing.Target).clip(DialogueShape).focusRing(DialogueShape)
+            .clickable(interactionSource = source, indication = null, enabled = tappable, role = androidx.compose.ui.semantics.Role.Button) { onClick(); ui(app.pokeplan.ui.Sfx.CONFIRM) }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         val edge = if (enabled) color else Pixel.Border
-        Box(Modifier.size(Spacing.XL).pixelFrame(if (done) edge else Pixel.Panel, edge), contentAlignment = Alignment.Center) {
-            if (done) app.pokeplan.ui.Glyph(glyph, onFill(edge), size = Spacing.L)
-        }
+        TickBox(done, edge, edge, glyph)
     }
 }
 
@@ -295,42 +296,75 @@ fun PixelIconButton(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
+    preview: KeyPreview? = null,
 ) {
     PixelKey(
         onClick, modifier.width(Spacing.Target).semantics { contentDescription = description }, key = color, enabled = enabled,
-        loading = loading, compact = true, horizontal = 0.dp, sound = app.pokeplan.ui.Sfx.CONFIRM,
+        loading = loading, compact = true, horizontal = 0.dp, sound = app.pokeplan.ui.Sfx.CONFIRM, icon = true, preview = preview,
     ) { look ->
         if (loading) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { LoadingDots(color = look.ink, dot = 4.dp, gap = 3.dp, description = null) }
-        else app.pokeplan.ui.Glyph(glyph, look.ink, size = 20.dp)
+        else KeyGlyph(glyph, look)
     }
 }
 
 fun darker(c: Color): Color = Color(c.red * 0.72f, c.green * 0.72f, c.blue * 0.72f, c.alpha)
 
-/** A bar's fill glides to its value over 300 ms (DESIGN_SYSTEM 12C.3); under Reduce motion it jumps. Read it in the draw phase so a moving bar never recomposes. */
+private class BarGlide(var shown: Float) {
+    var width = 0f
+    var art = 1
+    var from = shown
+    var target = shown
+
+    fun millis(to: Float): Int {
+        val fill = PixelGlide.millisFor((to - shown) * width, art, PixelGlide.BAR_MS)
+        return if (blinks(shown, to)) fill + PixelGlide.BAR_BLINK_MS else fill
+    }
+
+    fun blinks(start: Float, to: Float) = (to - start) * width >= BRIGHT_FROM * art
+}
+
+private const val BRIGHT_FROM = 3
+
 @Composable
-private fun barFill(target: Float): androidx.compose.runtime.State<Float> {
-    val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
-    return androidx.compose.animation.core.animateFloatAsState(
-        target, if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(300, easing = app.pokeplan.ui.Ease.Smooth), label = "bar",
-    )
+private fun rememberBar(target: Float): DrawScope.(Color) -> Unit {
+    val bar = remember { BarGlide(target) }
+    val millis = remember(target) { bar.millis(target) }
+    val glide = rememberGlide(target, millis) { bar.from = bar.shown }
+    bar.target = target
+    return { color -> drawBar(bar, glide, millis, color) }
+}
+
+private fun DrawScope.drawBar(bar: BarGlide, glide: Glide, millis: Int, color: Color) {
+    val p = 2.dp.toPx()
+    drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
+    drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
+    val room = size.width - 2 * p
+    val art = PixelGlide.artPixel(this)
+    bar.width = room
+    bar.art = art
+    val bright = bar.blinks(bar.from, bar.target)
+    val filling = if (bright) (millis - PixelGlide.BAR_BLINK_MS).toFloat() / millis else 1f
+    val part = (glide.progress / filling).coerceAtMost(1f)
+    bar.shown = if (glide.moving) PixelGlide.mix(bar.from, bar.target, PixelGlide.Out.transform(part)) else bar.target
+    if (bar.shown <= 0f) return
+    val fill = PixelGlide.snap(room * bar.shown, art).toFloat().coerceIn(p.coerceAtMost(room), room)
+    drawPath(stairRect(p, p, p, p + fill, size.height - p, intArrayOf(0)), color)
+    if (!glide.moving || !bright) return
+    val left = (glide.progress - filling) / (1f - filling)
+    val glow = if (left <= 0f) 1f else if (left < 0.5f) 0.6f else 0.25f
+    val front = art.toFloat().coerceAtMost(fill)
+    drawRect(lerp(color, Color.White, 0.7f * glow), Offset(p + fill - front, p), Size(front, size.height - 2 * p))
 }
 
 @Composable
 fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixel.Green, label: String? = null) {
     val f = fraction.coerceIn(0f, 1f)
-    val shown = barFill(f)
+    val draw = rememberBar(f)
     Box(
         modifier
             .fillMaxWidth()
             .height(12.dp)
-            .drawBehind {
-                val p = 2.dp.toPx()
-                drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
-                drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
-                val fill = shown.value
-                if (fill > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * fill, p), size.height - p, intArrayOf(0)), color)
-            }
+            .drawBehind { draw(color) }
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f)
                 if (label != null) contentDescription = label
@@ -341,7 +375,7 @@ fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixe
 @Composable
 fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: String = "EXP", color: Color = Pixel.Blue, tagColor: Color = Color.White, barHeight: Dp = 14.dp) {
     val f = fraction.coerceIn(0f, 1f)
-    val shown = barFill(f)
+    val draw = rememberBar(f)
     androidx.compose.foundation.layout.Row(
         modifier.fillMaxWidth().semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(f, 0f..1f) },
         verticalAlignment = Alignment.CenterVertically,
@@ -349,13 +383,7 @@ fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: S
     ) {
         if (tag.isNotEmpty()) Text(tag, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = pixelFont(), fontWeight = FontWeight.Bold), color = tagColor)
         Box(
-            Modifier.weight(1f).height(barHeight).drawBehind {
-                val p = 2.dp.toPx()
-                drawPath(stairRect(p, 0f, 0f, size.width, size.height, intArrayOf(1, 0)), Pixel.Outline)
-                drawPath(stairRect(p, p, p, size.width - p, size.height - p, intArrayOf(0)), Pixel.Shade)
-                val fill = shown.value
-                if (fill > 0f) drawPath(stairRect(p, p, p, p + maxOf((size.width - 2 * p) * fill, p), size.height - p, intArrayOf(0)), color)
-            },
+            Modifier.weight(1f).height(barHeight).drawBehind { draw(color) },
         )
     }
 }

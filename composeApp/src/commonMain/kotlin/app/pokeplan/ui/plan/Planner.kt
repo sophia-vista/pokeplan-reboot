@@ -198,7 +198,7 @@ internal fun TaskGroup(
             }
         }
         val reduce = LocalReduceMotion.current
-        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.theme.REVEAL_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
+        val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.PixelGlide.ROW_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
         Column(Modifier.fillMaxWidth().then(steps)) {
             if (!folded) tasks.forEach { t ->
                 androidx.compose.runtime.key(t.id) { card(t, dayOf) }

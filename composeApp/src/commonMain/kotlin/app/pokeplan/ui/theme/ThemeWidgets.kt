@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.setValue
@@ -31,6 +32,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -99,7 +102,6 @@ fun ScreenHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    icon: String? = null,
     footer: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     color: Color = Pixel.Chrome,
@@ -114,14 +116,16 @@ fun ScreenHeader(
     val chrome = LocalChromeColor.current
     // Only the page that is showing (or coming in) sets the bars' colour: a page still leaving must not paint them its own, as Plan did on the way back to Home.
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = chromeColor }
-    Column(modifier.fillMaxWidth().clip(shape).background(color, shape)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.L, top = Spacing.M, bottom = if (footer == null) Spacing.M else Spacing.XS),
+    OnBand(color) { Column(modifier.fillMaxWidth().clip(shape).background(color, shape)) {
+        if (onBack == null && mark == null && subtitle == null) MainHeading(title, trailing)
+        else Row(
+            Modifier.fillMaxWidth()
+                .padding(start = if (onBack != null) Spacing.XS else Spacing.Page, end = Spacing.XS, top = Spacing.S, bottom = if (footer == null) Spacing.M else Spacing.XS)
+                .defaultMinSize(minHeight = Spacing.Target),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.M),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
             if (onBack != null) BackButton(onBack)
-            else if (icon != null) ItemIcon(icon, size = 36.dp, description = null)
             mark?.invoke()
             Column(Modifier.weight(1f)) {
                 PixelTitle(title, Modifier.semantics { heading() }, large = true, onLight = false, maxLines = 2)
@@ -130,8 +134,41 @@ fun ScreenHeader(
             trailing()
         }
         if (footer != null) Box(Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, bottom = Spacing.M)) { footer() }
+    } }
+}
+
+@Composable
+private fun MainHeading(title: String, trailing: @Composable () -> Unit) = Layout(
+    contents = listOf(
+        { Box { PixelTitle(title, Modifier.semantics { heading() }, onLight = false, maxLines = 2, grow = 2) } },
+        { Box { trailing() } },
+    ),
+    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS).padding(top = Spacing.S, bottom = Spacing.M),
+) { (titles, keys), constraints ->
+    val width = constraints.maxWidth
+    val key = keys.first().measure(Constraints())
+    val edge = (Spacing.Page - Spacing.XS).roundToPx()
+    val end = maxOf(key.width + if (key.width > 0) Spacing.XS.roundToPx() else 0, edge)
+    val words = titles.first().measure(Constraints(maxWidth = (width - edge - end).coerceAtLeast(0)))
+    val height = maxOf(words.height, key.height, Spacing.Target.roundToPx())
+    layout(width, height) {
+        words.place(((width - words.width) / 2).coerceAtMost(width - end - words.width).coerceAtLeast(edge), (height - words.height) / 2)
+        key.place(width - key.width, (height - key.height) / 2)
     }
 }
+
+@Composable
+fun MainText(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val larger = mainTextScale(density.fontScale)
+    if (larger == density.fontScale) content()
+    else CompositionLocalProvider(LocalDensity provides Density(density.density, larger), content = content)
+}
+
+internal fun mainTextScale(chosen: Float): Float = maxOf(chosen, minOf(chosen * MAIN_TEXT, MAIN_TEXT_TOP))
+
+private const val MAIN_TEXT = 1.2f
+private const val MAIN_TEXT_TOP = 1.5f
 
 class HeaderNote(val warning: Boolean = false, val label: String? = null, val onClick: (() -> Unit)? = null)
 
@@ -141,7 +178,7 @@ fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Co
     val chrome = LocalChromeColor.current
     if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(color, shape).padding(start = Spacing.Page, end = Spacing.L, top = Spacing.S, bottom = Spacing.S),
+        Modifier.fillMaxWidth().clip(shape).background(color, shape).padding(start = Spacing.XL, end = Spacing.L, top = Spacing.S, bottom = Spacing.S),
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,7 +198,7 @@ fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Co
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Color.White)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (note.warning) Pixel.Amber else Color.White)
         }
-        trailing()
+        OnBand(color, trailing)
     }
     footer?.invoke()
     }
@@ -173,9 +210,16 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier, sound: app.pokeplan.ui.Sfx? = null) {
-    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp, sound = sound) { look ->
-        app.pokeplan.ui.Glyph(glyph, look.ink, size = 20.dp)
+fun GlyphKey(glyph: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier, sound: app.pokeplan.ui.Sfx? = null, preview: KeyPreview? = null) {
+    PixelKey(onClick, modifier.width(Spacing.Target).semantics { contentDescription = name }, key = Pixel.InkSoft, compact = true, horizontal = 0.dp, sound = sound, icon = true, preview = preview) { look -> KeyGlyph(glyph, look) }
+}
+
+@Composable
+internal fun KeyGlyph(glyph: String, look: KeyLook) {
+    if (LocalKeyBand.current == null) app.pokeplan.ui.Glyph(glyph, look.ink, size = Sizes.IconS)
+    else Box {
+        app.pokeplan.ui.Glyph(glyph, Color.Black.copy(alpha = look.ink.alpha), Modifier.offset(2.dp, 2.dp), size = Sizes.Icon)
+        app.pokeplan.ui.Glyph(glyph, look.ink, size = Sizes.Icon)
     }
 }
 
@@ -212,7 +256,7 @@ fun StatChip(text: String, icon: @Composable () -> Unit, modifier: Modifier = Mo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()
-        Text(text, style = MaterialTheme.typography.bodyLarge)
+        RollingNumber(text, MaterialTheme.typography.bodyLarge)
     }
 }
 

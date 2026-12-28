@@ -32,13 +32,16 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A setting or one value of a form | `SettingLine`; a switch is `ToggleRow` | A record |
 | A list of places | `MenuRows`, `MenuList` | Records |
 | A hand-built row you can tap (tap sound and keyboard ring; `RecordRow` has it) | `Modifier.rowTap` | A key |
-| The line between rows | `Rule`, at the full Border colour | Space between groups, which is a gap |
+| The line between rows | `Rule`, at the full Border colour; inside a group `GroupLine`, which starts under the words | Space between groups, which is a gap |
+| A group of rows: a heading on the box's edge, a thin-edged box, a line of help under it | `GroupBox`; the box alone `Modifier.groupPlate` | The page's one framed box, `TextBox` |
 | A section that folds | `Accordion`; inside a form `FormDisclosure` | A single hidden line |
-| A key | `PixelButton`, `PixelIconButton` | A whole row |
-| Pills, a dropdown | `PixelChoice`, `PixelDropdown` | |
+| A key | `PixelButton`; an icon alone `PixelIconButton`, `GlyphKey`. On a coloured band inside `OnBand` | A whole row |
+| Two to four short choices or views, one picked | `PageTabs`, `PixelChoice`, `ModuleTabs`, all drawn by `Segments` | Several at once, which are pills |
+| A dropdown | `PixelDropdown` | |
+| Something that moves | `PixelGlide` and `rememberGlide`; a section that opens `Reveal`; a row that is finished `FinishingRow` with `Modifier.crossOut`; a figure that changes `RollingNumber` | Sprites, scenes and games, which keep their own timing |
 | A field, a date, a time | `PixelField`, `PixelDateField`, `PixelTimeField` | |
 | The end of a form | `FormSave` | |
-| A pop-up | `NavSheet` | A Pokémon moment, a full-screen picture |
+| A pop-up | `NavSheet`, on `PixelSheet` | A Pokémon moment, a full-screen picture |
 | Asking before something is lost | `Confirm` | What Undo can bring back |
 | Nothing here yet | `EmptyState` | |
 | A page with Back | `SectionScaffold` and `pageFrame` | |
@@ -94,9 +97,9 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 
 - **Quick actions** are things done often (add a task, a drink, an expense). Setting up a routine or an account is not one.
 - **Side menu.** One key, **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back. It is a flat panel with no frame: the module's name on a band in its colour, ruled rows each with a line icon (not item sprites), the current row marked by a colour bar and a bold title, and Settings at the foot. It slides in from the right and out again, with no motion under Reduce motion.
-- **A pop-up is a plain panel from the bottom:** no frame and no Close key, only a grey X at its top right (owner, 27 December 2026). The X, Back or a tap above it closes it.
+- **A pop-up is a plain panel from the bottom:** no frame and no Close key, only an X at its top right (owner, 27 December 2026) and a short grey grip at the top. The X, Back, a tap above it or a pull down on its head closes it.
 - **A found Pokémon pops up** as it is found, with Catch and Later and no skip. It waits while the keyboard, a scene or Quick fill is up. Later leaves a one-line row on the module page that opens the pop-up again; nothing is lost.
-- **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header. A screen reader hears their names.
+- **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header: white with a dark pixel shadow, no box, 16 dp from the edges (owner, 28 December 2026). The header is one line, 68 dp. Modules, Pokémon and Me have no Back, so their title stands in the middle, one step larger, and their text is a fifth larger (`MainText`, up to 150%; text the player already set larger stays as it is). Home keeps its own header and text size (owner, 28 December 2026: "home as settled, the rest as new idea"). WORLD's region games keep their own. A screen reader hears their names.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
 
 | Module | Domains in its menu |
@@ -130,12 +133,12 @@ Home is one list of what is due today across all modules, then a row for each mo
 
 1. **The buddy** stands in the header with the trainer name, rank bar and Poké count. There is no buddy XP bar and no Exp. Candy count.
 2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. An empty day is one sentence, with no key to add anything.
-   - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**.
+   - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**. A finished row is crossed out, then closes.
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A past day shows what happened: bills that fell due, chores and upkeep done, with nothing to tick. Today and days ahead show upkeep with chores.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
-3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
+3. **Module rows**: those that need attention in a **Modules** box, then the rest in a box of their own behind a closed **More** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
 4. **Today in numbers**, **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed, in that order. **Today in numbers** holds the counts, two a row, without bars (owner, 22 December 2026). Each of the other four can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
 5. **No keys stay above the tabs.** Home adds nothing: adding happens inside each module (owner; an Add key and a line for the next find were drawn and turned down on 28 December 2026). **Rest day** is one quiet row at the foot of Home.
 
@@ -176,13 +179,13 @@ Not built (REP-221): a single line for every setting inside the module Settings 
 
 ### Frames and page layout
 
-- **A module page has one framed box, its main one** (owner, 24 December 2026). On a today screen it is Today. On a section page it is the page's summary, where the page has one. The other sections sit open on the page: a title, their content, and a thin line between sections.
+- **A module page has one framed box, its main one** (owner, 24 December 2026). On a today screen it is Today. On a section page it is the page's summary, where the page has one. Every other group is a `GroupBox`: a bold heading on the box's edge and a thin-edged box (owner, 28 December 2026: "main box only"). Pages move to it one group of modules at a time (REP-400).
 - **Settings pages** open with one box where a Pokémon speaks, then open sections.
 - **No dialogue boxes** on pages for writing and reading (notes, journal, memories, recipes), forms and calendars, apart from the page's one summary box.
 - **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, questions, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
 - **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
-- **Nothing is round.** Corners are stair-stepped in whole 2 dp art pixels, drawn in code. Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
+- **Nothing is smooth.** Corners may be rounded, but always in stair steps of whole 2 dp art pixels, drawn in code (`pixelRound`; owner, 28 December 2026). Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
 - No coloured strip down the left edge of a card. Shadows are short and rare. The only texture is the dithered background, which no screen paints over.
 - **Records are rows, places are cards.** Sections that hold records are rows in one group: icon, title, count. A menu card is an icon and a title.
 - **Modules on Home are open rows** under the Today box: icon, name, what matters now, and a thin line between them. No frame and no colour band.
@@ -197,7 +200,7 @@ Not built (REP-221): a single line for every setting inside the module Settings 
 
 **The tab bar.** Every tab icon is drawn in the same 32 dp box. The selected tab has a full-strength icon and label, a lighter wash and a short bar above the icon. The others are dimmed. The bar sits above the system bar, and every page can scroll its last card clear of it. Tab icons are real item sprites: Town Map, Explorer Kit, Poké Ball, Member Card.
 
-A section's icon starts its header, or ends it when the header has Back. A header's second line is a fact, never a breadcrumb.
+A header has no icon beside a page's name, apart from a module's own on its today screen. A header's second line is a fact, never a breadcrumb.
 
 ### Spacing
 
@@ -209,13 +212,13 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 | `XS` | 4 | Icon to its label |
 | `S` | 8 | Related items, pills, boxes of one group |
 | `M` | 12 | Lines inside a box |
-| `L` | 16 | **Between boxes on a page**, between form groups, page top and bottom |
-| `XL`, `Page` | 20 | Page sides |
+| `L`, `Page` | 16 | Page sides, top and bottom, **between boxes on a page**, between form groups |
+| `XL` | 20 | Tick boxes, inside a large card |
 | `XXL`, `Section` | 24 | Large breaks |
 | `BoxX`, `BoxY` | 24, 18 | Inside a dialogue box, sideways and up and down |
 | `Target` | 48 | Smallest touch target, both ways |
 
-- Every scrolling page uses the one page frame: 20 at the sides, 16 at top and bottom, 16 between boxes. A page never sets its own margins.
+- Every scrolling page uses the one page frame: 16 on every side, 16 between boxes. A page never sets its own margins.
 - Space between groups is larger than space inside them.
 - **Keys that do the same kind of job have one height** on every page, and keys in one group line up in equal widths.
 - **Text never touches a frame.** Every box keeps its `BoxX` and `BoxY`.
@@ -236,6 +239,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 - **Long text** (notes, journal, memories, recipes) is in pixel letters, with a switch in Settings to the phone's plain letters.
 - Nothing in the app is smaller than 16 sp. Widgets use 15 for a title and 13 for the rest.
 - When a screen seems to need another size, use weight, colour or spacing.
+- **Bold is for group headings, totals and the picked tab.** Everything else in a list is regular, one amount included, so figures line up. Second lines are InkSoft.
 - Line height equals the font size. A wrapped line gets no extra gap, and bitmap titles get no letter spacing.
 - Titles, labels and buttons use the PMD dialogue font. Body and typed text use the Pokémon DP font. A box title always uses the title font; bold body text names an item inside the box.
 - The dialogue font is the only font of WORLD's game scenes and the launcher.
@@ -253,7 +257,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 | Shade | `#ECECF2` | `#2B2E44` | Empty tracks, second surfaces |
 | Border | `#E1E1E8` | `#3A3E58` | Lines |
 | Ink | `#252637` | `#ECEDF5` | Text |
-| InkSoft | `#666B7E` | `#A9AEC4` | Second text, neutral keys |
+| InkSoft | `#5A5F72` | `#B4B9CD` | Second text, neutral keys |
 | Red | `#D23B2E` | `#F2665A` | A few main game actions: start a focus, choose a starter |
 | Blue | `#2C6CCC` | `#5B96EE` | Selected, focused, links |
 | Green | `#1E7F52` | `#34B07A` | Done, a running session |
@@ -283,21 +287,25 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 
 ### Keys and controls
 
-**Three strengths of key.** One **main** key at most on a screen or form, filled with its colour (Save, Pay, Start, Add). **Neutral** keys are outlines, the default for the rest. **Quiet** keys are for Cancel, More and per-row actions.
+**Only what can be pressed is raised** (owner, 28 December 2026: "raised, icons bare"). A key with a word is a pixel key with a lit top and a darker foot. A key that is only an icon has no box. Fields, rows, boxes, tick boxes and the tab bar are flat.
+
+**Two strengths of key.** One **main** key at most on a screen or form, filled with its colour (Save, Pay, Start, Add). The rest are **quiet**: a pale tint of their colour, with letters dark enough to read on it (4.5:1).
 
 | State | Look |
 |---|---|
-| Rest | Panel face, outline and letters in the key's colour. Neutral keys have ink letters |
-| Hovered | A faint tint, pointer only |
-| Pressed | Filled, shrinks to 98% |
-| Main | Filled, with a darker frame that tells it from a selected tab |
-| Selected | Filled, and announced as selected |
+| Rest | A pale tint of the key's colour, raised. Neutral keys have ink letters |
+| Hovered | A little more tint, pointer only |
+| Pressed | Sinks at once, and stays down 80 ms at least. An icon alone gets a patch of colour |
+| Main | Filled and raised |
+| Selected | Filled and pushed in, and announced as selected |
 | Focused | A 2 dp blue ring, keyboard only |
 | Disabled | Soft letters at 55%, not tappable |
 | Loading | Three blinking pixels, same width, not tappable. A screen reader hears "(label), working" |
 
 - Letters on a filled key are white or dark ink, whichever contrasts more.
-- A key looks 38 dp tall (32 compact) inside its 48 dp target.
+- A key looks 42 dp tall (36 compact) with its foot, inside its 48 dp target.
+- **Joined tabs** are one flat track with a raised, bold word for the picked one. When the words don't fit, the track takes a second row.
+- **A switch** is 48 by 28 dp, and only its knob is raised.
 - **Ticking off:** an undone task, step, routine, chore, follow-up or milestone shows an empty box. The tick appears once it is done.
 - **Pills or a dropdown.** Pills are for two to four short fixed options, several-at-once choices such as weekdays, date and time presets, and tabs that swap a view. Use a dropdown when the options come from what the person made, when there are six or more, or when a label is too long for three on a 360 dp phone. "All" or "None" is its first entry.
 - **A tap sound** plays at 6% of the Sound effects volume, so game sounds stand out.
@@ -342,14 +350,26 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 
 ### Motion
 
-**The pixels are in the shapes, never in the timing.** Nothing in the interface moves in visible steps. Motion marks a screen change, a reward or a reaction.
+**Pixel motion never waits** (owner, 28 December 2026). Motion marks a screen change, a reward or a reaction, and follows four rules:
+
+1. It answers in the first frame after the press.
+2. It draws at the screen's full rate, and every position is a whole 2 dp art pixel. No blur and no half pixels.
+3. It eases by how often a pixel step comes, never by stopping. A short way takes a short time, so no picture stays longer than 60 ms (`PixelGlideTest`).
+4. It ends, and nothing draws again until something changes.
 
 | What | How |
 |---|---|
-| Something opens under a row | Height glides, 220 ms in, 160 ms out |
-| Going deeper or back | A circle or wipe with an edge of 6 dp blocks, 240 ms |
+| A key | Sinks and comes up |
+| Joined tabs | The picked key reaches over and pulls its back edge in, 190 ms |
+| A switch | The same, with the green following the knob, 170 ms |
+| Finishing a task or step | The tick is drawn column by column. A row that leaves is crossed out and closes, 330 and 170 ms |
+| A pop-up | Rises in 210 ms, leaves in 150 ms. The page behind darkens in dots |
+| Going deeper or back | The page slides with a ragged pixel edge, 250 ms |
 | Moving sideways | Cross-fade |
-| A bar changes | Glides in 300 ms. Its first draw does not move |
+| Something opens under a row | Drawn from the left as it opens, 210 ms in, 170 ms out |
+| A bar changes | Fills column by column in up to 320 ms, with a bright front that blinks out. It never passes its edge, and its first draw does not move |
+| A figure in a chip changes | Its digits roll, 190 ms each |
+| A reward line | Rises and its item hops with six sparks, 430 ms |
 | A scene appears | Fades in over 150 ms |
 
 - Sprites keep their own frame timing.

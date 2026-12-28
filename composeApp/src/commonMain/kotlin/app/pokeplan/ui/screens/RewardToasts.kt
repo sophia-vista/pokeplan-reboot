@@ -38,7 +38,7 @@ internal fun RewardToasts(model: AppModel) {
         val next = nextPokemonStep(last.source, model.data.methodProgress)?.let { " $it" }.orEmpty()
         val rest = "$earlier$next"
         val stop = if (rest.isEmpty() || got.endsWith('!') || got.endsWith('.')) "" else "."
-        model.say("${rewardWhy(last.source)}\n$got$stop$rest", FeedbackKind.REWARD)
+        model.say("${rewardWhy(last.source)}\n$got$stop$rest", FeedbackKind.REWARD, last.rewards.firstNotNullOfOrNull { it.iconItem() })
         model.effect(if (reached) Sfx.GOAL else Sfx.ITEM_GET)
         model.haptic()
         model.store.markSeen(fresh)

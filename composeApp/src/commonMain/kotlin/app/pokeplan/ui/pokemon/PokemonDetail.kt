@@ -256,7 +256,7 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
         val tabs = DetailTab.entries.filter { it != DetailTab.STATS || store.sees(Feature.STATS_DETAIL) }
         var picked by rememberSaveable(p.id) { mutableStateOf(DetailTab.GROWTH) }
         val tab = picked.takeIf { it in tabs } ?: DetailTab.GROWTH
-        PageTabs(tabs, tab, { it.label }) { picked = it }
+        PageTabs(tabs, tab, { it.label }, app.pokeplan.ui.screens.TabsUnderHeader) { picked = it }
         Column(
             Modifier.weight(1f).verticalScroll(key(tab) { rememberScrollState() }).padding(horizontal = Spacing.Page, vertical = Spacing.L),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),

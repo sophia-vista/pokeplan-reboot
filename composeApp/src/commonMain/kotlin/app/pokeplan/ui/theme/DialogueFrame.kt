@@ -48,6 +48,12 @@ class StairShape(
     }
 }
 
+fun pixelRound(r: Int): IntArray {
+    val steps = IntArray(r) { k -> val d = r - k - 0.5; r - kotlin.math.round(kotlin.math.sqrt(r * r - d * d)).toInt() }
+    val flat = steps.indexOf(0)
+    return if (flat < 0) steps + 0 else steps.copyOf(flat + 1)
+}
+
 val DialogueShape: Shape = StairShape(intArrayOf(2, 1, 0))
 
 val PixelShape: Shape = StairShape(intArrayOf(1, 0))

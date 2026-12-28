@@ -33,7 +33,6 @@ import org.junit.Rule
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class LookBackPageTest {
     @get:Rule val uiThread = UiThread()
-
     private var now = 1_760_000_000_000L
     private val clock = object : Clock { override fun nowMillis() = now }
 

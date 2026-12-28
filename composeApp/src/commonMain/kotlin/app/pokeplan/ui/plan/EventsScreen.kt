@@ -293,7 +293,7 @@ internal fun EventsScreen(model: AppModel, hidden: Set<String>, onBack: () -> Un
                 if (planOpen) UpTo { planOpen = false; suggesting = false } else if (chosen != null) UpTo { picked = null }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { grid.page = it }) {
                     Column(Modifier.fillMaxSize()) {
-                        PageTabs(EventsView.entries, view, { it.label }) { show(it) }
+                        PageTabs(EventsView.entries, view, { it.label }, app.pokeplan.ui.screens.TabsUnderHeader) { show(it) }
                         when (view) {
                             EventsView.DAY -> DayHead(today, offset, weekStart, busy = { day -> tasks.any { it.isOpen && it.planned == day } || own.any { it.isOn(day) } }) { offset = it }
                             EventsView.WEEK -> WeekHead(days, today, weekOffset, narrow, { weekOffset = it }) { day -> show(EventsView.DAY); offset = today.daysUntil(day) }

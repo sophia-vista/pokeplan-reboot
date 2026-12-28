@@ -23,7 +23,7 @@ import org.junit.Rule
 @OptIn(ExperimentalComposeUiApi::class)
 class TextCentreTest {
     @get:Rule val uiThread = UiThread()
-    private fun measure(name: String, face: Color, content: @Composable () -> Unit) {
+    private fun measure(name: String, face: Color, foot: Int = 0, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(width = 400, height = 160, density = Density(2f, 1f)) {
             PixelTheme { Box(Modifier.background(Color.Magenta).size(200.dp, 80.dp), contentAlignment = Alignment.Center) { content() } }
         }
@@ -36,6 +36,7 @@ class TextCentreTest {
         val mag = 0xFFFF00FF.toInt()
         var x0 = w; var x1 = -1; var y0 = h; var y1 = -1
         for (y in 0 until h) for (x in 0 until w) if (px(x, y) != mag) { x0 = minOf(x0, x); x1 = maxOf(x1, x); y0 = minOf(y0, y); y1 = maxOf(y1, y) }
+        y1 -= foot
         val faceInt = (face.value shr 32).toInt().let { 0xFF000000.toInt() or ((face.red * 255).toInt() shl 16) or ((face.green * 255).toInt() shl 8) or (face.blue * 255).toInt() }
         var tx0 = w; var tx1 = -1; var ty0 = h; var ty1 = -1
         val inset = 8
@@ -56,10 +57,11 @@ class TextCentreTest {
             "titleSmall18" to { androidx.compose.material3.MaterialTheme.typography.titleSmall }, "titleLarge24" to { androidx.compose.material3.MaterialTheme.typography.titleLarge },
             "labelMedium14" to { androidx.compose.material3.MaterialTheme.typography.labelMedium },
         )) measure("T-$n", Pixel.Panel) { Box(Modifier.size(120.dp, 48.dp).background(Pixel.Panel), contentAlignment = Alignment.Center) { androidx.compose.material3.Text("Value Hod", style = pick(), color = Pixel.Ink) } }
-        measure("back", Pixel.Panel) { BackButton({}) }
-        measure("button", Pixel.Panel) { PixelButton("Done", {}, color = Pixel.Blue) }
-        measure("button-compact", Pixel.Panel) { PixelButton("Done", {}, color = Pixel.Blue, compact = true) }
-        measure("tab", Pixel.Panel) { TabButton("Week", false, {}) }
+        val key = keyLook(Pixel.Blue, KeyState.Rest).face
+        measure("back", Pixel.Panel) { Box(Modifier.background(Pixel.Panel)) { BackButton({}) } }
+        measure("button", key, KEY_FOOT) { PixelButton("Done", {}, color = Pixel.Blue) }
+        measure("button-compact", key, KEY_FOOT) { PixelButton("Done", {}, color = Pixel.Blue, compact = true) }
+        measure("tab", key, KEY_FOOT) { TabButton("Week", false, {}) }
         measure("rank", rankColor(Rank.C)) { RankBadge(Rank.C) }
         measure("field", Pixel.Panel) { PixelField("Value", {}, Modifier.padding(0.dp)) }
         measure("plain-field", Pixel.Panel) { Box(Modifier.background(Pixel.Panel)) { app.pokeplan.ui.plan.PlainField("Hod", {}, "Title", androidx.compose.material3.MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 8.dp)) } }
@@ -86,4 +88,6 @@ class TextCentreTest {
         kotlin.test.assertEquals(4, pitches.size)
         pitches.forEach { (name, ratio) -> kotlin.test.assertTrue(ratio in 0.95f..1.08f, "$name: lines are $ratio font sizes apart") }
     }
+
+    private companion object { const val KEY_FOOT = 8 }
 }

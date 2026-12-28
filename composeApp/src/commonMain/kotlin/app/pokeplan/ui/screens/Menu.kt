@@ -9,19 +9,15 @@ import androidx.compose.runtime.mutableStateListOf
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.runtime.remember
 import app.pokeplan.ui.pressScale
-import app.pokeplan.ui.pixelDissolve
+import app.pokeplan.ui.PixelGlide
+import app.pokeplan.ui.pageSlide
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -72,9 +68,10 @@ import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.dialogueBox
-import app.pokeplan.ui.theme.dialogueFillInsetX
-import app.pokeplan.ui.theme.dialogueFillInsetY
 import app.pokeplan.ui.theme.frameToneOf
+import app.pokeplan.ui.theme.GroupBox
+import app.pokeplan.ui.theme.GroupLine
+import app.pokeplan.ui.theme.IconTile
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
@@ -90,8 +87,6 @@ data class MenuEntry(val key: String, val icon: String, val title: String, val d
 )
 
 private val menuShape = DialogueShape
-
-private fun rowWash(accent: Color): Color = accent.copy(alpha = if (Pixel.dark) 0.18f else 0.13f)
 
 @Composable
 fun MenuGrid(entries: List<MenuEntry>, onOpen: (String) -> Unit) {
@@ -112,43 +107,38 @@ fun MenuGrid(entries: List<MenuEntry>, onOpen: (String) -> Unit) {
 }
 
 @Composable
-fun MenuList(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String) -> Unit) {
-    if (rowTint) app.pokeplan.ui.theme.TextBox(contentPadding = PaddingValues(horizontal = dialogueFillInsetX(), vertical = dialogueFillInsetY())) { MenuRows(entries, rowTint, onOpen = onOpen) }
-    else app.pokeplan.ui.theme.TextBox { MenuRows(entries, rowTint, onOpen = onOpen) }
-}
+fun MenuList(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) -> Unit) = GroupBox { MenuRows(entries, tiles, onOpen) }
 
 @Composable
-fun MenuRows(entries: List<MenuEntry>, rowTint: Boolean = false, onOpen: (String) -> Unit) {
+fun MenuRows(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) -> Unit) {
     val ui = app.pokeplan.ui.LocalUiSound.current
+    val large = LocalDensity.current.fontScale > 1.3f
+    val stacked = LocalDensity.current.fontScale > 1.5f
     Column {
         entries.forEachIndexed { i, e ->
-            if (i > 0) Rule()
+            if (i > 0) GroupLine((if (tiles) Sizes.TileM else Sizes.Icon) + Spacing.M)
             if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
-                Text(
-                    e.group.uppercase(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.S).semantics { heading() },
-                )
-                Rule(modifier = Modifier.padding(top = Spacing.S))
+                Text(e.group, Modifier.fillMaxWidth().padding(top = Spacing.M, bottom = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+                GroupLine()
             }
             Row(
-                Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                    .then(if (rowTint) Modifier.background(rowWash(e.tint)) else Modifier)
+                Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(menuShape)
                     .clickable(role = Role.Button, enabled = !e.pending) { ui(e.sound); onOpen(e.key) }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = listOf(e.title, if (rowTint) e.detail else "", e.count).filter { it.isNotEmpty() }.joinToString(", ")
-                    }
-                    .padding(horizontal = if (rowTint) Spacing.L else 0.dp, vertical = Spacing.M),
+                    .semantics(mergeDescendants = true) { contentDescription = listOf(e.title, e.detail, e.count).filter { it.isNotEmpty() }.joinToString(", ") }
+                    .padding(vertical = Spacing.M),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
-                ItemIcon(e.icon, size = Sizes.Icon, description = null)
+                if (tiles) IconTile(e.icon, e.tint) else ItemIcon(e.icon, size = Sizes.Icon, description = null)
                 Column(Modifier.weight(1f)) {
                     Text(e.title, style = MaterialTheme.typography.bodyLarge)
-                    if (rowTint && e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = if (stacked) 4 else if (large) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (stacked && e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
                     Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
                 }
-                if (e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                if (!stacked && e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
             }
         }
     }
@@ -245,7 +235,7 @@ fun SectionScaffold(
     BackHandler(enabled = true, onBack = back)
     Column(Modifier.fillMaxSize()) {
         if (region) app.pokeplan.ui.theme.RegionHeader(title, subtitle, back, color, trailing ?: {}, headFoot, note)
-        else ScreenHeader(title, subtitle = subtitle, icon = icon, footer = headFoot, onBack = back, color = color, trailing = trailing ?: {})
+        else ScreenHeader(title, subtitle = subtitle, footer = headFoot, onBack = back, color = color, trailing = trailing ?: {})
         UpProvider(slot) {
             if (scroll) Column(
                 Modifier.weight(1f).then(bodyModifier).verticalScroll(scrollState).pageFrame(),
@@ -274,7 +264,7 @@ private val LocalInsideSwitch = staticCompositionLocalOf { false }
 fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
-    val mode = remember { IntArray(1) }
+    val way = remember { IntArray(1) }
     val outermost = !LocalInsideSwitch.current
     val above = if (outermost) WindowInsets.statusBars.getTop(LocalDensity.current) else 0
     AnimatedContent(
@@ -282,12 +272,12 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
         modifier.fillMaxSize().drawWithContent { clipRect(top = -above.toFloat()) { this@drawWithContent.drawContent() } },
         transitionSpec = {
             val step = depth(targetState).compareTo(depth(initialState))
-            mode[0] = when { step > 0 -> app.pokeplan.ui.PixelMotion.CIRCLE; step < 0 -> app.pokeplan.ui.PixelMotion.WIPE_BACK; else -> app.pokeplan.ui.PixelMotion.DISSOLVE }
-            EnterTransition.None togetherWith ExitTransition.None using null
+            way[0] = step
+            ContentTransform(EnterTransition.None, ExitTransition.None, targetContentZIndex = if (reduce) 0f else depth(targetState).toFloat(), sizeTransform = null)
         },
         label = "screen",
     ) { page ->
-        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(app.pokeplan.ui.PixelMotion.MS, easing = app.pokeplan.ui.Ease.Glide) }, label = "pixels") {
+        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(PixelGlide.PAGE_MS, easing = LinearEasing) }, label = "pixels") {
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
         }
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
@@ -297,8 +287,8 @@ fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int
             Box(
                 when {
                     progress == null -> Modifier.fillMaxSize()
-                    mode[0] == app.pokeplan.ui.PixelMotion.DISSOLVE -> Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }
-                    else -> Modifier.fillMaxSize().pixelDissolve({ progress.value }, mode[0], exiting)
+                    way[0] == 0 -> Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }
+                    else -> Modifier.fillMaxSize().pageSlide({ if (exiting) 1f - progress.value else progress.value }, deeper = way[0] > 0, over = exiting == (way[0] < 0), above = above.toFloat())
                 },
             ) {
                 content(page)
