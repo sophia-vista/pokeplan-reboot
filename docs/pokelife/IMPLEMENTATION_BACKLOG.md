@@ -5,7 +5,7 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-386.** REP-344 to 384 are given to branches of 28 December 2026. REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
+- One row per item. Ids are never reused. **Next free id: REP-387.** REP-344 to 384 are given to branches of 28 December 2026. REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** "Order of work" is the one ranked list. A row that is not in it has no place yet.
@@ -214,6 +214,7 @@ CARE and LINK have no rows of their own.
 |---|---|---|
 | REP-316 | **The Gradle download has no checksum:** add `distributionSha256Sum` to `gradle-wrapper.properties`, and change it with every Gradle upgrade. The rest is built: tests before a release, pinned actions | A session that can reach `services.gradle.org` |
 | REP-344 | **The migration check sometimes crashes** with "Comparison method violates its general contract!", which costs a repeat (`docs/decisions/repo-tooling.md`). Look again with each new SQLDelight version | A SQLDelight that lets the check run on one thread |
+| REP-386 | **Deprecated calls in the test code:** 29 compiler warnings (28 December 2026). `monthNumber` (9, use `month`), `dayOfMonth` (9, use `day`), and in the Android tests `PendingIntent` `operation` (5), `Bundle.get` (4) and the alarm's `type` (1); one `kotlinx.datetime.Instant` (use `kotlin.time.Instant`) | - |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 |
 | REP-299 | **Dead code:** the unused `worldScroll` setting and `import_warning` table. Leftover helpers: `guardianPokemon`, `candiesBetween`, `coveredSpecies`, `dismissOffer`, `addMemory`, `addPhoto`, `addRecurring` and about 16 story places. Sounds declared and never played: `docs/ASSETS/OPEN_ITEMS.md` | Ask first for the stored field and table |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens |
