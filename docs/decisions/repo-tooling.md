@@ -48,6 +48,7 @@ Until 28 December 2026 a merge was published without a test run on GitHub (REP-3
 - **Two jobs, one after the other.** The tests get a read-only token and their own time limit, so a slow test cannot cut a publish in half. A run started by hand on a branch runs the tests and publishes nothing, which is how to try a workflow change before it is merged. Running both jobs at once would need the APK passed on as an artifact, which hit the storage quota before.
 - **`-PfreshTests`** turns off Gradle's build cache for tests. Some tests read files Gradle does not track (`androidApp`'s fixtures, `data`'s old databases), so a cached pass could hide a failure. Compiling still uses the cache.
 - **`--continue`** lists every failing test in one run. It still fails.
+- **Changelog fragments are checked in `jvmTest`.** Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
 - `tools/update/test_release_workflow.py` is part of `jvmTest` and fails when one of these rules is lost.
 
 ### An old commit cannot replace a newer app

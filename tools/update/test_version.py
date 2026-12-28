@@ -115,5 +115,14 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(["c.md"], [p.name for p in version.fragments(self.root)])
 
 
+class RepositoryTest(unittest.TestCase):
+    def test_every_fragment_here_can_be_released(self):
+        found = version.fragments(Path(__file__).resolve().parents[2])
+        for path in found:
+            with self.subTest(path.name):
+                self.assertIn(version.kind(path), ("feature", "fix"))
+                self.assertTrue(path.read_text(encoding="utf-8").partition("\n")[2].strip(), "no changelog text under the first line")
+
+
 if __name__ == "__main__":
     unittest.main()
