@@ -1005,13 +1005,13 @@ class ScreenshotTest {
             var nanos = frameNanos
             labels.forEach { label ->
                 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.filter { n ->
                     androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
                         tree(n).any { c ->
                             c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
                                 c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
                         }
-                }
+                }.minBy { tree(it).size }
                 node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
                 repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
             }
