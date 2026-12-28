@@ -138,6 +138,8 @@ GEAR keeps only its own settings, lists, histories, timers and saved places, in 
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0.
+
 - **Timer:** 1 minute more, also on the notification beside Stop. **Units:** number of decimals. **Picker:** shuffle an order, keep the last picks and rolls.
 - **Currency:** a rate someone offers can be typed in to compare.
 - **GIF maker:** play forward then back, smoother colours. **Locket:** show and fix the dates of copies already saved.

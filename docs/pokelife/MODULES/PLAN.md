@@ -229,6 +229,8 @@ What every life module promises is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What eve
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0. None of this file is confirmed on a phone.
+
 - **Lists:** each has a colour and an icon, and a new one can start from an example.
 - **Events:** a colour of their own. A repeat ends on a day or never.
 - **Repeats:** a monthly task can fall on the last day of the month.

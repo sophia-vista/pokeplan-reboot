@@ -186,6 +186,8 @@ More than one property, landlord tools or rent; shared households and accounts; 
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0.
+
 - **Supply units** of the player's own.
 - **Examples with More ideas** for supplies, upkeep and items too, not only chores.
 - **Today:** the house with BASE's lead, what is due with ticks, low supplies with **To list**, warranties, the berry plots as one line with **Pick** (tapping it shows the trees), the Chore and Shopping keys, one line each for the Secret Base visitor, Rotom, Pokéblocks and rock digging, and the party. Upkeep shows from 14 days ahead and warranties from 30.

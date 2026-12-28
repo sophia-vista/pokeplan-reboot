@@ -37,6 +37,10 @@ Agreed on the opening, "A New Explorer", which is the model for the rest.
 - Gags come from repetition and a character's habit, not from a clever sentence in every box.
 - Narration is rare: one short line for an action.
 - An emotional turn gets plainer words and a pause.
+- Not every line explains the plot. Characters also talk about food, work, weather or nothing much, and each has habits, pride, fears and blind spots.
+- Portraits change only when the feeling does. Sprites carry the comedy: looking away, backing up, peeking round a corner.
+- A choice shows temperament, compassion, curiosity, humour or trust. Never two wordings of the same answer.
+- A legendary is not friendly by itself. How it answers follows its character and what happened.
 
 ### Who is in it
 

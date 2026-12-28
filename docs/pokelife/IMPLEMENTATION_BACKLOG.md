@@ -5,7 +5,7 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-339.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
+- One row per item. Ids are never reused. **Next free id: REP-341.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** "Order of work" is the one ranked list. A row that is not in it has no place yet.
@@ -14,7 +14,7 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 
 ## Order of work
 
-Joined from three audits of December 2026: **F** is a step of the feature audit (24 steps), **E** of the engine and shared code audit (17 steps), **S** a phase of the shared parts plan (8 phases). The owner asked for groups 1 and 2 on 28 December 2026 ("do all prio pokelife fixes") and for E1. The order of the rest is Claude's suggestion and waits for the owner's word.
+Joined from three audits of December 2026: **F** is a step of the feature audit (24 steps), **E** of the engine and shared code audit (17 steps, and A to E for sprites and sounds), **S** a phase of the shared parts plan (8 phases). The owner asked for groups 1 and 2 on 28 December 2026 ("do all prio pokelife fixes") and for E1. The order of the rest is Claude's suggestion and waits for the owner's word.
 
 **States:** *written* means the code is in an open pull request and not merged; *under way* means someone is on it; *open* means nobody is. Checked on 28 December 2026.
 
@@ -50,6 +50,9 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Voltorb Flip as in the original | REP-273 | E10 | Open |
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
 | Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
+| Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Under way |
+| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open, after REP-331 |
+| The ten guessed sounds, heard together | REP-250 | EE | Open |
 
 ### 4. Finish what is started
 
@@ -103,6 +106,8 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-336 | **Contests as in Emerald:** judged by each move's own contest category, with its hearts, jams and combos, in place of its battle type. `MODULES/CONTESTS.md` | REP-335. Rules first: the owner approves them |
 | REP-281 | **Finish the region games.** Poké Pelago, Stadium League, Ace Tournament and Village Defence have a session and little more; Join Avenue and Battle Maison lack parts of theirs. What each misses: `MODULES/REGION_GAMES.md`, "State of each game". From the audit: Pelago runs out of use for beans in two weeks; Galar and Hisui pay nothing; one Paldea cup a week with a rule is the cheapest use of its engine | Nothing new before these |
 | REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |
+| REP-339 | **Sprites stand right.** On the evolution screen the feet stay on the ground, at the scenery's size. Shadows and feet come from the artists' own data for every pose and screen: today the app guesses the shadow and places feet in three different ways | - |
+| REP-340 | **Sounds that fit.** A short, fitting clip for each moment of a Contest and the Berry Blender (today a surprise mark stands in for a cheering crowd, and an eating sound for the blender). One volume rule: menu taps quiet, game results at normal volume | The owner listens |
 | REP-338 | **One shared part for time away.** Six games each work out how long the player was gone. Join Avenue and Rescue Base stand still when the phone's clock goes ahead and then back: fix those two first | - |
 | REP-278 | **Two more Game Corner games,** Level Tower and Flow Shooter: logic built and tested, screens not. Rules in `MODULES/WORLD.md` | New looks the owner likes, or a yes to drop them |
 | REP-273 | **Visual leftovers:** Voltorb Flip as in the original (8 levels, multiplying, notes on cards), Pokémon after Unova in the quizzes, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers | - |

@@ -181,6 +181,8 @@ Everything can be done without gestures or the town. Controls have names and sta
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0.
+
 Nothing here is a claim about how it runs on a real phone.
 
 - **First home:** Pokémon Square, 8 Pokémon (or 16, 24), Calm movement, weather from the forecast, the clock band and the four-app band. A launcher saved before 0.416.0 keeps the Meadow or its own scene, its count and its widgets, with the two bands off.

@@ -87,6 +87,8 @@ Unova, Kalos, Alola, Galar, Paldea and Hisui show as lists, because their maps a
 | Paldea | `https://www.serebii.net/pokearth/paldea/map/tile_3-{x}-{y}.png`, x and y 0 to 15 | 4096 x 4096 | A render without markers; not confirmed as the game's own screen |
 | Hisui | `https://images.wikidexcdn.net/mwuploads/wikidex/5/5b/latest/20210819111244/Hisui.png` | 3840 x 2133 | Painted map; not confirmed as the game's own screen |
 
+Cleaner painted maps exist for two: Unova, `https://images.wikidexcdn.net/mwuploads/wikidex/2/29/latest/20160818015101/Teselia_N2B2.png` (1536 x 1006), and Kalos, `https://images.wikidexcdn.net/mwuploads/wikidex/0/05/latest/20160917035956/Mapa_Kalos.png` (1032 x 676).
+
 Unova and Kalos match the four maps we have. The other four would have to be shrunk to about 256 pixels wide with few colours, which converts a real picture but will look less crisp. The owner decides from pictures (REP-259).
 
 ## Sounds to listen to

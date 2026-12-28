@@ -184,6 +184,8 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0. Not checked on a phone.
+
 - **One share entry, PokéLife,** for text, links and files. It opens **Add to PokéLife**: the module, then what to add it as. A web link offers BASE's recipe import, a note or zip file PLAN's note import, and an AI answer file lists its items (`FEATURES/AI_FORMAT.md`).
 - **App update:** a notification when a new version is ready, and an Update mark in Me.
 - **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.

@@ -223,6 +223,8 @@ Unless the owner decides otherwise: diagnosis, treatment, prescribing, dose advi
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0.
+
 - **Wake-up alarm** on the Sleep page: it sets one in the phone's own clock. It is one line with the time on a tap.
 - **Weight unit,** kg or lb, is in Me under Date, time and units. While HEAL is locked, changing it asks for the screen lock first.
 - **Drinks to add** are fixed at 150, 250, 330 and 500 ml. Choosing them is not built (REP-221).

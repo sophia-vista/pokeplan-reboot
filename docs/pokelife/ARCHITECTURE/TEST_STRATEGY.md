@@ -50,6 +50,8 @@ A change to storage, rewards, reminders, Pokémon ownership or a privacy boundar
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0.
+
 ### Gates
 
 | Gate | Command | When |

@@ -343,6 +343,8 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 
 ## As built
 
+Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0. Not checked on a phone.
+
 - **A savings plan** can have a target date.
 - **Accounts and groups** can be moved up and down.
 - **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list). Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
