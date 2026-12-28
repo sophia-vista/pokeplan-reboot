@@ -61,7 +61,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Pelago, Stadium League, Ace Tournament and Village Defence get a campaign and a long goal, with Rescue Base as the model | REP-281 | F15 | Open |
 | Mint's trend charts | REP-039 | F16 | Done, PR 883 |
 | A recipe leaves unticked what Stock already has | REP-333 | F18 | Done, branch `feat/repo-small-picks` |
-| One look-back page in Me, Stats: PLAN's week and CARE's year of moods | REP-385 | F17 | Open, approved 28 December 2026, pictures first |
+| One look-back page in Me, Stats: PLAN's week and CARE's year of moods | REP-385 | F17 | Done, PR 886 |
 | One set of shared parts: rows, pop-ups, forms, pages, widgets | REP-327 | F19, S2 to S6, E11 | Under way |
 | The today screens and the visual polish | REP-163, 177 | F19 | Open |
 | The documents are true and joined into one set | - | F20 | Done, PR 874 |
@@ -122,7 +122,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | Id | Still open | Needs |
 |---|---|---|
 | REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one set of move, picker and battle parts for the region games (REP-331), one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; the floor code moved out of the launcher; one base for the module stores and one reminder planner. `EngineCopiesTest` watches type strengths, wall pieces and time away | Pictures first for each change to a screen. No change to saved data |
-| REP-385 | **One look-back page,** opened from Me, Stats: PLAN's week and CARE's year of moods (owner, 28 December 2026). It changes two earlier decisions, no task statistics and no looking back in CARE. Charts themselves live in their own module | Pictures first |
 | REP-163 | **Module pages, what is left:** GEAR as a row at the top of the Modules list (today a header key); item icons and one large chart on the domain pages that lack them (HEAL is done). `FEATURES/DESIGN_SYSTEM.md`, "Moving around" | - |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes on the inner pages, Berry plots text off its frame. Fewer frames (BASE, CARE, LINK and WORLD not done). The last forms in the one style: food, memory, routine steps, tracker, question sets, quick add. Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. "Log care" and "Log maintenance done" reworded to the verb rule. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout", "Forms and typed values" and "Wording" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
