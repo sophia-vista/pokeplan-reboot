@@ -85,6 +85,17 @@ class PlanEventTest {
     }
 
     @Test
+    fun moving_a_weekdays_series_leaves_its_skipped_days_on_their_dates() {
+        val standup = PlanEvent("s", "Stand-up", day, LocalTime(9, 0), 15, repeat = EventRepeat.WEEKDAYS, skipped = setOf(d(4)), paid = setOf(d(1)))
+        val moved = PlanCalendar.update(listOf(standup), PlanEvent.occurrenceId("s", d(1)), day = d(2)).events.single()
+        assertEquals(setOf(d(4)), moved.skipped, "the skipped Friday stays skipped")
+        assertEquals(setOf(d(1)), moved.paid)
+        assertFalse(moved.isOn(d(4)))
+        val daily = PlanCalendar.update(listOf(standup.copy(repeat = EventRepeat.DAILY)), PlanEvent.occurrenceId("s", d(1)), day = d(2)).events.single()
+        assertEquals(setOf(d(5)), daily.skipped, "a series that moves takes its skipped days along")
+    }
+
+    @Test
     fun monthly_keeps_the_date_and_falls_on_the_last_day_in_short_months() {
         val rent = PlanEvent("rent", "Rent", LocalDate(2027, 1, 31), LocalTime(8, 0), repeat = EventRepeat.MONTHLY)
         assertEquals(

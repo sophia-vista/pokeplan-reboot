@@ -143,6 +143,8 @@ class IntegrationStore(storage: Storage) {
 
     fun setCalendarSync(state: CalendarSyncState) = document.update { it.copy(calendarSync = state) }
 
+    fun changeCalendarSync(change: (CalendarSyncState) -> CalendarSyncState) = document.update { it.copy(calendarSync = change(it.calendarSync)) }
+
     fun syncedProviderIds(): Set<Long> = data.calendarSync.links.map { it.providerId }.toSet()
 
     fun resetAll() = document.update { IntegrationData() }

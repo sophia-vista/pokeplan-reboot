@@ -326,6 +326,6 @@ class AndroidCalendars(private val activity: ComponentActivity) : CalendarSource
     }
 
     private companion object {
-        const val IMPORT_SCAN_LIMIT = 1000
+        const val IMPORT_SCAN_LIMIT = 5000
     }
 }

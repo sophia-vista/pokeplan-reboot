@@ -4,14 +4,15 @@ import app.pokeplan.heal.ActivityType
 import app.pokeplan.heal.Imported
 import app.pokeplan.heal.MeasureType
 import app.pokeplan.heal.VitalType
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 import app.pokeplan.plan.toEpochMillis
 import app.pokeplan.plan.toLocalDateTime
 
@@ -158,10 +159,9 @@ object HuaweiRecords {
             val startDate = dateOf(m.groupValues[1], m.groupValues[2]) ?: continue
             val startTime = timeOf(m.groupValues[3]) ?: continue
             val endTime = timeOf(m.groupValues[6]) ?: continue
-            val endDate = if (m.groupValues[4].isNotEmpty()) dateOf(m.groupValues[4], m.groupValues[5]) ?: continue else startDate
+            val endDate = if (m.groupValues[4].isNotEmpty()) dateOf(m.groupValues[4], m.groupValues[5]) ?: continue else if (endTime <= startTime) startDate.plus(DatePeriod(days = 1)) else startDate
             val start = millis(startDate, startTime, zone)
-            var end = millis(endDate, endTime, zone)
-            if (m.groupValues[4].isEmpty() && end <= start) end += 24 * 3_600_000L
+            val end = millis(endDate, endTime, zone)
             val minutes = (end - start) / 60_000
             if (minutes !in 30..16 * 60 || end > nowMillis + 3_600_000L) continue
             out += Imported.Sleep(HuaweiHealth.PROVIDER, APP, "sleep:$start", start, end)
@@ -429,7 +429,7 @@ object HuaweiRecords {
         if (length.groupValues[1].isEmpty() && length.groupValues[2].isEmpty()) return null
         val minutes = (length.groupValues[1].toIntOrNull() ?: 0) * 60 + (length.groupValues[2].toIntOrNull() ?: 0)
         if (minutes !in 30..16 * 60) return null
-        val end = today.atStartOfDayIn(zone).toEpochMilliseconds() + getUpMinute * 60_000L
+        val end = millis(today, LocalTime(getUpMinute / 60 % 24, getUpMinute % 60), zone)
         return Imported.Sleep(HuaweiHealth.PROVIDER, APP, "sleep:$today", end - minutes * 60_000L, end)
     }
 }

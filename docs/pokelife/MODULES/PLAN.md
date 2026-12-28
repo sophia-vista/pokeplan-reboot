@@ -129,8 +129,9 @@ Every phone calendar is read-only, except **one** the player may choose for two-
 - The sync is off by default and uses the phone's own calendar storage only: no sign-in, no network code.
 - **Going out:** PLAN events only, with title, place, description, times and repeat. Never tasks, people, companions, rewards or other modules' records.
 - **Coming in** (a switch, on by default): events the player made in that calendar and PLAN can hold. Invites, unusual repeats and series with edited days stay in the calendar and are shown from there.
-- PLAN writes, changes and deletes only the rows it is linked to. At most 500 linked events; finished events older than 30 days are left out.
+- PLAN writes, changes and deletes only the rows it is linked to. A change here writes only what was changed, so an end past midnight or a longer text in the calendar stays. A repeat PLAN cannot hold is left as the calendar has it. At most 500 new events each way in one pass, the rest in the next; finished events older than 30 days are left out.
 - **When both sides changed,** the calendar wins and PLAN's version is offered through Undo. A deletion on one side deletes on the other, unless PLAN's copy was edited since. A deletion that came from the calendar can be undone.
+- A linked event keeps the clock time and time zone it was made in, wherever the phone is.
 - It runs with the app open only: shortly after a change, every 5 minutes, and on **Sync now**.
 - Each event shows once. Turning the sync off asks whether to keep or remove PLAN's events there. Turning it on again never doubles them.
 - **Any other event in that one calendar** can be edited or deleted directly. A repeating one asks for this event or the whole series; its repeat rule and colour are kept. Deleting asks first and has no Undo here. A refused write says so and changes nothing. Such an event stays the calendar's: it is no task, no PLAN event, and never pays.

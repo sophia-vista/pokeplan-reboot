@@ -80,7 +80,7 @@ A repeating event carries a duration and no end time because the phone calendar 
 
 ### CalendarEventMapping
 
-Only what PLAN keeps as an event syncs with the phone calendar. Companion, people and rewards never leave PokéLife. Anything the provider holds that PLAN cannot show (a count, a weekday set, a bad span) reads back as null and the sync then keeps the PLAN version. Colour is left out of the sameness fingerprint because it only goes one way.
+Only what PLAN keeps as an event syncs with the phone calendar. Companion, people and rewards never leave PokéLife. Anything the provider holds that PLAN cannot show (a count, a weekday set, a bad span) reads back as null, and the sync then leaves both sides as they are (REP-303; before, it wrote PLAN's version over it). A rule that only names the start day (`BYDAY=TH` on a Thursday, as Google writes it) is the plain repeat. Weekdays are compared in the event's own zone; a rule by date is only read when the date is the same here. Colour is left out of the sameness fingerprint because it only goes one way.
 
 ## `integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/DayAgenda.kt`
 
@@ -177,3 +177,19 @@ A removed calendar reads as empty. Sync does nothing then, so it is never taken 
 ### Changed occurrences of a linked series
 
 The provider keeps one changed or removed occurrence as its own row and leaves the series as it was. The sync counts that occurrence's original day as skipped in PLAN, so the calendar's row is the only one shown. An unreadable list stops the sync, so skipped days are not dropped by mistake. Whole-day skipped days are written as plain dates, the RFC 5545 form for a whole-day series.
+
+### An edit writes only what changed
+
+`CalendarEventMapping.patch` compares PLAN's event with what the calendar's row reads as, and writes only the fields that differ. PLAN ends an event at midnight, holds 4,000 characters and starts at 15 minutes, so writing the whole event back cut the player's real one (REP-303). Moving such an event keeps its real length; if it then fits in the day, PLAN shows all of it. A length chosen in PLAN is written.
+
+### A link keeps the zone it was made in
+
+PLAN's times have no zone. A linked event is read and written in the zone its link was made in, so flying somewhere changes neither side. A link from before REP-303 takes the zone of its first run.
+
+### Monthly on the 31st
+
+PLAN's monthly repeat falls on the last day of a shorter month; `FREQ=MONTHLY` skips that month. From the 31st it is written as `BYMONTHDAY=-1`. The 29th and 30th have no rule that Android expands correctly, so the calendar leaves out February for those. A rule already in the calendar is not rewritten.
+
+### New events per run
+
+A run sends and brings in at most 500 new events each way and the next one goes on, so a large calendar has no upper limit.

@@ -37,7 +37,8 @@ class PlanCalendarSyncTest {
         var next = 50L
         override fun writableCalendars() = listOf(TargetCalendar(3, "PokéLife", "me@example.com"))
         override fun read(calendarId: Long, ids: Set<Long>): Map<Long, ProviderRow>? = rows.filterKeys { it in ids }
-        override fun insert(calendarId: Long, event: ProviderEvent): Long? = (next++).also { rows[it] = ProviderRow(it, false, event) }
+        var during: () -> Unit = {}
+        override fun insert(calendarId: Long, event: ProviderEvent): Long? = (next++).also { rows[it] = ProviderRow(it, false, event); during() }
         override fun update(id: Long, event: ProviderEvent): Boolean { rows[id] = ProviderRow(id, false, event); return true }
         override fun delete(id: Long): Boolean = rows.remove(id) != null
         val madeThere = mutableSetOf<Long>()
@@ -121,6 +122,46 @@ class PlanCalendarSyncTest {
         assertEquals(2, provider.rows.size, "turned back on, it resumes: no second copy")
         sync.disable(removeFromCalendar = true)
         assertEquals(setOf(900L), provider.rows.keys, "only PokéLife's rows are removed; the other event stays")
+    }
+
+    @Test
+    fun turningItOffWhileAPassRunsStaysOffAndLosesNoLink() {
+        store.addEvent("Choir", LocalDate(2026, 11, 26), LocalTime(9, 0), 60)
+        provider.during = { sync.disable(removeFromCalendar = false) }
+        sync.enable(calendar)
+        assertFalse(sync.enabled)
+        assertEquals(1, provider.rows.size)
+        assertEquals(1, integrations.syncedProviderIds().size, "still linked, so turning it on again makes no second copy")
+        provider.during = {}
+        sync.enable(calendar)
+        assertEquals(1, provider.rows.size)
+    }
+
+    @Test
+    fun removingWhileAPassRunsAlsoRemovesWhatThatPassWrote() {
+        store.addEvent("Choir", LocalDate(2026, 11, 26), LocalTime(9, 0), 60)
+        store.addEvent("Dentist", LocalDate(2026, 11, 27), LocalTime(9, 0), 60)
+        provider.during = { sync.disable(removeFromCalendar = true) }
+        sync.enable(calendar)
+        assertFalse(sync.enabled)
+        assertTrue(provider.rows.isEmpty())
+        assertTrue(integrations.syncedProviderIds().isEmpty())
+        assertEquals(2, store.data.events.size, "PLAN keeps its own")
+    }
+
+    @Test
+    fun aSwitchChangedWhileAPassRunsKeepsItsNewSetting() {
+        store.addEvent("Choir", LocalDate(2026, 11, 26), LocalTime(9, 0), 60)
+        provider.during = { sync.setImport(false) }
+        sync.enable(calendar)
+        assertTrue(sync.enabled && !sync.state.importNew)
+    }
+
+    @Test
+    fun aLinkSavedByAnOlderVersionStillReads() {
+        val old = """{"calendarSync":{"enabled":true,"calendarId":3,"calendarName":"PokéLife","links":[{"eventId":"e1","providerId":50,"fingerprint":"x"}],"lastSyncMillis":5,"lastNote":"","importNew":true}}"""
+        val link = IntegrationStore(MemoryStorage(old)).data.calendarSync.links.single()
+        assertEquals(listOf("e1", "50", null), listOf(link.eventId, link.providerId.toString(), link.zone))
     }
 
     @Test

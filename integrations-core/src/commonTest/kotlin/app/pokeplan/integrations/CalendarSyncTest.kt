@@ -235,17 +235,20 @@ class CalendarSyncTest {
     }
 
     @Test
-    fun aRowPlanCannotShowKeepsPlansVersionAndWritesItBack() {
+    fun aRowPlanCannotShowIsLeftAloneOnBothSides() {
         val w = FakeWriter()
         var state = on()
         val e = timed()
         state = state.after(run(listOf(e), state, w))
         val id = state.links.single().providerId
-        w.rows[id] = ProviderRow(id, false, w.rows.getValue(id).event.copy(endMillis = null, duration = "PT1H", rrule = "FREQ=DAILY;COUNT=3"))
+        val odd = w.rows.getValue(id).event.copy(endMillis = null, duration = "PT1H", rrule = "FREQ=DAILY;COUNT=3")
+        w.rows[id] = ProviderRow(id, false, odd)
         val o = run(listOf(e), state, w)
         assertEquals(1, o.unreadable)
-        assertTrue(o.changes.isEmpty() && o.pushed == 1)
-        assertNull(w.rows.getValue(id).event.rrule, "PokéLife's version is back")
+        assertTrue(o.changes.isEmpty() && o.pushed == 0)
+        state = state.after(o)
+        assertEquals(1, run(listOf(e.copy(title = "Edited here")), state, w).unreadable)
+        assertEquals(odd, w.rows.getValue(id).event, "the calendar's own repeat is never replaced")
     }
 
     @Test
@@ -299,7 +302,7 @@ class CalendarSyncTest {
         assertEquals(1, o.matched)
         assertEquals(0, o.imported + o.created)
         assertTrue(o.changes.isEmpty() && w.rows.size == 1, "no import and no second row written")
-        assertEquals(listOf(SyncLink("e1", 800, CalendarEventMapping.fingerprint(mine))), o.links)
+        assertEquals(listOf(SyncLink("e1", 800, CalendarEventMapping.fingerprint(mine), zone.id)), o.links)
     }
 
     @Test
@@ -336,5 +339,176 @@ class CalendarSyncTest {
         w.removed = true
         assertNull(CalendarSync.run(listOf(e), state, w, zone, today))
         assertTrue(w.deleted.isEmpty() && w.rows.isEmpty())
+    }
+
+    private fun millis(day: LocalDate, hour: Int, minute: Int = 0, at: TimeZone = zone) = LocalDateTime(day, LocalTime(hour, minute)).toInstant(at).toEpochMilliseconds()
+
+    private fun imported(w: FakeWriter, id: Long, event: ProviderEvent, at: TimeZone = zone): Pair<PlanEvent, CalendarSyncState> {
+        w.made(id, ProviderRow(id, false, event))
+        val o = assertNotNull(CalendarSync.run(emptyList(), on(), w, at, today) { "new-${ids++}" })
+        return (o.changes.single() as LocalChange.Add).event to on().after(o)
+    }
+
+    private val night = LocalDate(2026, 11, 28)
+    private fun party() = ProviderEvent("Party", false, millis(night, 22), millis(night, 22) + 3 * 3_600_000L, null, "Asia/Manila", null, null)
+
+    @Test
+    fun anEventPastMidnightKeepsItsRealEndWhenSomethingElseIsEdited() {
+        val w = FakeWriter()
+        val (here, state) = imported(w, 900, party())
+        assertEquals(120, here.minutes, "PLAN shows it up to midnight")
+        val o = run(listOf(here.copy(title = "Kim's party", description = "Bring cake")), state, w)
+        assertEquals(1, o.pushed)
+        assertEquals(party().copy(title = "Kim's party", description = "Bring cake"), w.rows.getValue(900).event)
+        assertTrue(o.changes.isEmpty())
+        assertTrue(run(listOf(here.copy(title = "Kim's party", description = "Bring cake")), state.after(o), w).quiet)
+    }
+
+    @Test
+    fun movingAnEventPastMidnightMovesAllOfItAndOneThatNowFitsShowsWhole() {
+        val w = FakeWriter()
+        val (here, state) = imported(w, 900, party())
+        val later = here.copy(day = LocalDate(2026, 11, 29), start = LocalTime(23, 0), minutes = 60)
+        val o = run(listOf(later), state, w)
+        assertEquals(millis(LocalDate(2026, 11, 29), 23), w.rows.getValue(900).event.startMillis)
+        assertEquals(3 * 3_600_000L, w.rows.getValue(900).event.let { it.endMillis!! - it.startMillis })
+        assertTrue(o.changes.isEmpty())
+
+        val early = later.copy(start = LocalTime(18, 0))
+        val back = run(listOf(early), state.after(o), w)
+        assertEquals(3 * 3_600_000L, w.rows.getValue(900).event.let { it.endMillis!! - it.startMillis }, "still three hours")
+        val shown = back.changes.single() as LocalChange.Replace
+        assertEquals(180, shown.new.minutes)
+        assertTrue(run(listOf(shown.new), state.after(back), w).quiet)
+    }
+
+    @Test
+    fun aLengthChosenHereIsWrittenAndAShortEventIsNotStretched() {
+        val w = FakeWriter()
+        val (here, state) = imported(w, 900, party())
+        run(listOf(here.copy(minutes = 60)), state, w)
+        assertEquals(3_600_000L, w.rows.getValue(900).event.let { it.endMillis!! - it.startMillis })
+
+        val v = FakeWriter()
+        val call = party().copy(title = "Call", startMillis = millis(night, 10), endMillis = millis(night, 10, 5))
+        val (short, linked) = imported(v, 901, call)
+        assertEquals(15, short.minutes)
+        run(listOf(short.copy(title = "Call Mum")), linked, v)
+        assertEquals(call.copy(title = "Call Mum"), v.rows.getValue(901).event)
+    }
+
+    @Test
+    fun aRepeatingEventPastMidnightKeepsItsDurationRuleAndSkippedDays() {
+        val w = FakeWriter()
+        val shift = party().copy(title = "Shift", endMillis = null, duration = "P1DT2H", rrule = "FREQ=WEEKLY;WKST=SU;BYDAY=SA", exdate = "20261205T140000Z")
+        val (here, state) = imported(w, 900, shift)
+        assertEquals(EventRepeat.WEEKLY, here.repeat)
+        assertEquals(setOf(LocalDate(2026, 12, 5)), here.skipped)
+        val o = run(listOf(here.copy(location = "Makati")), state, w)
+        assertEquals(shift.copy(location = "Makati"), w.rows.getValue(900).event)
+        val moved = here.copy(location = "Makati", start = LocalTime(21, 0), minutes = 180)
+        run(listOf(moved), state.after(o), w)
+        val now = w.rows.getValue(900).event
+        assertEquals("FREQ=WEEKLY", now.rrule)
+        assertEquals("20261205T130000Z", now.exdate)
+        assertEquals("PT93600S", now.duration, "moving it keeps the 26 hours")
+    }
+
+    @Test
+    fun aTextLongerThanPlanHoldsIsNotCutByAnotherEdit() {
+        val w = FakeWriter()
+        val long = "word ".repeat(2_000).trim()
+        val (here, state) = imported(w, 900, party().copy(description = long))
+        assertTrue(here.description.length <= PlanEvent.MAX_TEXT)
+        run(listOf(here.copy(title = "Renamed")), state, w)
+        assertEquals(long, w.rows.getValue(900).event.description)
+    }
+
+    @Test
+    fun aRuleThatOnlyNamesTheStartDayIsReadAndOneThatNamesAnotherIsNot() {
+        val start = millis(LocalDate(2026, 11, 26), 9)
+        fun read(rule: String, at: Long = start, there: String = "Asia/Manila") =
+            CalendarEventMapping.fromProvider(ProviderEvent("Choir", false, at, null, "PT1H", there, rule, null), zone)?.repeat
+        assertEquals(EventRepeat.WEEKLY, read("FREQ=WEEKLY;BYDAY=TH"))
+        assertEquals(EventRepeat.WEEKLY, read("FREQ=WEEKLY;INTERVAL=1;WKST=SU;BYDAY=TH"))
+        assertEquals(EventRepeat.FORTNIGHTLY, read("FREQ=WEEKLY;INTERVAL=2;BYDAY=TH"))
+        assertEquals(EventRepeat.MONTHLY, read("FREQ=MONTHLY;BYMONTHDAY=26"))
+        assertEquals(EventRepeat.YEARLY, read("FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=26"))
+        listOf(
+            "FREQ=WEEKLY;BYDAY=FR", "FREQ=WEEKLY;BYDAY=TH,FR", "FREQ=MONTHLY;BYMONTHDAY=27", "FREQ=MONTHLY;BYMONTHDAY=-1", "FREQ=MONTHLY;BYDAY=4TH",
+            "FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=26", "FREQ=YEARLY;BYMONTHDAY=26", "FREQ=DAILY;BYMONTH=11", "FREQ=WEEKLY;INTERVAL=x",
+        ).forEach { assertNull(read(it), it) }
+
+        val evening = millis(LocalDate(2026, 11, 25), 20, at = TimeZone.of("America/New_York"))
+        assertEquals(EventRepeat.WEEKLY, read("FREQ=WEEKLY;BYDAY=WE", evening, "America/New_York"), "Wednesday evening there is Thursday morning here, every week")
+        assertNull(read("FREQ=MONTHLY;BYMONTHDAY=25", evening, "America/New_York"), "a date is not the same date here every month")
+        assertNull(read("FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", evening, "America/New_York"), "their weekdays are Tuesday to Saturday here")
+    }
+
+    @Test
+    fun aLinkedEventKeepsItsClockWhenThePhoneIsInAnotherTimeZone() {
+        val tokyo = TimeZone.of("Asia/Tokyo")
+        val w = FakeWriter()
+        val e = timed()
+        var state = on().after(run(listOf(e), on(), w))
+        val before = w.rows.getValue(state.links.single().providerId).event
+        val away = assertNotNull(CalendarSync.run(listOf(e), state, w, tokyo, today))
+        assertTrue(away.quiet && away.changes.isEmpty(), "flying somewhere is not an edit")
+        state = state.after(away)
+        CalendarSync.run(listOf(e.copy(title = "Choir practice")), state, w, tokyo, today)
+        assertEquals(before.copy(title = "Choir practice"), w.rows.values.single().event)
+
+        val fromBefore = state.copy(links = state.links.map { it.copy(zone = null) })
+        assertEquals(zone.id, run(listOf(e.copy(title = "Choir practice")), fromBefore, w).links.single().zone, "a link from an older version takes the zone it is first seen in")
+    }
+
+    @Test
+    fun monthlyOnThe31stIsTheLastDayInTheCalendarToo() {
+        val e = PlanEvent("m", "Rent", LocalDate(2026, 12, 31), LocalTime(9, 0), repeat = EventRepeat.MONTHLY)
+        assertEquals("FREQ=MONTHLY;BYMONTHDAY=-1", CalendarEventMapping.toProvider(e, zone).rrule)
+        assertEquals(CalendarEventMapping.fingerprint(e), CalendarEventMapping.fingerprint(assertNotNull(roundTrip(e))))
+        assertEquals("FREQ=MONTHLY", CalendarEventMapping.toProvider(e.copy(day = LocalDate(2026, 12, 30)), zone).rrule)
+        val w = FakeWriter()
+        val theirs = CalendarEventMapping.toProvider(e, zone).copy(rrule = "FREQ=MONTHLY")
+        val (here, state) = imported(w, 900, theirs)
+        run(listOf(here.copy(title = "House rent")), state, w)
+        assertEquals("FREQ=MONTHLY", w.rows.getValue(900).event.rrule, "a rule already there is not rewritten by another edit")
+    }
+
+    @Test
+    fun aWeekdaysSeriesStartedAtTheWeekendBeginsOnTheMonday() {
+        val e = PlanEvent("d", "Stand up", LocalDate(2026, 11, 28), LocalTime(9, 0), repeat = EventRepeat.WEEKDAYS)
+        val w = FakeWriter()
+        val o = run(listOf(e), on(), w)
+        assertEquals(millis(LocalDate(2026, 11, 30), 9), w.rows.values.single().event.startMillis)
+        assertTrue(run(listOf(e), on().after(o), w).quiet)
+        val whole = e.copy(allDay = true, start = LocalTime(0, 0))
+        val v = FakeWriter()
+        assertTrue(run(listOf(whole), on().after(run(listOf(whole), on(), v)), v).quiet)
+    }
+
+    @Test
+    fun moreEventsThanOnePassSendsAreSentInTheNextOnes() {
+        val w = FakeWriter()
+        val many = (0 until 700).map { timed("e$it", "Event $it", LocalDate(2027, 1, 1)) }
+        val first = run(many, on(), w)
+        assertEquals(CalendarSync.MAX_NEW_PER_RUN to 200, first.created to first.waiting)
+        assertTrue(!first.quiet)
+        val second = run(many, on().after(first), w)
+        assertEquals(200 to 0, second.created to second.waiting)
+        assertTrue(run(many, on().after(second), w).quiet)
+    }
+
+    @Test
+    fun aChangedDayStaysLeftOutOfTheRuleWhenTheSeriesIsEditedHere() {
+        val w = FakeWriter()
+        val series = timed("x", day = LocalDate(2026, 12, 3)).copy(repeat = EventRepeat.WEEKLY)
+        val (here, first) = imported(w, 900, CalendarEventMapping.toProvider(series, zone))
+        w.changed[900] = setOf(millis(LocalDate(2026, 12, 10), 9, 30))
+        val got = run(listOf(here), first, w)
+        val now = (got.changes.single() as LocalChange.Replace).new
+        val o = run(listOf(now.copy(skipped = now.skipped + LocalDate(2026, 12, 17))), first.after(got), w)
+        assertEquals("20261217T013000Z", w.rows.getValue(900).event.exdate)
+        assertTrue(o.changes.isEmpty())
     }
 }
