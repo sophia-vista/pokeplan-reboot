@@ -43,10 +43,11 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 |---|---|---|---|
 | Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Done, branch `design/world-region-screens` |
 | Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Done, PR 875 |
-| Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open |
-| Real move data and ranges | REP-335 | E3 | Open |
+| Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Done, branch `feat/world-expedition-real` |
+| Guild Expedition as an idle roguelike, a small map of a team's floor | REP-365 | The owner, 28 December 2026 | Done, branch `feat/world-expedition-real` |
+| Real move data and ranges | REP-335 | E3 | Ranges done, branch `feat/world-expedition-real`; the contest part is open |
 | Contests on the real contest categories | REP-336 | E4 | Open, after REP-335 |
-| Move effects in Guild Expedition | REP-326 | E5 | Open |
+| Move effects in Guild Expedition | REP-326 | E5 | Done, branch `feat/world-expedition-real` |
 | Voltorb Flip as in the original | REP-273 | E10 | Open |
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
 | Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
@@ -98,9 +99,8 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 |---|---|---|
 | REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
 | REP-343 | **One way to place a Pokémon in the region games.** `stand` in `WorldGateRun.kt` still takes a point a quarter of the picture's height above the feet. Let it take the feet, and drop that quarter in its callers: Rescue Base, Gate Run, Guild Expedition, Pokéathlon, Join Avenue and Safari Zone. Nothing should look different | - |
-| REP-280 | **Guild Expedition, what is left:** water and ragged rooms are switched off though the art is in the app; of six floors the one with most room is kept, so one huge room comes up too often; an old fix opens about 8 wall squares a floor. `MODULES/DEEP_DIVE.md` | - |
-| REP-326 | **Battle systems, what is left:** move effects and attack poses in Guild Expedition's own fights. The effects, the grid engine and Rescue Base's poses are built. `MODULES/DEEP_DIVE.md`, "The grid engine" | - |
-| REP-335 | **Real move data.** The app has no list of a move's range in a dungeon or its contest category, hearts and combos. About 62% of Guild Expedition's ranges match the game. PokeAPI has the contest part | - |
+| REP-366 | **Guild Expedition, what is left:** foes that swim or fly should cross water, as in the games; look at the balance after real play. `MODULES/DEEP_DIVE.md` | - |
+| REP-335 | **Real move data, the contest part.** The app has no list of a move's contest category, hearts and combos. PokeAPI has it. Dungeon ranges are in `DiveRangeTable.kt` | - |
 | REP-336 | **Contests as in Emerald:** judged by each move's own contest category, with its hearts, jams and combos, in place of its battle type. `MODULES/CONTESTS.md` | REP-335. Rules first: the owner approves them |
 | REP-281 | **Finish the region games.** Poké Pelago, Stadium League, Ace Tournament and Village Defence have a session and little more; Join Avenue and Battle Maison lack parts of theirs. What each misses: `MODULES/REGION_GAMES.md`, "State of each game". From the audit: Pelago runs out of use for beans in two weeks; Galar and Hisui pay nothing; one Paldea cup a week with a rule is the cheapest use of its engine | Nothing new before these |
 | REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |

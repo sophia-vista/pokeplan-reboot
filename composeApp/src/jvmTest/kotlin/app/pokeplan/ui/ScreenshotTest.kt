@@ -1285,8 +1285,13 @@ class ScreenshotTest {
         shot("deep-dive-upgrade-large", true, pick, 1.5f)
         shot("deep-dive-boss-large", true, boss, 1.5f)
         shot("deep-dive-next-place", true, expedition { it.floor == 5 && it.atStairs && it.picks == 0 && it.asks.isEmpty() })
-        val struck = expedition { run -> run.floor in 6..9 && !app.pokeplan.world.DivePilot.waits(run) && app.pokeplan.world.DivePilot.turn(run).acts.firstOrNull()?.let { it.move != 0 && it.hits.isNotEmpty() } == true }
-        listOf(11, 15, 19).forEach { shot("deep-dive-move-$it", true, struck, frames = it) }
+        val struck = expedition { run -> run.floor in 6..9 && !app.pokeplan.world.DivePilot.waits(run) && app.pokeplan.world.DivePilot.turn(run).acts.firstOrNull()?.let { it.by == 0 && it.move != 0 && it.hits.isNotEmpty() } == true }
+        listOf(8, 10, 12, 14, 17).forEach { shot("deep-dive-move-$it", true, struck, frames = it) }
+        val lake = expedition { run ->
+            !app.pokeplan.world.DivePilot.waits(run) && run.turn - run.arrived > 10 &&
+                (-3..3).sumOf { y -> (-3..3).count { x -> run.map.getOrNull(run.hero.spot.y + y)?.getOrNull(run.hero.spot.x + x) == app.pokeplan.world.DiveFloors.WATER } } >= 10
+        }
+        shot("deep-dive-water", true, lake)
         shot("deep-dive-low", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.LOW) })
         shot("deep-dive-guard", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.GUARD) })
         shot("deep-dive-shop", true, expedition { waits(it, app.pokeplan.world.DiveAskKind.SHOP) })

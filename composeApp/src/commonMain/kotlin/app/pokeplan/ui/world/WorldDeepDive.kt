@@ -498,8 +498,9 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
                 stand(it, if (pose == null) now + unit.id * 0.3f else since.coerceAtMost(it.animation.times.sum() / 1000f - LAST_FRAME), point.x, point.y, if (unit.boss) pixel * 2 else pixel, mirror = way.x < 0)
             }
             struck?.let { (at, hit) -> hurt += Triple(point, hit, since * 1000f / (at.end - at.hurtAt)) }
-            val mark = if (unit.asleep) "Zz" else unit.ailment?.title
-            if (mark != null) label(measure, mark, small, point.x, point.y - tile * 0.95f, Pixel.Outline)
+            val shown = if (was == null || play.gone(unit.id, at)) unit else was
+            val mark = if (shown.asleep) "Zz" else shown.ailment?.title
+            if (mark != null && struck == null) label(measure, mark, small, point.x, point.y - tile * 0.95f, Pixel.Outline)
             val health = play.health(unit.id, at, was?.hp ?: unit.hp, unit.hp)
             if (foe && health < unit.maxHp) {
                 val width = tile * 0.8f

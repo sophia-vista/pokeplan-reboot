@@ -54,6 +54,8 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | Built except Voltorb Flip, REP-273 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
+| `guild-walk-and-path`, `guild-upgrade-and-boss`, `guild-along-the-way` | Built | `world/WorldDeepDive.kt`, `DiveChoice.kt`, `DiveRouteMap.kt` | Allies share one line. Drawn in dark; numbers are examples |
+| `team-map` | Built | `world/TripMap.kt` | - |
 | `module-scenes` | Built | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
 | `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
