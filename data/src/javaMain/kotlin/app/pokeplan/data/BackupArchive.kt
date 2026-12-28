@@ -1,6 +1,8 @@
 package app.pokeplan.data
 
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.zip.ZipEntry
@@ -17,7 +19,8 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 object BackupArchive {
-    const val VERSION = 2
+    const val VERSION = 3
+    private const val ALL_SEALED_SINCE = 3
 
     private const val MANIFEST = "manifest.json"
     private const val DOCUMENT = "doc/"
@@ -40,7 +43,20 @@ object BackupArchive {
 
     class Written(val missingPhotos: Int)
 
-    fun isArchive(file: File): Boolean = file.inputStream().use { val head = it.readNBytes(2); head.size == 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() }
+    fun isArchive(file: File): Boolean = file.inputStream().use { it.read() == 'P'.code && it.read() == 'K'.code }
+
+    private fun locked(version: Int, name: String): Boolean = version >= ALL_SEALED_SINCE || name in BackupBundle.SEALED
+
+    private fun InputStream.upTo(limit: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (out.size() < limit) {
+            val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+            if (n < 0) break
+            out.write(buffer, 0, n)
+        }
+        return out.toByteArray()
+    }
 
     fun write(
         file: File,
@@ -66,10 +82,6 @@ object BackupArchive {
                 sums[path] = Sha256.hex(bytes)
             }
             for ((name, stored) in documents.filterKeys { it in BackupBundle.KNOWN }.toSortedMap()) {
-                if (name !in BackupBundle.SEALED) {
-                    entry(DOCUMENT + name, stored.encodeToByteArray())
-                    continue
-                }
                 var plain = when {
                     RowCipher.isSealed(stored) -> devices[name]?.open(stored) ?: return null
                     PassphraseSealer.isSealed(stored) -> return null
@@ -110,14 +122,15 @@ object BackupArchive {
         return json.encodeToString(JsonObject.serializer(), JsonObject(doc + ("photos" to JsonArray(slimmed))))
     }
 
-    private class Manifest(val schema: Int, val createdAtMillis: Long, val salt: ByteArray, val iterations: Int, val leftOut: List<String>, val entries: Map<String, String>) {
+    private class Manifest(val version: Int, val schema: Int, val createdAtMillis: Long, val salt: ByteArray, val iterations: Int, val leftOut: List<String>, val entries: Map<String, String>) {
         val names: List<String> get() = entries.keys.filter { it.startsWith(DOCUMENT) }.map { it.removePrefix(DOCUMENT) }.sorted()
+        val sealed: Boolean get() = names.any { locked(version, it) }
         val photos: List<String> get() = entries.keys.filter { it.startsWith(PHOTO) }.map { it.removePrefix(PHOTO) }.sorted()
     }
 
     private fun bytesOf(zip: ZipFile, path: String, limit: Int): ByteArray? {
         val entry = zip.getEntry(path) ?: return null
-        val bytes = zip.getInputStream(entry).use { it.readNBytes(limit + 1) }
+        val bytes = zip.getInputStream(entry).use { it.upTo(limit + 1) }
         return bytes.takeIf { it.size <= limit }
     }
 
@@ -127,7 +140,8 @@ object BackupArchive {
         fun text(key: String) = (root[key] as? JsonPrimitive)?.contentOrNull
         fun number(key: String) = (root[key] as? JsonPrimitive)?.intOrNull
         if (text("format") != BackupBundle.FORMAT) return null to "That file is not a PokéLife backup."
-        if ((number("version") ?: return null to "That backup has no version.") > VERSION) return null to NEWER
+        val version = number("version") ?: return null to "That backup has no version."
+        if (version > VERSION) return null to NEWER
         val schema = number("schema") ?: return null to "That backup has no schema version."
         if (schema > supportedSchema) return null to NEWER
         val entries = (root["entries"] as? JsonObject)?.mapValues { (_, v) -> (v as? JsonPrimitive)?.contentOrNull ?: return null to DAMAGED }
@@ -135,7 +149,7 @@ object BackupArchive {
         val iterations = number("iterations")
         if (entries == null || salt == null || iterations == null || iterations !in 1..Pbkdf2Sealer.MAX_ITERATIONS) return null to DAMAGED
         val leftOut = (root["leftOut"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        val manifest = Manifest(schema, (root["createdAtMillis"] as? JsonPrimitive)?.longOrNull ?: 0L, salt, iterations, leftOut, entries)
+        val manifest = Manifest(version, schema, (root["createdAtMillis"] as? JsonPrimitive)?.longOrNull ?: 0L, salt, iterations, leftOut, entries)
         if (manifest.names.isEmpty()) return null to "That backup holds no data."
         val known = manifest.names.all { it in BackupBundle.KNOWN } && manifest.photos.all(photoId::matches) && entries.keys.all { it.startsWith(DOCUMENT) || it.startsWith(PHOTO) }
         if (!known) return null to "That backup holds something this version does not know."
@@ -151,7 +165,7 @@ object BackupArchive {
                 val bytes = bytesOf(zip, path, ENTRY_MAX) ?: return Checked.Refused(DAMAGED)
                 if (Sha256.hex(bytes) != sum) return Checked.Refused("That backup is damaged: its checksum does not match.")
             }
-            Checked.Ready(manifest.names, manifest.createdAtMillis, manifest.names.any { it in BackupBundle.SEALED }, manifest.leftOut)
+            Checked.Ready(manifest.names, manifest.createdAtMillis, manifest.sealed, manifest.leftOut)
         }
     } catch (e: Exception) {
         Checked.Refused("That file is not a PokéLife backup, or it was cut short.")
@@ -161,11 +175,10 @@ object BackupArchive {
         if (check(file, supportedSchema) !is Checked.Ready) return null
         ZipFile(file).use { zip ->
             val manifest = manifestOf(zip, supportedSchema).first ?: return null
-            val sealed = manifest.names.any { it in BackupBundle.SEALED }
-            val key = if (!sealed) null else sealer.keyed(passphrase ?: return null, manifest.salt, manifest.iterations)
+            val key = if (!manifest.sealed) null else sealer.keyed(passphrase ?: return null, manifest.salt, manifest.iterations)
             val documents = manifest.names.associateWith { name ->
                 val bytes = bytesOf(zip, DOCUMENT + name, ENTRY_MAX) ?: return null
-                if (name in BackupBundle.SEALED) (key?.open(bytes, DOCUMENT + name) ?: return null).decodeToString() else bytes.decodeToString()
+                if (locked(manifest.version, name)) (key?.open(bytes, DOCUMENT + name) ?: return null).decodeToString() else bytes.decodeToString()
             }
             for (id in manifest.photos) if (key?.open(bytesOf(zip, PHOTO + id, ENTRY_MAX) ?: return null, PHOTO + id) == null) return null
             return Unlocked(documents, manifest.photos) { id ->
