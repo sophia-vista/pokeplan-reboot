@@ -64,6 +64,16 @@ class PokemonTablesTest {
     private fun write(s: DataStore, doc: JsonObject, now: Long = 100) = s.live.write("save", Json.encodeToString(JsonObject.serializer(), doc), now)
 
     @Test
+    fun theTransferCountIsKeptInTheSaveBesideTheTables() {
+        val s = moved("main-typical-week.json")
+        val sum = JsonObject(mapOf("count" to JsonPrimitive(3), "rareCandies" to JsonPrimitive(18), "poke" to JsonPrimitive(36), "from" to JsonObject(mapOf("RESCUE_BASE" to JsonPrimitive(2), "WORLD" to JsonPrimitive(1)))))
+        val tally = JsonObject(mapOf("since" to JsonPrimitive("2026-12-28"), "months" to JsonObject(mapOf("2026-12" to sum)), "days" to JsonObject(mapOf("2026-12-29" to sum))))
+        write(s, save(s).with("transfers" to tally))
+        same(tally, save(s).getValue("transfers") as JsonObject, "read back")
+        same(tally, obj(normalize(s.live.read("save")!!, 200)).getValue("transfers") as JsonObject, "and it survives loading in the app")
+    }
+
+    @Test
     fun theSaveFixturesMoveIntoTablesAndReadBackEqual() {
         for (name in fixtures) {
             val s = moved(name)

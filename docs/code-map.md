@@ -289,7 +289,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 | Reward log, tutorial eggs, Mini-quest rules | `RewardLog.kt`, `TutorialEggs.kt`, `plan/Nudges.kt` |
 | Mini-quests from module records: picking, ticking, wording | `plan/MiniQuestRecords.kt` (composeApp opens the stores in `screens/MiniQuestLinks.kt`) |
 | Where a Pokémon is: party, team, helper, PC | `Places.kt` |
-| PC sorting, spare copies | `PcView.kt`, `PcSpares.kt` |
+| PC sorting, spare copies, the running count of transfers | `PcView.kt`, `PcSpares.kt`, `TransferTally.kt` |
 | Pokédex "Where to find", form Dex | `DexLocations.kt`, `FormDex.kt` |
 | Buddy reactions | `BuddyMood.kt` |
 | Special Pokémon: progress, waiting meetings, joining | `special/SpecialFinds.kt`, `special/SpecialState.kt`, `special/SpecialActions.kt` |
