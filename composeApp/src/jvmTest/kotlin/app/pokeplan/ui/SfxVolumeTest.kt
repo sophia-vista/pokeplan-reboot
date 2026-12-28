@@ -42,7 +42,7 @@ class SfxVolumeTest {
             assertEquals(1f, share(sound) { tap(sound) }, 0.001f, sound.name)
             assertEquals(1f, share(sound) { effect(sound) }, 0.001f, sound.name)
         }
-        assertTrue(listOf(Sfx.MISSION_SUCCESS, Sfx.ITEM_GET, Sfx.STAIRS_DOWN, Sfx.LEVEL_UP).all { it.part == SfxPart.RESULT })
+        assertTrue(listOf(Sfx.MISSION_SUCCESS, Sfx.ITEM_GET, Sfx.STAIRS_DOWN, Sfx.LEVEL_UP, Sfx.TO_PC, Sfx.GOOD_MARK, Sfx.CONTEST_LOST).all { it.part == SfxPart.RESULT })
     }
 
     @Test

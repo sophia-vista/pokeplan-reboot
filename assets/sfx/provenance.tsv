@@ -5,23 +5,14 @@ back	303	owner-named
 error	331	owner-named
 drawer-open	330	guessed
 drawer-close	337	owner-named
-long-press	354	guessed
-pin	306	guessed
 unpin	342	owner-named
 hide	333	owner-named
-move-pickup	307	guessed
-move-drop	343	guessed
-uninstall-warn	405	guessed
-focus-lock	404	guessed
-focus-start	414	guessed
 focus-end	200	owner-named
-egg-get	478	guessed
 level-up	201	owner-named
 rank-up	201	owner-named
 candy	332	owner-named
 item-get	203	owner-named
 unlock	204	owner-named
-calm-start	353	guessed
 damage	344	owner-named
 surprise	356	owner-named
 confusion-status	406	owner-named
@@ -47,3 +38,16 @@ sleep-status	407	game code (sub_8041AF4, pret/pmd-red)
 poison-status	846	game code (status animation 314, pret/pmd-red)
 speed-down	901	game code (status animation 394, PlaySpeedDownEffect, pret/pmd-red)
 warp-rise	884	game code (status animation 359, sub_80421AC, pret/pmd-red)
+focus-start	se_ball_open	owner-picked (Emerald: a Poké Ball opens, pret/pokeemerald)
+focus-lock	se_pin	owner-picked (Emerald: someone notices you, pret/pokeemerald)
+egg-get	se_egg_hatch	owner-picked (Emerald: the shell cracks open, pret/pokeemerald)
+calm-start	se_m_heal_bell	owner-picked (Emerald: Heal Bell, pret/pokeemerald)
+long-press	se_win_open	owner-picked (Emerald: the Start menu opens, pret/pokeemerald)
+pin	se_ball_bounce_1	owner-picked (Emerald: a ball or berry drops, pret/pokeemerald)
+move-app	se_rg_card_flip	owner-picked (Emerald: the Trainer Card turns over, pret/pokeemerald)
+uninstall-warn	se_pc_off	owner-picked (Emerald: the Pokédex closes, pret/pokeemerald)
+to-pc	se_pc_on	owner-picked (Emerald: the PC switches on, pret/pokeemerald)
+good-mark	se_success	owner-picked (Emerald: a good hit in the Berry Blender, a combo in a Contest, pret/pokeemerald)
+applause	se_m_encore2	owner-picked (Emerald: the Contest crowd goes wild, pret/pokeemerald)
+star	se_exp_max	owner-picked (Emerald: a star in a Contest, pret/pokeemerald)
+contest-lost	mus_too_bad	owner-picked (Emerald: the Contest crowd is bored, pret/pokeemerald)

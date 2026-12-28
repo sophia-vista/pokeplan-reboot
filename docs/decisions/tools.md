@@ -827,3 +827,17 @@ Flattens the X and Y Battle Maison maps (COLLADA, from the owner; too big and no
 ### Where the floor settings are read from
 
 `python3 -I tools/tiles/floor_styles.py --red <pret/pmd-red checkout> --sky <pret/pmd-sky checkout>` (numpy and Pillow) writes `FloorTable.kt`. Red Rescue Team's come from `data/dungeon/main_data.inc` and each dungeon's `floor_id.json`. Explorers of Sky's come from `files/BALANCE/mappa_s.bin` and `DUNGEON_DATA_LIST`, not from `rip/sky/data/floors.tsv`, which leaves out the flag that says whether a floor has water. A tileset several dungeons share goes to the one that uses it for most of its floors; the catch-all dungeons (Destiny Tower, Zero Isle, Purity Forest and the like) count only when nothing else uses it.
+
+## `tools/sprites/render_emerald_sfx.py`
+
+### Why the sounds are played from Emerald's data
+
+The owner turned down all fourteen clips chosen by length, shape or the move that uses them (28 December 2026: clear but wrong), so every choice since is a sound the games play at a like moment. pret/pokeemerald holds each song's notes, instruments and samples, and `contest.c` and `berry_blender.c` name the sound of each moment.
+
+### Following the sound engine
+
+The script keeps the engine's own steps: 59.7275 frames a second, samples mixed at 224 a frame, whole-number volume and fade steps, the 15th-frame envelope step of the four tone channels, note tables, pitch slides, wobble and the 7-frame echo. Beside six real recordings from pokemon-assets, the healing jingle has the same pitch, and the wall bump, the escape and the door each match their own Emerald sound best out of about 250. More than five sampled notes at once are not dropped, as the game would.
+
+### Rescue Team renders miss slides
+
+`extract_rescue_audio.py` was compared with recordings of the same ids: it leaves out pitch slides and loses notes in 353, 455 and 468. The trap sounds the app plays come from it.

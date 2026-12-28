@@ -51,8 +51,8 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
 | Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
 | Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Done, PR 876 |
-| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | The volume rule is done, same branch; the sounds are REP-370 |
-| The ten guessed sounds, heard together | REP-250 | EE | Heard, none right; new choices are with the owner |
+| Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Done, same branch |
+| The ten guessed sounds, heard together | REP-250 | EE | Done, same branch: the owner picked new ones |
 
 ### 4. Finish what is started
 
@@ -103,7 +103,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-335 | **Real move ranges.** The app has no list of a move's range in a dungeon. About 62% of Guild Expedition's ranges match the game. The contest data is in the app | - |
 | REP-281 | **Finish the region games.** Poké Pelago, Stadium League, Ace Tournament and Village Defence have a session and little more; Join Avenue and Battle Maison lack parts of theirs. What each misses: `MODULES/REGION_GAMES.md`, "State of each game". From the audit: Pelago runs out of use for beans in two weeks; Galar and Hisui pay nothing; one Paldea cup a week with a rule is the cheapest use of its engine | Nothing new before these |
 | REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |
-| REP-370 | **New sounds for Contests and the Berry Blender.** The owner heard four clips and Sky's failed jingle and turned them down (28 December 2026: clear but wrong), so the screens keep the sounds they had. Three choices for each moment, taken from what Emerald itself plays then, are with the owner. The four were our own renders of Rescue Team sounds: beside real recordings the renderer leaves out pitch slides and drops some notes, and the trap sounds in the app come from it too | The owner picks, with REP-250 |
+| REP-370 | **Better trap sounds.** The launcher's trap and status sounds are our own renders of Rescue Team sounds, and beside real recordings that renderer leaves out pitch slides and loses notes. Give it the engine rules of `tools/sprites/render_emerald_sfx.py`, then let the owner hear them | Needs the owner's Rescue Team ROM |
 | REP-371 | **Contests, what is left:** 179 moves made after the last contests have a kind and effect by a rule and no combos; rivals repeat from Emerald's 96 | - |
 | REP-338 | **One shared part for time away.** Six games each work out how long the player was gone. Join Avenue and Rescue Base stand still when the phone's clock goes ahead and then back: fix those two first | - |
 | REP-278 | **Two more Game Corner games,** Level Tower and Flow Shooter: logic built and tested, screens not. Rules in `MODULES/WORLD.md` | New looks the owner likes, or a yes to drop them |
@@ -197,7 +197,6 @@ CARE and LINK have no rows of their own.
 | REP-314 | **Android edges:** widget actions crash if the database cannot be opened and can be cut off; two identical purchases in a day merge as one alert; a share while loading is dropped and shared files are read on the main thread; the secure camera may be reused unlocked; bank capture switched back on reads alerts from the time it was off | - |
 | REP-315 | **The evening reminder fires when something is still due,** streak or not. Its Android channel stops being called "Streak and weekly recap" | - |
 | REP-260 | **Sound controls:** audio focus, lower-priority sounds giving way, and separate music and ambience controls if those are added | - |
-| REP-250 | 10 sound mappings were guessed from clip length and shape. The owner heard them and none is right (28 December 2026: clear but wrong). Names and files do match; the choices were wrong. Three choices for each are with the owner. `drawer-open` is played nowhere | The owner picks; then replace the clips |
 | REP-249 | Huawei Health wellbeing pills are still tapped at screen positions taken from one phone when the control is not exposed. The tap now counts only if the page changed, and a missing pill lists what is on screen in the read log | Find the control on screen: the owner runs one read and sends the diagnostics report |
 
 ## Data and storage
@@ -266,5 +265,5 @@ Decided against, so not to be proposed again. Unless noted, by the owner.
 - **LINK:** keep-in-touch reminders, OneDrive.
 - **GEAR:** Device check, Barometer, a notes tool, removing the Locket tool.
 - **Pokémon and WORLD:** caps on how often an action pays (a record must be real and pays once); counting only the strongest legendary boost; an empty town map; a separate gameplay loop for each module (REP-070); new places in the modules, such as a Day Care, a kitchen or a museum (REP-053, 25 December 2026); Professor Oak's portrait in the introduction, and numbers in the Mystery Dungeon dialogue font, which has no peso sign (REP-048).
-- **The app:** public release, store listing or web version; a watch app (REP-262); hiding private screens from screenshots and recent-app previews (25 December 2026); a round of phone pictures; a listen-to-every-sound pass (REP-250 stays).
+- **The app:** public release, store listing or web version; a watch app (REP-262); hiding private screens from screenshots and recent-app previews (25 December 2026); a round of phone pictures; a listen-to-every-sound pass (REP-370 stays).
 - **Code:** merging look-alike code for its own sake (only the repeats are open, REP-105); a shared art-fallback lookup.

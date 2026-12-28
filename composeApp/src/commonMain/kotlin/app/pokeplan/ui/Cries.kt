@@ -38,8 +38,7 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     PIN("pin", part = SfxPart.TOUCH),
     UNPIN("unpin", part = SfxPart.TOUCH),
     HIDE("hide", part = SfxPart.TOUCH),
-    MOVE_PICKUP("move-pickup", part = SfxPart.TOUCH),
-    MOVE_DROP("move-drop", part = SfxPart.TOUCH),
+    MOVE_APP("move-app", part = SfxPart.TOUCH),
     UNINSTALL_WARN("uninstall-warn", part = SfxPart.TOUCH),
 
     FOCUS_LOCK("focus-lock"),
@@ -55,6 +54,12 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     UNLOCK("unlock"),
     CALM_BREAK_START("calm-start"),
     CALM_BREAK_END("calm-end"),
+
+    TO_PC("to-pc"),
+    GOOD_MARK("good-mark"),
+    APPLAUSE("applause"),
+    STAR("star"),
+    CONTEST_LOST("contest-lost"),
 
     MISSION_SUCCESS("jingle-mission-success"),
 

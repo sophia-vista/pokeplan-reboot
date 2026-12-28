@@ -83,13 +83,14 @@ One sound for each act, the biggest news first. An act without news is the Poké
 | Moment | Sound | Clip |
 |---|---|---|
 | Picking a move, starting | The quiet menu beep | - |
-| The crowd meter is filled | Surprise | The buddy's surprise mark |
-| Combo | A rank up | Rescue Team's level up |
+| The crowd meter is filled | Applause | Emerald's own for this moment, `se_m_encore2` |
+| Combo | A good mark | What Emerald's judge gives a combo, `se_success` |
 | It jams another | A hit | The default hit |
+| It earns a star | A star | Emerald's own for this moment, `se_exp_max` |
 | Repeated or too nervous | Puzzled | The buddy's puzzled mark |
 | The crowd is bored | Sad | The buddy's sad mark |
-| Won, lost | A jingle, sad | Sky's job done, the buddy's sad mark |
-| Berry Blender: a hit | The quiet menu beep | - |
+| Won, lost | A jingle each | Sky's job done, Emerald's bored crowd `mus_too_bad` |
+| Berry Blender: a hit | A good mark | Emerald's own for a good hit, `se_success` |
 | Berry Blender: a perfect block, any other block | A fanfare, a short one | Rescue Team's level up and item clips |
 
-These stay until the owner picks new ones by ear: four clips tried here first were turned down on 28 December 2026 (REP-370).
+The five Emerald ones were picked by the owner by ear on 28 December 2026, out of three for each moment.

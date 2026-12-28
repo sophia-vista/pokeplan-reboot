@@ -134,7 +134,7 @@ Checked in the code at 0.525.0, not on a phone.
 - The app does not request audio focus.
 - Cries are per species; regional forms and Megas use the base cry. Pitch and speed vary slightly per Pokémon and with its mood.
 - Town Pokémon call out quietly every 30 to 90 seconds, but not while the phone is hushed, the screen is off, other audio is playing, Town calls is off or cries are at 0.
-- The Mystery Dungeon clips rendered from the ROMs are approximate and have not been listened to. Some interface clips were chosen by length and pitch and are marked `guessed` in `assets/sfx/provenance.tsv`.
+- The Mystery Dungeon clips rendered from the ROMs are approximate and have not been listened to. `assets/sfx/provenance.tsv` says where each clip comes from. Clips chosen by length and pitch were all turned down by ear, so a new sound is offered to the owner as three clips the games play at a like moment.
 
 **Credits and checks**
 

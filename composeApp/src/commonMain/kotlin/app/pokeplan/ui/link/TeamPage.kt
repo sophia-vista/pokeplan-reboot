@@ -149,7 +149,7 @@ internal fun PersonTeamPage(model: AppModel, p: Person, onAdd: () -> Unit) {
         }
     }
     team.firstOrNull { it.id == chosen }?.let { member ->
-        PixelButton("Send ${member.nickname} to the PC", { if (model.store.sendToPc(member.id)) { model.effect(Sfx.MOVE_DROP); chosen = null } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        PixelButton("Send ${member.nickname} to the PC", { if (model.store.sendToPc(member.id)) { model.effect(Sfx.TO_PC); chosen = null } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
     Text("They grow a little each day, and more with every memory you keep with $who. Nothing is lost if you do not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     val growth = model.data.teamGrowth[p.id]

@@ -198,6 +198,7 @@ class Classifier:
         self.rescue_sfx = names('tools/sprites/convert_pmd_sfx.py', 'SOUNDS = {')
         self.picked_sfx = names('tools/sprites/pick_pmd_sfx.py', 'PICKS = {')
         self.trap_sfx = names('tools/sprites/rescue_trap_sfx.py', 'SOUNDS = {')
+        self.emerald_sfx = names('tools/sprites/render_emerald_sfx.py', 'SOUNDS = {')
         self.story_sfx = names('tools/sprites/convert_story_sfx.py', 'SOUNDS = {')
         self.sheet_status = names('tools/sprites/cut_status.py', 'ROWS = {') | names('tools/sprites/cut_status.py', 'EXTRA = {') | {'duck'}
 
@@ -346,6 +347,7 @@ class Classifier:
                 (self.mainline_sfx, 'pokemon-assets', GAME),
                 (self.rescue_sfx, 'rescue-sound-dump', MYSTERY),
                 (self.picked_sfx | self.trap_sfx, 'rescue-rom', MYSTERY),
+                (self.emerald_sfx, 'emerald', GAME),
                 (self.story_sfx, 'sky-rom', MYSTERY),
             ):
                 if stem in known:
