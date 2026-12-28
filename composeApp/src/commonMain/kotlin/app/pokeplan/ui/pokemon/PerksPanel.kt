@@ -311,10 +311,18 @@ internal fun HeldItemKeys(model: AppModel, p: OwnedPokemon) {
     }
     if (choosing) {
         val holdable = bag.counts.filter { it.value > 0 && store.canHold(p.id, it.key) }.keys.sorted()
+        var failed by remember(bag, held) { mutableStateOf<String?>(null) }
+        if (holdable.isEmpty()) {
+            val message = if (held != null && bag.counts.any { (id, count) -> count > 0 && id != held && Items.holdable(id) }) {
+                "Make room in the Bag for ${Items.name(held)} before swapping."
+            } else if (held != null) "No other held items in the Bag." else "No held items in the Bag."
+            Text(message, style = MaterialTheme.typography.bodyMedium)
+        }
         holdable.forEach { id ->
             val perk = HeldItems.perks[id]?.let { " (${pct(it.percent)} ${it.bucket.label()})" } ?: ""
-            ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) choosing = false }, onClickLabel = "Give ${Items.name(id)}") {
+            ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) choosing = false else failed = id }, onClickLabel = "Give ${Items.name(id)}") {
                 Text("${Items.name(id)}$perk", style = MaterialTheme.typography.bodyMedium)
+                if (failed == id) Text("Couldn’t give this item. Check the Bag.", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

@@ -69,6 +69,7 @@ import app.pokeplan.core.pokemon.ItemGuides
 import app.pokeplan.core.pokemon.ItemUseKind
 import app.pokeplan.core.pokemon.Guardians
 import app.pokeplan.core.pokemon.Items
+import app.pokeplan.core.pokemon.Moveset
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.core.reward.Feature
 import app.pokeplan.ui.AppModel
@@ -109,6 +110,7 @@ import app.pokeplan.app.setLinkLead
 import app.pokeplan.app.setMintLead
 import app.pokeplan.app.setMoves
 import app.pokeplan.app.setPlanLead
+import app.pokeplan.app.toggleBattleBox
 import app.pokeplan.app.toggleFavorite
 import app.pokeplan.app.transfer
 import app.pokeplan.app.transferBlock
@@ -449,21 +451,47 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
     else {
         Rule()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Choose up to ${app.pokeplan.core.pokemon.Moveset.MAX}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+            Text("Choose up to ${Moveset.MAX}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
             PixelButton("Done", { choosing = false }, color = Pixel.Tone, compact = true)
         }
         val chosen = active.map { it.identifier }
-        app.pokeplan.core.pokemon.Moveset.learnable(p).forEach { m ->
+        val available = Moveset.learnable(p)
+        var replace by remember(p.id, chosen) { mutableStateOf<String?>(null) }
+        var notice by remember(p.id, chosen) { mutableStateOf<Pair<String, String>?>(null) }
+        if (available.isEmpty()) Text("No moves available at this level.", style = MaterialTheme.typography.bodyMedium)
+        available.forEach { m ->
             val on = m.identifier in chosen
             ListRow(
                 lead = { TypePlate(m.type, width = 56.dp) },
                 onClick = {
-                    val next = if (on) chosen - m.identifier else if (chosen.size < app.pokeplan.core.pokemon.Moveset.MAX) chosen + m.identifier else chosen
-                    if (next.isNotEmpty() && next != chosen) store.setMoves(p.id, next)
+                    notice = null
+                    replace = null
+                    when {
+                        on && chosen.size == 1 -> notice = m.identifier to "Keep one move. Add another first."
+                        !on && chosen.size >= Moveset.MAX -> replace = m.identifier
+                        else -> {
+                            val next = if (on) chosen - m.identifier else chosen + m.identifier
+                            if (!store.setMoves(p.id, next)) notice = m.identifier to "Try resetting to natural moves first."
+                        }
+                    }
                 },
                 onClickLabel = if (on) "Remove ${m.name}" else "Add ${m.name}",
             ) {
                 Text(moveText(m) + if (on) " (chosen)" else "", style = MaterialTheme.typography.bodyLarge, color = if (on) Pixel.Green else Pixel.Ink)
+                notice?.takeIf { it.first == m.identifier }?.let { Text(it.second, style = MaterialTheme.typography.bodyMedium) }
+            }
+            if (replace == m.identifier) {
+                Text("Which move should ${m.name} replace?", style = MaterialTheme.typography.bodyLarge)
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    active.forEach { old ->
+                        PixelButton(old.name, {
+                            val next = chosen.map { if (it == old.identifier) m.identifier else it }
+                            if (!store.setMoves(p.id, next)) notice = m.identifier to "Try resetting to natural moves first."
+                            replace = null
+                        }, color = Pixel.InkSoft, compact = true)
+                    }
+                    PixelButton("Cancel", { replace = null }, color = Pixel.InkSoft, compact = true)
+                }
             }
         }
     }
@@ -689,6 +717,10 @@ private fun RoleBox(model: AppModel, p: OwnedPokemon, isGuardian: Boolean) = Det
         PixelButton(if (isBuddy) "Is your buddy" else "Make buddy", { store.setBuddy(p.id); model.cry(p) }, color = Pixel.InkSoft, enabled = !isBuddy && movable, compact = true)
         PixelButton(if (moving) "Close" else "Move to...", { moving = !moving }, color = Pixel.InkSoft, enabled = movable || moving, compact = true)
     }
+    val boxed = p.id in model.data.battleBox
+    PixelButton(if (boxed) "Remove from Battle Box" else "Add to Battle Box", {
+        store.toggleBattleBox(p.id)
+    }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     if (moving && movable) PlacePicker(model, p)
 }
 

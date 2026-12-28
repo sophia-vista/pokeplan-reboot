@@ -55,7 +55,7 @@ private fun transferred(before: AppData, id: String, today: LocalDate): AppData?
     val poke = quote.coins + overflow
     return d.copy(player = d.player.copy(
         pokemon = d.player.pokemon.filter { it.id != id }, inventory = bag, coins = d.player.coins + poke,
-    ), origins = d.origins - id, transfers = d.transfers.add(today, before.origins[id], candies, poke))
+    ), battleBox = d.battleBox - id, origins = d.origins - id, transfers = d.transfers.add(today, before.origins[id], candies, poke))
 }
 
 fun GameStore.transfer(id: String): Boolean {
