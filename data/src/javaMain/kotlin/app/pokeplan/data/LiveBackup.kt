@@ -109,6 +109,8 @@ class LiveBackup(
 
     fun newest(): File? = complete().maxByOrNull { it.name.toLong() }
 
+    fun newestReadable(): Long? = complete().map { it.name.toLong() }.sortedDescending().firstOrNull { documentsOf(it) != null }
+
     fun restoreNewest(live: LiveDocuments, nowMillis: Long): Boolean {
         val docs = complete().sortedByDescending { it.name.toLong() }.firstNotNullOfOrNull { documentsOf(it.name.toLong()) } ?: return false
         live.replaceAll(docs, nowMillis)

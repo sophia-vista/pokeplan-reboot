@@ -204,9 +204,9 @@ CARE and LINK have no rows of their own.
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-170 | **Safety copy, everything encrypted.** The daily copy to a chosen folder stays (the owner points it at a cloud app's folder); the app uploads nothing itself. Zip archives with photos and sealed private documents are built. Left: seal the rest (BASE, PLAN outside notes, the database) with the same passphrase, and a notification that says a copy is old | Ask first: sealed data |
+| REP-170 | **Safety copy, everything encrypted.** The daily copy to a chosen folder stays (the owner points it at a cloud app's folder); the app uploads nothing itself. Every part is locked by the passphrase. Left: a line in Backups and a phone notice that say a copy is old | The owner's yes to the drawing |
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it |
-| REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
+| REP-209 | **A backup by itself before the database is upgraded.** The copy, the way back and `LiveStore.heldUpgrade` are built. Left: the screens for a held upgrade, and restoring the copy from Backups. Not to be merged without the first: until then a held upgrade closes the app | The owner's yes to the drawing |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first |
 | REP-105 | **Four repeat formats.** `Recurrence.kt` and `PlanEvents.kt` (PLAN), BASE and MINT each store "every week" their own way, so an option added in one is missing in the others. Start with PLAN and BASE. It needs a converter that runs before BASE's data is read, with backup and restore tests: read directly, every repeating chore would silently become a one-time one | Ask first, with the owner there to check a restore |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first |

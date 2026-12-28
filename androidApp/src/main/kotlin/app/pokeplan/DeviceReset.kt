@@ -20,6 +20,7 @@ internal object DeviceReset {
         listOf("save.json", "care.json", "mint-capture-scope.sealed").forEach { File(app.filesDir, it).delete() }
         MintCaptureBox.clear(app)
         app.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile?.let(LiveStore::deleteCorruptCopies)
+        LiveStore.upgradeBackup(app).deleteAll()
     }
 
     fun preferenceNames(context: Context): List<String> =

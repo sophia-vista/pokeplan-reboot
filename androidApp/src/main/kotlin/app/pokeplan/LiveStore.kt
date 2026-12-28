@@ -7,6 +7,7 @@ import app.pokeplan.app.storage.FileStorage
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.data.AndroidDatabase
+import app.pokeplan.data.AndroidDatabaseFiles
 import app.pokeplan.launcher.LauncherLayout
 import app.pokeplan.data.DataStore
 import app.pokeplan.data.KeystoreBackupKey
@@ -19,6 +20,8 @@ import app.pokeplan.data.LiveBackup
 import app.pokeplan.data.RetiredBaseRecords
 import app.pokeplan.data.LiveDocuments
 import app.pokeplan.data.NewerSchemaException
+import app.pokeplan.data.UpgradeBackup
+import app.pokeplan.data.UpgradeHeldException
 import java.io.File
 
 class DatabaseStorage(private val live: LiveDocuments, private val name: String) : Storage {
@@ -129,15 +132,21 @@ object LiveStore {
             runCatching { s.linkTables.sweepPhotoFiles(now, 24 * 60 * 60 * 1000L) }
             runCatching { s.live.moveMintToTables(now) }.onFailure { s.mintCipher = null; Log.w(TAG, "Mint tables not active this run: ${it.javaClass.simpleName}") }
             runCatching { s.live.movePokemonToTables(now) }.onFailure { Log.w(TAG, "Pokémon tables not active this run: ${it.javaClass.simpleName}") }
-            if (healSealedNow || careSealedNow || linkSealedNow) runCatching { backups.refreshAfterSealing(s.live, now) }.onFailure { Log.w(TAG, "backup refresh failed: ${it.javaClass.simpleName}") }
+            if (healSealedNow || careSealedNow || linkSealedNow) runCatching { if (backups.refreshAfterSealing(s.live, now)) upgradeBackup(app).deleteClear() }.onFailure { Log.w(TAG, "backup refresh failed: ${it.javaClass.simpleName}") }
             // The daily copy is WorkManager's job (BackupWorker.runSoon at start, and its daily periodic run): taking it here
             // would put AES sealing of every document on whichever thread first opened the store, often the main one.
             backupStore = backups
             store = s
             if (choice != null) File(app.filesDir, RECOVERY_FLAG).delete()
+            File(app.filesDir, UPGRADE_FLAG).delete()
             s
         } catch (e: RecoveryPending) {
             Log.w(TAG, "the database was damaged and there is no backup: waiting for the player's choice")
+            null
+        } catch (e: UpgradeHeldException) {
+            Log.w(TAG, "the database was not upgraded, and is as it was: ${e.why}, ${e.cause?.javaClass?.simpleName}")
+            held = HeldUpgrade(e.why, e.missingBytes, runCatching { backups.newestReadable() }.getOrNull())
+            gaveUp = true
             null
         } catch (t: Throwable) {
             Log.e(TAG, "the database is not used this run: ${t.javaClass.simpleName}")
@@ -153,6 +162,7 @@ object LiveStore {
             runCatching { store?.close() }
             store = null
             gaveUp = false
+            held = null
             backupStore = null
             saveCache = null
             writeFailed = false
@@ -173,7 +183,32 @@ object LiveStore {
     fun unavailable(context: Context): Boolean = get(context) == null && File(context.applicationContext.filesDir, ACTIVE_FLAG).exists()
 
     @Synchronized
-    fun retry() { gaveUp = false }
+    fun retry() { gaveUp = false; held = null }
+
+    data class HeldUpgrade(val why: UpgradeHeldException.Why, val missingBytes: Long?, val backupMillis: Long?)
+
+    enum class UpgradeChoice(val word: String) { WITHOUT_COPY("without"), LAST_BACKUP("backup") }
+
+    private var held: HeldUpgrade? = null
+
+    private const val UPGRADE_FLAG = "upgrade.choice"
+
+    @Synchronized
+    fun heldUpgrade(context: Context): HeldUpgrade? { get(context); return held }
+
+    @Synchronized
+    fun resolveUpgrade(context: Context, choice: UpgradeChoice) {
+        if (held == null) return
+        File(context.applicationContext.filesDir, UPGRADE_FLAG).writeText(choice.word)
+        retry()
+    }
+
+    internal fun upgradeBackup(context: Context): UpgradeBackup = context.applicationContext.let { app ->
+        UpgradeBackup(app.getDatabasePath(AndroidDatabase.FILE_NAME), File(app.filesDir, "before-upgrade"), AndroidDatabaseFiles)
+    }
+
+    private fun upgradeChoice(context: Context): UpgradeChoice? =
+        File(context.filesDir, UPGRADE_FLAG).takeIf { it.exists() }?.readText()?.trim()?.let { w -> UpgradeChoice.entries.firstOrNull { it.word == w } }
 
     private object UnavailableStorage : Storage {
         private fun fail(): Nothing = throw StoreUnavailableException("The PokéLife database could not be opened; your data is untouched. Restart the phone or free some storage.")
@@ -231,15 +266,17 @@ object LiveStore {
         context.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile?.let { dir ->
             runCatching { pruneCorruptCopies(dir, now) }.onFailure { Log.w(TAG, "old damaged copies not pruned: ${it.javaClass.simpleName}") }
         }
-        val first = runCatching { AndroidDatabase.open(context).also { check(it.integrityIssues(full = false).isEmpty()) { "integrity" } } }
+        val asked = upgradeChoice(context)
+        if (asked == UpgradeChoice.LAST_BACKUP) return openLastBackup(context, backups, now)
+        val first = runCatching {
+            upgradeBackup(context).open(DataStore.SCHEMA_VERSION, now, withoutCopy = asked == UpgradeChoice.WITHOUT_COPY) { AndroidDatabase.open(context) }
+                .also { check(it.integrityIssues(full = false).isEmpty()) { "integrity" } }
+        }
         first.getOrNull()?.let { return it }
         val error = first.exceptionOrNull()!!
-        if (error is NewerSchemaException) throw error
+        if (error is NewerSchemaException || error is UpgradeHeldException) throw error
         if (!looksCorrupt(error)) throw error
-        val db = context.getDatabasePath(AndroidDatabase.FILE_NAME)
-        for (suffix in listOf("", "-wal", "-shm", "-journal")) {
-            File(db.path + suffix).takeIf { it.exists() }?.renameTo(File(db.path + suffix + ".corrupt-$now"))
-        }
+        moveAside(context, now)
         val fresh = AndroidDatabase.open(context)
         fresh.live.normalizer = GameStore::normalizeDocument
         useKeys(fresh)
@@ -252,6 +289,37 @@ object LiveStore {
             throw RecoveryPending()
         }
         return fresh
+    }
+
+    private fun moveAside(context: Context, now: Long) {
+        val db = context.getDatabasePath(AndroidDatabase.FILE_NAME)
+        for (suffix in listOf("", "-wal", "-shm", "-journal")) {
+            File(db.path + suffix).takeIf { it.exists() }?.renameTo(File(db.path + suffix + ".corrupt-$now"))
+        }
+    }
+
+    private fun openLastBackup(context: Context, backups: LiveBackup, now: Long): DataStore {
+        val upgrade = upgradeBackup(context)
+        val flag = File(context.filesDir, UPGRADE_FLAG)
+        if (backups.newestReadable() == null) {
+            flag.delete()
+            throw UpgradeHeldException(UpgradeHeldException.Why.FAILED)
+        }
+        moveAside(context, now)
+        val fresh = AndroidDatabase.open(context)
+        try {
+            fresh.live.normalizer = GameStore::normalizeDocument
+            useKeys(fresh)
+            check(backups.restoreNewest(fresh.live, now)) { "no backup could be opened" }
+            fresh.live.activate(null, null, now)
+            Log.w(TAG, "the upgrade failed; the newest backup was opened instead, as asked")
+            return fresh
+        } catch (t: Throwable) {
+            runCatching { fresh.close() }
+            flag.delete()
+            upgrade.copies().firstOrNull { !it.passed }?.let(upgrade::putBack)
+            throw UpgradeHeldException(UpgradeHeldException.Why.FAILED, cause = t)
+        }
     }
 
     private fun useKeys(s: DataStore) {

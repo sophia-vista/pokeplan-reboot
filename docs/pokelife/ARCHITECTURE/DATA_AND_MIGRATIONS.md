@@ -98,12 +98,15 @@ It does not own what a record means (the module files), what an action pays (`do
 ### Backup and restore
 
 - **Backup** is the whole data set at one moment. **Export** is a readable file for one module and is not a backup. **Restore** replaces what is here. **Merging** would be a separate feature with its own conflict rules, never what restore does.
-- **Before the database is upgraded, the app saves a backup by itself.** It keeps one, replaced at the next upgrade, with private parts sealed. Not built (REP-209).
+- **Before the database is upgraded, the app saves a backup by itself.** It keeps the last one, with private parts sealed.
+- **No copy, no upgrade.** When the copy cannot be made, nothing is changed and the app says why. Only the player can go on without it.
+- An upgrade that stops, or that ends in a database that is not sound, gives the player the old data back exactly.
 - A failed backup never harms an earlier one.
 - A restore checks the whole file first, shows its date and contents, and needs a confirmation. What it replaces is kept aside, and a failure changes nothing.
 - A module that is missing from a backup is left as it was, never wiped.
 - A module that cannot be opened here cannot be put in a passphrase copy. The copy is refused and the player is told why.
 - A passphrase is at least 10 characters. The player is warned that a lost one cannot be recovered.
+- The passphrase locks every part of a copy that leaves the phone: BASE, all of PLAN, Pokémon, WORLD, the launcher, and the private modules. The date, the names of the parts and their sizes stay readable, so the app can show what a file holds.
 - Every file the player saves asks for a passphrase. A saved copy without one goes; older ones still restore on this phone.
 - No backup contains a credential.
 
@@ -123,7 +126,7 @@ It does not own what a record means (the module files), what an action pays (`do
 
 ## As built
 
-Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup format version 1. The database is `pokelife.db`, in app-private storage. Android's own app backup is off.
+Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup format version 3 (a zip file; versions 2 and 1 still restore). The database is `pokelife.db`, in app-private storage. Android's own app backup is off.
 
 ### Stores
 
@@ -183,16 +186,16 @@ After an old install is sealed, the file is compacted so the clear text does not
 |---|---|---|---|
 | Made | Daily job, or by hand | By hand | Daily job once set up, or by hand |
 | Where | App-private folder | Any place the player picks | A folder the player picks, such as one a cloud app syncs |
-| Sealed | Every file, with a Keystore key. No backup is made without that key | HEAL, MINT, CARE, LINK and PLAN notes only, with this phone's key or with a passphrase | HEAL, MINT, CARE, LINK and PLAN notes only, with the passphrase |
-| Opens on another phone | No | Only the passphrase version opens in full | Yes, with the passphrase |
+| Sealed | Every file, with a Keystore key. No backup is made without that key | Every part, with the passphrase | Every part, with the passphrase |
+| Opens on another phone | No | Yes, with the passphrase | Yes, with the passphrase |
 | Kept | 7 daily and 4 weekly | The player's | The newest 7. Only files with the app's exact name pattern are touched |
 
 - The daily jobs wait while storage or battery is low, and make a copy when the newest is more than 20 hours old. A backup is skipped when there is not room for twice its size plus 5 MB. When the Keystore key cannot be opened no backup is made: **Back up now** says so, and the daily job is tried again.
-- A saved copy and an off-phone copy are one zip file: a list of entries with a checksum each, one entry for each document, and each LINK photo as its own entry. LINK, HEAL, MINT, CARE, PLAN notes and places are sealed with one key made from the passphrase. Every entry is checked before anything is replaced. A file over 2 GB is refused. JSON files made before this still restore, up to 64 MB.
+- A saved copy and an off-phone copy are one zip file: a list of entries with a checksum each, one entry for each document, and each LINK photo as its own entry. Every document and photo is sealed with one key made from the passphrase. Copies made before this kept BASE, the save, the links between modules and the launcher readable; they still restore. Every entry is checked before anything is replaced. A file over 2 GB is refused. JSON files made before this still restore, up to 64 MB.
 - An off-phone copy is read back and checked before any old one is removed. The card says so quietly when the last good copy is over 3 days old. Stopping forgets the folder and passphrase and leaves the copies.
 - The passphrase key comes from PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt. The passphrase is kept only for the daily off-phone copy, sealed.
 - PLAN notes are in every backup, always sealed. A file from before this holds none, and restoring it leaves the phone's notes as they are. An older app refuses a file that has them.
-- The launcher's layout and settings are in every backup, as the `launcher` document, not sealed in a saved file. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
+- The launcher's layout and settings are in every backup, as the `launcher` document. It is never written to the database: a restore hands it back to the launcher. An older app refuses a file that has it.
 - When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.
 - A LINK photo, note file or recipe photo that is gone or cannot be read is counted and said the same way, and the rest of the copy is still made. After a restore the app says how many files are on neither the phone nor the backup. A daily backup does not carry note files and recipe photos themselves; it only says which are gone.
 - **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
@@ -202,12 +205,16 @@ After an old install is sealed, the file is compacted so the clear text does not
 - A restore refuses a file that is damaged, cut short, from a newer version, or holding something unknown. Otherwise it replaces the documents in one step and keeps the old ones aside.
 - A HEAL, MINT, CARE, LINK or notes document this phone cannot open is kept aside, sealed, and what is here stays.
 - A damaged database is moved aside and the newest daily backup is put back. With no backup, if older files exist, the player chooses between those and a fresh start before anything opens.
-- A schema step runs in one transaction. No backup is made just before it; the protection is the rollback and the daily copies.
+- A schema step runs in one transaction, after a copy of the database file (`UpgradeBackup`): unwritten changes are folded in, the file is checked for damage, copied to `before-upgrade` in app-private storage and compared by checksum. It needs twice the database's size plus 5 MB.
+- The copy is the file as it is, so private rows keep their own seal and no Keystore key is needed to make it or put it back. PLAN, BASE and WORLD are as readable in it as in the database itself.
+- If the upgrade fails, the file is compared with the copy, and the copy is put back if they differ. A kill in the middle of putting it back is finished at the next start. Until it works, nothing opens (`LiveStore.heldUpgrade`): the player can try again or open the newest daily backup.
+- The copy of the last upgrade that worked stays until the next one. A copy from an upgrade that failed stays 30 days. Copies from before HEAL, CARE and LINK were sealed go as soon as they are sealed.
+- **Not built:** the screens for a held upgrade, and restoring the copy from Backups (REP-209). They wait for the owner's yes to the drawings.
 - Moves into tables read everything back before they count, and keep the old text aside.
 
 ### Erase
 
-**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. It deletes damaged database copies too.
+**Erase this device** (hold to confirm) clears every module, the Pokémon, notes, kept-aside copies, daily backups, app preferences, the off-phone setup, the old save files and MINT's waiting alerts. The ledger's past entries stay, with opaque ids and amounts only. It deletes damaged database copies and the copies from before an upgrade too.
 
 ### Not proven on a phone
 
@@ -215,10 +222,9 @@ Low storage, a kill during a write, the time the passphrase takes, the folder pi
 
 ## Decided, not built
 
-- REP-209: a backup right before a database upgrade, the last one kept.
-- REP-170: a backup archive that holds a database snapshot, attachments and checksums, sealed as a whole, and a notice when the off-phone copy is old.
+- REP-209: the messages when a copy or an upgrade fails, and restoring the copy from Backups.
+- REP-170: a notice when the off-phone copy is old. The archive holds every document and photo, not the raw database file: its private rows are sealed with keys that never leave the phone, so the file would not open anywhere else.
 - REP-020: one storage system. Retire the JSON documents and the file fallbacks.
-- REP-170: the safety copy to a folder the player picks, with everything in it encrypted (owner, 24 December 2026: the app uploads nothing itself). Today only HEAL, MINT, CARE, LINK, PLAN notes and places are.
 - REP-050: remove the tests for old save shapes once REP-020 retires them.
 - REP-104: repository interfaces per module, in place of one whole save. It touches the save and the schema, so ask the owner first.
 

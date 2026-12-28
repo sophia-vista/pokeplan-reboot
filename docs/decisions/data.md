@@ -239,12 +239,25 @@ LiveBackup.restoreNewest restores the newest backup that can be opened: a backup
 - One PBKDF2 key per file, not per entry: 600,000 rounds for each photo would take minutes.
 - Each entry is sealed with its own path as associated data, so entries cannot be swapped.
 - Photos are written one at a time so a large archive is never one string in memory.
-- The manifest is in clear, like the older format. It holds names and checksums only.
+- The manifest is in clear, like the older format. It holds the date, names and checksums only, so a file can be checked and described before the passphrase is typed.
+- Since version 3 every document is sealed. `locked` keeps the rule for older files in one place: in version 2 only the private modules were.
+- `upTo` reads a stream by hand because `InputStream.readNBytes` is only on Android 13 and later.
 - `write` answers how many LINK photos it could not read, or null when a document could not be opened. A missing photo never stops a copy, because the rest is worth having (REP-318).
 
 ## Files a copy misses
 
 `LiveDocuments.withFiles` reads and opens each note file and recipe photo, so it finds a file that is there but cannot be opened. `missingFiles` only asks whether each file exists: it runs in the daily backup and after a restore, where opening every file would take too long. `LiveBackup` keeps the counts in a `MISSING` file beside `LEFT`.
+
+## `data/src/javaMain/kotlin/app/pokeplan/data/UpgradeBackup.kt`
+
+- A copy of the file, not of the documents: the queries of the new version do not fit the old tables, so the documents cannot be read before the upgrade.
+- Not sealed with the backup key. It sits beside the database, which is no more sealed than the copy, and a copy that needs a key would be lost with it. Private rows keep their own seal.
+- `VACUUM INTO` would do it in one step, but needs a newer SQLite than Android 8 to 10 has. So the write-ahead log is folded in first, and the copy is refused while anything is left in it.
+- The version is read from the file's header. It only ever goes up, so a header at the current version needs no second look, and a normal start opens nothing extra.
+- A damaged database is not copied: it must not replace a good copy. The usual recovery handles it.
+- `PUT_BACK` is written before the database is touched. Whatever a kill leaves behind, the next start does it again from the copy.
+- With no room for a second file, the copy itself is moved into place: the data back in use matters more than the spare.
+- `deleteClear` goes by what the database said about sealing when it was copied. A rule on the run alone would also delete the copy after a restore into a new database, which seals itself too.
 
 ## `data/src/javaMain/kotlin/app/pokeplan/data/OffPhoneBackup.kt`
 
