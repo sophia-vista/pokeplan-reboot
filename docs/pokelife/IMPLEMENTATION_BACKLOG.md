@@ -5,7 +5,7 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-341.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
+- One row per item. Ids are never reused. **Next free id: REP-342.** REP-277 to 297 are left free for sessions that were already claiming ids. REP-328 to 331 belong to pull requests 870, 871 and 872 and to the region game screens.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** "Order of work" is the one ranked list. A row that is not in it has no place yet.
@@ -17,6 +17,8 @@ Open work only, in one place. Product rules live in the files `README.md` lists;
 Joined from three audits of December 2026: **F** is a step of the feature audit (24 steps), **E** of the engine and shared code audit (17 steps, and A to E for sprites and sounds), **S** a phase of the shared parts plan (8 phases). The owner asked for groups 1 and 2 on 28 December 2026 ("do all prio pokelife fixes") and for E1. The order of the rest is Claude's suggestion and waits for the owner's word.
 
 **States:** *written* means the code is in an open pull request and not merged; *under way* means someone is on it; *open* means nobody is. Checked on 28 December 2026.
+
+**First of all** (owner, 28 December 2026): level up many Pokémon at once, REP-341. Under way.
 
 ### 1. Protect what there is
 
@@ -42,7 +44,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Written, branch `design/world-region-screens` |
-| Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Under way |
+| Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Written, PR 875 |
 | Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open, after REP-331 |
 | Real move data and ranges | REP-335 | E3 | Open |
 | Contests on the real contest categories | REP-336 | E4 | Open, after PR 871 and REP-331 |
@@ -63,7 +65,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | A recipe leaves unticked what Stock already has | REP-333 | F18 | Open, needs a yes |
 | One set of shared parts: rows, pop-ups, forms, pages, widgets | REP-327 | F19, S2 to S6, E11 | Under way |
 | The today screens and the visual polish | REP-163, 177 | F19 | Open |
-| The documents are true and joined into one set | - | F20 | This change |
+| The documents are true and joined into one set | - | F20 | Done, PR 874 |
 
 ### 5. Under the hood
 
@@ -122,6 +124,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
+| REP-341 | **Level up many Pokémon at once** (owner, 28 December 2026): choose many Pokémon, choose the level, and see the candies it needs | - |
 | REP-298 | **Reward and story bugs:** an undated chore pays again if undone and redone another day; restored events can pay a second time; Skip and Put off do nothing on undated chores; "Leave the story" on the introduction reopens it | - |
 | REP-332 | **Two weak spots in the pay.** MINT pays for setting a savings target and nothing on the day it is reached; only "a target was reached" may leave MINT. In PLAN, three tiny E tasks earn more candy than a 50 minute focus session (24 against 20): let focus time count more, with no new cap | Numbers from the simulation; the rules version goes up |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
