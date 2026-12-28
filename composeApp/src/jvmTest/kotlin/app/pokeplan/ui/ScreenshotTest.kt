@@ -2276,7 +2276,7 @@ class ScreenshotTest {
         val first = made.data.player.pokemon.first()
         val more = List(owned) { i ->
             val form = species[i % species.size]
-            first.copy(id = "l$i", speciesId = form.speciesId, formIdentifier = form.identifier, nickname = app.pokeplan.core.dex.Dex.species(form.speciesId).name, level = if (i < 10) 52 - i * 4 else 20, inParty = false)
+            first.copy(id = "l$i", speciesId = form.speciesId, formIdentifier = form.identifier, nickname = app.pokeplan.core.dex.Dex.species(form.speciesId).name, level = if (i < 10) 52 - i * 4 else 20, inParty = i == 0)
         }
         val player = made.data.player
         val bag = player.inventory.remove("rare-candy", player.inventory["rare-candy"]).add("rare-candy", candies)

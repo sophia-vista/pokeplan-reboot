@@ -449,7 +449,7 @@ internal fun PcTile(
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         when {
-            picked == true -> Text(note, style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1)
+            picked == true -> Text(note, style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, textAlign = TextAlign.Center, maxLines = 2)
             spare -> Text("Spare", style = MaterialTheme.typography.labelMedium, color = Pixel.Ink, maxLines = 1)
         }
         if (where != null) Text(where, style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1, overflow = TextOverflow.Ellipsis)
