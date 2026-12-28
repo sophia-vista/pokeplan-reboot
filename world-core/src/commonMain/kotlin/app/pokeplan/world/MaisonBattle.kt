@@ -1,10 +1,9 @@
 package app.pokeplan.world
 
-import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.PokemonType
-import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.core.dex.TypeStrength
 import kotlin.random.Random
 
 object MaisonBattle {
@@ -30,14 +29,7 @@ object MaisonBattle {
 
     private fun stat(base: Int): Int = (2 * base + 31) * LEVEL / 100 + 5
 
-    fun matchup(move: PokemonType, defender: List<PokemonType>): Double = defender.fold(1.0) { total, type ->
-        total * when (TypeChart.against(move, type)) {
-            Effectiveness.SUPER -> 2.0
-            Effectiveness.NOT_VERY -> 0.5
-            Effectiveness.IMMUNE -> 0.25
-            Effectiveness.NEUTRAL -> 1.0
-        }
-    }
+    fun matchup(move: PokemonType, defender: List<PokemonType>): Double = TypeStrength.BATTLE_MAISON.of(move, defender)
 
     private fun hit(attacker: Fighter, target: Fighter): Double = attacker.moves.maxOf { move ->
         val physical = move.category == MoveCategory.PHYSICAL

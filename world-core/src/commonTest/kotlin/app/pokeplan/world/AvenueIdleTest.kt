@@ -49,6 +49,16 @@ class AvenueIdleTest {
     }
 
     @Test
+    fun aClockFarAheadHoldsTheAvenueForEightHoursAtMost() {
+        val (ahead, _) = Avenue.settle(fresh, start + 24 * 365 * hour, 0)
+        val (back, away) = Avenue.settle(stocked(ahead), start, 0)
+        assertEquals(AvenueAway(), away)
+        assertEquals((start + 8 * hour).floorDiv(Avenue.SLOT_MILLIS), back.settled)
+        assertEquals(0, Avenue.settle(back, start + 8 * hour, 0).second.sold)
+        assertTrue(Avenue.settle(back, start + 12 * hour, 0).second.sold > 0)
+    }
+
+    @Test
     fun anEmptyPurseAndShopAreToppedUp() {
         val broke = fresh.copy(money = 0)
         assertEquals(Avenue.FLOOR, Avenue.settle(broke, start + hour, 0).first.money)

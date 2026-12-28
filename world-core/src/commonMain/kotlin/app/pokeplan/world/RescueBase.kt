@@ -5,6 +5,7 @@ import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.core.dex.TypeStrength
 import kotlinx.serialization.Serializable
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -234,7 +235,7 @@ object RescueBase {
 
     fun match(state: RescueState, form: Int): RescueMatch {
         val foe = foeTypes(state)
-        val best = form(form).types.maxOf { TypeChart.multiplier(it, foe) }
+        val best = form(form).types.maxOf { TypeStrength.RESCUE_BASE.of(it, foe) }
         return if (best > 1.0) RescueMatch.STRONG else if (best < 1.0) RescueMatch.WEAK else RescueMatch.EVEN
     }
 
@@ -467,7 +468,7 @@ object RescueBase {
 
     fun wouldBe(state: RescueState, slot: Int, species: Int): Int = evolved(species, state.helpers.getOrNull(slot)?.level ?: 1, state.forms)
 
-    fun strongIn(form: Int, theme: RescueTheme): Boolean = form(form).types.any { own -> theme.types.any { TypeChart.multiplier(own, listOf(it)) > 1.0 } }
+    fun strongIn(form: Int, theme: RescueTheme): Boolean = form(form).types.any { own -> theme.types.any { TypeChart.strongAgainst(own, it) } }
 
     fun nextTheme(state: RescueState): RescueTheme = theme(state, ((state.floor - 1) / BOSS_EVERY + 1) * BOSS_EVERY + 1)
 
@@ -608,12 +609,21 @@ object RescueBase {
         return if (gain == 0) state else newRun(state).copy(points = state.points + gain, teams = state.teams + 1)
     }
 
+    private fun setBack(state: RescueState, now: Long): RescueState {
+        val ahead = TimeAway.tooFarAhead(state.lastAt, now, awayMost(state))
+        return if (ahead == 0L) state else state.copy(
+            lastAt = state.lastAt - ahead,
+            boosts = state.boosts.mapValues { (_, boost) -> boost.copy(until = boost.until - ahead, ready = boost.ready - ahead) },
+            scout = state.scout?.let { it.copy(until = it.until - ahead) },
+        )
+    }
+
     fun tick(state: RescueState, now: Long): RescueState {
         val home = returned(state, now)
         if (home != state) return tick(home, now)
         if (state.lastAt == 0L) return state.copy(lastAt = now, seed = if (state.seed == 0L) now else state.seed)
         val elapsed = now - state.lastAt
-        if (elapsed <= 0) return state
+        if (elapsed <= 0) return setBack(state, now)
         val ends = state.boosts.values.map { it.until }.filter { it > state.lastAt && it < now }.minOrNull()
         if (ends != null && elapsed < AWAY_AFTER) return tick(tick(state, ends), now)
         if (elapsed < AWAY_AFTER) {
@@ -622,7 +632,7 @@ object RescueBase {
             val apples = applesPerSecond(state) * seconds + applesPerTap(state) * taps
             return hit(state.copy(apples = state.apples + apples, lastAt = now), damagePerSecond(state) * seconds + damagePerTap(state) * taps)
         }
-        val seconds = elapsed.coerceAtMost(awayMost(state)) / 1000.0 * awayRate(state)
+        val seconds = TimeAway.counted(state.lastAt, now, awayMost(state)) / 1000.0 * awayRate(state)
         val farmed = if (isBoss(state.floor)) state.floor - 1 else state.floor
         val calm = state.copy(boosts = emptyMap(), floor = farmed)
         val kills = floor(damagePerSecond(calm) * seconds / health(farmed))

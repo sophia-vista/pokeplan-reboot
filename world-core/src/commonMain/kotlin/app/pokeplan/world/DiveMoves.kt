@@ -1,11 +1,10 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.MoveInfo
 import app.pokeplan.core.dex.PokemonType
-import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.core.dex.TypeStrength
 
 enum class DiveRange(val title: String, val reach: Int) {
     FRONT("Front", 1), LUNGE("Lunge", 2), LINE("Line", 4), AROUND("Around", 1), ROOM("Room", 3),
@@ -28,15 +27,7 @@ object DiveMoves {
     private val poisons = setOf("poison-sting", "acid", "sludge", "poison-fang", "smog", "poison-tail", "cross-poison", "poison-jab")
     private val numbs = setOf("thunder-shock", "spark", "discharge", "nuzzle", "lick", "body-slam", "force-palm", "thunder-punch", "thunder-fang")
 
-    fun against(attack: PokemonType, defender: Int, sharp: Double = 1.4): Double =
-        Dex.defaultForm(defender).types.fold(1.0) { so, type ->
-            so * when (TypeChart.against(attack, type)) {
-                Effectiveness.IMMUNE -> 0.5
-                Effectiveness.SUPER -> sharp
-                Effectiveness.NOT_VERY -> 0.7
-                Effectiveness.NEUTRAL -> 1.0
-            }
-        }
+    fun against(attack: PokemonType, defender: Int): Double = TypeStrength.GUILD_EXPEDITION.of(attack, Dex.defaultForm(defender).types)
 
     fun attack(id: Int): DiveAttack? = Dex.move(id)?.let { move ->
         val power = move.power ?: 40

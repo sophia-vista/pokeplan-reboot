@@ -239,14 +239,14 @@ object Maison {
     }
 
     private fun setBack(state: MaisonState, now: Long): MaisonState {
-        val ahead = (state.at - now - AWAY_MILLIS).coerceAtLeast(0)
+        val ahead = TimeAway.tooFarAhead(state.at, now, AWAY_MILLIS)
         return if (ahead == 0L) state else state.copy(at = state.at - ahead, next = state.next - ahead, cheerAt = state.cheerAt - ahead, passAt = state.passAt - ahead)
     }
 
     fun settle(state: MaisonState, now: Long, away: Boolean = false): MaisonState {
         if (state.seed == 0L) return state
         if (now <= state.at) return setBack(state, now)
-        val horizon = minOf(now, state.at + AWAY_MILLIS)
+        val horizon = state.at + TimeAway.counted(state.at, now, AWAY_MILLIS)
         var out = state
         while (out.next <= horizon) {
             val at = out.next

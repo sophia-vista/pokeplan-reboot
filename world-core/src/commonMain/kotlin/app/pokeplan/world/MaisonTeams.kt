@@ -93,7 +93,7 @@ object MaisonTeams {
 
     fun themeMatches(team: List<MaisonMon>, theme: PokemonType): Int = team.count { theme in it.info.types }
 
-    fun counters(mon: MaisonMon, type: PokemonType): Boolean = MaisonMoves.best(mon.info).any { TypeChart.multiplier(it.type, listOf(type)) > 1.0 }
+    fun counters(mon: MaisonMon, type: PokemonType): Boolean = MaisonMoves.best(mon.info).any { TypeChart.strongAgainst(it.type, type) }
 
     fun suggest(state: MaisonState, line: MaisonLine, roster: List<OwnedPokemon>, theme: PokemonType? = null): List<MaisonMon> {
         val used = species(state, line).toMutableSet()
