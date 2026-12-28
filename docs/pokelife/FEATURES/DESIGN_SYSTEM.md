@@ -98,7 +98,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 - **Side menu.** One key, **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back. It is a flat panel with no frame: the module's name on a band in its colour, ruled rows each with a line icon (not item sprites), the current row marked by a colour bar and a bold title, and Settings at the foot. It slides in from the right and out again, with no motion under Reduce motion.
 - **A pop-up is a plain panel from the bottom:** no frame and no Close key, only an X at its top right (owner, 27 December 2026) and a short grey grip at the top. The X, Back, a tap above it or a pull down on its head closes it.
 - **A found Pokémon pops up** as it is found, with Catch and Later and no skip. It waits while the keyboard, a scene or Quick fill is up. Later leaves a one-line row on the module page that opens the pop-up again; nothing is lost.
-- **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header: white with a dark pixel shadow, no box, 16 dp from the edges (owner, 28 December 2026). The header is one line, 68 dp. WORLD's region games keep their own. A screen reader hears their names.
+- **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header: white with a dark pixel shadow, no box, 16 dp from the edges (owner, 28 December 2026). The header is one line, 68 dp. Modules, Pokémon and Me have no Back, so their title stands in the middle, one step larger, and their text is a fifth larger (`MainText`, up to 150%; text the player already set larger stays as it is). Home keeps its own header and text size (owner, 28 December 2026: "home as settled, the rest as new idea"). WORLD's region games keep their own. A screen reader hears their names.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
 
 | Module | Domains in its menu |
@@ -132,12 +132,12 @@ Home is one list of what is due today across all modules, then a row for each mo
 
 1. **The buddy** stands in the header with the trainer name, rank bar and Poké count. There is no buddy XP bar and no Exp. Candy count.
 2. **Today** is always shown, agenda first: tasks, routines and chores lead and are ticked in place, with Undo. An empty day is one sentence, with no key to add anything.
-   - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**.
+   - A day shows at most six agenda rows and a week four rows a day, then how many more. The day stepper and week view sit behind **Other days**. A finished row is crossed out, then closes.
    - The agenda and the counts come from the same source, so they cannot disagree.
    - A past day shows what happened: bills that fell due, chores and upkeep done, with nothing to tick. Today and days ahead show upkeep with chores.
    - A thing with nothing today is left out. Each row opens its module, section or record.
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
-3. **Module rows**: those that need attention, then the rest under a closed **All quiet** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
+3. **Module rows**: those that need attention in a **Modules** box, then the rest in a box of their own behind a closed **More** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
 4. **Today in numbers**, **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed, in that order. **Today in numbers** holds the counts, two a row, without bars (owner, 22 December 2026). Each of the other four can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
 5. **No keys stay above the tabs.** Home adds nothing: adding happens inside each module (owner). **Rest day** is one quiet row at the foot of Home.
 

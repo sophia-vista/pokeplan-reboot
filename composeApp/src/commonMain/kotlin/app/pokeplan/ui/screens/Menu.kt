@@ -113,6 +113,7 @@ fun MenuList(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) 
 fun MenuRows(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) -> Unit) {
     val ui = app.pokeplan.ui.LocalUiSound.current
     val large = LocalDensity.current.fontScale > 1.3f
+    val stacked = LocalDensity.current.fontScale > 1.5f
     Column {
         entries.forEachIndexed { i, e ->
             if (i > 0) GroupLine((if (tiles) Sizes.TileM else Sizes.Icon) + Spacing.M)
@@ -130,12 +131,13 @@ fun MenuRows(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) 
                 if (tiles) IconTile(e.icon, e.tint) else ItemIcon(e.icon, size = Sizes.Icon, description = null)
                 Column(Modifier.weight(1f)) {
                     Text(e.title, style = MaterialTheme.typography.bodyLarge)
-                    if (e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = if (large) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = if (stacked) 4 else if (large) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (stacked && e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
                     Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
                 }
-                if (e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
+                if (!stacked && e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
             }
         }

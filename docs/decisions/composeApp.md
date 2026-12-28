@@ -1986,6 +1986,10 @@ Mint's cave scene is only a backdrop and never sits behind a figure, since Mint 
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/theme/ThemeWidgets.kt`
 
+### `MainText` changes the text scale, not the styles
+
+The three main screens draw their text a fifth larger by raising the density's font scale, so rows that change their layout at large text do so at the size the player really sees. It stops at 150%: a player who chose larger text gets exactly what they chose.
+
 ### Rank meaning
 
 A difficulty rank says how hard a task feels to the player, not how urgent it is; harder ranks earn more.
@@ -2769,6 +2773,10 @@ A Pokémon's own perks work wherever it is, while a party assist share applies o
 Diagnostics record only numbers and code locations, on this phone, and share nothing until the player taps Share.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/HomeAgenda.kt`
+
+### A row is crossed out only when it was ticked here
+
+Home's list holds open things only, so a finished one simply is not in it any more, and neither is one that was deleted or moved. `AgendaRows` therefore remembers which rows were ticked on this page and crosses out only those.
 
 ### Agenda rows show no amounts
 

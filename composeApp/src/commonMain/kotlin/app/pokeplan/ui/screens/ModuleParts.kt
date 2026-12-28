@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
@@ -43,6 +44,11 @@ internal fun Confirm(text: String, confirm: String, keep: String = "Keep it", on
         PixelButton(keep, onKeep, Modifier.weight(1f), Pixel.InkSoft, compact = true)
     }
 }
+
+@Composable
+internal fun GroupAction(text: String, onClick: () -> Unit) = Box(
+    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape).rowTap(null, onClick = onClick), contentAlignment = Alignment.CenterStart,
+) { Text(text, style = MaterialTheme.typography.bodyLarge, color = Pixel.Blue) }
 
 @Composable
 internal fun Rule(color: Color = Pixel.Border, modifier: Modifier = Modifier) {

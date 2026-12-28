@@ -15,7 +15,11 @@ import app.pokeplan.ui.integrations.onThisDayItems
 import app.pokeplan.ui.integrations.agendaRange
 import app.pokeplan.integrations.RecordRef
 import app.pokeplan.integrations.OnThisDay
+import app.pokeplan.ui.theme.FinishingRow
+import app.pokeplan.ui.theme.GroupLine
 import app.pokeplan.ui.theme.TickButton
+import app.pokeplan.ui.theme.crossOut
+import app.pokeplan.ui.theme.rememberFinishing
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.integrations.completeChoreFromAgenda
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -81,8 +87,8 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
     val gathered = if (week) (if (offset == 0) ahead else remember(first, state) { agendaRange(model, first, first.plus(6, DateTimeUnit.DAY)) }) else mapOf(first to (ahead[first] ?: remember(first, state) { agendaOn(model, first) }).let { if (offset == 0) homeToday(model, it) else it })
     val byDay = gathered.mapValues { (_, list) -> list.filter { model.uses(Module.valueOf(it.module)) } }
     val total = byDay.values.sumOf { it.size }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        if (others) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+    Column {
+        if (others) Row(Modifier.fillMaxWidth().padding(bottom = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("‹", { offset -= if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
             Text(
                 if (week) (if (offset == 0) "This week" else "${first.short()} on") else dayLabel(offset, first.short()),
@@ -91,29 +97,53 @@ internal fun AgendaContent(model: AppModel, ahead: Map<kotlinx.datetime.LocalDat
             if (offset != 0) PixelButton("Today", { offset = 0 }, color = Pixel.InkSoft, compact = true)
             PixelButton("›", { offset += if (week) 7 else 1 }, color = Pixel.InkSoft, compact = true)
         }
-        if (total == 0 && offset == 0 && !week) Text("Nothing planned for today", style = MaterialTheme.typography.bodyLarge)
-        else if (total == 0) Text(if (week) "Nothing this week." else "Nothing on this day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (week && total == 0) Text("Nothing this week.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         byDay.forEach { (day, entries) ->
-            if (entries.isEmpty()) return@forEach
+            if (week && entries.isEmpty()) return@forEach
             val ordered = DayAgenda.ordered(entries).let { list -> if (day == today) list.sortedBy { if (tickable(it)) 0 else 1 } else list }
             val max = if (week) WEEK_ROWS else if (all) ordered.size else DayAgenda.SHOWN
             val shown = ordered.take(max)
             val more = ordered.size - shown.size
-            if (week) Text(dayLabel(today.daysUntil(day), day.short()), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
-            Column { shown.forEachIndexed { i, e -> key(day, e.id ?: i, e.module, e.title) { AgendaLine(model, e, canTick = day == today) } } }
+            if (week) Text(dayLabel(today.daysUntil(day), day.short()), Modifier.padding(top = Spacing.S), style = MaterialTheme.typography.titleSmall, color = Pixel.InkSoft)
+            key(day) {
+                AgendaRows(model, shown, canTick = day == today) {
+                    if (day == today) Text("Nothing planned for today", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyLarge)
+                    else Text("Nothing on this day.", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+            }
             if (more > 0 && week) Text("and $more more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            else if (more > 0) PixelButton("Show $more more", { all = true }, color = Pixel.InkSoft, compact = true)
+            else if (more > 0) { GroupLine(); GroupAction("Show $more more") { all = true } }
         }
-        if (offset == 0 && !week && model.data.tasks.none { it.completedAtMillis != null } && byDay.values.any { list -> list.any(::tickable) })
-            Text("Tap a box to finish it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        if (!others) PixelButton("Other days", { others = true }, color = Pixel.InkSoft, compact = true)
-        else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        if (!others) { GroupLine(); GroupAction("Other days") { others = true } }
+        else Row(Modifier.fillMaxWidth().padding(top = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton(if (week) "Show one day" else "Show the week", { week = !week; offset = 0 }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             if (model.uses(Module.PLAN)) PixelButton("Calendar", { model.open(Place.PLAN, false); model.planSection = PlanSection.CALENDAR }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
 }
 
+@Composable
+private fun AgendaRows(model: AppModel, entries: List<AgendaEntry>, canTick: Boolean, nothing: @Composable () -> Unit) {
+    val ticked = remember { mutableSetOf<String>() }
+    val (finishing, rows) = rememberFinishing(entries, ::rowId, open = { canTick && tickable(it) }, done = { old -> rowId(old) in ticked && entries.none { rowId(it) == rowId(old) } })
+    if (rows.isEmpty()) nothing()
+    else Column {
+        rows.forEachIndexed { i, e ->
+            key(rowId(e)) {
+                FinishingRow(finishing.holds(e), { ticked -= rowId(e); finishing.gone(e) }) {
+                    Column {
+                        if (i > 0) GroupLine(ROW_WORDS)
+                        AgendaLine(model, e, canTick) { ticked += rowId(e) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun rowId(e: AgendaEntry) = listOf(e.module, e.kind, e.id ?: e.ref?.id, e.title, e.startMinute).joinToString("/")
+
+private val ROW_WORDS = Spacing.Target - Spacing.M + Spacing.S
 private const val WEEK_ROWS = 4
 
 private fun tickable(e: AgendaEntry) = e.kind == "chore" || ((e.kind == "task" || e.kind == "routine" || e.kind == "follow") && e.id != null)
@@ -180,7 +210,7 @@ private fun dayLabel(offset: Int, short: String) = when (offset) {
 }
 
 @Composable
-private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
+private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean, onTick: () -> Unit) {
     val module = Module.valueOf(e.module)
     val linked = e.ref?.let { Links.count(model.integrationData.links, it) } ?: 0
     Row(
@@ -189,6 +219,7 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         if (canTick && tickable(e)) TickButton("Mark ${e.title} done", {
+            onTick()
             when (e.kind) {
                 "task" -> e.id?.let(model::completeTask)
                 "routine" -> e.id?.let { completeRoutineFromHome(model, it, e.title) }
@@ -197,8 +228,8 @@ private fun AgendaLine(model: AppModel, e: AgendaEntry, canTick: Boolean) {
             }
         }, ModuleAccent.valueOf(e.module).accent, modifier = Modifier.bleedStart(Spacing.M))
         else Box(Modifier.bleedStart(Spacing.M).size(Spacing.Target), contentAlignment = Alignment.Center) { ItemIcon(module.icon, size = Sizes.IconS, description = null) }
-        Column(Modifier.weight(1f)) {
-            Text(e.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(vertical = Spacing.XS)) {
+            Text(e.title, Modifier.crossOut(), style = MaterialTheme.typography.bodyLarge, maxLines = if (LocalDensity.current.fontScale > 1.3f) 4 else 2, overflow = TextOverflow.Ellipsis)
             e.ref?.takeIf { it.module == RecordRef.EVENT }?.let { eventWith(model, it.id) }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             if (linked > 0) Text("$linked linked", style = MaterialTheme.typography.bodyMedium, color = ModuleAccent.valueOf(e.module).accent)
         }

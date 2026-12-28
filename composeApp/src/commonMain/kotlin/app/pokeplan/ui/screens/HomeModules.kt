@@ -39,6 +39,9 @@ import app.pokeplan.ui.care.CareSection
 import app.pokeplan.ui.mint.MintSection
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.DialogueShape
+import app.pokeplan.ui.theme.GroupBox
+import app.pokeplan.ui.theme.GroupLine
+import app.pokeplan.ui.theme.IconTile
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -84,6 +87,7 @@ private data class ModuleConcern(
     val onOpen: () -> Unit = {},
 )
 
+private val ROW_WORDS = Spacing.Target - Spacing.S + Spacing.M
 private const val SOON_DAYS = 3
 internal const val LINK_DATES_DAYS = 7
 
@@ -119,22 +123,19 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit, moreSummary: Strin
         Triple(module, row, open)
     }.sortedByDescending { it.second.severity }
     val (urgent, quiet) = rows.partition { it.second.severity > 0 }
-    Column(Modifier.fillMaxWidth()) {
-        urgent.forEachIndexed { i, (module, row, open) ->
+    val lines: @Composable (List<Triple<Module, HomeRow, () -> Unit>>) -> Unit = { shown ->
+        shown.forEachIndexed { i, (module, row, open) ->
             key(module.name) {
-                if (i > 0) Rule()
+                if (i > 0) GroupLine(ROW_WORDS)
                 ModuleRow(module, row.text, open)
             }
         }
-        if (urgent.isNotEmpty()) Rule()
+    }
+    if (urgent.isNotEmpty()) GroupBox("Modules") { lines(urgent) }
+    GroupBox(if (urgent.isEmpty()) "Modules" else null) {
         Accordion("More", summary = moreSummary, memory = model.homeOpen) {
             Column {
-                quiet.forEach { (module, row, open) ->
-                    key(module.name) {
-                        ModuleRow(module, row.text, open)
-                        Rule()
-                    }
-                }
+                lines(quiet)
                 more()
             }
         }
@@ -145,10 +146,10 @@ internal fun ModuleRows(model: AppModel, go: (Place) -> Unit, moreSummary: Strin
 private fun ModuleRow(module: Module, line: String, onOpen: () -> Unit) {
     OpenRow(
         onOpen, "Open ${module.label}",
-        lead = { ItemIcon(module.icon, size = Sizes.Icon, description = null) },
+        lead = { IconTile(module.icon, module.look.accent) },
         trail = { Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) },
     ) {
-        Text(module.label, style = MaterialTheme.typography.titleSmall)
+        Text(module.label, style = MaterialTheme.typography.bodyLarge)
         Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

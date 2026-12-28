@@ -48,6 +48,7 @@ import app.pokeplan.ui.theme.LocalFrameTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.frameToneOf
 import app.pokeplan.ui.theme.RegionLook
+import app.pokeplan.ui.theme.MainText
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
@@ -136,25 +137,27 @@ private fun ModulesMenu(model: AppModel) {
         ScreenHeader("Modules", trailing = {
             app.pokeplan.ui.theme.GlyphKey("settings-cog", "Gear", { model.gearOpen = true }, sound = Sfx.DOOR_ENTER)
         })
-        Column(
-            Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame().overlayRoom(),
-        ) {
-            val routinesLeft = if (model.careReady) model.care.todayRoutines().count { !it.doneOn(model.care.today) } else 0
-            PullRevealSlot(reveal, reduce) { JumpSearch(model, query, { query = it }, onDone = closeSearch) }
-            MenuList(
-                listOfNotNull(
-                    MenuEntry(Module.PLAN.name, Module.PLAN.icon, Module.PLAN.label, if (today == 0) "tasks and focus" else "$today to do today", tint = ModuleAccent.PLAN.accent, sound = Sfx.DOOR_ENTER),
-                    MenuEntry(Module.MINT.name, Module.MINT.icon, Module.MINT.label, mintSubtitle(model), tint = ModuleAccent.MINT.accent, sound = Sfx.DOOR_ENTER),
-                    MenuEntry(Module.BASE.name, Module.BASE.icon, Module.BASE.label, baseSubtitle(model), tint = ModuleAccent.BASE.accent, sound = Sfx.DOOR_ENTER),
-                    MenuEntry(
-                        Module.CARE.name, Module.CARE.icon, Module.CARE.label, if (routinesLeft == 0) "routines and calm" else if (routinesLeft == 1) "1 routine today" else "$routinesLeft routines today", tint = ModuleAccent.CARE.accent,
-                    ),
-                    MenuEntry(Module.HEAL.name, Module.HEAL.icon, Module.HEAL.label, healSubtitle(model), tint = ModuleAccent.HEAL.accent, sound = Sfx.DOOR_ENTER),
-                    MenuEntry(Module.LINK.name, Module.LINK.icon, Module.LINK.label, if (model.linkReady) linkSubtitle(model) else "people, memories, reminders", tint = ModuleAccent.LINK.accent, sound = Sfx.DOOR_ENTER),
-                    MenuEntry(Module.WORLD.name, Module.WORLD.icon, Module.WORLD.label, "dungeons and expeditions", badge = model.data.world.finds.size, tint = ModuleAccent.WORLD.accent, sound = Sfx.DOOR_ENTER),
-                ).filter { model.uses(Module.valueOf(it.key)) },
-                tiles = true,
-            ) { key -> model.module = Module.valueOf(key) }
+        MainText {
+            Column(
+                Modifier.weight(1f).pullReveal(reveal).verticalScroll(scroll).pageFrame().overlayRoom(),
+            ) {
+                val routinesLeft = if (model.careReady) model.care.todayRoutines().count { !it.doneOn(model.care.today) } else 0
+                PullRevealSlot(reveal, reduce) { JumpSearch(model, query, { query = it }, onDone = closeSearch) }
+                MenuList(
+                    listOfNotNull(
+                        MenuEntry(Module.PLAN.name, Module.PLAN.icon, Module.PLAN.label, if (today == 0) "tasks and focus" else "$today to do today", tint = ModuleAccent.PLAN.accent, sound = Sfx.DOOR_ENTER),
+                        MenuEntry(Module.MINT.name, Module.MINT.icon, Module.MINT.label, mintSubtitle(model), tint = ModuleAccent.MINT.accent, sound = Sfx.DOOR_ENTER),
+                        MenuEntry(Module.BASE.name, Module.BASE.icon, Module.BASE.label, baseSubtitle(model), tint = ModuleAccent.BASE.accent, sound = Sfx.DOOR_ENTER),
+                        MenuEntry(
+                            Module.CARE.name, Module.CARE.icon, Module.CARE.label, if (routinesLeft == 0) "routines and calm" else if (routinesLeft == 1) "1 routine today" else "$routinesLeft routines today", tint = ModuleAccent.CARE.accent,
+                        ),
+                        MenuEntry(Module.HEAL.name, Module.HEAL.icon, Module.HEAL.label, healSubtitle(model), tint = ModuleAccent.HEAL.accent, sound = Sfx.DOOR_ENTER),
+                        MenuEntry(Module.LINK.name, Module.LINK.icon, Module.LINK.label, if (model.linkReady) linkSubtitle(model) else "people, memories, reminders", tint = ModuleAccent.LINK.accent, sound = Sfx.DOOR_ENTER),
+                        MenuEntry(Module.WORLD.name, Module.WORLD.icon, Module.WORLD.label, "dungeons and expeditions", badge = model.data.world.finds.size, tint = ModuleAccent.WORLD.accent, sound = Sfx.DOOR_ENTER),
+                    ).filter { model.uses(Module.valueOf(it.key)) },
+                    tiles = true,
+                ) { key -> model.module = Module.valueOf(key) }
+            }
         }
     }
 }

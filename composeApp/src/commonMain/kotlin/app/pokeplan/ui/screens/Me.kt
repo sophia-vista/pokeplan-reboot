@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.remember
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.MainText
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.pokemon.label
 
@@ -77,9 +78,11 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me")
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-                    TrainerCard(model) { section = MeSection.STATS }
-                    MeLines(model) { section = it }
+                MainText {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
+                        TrainerCard(model) { section = MeSection.STATS }
+                        MeLines(model) { section = it }
+                    }
                 }
             }
             return@ScreenSwitch
@@ -125,15 +128,15 @@ private fun TrainerCard(model: AppModel, openStats: () -> Unit) {
                 Text(rank + (buddy?.let { ", buddy ${it.nickname}" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-                .rowTap("Open Stats", onClick = openStats).padding(vertical = Spacing.S),
-        ) {
-            val numbers = listOf(
-                data.activeDays.size to "active days",
-                data.player.pokemon.size to "Pokémon",
-                data.player.trainerPoints to "trainer points",
-            )
+        val numbers = listOf(
+            data.activeDays.size to "active days",
+            data.player.pokemon.size to "Pokémon",
+            data.player.trainerPoints to "trainer points",
+        )
+        val stats = Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
+            .rowTap("Open Stats", onClick = openStats).padding(vertical = Spacing.S)
+        if (LocalDensity.current.fontScale > 1.5f) Column(stats) { numbers.forEach { (n, what) -> StatLine(what.replaceFirstChar { it.uppercase() }, "$n") } }
+        else Row(stats) {
             numbers.forEach { (n, what) ->
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("$n", style = MaterialTheme.typography.titleMedium)
