@@ -28,12 +28,11 @@ class WorldClockTest {
         assertNull(WorldClock.convert(t, "Nope/Zone", "UTC"))
     }
 
-    @Test fun textAndDateSums() {
+    @Test fun textAndDayWords() {
         assertEquals("09:05", WorldClock.clockText(LocalDateTime(2026, 1, 1, 9, 5), false)); assertEquals("9:05 AM", WorldClock.clockText(LocalDateTime(2026, 1, 1, 9, 5), true))
         assertEquals("12:00 AM", WorldClock.clockText(LocalDateTime(2026, 1, 1, 0, 0), true)); assertEquals("12:30 PM", WorldClock.clockText(LocalDateTime(2026, 1, 1, 12, 30), true))
         val d = LocalDate(2026, 11, 1)
         assertEquals("tomorrow", WorldClock.dayWord(LocalDate(2026, 11, 2), d)); assertEquals("yesterday", WorldClock.dayWord(LocalDate(2026, 10, 31), d)); assertEquals("in 3 days", WorldClock.dayWord(LocalDate(2026, 11, 4), d))
-        assertEquals(365, WorldClock.daysBetween(LocalDate(2026, 1, 1), LocalDate(2027, 1, 1))); assertEquals(LocalDate(2026, 12, 6), WorldClock.addDays(d, 35)); assertEquals(305, WorldClock.dayOfYear(d))
         assertNotNull(WorldClock.startOf(d, "Asia/Manila"))
     }
 }

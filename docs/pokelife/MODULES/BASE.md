@@ -108,8 +108,10 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 - A recipe is a name, and optionally one photo, a category, link, servings, prep and cook minutes, ingredient lines, steps and a note. Lines are free text.
 - **The photo** is chosen with Android's picker, shrunk and kept in the app's private storage, unsealed like the rest of BASE. Copies that leave the phone and the BASE export carry it. A deleted or replaced photo is kept 35 days; erasing recipes removes photos at once.
 - **Servings** scale only the quantity that starts a line, on screen, never in the saved recipe. Quantities inside a line and lines without one stay as written. No unit is converted.
-- **Add ingredients to Shopping** lists the lines, all ticked; the player unticks what is at home. A name already on the list is skipped. It touches no supply, and nothing in PLAN or MINT.
-- This is a recipe book with a shopping shortcut. It is not meal planning, a pantry matcher or nutrition.
+- **Add ingredients to Shopping** lists the lines. What Stock already has starts unticked, with the amount beside it (owner, 28 December 2026); everything else starts ticked, and the player can change any line.
+  - A supply counts as there when its amount is known, above zero and not low. A low one and one that is not counted stay ticked and say so.
+  - The names must be the same food after the amount, the unit, sizes and cuts ("large", "minced"), anything in brackets or after a comma, and plurals are taken away. Nothing looser: "sesame oil" is not "Oil". A needed amount is never compared with the amount in Stock, because units are not converted. A name already on the list is skipped. It touches no supply, and nothing in PLAN or MINT.
+- This is a recipe book with a shopping shortcut. It is not meal planning or nutrition, and it matches Stock only for that first tick.
 
 **Importing a recipe**
 - The player pastes a link and taps **Get recipe**, or shares a page to PokéLife and picks **Recipe**. No recipe is refreshed, and apart from the browser below nothing is fetched at any other time.
@@ -205,7 +207,7 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 
 ## Decided, not built
 
-Nothing. One idea waits for a yes: a recipe leaves unticked what Stock already has (REP-333).
+Nothing.
 
 ## Ideas
 

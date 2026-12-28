@@ -4,6 +4,7 @@ import app.pokeplan.ui.screens.Headline
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.rowTap
+import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.heal.SourceKind
+import app.pokeplan.kit.Check
 import app.pokeplan.kit.Periods
 import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.UpTo
@@ -93,6 +95,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.DigitsField
+import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import androidx.compose.ui.unit.dp
@@ -633,7 +636,7 @@ private fun HydrationView(model: AppModel) {
                     FormGroup {
                         FormLabel("Add a drink")
                         PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            listOf(150, 250, 330, 500).forEach { v -> PixelButton("+$v ml", { add(v) }, color = if (v == 250 && !otherAmount) Pixel.Tone else Pixel.InkSoft, compact = true) }
+                            HealRules.drinkSizes(data.settings).forEach { v -> PixelButton("+$v ml", { add(v) }, color = if (v == HealRules.nextDrinkMl(data) && !otherAmount) Pixel.Tone else Pixel.InkSoft, compact = true) }
                             if (!otherAmount) PixelButton("Other amount", { otherAmount = true }, color = Pixel.InkSoft, compact = true)
                         }
                         if (otherAmount) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -1450,6 +1453,29 @@ internal fun WaterReminderTimes(model: AppModel) {
     }
 }
 
+@Composable
+internal fun DrinkSizes(model: AppModel) {
+    val saved = model.healData.settings.drinkSizesMl
+    val sizes = HealRules.drinkSizes(model.healData.settings)
+    var typed by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    fun add() {
+        val ml = typed.toIntOrNull() ?: return
+        problem = (HealRules.checkDrinkSize(sizes, ml) as? Check.Refused)?.reason
+        if (problem == null) { model.heal.setDrinkSizes(sizes + ml); typed = "" }
+    }
+    app.pokeplan.ui.screens.BoxRows {
+        sizes.forEach { ml ->
+            RecordRow("$ml ml", trail = { if (sizes.size > 1) PixelIconButton("close", "Remove $ml ml", { problem = null; model.heal.setDrinkSizes(sizes - ml) }, Pixel.InkSoft) })
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+        DigitsField(typed, { typed = it; problem = null }, 4, Modifier.weight(1f), label = "Another size (ml)", error = problem)
+        PixelButton("Add", ::add, color = Pixel.InkSoft, enabled = typed.toIntOrNull() != null, compact = true)
+    }
+    if (saved != null) PixelButton("Back to the usual sizes", { problem = null; model.heal.setDrinkSizes(null) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HealSettingsView(model: AppModel) {
@@ -1463,6 +1489,9 @@ private fun HealSettingsView(model: AppModel) {
             model.healWellnessTab = 1
             model.healSection = HealSection.WELLNESS
         }
+        var sizing by remember { mutableStateOf(false) }
+        app.pokeplan.ui.screens.MeLine("Drink sizes", app.pokeplan.kit.plural(HealRules.drinkSizes(settings).size, "size", "sizes")) { sizing = !sizing }
+        if (sizing) app.pokeplan.ui.screens.SettingBlock { DrinkSizes(model) }
     }
     app.pokeplan.ui.screens.SettingsSection("Today") {
         app.pokeplan.ui.screens.SettingBlock {

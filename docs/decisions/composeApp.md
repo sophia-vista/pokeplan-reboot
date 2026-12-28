@@ -682,6 +682,10 @@ A fee field whose text is not a valid non-negative number is reported as such an
 
 Text in an Everyday sums field that is not a number is reported under the field and gives no answer; it is never read as 0 or as the field's default.
 
+### Everyday sums, Dates
+
+Its fields take letters, because a date may be typed as "14 Feb" or "tomorrow" and a number keyboard has no minus on some phones.
+
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearField.kt`
 
 ### Sound meter level floor

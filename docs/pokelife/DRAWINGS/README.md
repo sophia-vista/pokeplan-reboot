@@ -35,6 +35,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | Built | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | Built (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
+| `small-picks` | Built, screens waiting for the owner's yes | `base/BaseRecipes.kt`, `gear/GearEveryday.kt`, `heal/Heal.kt` | - |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
 | `mint-charts`, `mint-charts-more` | Built | `mint/MintReports.kt`, `mint/Activity.kt`, `screens/Charts.kt` | The line about an added account leaves out "of it" |
@@ -53,13 +54,11 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `pokedex-first-run` | Built | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
 | `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
 | `level-up-many` | Built | `pokemon/LevelUpMany.kt`, `Collection.kt` | - |
-| `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
+| `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | Built except Voltorb Flip, REP-273 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
 | `module-scenes` | Built | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
 | `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
-
-**Not approved:** `game-corner-ad-games`, the looks for Level Tower and Flow Shooter (REP-278). Do not build from it.
 
 **No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).

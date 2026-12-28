@@ -202,6 +202,40 @@ object RecipeRules {
         return words.take(n).joinToString(" ") to words.drop(n).joinToString(" ")
     }
 
+    private val CUTS = setOf(
+        "large", "small", "medium", "chopped", "finely", "roughly", "thinly", "minced", "sliced", "diced", "grated", "peeled", "crushed", "cubed",
+        "beaten", "softened", "melted",
+    )
+    private val ASIDE = Regex("""\([^)]*\)|,.*$|\s+(?:to taste|for\s+.*)$""")
+
+    private fun single(word: String): String = when {
+        word.length < 4 || word.endsWith("ss") -> word
+        word.endsWith("leaves") -> word.dropLast(3) + "f"
+        word.endsWith("ies") -> word.dropLast(3) + "y"
+        listOf("oes", "ses", "xes", "ches", "shes").any { word.endsWith(it) } -> word.dropLast(2)
+        word.endsWith("s") -> word.dropLast(1)
+        else -> word
+    }
+
+    private fun foodName(text: String): String =
+        shoppingKey(text.lowercase().replace(ASIDE, " ")).split(' ').filter { it !in CUTS }.dropWhile { it == "of" }.joinToString(" ", transform = ::single)
+
+    data class InStock(val supply: Supply, val enough: Boolean)
+
+    fun inStock(line: String, supplies: List<Supply>): InStock? {
+        val food = foodName(splitAmount(line).second)
+        if (food.isEmpty()) return null
+        return supplies.filter { !it.archived && it.quantityMilli != 0L && foodName(it.name) == food }
+            .map { InStock(it, it.quantityMilli != null && !BaseRules.isLow(it)) }
+            .let { found -> found.firstOrNull { it.enough } ?: found.firstOrNull() }
+    }
+
+    fun stockNote(found: InStock): String = when {
+        found.supply.quantityMilli == null -> "In Stock, not counted"
+        !found.enough -> "In Stock, but low"
+        else -> "In Stock: ${Quantity.format(found.supply.quantityMilli)} ${found.supply.unit}".trim()
+    }
+
     fun shoppingName(line: String): String = Names.tidy(line.replace(Regex("\\s+"), " "), BaseRules.TITLE_MAX)
 
     /** Which of [lines] are not yet on the restocking list under the same name (ignoring case and spaces); a repeat inside [lines] counts once. */

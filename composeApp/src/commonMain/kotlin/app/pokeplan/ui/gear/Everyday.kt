@@ -1,7 +1,14 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.kit.plural
+import app.pokeplan.ui.titleCased
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 
 object Everyday {
     private fun ok(vararg x: Double) = x.all { it.isFinite() }
@@ -57,10 +64,27 @@ object Everyday {
     fun tripCost(distance: Double, efficiency: Double, price: Double): Double? =
         if (ok(distance, efficiency, price) && distance >= 0 && efficiency > 0 && price >= 0) cents(distance / efficiency * price) else null
 
+    const val DAYS_MAX = 36_500
+
+    fun dateFacts(today: LocalDate, date: LocalDate): List<String> {
+        val away = today.daysUntil(date)
+        val days = abs(away)
+        val whole = listOfNotNull(plural(days / 7, "week", "weeks"), (days % 7).takeIf { it > 0 }?.let { plural(it, "day", "days") }).joinToString(" and ")
+        return listOfNotNull(
+            if (away == 0) "Today" else plural(days, "day", "days") + if (away > 0) " from today" else " ago",
+            whole.takeIf { days > 7 },
+            "A ${date.dayOfWeek.titleCased}, day ${date.dayOfYear} of the year",
+        )
+    }
+
+    fun daysLater(date: LocalDate, days: Int): LocalDate? = if (days in -DAYS_MAX..DAYS_MAX) date.plus(days, DateTimeUnit.DAY) else null
+
+    fun laterWords(days: Int): String = plural(abs(days), "day", "days") + if (days < 0) " earlier" else " later"
+
     fun money(x: Double): String {
         val c = (x * 100).roundToLong()
         val neg = c < 0
-        val a = kotlin.math.abs(c)
+        val a = abs(c)
         return (if (neg) "-" else "") + (a / 100) + "." + (a % 100).toString().padStart(2, '0')
     }
 }
