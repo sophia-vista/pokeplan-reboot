@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.pokeplan.app.platform.BackupAccess
+import app.pokeplan.app.platform.CopyAge
 import app.pokeplan.app.platform.StagedBackup
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppModel
@@ -35,12 +36,13 @@ internal sealed interface BackupView {
     data object Root : BackupView
     data object Dates : BackupView
     data class One(val millis: Long) : BackupView
+    data class BeforeUpdate(val millis: Long) : BackupView
     data class Save(val millis: Long?) : BackupView
     data class File(val staged: StagedBackup) : BackupView
     data object OffPhone : BackupView
 
     val up: BackupView get() = when (this) {
-        is One -> Dates
+        is One, is BeforeUpdate -> Dates
         is Save -> millis?.let { One(it) } ?: Root
         else -> Root
     }
@@ -63,13 +65,14 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
     }
     var view by remember { mutableStateOf(start) }
     var entries by remember { mutableStateOf(backups.automatic()) }
+    var updates by remember { mutableStateOf(backups.beforeUpdate()) }
     var note by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun go(next: BackupView) { note = null; view = next }
     fun restored(text: String) {
         model.store.reload(); model.care.reload(); model.heal.reload(); model.mint.reload(); model.base.reload(); model.link.reload(); model.notes?.reload()
-        entries = backups.automatic(); note = text; busy = false
+        entries = backups.automatic(); updates = backups.beforeUpdate(); note = text; busy = false
     }
     if (view != BackupView.Root) UpTo { go(view.up) }
     Box {
@@ -77,13 +80,26 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
             when (val at = view) {
                 BackupView.Root -> {
                     val off = remember(note) { backups.offPhone() }
+                    var copying by remember { mutableStateOf(false) }
                     val latest = entries.maxOfOrNull { it.millis }
                     PixelTitle(latest?.let { "Backed up ${dayWords(model, it).let { d -> if (d == "Today") "today" else d }}, ${timeWords(it)}" } ?: "No backup yet", maxLines = 3)
                     if (backups.lowStorage()) Text("This phone is almost out of storage, so a backup was skipped and some changes may not be saved. Free some space and it carries on by itself.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
                     if (off == null) Text("On this phone only. If the phone is lost, these backups are lost too.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: warning or legal
-                    else Text("Copies also go to ${off.folderName}" + (off.lastCopyMillis?.let { ", last one ${backupLabel(it)}" } ?: ", none yet"), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    off?.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
+                    else {
+                        val last = off.lastCopyMillis
+                        val old = CopyAge.isOld(last, model.store.nowMillis)
+                        Text("Copies also go to ${off.folderName}" + if (last == null) ", none yet" else if (old) "" else ", last one ${backupLabel(last)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        off.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
+                        if (last != null && old) {
+                            Text("Your copy there is ${CopyAge.days(last, model.store.nowMillis)} days old.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+                            PixelButton("Make a new copy there", {
+                                copying = true; note = null
+                                backups.backUpOffPhoneNow { note = it; entries = backups.automatic(); copying = false }
+                            }, Modifier.fillMaxWidth(), Pixel.Blue, loading = copying, enabled = !copying, main = true)
+                        }
+                    }
                     val setUpFirst = backups.hasOffPhone && off == null
+                    val copyFirst = CopyAge.isOld(off?.lastCopyMillis, model.store.nowMillis)
                     if (setUpFirst) PixelButton("Keep a copy off this phone", { go(BackupView.OffPhone) }, Modifier.fillMaxWidth(), Pixel.Blue, main = true)
                     PixelButton("Back up now", {
                         busy = true
@@ -91,11 +107,11 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                             val text = withContext(Dispatchers.Default) { backups.backupNow() }
                             entries = backups.automatic(); note = text; busy = false
                         }
-                    }, Modifier.fillMaxWidth(), Pixel.Blue, loading = busy, main = !setUpFirst)
+                    }, Modifier.fillMaxWidth(), Pixel.Blue, loading = busy, main = !setUpFirst && !copyFirst)
                     note?.let { Note(it) }
                     Column {
                         Text("Copies", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        MeLine("Go back to a backup", "${entries.size}") { go(BackupView.Dates) }
+                        MeLine("Go back to a backup", "${entries.size + updates.size}") { go(BackupView.Dates) }
                         Rule()
                         MeLine("Save a copy as a file", "", "Needs a passphrase, opens on any phone") { go(BackupView.Save(null)) }
                         Rule()
@@ -116,24 +132,35 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                 }
                 BackupView.Dates -> {
                     Column {
-                        entries.sortedByDescending { it.millis }.forEachIndexed { i, e ->
+                        (entries.map { it to false } + updates.map { it to true }).sortedByDescending { it.first.millis }.forEachIndexed { i, (e, update) ->
                             if (i > 0) Rule()
-                            MeLine(dayWords(model, e.millis), if (e.leftOut.isEmpty()) timeWords(e.millis) else "${timeWords(e.millis)}, without ${e.leftOut.joinToString(", ")}") { go(BackupView.One(e.millis)) }
+                            if (update) MeLine("Before the update", "${dayWords(model, e.millis)}, ${timeWords(e.millis)}") { go(BackupView.BeforeUpdate(e.millis)) }
+                            else MeLine(dayWords(model, e.millis), if (e.leftOut.isEmpty()) timeWords(e.millis) else "${timeWords(e.millis)}, without ${e.leftOut.joinToString(", ")}") { go(BackupView.One(e.millis)) }
                         }
                     }
                     Text(
-                        if (entries.isEmpty()) "No backup yet." else "Tap one to restore it or save it as a file. What is on the phone now is kept aside first, so you can undo it.", // copy-ok: warning or legal
+                        if (entries.isEmpty() && updates.isEmpty()) "No backup yet." else "Tap one to restore it or save it as a file. What is on the phone now is kept aside first, so you can undo it.", // copy-ok: warning or legal
                         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                     )
                 }
                 is BackupView.One -> {
                     PixelTitle("Backup from ${backupLabel(at.millis)}", maxLines = 3)
-                    Text("Restoring puts this back. What is on this phone now is kept aside, so this can be undone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
+                    RestoreWarning()
                     PixelButton("Restore", {
                         busy = true
                         scope.launch { restored(withContext(Dispatchers.Default) { backups.restoreAutomatic(at.millis) }) }
                     }, Modifier.fillMaxWidth(), Pixel.Warning, loading = busy, enabled = !busy)
                     PixelButton("Save as a file", { go(BackupView.Save(at.millis)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = !busy)
+                    note?.let { Note(it) }
+                }
+                is BackupView.BeforeUpdate -> {
+                    PixelTitle("Backup from before the update", maxLines = 3)
+                    Text(backupLabel(at.millis), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    RestoreWarning()
+                    PixelButton("Restore", {
+                        busy = true
+                        scope.launch { restored(withContext(Dispatchers.Default) { backups.restoreBeforeUpdate(at.millis) }) }
+                    }, Modifier.fillMaxWidth(), Pixel.Warning, loading = busy, enabled = !busy)
                     note?.let { Note(it) }
                 }
                 is BackupView.Save -> SaveCopy(backups, at.millis, note) { note = it }
@@ -159,6 +186,9 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
         if (busy && view !is BackupView.Root) LoadingOverlay("Working…", Modifier.matchParentSize())
     }
 }
+
+@Composable
+private fun RestoreWarning() = Text("Restoring puts this back. What is on this phone now is kept aside, so this can be undone.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
 
 @Composable
 private fun Note(text: String) = Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)

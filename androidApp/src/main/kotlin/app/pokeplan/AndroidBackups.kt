@@ -165,6 +165,20 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             .getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
     }
 
+    override fun beforeUpdate(): List<BackupEntry> = LiveStore.upgradeBackup(activity).copies().map { BackupEntry(it.millis, it.file.length()) }
+
+    override fun restoreBeforeUpdate(millis: Long): String {
+        val s = store ?: return "The data could not be opened, so nothing was restored."
+        val upgrade = LiveStore.upgradeBackup(activity)
+        val copy = upgrade.copies().firstOrNull { it.millis == millis } ?: return "That backup is gone."
+        StoreWrites.flush()
+        val docs = runCatching { upgrade.documents(copy, File(activity.cacheDir, "before-update.db")) { LiveStore.openCopy(activity, it, s) } }
+            .getOrElse { Log.w(tag, "the copy from before the upgrade did not open: ${it.javaClass.simpleName}"); return NOT_YET } ?: return "That backup is damaged. Nothing was changed."
+        val locked = s.live.lockedNames()
+        return runCatching { restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) }, locked) }
+            .getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
+    }
+
     override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) {
         val s = store ?: return onDone("The data could not be opened.")
         val keys = listOfNotNull(s.mintCipher?.let { LiveDocuments.MINT to it }, s.healCipher?.let { LiveDocuments.HEAL to it }, s.careCipher?.let { LiveDocuments.CARE to it }, s.linkCipher?.let { LiveDocuments.LINK to it }, s.notesCipher?.let { LiveDocuments.NOTES to it }, s.notesCipher?.let { LiveDocuments.PLACES to it }).toMap()
@@ -232,6 +246,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         const val MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
         const val WRONG_PASSPHRASE = "That passphrase does not open this backup. Nothing was changed."
         const val NO_KEY = "This phone's backup key could not be opened, so nothing was backed up. Close the app, open it and try again."
+        const val NOT_YET = "This version of PokéLife cannot open that backup. Nothing was changed. It stays here, so try again after the next update."
         const val STILL_SAVING = "The latest changes are still being saved. Try again in a moment."
         /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
         val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES)

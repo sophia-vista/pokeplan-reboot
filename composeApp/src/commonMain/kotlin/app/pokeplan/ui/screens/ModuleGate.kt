@@ -63,12 +63,12 @@ internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 PixelTitle("${module.label} cannot open")
                 if (asking) {
-                    Text("Start ${module.label} fresh? It opens empty, and the old records stay on this phone, still locked. If you have a backup you saved, restore that instead.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+                    Text("Start ${module.label} fresh? It opens empty, and the old records stay on this phone, still locked. If you have a backup you saved, restore that instead.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) // copy-ok: warning or legal
                     PixelButton(if (working) "Starting…" else "Start ${module.label} fresh", { if (!working) { working = true; backups?.startFresh(module.name.lowercase()) { note = it; asking = false; working = false } } }, Modifier.fillMaxWidth(), Pixel.Danger, compact = true)
                     PixelButton("Keep it locked", { asking = false }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 } else {
-                    Text("Your phone could not unlock its records. They are still here.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Text("Close PokéLife and open it again first. If that does not help, restore a backup you saved with a passphrase.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    Text("Your phone could not unlock its records. They are still here.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: warning or legal
+                    Text("Close PokéLife and open it again first. If that does not help, restore a backup you saved with a passphrase.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: warning or legal
                     note?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
                     PixelButton("Back", back, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                     if (backups?.canStartFresh == true) PixelButton("Start ${module.label} fresh", { asking = true; note = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
