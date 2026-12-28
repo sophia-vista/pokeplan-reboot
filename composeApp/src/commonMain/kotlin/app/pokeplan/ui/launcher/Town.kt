@@ -177,7 +177,8 @@ internal fun Town(
         } else if (!dungeon) null else {
             val (perScreen, rows) = FloorGeometry.size(screenPx, heightPx, pixel)
             val floor = remember(scene, day, layoutRoll, screens, home, perScreen, rows, avoid.isEmpty()) {
-                DungeonFloor.build(screens, perScreen, rows, TownTiles.seed(scene, day, layoutRoll), home, TownTiles.organic(scene), soft = soft)
+                val seed = TownTiles.seed(scene, day, layoutRoll)
+                DungeonFloor.build(screens, perScreen, rows, seed, home, TownTiles.organic(scene), soft = soft, look = TownTiles.look(scene, seed))
                     .let { floorEdit?.invoke(it) ?: it }
             }
             remember(floor, screenPx, heightPx, pixel) { FloorGeometry.of(floor, pixel, screenPx, heightPx) }

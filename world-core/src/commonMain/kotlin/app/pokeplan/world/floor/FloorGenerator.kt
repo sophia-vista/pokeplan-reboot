@@ -25,7 +25,11 @@ data class FloorStyle(
     val structures: Int = 1,
     val shopChance: Int = 0,
     val houseChance: Int = 0,
-)
+    val water: Boolean = true,
+    val lakes: Int = 0,
+) {
+    fun acrossPages(): FloorStyle = if (layout == FloorLayout.SMALL || layout == FloorLayout.MEDIUM) copy(layout = FloorLayout.LARGE) else this
+}
 
 class GeneratedFloor(
     val cols: Int,
@@ -47,6 +51,9 @@ object FloorGenerator {
     private const val MERGE_PERCENT = 5
     private const val PLAIN_PERCENT = 60
     private const val STRUCTURE_PERCENT = 80
+    private const val GAME_SQUARES = 56 * 32
+    private const val LAKE = 10
+    private const val LAKE_BITES = 80
 
     fun generate(cols: Int, rows: Int, seed: Long, style: FloorStyle = FloorStyle()): GeneratedFloor {
         val random = Random(seed)
@@ -69,7 +76,7 @@ object FloorGenerator {
     }
 
     private fun pick(cols: Int, rows: Int, random: Random, asked: FloorLayout?): FloorLayout {
-        if (asked != null && fits(asked, cols, rows)) return asked
+        if (asked != null) return if (fits(asked, cols, rows)) asked else FloorLayout.LARGE
         if (random.nextInt(100) < 70) return FloorLayout.LARGE
         return FloorLayout.entries.filter { fits(it, cols, rows) }.random(random)
     }
@@ -120,18 +127,30 @@ object FloorGenerator {
     fun arena(cols: Int, rows: Int, seed: Long): GeneratedFloor {
         val random = Random(seed)
         val tiles = Array(cols * rows) { FloorTile.FLOOR }
-        fun wall(x: Int, y: Int) {
-            if (x in 0 until cols && y in 0 until rows) tiles[y * cols + x] = FloorTile.WALL
+        for (x in 0 until cols) { tiles[x] = FloorTile.WALL; tiles[(rows - 1) * cols + x] = FloorTile.WALL }
+        for (y in 0 until rows) { tiles[y * cols] = FloorTile.WALL; tiles[y * cols + cols - 1] = FloorTile.WALL }
+        val doorstep = HashSet<Pair<Int, Int>>()
+        if (cols > 4) {
+            val x = random.nextInt(2, cols - 2)
+            tiles[x] = FloorTile.FLOOR
+            doorstep += x to 1
         }
-        for (x in 0 until cols) { wall(x, 0); wall(x, rows - 1) }
-        for (y in 0 until rows) { wall(0, y); wall(cols - 1, y) }
+        if (rows > 4) {
+            val y = random.nextInt(2, rows - 2)
+            val onLeft = random.nextBoolean()
+            tiles[y * cols + if (onLeft) 0 else cols - 1] = FloorTile.FLOOR
+            doorstep += (if (onLeft) 1 else cols - 2) to y
+        }
+        fun wall(x: Int, y: Int): Boolean {
+            if (x !in 1 until cols - 1 || y !in 1 until rows - 1 || x to y in doorstep) return false
+            tiles[y * cols + x] = FloorTile.WALL
+            return true
+        }
         for ((cx, sx) in listOf(1 to 1, cols - 2 to -1)) for ((cy, sy) in listOf(1 to 1, rows - 2 to -1)) {
             val across = random.nextInt(0, max(1, min(3, cols / 4)))
-            for (i in 0 until across) wall(cx + i * sx, cy)
-            if (across > 0 && rows > 4 && random.nextBoolean()) wall(cx, cy + sy)
+            val made = (0 until across).takeWhile { wall(cx + it * sx, cy) }.size
+            if (made > 0 && rows > 4 && random.nextBoolean()) wall(cx, cy + sy)
         }
-        if (cols > 4) tiles[random.nextInt(2, cols - 2)] = FloorTile.FLOOR
-        if (rows > 4) tiles[random.nextInt(2, rows - 2) * cols + if (random.nextBoolean()) 0 else cols - 1] = FloorTile.FLOOR
         return GeneratedFloor(cols, rows, tiles, listOf(FloorRect(1, 1, cols - 2, rows - 2)), null)
     }
 
@@ -174,6 +193,7 @@ object FloorGenerator {
         }
         private fun between(from: Int, to: Int) = if (to > from) random.nextInt(from, to) else from
         private fun below(n: Int) = if (n > 0) random.nextInt(n) else 0
+        private fun share(n: Int) = if (n <= 0) 0 else (n * min(cols * rows, GAME_SQUARES) + GAME_SQUARES / 2).div(GAME_SQUARES).coerceAtLeast(1)
 
         fun single(): GeneratedFloor {
             val rect = FloorRect(1, 1, max(1, cols - 2), max(1, rows - 2))
@@ -264,7 +284,10 @@ object FloorGenerator {
                     water = true
                 }
             }
-            if (water && style.organic) terrain()
+            if (water && style.organic && style.water) {
+                terrain()
+                repeat(share(style.lakes)) { lake() }
+            }
             val rects = grid.flatten().filter { it.valid && it.isRoom && !it.absorbed && it.connected }.map { FloorRect(it.x0, it.y0, it.x1 - it.x0, it.y1 - it.y0) }
             if (rects.size < 2 || rects.sumOf { r -> (r.y until r.bottom).sumOf { y -> (r.x until r.right).count { x -> open(x, y) } } } < MIN_ROOM_TILES) return null
             if (!whole()) return null
@@ -310,11 +333,12 @@ object FloorGenerator {
         }
 
         private fun assignRooms() {
-            val open = grid.flatten().filter { it.valid }
+            val cells = grid.flatten()
             val wanted = (style.roomDensity + below(3)).coerceAtLeast(2)
-            val chosen = BooleanArray(open.size) { it < wanted }
+            val chosen = BooleanArray(cells.size) { it < wanted }
             chosen.shuffle(random)
-            open.forEachIndexed { i, cell -> cell.isRoom = chosen[i] }
+            cells.forEachIndexed { i, cell -> cell.isRoom = cell.valid && chosen[i] }
+            val open = cells.filter { it.valid }
             if (open.count { it.isRoom } < 2) open.shuffled(random).take(2).forEach { it.isRoom = true }
         }
 
@@ -365,6 +389,7 @@ object FloorGenerator {
         private fun walk() {
             var x = below(gx)
             var y = below(gy)
+            while (!grid[x][y].valid) { x = below(gx); y = below(gy) }
             var way = below(4)
             val steps = listOf(1 to 0, 0 to -1, -1 to 0, 0 to 1)
             fun inGrid(cx: Int, cy: Int) = cx in 0 until gx && cy in 0 until gy
@@ -517,7 +542,7 @@ object FloorGenerator {
 
         private fun extraHallways() {
             val steps = listOf(0 to 1, 1 to 0, 0 to -1, -1 to 0)
-            repeat(style.extraHallways) {
+            repeat(share(style.extraHallways)) {
                 val x = below(gx)
                 val y = below(gy)
                 val cell = grid[x][y]
@@ -624,6 +649,18 @@ object FloorGenerator {
 
         private fun soak(x: Int, y: Int) {
             if (x in 2 until cols - 2 && y in 2 until rows - 2 && tiles[y * cols + x] == FloorTile.WALL) set(x, y, FloorTile.WATER)
+        }
+
+        private fun lake() {
+            val left = between(1, cols - 1) - LAKE / 2
+            val top = between(1, rows - 1) - LAKE / 2
+            val dry = Array(LAKE) { x -> BooleanArray(LAKE) { y -> x == 0 || y == 0 || x == LAKE - 1 || y == LAKE - 1 } }
+            repeat(LAKE_BITES) {
+                val x = below(LAKE - 2) + 1
+                val y = below(LAKE - 2) + 1
+                if (dry[x - 1][y] || dry[x + 1][y] || dry[x][y - 1] || dry[x][y + 1]) dry[x][y] = true
+            }
+            for (x in 0 until LAKE) for (y in 0 until LAKE) if (!dry[x][y]) soak(left + x, top + y)
         }
 
         private fun terrain() {

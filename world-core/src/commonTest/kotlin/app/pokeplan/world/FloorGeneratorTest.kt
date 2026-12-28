@@ -76,4 +76,39 @@ class FloorGeneratorTest {
             }
         }
     }
+
+    @Test
+    fun anArenaIsOnePieceWithNoWallInAnOpeningAndNoneStandingAlone() {
+        for ((cols, rows) in listOf(11 to 6, 11 to 7, 11 to 5, 13 to 6, 23 to 6)) for (seed in 0L until 1000L) {
+            val f = FloorGenerator.arena(cols, rows, seed)
+            val where = "${cols}x$rows seed $seed"
+            fun open(x: Int, y: Int) = f.at(x, y) == FloorTile.FLOOR
+            assertEquals(cells(f, FloorTile.FLOOR).size, reached(f), where)
+            val edge = cells(f, FloorTile.FLOOR).filter { (x, y) -> x == 0 || y == 0 || x == cols - 1 || y == rows - 1 }
+            assertEquals(2, edge.size, where)
+            for ((x, y) in edge) assertTrue(open(x.coerceIn(1, cols - 2), y.coerceIn(1, rows - 2)), "$where opening at $x,$y")
+            for ((x, y) in cells(f, FloorTile.WALL)) {
+                val beside = listOf(x + 1 to y, x - 1 to y, x to y + 1, x to y - 1).count { (cx, cy) -> !open(cx, cy) }
+                assertTrue(beside >= 2, "$where lone wall at $x,$y")
+            }
+        }
+    }
+
+    @Test
+    fun waterAndLakesComeOnlyWhereTheFloorHasThem() {
+        val dry = FloorStyle(layout = FloorLayout.LARGE, water = false, lakes = 40, structures = 0)
+        fun wet(style: FloorStyle, cols: Int = 56, rows: Int = 32) = (0L until 40L).sumOf { cells(FloorGenerator.generate(cols, rows, it, style), FloorTile.WATER).size }
+        assertEquals(0, wet(dry))
+        val rivers = wet(dry.copy(water = true, lakes = 0))
+        assertTrue(rivers > 0)
+        assertTrue(wet(dry.copy(water = true)) > rivers * 2)
+        assertTrue(wet(dry.copy(water = true), 14, 28) < 40 * 14 * 28 / 3)
+    }
+
+    @Test
+    fun aSmallFloorAsksForItsRoomsAcrossTheWholeGrid() {
+        val style = FloorStyle(layout = FloorLayout.SMALL, roomDensity = 4, structures = 0)
+        val rooms = (0L until 200L).map { FloorGenerator.generate(56, 32, it, style).rooms.size }
+        assertTrue(rooms.any { it <= 2 } && rooms.any { it >= 4 }, "${rooms.groupingBy { it }.eachCount()}")
+    }
 }

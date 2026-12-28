@@ -27,6 +27,7 @@ Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items,
 - **Helper level:** the cost grows 15% a level. Output grows with the level and doubles every 25 levels.
 - **Gather:** tapping the tree gives Apples. Gatherers give Apples every second.
 - **Battle:** fighters and taps lower the foe's health. Health grows 55% a floor up to floor 31, then 27%. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones.
+- **Battle room:** one room on the squares of the place's own tiles, with an opening at the top and one at a side, both always clear. Everyone stands in the middle of a square: the foe on the middle column, fighters every second square, three in front and the rest behind.
 - **Holding a finger down** taps at a steady rate.
 - **Base:** Basic, then Construction (after boss 1), then Final (after boss 2). Each stage costs Stones and multiplies all output by 1.5.
 - **Away:** half output for up to 8 hours. Gatherers bring Apples, fighters farm the current floor (the one before, at a boss) without climbing. A clock set back pays nothing and never pays twice.

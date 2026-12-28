@@ -42,7 +42,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Step | Row | From | State |
 |---|---|---|---|
 | Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Written, branch `design/world-region-screens` |
-| Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Written, PR 875 |
+| Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Done, PR 875 |
 | Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open, after REP-331 |
 | Real move data and ranges | REP-335 | E3 | Open |
 | Contests on the real contest categories | REP-336 | E4 | Open, after PR 871 and REP-331 |
@@ -97,7 +97,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | Id | Still open | Needs |
 |---|---|---|
 | REP-331 | **Region game screens decluttered:** one kind of move key, team picker and battle panel, one main key a screen, less text, one small header, no menu key. Rules in `MODULES/REGION_GAMES.md`, "What always holds" | Merge after PR 871 and 872; pictures of the built screens for the owner first |
-| REP-334 | **Each dungeon has its own floors.** The generator is Red Rescue Team's, but every place asks for the same 6 rooms, 15 links and 5 extra hallways, those of the game's first dungeon. Give each place the numbers of its real dungeon (`rip/sky/data/floors.tsv` has Explorers'). Rescue Base makes its battle room once, not on every drawn frame. Later: Monster House floors, and lakes on their own | - |
+| REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
 | REP-280 | **Guild Expedition, what is left:** water and ragged rooms are switched off though the art is in the app; of six floors the one with most room is kept, so one huge room comes up too often; an old fix opens about 8 wall squares a floor. `MODULES/DEEP_DIVE.md` | - |
 | REP-326 | **Battle systems, what is left:** move effects and attack poses in Guild Expedition's own fights. The effects, the grid engine and Rescue Base's poses are built. `MODULES/DEEP_DIVE.md`, "The grid engine" | - |
 | REP-335 | **Real move data.** The app has no list of a move's range in a dungeon or its contest category, hearts and combos. About 62% of Guild Expedition's ranges match the game. PokeAPI has the contest part | - |
