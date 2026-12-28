@@ -35,6 +35,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
 | `heal`, then `heal-fuller` | Built | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | Built (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
+| `small-picks` | Built, screens waiting for the owner's yes | `base/BaseRecipes.kt`, `gear/GearEveryday.kt`, `heal/Heal.kt` | - |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
 | `base`, `base-more` | Built | `base/Base.kt`, `BaseRecipes.kt` | - |
