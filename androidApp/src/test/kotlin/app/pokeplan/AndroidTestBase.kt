@@ -19,6 +19,7 @@ abstract class AndroidTestBase {
     @After fun closeDatabase() {
         LiveStore.forgetForTests()
         FakeAndroidKeyStore.available = true
+        FakeAndroidKeyStore.stumbles = 0
     }
 
     protected fun processDeath() = LiveStore.forgetForTests()

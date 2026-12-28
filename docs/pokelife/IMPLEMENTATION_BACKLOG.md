@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-328.** REP-277 to 297 are left free for sessions that were already claiming ids.
+- One row per item. Ids are never reused. **Next free id: REP-329.** REP-277 to 297 are left free for sessions that were already claiming ids.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.
@@ -16,9 +16,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 
 | Id | What | Needs |
 |---|---|---|
-| REP-300 | **A key or decrypt fault must never lose sealed data.** Any decrypt error reads as empty, after which a save moves the real HEAL or MINT rows aside; CARE, and MINT after a failed table move, show as empty and editable instead of locked; backup pruning can drop the last copy that held a locked module | Ask first: sealed data |
-| REP-301 | **Plain text left behind.** A restore into a new database after damage writes plain until the same opening seals it; old `heal.json`, `home.json` and `.bak` files are never deleted, even by Erase this device; one failed decrypt empties the list of banks MINT reads | Ask first: sealed data |
-| REP-302 | **Save recovery.** A reward note that cannot be afforded can silently roll back a restore or later saves; a damaged database with no backup can start an empty game without asking; one backup made with a future clock stops automatic backups until that date | - |
+| REP-328 | **Bring back records a version up to 0.525 set aside.** A module that could not be opened used to have its rows moved aside, sealed, at the next save. They are still in the database under `aside:<module>:locked:`, and nothing in the app opens them. Offer it only when one can be opened with the phone's key | Ask first: sealed data |
 | REP-163 | **Today screens, one order:** a Mystery Dungeon scene with the lead and what its actions attracted, today from each domain, Quick actions, party with the box for found Pokémon. Most today scenes are built. Left: GEAR as a row at the top of the Modules list (today a header key), a scene, item icons and one large chart on the domain pages that lack them (HEAL is done). Places in `FEATURES/DESIGN_SYSTEM.md`, "Moving around"; walking areas can come from `tools/sprites/extract_map_collision.py` | A place for each page, module by module |
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it |
 | REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders are built, not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |

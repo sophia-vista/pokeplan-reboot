@@ -142,6 +142,17 @@ class PokemonTablesTest {
     }
 
     @Test
+    fun aNoteThatCannotBePaidDoesNotUndoTheSave() {
+        val s = moved("main-heavy-70-days.json")
+        val doc = save(s)
+        val coins = (player(doc)["coins"] as JsonPrimitive).content.toLong()
+        write(s, JsonObject(withPlayer(doc) { it.with("coins" to JsonPrimitive(coins + 4)) } + ("ledgerNotes" to JsonArray(listOf(note("heal:x:z", "HEAL", "r", "spend", -coins - 1))))))
+        assertEquals(coins + 4, s.economy.poke())
+        assertFalse(s.economy.hasEvent("heal:x:z"))
+        assertEquals(emptyList(), s.economy.reconcile())
+    }
+
+    @Test
     fun aNoteThatDoesNotMatchTheSaveIsCorrectedByTheNetChange() {
         val s = moved("main-heavy-70-days.json")
         val doc = save(s)

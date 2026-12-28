@@ -737,7 +737,7 @@ internal fun ResetCard(model: AppModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         HoldToConfirm("Hold to erase", {
                             store.eraseDevice(); model.care.erase(); model.heal.resetAll(); model.mint.resetAll(); model.base.resetAll(); model.link.resetAll(); model.integrations.resetAll(); model.openNotes()?.erase(); model.noteMedia?.eraseAll(); model.changePlaces { app.pokeplan.plan.PlacesData() }
-                            note = model.backups?.eraseLeftovers()?.ifBlank { null }; asking = null
+                            note = model.backups?.eraseLeftovers(model.lockedModules.map { it.name.lowercase() })?.ifBlank { null }; asking = null
                         }, Modifier.weight(1f))
                         PixelButton("Keep it", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
@@ -910,10 +910,10 @@ private fun hourText(hour: Int) = app.pokeplan.ui.AppFormats.hour(hour)
 
 /** A module whose sealed records are still closed is left out: its choice lives with them. */
 private fun rewardsReady(model: AppModel, m: app.pokeplan.core.life.LifeModule): Boolean = when (m) {
-    app.pokeplan.core.life.LifeModule.HEAL -> model.healReady && Module.HEAL.name !in model.data.settings.lockedModules
-    app.pokeplan.core.life.LifeModule.MINT -> model.mintReady && Module.MINT.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.HEAL -> model.healReady && Module.HEAL.name !in model.closedModules
+    app.pokeplan.core.life.LifeModule.MINT -> model.mintReady && Module.MINT.name !in model.closedModules
     app.pokeplan.core.life.LifeModule.BASE -> model.baseReady
-    app.pokeplan.core.life.LifeModule.LINK -> model.linkReady && Module.LINK.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.LINK -> model.linkReady && Module.LINK.name !in model.closedModules
     else -> true
 }
 

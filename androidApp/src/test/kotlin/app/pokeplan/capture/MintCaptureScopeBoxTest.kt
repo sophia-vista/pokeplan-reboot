@@ -1,6 +1,7 @@
 package app.pokeplan.capture
 
 import app.pokeplan.AndroidTestBase
+import app.pokeplan.FakeAndroidKeyStore
 import app.pokeplan.mint.CaptureApp
 import app.pokeplan.mint.CaptureScope
 import kotlin.test.assertEquals
@@ -47,5 +48,17 @@ class MintCaptureScopeBoxTest : AndroidTestBase() {
         file().writeText("m1.not-a-sealed-scope")
         val scope = MintCaptureScopeBox.scope(context)
         assertNull(scope.appOf("com.globe.gcash.android"), "fail closed: no fallback to the wide fixed list")
+    }
+
+    @Test
+    fun aKeyThatIsNotAnsweringDoesNotEmptyTheListForGood() {
+        assertTrue(MintCaptureScopeBox.write(context, CaptureScope(sources = listOf("GCASH"))))
+        val sealed = file().readText()
+        FakeAndroidKeyStore.available = false
+        assertNull(MintCaptureScopeBox.scope(context).appOf("com.globe.gcash.android"), "nothing is read while the list is closed")
+        assertFalse(MintCaptureScopeBox.write(context, CaptureScope(sources = listOf("MAYA"))))
+        assertEquals(sealed, file().readText(), "a list that could not be sealed does not remove the one before")
+        FakeAndroidKeyStore.available = true
+        assertEquals("GCASH", MintCaptureScopeBox.scope(context).appOf("com.globe.gcash.android")?.source, "it is read again once the key answers")
     }
 }

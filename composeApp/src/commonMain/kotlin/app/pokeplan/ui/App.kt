@@ -184,9 +184,16 @@ class AppModel(
      * (DATA_AND_MIGRATIONS.md 13.4A). False everywhere else: all of them open here, as they always did.
      */
     lazyModules: Boolean = false,
-    /** Modules whose sealed rows cannot be opened on this run (no Keystore key): their screens show a locked state. */
-    val lockedModules: Set<Module> = emptySet(),
+    lockedModules: Set<Module> = emptySet(),
+    private val moduleStorage: Map<Module, Storage> = emptyMap(),
 ) {
+    private val lockedAtStart = lockedModules
+
+    /** Modules whose sealed rows cannot be opened on this run: their screens show a locked state. */
+    val lockedModules: Set<Module> get() = lockedAtStart + moduleStorage.filterValues { it.locked }.keys
+
+    val closedModules: Set<String> get() = data.settings.lockedModules + lockedModules.map { it.name }
+
     private val careHandle = ModuleHandle(careOpener) { careData = it.data; it.observe { d -> careData = d } }
     private val healHandle = ModuleHandle(healOpener) { healData = it.data; it.observe { d -> healData = d } }
     private val mintHandle = ModuleHandle(mintOpener) { mintData = it.data; it.observe { d -> mintData = d } }
@@ -764,7 +771,7 @@ class AppModel(
     // Links to an event or a person that is gone are dropped when the app opens, not while an Undo might still bring them back.
     // It needs LINK's people and the links, so it runs once both are open.
     private fun pruneDanglingLinks() {
-        if (linksPruned || !linkHandle.ready || !integrationsHandle.ready) return
+        if (linksPruned || !linkHandle.ready || !integrationsHandle.ready || Module.LINK in lockedModules) return
         linksPruned = true
         // Only the modules that are open and unlocked right now are checked; a locked or still-opening one keeps its links (REP-121).
         integrations.prune(store.data.events.map { it.id }.toSet(), link.data.people.map { it.id }.toSet(), store.data.tasks.map { it.id }.toSet(), app.pokeplan.ui.integrations.linkDirectory(this).live())
@@ -895,7 +902,7 @@ fun App(
             health = health, textFiles = textFiles, huawei = huawei, contacts = contacts, images = images, galleryPhotos = galleryPhotos,
             filePhotos = filePhotos, imageViewer = imageViewer, appLauncher = appLauncher, updates = updates, launcher = launcher, capture = capture,
             integrationsOpener = { app.pokeplan.app.integrations.IntegrationStore(integrationsStorage ?: MemoryStorage()) },
-            lazyModules = asyncModel, lockedModules = lockedModules, noteFiles = noteFiles, noteMedia = noteMedia, recipePhotos = recipePhotos, notesStorage = notesStorage, placesStorage = placesStorage, placeServices = placeServices,
+            lazyModules = asyncModel, lockedModules = lockedModules, moduleStorage = listOf(Module.CARE to careStorage, Module.HEAL to healStorage, Module.MINT to mintStorage, Module.LINK to linkStorage).mapNotNull { (m, s) -> s?.let { m to it } }.toMap(), noteFiles = noteFiles, noteMedia = noteMedia, recipePhotos = recipePhotos, notesStorage = notesStorage, placesStorage = placesStorage, placeServices = placeServices,
         )
     }
     fun AppModel.startHere() {

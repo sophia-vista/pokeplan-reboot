@@ -132,6 +132,10 @@ Debug builds log disk, database and Keystore calls on the UI thread. A violation
 
 A bank alert waiting for MINT is MINT data, so resetting the phone's copy leaves none behind.
 
+### Modules that were locked
+
+The stores blank their own records, but a locked module's store works in memory. `eraseLeftovers` takes the names of the modules that were locked in this run and clears their tables itself.
+
 ## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`
 
 ### Daily backup interval is 20 hours
@@ -144,7 +148,15 @@ Care, Plan and the player's side (Pokémon, places, Bag, Poké and its ledger) m
 
 ### Keys installed before a backup is restored
 
-Before the newest backup is restored into a fresh database, the Mint and Heal Keystore keys are installed (`useKeys`), because the backup holds those modules sealed and without the keys they would be set aside as locked.
+Before the newest backup is restored into a fresh database, every Keystore key is installed (`useKeys`), because the backup holds those modules sealed and without the keys they would be set aside as locked. If one key does not answer, nothing is restored yet and the player can try again. The tables are made and sealed while they are still empty, so nothing restored is ever written in clear (REP-301).
+
+### No key is made over records
+
+A new key replaces the old one under the same name for good. `useKeys` makes one only when the database holds nothing sealed for that module; a keystore that says a key is missing may be wrong for a moment. The backup key waits a day for the same reason, then daily backups go on with a new one.
+
+### Recovery steps
+
+`SaveRecovery` writes its step before it moves the damaged file, so a crash at any point is picked up at the next start. `moving`: the main file goes first, so if it is still there nothing has moved. `pending`: what is at the database's path is an unfinished copy of ours, unless it carries the in-use mark. `older` and `fresh` are the player's answer. A database that was in use and is gone counts as damaged.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/MainActivity.kt`
 
@@ -733,7 +745,7 @@ A key that fails for a moment and a damaged file look the same, so neither is tr
 
 ### Which packages may be read
 
-The listener checks a notification's package against a small sealed file before reading any field, without opening the save. It holds package names and account labels only. An install that has never written it uses the fixed list of banks, but a file that exists and cannot be opened reads nothing.
+The listener checks a notification's package against a small sealed file before reading any field, without opening the save. It holds package names and account labels only. An install that has never written it uses the fixed list of banks, but a file that exists and cannot be opened reads nothing. A failed read is not remembered, and a list that cannot be sealed leaves the one before in place: removing it would bring back the wide fixed list. The database is opened only if the key is missing, to learn whether a new one may be made.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/capture/MintNotificationService.kt`
 

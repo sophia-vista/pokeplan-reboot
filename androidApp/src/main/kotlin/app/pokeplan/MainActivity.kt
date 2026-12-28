@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
                 !ready -> StartupLoading(darkTheme = startupDark ?: phoneDark)
                 recovery -> RecoveryChoice(
                     olderFromMillis = LiveStore.olderFilesMillis(this@MainActivity),
+                    onRetry = { LiveStore.retry(); recreate() },
                     onOlder = { LiveStore.resolveRecovery(this@MainActivity, useOlder = true); recreate() },
                     onFresh = { LiveStore.resolveRecovery(this@MainActivity, useOlder = false); recreate() },
                 )

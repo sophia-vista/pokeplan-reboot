@@ -4875,7 +4875,10 @@ class ScreenshotTest {
     @Test
     fun recoveryChoiceScreen() = listOf(false, true).forEach { dark ->
         render("recovery-choice-${if (dark) "dark" else "light"}", height = 1000) {
-            app.pokeplan.ui.screens.RecoveryChoice(clock.nowMillis() - 40L * 24 * 60 * 60 * 1000, {}, {}, darkTheme = dark)
+            app.pokeplan.ui.screens.RecoveryChoice(clock.nowMillis() - 40L * 24 * 60 * 60 * 1000, {}, {}, {}, darkTheme = dark)
+        }
+        render("recovery-choice-no-older-${if (dark) "dark" else "light"}", height = 1000) {
+            app.pokeplan.ui.screens.RecoveryChoice(null, {}, {}, {}, darkTheme = dark)
         }
     }
 

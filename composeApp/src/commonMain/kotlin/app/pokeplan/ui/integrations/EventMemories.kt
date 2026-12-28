@@ -39,7 +39,7 @@ import kotlinx.datetime.plus
 
 internal data class EventMemoryDraft(val title: String, val day: LocalDate, val personIds: List<String>, val place: String = "")
 
-internal fun linkMemoriesAvailable(model: AppModel): Boolean = Module.LINK.name !in model.data.settings.lockedModules && model.linkReady
+internal fun linkMemoriesAvailable(model: AppModel): Boolean = Module.LINK.name !in model.closedModules && model.linkReady
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

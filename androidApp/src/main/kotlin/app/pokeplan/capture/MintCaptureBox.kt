@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import app.pokeplan.LiveStore
 import app.pokeplan.app.storage.StoreWrites
-import app.pokeplan.data.KeystoreMintKey
 import app.pokeplan.mint.CaptureCandidate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -27,13 +26,13 @@ internal object MintCaptureBox {
         val now = System.currentTimeMillis()
         val box = file(context)
         sweep(context, now)
-        val held = read(box)
+        val held = read(context, box)
         val kept = (held.orEmpty() + found).filter { it.atMillis >= now - KEEP_MILLIS }.distinctBy { it.ref }.takeLast(LIMIT)
         if (kept.isEmpty()) {
             if (held != null) box.delete()
             return 0
         }
-        val sealed = seal(kept) ?: return 0
+        val sealed = seal(context, kept) ?: return 0
         if (held == null && !box.renameTo(File(box.parentFile, "$ASIDE$now.sealed"))) return 0
         return if (write(box, sealed)) kept.size else 0
     }
@@ -42,14 +41,14 @@ internal object MintCaptureBox {
     fun waiting(context: Context): List<CaptureCandidate> {
         val now = System.currentTimeMillis()
         sweep(context, now)
-        return files(context).flatMap { read(it).orEmpty() }.filter { it.atMillis >= now - KEEP_MILLIS }.distinctBy { it.ref }
+        return files(context).flatMap { read(context, it).orEmpty() }.filter { it.atMillis >= now - KEEP_MILLIS }.distinctBy { it.ref }
     }
 
     @Synchronized
     fun done(context: Context, refs: Set<String>) {
         for (f in files(context)) {
-            val held = read(f) ?: continue
-            leave(f, held, held.filter { it.ref !in refs })
+            val held = read(context, f) ?: continue
+            leave(context, f, held, held.filter { it.ref !in refs })
         }
     }
 
@@ -57,18 +56,18 @@ internal object MintCaptureBox {
         if (refs.isNotEmpty() && StoreWrites.flush() && !StoreWrites.failed && !LiveStore.writeFailed) done(context, refs)
     }
 
-    private fun leave(f: File, held: List<CaptureCandidate>, left: List<CaptureCandidate>) {
+    private fun leave(context: Context, f: File, held: List<CaptureCandidate>, left: List<CaptureCandidate>) {
         when {
             left.isEmpty() -> f.delete()
-            left.size < held.size -> seal(left)?.let { write(f, it) }
+            left.size < held.size -> seal(context, left)?.let { write(f, it) }
         }
     }
 
     private fun sweep(context: Context, now: Long) {
         temp(file(context)).delete()
         for (f in files(context)) {
-            val held = read(f)
-            if (held != null) leave(f, held, held.filter { it.atMillis >= now - KEEP_MILLIS })
+            val held = read(context, f)
+            if (held != null) leave(context, f, held, held.filter { it.atMillis >= now - KEEP_MILLIS })
             else if (f.lastModified() < now - KEEP_MILLIS) f.delete()
         }
     }
@@ -85,14 +84,14 @@ internal object MintCaptureBox {
     private fun files(context: Context): List<File> =
         context.applicationContext.filesDir.listFiles { f -> f.name.startsWith(ASIDE) }.orEmpty().sortedBy { it.name } + file(context)
 
-    private fun read(f: File): List<CaptureCandidate>? = try {
-        if (!f.isFile) emptyList() else KeystoreMintKey.cipher().open(f.readText())?.let { json.decodeFromString(Box.serializer(), it).items }
+    private fun read(context: Context, f: File): List<CaptureCandidate>? = try {
+        if (!f.isFile) emptyList() else LiveStore.mintKey(context).open(f.readText())?.let { json.decodeFromString(Box.serializer(), it).items }
     } catch (e: Exception) {
         null
     }
 
-    private fun seal(items: List<CaptureCandidate>): String? = try {
-        KeystoreMintKey.cipher().seal(json.encodeToString(Box.serializer(), Box(items)))
+    private fun seal(context: Context, items: List<CaptureCandidate>): String? = try {
+        LiveStore.mintKey(context).seal(json.encodeToString(Box.serializer(), Box(items)))
     } catch (e: Exception) {
         null
     }

@@ -20,13 +20,19 @@ import javax.crypto.spec.SecretKeySpec
 object FakeAndroidKeyStore {
     private val keys = mutableMapOf<String, SecretKey>()
     @Volatile var available = true
+    @Volatile var stumbles = 0
 
     fun install() {
         if (Security.getProvider(NAME) == null) Security.addProvider(Provider())
         available = true
+        stumbles = 0
     }
 
     fun wipe() = synchronized(keys) { keys.clear() }
+
+    fun lose(alias: String) = synchronized(keys) { check(keys.remove(alias) != null) }
+
+    fun has(alias: String): Boolean = synchronized(keys) { alias in keys }
 
     private const val NAME = "AndroidKeyStore"
 
@@ -39,8 +45,9 @@ object FakeAndroidKeyStore {
 
     class Store : KeyStoreSpi() {
         private fun check() { if (!available) throw java.security.KeyStoreException("the Keystore is not available") }
+        private fun stumble() { if (stumbles > 0) { stumbles--; throw java.security.ProviderException("the Keystore did not answer") } }
         override fun engineLoad(stream: InputStream?, password: CharArray?) = check()
-        override fun engineGetKey(alias: String, password: CharArray?): Key? { check(); return synchronized(keys) { keys[alias] } }
+        override fun engineGetKey(alias: String, password: CharArray?): Key? { check(); stumble(); return synchronized(keys) { keys[alias] } }
         override fun engineContainsAlias(alias: String): Boolean { check(); return synchronized(keys) { alias in keys } }
         override fun engineAliases(): Enumeration<String> = Collections.enumeration(synchronized(keys) { keys.keys.toList() })
         override fun engineSize(): Int = synchronized(keys) { keys.size }

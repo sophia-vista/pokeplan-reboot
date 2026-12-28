@@ -151,11 +151,15 @@ class CareSealingTest {
     }
 
     @Test
-    fun aDifferentKeyKeepsTheOldRowsAsideAndStartsEmpty() {
+    fun aDifferentKeyLocksCareAndOnlyStartingOverSetsItsRowsAside() {
         val s = clearPhone()
         s.careCipher = key(1); s.careTables.seal(10)
         s.careCipher = key(2)
         assertNull(s.live.read("care"))
+        val rows = sealedTexts(s)
+        assertFailsWith<CareLockedException> { s.live.write("care", """{"journal":[]}""", 30) }
+        assertEquals(rows, sealedTexts(s), "a save does not touch rows it cannot open")
+        assertTrue(s.live.startOver("care"))
         s.live.write("care", """{"journal":[{"id":"n1","atMillis":1,"day":"2026-12-01","text":"new-secret"}]}""", 40)
         assertTrue("new-secret" in s.live.read("care")!!)
         assertFalse("journal-secret" in s.live.read("care")!!)

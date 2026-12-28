@@ -26,7 +26,7 @@ internal fun ComingUpWidget(env: WidgetEnv, size: WidgetSize) {
     val pixel = env.pixel
     val density = LocalDensity.current.density
     val pad = pmdRowPad(pixel, density)
-    val locked = Place.LINK.name in model.data.settings.lockedModules
+    val locked = Place.LINK.name in model.closedModules
     LaunchedEffect(locked) { if (!locked) model.openModule(Module.LINK) }
     val lines = if (locked || !model.linkReady) null else DateGlance.lines(model.linkData, model.store.today)
     val room = when (size) { WidgetSize.SMALL -> 2; WidgetSize.MEDIUM -> 3; WidgetSize.LARGE -> 6 }

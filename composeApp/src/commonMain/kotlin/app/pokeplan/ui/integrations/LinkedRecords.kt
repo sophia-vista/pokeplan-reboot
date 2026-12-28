@@ -50,7 +50,7 @@ import kotlinx.datetime.LocalDate
 private fun PartialDate.asDay(): LocalDate? =
     if (year != null && month != null && day != null) runCatching { LocalDate(year!!, month!!, day!!) }.getOrNull() else null
 
-private fun AppModel.locked(module: Module) = module.name in data.settings.lockedModules
+private fun AppModel.locked(module: Module) = module.name in closedModules
 
 internal fun linkDirectory(model: AppModel): LinkDirectory = LinkDirectory(mapOf(
     RecordRef.MEMORY to LinkSource({ !model.locked(Module.LINK) && model.linkReady }, {

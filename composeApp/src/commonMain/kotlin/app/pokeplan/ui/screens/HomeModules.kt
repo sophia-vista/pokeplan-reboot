@@ -102,7 +102,7 @@ internal fun placeOf(module: Module): Place = when (module) {
 @Composable
 internal fun ModuleRows(model: AppModel, go: (Place) -> Unit, moreSummary: String?, more: @Composable () -> Unit) {
     val live = liveLines(model)
-    val locked = model.data.settings.lockedModules
+    val locked = model.closedModules
     val rows = listOf(
         Module.PLAN to { planConcern(model, go) },
         Module.MINT to { mintConcern(model, go) },
@@ -288,7 +288,7 @@ private fun liveLines(model: AppModel): Map<Module, List<HomeLiveLine>> {
     val store = model.store
     val data = model.data
     val world = data.world
-    val locked = data.settings.lockedModules
+    val locked = model.closedModules
     val now = store.nowMillis
     val report = store.worldReport()
     val nextFloor = remember(world, data.player.pokemon, now) { WorldSim.nextFloorAt(world, data.player.pokemon, now) }

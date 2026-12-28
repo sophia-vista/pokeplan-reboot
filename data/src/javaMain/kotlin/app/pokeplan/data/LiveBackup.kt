@@ -11,7 +11,7 @@ class LiveBackup(
     private val offsetMillis: () -> Long = { 0L },
 ) {
     fun takeIfDue(live: LiveDocuments, nowMillis: Long): File? {
-        val last = complete().maxOfOrNull { it.name.toLong() }
+        val last = complete().map { it.name.toLong() }.filter { it <= nowMillis }.maxOrNull()
         if (last != null && nowMillis - last < everyMillis) return null
         return take(live, nowMillis)
     }
@@ -19,8 +19,12 @@ class LiveBackup(
     data class Info(val millis: Long, val documents: List<String>, val bytes: Long, val leftOut: List<String> = emptyList(), val missing: Map<String, Int> = emptyMap())
 
     fun list(): List<Info> = complete().sortedByDescending { it.name.toLong() }.map { f ->
-        Info(f.name.toLong(), File(f, DONE).readText().split(",").filter { it.isNotEmpty() }, f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L, leftOutOf(f), missingOf(f))
+        Info(f.name.toLong(), namesOf(f), f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L, leftOutOf(f), missingOf(f))
     }
+
+    private fun namesOf(folder: File): List<String> = File(folder, DONE).readText().split(",").filter { it.isNotEmpty() }
+
+    fun holds(name: String): Boolean = complete().any { f -> name in namesOf(f) && runCatching { read(File(f, "$name.json")) }.getOrNull() != null }
 
     private fun leftOutOf(folder: File): List<String> = File(folder, LEFT).takeIf { it.exists() }?.readText()?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
 
@@ -51,7 +55,7 @@ class LiveBackup(
                 temp.writeText(sealWith?.let { SEALED + it.seal(json) } ?: json)
                 check(temp.renameTo(File(folder, "$name.json"))) { "could not finish the backup of '$name'" }
             }
-            live.unopenable().takeIf { it.isNotEmpty() }?.let { File(folder, LEFT).writeText(it.joinToString(",")) }
+            live.leftOutOf(docs).takeIf { it.isNotEmpty() }?.let { File(folder, LEFT).writeText(it.joinToString(",")) }
             live.missingFiles().takeIf { it.isNotEmpty() }?.let { gone -> File(folder, MISSING).writeText(gone.entries.joinToString(",") { "${it.key}=${it.value}" }) }
             File(folder, DONE).writeText(docs.keys.sorted().joinToString(","))
         } catch (e: Exception) {
@@ -64,7 +68,10 @@ class LiveBackup(
 
     fun prune(nowMillis: Long) {
         val all = complete().associateBy { it.name.toLong() }
-        val stay = if (keep != null) all.keys.sortedDescending().take(keep).toSet() else BackupRetention.keep(all.keys, offsetMillis())
+        val newestFirst = all.keys.sortedDescending()
+        val locked = newestFirst.firstOrNull { it <= nowMillis }?.let { leftOutOf(all.getValue(it)) }.orEmpty()
+        val lastHolding = locked.mapNotNull { name -> newestFirst.firstOrNull { name in namesOf(all.getValue(it)) } }
+        val stay = (if (keep != null) newestFirst.take(keep).toSet() else BackupRetention.keep(all.keys, offsetMillis())) + lastHolding
         all.filterKeys { it !in stay }.values.forEach { it.deleteRecursively() }
         // A folder with no DONE is a take that never finished (a crash); an hour leaves room for one still under way.
         dir.listFiles { f -> f.isDirectory && !File(f, DONE).exists() && (f.name.toLongOrNull() ?: Long.MAX_VALUE) < nowMillis - HOUR }?.forEach { it.deleteRecursively() }
@@ -78,8 +85,7 @@ class LiveBackup(
 
     fun documentsOf(millis: Long): Map<String, String>? {
         val folder = complete().firstOrNull { it.name.toLong() == millis } ?: return null
-        val names = File(folder, DONE).readText().split(",").filter { it.isNotEmpty() }
-        val docs = names.associateWith { read(File(folder, "$it.json")) }
+        val docs = namesOf(folder).associateWith { read(File(folder, "$it.json")) }
         return if (docs.values.any { it == null }) null else docs.mapValues { it.value!! }
     }
 
@@ -96,6 +102,7 @@ class LiveBackup(
 
     fun refreshAfterSealing(live: LiveDocuments, nowMillis: Long): Boolean {
         val fresh = take(live, nowMillis) ?: return false
+        if (leftOutOf(fresh).isNotEmpty()) return false
         for (f in complete()) {
             if (f == fresh) continue
             val inClear = listOf("heal.json", "care.json").any { name -> File(f, name).let { it.exists() && read(it)?.let { text -> !RowCipher.isSealed(text) } == true } }
@@ -110,7 +117,8 @@ class LiveBackup(
     fun newest(): File? = complete().maxByOrNull { it.name.toLong() }
 
     fun restoreNewest(live: LiveDocuments, nowMillis: Long): Boolean {
-        val docs = complete().sortedByDescending { it.name.toLong() }.firstNotNullOfOrNull { documentsOf(it.name.toLong()) } ?: return false
+        val (past, ahead) = complete().sortedByDescending { it.name.toLong() }.partition { it.name.toLong() <= nowMillis }
+        val docs = (past + ahead).firstNotNullOfOrNull { documentsOf(it.name.toLong()) } ?: return false
         live.replaceAll(docs, nowMillis)
         return true
     }
@@ -128,5 +136,8 @@ class LiveBackup(
         const val SEALED = "BK1:"
 
         const val MARGIN = 5L * 1024 * 1024
+
+        fun anySealed(dir: File): Boolean =
+            dir.listFiles().orEmpty().any { folder -> folder.listFiles { f -> f.name.endsWith(".json") }.orEmpty().any { f -> f.reader().use { r -> CharArray(SEALED.length).let { r.read(it) == it.size && String(it) == SEALED } } } }
     }
 }

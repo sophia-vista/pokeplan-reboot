@@ -33,11 +33,11 @@ class OffPhoneBackup(
 
     fun lastMillis(): Long? = copies().firstOrNull()?.millis
 
-    fun due(nowMillis: Long, everyMillis: Long = EVERY): Boolean = lastMillis()?.let { nowMillis - it >= everyMillis } ?: true
+    fun due(nowMillis: Long, everyMillis: Long = EVERY): Boolean = copies().firstOrNull { it.millis <= nowMillis }?.let { nowMillis - it.millis >= everyMillis } ?: true
 
     fun run(live: LiveDocuments, devices: Map<String, RowCipher>, passphrase: String, schema: Int, nowMillis: Long): Result {
         PassphraseSealer.refusal(passphrase)?.let { return Result.Failed(it) }
-        val (whole, leftOut) = try { live.withFiles(live.snapshot(photosApart = true)) to live.unopenable() } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
+        val (whole, leftOut) = try { live.snapshot(photosApart = true).let { live.withFiles(it) to live.leftOutOf(it) } } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
         val docs = whole.documents
         val missing: Map<String, Int>
         if (docs.isEmpty()) return Result.Failed("There is nothing to copy yet.")
