@@ -62,6 +62,7 @@ import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.world.Village
 import app.pokeplan.world.VillageDefender
 import app.pokeplan.world.VillagePhase
+import app.pokeplan.world.VillagePlace
 import app.pokeplan.world.VillagePoint
 import app.pokeplan.world.VillageRun
 import app.pokeplan.world.VillageStand
@@ -212,6 +213,7 @@ private fun facing(dx: Double, dy: Double, side: SpriteAction, up: SpriteAction,
 @Composable
 private fun VillageMap(run: VillageRun?, picked: Int?, still: Boolean, held: Boolean, onPost: (Int) -> Unit) {
     val plate = gamePicture("hisui/village")
+    val posts = (run?.place ?: VillagePlace.JUBILIFE).map.posts
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f).clipToBounds().background(Pixel.Shade)) {
         val wide = constraints.maxWidth
         val unit = wide / Village.MAP.toFloat()
@@ -219,15 +221,15 @@ private fun VillageMap(run: VillageRun?, picked: Int?, still: Boolean, held: Boo
         fun at(point: VillagePoint) = Offset(point.x.toFloat() * unit, point.y.toFloat() * unit)
         plate?.let { Image(it, "Jubilife Village", Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) }
         Canvas(Modifier.fillMaxSize()) {
-            Village.posts.forEachIndexed { i, point ->
+            posts.forEachIndexed { i, point ->
                 val taken = run?.at(i) != null
                 drawCircle(Pixel.Outline.copy(alpha = if (taken) 0.25f else 0.55f), POST_RADIUS * unit, at(point))
                 drawCircle(if (i == picked) Pixel.Yellow else Color.White, POST_RADIUS * unit, at(point), style = Stroke(2 * unit))
             }
             val stand = picked?.let { run?.at(it) }
-            if (run != null && stand != null) drawCircle(Color.White, Village.reach(run, stand.kind).toFloat() * unit, at(Village.posts[stand.post]), style = Stroke(2 * unit))
+            if (run != null && stand != null) drawCircle(Color.White, Village.reach(run, stand.kind).toFloat() * unit, at(posts[stand.post]), style = Stroke(2 * unit))
         }
-        Village.posts.forEachIndexed { i, point ->
+        posts.forEachIndexed { i, point ->
             val here = at(point)
             val half = (POST_RADIUS * unit * 1.5f).toInt()
             val who = run?.at(i)?.kind?.label ?: "free"
@@ -237,11 +239,11 @@ private fun VillageMap(run: VillageRun?, picked: Int?, still: Boolean, held: Boo
             )
         }
         if (run != null) {
-            run.stands.forEach { stand -> key(stand.post, stand.kind) { StandSprite(run, stand, at(Village.posts[stand.post]), scale, still || held) } }
-            run.walkers.forEach { walker -> key(run.wave, walker.id) { FoeSprite(walker, at(Village.spot(walker.gone)), scale, still || held) } }
+            run.stands.forEach { stand -> key(stand.post, stand.kind) { StandSprite(run, stand, at(posts[stand.post]), scale, still || held) } }
+            run.walkers.forEach { walker -> key(run.wave, walker.id) { FoeSprite(run, walker, at(Village.spot(run, walker)), scale, still || held) } }
             Canvas(Modifier.fillMaxSize().zIndex(ABOVE_ALL - 1)) {
                 run.walkers.forEach { walker ->
-                    val here = at(Village.spot(walker.gone))
+                    val here = at(Village.spot(run, walker))
                     val left = here.x - BAR_WIDE / 2 * unit
                     val top = here.y - BAR_LIFT * unit
                     drawRect(Pixel.Outline, Offset(left, top), Size(BAR_WIDE * unit, BAR_HIGH * unit))
@@ -255,7 +257,7 @@ private fun VillageMap(run: VillageRun?, picked: Int?, still: Boolean, held: Boo
 @Composable
 private fun StandSprite(run: VillageRun, stand: VillageStand, at: Offset, scale: Int, still: Boolean) {
     var rested by remember { mutableIntStateOf(stand.strikes) }
-    val from = Village.posts[stand.post]
+    val from = run.place.map.posts[stand.post]
     val dx = stand.aimX - from.x
     val dy = stand.aimY - from.y
     val striking = run.phase == VillagePhase.FIGHT && stand.strikes > rested
@@ -271,9 +273,9 @@ private fun StandSprite(run: VillageRun, stand: VillageStand, at: Offset, scale:
 }
 
 @Composable
-private fun FoeSprite(walker: VillageWalker, at: Offset, scale: Int, still: Boolean) {
-    val here = Village.spot(walker.gone)
-    val next = Village.spot(walker.gone + LOOK_AHEAD)
+private fun FoeSprite(run: VillageRun, walker: VillageWalker, at: Offset, scale: Int, still: Boolean) {
+    val here = Village.spot(run, walker)
+    val next = Village.spot(run, walker, LOOK_AHEAD)
     val dx = next.x - here.x
     val dy = next.y - here.y
     val box = MON_BOX * scale
@@ -286,13 +288,13 @@ private fun FoeSprite(walker: VillageWalker, at: Offset, scale: Int, still: Bool
     }
 }
 
-private fun coming(wave: Int): String = Village.wave(wave).joinToString { (foe, count) -> if (count == 1) foe.label else "$count ${foe.label}" }
+private fun coming(run: VillageRun): String = Village.wave(run).joinToString { (foe, count) -> if (count == 1) foe.label else "$count ${foe.label}" }
 
 @Composable
 private fun Briefing(run: VillageRun) {
     GamePanel(Modifier.fillMaxWidth()) {
-        Text("Next: ${coming(run.wave)}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-        BookLine("Gate", "${run.gate} of ${Village.GATE}")
+        Text("Next: ${coming(run)}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+        BookLine("Gate", "${run.gate} of ${Village.gate(run)}")
         Text("Tap a post to place or train.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     }
 }
@@ -300,11 +302,11 @@ private fun Briefing(run: VillageRun) {
 @Composable
 private fun Fight(run: VillageRun) {
     GamePanel(Modifier.fillMaxWidth()) {
-        Text(coming(run.wave), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-        BookLine("Gate", "${run.gate} of ${Village.GATE}")
-        val left = Village.size(run.wave) - run.sent + run.walkers.size
+        Text(coming(run), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+        BookLine("Gate", "${run.gate} of ${Village.gate(run)}")
+        val left = Village.size(run) - run.sent + run.walkers.size
         BookLine("Still coming", "$left")
-        PixelBar(1f - left / Village.size(run.wave).toFloat(), label = "Wave, $left still coming")
+        PixelBar(1f - left / Village.size(run).toFloat(), label = "Wave, $left still coming")
     }
 }
 

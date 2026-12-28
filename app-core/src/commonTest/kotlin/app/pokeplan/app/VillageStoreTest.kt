@@ -1,10 +1,15 @@
 package app.pokeplan.app
 
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.world.villageNight
 import app.pokeplan.app.world.villageSave
 import app.pokeplan.app.world.villageStart
 import app.pokeplan.world.Village
 import app.pokeplan.world.VillageDefender
+import app.pokeplan.world.VillageFoe
+import app.pokeplan.world.VillagePlace
+import app.pokeplan.world.VillageState
+import app.pokeplan.world.VillageSurvey
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,5 +41,35 @@ class VillageStoreTest {
         val fresh = assertNotNull(s.villageStart().run)
         s.villageSave(Village.place(old, VillageDefender.STARLY, 0))
         assertEquals(fresh, s.data.world.village.run)
+    }
+
+    @Test
+    fun aLockedPlaceDoesNotStart() {
+        val s = store().also { it.start("Red", 25) }
+        assertEquals(null, s.villageStart(VillagePlace.FIELDLANDS).run)
+        assertEquals(null, s.villageNight(emptySet()).run)
+    }
+
+    @Test
+    fun theFullSurveyBringsEnamorusOnce() {
+        val s = store().also { it.start("Red", 25) }
+        val all = VillageSurvey.foes.associateWith { 50 }
+        val almost = VillageState(turned = all, agile = all + (VillageFoe.BIDOOF to 19), guest = all, held = VillagePlace.entries.associateWith { 1 })
+        s.update { it.copy(world = it.world.copy(village = almost)) }
+        val run = assertNotNull(s.villageStart().run)
+        assertEquals(VillageSurvey.tasks.size - 1, run.known)
+        assertEquals(0, s.data.player.pokemon.count { it.speciesId == VillageSurvey.ENAMORUS })
+        s.villageSave(run.copy(agile = mapOf(VillageFoe.BIDOOF to 1)))
+        assertEquals(true, s.data.world.village.enamorus)
+        s.villageSave(run.copy(agile = mapOf(VillageFoe.BIDOOF to 2)))
+        assertEquals(1, s.data.player.pokemon.count { it.speciesId == VillageSurvey.ENAMORUS })
+    }
+
+    @Test
+    fun aVillageSavedBeforeTheCampaignStillOpens() {
+        val s = store().also { it.start("Red", 25) }
+        s.update { it.copy(world = it.world.copy(village = VillageState(best = 10, stars = 3, wins = 2))) }
+        assertEquals(VillagePlace.FIELDLANDS, store().villageStart(VillagePlace.FIELDLANDS).run?.place)
+        assertEquals(3, s.data.world.village.starsOf(VillagePlace.JUBILIFE))
     }
 }

@@ -185,7 +185,23 @@ First slice, Village Defence (owner's plan, 27 December 2026). Rules in `world-c
 - **Stars** for a held village: 3 with 18 of the gate left, 2 with 10, else 1. The best is kept.
 - **Saved** at every step and in the middle of a wave. A wave pauses when the app is left, and only moves while watched.
 - **Kept apart:** supplies buy only village things. No Poké, XP, eggs or items, and no PC Pokémon joins.
-- **Not built:** more maps, strong and agile style, crafting, walls, Noble patterns, survey tasks, hard modifiers, the endless night and Enamorus.
+- **Campaign** (owner, 28 December 2026): six places, ten waves each. Holding one opens the next. Rules in `VillagePlaces.kt` *(tune)*.
+
+| Place | Its rule | Its Noble, and what it does |
+|---|---|---|
+| Jubilife Village | One road | Kleavor: cannot be slowed (true of every Noble) |
+| Obsidian Fieldlands | Two roads meet before the gate | Alpha Snorlax: stops to eat for 3 s in every 10 and takes half harm then |
+| Crimson Mirelands | Mud: 40% slower for walkers, 30% slower strikes for a post in it. Croagunk and Swinub do not mind it | Lilligant: every 3 s heals everyone near it by 15% |
+| Cobalt Coastlands | Fliers cross the water and skip the road | Arcanine: runs at three times its pace for 1 s in every 6 |
+| Coronet Highlands | A short road and six posts | Electrode: beaten close to the gate, it still bursts for 8 |
+| Alabaster Icelands | Walkers slide after each bend | Avalugg: those behind it take half harm |
+
+- **Style,** from the second place on, changed between waves for free. Strong: 70% harder and 70% slower, and nothing guards against it (armour, a meal, Avalugg). Agile: 40% softer, 45% faster. In the bot tests the Fieldlands and the Icelands fall without the right style.
+- **Survey:** three tasks for each of the 13 Pokémon that walk the roads: turn back 50, 20 by a defender in agile style, 10 while the guest stands. Each task done makes every defender hit 1% harder, from the next defence on. Losing a defence keeps what was counted.
+- **Endless night,** after the sixth place, on Jubilife's road: waves never stop, a Noble leads every tenth, and every ten waves everyone is 45% tougher. Three switches make it harder: a third fewer supplies, no guest, a gate of 10. The best wave is kept for each number of switches.
+- **Enamorus** joins the PC once, when all six places are held and all 39 tasks are done.
+- **An older save** that held the village keeps its stars and finds the Fieldlands open.
+- **Not built:** the pages for places, style, survey and night (they follow the new page layout), crafting and walls.
 
 ### Unova in detail
 
@@ -300,7 +316,7 @@ Checked at 0.525.0. A game is finished when it has all three layers. The owner w
 | Poké Pelago | Session | A use for beans once the isles are grown, expeditions, decorating, rare visitors, Manaphy |
 | Stadium League | One career | Club cups, new scenarios, rarer skills, Kubfu |
 | Ace Tournament | One tournament | Cups by type, generation and rule, a rental draft, a streak ladder, Ogerpon |
-| Village Defence | One map of ten waves | More maps, agile and strong style, Nobles, survey tasks, an endless night, Enamorus |
+| Village Defence | One map of ten waves; the rules of the campaign, survey and endless night | Their pages |
 
 ## Ideas
 

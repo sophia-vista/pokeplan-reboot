@@ -248,7 +248,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Unova's Join Avenue | `world-core` `Avenue.kt`, `AvenueIdle.kt`, `AvenueRegulars.kt`; `app-core` `world/AvenueRegularActions.kt`; `composeApp` `ui/world/WorldAvenue.kt`, `WorldAvenueMap.kt` |
 | Kalos's Battle Maison | `world-core` `Maison.kt`, `MaisonBattle.kt`, `MaisonChallenge.kt`, `MaisonTeams.kt`; `composeApp` `ui/world/WorldMaison.kt`, `WorldMaisonDuel.kt` |
 | Alola's Poké Pelago | `world-core` `Pelago.kt`; `app-core` `world/PelagoActions.kt`; `composeApp` `ui/world/WorldPelago.kt` |
-| Hisui's Village Defence | `world-core` `Village.kt`; `app-core` `world/VillageActions.kt`; `composeApp` `ui/world/WorldVillage.kt` |
+| Hisui's Village Defence | `world-core` `Village.kt`, `VillagePlaces.kt`, `VillageSurvey.kt`; `app-core` `world/VillageActions.kt`; `composeApp` `ui/world/WorldVillage.kt` |
 
 **Store:** `GameStore`, through the `world...` functions in `app-core` `world/WorldActions.kt`.
 
