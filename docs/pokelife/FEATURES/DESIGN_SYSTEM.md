@@ -65,10 +65,10 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 - **Four bottom tabs are the only app-wide navigation:** Home, Modules, Pokémon, Me. They stay visible inside a module. A module page has no module switcher: tapping Modules again returns to the list.
 - **A module opens on its today screen** in one tap from its Home card or from Modules. The six share `ModuleHome`, `TodayStack` and `TodayBox`; until a module has its own lead, the companion stands in its scene. Every today screen has the same order: the lead Pokémon scene, one framed box titled Today with what is due from each domain, the Quick action keys, the one-line rows (Quick fill, next visit, progress to a Pokémon), the party, then the box for a found Pokémon. In BASE the house is that scene, and tapping it opens the inside.
 - **The scene on a today screen** shows the module's lead, which walks about and reacts to a tap. A Pokémon that the player's actions attracted appears there too, and its progress is one line, not a box.
-- **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. Not built (REP-163).
+- **Every domain page of the six life modules opens on a smaller scene** with a place of its own. Rows carry a real game item as their icon, a page leads with one large chart where it has figures, and keys repeat what is done often. Pages for writing (a note, a journal entry) stay plain. The lead does not speak in a bubble. What is left is REP-163.
 - **Two scene heights** in the six life modules (owner, 23 December 2026): 208 dp on a today screen, 128 dp on every other page, the hot spring, Dream and Visitors with its play box included. Views the player is inside, the breathing break and a focus session, keep their own size.
 - **Where Pokémon stand in a scene.** Feet on open, level ground. Never on a wall, rock, plant, roof, plank or counter, and only swimmers in deep water. Nobody is cut off by the edge, overlaps another, or hides the thing the place is known for. The lead stands nearest and near the middle; others stand to the sides. A Pokémon behind something is drawn behind it. Each place has its own checked standing spots and walking area. On module pages the lead stands mid-scene, or in front of a tree, house or hay that fills the middle. A shop keeps its Mystery Dungeon keeper behind the counter: Kangaskhan on Stock, the green and purple Kecleon on Shopping, each greeting you in a dialogue box below the scene, and the lead stands in front of the counter.
-- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps. Built for PLAN, CARE and LINK; the rest not built (REP-163):
+- **All module scenes come from one set, Pokémon Mystery Dungeon** (Rescue Team and Explorers), so that they match the sprites. Never mix in battle scenes or main-game maps:
 
 | Page | Place |
 |---|---|
@@ -76,7 +76,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | CARE | Healing Forest |
 | CARE, Calm | The Hot Spring of Explorers (`assets/sky-maps/P02P01A.png`) |
 | CARE, Dream | Mist Rise Forest |
-| HEAL | Mt. Discipline. Shown in the mockup and accepted: Activity in Safari, Body at Waterfall Lake, Records at Turtleshell Pond |
+| HEAL | Mt. Discipline. Activity in Safari, Body at Waterfall Lake, Records at Turtleshell Pond |
 | MINT | Boulder Cave |
 | BASE | The house (`../MODULES/BASE.md`) |
 | LINK | Beau Plains |
@@ -413,35 +413,32 @@ A card pays 1 candy, 10 Poké, 2 points and lead +1, once per record. A supply a
 
 ## As built
 
-Read from the code at 0.389.0, not looked at on a phone.
+Read from the code at 0.525.0, not looked at on a phone.
 
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
-- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence. Not looked at on a phone.
-- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. It has a line for each group under "Settings" above, with AI prompt and Stats; Launcher is there on Android. Not looked at on a phone.
-- **Space between boxes is not even.** The rule is 16. Home, Me, Modules, WORLD, PLAN, HEAL and MINT use 16. CARE, BASE, LINK, Focus and the Pokédex list use 12.
-- **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's menu also lists Goals and Connections. WORLD's lists Explore, Expeditions, Town, Journal, Game Corner and Settings.
+- **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence.
+- **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. It has a line for each group under "Settings" above, with AI prompt and Stats; Launcher is there on Android.
+- **Space between boxes is not even.** The rule is 16, and the shared page frame gives it. Focus and CARE's writing pages still use 12, and the today pages of BASE and LINK set their own gaps.
+- **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's Goals open from Today and from the pages they belong to, and Connections from its Settings and Today.
 - **Settings:** a module's Settings hold only their own, with lines at the foot to Me's notifications, rewards and lock (PLAN has no lock line, WORLD only notifications). The reminder switches, reward switches, locks, export and erase are in Me.
 - **GEAR** opens from a key in the Modules header.
-- **Today screens** have not been compared with the agreed order, except BASE, which opens on the room.
-- **WORLD's page** has its own order (region, expeditions) and no party.
+- **Today screens** of the six life modules share one layout (`ModuleHome`, `TodayStack`, `TodayBox`) in the agreed order.
+- **WORLD's page** has its own order (the team on the way, what waits, free teams) and no party.
 - **Search:** some lists also show a visible Search key that opens the pull-down: Tasks, the CARE journal, the LINK timeline and GEAR.
 - **Focus from a task** is a clock key on the task's row, one of the few row keys.
 - **Swipe to delete** is on saved records in every module that offers Undo. Deletes that ask first, cannot be undone, or remove an installment plan have no swipe.
 - **Typed dates** follow the phone's day and month order.
 - **Wording:** some keys still say Log, such as **Log care** and **Log maintenance done** in BASE.
-- **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap. Not looked at on a phone.
-- **Tests that hold these rules:** raw sizes and colours per file (the budget only goes down), contrast, letter centring, long wording, middle dots. No test checks that a gap uses the right size or that things line up. That needs a look at a real screenshot in both palettes, on every change to a screen.
+- **Titles and key labels** are bitmap letters that grow with the phone's text size in whole steps, and wrap.
+- **Tests that hold these rules:** raw sizes and colours per file (the budget only goes down), contrast, letter centring, long wording, middle dots. `LayoutSpacingTest` checks the gaps between keys and text on the pages it opens. No test checks that every gap uses the right size or that things line up. That needs a look at a real screenshot in both palettes, on every change to a screen.
 
 ## Decided, not built
 
-- **REP-177:** the faults the owner confirmed on real screens (uneven gaps between boxes and keys, uneven key heights and widths, Berry plots text against its frame), fewer frames as under "Frames and page layout", one style for every form, empty modules with their scene and one key, and ready examples (chores, supplies, upkeep, lists) only while a page is empty.
+- **REP-177:** the faults the owner confirmed on real screens (uneven gaps between boxes and keys, uneven key heights and widths, Berry plots text against its frame), fewer frames as under "Frames and page layout", the last forms in the one style, empty modules with their scene and one key, and ready examples (chores, supplies, upkeep, lists) only while a page is empty.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
 - **REP-221:** choosing the drinks to add in HEAL, and one line for each setting on the module Settings pages that still use fields.
-- **REP-163:** one order for every today screen, GEAR as a row in the Modules list.
+- **REP-163:** GEAR as a row in the Modules list, and a scene, item icons and one large chart on the domain pages that still lack them.
 
 ## Ideas
-
-Undecided:
-
 
 A new feature most often meets these rules: four tabs, domains in the menu and not features, one main key, one frame per group, one accent per module. An idea may bend one if it names it.
