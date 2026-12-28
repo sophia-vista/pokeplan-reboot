@@ -12,11 +12,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.markRewardsSeen
+import app.pokeplan.app.platform.DeviceGate
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.mint.AccountType
 import app.pokeplan.mint.TrendSpan
 import app.pokeplan.mint.TxType
+import app.pokeplan.ui.integrations.jump
 import app.pokeplan.ui.mint.MintSection
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.theme.Pixel
@@ -46,13 +48,13 @@ class MintReportsTest {
 
     private fun millis(day: LocalDate) = day.atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds() + 43_200_000L
 
-    private fun model(months: Boolean = true): AppModel {
+    private fun model(months: Boolean = true, gate: DeviceGate? = null): AppModel {
         val clock = object : Clock {
             var now = millis(LocalDate(2026, 9, 1))
             override fun nowMillis() = now
         }
         val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
-        val model = AppModel(store)
+        val model = AppModel(store, gate = gate)
         if (!months) clock.now = millis(LocalDate(2026, 12, 20))
         val wallet = model.mint.addAccount("Wallet", AccountType.EWALLET, "PHP", 5_000_000).record!!.id
         if (months) for ((month, spent) in listOf(9 to 412_300L, 10 to 623_400L, 11 to 481_200L)) {
@@ -143,5 +145,77 @@ class MintReportsTest {
         page(model) { p -> p.tap("December") }
         assertEquals(MintSection.PLANS, model.mintSection)
         assertEquals(2, model.mintPlansTab)
+    }
+
+    private fun stats(model: AppModel, block: (Page) -> Unit) {
+        val scene = ImageComposeScene(width = 540, height = 1500, density = Density(1.5f, 1f)) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 4) } }
+        }
+        try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
+    }
+
+    @Test
+    fun theStatsLineOpensReportsWithNoAmountOnIt() {
+        val model = model().also { it.currentTab = Tab.ME; it.module = null; it.mintSection = null; it.mintPlansTab = 0 }
+        stats(model) { p ->
+            assertShows(p, "Plan progress", "Care trends", "Mint reports")
+            assertFalse("\u20B1" in p.everything())
+            p.tap("Mint reports")
+        }
+        assertEquals(Tab.MODULES, model.tabRequest)
+        assertEquals(Module.MINT, model.module)
+        assertEquals(MintSection.PLANS, model.mintSection)
+        assertEquals(2, model.mintPlansTab)
+    }
+
+    @Test
+    fun theStatsLineIsLeftOutWhenMintIsNotInUse() {
+        val model = model()
+        model.store.changeSettings { it.copy(hiddenModules = setOf(Module.MINT.name)) }
+        stats(model) { p -> assertFalse("Mint reports" in p.everything()) }
+    }
+
+    @Test
+    fun backFromReportsReturnsToStatsOnceAndLeavesMintAsItWas() {
+        val model = model().also { it.currentTab = Tab.ME; it.module = null; it.mintSection = MintSection.PLANS; it.mintPlansTab = 0 }
+        jump(model, null) { model.open(Place.MINT, false); model.openReports() }
+        model.leaveReports()
+        assertEquals(Tab.ME, model.tabRequest)
+        assertEquals(null, model.module)
+        assertEquals(MintSection.PLANS, model.mintSection)
+        assertEquals(0, model.mintPlansTab)
+        model.openReports()
+        model.leaveReports()
+        assertEquals(null, model.recordReturn)
+    }
+
+    @Test
+    fun aLockedMintAsksFirstAndBackReturnsToStats() {
+        val shut = object : DeviceGate {
+            override fun available() = true
+            override fun authenticate(onResult: (Boolean) -> Unit) = onResult(false)
+            override fun leftAt() = 0L
+        }
+        val model = model(gate = shut).also { it.currentTab = Tab.ME; it.module = null; it.mint.setGate(true) }
+        jump(model, null) { model.open(Place.MINT, false); model.openReports() }
+        model.tabRequest = null
+        page(model) { p ->
+            assertShows(p, "Mint is locked")
+            assertFalse("Net position" in p.everything())
+            p.tap("Back")
+        }
+        assertEquals(Tab.ME, model.tabRequest)
+        assertEquals(null, model.module)
+    }
+
+    @Test
+    fun reportsOpenedInsideMintForgetsAnEarlierJump() {
+        val model = model().also { it.currentTab = Tab.HOME }
+        jump(model, null) { model.open(Place.MINT, false); model.mintPlansTab = 1; model.mintSection = MintSection.PLANS }
+        model.tabRequest = null
+        model.openReports()
+        model.leaveReports()
+        assertEquals(null, model.tabRequest)
+        assertEquals(MintSection.PLANS, model.mintSection)
     }
 }

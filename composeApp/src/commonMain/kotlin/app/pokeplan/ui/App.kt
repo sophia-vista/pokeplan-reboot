@@ -372,6 +372,7 @@ class AppModel(
     private var reportsFrom: MintSection? = null
 
     internal fun openReports(from: MintSection? = null) {
+        recordReturn = null
         reportsFrom = from
         mintPlansTab = 2
         mintSection = MintSection.PLANS
@@ -382,7 +383,7 @@ class AppModel(
         if (mintPlansTab == 2) mintPlansTab = 0
     }
 
-    internal fun leaveReports() {
+    internal fun leaveReports() = backOr {
         val back = reportsFrom
         reportsFrom = null
         if (back != null) mintSection = back else mintPlansTab = 0

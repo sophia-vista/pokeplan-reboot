@@ -36,6 +36,8 @@ import app.pokeplan.ui.Portrait
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.AppVersion
 import app.pokeplan.ui.AppFormats
+import app.pokeplan.ui.Place
+import app.pokeplan.ui.integrations.jump
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.focusRing
 import androidx.compose.foundation.layout.defaultMinSize
@@ -227,6 +229,10 @@ private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
         listOf(MeSection.PROGRESS, MeSection.TRENDS).forEach { page ->
             Rule()
             MeLine(page.label, "") { open(page) }
+        }
+        if (model.uses(Module.MINT)) {
+            Rule()
+            MeLine("Mint reports", "") { jump(model, null) { model.open(Place.MINT, false); model.openReports() } }
         }
     }
 }

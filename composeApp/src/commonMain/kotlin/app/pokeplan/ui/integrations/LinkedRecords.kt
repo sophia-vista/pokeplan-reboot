@@ -86,12 +86,12 @@ internal fun openRecord(model: AppModel, ref: RecordRef, from: RecordRef? = null
 
 internal fun jump(model: AppModel, from: RecordRef?, navigate: () -> Unit) {
     val tab = model.currentTab
-    val code = model.navCode(); val mint = model.mintSection; val heal = model.healSection; val person = model.linkPersonId
+    val code = model.navCode(); val mint = model.mintSection; val plans = model.mintPlansTab; val heal = model.healSection; val person = model.linkPersonId
     navigate()
     model.tabRequest = Tab.MODULES
     model.recordReturn = RecordReturn(tab, model.landingKey()) {
         if (from != null) openRecordHere(model, from)
-        else { model.restoreNav(code); model.mintSection = mint; model.healSection = heal; model.linkPersonId = person }
+        else { model.restoreNav(code); model.mintSection = mint; model.mintPlansTab = plans; model.healSection = heal; model.linkPersonId = person }
     }
 }
 
