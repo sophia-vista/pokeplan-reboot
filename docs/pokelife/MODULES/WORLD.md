@@ -142,6 +142,7 @@ A one-time reward is never paid a second time: not a floor's milestone, a Guardi
 - **Sending** has three steps: place, team, start. Back and Next keep the choices. Both quick keys stay.
 - Recall is always free. It settles the time up to that moment and keeps everything earned.
 - **One tap:** Send again (same team, same place), Send all idle (each idle team to its last place, or the best open one), Fill empty teams, Recall all.
+- **The team's floor on a small map** (owner, 28 December 2026): an open team that explores or gathers shows its floor. What it has walked is blue, the rest faint, the team a yellow dot, with the stairs. It moves with the floor's own time and changes nothing about the trip. Battle teams have none. `../DRAWINGS/team-map.png`.
 - **All teams** shows every team of the three views on one page with what it is doing.
 
 ### How a trip runs

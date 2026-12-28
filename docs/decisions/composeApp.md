@@ -3040,3 +3040,7 @@ The battle engine names a move and its uses, not its type. `AceTournament.type` 
 ### No menu key in a region game
 
 The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.
+
+### Guild Expedition's next turn waits for the last one
+
+`DiveScene` plays a turn, then asks for the next. The walk so follows the animation instead of a timer, stops with the app in the background, and cannot run ahead of what is shown. With Reduce motion it waits the same time without drawing it.

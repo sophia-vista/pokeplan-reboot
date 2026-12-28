@@ -181,21 +181,24 @@ internal fun SheetHead(title: String, right: String = "", color: Color = Pixel.I
 @Composable
 internal fun MoveKey(
     name: String, type: PokemonType?, modifier: Modifier = Modifier, uses: String = "", tag: String = "", note: String = "",
-    ready: Boolean = true, picked: Boolean = false, state: String = "", enabled: Boolean = true, onClick: (() -> Unit)? = null,
+    ready: Boolean = true, picked: Boolean = false, state: String = "", enabled: Boolean = true, mark: String = "", does: String = "Use $name", onClick: (() -> Unit)? = null,
 ) {
     val live = onClick != null && ready
     val ink = if (ready) Pixel.Ink else Pixel.InkSoft
     Column(
         modifier.defaultMinSize(minHeight = Spacing.Target).pickFrame(picked)
             .border(Sizes.Line, if (live) Module.WORLD.look.accent else Pixel.Border)
-            .then(if (onClick == null) Modifier else Modifier.quietClickable(enabled = enabled, onClickLabel = "Use $name", onClick = onClick))
+            .then(if (onClick == null) Modifier else Modifier.quietClickable(enabled = enabled, onClickLabel = does, onClick = onClick))
             .semantics(mergeDescendants = true) {
                 if (state.isNotEmpty()) stateDescription = state
                 if (picked) selected = true
             }.padding(horizontal = Spacing.M, vertical = Spacing.S),
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
-        Text(name, style = MaterialTheme.typography.bodyLarge, color = ink)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = ink)
+            if (mark.isNotEmpty()) Text(mark, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning, maxLines = 1)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
             type?.let { TypePlate(it, width = Sizes.SpriteS) }
             Text(tag, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)

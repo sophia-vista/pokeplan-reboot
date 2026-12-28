@@ -242,7 +242,8 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Story scene model and staging | `story/StoryModels.kt`, `story/SceneState.kt`, `story/ScriptDsl.kt` |
 | Economy simulation, printed story script | `./gradlew :world-core:simulateWorldEconomy`, `./gradlew :world-core:storyScript` |
 | Galar's Stadium League: seasons, training, battles, graduates | `world-core` `Stadium.kt`; `app-core` `world/StadiumActions.kt`; `composeApp` `ui/world/WorldStadium.kt` |
-| Guild Expedition: turns, sections and doors, run upgrades | `world-core` `DeepDive.kt`, `DiveRun.kt`, `DivePerks.kt`, `DiveGrid.kt` (fights on `grid/GridBattle.kt`), `DiveStats.kt` (levels, damage), `DiveWalls.kt`; `composeApp` `ui/world/WorldDeepDive.kt`, `DiveChoice.kt`, `DiveHud.kt`, `DiveMinimap.kt` |
+| Guild Expedition: turns, sections, run upgrades | `world-core` `DeepDive.kt`, `DiveRun.kt`, `DivePerks.kt`, `DivePilot.kt` (walks by itself), `DiveRoute.kt` (paths), `DivePlan.kt` (ways to fight, boss plan), `DiveEvents.kt` (choices), `DiveFloors.kt`, `DiveRangeTable.kt` (generated), `DiveGrid.kt` (fights on `grid/GridBattle.kt`), `DiveStats.kt` (levels, damage); `composeApp` `ui/world/WorldDeepDive.kt`, `DiveFight.kt`, `DiveRouteMap.kt`, `DiveChoice.kt`, `DiveHud.kt`, `DiveMinimap.kt` |
+| A team's floor on a small map | `world-core` `TripFloors.kt`; `composeApp` `ui/world/TripMap.kt` |
 | Rescue Base | `world-core` `RescueBase.kt`, `RescueFoes.kt`; `composeApp` `ui/world/WorldRescueBase.kt` |
 | Kanto's Safari Zone | `world-core` `SafariIdle.kt`; `composeApp` `ui/world/WorldSafari.kt`, `WorldSafariIdle.kt`, `WorldSafariMap.kt` |
 | Sinnoh's Underground | `world-core` `Underground.kt`, `UndergroundCamp.kt`; `composeApp` `ui/world/WorldUnderground.kt` and the other `WorldUnderground*` files |
