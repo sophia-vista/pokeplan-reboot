@@ -35,11 +35,29 @@ Session start also fires when a session or a sub-agent compacts its context. Eac
 
 ### release-apk
 
-A publish is never cancelled half way, because `latest` is deleted and then created again. Only `main` publishes, so a manual run on another branch cannot replace what the phone updates to.
+A publish is never cancelled half way, because `latest` is deleted and then created again. Only `main` publishes, so a manual run on another branch cannot replace what the phone updates to; it only runs the tests.
 
 ### Release workflow concurrency
 
-The release workflow runs in one concurrency group (`latest-apk`) with `cancel-in-progress: false`, so two merges close together cannot delete each other's release halfway.
+The release workflow runs in one concurrency group per branch (`latest-apk-<ref>`) with `cancel-in-progress: false`, so two merges close together cannot delete each other's release halfway. GitHub keeps one waiting run per group and cancels the one before it; the newer merge's release then carries both. The branch is in the name because a run started by hand on a branch would otherwise cancel a waiting release of `main`.
+
+### Tests before a release
+
+Until 28 December 2026 a merge was published without a test run on GitHub (REP-316). Now the `tests` job runs `jvmTest` and `:androidApp:testDebugUnitTest`, and the `apk` job needs it, so one failure publishes nothing and the phone keeps its version. The next green merge publishes the blocked changes too: the version and the notes count from the last published tag.
+
+- **Two jobs, one after the other.** The tests get a read-only token and their own time limit, so a slow test cannot cut a publish in half. A run started by hand on a branch runs the tests and publishes nothing, which is how to try a workflow change before it is merged. Running both jobs at once would need the APK passed on as an artifact, which hit the storage quota before.
+- **`-PfreshTests`** turns off Gradle's build cache for tests. Some tests read files Gradle does not track (`androidApp`'s fixtures, `data`'s old databases), so a cached pass could hide a failure. Compiling still uses the cache.
+- **`--continue`** lists every failing test in one run. It still fails.
+- **Changelog fragments are checked in `jvmTest`.** Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
+- `tools/update/test_release_workflow.py` is part of `jvmTest` and fails when one of these rules is lost.
+
+### An old commit cannot replace a newer app
+
+`version.py newest` stops the publish when the newest `vX.Y.Z` tag is not in the commit's history. Without it, "Re-run jobs" on an old failed run would give old code a new, higher version number and the phone would install it. Re-running the newest commit is still allowed, so a publish that stopped halfway can be finished.
+
+### Pinned actions
+
+A tag such as `v4` can be moved to other code, so each action is named by its commit. Pinned on 28 December 2026 to what `v4` meant then: `actions/checkout` 4.4.0, `actions/setup-java` 4.9.1, `gradle/actions` 4.4.3. Pillow is checked against the hashes in `tools/assets/requirements.txt` (Python 3.11 to 3.15, 64-bit Linux). To update, take the commit of the new version (`git ls-remote`, the `^{}` line when there is one) and change it in both jobs and here.
 
 ### The update manifests beside the APK
 

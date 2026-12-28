@@ -57,12 +57,13 @@ Checked at 0.389.0.
 | Gate | Command | When |
 |---|---|---|
 | **The gate** | `./gradlew jvmTest` | Once, on the merged head, before the pull request |
-| Android | `./gradlew :androidApp:testDebugUnitTest` | After touching `androidApp/` or an `androidMain` source set |
+| Android | `./gradlew :androidApp:testDebugUnitTest` | With the gate, when Kotlin, resources or Gradle files changed. It also compiles the Android app |
+| Release | `./gradlew jvmTest :androidApp:testDebugUnitTest -PfreshTests` | By GitHub, before every release. One failure and nothing is published |
 | Screenshots | `./gradlew jvmTest -Pscreenshots`, or `ScreenshotTest` by name | When screens change. The gate skips them |
 | Targeted | `:module:jvmTest --tests ...`, `:composeApp:compileKotlinJvm` | While working |
 | Dex data | `python3 -I tools/species/generate.py`, then no difference in the Dex files | After touching `tools/species` |
 
-The local gate decides a merge. No tests run on GitHub.
+The local gate decides a merge. GitHub runs the same tests on `main` before it publishes, and nowhere else.
 
 What the gate includes besides ordinary tests:
 

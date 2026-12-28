@@ -177,7 +177,7 @@ Owner decisions of 25 December 2026. Scope: the whole "Pokémon and economy" sec
 
 | Id | Still open | Needs | Priority |
 |---|---|---|---|
-| REP-316 | **Before a release, run the tests:** a failing test still publishes to the phone, and the gate does not compile the Android app for shared changes. Pinned and checksummed release actions | The owner accepts the Actions minutes | - |
+| REP-316 | **The Gradle download has no checksum:** add `distributionSha256Sum` to `gradle-wrapper.properties`, and change it with every Gradle upgrade. The rest is built: tests before a release, pinned actions | A session that can reach `services.gradle.org` | - |
 | REP-299 | **Dead code:** `TaskDomainPills`, `ItemMenuKey`, `RecipeBody`, and the unused `worldScroll` setting and `import_warning` table | Ask first for the stored field and table | - |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens | - |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again. The `small` build type shrinks and installs beside the app | The owner installs `assembleSmall` and says whether it opens; a diagnostics report if not | - |

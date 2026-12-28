@@ -7,8 +7,11 @@ plugins {
     alias(libs.plugins.composeCompiler) apply false
 }
 
+val freshTests = providers.gradleProperty("freshTests").isPresent
+
 subprojects {
     tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+        outputs.doNotCacheIf("-PfreshTests runs every test") { freshTests }
         testLogging {
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
             showStackTraces = true
@@ -23,7 +26,7 @@ val commentRatchet by tasks.registering(Exec::class) {
     commandLine("python3", "tools/comments/comments.py", if (providers.gradleProperty("updateCommentBaseline").isPresent) "update" else "check")
 }
 
-val toolTests = listOf("versionToolTest" to "tools/update/test_version.py", "commentToolTest" to "tools/comments/test_comments.py").map { (name, script) ->
+val toolTests = listOf("versionToolTest" to "tools/update/test_version.py", "releaseWorkflowTest" to "tools/update/test_release_workflow.py", "commentToolTest" to "tools/comments/test_comments.py").map { (name, script) ->
     tasks.register<Exec>(name) {
         group = "verification"
         description = "Runs $script."
