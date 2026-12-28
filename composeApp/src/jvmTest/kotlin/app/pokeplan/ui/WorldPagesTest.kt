@@ -46,6 +46,11 @@ class WorldPagesTest {
 
         fun hasControl(label: String) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }.any { n -> n.config.contains(SemanticsActions.OnClick) && label in words(n) }
 
+        fun until(done: () -> Boolean) {
+            val deadline = System.nanoTime() + 10_000_000_000
+            while (!done() && System.nanoTime() < deadline) settle(5)
+        }
+
         fun press(label: String) {
             val deadline = System.nanoTime() + 10_000_000_000
             while (!hasControl(label) && System.nanoTime() < deadline) settle(5)
@@ -199,6 +204,7 @@ class WorldPagesTest {
             press("Restart WORLD")
             press("Restart")
             settle(60)
+            if (answer == "Backed up.") until { model.data.world.xp == 0 }
         }
         return model
     }
@@ -246,6 +252,7 @@ class WorldPagesTest {
             assertTrue(hasControl("Charizard") && hasControl("Gengar"))
             press("Any type")
             press("Ghost")
+            until { hasControl("Gengar") && !hasControl("Charizard") }
             assertTrue(hasControl("Gengar") && !hasControl("Charizard"))
         }
     }
