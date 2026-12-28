@@ -1,6 +1,6 @@
 ---
 name: swarm-workflow
-description: PokéLife specifics for delegation and token use (the general rules are in the personal kit): when to use the project agents (scout, spec-reader, builder, docs-writer, gate), when not to, model and effort choice, and keeping Gradle output and images out of context. Use at session start, before spawning a sub-agent, before a long build, or when deciding who does a task.
+description: "PokéLife specifics for delegation and token use (the general rules are in the personal kit): when to use the project agents (scout, spec-reader, builder, docs-writer, gate), when not to, model and effort choice, and keeping Gradle output and images out of context. Use at session start, before spawning a sub-agent, before a long build, or when deciding who does a task."
 ---
 
 # Swarm workflow and token use

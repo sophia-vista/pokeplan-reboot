@@ -14,7 +14,9 @@ already holds the rule and the entry only points to it.
 
 A cloud session starts from a shallow clone. Where `main`'s history is cut off, every old merged branch counts as unmerged, so false branches were listed and unrelated claims were refused (26 December 2026). Both hooks fetch 1,000 more commits of `main` when fewer are present: about 5 seconds, once per container. A branch that still shares no history with `main` is counted as not comparable instead of being shown as in flight.
 
-## `.claude/hooks/session-start.sh`
+## `tools/setup-cloud.sh` and `.claude/hooks/session-start.sh`
+
+Codex runs the shared installer synchronously. Claude Code wraps it in a remote-only asynchronous hook so local sessions skip provisioning.
 
 ### Android SDK level in session-start.sh
 
