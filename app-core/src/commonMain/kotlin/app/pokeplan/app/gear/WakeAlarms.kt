@@ -1,6 +1,7 @@
 package app.pokeplan.app.gear
 
 import app.pokeplan.app.AppData
+import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.kit.DatePattern
 import app.pokeplan.kit.DisplayFormat
@@ -164,7 +165,7 @@ object WakeAlarms {
         return found?.let(::waker)
     }
 
-    private fun waker(p: OwnedPokemon) = Waker(p.id, p.speciesId, p.form.id, p.cosmeticForm, p.isShiny, p.nickname)
+    private fun waker(p: OwnedPokemon) = Waker(p.id, p.speciesId, p.shownForm.id, CosmeticForms.artKey(p), p.isShiny, p.nickname)
 
     fun shelve(data: AppData, old: WakeShelf): WakeShelf {
         val all = data.gear.alarms
