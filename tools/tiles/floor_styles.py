@@ -19,15 +19,9 @@ SHAPES = {0: "L", 1: "S", 3: "R", 4: "X", 6: "I", 7: "C", 8: "L", 9: "B", 10: "O
 UNNAMED = re.compile(r"^(Boss|D)\d+$|Dummy|^Autopilot$|^Dojo|^Rescue$|^Test Dungeon$")
 GENERAL = re.compile(r"^(Destiny Tower|Zero Isle.*|Purity Forest|Joyous Tower|Wish Cave|Western Cave|Silver Trench)$")
 WHOLE = {
-    "tiny-woods": "Tiny Woods", "thunderwave-cave": "Thunderwave Cave", "mt-steel": "Mt. Steel", "sky-tower": "Sky Tower",
+    "thunderwave-cave": "Thunderwave Cave", "mt-steel": "Mt. Steel", "sky-tower": "Sky Tower",
     "mt-freeze": "Mt. Freeze", "wish-cave": "Wish Cave", "waterfall-cave": "Waterfall Cave", "temporal-tower": "Temporal Tower",
     "world-abyss": "World Abyss", "deep-dusk-forest-autumn": "Deep Dusk Forest",
-}
-SAME = {
-    "lush-prairie": "ex-090", "apple-woods": "ex-005", "dusk-forest": "ex-033", "deep-dusk-forest": "ex-035", "drenched-bluff": "ex-002",
-    "craggy-coast": "ex-006", "beach-cave": "ex-001", "brine-cave": "ex-039", "crystal-cave": "ex-022", "crystal-cave-deep": "ex-023",
-    "crystal-crossing": "ex-024", "dark-hill": "ex-028", "dark-hill-deep": "ex-029", "deep-sealed-ruin": "ex-031", "concealed-ruins": "ex-050",
-    "amp-plains": "ex-014",
 }
 
 
@@ -101,7 +95,7 @@ def look(sheet):
     return numpy.concatenate([part.mean((0, 1)) for part in (ground, wall)] + [part.std((0, 1)) for part in (ground, wall)])
 
 
-def table(dungeons, prefix, width):
+def table(dungeons, prefix):
     by_sheet, whole = defaultdict(list), {}
     for name, rows in dungeons:
         if UNNAMED.search(name):
@@ -133,12 +127,12 @@ def main():
     p.add_argument("--red", type=Path, required=True)
     p.add_argument("--sky", type=Path, required=True)
     args = p.parse_args()
-    red, red_whole = table(list(rescue(args.red)), "rr", 2)
-    sky, sky_whole = table(list(explorers(args.sky)), "ex", 3)
+    red, red_whole = table(list(rescue(args.red)), "rr")
+    sky, sky_whole = table(list(explorers(args.sky)), "ex")
     lines = {**sky, **red}
     for sheet, name in WHOLE.items():
         lines[sheet] = (name, False, red_whole.get(name) or sky_whole[name])
-    text = [f"{s}={t}" for s, t in SAME.items()] + [f"{s}|{'~' if near else ''}{name}|{packed(floors)}" for s, (name, near, floors) in sorted(lines.items())]
+    text = [f"{s}|{'~' if near else ''}{name}|{packed(floors)}" for s, (name, near, floors) in sorted(lines.items())]
     body = "\n".join(text)
     OUT.write_text(f'package app.pokeplan.world.floor\n\ninternal const val FLOOR_TABLE = """\n{body}\n"""\n', encoding="utf-8")
     print(f"{len(lines)} places, {sum(1 for _, near, _ in lines.values() if near)} from the closest one, {len(body)} characters")

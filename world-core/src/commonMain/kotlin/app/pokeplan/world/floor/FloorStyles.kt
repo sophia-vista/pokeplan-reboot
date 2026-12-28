@@ -1,11 +1,12 @@
 package app.pokeplan.world.floor
 
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 class FloorPlace(val dungeon: String, val closest: Boolean, val floors: List<FloorStyle>) {
     fun on(seed: Long): FloorStyle = floors.random(Random(seed))
 
-    fun deep(step: Int, steps: Int): FloorStyle = floors[(step.coerceIn(0, steps - 1) * floors.size / steps).coerceAtMost(floors.lastIndex)]
+    fun deep(step: Int, steps: Int): FloorStyle = floors[(step.coerceIn(0, steps - 1) * floors.lastIndex / (steps - 1f).coerceAtLeast(1f)).roundToInt()]
 }
 
 object FloorStyles {
@@ -16,11 +17,9 @@ object FloorStyles {
     private val floor = Regex("""([A-Z])(\d+)\.(\d+)\.(\d+)(d?)(?:p(\d+))?(?:w(\d+))?(?:\*(\d+))?""")
 
     val places: Map<String, FloorPlace> by lazy {
-        val rows = FLOOR_TABLE.trim().lines()
-        val own = rows.filter { '|' in it }.map { it.split('|') }.associate { (tiles, name, floors) ->
+        FLOOR_TABLE.trim().lines().map { it.split('|') }.associate { (tiles, name, floors) ->
             tiles to FloorPlace(name.removePrefix("~"), name.startsWith("~"), floors.split(' ').flatMap(::read))
         }
-        own + rows.filter { '|' !in it }.map { it.split('=') }.associate { (tiles, same) -> tiles to own.getValue(same) }
     }
 
     fun of(tiles: String): FloorPlace? = places[tiles]

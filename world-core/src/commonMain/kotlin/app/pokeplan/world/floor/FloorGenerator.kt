@@ -389,6 +389,7 @@ object FloorGenerator {
         private fun walk() {
             var x = below(gx)
             var y = below(gy)
+            while (!grid[x][y].valid) { x = below(gx); y = below(gy) }
             var way = below(4)
             val steps = listOf(1 to 0, 0 to -1, -1 to 0, 0 to 1)
             fun inGrid(cx: Int, cy: Int) = cx in 0 until gx && cy in 0 until gy

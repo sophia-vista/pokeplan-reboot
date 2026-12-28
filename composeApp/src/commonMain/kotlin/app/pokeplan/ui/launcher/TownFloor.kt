@@ -44,6 +44,7 @@ import app.pokeplan.ui.orNull
 import app.pokeplan.ui.rememberFadeIn
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PmdText
+import app.pokeplan.world.floor.FloorPlace
 import app.pokeplan.world.floor.FloorStyle
 import app.pokeplan.world.floor.FloorStyles
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -65,7 +66,9 @@ internal object TownTiles {
 
     fun organic(scene: String): Boolean = source(scene).let { it.startsWith("ex-") || it.startsWith("rr-") }
 
-    fun look(scene: String, seed: Long): FloorStyle = FloorStyles.of(scene)?.on(seed)?.acrossPages() ?: FloorStyle()
+    fun place(scene: String): FloorPlace? = FloorStyles.of(source(scene))
+
+    fun look(scene: String, seed: Long): FloorStyle = place(scene)?.on(seed)?.acrossPages() ?: FloorStyle()
 
     fun seed(scene: String, epochDay: Long, roll: Int): Long = scene.hashCode().toLong() * 1_000_003L + epochDay * 7_919L + roll
 }

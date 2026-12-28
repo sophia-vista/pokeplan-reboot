@@ -1,22 +1,6 @@
 package app.pokeplan.world.floor
 
 internal const val FLOOR_TABLE = """
-lush-prairie=ex-090
-apple-woods=ex-005
-dusk-forest=ex-033
-deep-dusk-forest=ex-035
-drenched-bluff=ex-002
-craggy-coast=ex-006
-beach-cave=ex-001
-brine-cave=ex-039
-crystal-cave=ex-022
-crystal-cave-deep=ex-023
-crystal-crossing=ex-024
-dark-hill=ex-028
-dark-hill-deep=ex-029
-deep-sealed-ruin=ex-031
-concealed-ruins=ex-050
-amp-plains=ex-014
 deep-dusk-forest-autumn|Deep Dusk Forest|M6.15.0 M6.20.0 M6.20.0w0 M6.20.0 M6.20.0w0 L6.20.0*2 L6.20.0w0 L6.20.0*2 L6.20.0w0 L6.20.0
 ex-001|Beach Cave|S5.15.5w0*2 S6.15.5w0*2
 ex-002|Drenched Bluff|S9.12.0w8 S9.12.0dw8 M8.12.0w8 M8.12.0dw8 M7.12.0w8 L7.12.0dw8
@@ -231,7 +215,6 @@ rr-63|Purity Forest|L8.20.15 L8.20.15w40 L5.50.15d L8.30.15w40 L8.20.15 L8.20.15
 sky-tower|Sky Tower|M5.50.0w0*3 M5.50.0dw0 L5.50.0w0 M5.50.0w0 L5.50.0w0 M5.50.0dw0 M5.50.0w0 L5.50.0w0*3 L5.50.0dw0 L5.50.0w0 C5.50.0dw0 C5.50.0w0 L5.50.0w0 L5.50.0dw0 L5.50.0w0*2
 temporal-tower|Temporal Tower|S6.15.0d S6.15.0 M6.20.0w0 M6.20.0d L18.40.0w0 S6.30.0 S6.20.0dw0 M6.20.0*2 L10.40.0d S6.20.0w0*2 M6.20.0d
 thunderwave-cave|Thunderwave Cave|M7.15.5d*2 M8.15.5d*3
-tiny-woods|Tiny Woods|S5.15.5 S6.15.5*2
 waterfall-cave|Waterfall Cave|L10.25.15w25*2 L9.25.15dw25 L9.25.15w25 L8.25.15dw25 L7.25.15w25 L6.25.15dw25 L9.25.15w25
 wish-cave|Wish Cave|S6.15.0d S6.30.0p10 S6.20.0w0 S6.10.0d S6.20.0dw0 S6.20.0p10 S6.15.0 S6.20.0d S6.20.0p10 S6.15.0 S6.20.0w0 S6.20.0d S6.40.0p10 S6.20.0 S6.20.0d S6.20.0p10w0 S6.20.0 S6.20.0d S6.20.0p10 S6.20.0w0
 world-abyss|World Abyss|L8.10.15p10 L10.15.15 L16.20.15 B18.40.15p10w4 L12.20.15w4 L16.20.15 L8.20.15 L6.20.15w4 L6.20.15p10 L8.20.15 L8.10.15 L10.15.15p10 L16.20.15w4 B18.40.15 L12.20.15w4 L16.20.15 L8.20.15p10 L6.20.15w4 L6.20.15 L8.20.15p10

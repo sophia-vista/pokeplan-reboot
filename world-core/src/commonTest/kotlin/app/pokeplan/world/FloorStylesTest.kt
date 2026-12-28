@@ -8,20 +8,18 @@ import app.pokeplan.world.floor.FloorTile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class FloorStylesTest {
     @Test
     fun theTableHoldsTheGamesOwnNumbers() {
-        val tiny = assertNotNull(FloorStyles.of("tiny-woods"))
+        val tiny = assertNotNull(FloorStyles.of("rr-14"))
         assertEquals("Tiny Woods", tiny.dungeon)
         val plain = FloorStyle(layout = FloorLayout.SMALL, connectivity = 15, extraHallways = 5, structures = 0, water = false)
         assertEquals(listOf(5, 6, 6).map { plain.copy(roomDensity = it) }, tiny.floors)
         val fall = assertNotNull(FloorStyles.of("waterfall-cave")).floors
         assertEquals(8, fall.size)
         assertTrue(fall.all { it.water && it.lakes == 25 && it.layout == FloorLayout.LARGE })
-        assertSame(FloorStyles.of("ex-001"), FloorStyles.of("beach-cave"))
     }
 
     @Test
@@ -41,6 +39,8 @@ class FloorStylesTest {
         assertEquals(place.floors.first(), place.deep(0, 5))
         assertEquals(place.floors, (0 until place.floors.size).map { place.deep(it, place.floors.size) })
         assertEquals(place.deep(4, 5), place.deep(9, 5))
+        for (each in FloorStyles.places.values) assertEquals(listOf(each.floors.first(), each.floors.last()), listOf(each.deep(0, 5), each.deep(4, 5)))
+        assertEquals(place.floors.first(), place.deep(0, 1))
     }
 
     @Test
@@ -56,6 +56,14 @@ class FloorStylesTest {
                 for (next in listOf(x + 1 to y, x - 1 to y, x to y + 1, x to y - 1)) if (next in floor && seen.add(next)) queue.add(next)
             }
             assertEquals(floor.size, seen.size, "$style ${cols}x$rows")
+        }
+    }
+
+    @Test
+    fun aSmallFloorNeverFallsBackToOneBigHall() {
+        for (name in listOf("ex-001", "ex-002")) for (style in assertNotNull(FloorStyles.of(name)).floors.toSet()) for (seed in 0L until 1500L) {
+            val f = FloorGenerator.generate(56, 32, seed, style.copy(water = false))
+            assertTrue(f.rooms.none { it.w >= 54 }, "$style seed $seed")
         }
     }
 }

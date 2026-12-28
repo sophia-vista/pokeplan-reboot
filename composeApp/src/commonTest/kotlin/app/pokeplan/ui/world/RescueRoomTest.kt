@@ -1,9 +1,9 @@
 package app.pokeplan.ui.world
 
 import app.pokeplan.ui.launcher.TownScenes
+import app.pokeplan.ui.launcher.TownTiles
 import app.pokeplan.world.Dungeons
 import app.pokeplan.world.DiveRun
-import app.pokeplan.world.floor.FloorStyles
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,6 +49,6 @@ class RescueRoomTest {
     fun everyPlaceThatDrawsAFloorHasItsOwnSettings() {
         val scenes = (TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { it.first }
         val places = scenes + Dungeons.all.map { dungeonTiles(it.id) } + DiveRun.places.map { it.tiles }
-        assertEquals(emptyList(), places.filter { FloorStyles.of(it) == null })
+        assertEquals(emptyList(), places.filter { TownTiles.place(it) == null })
     }
 }

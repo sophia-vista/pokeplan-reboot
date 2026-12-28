@@ -71,6 +71,7 @@ import app.pokeplan.ui.launcher.DungeonFloor
 import app.pokeplan.ui.launcher.FloorTrap
 import app.pokeplan.ui.launcher.TownCell
 import app.pokeplan.ui.launcher.TownMap
+import app.pokeplan.ui.launcher.TownTiles
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
 import app.pokeplan.ui.screens.LocalReduceMotion
@@ -101,7 +102,6 @@ import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
 import app.pokeplan.world.DiveWalls
 import app.pokeplan.world.floor.FloorStyle
-import app.pokeplan.world.floor.FloorStyles
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -154,7 +154,7 @@ private val DiveSnare.tile: Int get() = when (this) {
 internal class DiveFloor(val map: List<String>, val stairs: DiveSpot, val shop: DiveRoom?, val house: DiveRoom?, val rooms: List<DiveRoom>)
 
 internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN, before: Int = -1): DiveFloor {
-    val place = FloorStyles.of(DiveRun.places[DiveRun.place(seed, floor, before)].tiles)
+    val place = TownTiles.place(DiveRun.places[DiveRun.place(seed, floor, before)].tiles)
     val made = DungeonFloor.build(
         2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0,
         shop = door == DiveDoor.SHOP, house = door == DiveDoor.HOUSE || door == DiveDoor.VAULT,
