@@ -684,13 +684,16 @@ private fun WorldTeamsView(model: AppModel) {
     SendList(model)
 }
 
+private fun sendLayers(world: WorldData, battle: Boolean): List<WorldLayer> =
+    (if (battle) app.pokeplan.world.Ladders.layers else WorldLayer.entries).filter { app.pokeplan.world.WorldRegions.isOpen(world, it) }
+
 @Composable
 private fun TeamsLinks(model: AppModel) {
     val world = model.data.world
     val job = model.worldPursuit
     val battle = job == app.pokeplan.world.Pursuit.BATTLE
-    val layers = if (battle) app.pokeplan.world.Ladders.layers else app.pokeplan.world.WorldLayer.entries
-    val selected = if (battle && model.worldLayer !in layers) layers.first() else model.worldLayer
+    val layers = sendLayers(world, battle)
+    val selected = model.worldLayer.takeIf { it in layers } ?: layers.first()
     val choosable = pursuitLock(job, world) == null && world.slots(job).any { it.expedition == null } &&
         (job != app.pokeplan.world.Pursuit.GATHER || app.pokeplan.world.Gathering.sites(world).isNotEmpty())
     var regions by remember { mutableStateOf(false) }
@@ -754,7 +757,7 @@ private fun SendList(model: AppModel) {
     val world = model.data.world
     val job = model.worldPursuit
     val explore = job == app.pokeplan.world.Pursuit.EXPLORE
-    val battleLayer = if (model.worldLayer in app.pokeplan.world.Ladders.layers) model.worldLayer else app.pokeplan.world.Ladders.layers.first()
+    val layer = sendLayers(world, job == app.pokeplan.world.Pursuit.BATTLE).let { all -> model.worldLayer.takeIf { it in all } ?: all.first() }
     Heading("Send a team")
     if (job == app.pokeplan.world.Pursuit.BATTLE) {
         val tower = app.pokeplan.world.Tower
@@ -773,7 +776,7 @@ private fun SendList(model: AppModel) {
         val trials = model.data.player.pokemon.filter { it.heldItem != app.pokeplan.core.pokemon.Items.EVERSTONE }
             .flatMap { p -> app.pokeplan.world.EvolutionTrialSites.open(p, world.evolutionTrials).map { (_, site) -> site.dungeonId to p.nickname } }
             .groupBy({ it.first }, { it.second })
-        val (openPlaces, locked) = Dungeons.of(model.worldLayer).partition { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() }
+        val (openPlaces, locked) = Dungeons.of(layer).partition { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() }
         val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
         Column {
             openPlaces.forEach { d ->
@@ -796,7 +799,7 @@ private fun SendList(model: AppModel) {
         return
     }
     val places = app.pokeplan.world.Pursuits.places(world, job).filter {
-        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == model.worldLayer else it.def.id != app.pokeplan.world.Tower.ID && app.pokeplan.world.Ladders.byId(it.def.id)?.layer == battleLayer
+        if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == layer else it.def.id != app.pokeplan.world.Tower.ID && app.pokeplan.world.Ladders.byId(it.def.id)?.layer == layer
     }
     Column {
         places.forEach { pl ->
@@ -810,7 +813,7 @@ private fun SendList(model: AppModel) {
             when {
                 job != app.pokeplan.world.Pursuit.GATHER -> "No ladder is open yet."
                 sites.isEmpty() -> "Nothing is cleared yet. Clear a dungeon on the Explore pill first; a place you have cleared becomes a gathering site."
-                else -> "No dungeon in ${model.worldLayer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
+                else -> "No dungeon in ${layer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
             },
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -1288,8 +1291,8 @@ private fun WorldArchiveView(model: AppModel) {
         }
     }
     WorldLayer.entries.forEach { layer ->
-        val specials = app.pokeplan.world.story.StoryCatalog.specialsOf(layer)
-        if (specials.isEmpty() || !world.layerDone(layer)) return@forEach
+        val specials = app.pokeplan.world.story.StoryCatalog.specialsOf(layer).filter { world.layerDone(layer) || it.key in world.episodesDone }
+        if (specials.isEmpty()) return@forEach
         TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 FieldLabel("${layer.label}: after the story")

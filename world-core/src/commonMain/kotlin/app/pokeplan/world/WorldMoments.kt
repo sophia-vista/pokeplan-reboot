@@ -34,7 +34,7 @@ object WorldMoments {
         if (INTRO_KEY in data.episodesDone) add(WorldMoment.Welcome)
         for (r in ExplorerRank.entries) if (r.ordinal <= data.rank.ordinal) add(WorldMoment.RankUp(r))
         for (layer in WorldLayer.entries) {
-            Story.chaptersOf(layer).filter { it.number <= Story.opened(data, layer) }.forEach { add(WorldMoment.ChapterOpened(layer, it)) }
+            Story.chaptersOf(layer).filter { it.number <= Story.opened(data, layer) || "${layer.id}:${it.number}" in data.episodesDone }.forEach { add(WorldMoment.ChapterOpened(layer, it)) }
             Legends.of(layer).filter { it.id in data.legends }.forEach { add(WorldMoment.LegendJoined(it)) }
         }
     }
@@ -59,5 +59,5 @@ object WorldMoments {
         )
     }
 
-    fun rankOpened(rank: ExplorerRank): List<String> = ExplorerRank.entries.getOrNull(rank.ordinal - 1)?.nextRankOpens().orEmpty()
+    fun rankOpened(rank: ExplorerRank, open: Collection<WorldLayer> = WorldLayer.entries): List<String> = ExplorerRank.entries.getOrNull(rank.ordinal - 1)?.nextRankOpens(open).orEmpty()
 }

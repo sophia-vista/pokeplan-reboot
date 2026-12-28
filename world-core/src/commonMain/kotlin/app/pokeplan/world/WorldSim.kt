@@ -136,7 +136,7 @@ object WorldSim {
                 out = fed(out, team.id, members, paid, mealFloors)
                 continue
             }
-            val dungeon = Dungeons.byId(stored.dungeonId) ?: continue
+            val dungeon = Dungeons.byId(stored.dungeonId)?.let(data::here) ?: continue
             val per = floorMillis(dungeon, data.power(members, dungeon), data.guardianDone, data.legendFaster(dungeon, roster))
             val real = min(now - trip.settledTo, MAX_AWAY_MILLIS)
             val total = real + trip.creditMillis
@@ -194,7 +194,7 @@ object WorldSim {
         for (p in data.missions) {
             if (p.done) continue
             val m = Missions.byId(p.id) ?: continue
-            val dungeon = m.dungeonId?.let { Dungeons.byId(it) } ?: continue
+            val dungeon = m.dungeonId?.let { Dungeons.byId(it) }?.let(data::here) ?: continue
             for (team in data.teams) {
                 val trip = team.expedition?.takeIf { it.dungeonId == dungeon.id && it.job == Pursuit.EXPLORE } ?: continue
                 val members = team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }

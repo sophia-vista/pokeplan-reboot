@@ -87,10 +87,10 @@ class WorldPagesTest {
         }
     }
 
-    private fun withWorld(change: (app.pokeplan.world.WorldData, String) -> app.pokeplan.world.WorldData): AppModel {
+    private fun withWorld(coins: Int = 0, backups: app.pokeplan.app.platform.BackupAccess? = null, change: (app.pokeplan.world.WorldData, String) -> app.pokeplan.world.WorldData): AppModel {
         val data = model().store.data
-        val next = data.copy(world = change(data.world, data.player.pokemon.first().id))
-        return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), next)), clock))
+        val next = data.copy(player = data.player.copy(coins = coins), world = change(data.world, data.player.pokemon.first().id))
+        return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), next)), clock), backups = backups)
     }
 
     @Test
@@ -144,6 +144,64 @@ class WorldPagesTest {
             assertEquals(1, app.pokeplan.world.Lookouts.level(model.data.world, model.worldLayer))
             assertEquals(5_000, model.data.player.coins)
         }
+    }
+
+    @Test
+    fun aGuardianLetsTheNextRegionOpenFromTheMap() {
+        val model = withWorld(coins = 10_500) { world, _ -> world.copy(layersDone = setOf("rescue"), discovered = (1..15).toSet()) }
+        val pick = app.pokeplan.world.WorldRegions.offers(model.data.world, model.data.player.pokemon).first()
+        model.worldSection = WorldSection.EXPLORE
+        page(model) {
+            assertTrue(shows("Open a new region"))
+            model.worldLayer = pick
+            settle()
+            assertTrue(shows("${pick.label} is not open yet"))
+            press("Open for")
+            assertTrue(app.pokeplan.world.WorldRegions.isOpen(model.data.world, pick))
+            assertEquals(500, model.data.player.coins)
+            assertTrue(shows("Other regions"))
+        }
+    }
+
+    private class Backups(private val answer: String) : app.pokeplan.app.platform.BackupAccess {
+        override fun automatic() = emptyList<app.pokeplan.app.platform.BackupEntry>()
+        override fun lowStorage() = false
+        override fun backupNow() = answer
+        override fun restoreAutomatic(millis: Long) = ""
+        override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) = onDone("")
+        override fun chooseFile(onChosen: (app.pokeplan.app.platform.StagedBackup?, String?) -> Unit) = onChosen(null, "")
+        override fun applyChosen(passphrase: String?, onDone: (String) -> Unit) = onDone("")
+    }
+
+    private fun restart(answer: String): AppModel {
+        val model = withWorld(coins = 77, backups = Backups(answer)) { world, _ -> world.copy(regions = null, xp = 70_000, clears = mapOf("tiny-woods" to 3)) }
+        model.worldSection = WorldSection.SETTINGS
+        page(model) {
+            press("Restart WORLD")
+            assertEquals(70_000, model.data.world.xp, "the first press only asks")
+            press("Keep it")
+            assertEquals(70_000, model.data.world.xp)
+            press("Restart WORLD")
+            press("Restart")
+            settle(60)
+        }
+        return model
+    }
+
+    @Test
+    fun aRestartAsksFirstBacksUpAndKeepsThePoke() {
+        val model = restart("Backed up.")
+        assertEquals(0, model.data.world.xp)
+        assertEquals(app.pokeplan.world.WorldRegions.starting, model.data.world.regions)
+        assertEquals(77, model.data.player.coins)
+        assertTrue(model.data.player.pokemon.isNotEmpty())
+    }
+
+    @Test
+    fun aRestartWithoutABackupChangesNothing() {
+        val model = restart("Not enough storage for a backup.")
+        assertEquals(70_000, model.data.world.xp)
+        assertNull(model.data.world.regions)
     }
 
     private fun story(model: AppModel, block: Page.() -> Unit) {

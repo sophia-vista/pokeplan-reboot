@@ -1,9 +1,9 @@
 package app.pokeplan.world
 
-data class NextStep(val title: String, val reason: String, val dungeonId: String? = null)
+data class NextStep(val title: String, val reason: String, val dungeonId: String? = null, val region: Boolean = false)
 
 object WorldGuide {
-    fun lockReasons(data: WorldData, dungeon: DungeonDef): List<String> = buildList {
+    fun lockReasons(data: WorldData, dungeon: DungeonDef): List<String> = if (!WorldRegions.isOpen(data, dungeon.layer)) listOf("${dungeon.layer.label} is not open yet.") else buildList {
         if (data.rank < dungeon.needs) add("Needs ${dungeon.needs.label} rank: ${dungeon.needs.points - data.xp} more Exploration XP (you have ${data.xp} of ${dungeon.needs.points}).")
         val layer = dungeon.layer
         if (Story.opened(data, layer) < dungeon.chapter) {
@@ -20,10 +20,12 @@ object WorldGuide {
 
     fun nextStep(data: WorldData, layer: WorldLayer = WorldLayer.RESCUE): NextStep {
         val dungeons = Dungeons.of(layer)
-        fun isOpen(d: DungeonDef) = data.rank >= d.needs && Story.opened(data, layer) >= d.chapter && !(d.postStory && !data.layerDone(layer))
+        val isOpen = data::opens
         dungeons.firstOrNull { isOpen(it) && (data.clears[it.id] ?: 0) == 0 }?.let { d ->
             return NextStep("Explore ${d.name}", if (dungeons.none { (data.clears[it.id] ?: 0) > 0 }) "It is the first place to explore." else "It is open at your rank and you have not cleared it yet.", d.id)
         }
+        if (WorldRegions.rights(data) > 0 && WorldRegions.closed(data).isNotEmpty()) return NextStep("Open a new region", "You faced a Guardian, so the map can grow.", region = true)
+        if (!WorldRegions.isOpen(data, layer)) return NextStep("Open ${layer.label}", "Face a Guardian in an open region first.")
         dungeons.firstOrNull { !isOpen(it) }?.let { d ->
             val reason = when {
                 d.postStory && !data.layerDone(layer) -> "It opens when the story is complete."

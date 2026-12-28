@@ -152,6 +152,7 @@ object Missions {
                 m.once && m.id in data.missionsDone -> BoardEntry(m, BoardState.UNAVAILABLE, "Done for good.")
                 data.rank < m.needs -> BoardEntry(m, BoardState.UNAVAILABLE, "Needs ${m.needs.label} rank.")
                 told(data, m) -> BoardEntry(m, BoardState.UNAVAILABLE, "That chapter is already open.")
+                !WorldRegions.isOpen(data, layerOf(m)) -> BoardEntry(m, BoardState.UNAVAILABLE, "${layerOf(m).label} is not open yet.")
                 !dungeonOpen(data, m) -> BoardEntry(m, BoardState.UNAVAILABLE, "Go further in the ${m.dungeonId?.let { Dungeons.byId(it)?.layer?.label }} story first.")
                 m.period > 0 && claimed != null && day(now, utcOffsetMillis) - claimed < m.period -> {
                     val left = (m.period - (day(now, utcOffsetMillis) - claimed)).toInt()

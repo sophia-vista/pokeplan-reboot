@@ -15,12 +15,12 @@ object Outcomes {
         ExplorerRank.DIAMOND -> 400
     }
 
-    fun required(dungeon: DungeonDef, floor: Int): Double = recommended(dungeon.needs) * floor.coerceIn(1, dungeon.floors).toDouble() / dungeon.floors
+    fun required(dungeon: DungeonDef, floor: Int): Double = dungeon.grade.strength(dungeon.needs) * floor.coerceIn(1, dungeon.floors).toDouble() / dungeon.floors
 
     enum class Outcome { CLEARED, SETBACK, RETREAT }
 
     fun of(power: Double, dungeon: DungeonDef, floor: Int): Outcome {
-        if (floor <= 1 || dungeon.needs <= ExplorerRank.NORMAL) return Outcome.CLEARED
+        if (floor <= 1 || (dungeon.needs <= ExplorerRank.NORMAL && !dungeon.grade.climbs)) return Outcome.CLEARED
         val ratio = power / required(dungeon, floor)
         return when {
             ratio >= CLEAR -> Outcome.CLEARED

@@ -108,8 +108,9 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         }
         digest.nextStep?.let { step ->
             val id = step.dungeonId
-            FactRow(step.title, step.reason, action = if (id != null) "Send" else null) {
+            FactRow(step.title, step.reason, action = if (id != null) "Send" else null, chevron = step.region) {
                 if (id != null) { model.worldPursuit = Pursuit.EXPLORE; model.openSend(id, null) }
+                else if (step.region) { model.worldExploreGuild = false; go(WorldSection.EXPLORE) }
             }
         }
         RankLine(model)

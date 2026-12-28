@@ -525,7 +525,7 @@ private fun WorldMomentScene(model: AppModel, moment: app.pokeplan.world.WorldMo
                         ItemIcon(rank.badge, size = Sizes.SpriteL, description = "${rank.label} rank badge")
                     }
                 }
-                val opens = app.pokeplan.world.WorldMoments.rankOpened(rank)
+                val opens = app.pokeplan.world.WorldMoments.rankOpened(rank, app.pokeplan.world.WorldRegions.open(model.data.world))
                 SceneText(
                     text = "Your team is now ${rank.label} rank!",
                     detail = if (opens.isEmpty()) null else "This opens ${opens.joinToString("; ")}.",

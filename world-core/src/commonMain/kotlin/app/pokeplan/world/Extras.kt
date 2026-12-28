@@ -78,7 +78,7 @@ object Raids {
 
     fun start(data: WorldData, roster: List<OwnedPokemon>, layer: WorldLayer, now: Long): WorldData? {
         val den = of(layer)
-        if (data.raid != null || free(data).isEmpty() || power(data, roster, den) < den.strength) return null
+        if (!WorldRegions.isOpen(data, layer) || data.raid != null || free(data).isEmpty() || power(data, roster, den) < den.strength) return null
         return data.copy(raid = RaidRun(layer.id, now, free(data).map { it.id }))
     }
 
@@ -93,7 +93,7 @@ object Raids {
             raid = null, raidsWon = data.raidsWon + den.layer.id, raidWins = data.raidWins + (den.layer.id to maxOf(data.raidWins[den.layer.id] ?: 0, if (first) 0 else 1) + 1), finds = finds, pokeEarned = data.pokeEarned + spoils.poke,
             discovered = data.discovered + den.speciesId, treasure = data.treasure + (spoils.boxTier to (data.treasure[spoils.boxTier] ?: 0) + 1),
         )
-        return next to spoils
+        return WorldRegions.housed(next) to spoils
     }
 }
 
@@ -116,6 +116,6 @@ object MaxLair {
 
     fun claim(data: WorldData, now: Long): WorldData? {
         val run = data.lair ?: return null
-        return if (now - run.startedAt < MILLIS) null else data.copy(lair = null, lairAt = now)
+        return if (now - run.startedAt < MILLIS) null else WorldRegions.housed(data.copy(lair = null, lairAt = now))
     }
 }

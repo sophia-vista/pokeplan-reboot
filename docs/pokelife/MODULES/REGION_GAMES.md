@@ -4,7 +4,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 ## What always holds
 
-- Opened from its region on the WORLD map, never from the WORLD menu or Town.
+- Opened from its region on the WORLD map, never from the WORLD menu or Town. It opens with its region (`WORLD.md`, "Opening regions"), and its progress is kept when WORLD is restarted.
 - Kanto is kept and built up; its days move on only when played. It also earns a little while away (below), Unova's Join Avenue sells while away, and Alola's isles gather while away (owner, 27 December 2026). No energy timers, and nothing is lost by staying away.
 - Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
 - No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
