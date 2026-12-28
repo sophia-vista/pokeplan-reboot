@@ -49,6 +49,15 @@ class MintRewardTest {
     }
 
     @Test
+    fun aTargetReachedPaysAFlatRewardAndTheEventHasNoAmount() {
+        val out = RewardEngine.mint(PlayerState(trainerPoints = 10), event(MintKind.TARGET), Random(1))
+        assertEquals(15, out.rewards.filterIsInstance<Reward.Candies>().sumOf { it.amount })
+        assertEquals(30, out.rewards.filterIsInstance<Reward.Coins>().sumOf { it.amount })
+        assertEquals(10 + app.pokeplan.core.life.LifeWeight.RARE.points, out.state.trainerPoints)
+        assertEquals("""{"id":"mint:TARGET:k1","kind":"target_reached","nowMillis":1000,"ref":"k1","module":"mint"}""", Json.encodeToString(MintEvent.serializer(), event(MintKind.TARGET)))
+    }
+
+    @Test
     fun withNoLeadStillPaysCandiesAndWarmsNobody() {
         val out = RewardEngine.mint(PlayerState(), event(MintKind.REVIEW), Random(1))
         assertTrue(out.rewards.any { it is Reward.Candies })

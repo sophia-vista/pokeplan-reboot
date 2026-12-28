@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
@@ -312,7 +313,7 @@ private fun AddFoodPage(model: AppModel, day: LocalDate, slot: MealSlot, onSlot:
     var asking by remember { mutableStateOf<String?>(null) }
     var choosing by remember { mutableStateOf(false) }
     fun added(name: String, before: app.pokeplan.heal.HealData, ok: Boolean, refused: String?) {
-        if (!ok) model.refused(refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: $name", model.heal.undoTo(before)) }
+        if (!ok) model.refused(refused ?: "Not saved.") else { model.confirmFeel(Sfx.LOGGED); model.offerUndo("Added: $name", model.heal.undoTo(before)) }
     }
     fun matches(name: String) = name.contains(query.trim(), ignoreCase = true)
 
@@ -468,7 +469,7 @@ private fun PortionPage(model: AppModel, foodId: String, day: LocalDate, slot: M
         HeaderKey("Add", enabled = portions != null) {
             val before = model.healData
             val out = model.heal.logFood(foodId, portions ?: 0.0, slot, momentOn(model, day))
-            if (out.record == null) model.refused(out.refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: ${food.name}", model.heal.undoTo(before)); onDone() }
+            if (out.record == null) model.refused(out.refused ?: "Not saved.") else { model.confirmFeel(Sfx.LOGGED); model.offerUndo("Added: ${food.name}", model.heal.undoTo(before)); onDone() }
         }
     }) {
         PortionChoice(food.serving, typed) { typed = it }
@@ -510,7 +511,7 @@ private fun LookupPage(model: AppModel, client: FoodLookupClient, barcode: Strin
                         val before = model.healData
                         val food = model.heal.saveFood(found).record
                         val out = food?.let { model.heal.logFood(it.id, portions ?: 0.0, slot, momentOn(model, day)) }
-                        if (out?.record == null) model.refused(out?.refused ?: "Not saved.") else { model.haptic(); model.offerUndo("Added: ${found.name}", model.heal.undoTo(before)); onDone() }
+                        if (out?.record == null) model.refused(out?.refused ?: "Not saved.") else { model.confirmFeel(Sfx.LOGGED); model.offerUndo("Added: ${found.name}", model.heal.undoTo(before)); onDone() }
                     }, Modifier.weight(1f), ModuleAccent.HEAL.accent, enabled = portions != null, main = true)
                 }
             }

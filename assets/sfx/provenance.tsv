@@ -5,23 +5,13 @@ back	303	owner-named
 error	331	owner-named
 drawer-open	330	guessed
 drawer-close	337	owner-named
-long-press	354	guessed
-pin	306	guessed
 unpin	342	owner-named
 hide	333	owner-named
-move-pickup	307	guessed
-move-drop	343	guessed
-uninstall-warn	405	guessed
-focus-lock	404	guessed
-focus-start	414	guessed
 focus-end	200	owner-named
-egg-get	478	guessed
-level-up	201	owner-named
 rank-up	201	owner-named
 candy	332	owner-named
 item-get	203	owner-named
 unlock	204	owner-named
-calm-start	353	guessed
 damage	344	owner-named
 surprise	356	owner-named
 confusion-status	406	owner-named
@@ -47,3 +37,37 @@ sleep-status	407	game code (sub_8041AF4, pret/pmd-red)
 poison-status	846	game code (status animation 314, pret/pmd-red)
 speed-down	901	game code (status animation 394, PlaySpeedDownEffect, pret/pmd-red)
 warp-rise	884	game code (status animation 359, sub_80421AC, pret/pmd-red)
+focus-start	se_ball_open	owner-picked (Emerald: a Poké Ball opens, pret/pokeemerald)
+focus-lock	se_pin	owner-picked (Emerald: someone notices you, pret/pokeemerald)
+egg-get	se_egg_hatch	owner-picked (Emerald: the shell cracks open, pret/pokeemerald)
+calm-start	se_m_heal_bell	owner-picked (Emerald: Heal Bell, pret/pokeemerald)
+long-press	se_win_open	owner-picked (Emerald: the Start menu opens, pret/pokeemerald)
+pin	se_ball_bounce_1	owner-picked (Emerald: a ball or berry drops, pret/pokeemerald)
+move-app	se_rg_card_flip	owner-picked (Emerald: the Trainer Card turns over, pret/pokeemerald)
+uninstall-warn	se_pc_off	owner-picked (Emerald: the Pokédex closes, pret/pokeemerald)
+to-pc	se_pc_on	owner-picked (Emerald: the PC switches on, pret/pokeemerald)
+good-mark	se_success	owner-picked (Emerald: a good hit in the Berry Blender, a combo in a Contest, pret/pokeemerald)
+applause	se_m_encore2	owner-picked (Emerald: the Contest crowd goes wild, pret/pokeemerald)
+star	se_exp_max	owner-picked (Emerald: a star in a Contest, pret/pokeemerald)
+contest-lost	mus_too_bad	owner-picked (Emerald: the Contest crowd is bored, pret/pokeemerald)
+goal	mus_slots_win	owner-picked (Emerald: a win at the slots, pret/pokeemerald)
+logged	se_use_item	owner-picked (Emerald: an item is used, pret/pokeemerald)
+bought	se_shop	owner-picked (Emerald: buying at the Poké Mart, pret/pokeemerald)
+berries	mus_obtain_berry	owner-picked (Emerald: Berries are picked, pret/pokeemerald)
+egg-shake	se_ball	owner-picked (Emerald: the Egg cracks, pret/pokeemerald)
+shiny	se_shiny	owner-picked (Emerald: a shiny Pokémon sparkles, pret/pokeemerald)
+region-open	se_unlock	owner-picked (Emerald: a Gym's barrier opens, pret/pokeemerald)
+faint	se_faint	owner-picked (Emerald: a Pokémon faints, pret/pokeemerald)
+level-up	200	owner-picked (Red Rescue Team: a Pokémon grows a level, pret/pmd-red)
+hit	609	owner-picked (Red Rescue Team: a normal hit, pret/pmd-red)
+hit-strong	610	owner-picked (Red Rescue Team: a super effective hit, pret/pmd-red)
+hit-weak	608	owner-picked (Red Rescue Team: a hit that is not very effective, pret/pmd-red)
+treasure	330	owner-picked (Red Rescue Team: an item is picked up, pret/pmd-red)
+job-done	203	owner-picked (Red Rescue Team: a job pays its reward, pret/pmd-red)
+news	213	owner-picked (Red Rescue Team: the Pelipper Post brings the news, pret/pmd-red)
+research	212	owner-picked (Red Rescue Team: an important item is received, pret/pmd-red)
+next-stage	340	owner-picked (Red Rescue Team: the stairs up are taken, pret/pmd-red)
+caught	204	owner-picked (Red Rescue Team: a Pokémon joins the team, pret/pmd-red)
+evolved	211	owner-picked (Red Rescue Team: a Pokémon evolves in a dungeon, pret/pmd-red)
+battle-won	52	owner-picked (Red Rescue Team: a dungeon is cleared, pret/pmd-red)
+battle-lost	51	owner-picked (Red Rescue Team: a dungeon run fails, pret/pmd-red)

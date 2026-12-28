@@ -156,9 +156,9 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
     val reveal = rememberPullReveal(scroll, keepOpen = { find.active }, onClose = { find.clear() })
     LaunchedEffect(Unit) { model.mintFilterAccount = null; model.mintFilterQuery = null; model.mintFilterCategory = null; model.mintFilterRange = null; if (find.active && section == MintSection.ACTIVITY) reveal.show() }
     val place = when (section) { MintSection.REVIEW -> MintSection.ACCOUNTS; else -> section }
-    val page = remember { MintPageState() }
+    val page = remember { MintPageState(scroll) }
     androidx.compose.runtime.CompositionLocalProvider(LocalMintPage provides page) { SectionScaffold(
-        page.title ?: place.label, null, onBack = { model.mintSection = null }, icon = place.icon, color = Module.MINT.look.header,
+        page.title ?: place.label, null, onBack = { model.mintSection = null }, icon = page.icon ?: place.icon, color = Module.MINT.look.header,
         scrollState = scroll, bodyModifier = if (section == MintSection.ACTIVITY) Modifier.pullReveal(reveal) else Modifier,
         trailing = { MintMenuKey(model) }, foot = page.foot,
     ) {
@@ -167,7 +167,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
             MintSection.ACCOUNTS -> AccountsView(model)
             MintSection.ACTIVITY -> ActivityView(model, find, reveal, startAmount = model.mintStartAmount.orEmpty())
             MintSection.PLANS -> PlansPlace(model)
-            MintSection.REVIEW -> MintReviewView(model, reports = false)
+            MintSection.REVIEW -> MintReviewView(model)
             MintSection.BREAKDOWN -> OverviewBreakdownPage(model)
             MintSection.SETTINGS -> app.pokeplan.ui.screens.SettingsFrame(model, app.pokeplan.ui.screens.Module.MINT) { MintSettingsView(model) }
         }
@@ -184,8 +184,7 @@ private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<Str
 @Composable
 private fun PlansPlace(model: AppModel) {
     if (model.mintPlansTab == 2) {
-        app.pokeplan.ui.screens.UpTo { model.mintPlansTab = 0 }
-        MintReviewView(model, reports = true)
+        MintReportsPage(model)
         return
     }
     val page = LocalMintPage.current
@@ -217,7 +216,7 @@ private fun PlansPlace(model: AppModel) {
     val budgets = @Composable { Text("Budgets, $month", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BudgetsView(model) }
     val bills = @Composable { Text("Bills", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); BillsView(model) }
     if (model.mintPlansTab == 1) { bills(); budgets() } else { budgets(); bills() }
-    MintLine(onClick = { model.mintPlansTab = 2 }, onClickLabel = "Open Reports", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
+    MintLine(onClick = { model.openReports() }, onClickLabel = "Open Reports", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
         Text("Reports", style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -227,7 +226,7 @@ private fun MintMenuKey(model: AppModel) {
     val sections = listOf(MintSection.ACCOUNTS, MintSection.ACTIVITY, MintSection.PLANS, MintSection.SETTINGS)
         .map { MenuEntry(it.name, it.icon, it.label, tint = if (it == MintSection.SETTINGS) Pixel.InkSoft else ModuleAccent.MINT.accent) }
     val current = when (val s = model.mintSection) { MintSection.REVIEW -> MintSection.ACCOUNTS; MintSection.BREAKDOWN -> null; else -> s }
-    ModuleMenuKey(model, Module.MINT, sections, current?.name) { key -> model.mintStartType = null; model.mintSection = key?.let(MintSection::valueOf) }
+    ModuleMenuKey(model, Module.MINT, sections, current?.name) { key -> model.mintStartType = null; if (key == MintSection.PLANS.name) model.closeReports(); model.mintSection = key?.let(MintSection::valueOf) }
 }
 
 @Composable
@@ -308,7 +307,7 @@ internal fun OverviewCard(model: AppModel) {
         if (due.isNotEmpty() || statements.isNotEmpty()) Column {
             Rule()
             Text(data.settings.overviewWindow.label, style = MaterialTheme.typography.titleSmall)
-            val open = { model.mintSection = MintSection.PLANS }
+            val open = { model.closeReports(); model.mintSection = MintSection.PLANS }
             due.forEach { o ->
                 val day = if (o.dueDay == today) "Today" else if (o.state == OccurrenceState.OVERDUE) "Overdue" else o.dueDay.short()
                 MintLine(onClick = open, onClickLabel = "Open Plans", trail = { Text(o.remainingMinor?.let { mint.show(it, o.bill.currency) } ?: "Pay", style = MaterialTheme.typography.titleSmall) }) {

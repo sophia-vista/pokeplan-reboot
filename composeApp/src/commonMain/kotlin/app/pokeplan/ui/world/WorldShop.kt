@@ -69,7 +69,7 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
     held.forEach { (id, price) ->
         val n = model.data.player.inventory[id]
         FactRow("${Items.name(id)} x$n", "Kecleon buys these for $price each", lead = { ItemIcon(id, size = Sizes.Icon, description = null) },
-            action = "Sell ${price * n}", onClick = { if (model.store.worldSell(id)) model.effect(Sfx.CONFIRM) })
+            action = "Sell ${price * n}", onClick = { if (model.store.worldSell(id)) model.effect(Sfx.BOUGHT) })
     }
     val day = model.store.shopDay
     Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxSize()) }
@@ -111,7 +111,7 @@ internal fun KecleonFoot(model: AppModel, state: ShopState) {
         Text(listOfNotNull(about?.trimEnd('.'), "You have ${model.data.player.inventory[o.itemId]}").joinToString(". ") + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Buy for ${o.price}", {
             val bought = model.store.worldBuy(o.itemId)
-            if (bought) model.effect(Sfx.CONFIRM)
+            if (bought) model.effect(Sfx.BOUGHT)
             state.says = if (bought) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE
         }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = model.data.player.coins >= o.price)
     }

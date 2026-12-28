@@ -117,6 +117,17 @@ fun pixelDiscPath(c: Offset, radius: Float, p: Float): Path = Path().apply {
 
 fun DrawScope.drawPixelDisc(color: Color, center: Offset, radius: Float, p: Float = 2.dp.toPx()) = drawPath(pixelDiscPath(center, radius, p), color)
 
+fun DrawScope.drawPixelLine(color: Color, from: Offset, to: Offset, width: Float, p: Float = 2.dp.toPx()) {
+    val steps = maxOf(kotlin.math.abs(to.x - from.x), kotlin.math.abs(to.y - from.y)).div(p).toInt().coerceAtLeast(1)
+    val line = Path()
+    for (i in 0..steps) {
+        val x = kotlin.math.round((from.x + (to.x - from.x) * i / steps - width / 2) / p) * p
+        val y = kotlin.math.round((from.y + (to.y - from.y) * i / steps - width / 2) / p) * p
+        line.addRect(androidx.compose.ui.geometry.Rect(x, y, x + width, y + width))
+    }
+    drawPath(line, color)
+}
+
 fun DrawScope.drawPixelRing(color: Color, center: Offset, radius: Float, width: Float, p: Float = 2.dp.toPx()) {
     val ring = Path().apply {
         fillType = PathFillType.EvenOdd

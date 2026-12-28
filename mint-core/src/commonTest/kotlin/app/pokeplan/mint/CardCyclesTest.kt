@@ -98,6 +98,22 @@ class CardCyclesTest {
     }
 
     @Test
+    fun aBillThatIsNotThePaymentHidesNothing() {
+        val card = account("card")
+        val today = LocalDate(2026, 11, 25)
+        val data = MintData(accounts = listOf(card), transactions = listOf(tx("p1", TxType.EXPENSE, 100_000, "card", LocalDate(2026, 11, 3))))
+        fun shown(vararg bills: Bill) = CardCycles.dueWithin(data.copy(bills = bills.toList()), today, 30).map { it.second.remainingMinor }
+        fun bill(day: Int, amount: Long?, income: Boolean = false) =
+            Bill("b$day", "Music", "PHP", Frequency.MONTHLY, LocalDate(2026, 11, day), expectedMinor = amount, accountId = "card", income = income)
+        assertEquals(listOf(100_000L), shown(bill(7, 14_900)), "a bill on another day")
+        assertEquals(listOf(100_000L), shown(bill(5, 14_900)), "a smaller bill on the same day")
+        assertEquals(listOf(100_000L), shown(bill(5, 100_000, income = true)), "money coming in")
+        assertEquals(emptyList(), shown(bill(5, 100_000)), "a bill for all of it")
+        val paid = data.copy(bills = listOf(bill(5, 100_000)), billPayments = listOf(BillPayment("pay", "b5", LocalDate(2026, 12, 5), SettleStatus.PAID, 100_000, today)))
+        assertEquals(listOf(100_000L), CardCycles.dueWithin(paid, today, 30).map { it.second.remainingMinor }, "a bill ticked as paid with no payment to the card")
+    }
+
+    @Test
     fun theNextCloseIsTheUpcomingStatement() {
         val card = account("card", dueDay = 5).copy(statementDay = 28)
         assertEquals(LocalDate(2026, 11, 28) to LocalDate(2026, 12, 5), CardCycles.next(card, LocalDate(2026, 11, 27)))

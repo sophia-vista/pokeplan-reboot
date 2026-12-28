@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import app.pokeplan.ui.battle.BattleSounds
 import app.pokeplan.ui.theme.quietClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,6 +110,10 @@ private val rooms = mapOf(
 
 private const val NEXT_GUEST = "person_lass"
 
+private fun duelSound(before: MaisonState, after: MaisonState): Sfx? {
+    return BattleSounds.of(before.duel ?: return null, after.duel ?: return null)
+}
+
 @Composable
 internal fun maisonPicture(name: String): ImageBitmap? = picture(name)
 
@@ -135,12 +140,13 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
     val foreground = rememberInForeground()
     val still = model.stillMotion()
 
-    fun act(sound: Sfx = Sfx.SELECT, edit: (MaisonState) -> MaisonState) {
+    fun change(heard: (MaisonState, MaisonState) -> Sfx, edit: (MaisonState) -> MaisonState) {
         val had = state.diancie
         val before = state
         state = model.store.maisonAct(edit)
-        if (state.diancie && !had) joined = true else if (state != before) model.tap(sound)
+        if (state.diancie && !had) joined = true else if (state != before) model.tap(heard(before, state))
     }
+    fun act(sound: Sfx = Sfx.SELECT, edit: (MaisonState) -> MaisonState) = change({ _, _ -> sound }, edit)
     fun pick(next: MaisonLine) {
         line = next
         draft = state.team(next)
@@ -222,7 +228,7 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
                 if (duel == null) OfferPage(state, model, now, ::challenge)
                 else DuelPage(
                     duel, still,
-                    onAct = { action, to -> act(if (action == DuelAction.MEGA) Sfx.CONFIRM else Sfx.SELECT) { MaisonChallenge.act(it, action, to) } },
+                    onAct = { action, to -> change({ before, after -> duelSound(before, after) ?: if (action == DuelAction.MEGA) Sfx.CONFIRM else Sfx.SELECT }) { MaisonChallenge.act(it, action, to) } },
                     onDone = { act { MaisonChallenge.leave(it) }; step = MaisonStep.FLOOR },
                 )
             }

@@ -18,79 +18,30 @@ class ContestsTest {
     private fun mon(id: String, species: Int, level: Int): OwnedPokemon =
         Hatching.create(id, HatchOption(species, Dex.defaultForm(species).identifier), OwnedPokemon.PARTY_SIZE, 0L, 60, Random(1)).copy(level = level)
 
-    private fun show(p: OwnedPokemon, rank: Int, seed: Long, moves: List<String>, rivals: List<Int>) =
-        ContestShow(ContestKind.COOL, p.id, rank, seed, moves, rivals)
-
-    private val noJam = listOf(25, 35, 39)
     private val star = mon("a", 6, 50)
 
-    private fun lines(p: OwnedPokemon, start: ContestShow): List<ContestShow> =
-        (0 until Contests.TURNS).fold(listOf(start)) { at, _ -> at.flatMap { s -> s.moves.indices.map { Contests.play(s, p, it) } } }
+    private fun sets(p: OwnedPokemon) = ContestKind.entries.associate { Contests.setKey(it, p.id) to Contests.bestSet(it, p).map { m -> m.identifier } }
 
-    private fun winnable(p: OwnedPokemon, rank: Int, seed: Long): Boolean {
-        val data = WorldData()
-        val moves = Contests.bestSet(ContestKind.COOL, p).map { it.identifier }
-        val start = Contests.start(data, ContestKind.COOL, p, seed).copy(rank = rank, moves = moves)
-        return lines(p, start).any { it.won }
-    }
-
-    @Test
-    fun habitsGiveEachRivalItsShape() {
-        assertEquals(RivalHabit.entries, listOf(25, 35, 39, 52).map { RivalHabit.of(it) })
-        repeat(30) { seed ->
-            val rivals = Contests.start(WorldData(), ContestKind.COOL, star, seed.toLong()).rivals
-            assertEquals(Contests.RIVALS, rivals.map { RivalHabit.of(it) }.distinct().size)
+    private fun thoughtful(show: ContestShow): Int {
+        if (show.resting) return 0
+        val moves = show.contestMoves()
+        val left = Contests.TURNS - 1 - show.turns.size
+        return moves.indices.maxBy { i ->
+            val seen = Contests.forecast(show, i)
+            val effect = moves[i].effect
+            val next = moves.filter { it.comboAfter(moves[i]) }.maxOfOrNull { it.effect.hearts } ?: 0
+            seen.hearts + seen.jam * show.place * 0.4 + (if (left > 0 && seen.starts) next * 0.8 else 0.0) -
+                (if (effect == ContestEffect.GREAT_APPEAL_BUT_NO_MORE_MOVES) left * 5 else 0) - (if (effect == ContestEffect.JAMS_OTHERS_BUT_MISS_ONE_TURN && left > 0) 5 else 0) +
+                (if (effect == ContestEffect.IMPROVE_CONDITION_PREVENT_NERVOUSNESS) left - 1 else 0)
         }
     }
 
-    @Test
-    fun aRepeatedMoveLosesHeartsAndStirsNothing() {
-        val start = show(star, 0, 1, listOf("flamethrower"), noJam)
-        val first = Contests.play(start, star, 0)
-        val again = Contests.forecast(first, star, 0)
-        assertTrue(again.repeated && !again.combo)
-        assertEquals(first.crowd, again.crowd)
-        assertEquals(first.turns[0].hearts[0] - 2, again.hearts)
-    }
+    private fun careful(start: ContestShow): ContestShow = play(start, ::thoughtful)
 
-    @Test
-    fun theCrowdBurstsAtFiveAndEmpties() {
-        var s = show(star, 0, 1, listOf("flamethrower", "air-slash"), noJam)
-        repeat(4) { s = Contests.play(s, star, it % 2) }
-        assertEquals(4, s.crowd)
-        val last = Contests.forecast(s, star, 0)
-        assertTrue(last.burst)
-        assertEquals(0, last.crowd)
-        assertEquals(1 + 2 + 2 + 1 + Contests.BURST, last.hearts)
-    }
-
-    @Test
-    fun effectsComeFromTheMove() {
-        fun of(id: String) = Contests.effect(Dex.move(id)!!)
-        assertEquals(ContestEffect.STEADY, of("swords-dance"))
-        assertEquals(ContestEffect.QUICK, of("quick-attack"))
-        assertEquals(ContestEffect.SHOWSTOPPER, of("fire-blast"))
-        assertEquals(ContestEffect.ROUSER, of("ember"))
-        assertNull(of("flamethrower"))
-    }
-
-    @Test
-    fun theJamIsAnnouncedAndSteadyMovesShrugItOff() {
-        val start = show(star, 0, 4, listOf("flamethrower", "swords-dance"), listOf(25, 35, 52))
-        var s = start
-        repeat(start.jamTurn!!) { s = Contests.play(s, star, it % 2) }
-        assertTrue(s.jamComing)
-        assertTrue(Contests.forecast(s, star, 0).jammed)
-        assertTrue(!Contests.forecast(s, star, 1).jammed)
-        assertNull(show(star, 0, 4, listOf("flamethrower"), noJam).jamTurn)
-    }
-
-    @Test
-    fun aSavedShowResumesTheSame() {
-        val start = show(star, 1, 9, listOf("flamethrower", "air-slash"), listOf(25, 35, 52))
-        val half = Contests.play(Contests.play(start, star, 0), star, 1)
-        val data = Json.decodeFromString(WorldData.serializer(), Json.encodeToString(WorldData.serializer(), WorldData(contest = half)))
-        assertEquals(Contests.play(half, star, 0), Contests.play(data.contest!!, star, 0))
+    private fun play(start: ContestShow, pick: (ContestShow) -> Int): ContestShow {
+        var show = start
+        while (!show.over) show = Contests.play(show, pick(show))
+        return show
     }
 
     @Test
@@ -106,50 +57,81 @@ class ContestsTest {
     }
 
     @Test
-    fun everyRankCanBeWonAtAnyLevel() {
-        repeat(5) { seed ->
-            assertTrue(winnable(mon("y", 4, 10), 0, seed.toLong()), "Normal, seed $seed")
-            assertTrue(winnable(star, 3, seed.toLong()), "Master, seed $seed")
+    fun theBestSetStartsAComboWhenThePokemonKnowsOne() {
+        val withCombo = Dex.species.filter { it.id <= 386 }.count { species ->
+            val moves = Contests.bestSet(ContestKind.COOL, mon("s", species.id, 50)).map { ContestMoves.of(it) }
+            moves.any { a -> moves.any { b -> b.comboAfter(a) } }
+        }
+        assertTrue(withCombo >= 200, "$withCombo of 386 sets hold a combo")
+    }
+
+    @Test
+    fun aShowHasThreeDifferentRivalsOfItsRank() {
+        repeat(30) { seed ->
+            val show = Contests.start(WorldData(), ContestKind.entries[seed % 5], star, seed.toLong())
+            assertEquals(Contests.RIVALS, show.rivals.map { it.speciesId }.distinct().size)
+            assertTrue(show.rivals.all { it.rank == 0 && show.kind.ordinal in it.kinds })
+            assertEquals(listOf(0, 1, 2, 3), show.order.sorted())
         }
     }
 
     @Test
+    fun aSavedShowResumesTheSame() {
+        val start = Contests.start(WorldData(contestSets = sets(star)), ContestKind.COOL, star, 9L)
+        val half = Contests.play(Contests.play(start, 0), 1)
+        val data = Json.decodeFromString(WorldData.serializer(), Json.encodeToString(WorldData.serializer(), WorldData(contest = half)))
+        assertEquals(Contests.play(half, 0), Contests.play(data.contest!!, 0))
+    }
+
+    @Test
+    fun aShowSavedUnderTheOldRulesOpensAndIsLeftBehind() {
+        val old = """{"contest":{"kind":"COOL","entrantId":"a","rank":2,"seed":4,"moves":["flamethrower","swords-dance"],"rivals":[25,35,52],
+            "turns":[{"move":"Flamethrower","hearts":[5,3,2,4],"fitting":true,"combo":false,"jammed":false,"burst":false,"effect":"STEADY"}],
+            "crowd":1,"condition":2,"seasoned":[25]},"rivalsMet":[25,35],"ribbons":{"COOL":2},"condition":{"a:COOL":2}}"""
+        val data = Json { ignoreUnknownKeys = true }.decodeFromString(WorldData.serializer(), old)
+        val show = assertNotNull(data.contest)
+        assertFalse(show.current)
+        assertEquals(show, Contests.play(show, 0))
+        assertEquals(2, Contests.rank(data, ContestKind.COOL))
+        assertEquals(2, Contests.condition(data, ContestKind.COOL, "a"))
+    }
+
+    @Test
     fun theSameMovesEarnTheSameHeartsAtEveryLevel() {
-        val moves = Contests.bestSet(ContestKind.COOL, star).map { it.identifier }
-        fun run(level: Int) = lines(star.copy(level = level), show(star, 3, 4, moves, Contests.rivalPool.take(3))).map { it.totals }
+        val data = WorldData(contestSets = mapOf(Contests.setKey(ContestKind.COOL, "a") to listOf("flamethrower", "scratch")))
+        fun run(level: Int) = play(Contests.start(data, ContestKind.COOL, star.copy(level = level), 4L).copy(moves = listOf("flamethrower", "scratch"))) { it.turns.size % 2 }.totals
         assertEquals(run(50), run(5))
         assertEquals(run(50), run(100))
     }
 
     @Test
-    fun choicesDecideMasterAndLevelDoesNot() {
-        val young = mon("y", 4, 20)
-        val rounds = 0L until 200L
-        fun wins(pick: (ContestShow, Random) -> Int) = rounds.count { seed ->
-            val random = Random(seed)
-            val moves = Contests.bestSet(ContestKind.COOL, young).map { it.identifier }
-            var s = Contests.start(WorldData(honours = mapOf("y" to Honours(ribbons = mapOf("COOL" to 3))), contestSets = mapOf(Contests.setKey(ContestKind.COOL, "y") to moves)), ContestKind.COOL, young, seed)
-            assertEquals(3, s.rank)
-            while (!s.over) s = Contests.play(s, young, pick(s, random))
-            s.won
+    fun choicesDecideEveryRankAndNoneIsOutOfReach() {
+        val crew = Dex.species.filter { !it.isLegendary && !it.isMythical }.shuffled(Random(5)).take(150)
+        Contests.RANKS.indices.forEach { rank ->
+            fun wins(pokeblocks: Int, pick: (ContestShow, Random) -> Int) = crew.withIndex().count { (i, species) ->
+                val p = mon("p", species.id, 20)
+                val kind = ContestKind.entries[i % 5]
+                val random = Random(i)
+                val data = WorldData(
+                    honours = mapOf("p" to Honours(ribbons = mapOf(kind.name to rank))), contestSets = sets(p), condition = mapOf(Contests.setKey(kind, "p") to pokeblocks),
+                )
+                play(Contests.start(data, kind, p, i * 7L)) { pick(it, random) }.won
+            } * 100 / crew.size
+            val careful = wins(0) { show, _ -> thoughtful(show) }
+            val fed = wins(Contests.CONDITION_MAX) { show, _ -> thoughtful(show) }
+            val careless = wins(0) { show, random -> random.nextInt(show.moves.size.coerceAtLeast(1)) }
+            println("${Contests.RANKS[rank]} at level 20: careful $careful%, careful with full condition $fed%, random $careless%")
+            assertTrue(careful >= 35, "careful play won $careful% at rank $rank")
+            assertTrue(fed > careful, "Pokeblocks did not help at rank $rank")
+            assertTrue(careful >= careless + 15, "careful $careful%, random $careless% at rank $rank")
         }
-        val careful = wins { s, _ -> s.moves.indices.maxBy { i -> Contests.forecast(s, young, i).let { it.hearts * 10 + it.crowd } } }
-        val careless = wins { s, random -> random.nextInt(s.moves.size) }
-        println("Master at level 20: careful $careful of 200, random $careless of 200")
-        assertTrue(careful >= 150, "careful play won $careful of 200")
-        assertTrue(careless <= 100, "random play won $careless of 200")
-        assertTrue(careful >= careless * 2)
     }
 
     @Test
     fun aRibbonBelongsToThePokemonAndEachRankPaysOnce() {
         val champion = mon("a", 6, 100)
-        var data = WorldData()
-        for (seed in 0L until 40L) {
-            val moves = Contests.bestSet(ContestKind.COOL, champion).map { it.identifier }
-            val start = Contests.start(data, ContestKind.COOL, champion, seed).copy(moves = moves)
-            data = Contests.awarded(data, lines(champion, start).maxBy { it.totals.first() })
-        }
+        var data = WorldData(contestSets = sets(champion))
+        for (seed in 0L until 60L) data = Contests.awarded(data, careful(Contests.start(data, ContestKind.COOL, champion, seed)))
         assertEquals(Contests.RANKS.size, Contests.rank(data, ContestKind.COOL, champion.id))
         assertEquals(1_000 + 2_200, data.pokeEarned)
         assertEquals(1, data.items[Items.RARE_CANDY])
@@ -169,10 +151,10 @@ class ContestsTest {
         assertEquals(Contests.CONDITION_MAX, Contests.condition(data, ContestKind.COOL, star.id))
         assertNull(Contests.blended(data, ContestKind.COOL, star.id, perfect = true))
         assertEquals(0, Contests.condition(data, ContestKind.BEAUTY, star.id))
-        assertEquals(Contests.APPEAL + Contests.CONDITION_MAX, Contests.start(data, ContestKind.COOL, star, 3L).appeal)
-        assertEquals(Contests.APPEAL, Contests.start(data, ContestKind.BEAUTY, star, 3L).appeal)
+        assertEquals(Contests.APPEAL + Contests.CONDITION_MAX, Contests.start(data, ContestKind.COOL, star, 3L).appeals.first())
+        assertEquals(Contests.APPEAL, Contests.start(data, ContestKind.BEAUTY, star, 3L).appeals.first())
         val start = Contests.start(data, ContestKind.COOL, star, 3L)
-        assertEquals(listOf(Contests.APPEAL + Contests.CONDITION_MAX) + List(Contests.RIVALS) { Contests.APPEAL }, start.totals)
+        assertEquals(start.appeals, start.totals)
     }
 
     @Test
@@ -186,23 +168,29 @@ class ContestsTest {
 
     private val masters = WorldData(ribbons = ContestKind.entries.take(Contests.FESTIVAL_OPENS).associate { it.name to Contests.RANKS.size })
 
-    private fun played(data: WorldData, p: OwnedPokemon, start: ContestShow): ContestShow {
-        var show = start
-        while (true) {
-            while (!show.over) show = Contests.play(show, p, show.turns.size % show.moves.size)
-            if (!show.between) return show
-            show = Contests.nextShow(data, show, p)
-        }
+    private fun festival(data: WorldData, p: OwnedPokemon, start: ContestShow): ContestShow {
+        var show = careful(start)
+        while (show.between) show = careful(Contests.nextShow(data, show, p))
+        return show
     }
 
     @Test
     fun theFestivalOpensAtThreeMastersAndSumsThreeShows() {
         assertNull(Contests.festival(WorldData(), star, 1L))
         val start = assertNotNull(Contests.festival(masters, star, 1L))
-        assertEquals(start.rivals.toSet(), start.seasoned)
-        val end = played(masters, star, start)
+        assertTrue(start.rivals.all { it.rank == Contests.RANKS.lastIndex })
+        val end = festival(masters, star, start)
         assertEquals(Contests.FESTIVAL_SHOWS - 1, end.stage)
         assertEquals(end.banked.first() + end.totals.first(), end.grand.first())
+        assertEquals(start.cast, end.cast)
+    }
+
+    @Test
+    fun rivalsStartWithMoreHeartsEachSeason() {
+        val show = assertNotNull(Contests.festival(masters, star, 1L))
+        fun season(number: Int) = show.copy(season = number).appeals.drop(1)
+        assertEquals(season(1).map { it + 4 }, season(3))
+        assertEquals(season(6), season(9))
     }
 
     @Test
@@ -210,7 +198,7 @@ class ContestsTest {
         val champion = mon("a", 6, 100)
         val show = assertNotNull(Contests.festival(masters, champion, 1L)).copy(
             stage = Contests.FESTIVAL_SHOWS - 1, banked = listOf(999, 0, 0, 0),
-            turns = List(Contests.TURNS) { ContestTurn("Tackle", listOf(1, 0, 0, 0)) },
+            turns = List(Contests.TURNS) { ContestTurn(listOf(ContestAct(0, "tackle", 1))) },
         )
         assertEquals(Contests.FESTIVAL_PRIZES.first(), Contests.prize(masters, show)?.poke)
         val after = Contests.recorded(Contests.awarded(masters, show), show, champion)
@@ -221,30 +209,14 @@ class ContestsTest {
     }
 
     @Test
-    fun rivalsYouHaveMetReturnStrongerAtHighRanks() {
-        val met = masters.copy(rivalsMet = setOf(25, 35, 39, 52), ribbons = mapOf(), honours = mapOf("a" to Honours(ribbons = mapOf(ContestKind.COOL.name to Contests.SEASONED_RANK))))
+    fun aFestivalCanBeWonByACarefulPlayer() {
         val champion = mon("a", 6, 100)
-        val show = Contests.start(met, ContestKind.COOL, champion, 4L)
-        assertEquals(show.rivals.toSet(), show.seasoned)
-        assertTrue(show.rivals.all { show.habits(it).size == 2 && show.habits(it).distinct().size == 2 })
-        assertTrue(Contests.start(met, ContestKind.COOL, mon("b", 6, 100), 4L).seasoned.isEmpty())
-    }
-
-    @Test
-    fun theFirstFestivalCanBeWonByAStrongPokemon() {
-        val champion = mon("a", 6, 100)
-        val data = masters.copy(condition = ContestKind.entries.associate { Contests.setKey(it, "a") to Contests.CONDITION_MAX },
-            contestSets = ContestKind.entries.associate { Contests.setKey(it, "a") to Contests.bestSet(it, champion).map { m -> m.identifier } })
-        val wins = (0L until 20L).count { seed ->
-            var show = assertNotNull(Contests.festival(data, champion, seed))
-            while (true) {
-                while (!show.over) show = (0 until show.moves.size).map { Contests.play(show, champion, it) }.maxBy { it.turns.last().hearts.first() * 10 + it.crowd }
-                if (!show.between) break
-                show = Contests.nextShow(data, show, champion)
-            }
-            show.won
-        }
-        println("festival wins $wins of 20")
-        assertTrue(wins > 0)
+        val data = masters.copy(condition = ContestKind.entries.associate { Contests.setKey(it, "a") to Contests.CONDITION_MAX }, contestSets = sets(champion))
+        fun wins(season: Int) = (0L until 40L).count { seed -> data.copy(festivalWins = season - 1).let { festival(it, champion, assertNotNull(Contests.festival(it, champion, seed))).won } }
+        val first = wins(1)
+        val sixth = wins(6)
+        println("festival, careful with full condition: season 1 $first of 40, season 6 $sixth of 40")
+        assertTrue(first >= 20)
+        assertTrue(sixth in 1 until first)
     }
 }

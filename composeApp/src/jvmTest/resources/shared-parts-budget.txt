@@ -55,7 +55,6 @@
 1 tap screens/Home.kt
 1 tap screens/Onboarding.kt
 2 tap screens/VisitorPlay.kt
-1 tap world/DiveChoice.kt
 1 tap world/DiveHud.kt
 1 tap world/DiveStarterPick.kt
 1 tap world/StoryLog.kt

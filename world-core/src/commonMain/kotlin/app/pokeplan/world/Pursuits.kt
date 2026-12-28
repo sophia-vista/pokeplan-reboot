@@ -176,7 +176,7 @@ object Gathering {
         if (trip.settledTo > now) return PursuitResult(data.withTeam(team.copy(expedition = trip.copy(settledTo = now))), 0)
         val per = Pursuits.unitMillis(trip, members, data, roster) ?: return null
         val level = trip.rank
-        val real = minOf(now - trip.settledTo, WorldSim.MAX_AWAY_MILLIS)
+        val real = TimeAway.counted(trip.settledTo, now, WorldSim.MAX_AWAY_MILLIS)
         val hauls = (minOf(real + trip.creditMillis, WorldSim.MAX_AWAY_MILLIS) / per).toInt()
         if (hauls <= 0) return null
         val items = data.items.toMutableMap()
@@ -442,7 +442,7 @@ object Battling {
         val ladder = Ladders.byId(trip.dungeonId) ?: return null
         if (trip.settledTo > now) return PursuitResult(data.withTeam(team.copy(expedition = trip.copy(settledTo = now))), 0)
         val per = Pursuits.unitMillis(trip, members, data) ?: return null
-        val real = minOf(now - trip.settledTo, WorldSim.MAX_AWAY_MILLIS)
+        val real = TimeAway.counted(trip.settledTo, now, WorldSim.MAX_AWAY_MILLIS)
         val fights = (minOf(real + trip.creditMillis, WorldSim.MAX_AWAY_MILLIS) / per).toInt()
         if (fights <= 0) return null
         var out = data

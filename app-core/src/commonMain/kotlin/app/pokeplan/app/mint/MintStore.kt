@@ -91,13 +91,17 @@ class MintStore(
 
     fun sync() = document.sync()
 
-    private fun update(change: (MintData) -> MintData) = document.update(change)
+    private fun update(change: (MintData) -> MintData) {
+        var before = data
+        document.update { before = it; change(it) }
+        MintRules.targetsReached(before, data).forEach { pay(MintKind.TARGET, it.id) }
+    }
 
-    fun restore(snapshot: MintData) = update { snapshot }
+    fun restore(snapshot: MintData) = document.update { snapshot }
 
     fun undoTo(before: MintData): () -> Unit {
         val after = data
-        return { update { unwound(MintData.serializer(), json, before, after, it) } }
+        return { document.update { unwound(MintData.serializer(), json, before, after, it) } }
     }
 
     private fun newId(): String = newId(nowMillis, rng)
@@ -1237,11 +1241,11 @@ class MintStore(
 
     fun export(kinds: Set<MintKinds> = MintKinds.entries.toSet()): String = MintExport.json(data, kinds)
 
-    fun erase(kind: MintKinds) = update { MintExport.without(it, kind) }
+    fun erase(kind: MintKinds) = document.update { MintExport.without(it, kind) }
 
-    fun eraseAll() = update { d -> tidy(MintKinds.entries.fold(d) { acc, k -> MintExport.without(acc, k) }) }
+    fun eraseAll() = document.update { d -> tidy(MintKinds.entries.fold(d) { acc, k -> MintExport.without(acc, k) }) }
 
-    fun resetAll() = update { tidy(MintData()) }
+    fun resetAll() = document.update { tidy(MintData()) }
 
     companion object {
         val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }

@@ -66,6 +66,21 @@ class RescueBaseTest {
     }
 
     @Test
+    fun aClockFarAheadHoldsTheBaseForItsLongestAwayTimeAtMost() {
+        val hour = 3_600_000L
+        val year = start.copy(lastAt = 365 * 24 * hour, scout = RescueScout(0, 365 * 24 * hour + 60_000), boosts = mapOf(0 to RescueBoost(10034, 365 * 24 * hour + 5_000, 365 * 24 * hour + 9_000)))
+        val back = RescueBase.tick(year, hour)
+        assertEquals(9 * hour, back.lastAt)
+        assertEquals(9 * hour + 60_000, back.scout?.until)
+        assertEquals(RescueBoost(10034, 9 * hour + 5_000, 9 * hour + 9_000), back.boosts[0])
+        assertEquals(year.apples, back.apples)
+        assertEquals(back, RescueBase.tick(back, 2 * hour))
+        assertTrue(RescueBase.tick(back, 10 * hour).apples > back.apples)
+        val napping = RescueBase.tick(year.copy(skills = mapOf(RescueSkill.LONG_NAP to 1)), hour)
+        assertEquals(hour + RescueBase.awayMost(napping), napping.lastAt)
+    }
+
+    @Test
     fun aNewTeamKeepsItsPointsAndStartsAgainStronger() {
         assertEquals(start.copy(floor = 20), RescueBase.restart(start.copy(floor = 20)))
         val done = RescueBase.restart(start.copy(floor = 31, apples = 50.0, stage = 2))

@@ -66,6 +66,11 @@ object CareTrends {
         val entries: Int,
     )
 
+    fun yearMoods(data: CareData, year: Int): Map<LocalDate, Int> =
+        data.diary.filter { it.day.year == year }.mapNotNull { card -> card.mood?.let { card.day to it } }.toMap()
+
+    fun firstMoodYear(data: CareData): Int? = data.diary.filter { it.mood != null }.minOfOrNull { it.day.year }
+
     fun month(data: CareData, anyDay: LocalDate, today: LocalDate): Month {
         val first = LocalDate(anyDay.year, anyDay.month, 1)
         val next = first.plus(DatePeriod(months = 1))

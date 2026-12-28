@@ -64,7 +64,7 @@ object SafariIdle {
     fun room(park: SafariPark): Int = (park.lastNet * DAY_PERCENT / 100 - park.idled).coerceAtLeast(0)
 
     fun waiting(park: SafariPark, now: Long): Int {
-        val away = if (park.takenFrom == 0L) 0L else (now - park.takenFrom).coerceIn(0, AWAY_MILLIS)
+        val away = if (park.takenFrom == 0L) 0L else TimeAway.counted(park.takenFrom, now, AWAY_MILLIS)
         val share = share(park)
         return minOf(park.till + (share * away / AWAY_MILLIS).toInt(), maxOf(share, park.till))
     }

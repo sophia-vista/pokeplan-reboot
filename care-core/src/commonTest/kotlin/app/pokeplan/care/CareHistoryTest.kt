@@ -21,6 +21,16 @@ class CareHistoryTest {
     }
 
     @Test
+    fun aYearOfMoodsHoldsOnlyItsOwnDaysWithAMood() {
+        val old = DiaryCard("old", LocalDate(2025, 12, 31), 0L, mood = 1)
+        val data = CareData(diary = listOf(card(1, 4), card(2, null), old))
+        assertEquals(mapOf(day(1) to 4), CareTrends.yearMoods(data, 2026))
+        assertEquals(mapOf(old.day to 1), CareTrends.yearMoods(data, 2025))
+        assertEquals(2025, CareTrends.firstMoodYear(data))
+        assertEquals(null, CareTrends.firstMoodYear(CareData(diary = listOf(card(2, null)))))
+    }
+
+    @Test
     fun aTagOnAnEntryCountsForTheMoodOfThatDayOnce() {
         val data = CareData(diary = (1..5).map { card(it, 3, "Climbing") }, journal = listOf(entry(1, "Climbing"), entry(2, "Rest")))
 

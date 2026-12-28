@@ -47,13 +47,13 @@ private fun locked(model: AppModel, gate: DeviceGate, key: String, now: Long): B
 }
 
 @Composable
-internal fun ModuleGate(model: AppModel, module: Module, content: @Composable () -> Unit) =
-    ScreenLockGate(model, module, module.name in model.data.settings.lockedModules) { ModuleOpening(model, module, content) }
+internal fun ModuleGate(model: AppModel, module: Module, inPage: Boolean = false, content: @Composable () -> Unit) =
+    ScreenLockGate(model, module, module.name in model.data.settings.lockedModules, inPage) { ModuleOpening(model, module, content) }
 
 @Composable
 internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable () -> Unit) {
     if (module in model.lockedModules) {
-        val back = { model.module = null }
+        val back = { model.backOr { model.module = null } }
         BackHandler(enabled = true, onBack = back)
         Column(Modifier.fillMaxWidth().padding(Spacing.L)) { TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -70,7 +70,7 @@ internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun ScreenLockGate(model: AppModel, module: Module, on: Boolean, content: @Composable () -> Unit) {
+internal fun ScreenLockGate(model: AppModel, module: Module, on: Boolean, inPage: Boolean = false, content: @Composable () -> Unit) {
     val gate = model.gate
     val key = module.name
     if (gate == null || !on || !gate.available()) { content(); return }
@@ -89,17 +89,21 @@ internal fun ScreenLockGate(model: AppModel, module: Module, on: Boolean, conten
     if (!isLocked) { content(); return }
     fun ask() { gate.authenticate { ok -> if (ok) { model.moduleUnlockedAt[key] = model.store.nowMillis; failed = false; isLocked = false } else failed = true } }
     LaunchedEffect(Unit) { ask() }
-    val toModules = { model.module = null }
+    if (inPage) { LockBox(model, module, failed, ::ask); return }
+    val toModules = { model.backOr { model.module = null } }
     BackHandler(enabled = true, onBack = toModules)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(module.label, onBack = toModules, color = ModuleAccent.valueOf(module.name).header)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Spacing.Page), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             SceneStage(module.look.scene, Sizes.LockScene) {}
-            app.pokeplan.ui.theme.LeadBox {
-                PixelTitle("${module.label} is locked")
-                if (failed) Report(model, "That did not open it.", tone = NoticeTone.WARNING)
-                PixelButton("Unlock", ::ask, Modifier.fillMaxWidth(), module.look.accent, main = true)
-            }
+            LockBox(model, module, failed, ::ask)
         }
     }
+}
+
+@Composable
+private fun LockBox(model: AppModel, module: Module, failed: Boolean, ask: () -> Unit) = app.pokeplan.ui.theme.LeadBox {
+    PixelTitle("${module.label} is locked")
+    if (failed) Report(model, "That did not open it.", tone = NoticeTone.WARNING)
+    PixelButton("Unlock", ask, Modifier.fillMaxWidth(), module.look.accent, main = true)
 }

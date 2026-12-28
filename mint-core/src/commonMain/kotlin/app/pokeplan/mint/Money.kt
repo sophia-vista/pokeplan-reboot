@@ -55,6 +55,19 @@ object Money {
         return (if (negative) "-" else "") + (if (currency == PESO_CODE) PESO else "$currency ") + "$whole$fraction"
     }
 
+    fun whole(minor: Long, currency: String, hidden: Boolean = false): String {
+        val unit = minorPerUnit(currency)
+        val units = (kotlin.math.abs(minor) + unit / 2) / unit
+        val text = format(units * unit, currency, hidden)
+        return if (hidden) text else (if (minor < 0 && units > 0) "-" else "") + (if (scale(currency) == 0) text else text.substringBeforeLast('.'))
+    }
+
+    fun minorPerUnit(currency: String): Long {
+        var unit = 1L
+        repeat(scale(currency)) { unit *= 10 }
+        return unit
+    }
+
     fun label(currency: String): String = if (currency == PESO_CODE) PESO else currency
 
     fun plain(minor: Long, currency: String): String {

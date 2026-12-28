@@ -1,6 +1,7 @@
 package app.pokeplan.ui.base
 
 import androidx.compose.runtime.produceState
+import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.orNull
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import res.Res
@@ -84,7 +85,7 @@ internal fun BerryPlotsView(model: AppModel) {
     BerryPlotsPanel(model.baseData.plots, model.now, note) { id ->
         when (val result = model.base.gatherPlot(id)) {
             is Plots.Gathered.Done -> {
-                model.haptic()
+                model.confirmFeel(Sfx.BERRIES)
                 note = if (result.count == 1) "Gathered 1 ${result.flavor} berry." else "Gathered ${result.count} ${result.flavor} berries."
             }
             is Plots.Gathered.Refused -> note = result.reason
@@ -107,7 +108,7 @@ internal fun BerryLine(model: AppModel, onlyRipe: Boolean = false) {
         trail = {
             if (ripe.isNotEmpty()) app.pokeplan.ui.theme.PixelButton("Pick", {
                 val picked = ripe.sumOf { (model.base.gatherPlot(it.id) as? Plots.Gathered.Done)?.count ?: 0 }
-                if (picked > 0) { model.haptic(); model.say(if (picked == 1) "Gathered 1 berry." else "Gathered $picked berries.") }
+                if (picked > 0) { model.confirmFeel(Sfx.BERRIES); model.say(if (picked == 1) "Gathered 1 berry." else "Gathered $picked berries.") }
             }, color = Pixel.InkSoft, compact = true)
         },
         onClick = { open = !open }, onClickLabel = if (open) "Hide the berry plots" else "Show the berry plots",

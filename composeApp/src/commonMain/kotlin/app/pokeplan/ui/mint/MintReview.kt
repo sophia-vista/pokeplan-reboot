@@ -22,12 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.pokeplan.mint.AccountStatus
-import app.pokeplan.mint.BudgetPeriod
-import app.pokeplan.mint.Installments
 import app.pokeplan.mint.MintRules
 import app.pokeplan.mint.Money
 import app.pokeplan.ui.AppModel
@@ -44,8 +41,6 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.screens.FormBox
@@ -57,79 +52,11 @@ import app.pokeplan.ui.screens.short
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MintReviewView(model: AppModel, reports: Boolean) {
+internal fun MintReviewView(model: AppModel) {
     val mint = model.mint
     val data = model.mintData
     val today = model.store.today
-    val currency = data.settings.currency
-    val (from, end) = MintRules.periodOf(BudgetPeriod.MONTHLY, today)
-    val spent = MintRules.spent(data, from, end, currency)
-    val earned = MintRules.earned(data, from, end, currency)
-    if (reports) SectionGroup {
-    app.pokeplan.ui.theme.LeadBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("This month")
-            if (data.transactions.none { it.day >= from && it.day < end && it.currency == currency }) Text("Nothing recorded in ${Money.label(currency)} yet.", style = MaterialTheme.typography.bodyLarge)
-            else {
-                LabelValueRow("Money in", mint.show(earned, currency))
-                LabelValueRow("Spent", mint.show(spent.coerceAtLeast(0), currency))
-                LabelValueRow("Difference", mint.show(earned - spent, currency))
-                val flow = Installments.cashFlow(data, from, end, currency)
-                LabelValueRow("Cash in", mint.show(flow.inflowMinor, currency))
-                LabelValueRow("Cash out", mint.show(flow.outflowMinor, currency))
-                LabelValueRow("Net movement", mint.show(flow.netMinor, currency))
-                Text("Money that really moved through your wallets and banks; repaying a card or pay later counts as out.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                MintRules.spendingByCategory(data, from, end, currency).take(6).forEach { (id, minor) ->
-                    LabelValueRow(data.categories.firstOrNull { it.id == id }?.name ?: "No category", mint.show(minor, currency), soft = true)
-                }
-            }
-        }
-    }
-    OpenSection {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Insights")
-            val recurring = remember(data, today) { app.pokeplan.mint.MintInsights.recurring(data, today) }
-            val changes = remember(data, today) { app.pokeplan.mint.MintInsights.changes(data, BudgetPeriod.MONTHLY, today, model.data.settings.weekStart).take(4) }
-            val merchants = remember(data, today) { app.pokeplan.mint.MintInsights.merchants(data, today) }
-            val forecast = remember(data, today) { app.pokeplan.mint.MintInsights.forecast(data, today, 30) }
-            if (data.transactions.isEmpty()) {
-                Text("Record a few expenses and this fills itself.", style = MaterialTheme.typography.bodyLarge)
-            } else {
-                if (recurring.isNotEmpty()) {
-                    SectionLabel("Looks like a subscription")
-                    recurring.take(4).forEach { r ->
-                        LabelValueRow(r.payee, mint.show(r.averageMinor, r.currency) + ", about every " + r.everyDays + " days", soft = true)
-                    }
-                }
-                if (changes.isNotEmpty()) {
-                    SectionLabel("Against last month")
-                    changes.forEach { c ->
-                        val name = data.categories.firstOrNull { it.id == c.categoryId }?.name ?: "No category"
-                        val sign = if (c.differenceMinor >= 0) "+" else "-"
-                        LabelValueRow(name, sign + mint.show(kotlin.math.abs(c.differenceMinor), currency) + (c.percent?.let { " (" + it + "%)" } ?: ""), soft = true)
-                    }
-                }
-                if (merchants.isNotEmpty()) {
-                    SectionLabel("Where it goes")
-                    merchants.forEach { m -> LabelValueRow(m.payee, mint.show(m.totalMinor, currency) + " in " + m.count + (if (m.count == 1) " record" else " records"), soft = true) }
-                }
-                SectionLabel("Next 30 days")
-                LabelValueRow("Known payments", mint.show(forecast.comingOutMinor, currency), soft = true)
-                LabelValueRow("Usual spending", mint.show(forecast.usualSpendingMinor, currency), soft = true)
-                if (forecast.comingInMinor > 0) LabelValueRow("Expected in", mint.show(forecast.comingInMinor, currency), soft = true)
-                LabelValueRow("Likely left", mint.show(forecast.netMinor, currency), soft = true)
-                Text("A forecast from what is recorded, not a promise.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            }
-            Accordion("How available money is worked out") {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    app.pokeplan.mint.MintInsights.availableLines(data, currency, today, app.pokeplan.mint.OverviewCounts.days(data, today))
-                        .forEach { line -> Text(line, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                }
-            }
-        }
-    }
-    }
-    if (!reports) SectionGroup {
+    SectionGroup {
     var checking by remember { mutableStateOf<String?>(null) }
     val card = remember { BringIntoViewRequester() }
     LaunchedEffect(checking) { if (checking != null) card.bringIntoView() }
@@ -189,8 +116,8 @@ private fun openReviewItem(model: AppModel, item: app.pokeplan.mint.ReviewInbox.
         app.pokeplan.mint.ReviewInbox.Kind.IMPORTED,
         app.pokeplan.mint.ReviewInbox.Kind.MISSING,
         app.pokeplan.mint.ReviewInbox.Kind.FEES -> model.mintSection = MintSection.ACTIVITY
-        app.pokeplan.mint.ReviewInbox.Kind.UPCOMING -> model.mintSection = MintSection.PLANS
-        app.pokeplan.mint.ReviewInbox.Kind.BUDGET -> model.mintSection = MintSection.PLANS
+        app.pokeplan.mint.ReviewInbox.Kind.UPCOMING,
+        app.pokeplan.mint.ReviewInbox.Kind.BUDGET -> { model.closeReports(); model.mintSection = MintSection.PLANS }
         app.pokeplan.mint.ReviewInbox.Kind.BALANCE -> model.mintSection = MintSection.REVIEW
     }
 }

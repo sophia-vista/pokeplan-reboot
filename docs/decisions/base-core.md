@@ -44,6 +44,10 @@ Each chore keeps its newest entry however old it is. That entry is what says it 
 
 The private `view` overload takes a chore's own entries already picked out, so listing many chores reads the history once instead of once per chore.
 
+### BaseRules.wheneverView
+
+A chore with no date has one occurrence for good, so its payment id ends in `whenever`, not in the day it was done. A skip holds for its own day only, because the key says "Skip today" and a one-time chore would otherwise be lost. A put off day that has passed counts for nothing: older saves hold such entries from when the keys did nothing, and they must not appear as overdue.
+
 ### BaseRules.chorePays
 
 `chorePays` only asks whether Habitat Discovery is on. There is no daily count.
@@ -87,3 +91,9 @@ A chore counted from when it is done has no calendar of its own, so its first da
 ## The first weekday counts in chore rules
 
 The owner chose that the first weekday in Me applies to counting as well as to calendars, so every-N-weeks chores and the weekly tally take it as a required argument, with no Monday default that a new caller could fall back on. Changing it can move which week is on. That can add at most what editing the repeat already could, and no payout number changes.
+
+## `base-core/src/commonMain/kotlin/app/pokeplan/base/Recipes.kt`
+
+### RecipeRules.inStock is strict on purpose
+
+A line wrongly left unticked means something is not bought, and a line wrongly ticked costs one tap. So only the same food name matches, and words that change the food ("dried", "ground", "sesame") are never dropped.

@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import app.pokeplan.core.dex.Dex
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -66,7 +67,7 @@ object VoltorbFlip {
 }
 
 object SilhouetteQuiz {
-    const val LAST = 649
+    val LAST: Int by lazy { Dex.species.maxOf { it.id } }
     const val ROUNDS = 5
     const val CHOICES = 4
 

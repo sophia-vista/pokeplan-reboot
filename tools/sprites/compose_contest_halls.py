@@ -144,6 +144,15 @@ def blender():
         out.crop(out.getbbox()).save(FX / f'pokeblock-{flavour}.png', optimize=True)
 
 
+def kinds():
+    for hall in HALLS:
+        sheet = picture(f'graphics/types/contest_{hall.lower()}.png')
+        colours = sheet.getpalette()
+        out = Image.new('RGBA', sheet.size, (0, 0, 0, 0))
+        out.putdata([tuple(colours[p * 3:p * 3 + 3]) + (255,) if p else (0, 0, 0, 0) for p in sheet.getdata()])
+        out.save(FX / f'kind-{hall.lower()}.png', optimize=True)
+
+
 def laid_bytes(sheet, numbers):
     colours = sheet.getpalette()
     across = sheet.width // 8
@@ -163,6 +172,7 @@ def laid_bytes(sheet, numbers):
 def main():
     appeal_screen()
     blender()
+    kinds()
     primary = Tileset('data/tilesets/primary/general/')
     secondary = Tileset('data/tilesets/secondary/contest/')
     for hall in HALLS:

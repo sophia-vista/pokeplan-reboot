@@ -108,6 +108,16 @@ A species row is: id, identifier, name, generation, evolves-from, female eighths
 
 A forms row is: id, identifier, species id, kind, name, types, six base stats, abilities, hidden ability.
 
+## `tools/species/contest_data.py`
+
+### Where contest data comes from
+
+Emerald's own table (pret/pokeemerald, pinned) covers moves 1 to 354. The later contest data is read from the pokeemerald-expansion project at 1.13.0, a fan project that keeps the official kind and effect of moves up to the sixth generation. PokeAPI has the same facts but not the effects by name. The game had no contests after that, so 179 moves have no official data.
+
+### The rule for moves without contest data
+
+`by_rule` gives a move without data a kind by its type and one of a few plain effects by its strength and what it does. Such a row is marked `R`, has no combos and is easy to replace: put the real row in its place and the rule no longer applies.
+
 ## `tools/sprites/build_sfx_catalog.py`
 
 ### STOP_SOUND_EFFECT id
@@ -817,3 +827,35 @@ Flattens the X and Y Battle Maison maps (COLLADA, from the owner; too big and no
 ### Where the floor settings are read from
 
 `python3 -I tools/tiles/floor_styles.py --red <pret/pmd-red checkout> --sky <pret/pmd-sky checkout>` (numpy and Pillow) writes `FloorTable.kt`. Red Rescue Team's come from `data/dungeon/main_data.inc` and each dungeon's `floor_id.json`. Explorers of Sky's come from `files/BALANCE/mappa_s.bin` and `DUNGEON_DATA_LIST`, not from `rip/sky/data/floors.tsv`, which leaves out the flag that says whether a floor has water. A tileset several dungeons share goes to the one that uses it for most of its floors; the catch-all dungeons (Destiny Tower, Zero Isle, Purity Forest and the like) count only when nothing else uses it.
+
+## `tools/sprites/render_emerald_sfx.py`
+
+### Why the sounds are played from Emerald's data
+
+The owner turned down all fourteen clips chosen by length, shape or the move that uses them (28 December 2026: clear but wrong), so every choice since is a sound the games play at a like moment. pret/pokeemerald holds each song's notes, instruments and samples, and `contest.c` and `berry_blender.c` name the sound of each moment.
+
+### Following the sound engine
+
+The script keeps the engine's own steps: 59.7275 frames a second, samples mixed at 224 a frame, whole-number volume and fade steps, the 15th-frame envelope step of the four tone channels, note tables, pitch slides, wobble and the 7-frame echo. Beside six real recordings from pokemon-assets, the healing jingle has the same pitch, and the wall bump, the escape and the door each match their own Emerald sound best out of about 250. More than five sampled notes at once are not dropped, as the game would.
+
+### Rescue Team renders miss slides
+
+`extract_rescue_audio.py` was compared with recordings of the same ids: it leaves out pitch slides and loses notes in 353, 455 and 468. The trap sounds the app plays come from it.
+
+## `tools/sprites/render_rescue_sfx.py`
+
+### The game names its own sounds
+
+pret/pmd-red holds every song's notes, instruments and samples, and `src/sound_names.c` holds the names Red Rescue Team keeps for its 588 songs, in the order of the song table. The two lists have the same length, and names fit the ids that were traced by hand before: 896 to 899 are the gust, spin, sleep and poison needle traps, 341 is the stairs down, 332 is money. So a sound can be chosen by where the game plays it.
+
+### Checked against recordings
+
+The app holds 25 recordings of Rescue Team sounds. Played from the data and compared by shape with all 509 effects, 20 of the 25 match their own id best and the other five are among the four nearest. The engine is the one in `render_emerald_sfx.py`, with this game's settings: 304 samples a frame, a 5-frame echo and master volume 14. A song that loops is played once.
+
+### The owner's picks
+
+Thirteen clips come from here, each the one the owner heard on the listening page (28 December 2026). Running the script with only the checkout writes them again.
+
+### Hits by strength
+
+`sub_80420E8` in `src/dungeon_8041AD0.c` picks an animation by the strength of the hit, and each animation carries its sound: 607 for no effect, 608 resisted, 609 normal, 610 super effective.

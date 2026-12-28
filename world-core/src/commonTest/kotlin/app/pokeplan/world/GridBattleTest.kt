@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class GridBattleTest {
     private fun map(vararg rows: String, rooms: List<FloorRect> = emptyList()): GridMap {
         val cols = rows[0].length
-        val tiles = Array(cols * rows.size) { if (rows[it / cols][it % cols] == '.') FloorTile.FLOOR else FloorTile.WALL }
+        val tiles = Array(cols * rows.size) { when (rows[it / cols][it % cols]) { '.' -> FloorTile.FLOOR; '~' -> FloorTile.WATER; else -> FloorTile.WALL } }
         return GridMap(GeneratedFloor(cols, rows.size, tiles, rooms, null))
     }
 
@@ -60,12 +60,41 @@ class GridBattleTest {
     }
 
     @Test
-    fun aLungeClosesOneSquare() {
-        val user = fighter(1, true, 1, 1, move(DiveRange.LUNGE))
+    fun aMoveTwoAheadHitsWithoutMovingAndStopsAtAWallCorner() {
+        val map = map("######", "#....#", "#....#", "######")
+        val user = fighter(1, true, 1, 1, move(DiveRange.NEAR))
         val foe = fighter(2, false, 3, 1)
-        GridBattle(map(*open), listOf(user, foe)).act(user, GridAction.Use(0, Cell(1, 0)))
-        assertEquals(Cell(2, 1), user.cell)
+        val battle = GridBattle(map, listOf(user, foe))
+        battle.act(user, GridAction.Use(0, Cell(1, 0)))
+        assertEquals(Cell(1, 1), user.cell)
         assertTrue(foe.hp < foe.maxHp)
+    }
+
+    @Test
+    fun onlySomeFrontMovesGoRoundACorner() {
+        val map = map("#####", "#.#.#", "#...#", "#####")
+        val user = fighter(1, true, 1, 1, move(DiveRange.FRONT), move(DiveRange.CORNER))
+        val battle = GridBattle(map, listOf(user, fighter(2, false, 2, 2)))
+        assertTrue(battle.targets(user, user.moves[0], Cell(1, 1)).isEmpty())
+        assertEquals(1, battle.targets(user, user.moves[1], Cell(1, 1)).size)
+    }
+
+    @Test
+    fun waterStopsAStepButNotAMove() {
+        val map = map("#####", "#.~.#", "#####", rooms = listOf(FloorRect(1, 1, 3, 1)))
+        val user = fighter(1, true, 1, 1, move(DiveRange.LINE))
+        val battle = GridBattle(map, listOf(user, fighter(2, false, 3, 1)))
+        assertTrue(!map.canStep(Cell(1, 1), Cell(1, 0)))
+        assertEquals(1, battle.targets(user, user.moves[0], Cell(1, 0)).size)
+    }
+
+    @Test
+    fun aMoveIsNotAimedAtAFoeOutOfSight() {
+        val map = map("#########", "#.......#", "#########")
+        val user = fighter(1, true, 1, 1, move(DiveRange.LINE))
+        val battle = GridBattle(map, listOf(user, fighter(2, false, 7, 1)))
+        assertEquals(1, battle.targets(user, user.moves[0], Cell(1, 0)).size)
+        assertTrue(battle.inView(user, user.moves[0], Cell(1, 0)).isEmpty())
     }
 
     @Test

@@ -107,7 +107,7 @@ object CardCycles {
         return data.accounts.filter { it.status == AccountStatus.ACTIVE }
             .mapNotNull { account -> current(data, account, today)?.let { account to it } }
             .filter { (account, c) ->
-                c.remainingMinor > 0 && c.state(today) != State.PAID && c.dueDay <= until && !alreadyABill(data, account, c.dueDay, today)
+                c.remainingMinor > 0 && c.state(today) != State.PAID && c.dueDay <= until && !shownAsABill(data, account, c, today)
             }
             .sortedBy { (_, c) -> c.dueDay }
     }
@@ -137,13 +137,15 @@ object CardCycles {
 
     private fun countedAsABill(data: MintData, account: FinancialAccount, due: LocalDate, today: LocalDate): Boolean =
         data.bills.any { bill ->
-            bill.accountId == account.id && !bill.income && bill.expectedMinor != null &&
-                MintRules.occurrences(data, bill, due, due, today).any { it.dueDay == due && it.state != OccurrenceState.PAID && it.state != OccurrenceState.SKIPPED }
+            bill.expectedMinor != null && unpaidOn(data, bill, account, due, today)
         }
 
-    private fun alreadyABill(data: MintData, account: FinancialAccount, due: LocalDate, today: LocalDate): Boolean =
+    private fun shownAsABill(data: MintData, account: FinancialAccount, cycle: Cycle, today: LocalDate): Boolean =
         data.bills.any { bill ->
-            bill.accountId == account.id && bill.status == PlanStatus.ACTIVE &&
-                MintRules.occurrence(data, bill, due, today).state !in setOf(OccurrenceState.PAID, OccurrenceState.SKIPPED)
+            bill.expectedMinor.let { it == null || it >= cycle.remainingMinor } && unpaidOn(data, bill, account, cycle.dueDay, today)
         }
+
+    private fun unpaidOn(data: MintData, bill: Bill, account: FinancialAccount, due: LocalDate, today: LocalDate): Boolean =
+        bill.accountId == account.id && !bill.income &&
+            MintRules.occurrences(data, bill, due, due, today).any { it.dueDay == due && it.state != OccurrenceState.PAID && it.state != OccurrenceState.SKIPPED }
 }

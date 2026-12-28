@@ -19,9 +19,6 @@ def pixels(t):
 
 
 WALLS, GROUND, ALT1, ALT2 = 3, 12, 15, 18
-DIVE = ['beach-cave', 'drenched-bluff', 'apple-woods', 'crystal-cave']
-NEIGHBOURS = [(0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2)]
-ACROSS = 8
 
 
 def origin(im):
@@ -84,36 +81,7 @@ def cut(path):
     return atlas
 
 
-def reduce(mask):
-    up, left, right, down = (mask >> bit & 1 for bit in (1, 3, 4, 6))
-    for corner, a, b in ((0, up, left), (2, up, right), (5, down, left), (7, down, right)):
-        if not (a and b):
-            mask &= ~(1 << corner)
-    return mask
-
-
-def cut_walls(path):
-    im = Image.open(path).convert('RGBA')
-    o = origin(im)
-    found = {}
-    for r in range(24):
-        for c in range(3):
-            legend = tile(im, o, c, r)
-            wall = tile(im, o, WALLS + c, r)
-            seen = [legend.getpixel((4 + 8 * x, 4 + 8 * y))[:3] for x, y in NEIGHBOURS]
-            if sum(legend.getpixel((12, 12))[:3]) < 600 or empty(wall):
-                continue
-            found.setdefault(reduce(sum(1 << i for i, p in enumerate(seen) if sum(p) < 30)), wall)
-    order = sorted({reduce(mask) for mask in range(256)})
-    atlas = Image.new('RGBA', (ACROSS * TILE, -(-len(order) // ACROSS) * TILE), (0, 0, 0, 0))
-    for i, mask in enumerate(order):
-        atlas.paste(found[mask], ((i % ACROSS) * TILE, (i // ACROSS) * TILE))
-    return atlas
-
-
 def main():
-    for name in DIVE:
-        cut_walls(os.path.join(SRC, name + '.png')).save(os.path.join(OUT, 'walls-' + name + '.png'), optimize=True)
     done = []
     for path in sorted(glob.glob(os.path.join(SRC, '*.png'))):
         name = os.path.splitext(os.path.basename(path))[0]

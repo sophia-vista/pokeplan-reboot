@@ -230,11 +230,3 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
             )
     }
 }
-
-/** The views of the tasks domain: the list and Focus. PLAN has no Goals (owner, 22 December 2026; REP-156): saved goals are kept, not shown. */
-@Composable
-internal fun TaskDomainPills(model: AppModel, focusTab: Boolean) {
-    val views = listOfNotNull(PlanSection.TASKS, PlanSection.FOCUS.takeIf { focusTab })
-    if (views.size < 2) return
-    PageTabs(views, model.planSection ?: PlanSection.TASKS, { it.label }, TabsUnderHeader) { model.planSection = it }
-}

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -67,13 +67,14 @@ internal fun DiveSays(text: String, loud: Boolean, modifier: Modifier = Modifier
 }
 
 @Composable
-internal fun DiveBagKey(icon: String, does: String, use: () -> Unit) {
-    Box(
-        Modifier.size(Spacing.Target).border(Sizes.Line, Pixel.Blue).background(Pixel.Panel)
-            .clickable(role = Role.Button, onClick = use).clearAndSetSemantics { contentDescription = does },
-        contentAlignment = Alignment.Center,
+internal fun DiveBagKey(icon: String, held: Int, does: String, use: () -> Unit) {
+    Row(
+        Modifier.heightIn(min = Spacing.Target).border(Sizes.Line, Pixel.Blue).background(Pixel.Panel)
+            .clickable(role = Role.Button, onClick = use).clearAndSetSemantics { contentDescription = does }.padding(horizontal = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically,
     ) {
-        ItemIcon(icon, size = Sizes.IconL, description = null)
+        ItemIcon(icon, size = Sizes.Icon, description = null)
+        Text("$held", style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -87,7 +88,9 @@ internal fun DiveLocked(name: String) {
         Canvas(Modifier.size(Spacing.L)) {
             val unit = size.width / 8
             drawRect(ink, Offset(unit, unit * 3.5f), Size(unit * 6, unit * 4.5f))
-            drawArc(ink, 180f, 180f, false, Offset(unit * 2, unit * 0.5f), Size(unit * 4, unit * 4), style = Stroke(unit))
+            drawRect(ink, Offset(unit * 2, unit * 0.5f), Size(unit * 4, unit))
+            drawRect(ink, Offset(unit * 1.5f, unit), Size(unit, unit * 2.5f))
+            drawRect(ink, Offset(unit * 5.5f, unit), Size(unit, unit * 2.5f))
         }
         Text("$name: locked", style = MaterialTheme.typography.bodyLarge, color = ink)
     }

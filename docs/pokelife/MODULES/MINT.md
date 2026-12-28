@@ -220,6 +220,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 - **Rollover** is off by default. It carries what was left, or overspent, from the **one** period before, and only if the budget existed for that whole period.
 - A new budget may suggest the usual month, the average of the last three. Pace shows where the period is heading.
 - **A savings target** points at real asset accounts in one currency. Progress is their posted balance. An account counts toward one unarchived target only. A target never makes a deposit or a transfer.
+- **A target is reached** when a record brings its accounts from below the amount to the amount or more while the target is active. Setting or changing a target to what is already there does not reach it, nor does an undo or a restored backup.
 
 ### Plans: bills and income
 
@@ -251,6 +252,19 @@ A bill is money to pay. A recurring income is money expected. They share one sch
 
 - Reports use recorded figures only, and label partial periods, missing accounts, old balances, imports and estimates.
 - **Insights** are hints, not verdicts: likely subscriptions, this month against last, top payees, and a 30-day forecast that says it is one.
+- **Charts** are on the Reports page, over 8 weeks, 6 months or 12 months, with one choice for the whole page. Each says its fact in words, and tapping a column shows that week or month.
+
+| Chart | What it shows |
+|---|---|
+| Net position | The figure at the end of each period, counted as the Overview counts it. The last point is today's |
+| Money in and spent | Income and spending as in "How each record counts": no transfer, repayment or installment |
+| Spending by category | One row each with small bars. Its own page has the chart, the usual period, the highest one and **Show records** |
+
+- **A period with nothing recorded is a gap,** never a zero. The running one is drawn as not over yet.
+- **"Usual" is the average of whole periods:** recorded, over, and begun in the first week of the month (or on the week's first day). It needs two.
+- **Money that came with an added account,** or left with an archived one, is named beside the change, so it does not read as saved or lost.
+- An archived account stays in the periods up to its last record. **Hide from total** leaves an account out of every period.
+- A chart rounds to the whole peso. With **Hide amounts** it draws nothing.
 - **The review list** is made from the records:
 
 | Item | When it appears |
@@ -325,10 +339,11 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 | An imported row, income and old dates included (nothing imports today) | A step too, but one import brings at most one Pokémon |
 | Paying a bill, a card payment or an instalment, dated today | A trader's free **in-game trade** offer of one Pokémon from MINT's region, to accept or decline. Nothing of the player's is taken. One offer for each paid occurrence, at most one for each import, at most 5 wait, and they never expire |
 | Checking an account's balance and saving it (once a day each), or finishing the week's review (once a week) | **Mass outbreak:** choose one of three Pokémon from MINT's region, caught at once. At most 5 wait |
+| Reaching a savings target, once for each target | A **mass outbreak** too |
 
 - **A record pays once.** A Quick fill card pays nothing for a record that already paid when it was typed or imported.
 - A bill, plan or card payment dated in the past pays the flat record reward, like any older record.
-- **A reward never depends on an amount, a balance, saving, debt or a streak.** ₱5 and ₱50,000 pay the same.
+- **A reward never depends on an amount, a balance, debt or a streak.** ₱5 and ₱50,000 pay the same. The one reward for saving is the day a target the player set is reached: it is the same for every target, comes once, and falling below it later takes nothing back.
 - An event carries an opaque id, its kind and the time. Never an amount, currency, provider, account, payee, category, note or bill name, nor whether the player has a certain account, debt or income.
 - Opening MINT, looking at a balance, an interest estimate and a captured alert pay nothing.
 
@@ -349,6 +364,7 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 - **Accounts and groups** can be moved up and down.
 - **Navigation.** The **Menu** key opens Today, Accounts, Activity, Plans and Settings. **Check a balance** on Accounts opens Reconcile (balance check and review list). Activity opens on this month's spending with its share by category, then the records day by day. Accounts are split into what you have and what you owe, each with a total. Plans is one page with budgets, savings, bills and a line to Reports; its **Add** key asks which of the three. Insights are under Reports.
 - **Today order now:** scene, Quick fill, in the one framed box the available amount (no label) with net position under it and an eye key beside Today that hides or shows amounts, Expense, Income and Transfer, what is due, accounts and budgets folded away, To confirm, outbreak, found Pokémon, party.
+- **Reports** opens on the net position chart. **Money in and spent**, **This month** and **Insights** fold; the first six categories show, the rest behind a line. It opens on 6 months once there is a whole month, on 8 weeks before that. Plans has a line to it, the month on Activity opens it too, and so does **Mint reports** on Me, Stats; Back returns to whichever it was. The line on Stats shows no amount, asks for the lock first when MINT has one, and is left out when MINT is not in use (`DRAWINGS/mint-stats-line.png`).
 - **Page places:** Activity is at Pokémon Square with Kecleon, Accounts at Treasure Sea with Shellder, Plans at Stratos Lookout with Xatu, each with the lead standing in it. The add form and the other pages have none.
 - **Settings** holds no Hide amounts or currency: Hide amounts is in Me under Locks and privacy, the currency under Date, time and units. Turning Hide amounts off or opening the currency asks for the screen lock while MINT is locked. Rewards, bill reminders, export, erase and the lock are in Me.
 - **The Overview** leads with available money when there is any, and with net position otherwise. Net position opens the Breakdown.
@@ -356,7 +372,7 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 - **Category items** are fixed for the built-in categories. A category the player made gets a stone.
 - **Gimmighoul coins** need 4 steps. The older egg meter (Ledger Research) is retired: balance checks and reviews bring only their outbreaks.
 - **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits finds no amount.
-- **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
+- **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are. A statement stays out only when a bill on that card, due the same day and unpaid, already shows the payment: one with no amount, or one for at least what is left.
 - **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.
 
@@ -365,7 +381,6 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 | Work | Number |
 |---|---|
 | One record, card, pay later, plan and new account pages; checking on the account; holidays as one switch | REP-216 |
-| Charts: trend, cash flow, net position over time, by category | REP-039 |
 | More than one receipt or other file per record | REP-039 |
 | Custom schedules | REP-039 |
 

@@ -142,6 +142,7 @@ A one-time reward is never paid a second time: not a floor's milestone, a Guardi
 - **Sending** has three steps: place, team, start. Back and Next keep the choices. Both quick keys stay.
 - Recall is always free. It settles the time up to that moment and keeps everything earned.
 - **One tap:** Send again (same team, same place), Send all idle (each idle team to its last place, or the best open one), Fill empty teams, Recall all.
+- **The team's floor on a small map** (owner, 28 December 2026): an open team that explores or gathers shows its floor. What it has walked is blue, the rest faint, the team a yellow dot, with the stairs. It moves with the floor's own time and changes nothing about the trip. Battle teams have none. `../DRAWINGS/team-map.png`.
 - **All teams** shows every team of the three views on one page with what it is doing.
 
 ### How a trip runs
@@ -295,14 +296,7 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 **Look** (not built for Voltorb Flip, REP-273): all the games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
 
-**Decided, not built** (REP-278; the looks in `../DRAWINGS/game-corner-ad-games.png` were not approved):
-
-| Game | Rules | Points |
-|---|---|---|
-| **Level Tower** | Start at level 5. Three towers, one after another, rooms in any order. A foe below your level is beaten and adds its level; any other ends the round. Some rooms double the level or take a little away. The third tower ends in a boss | Towers cleared: 0, 1, 3, 5 |
-| **Flow Shooter** | A block picture of a Pokémon in four colours. Three queues of shooters; only the front of each can be sent. A shooter goes once round the picture and hits exposed blocks of its colour. One with ammo left takes one of five waiting places and can be sent again; a sixth ends the round. Every board can be cleared | 5 for clearing it, else each full fifth of the blocks is a point |
-
-Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
+Pictured Pokémon are every species, 1 to 1025: Showdown's Generation 5 sprites up to 649, the app's own sprites in the same style after that.
 
 ### Region games
 
@@ -406,7 +400,7 @@ Treasure is points of chance on a floor. Galar's birds are shown everywhere as t
 - **The player is the Witness** and has no figure on screen. The buddy is the companion. Changing buddy resets nothing and gives no advantage. Lines suit whoever it is.
 - **Regions retell the games' stories** with Pokémon only: known characters, places, conflicts and big moments, not scene for scene. Rescue Team and Explorers stay two separate stories. There is no shared timeline. Each is another world's version of its game, where a Mythical drops the pair for its own amusement: Mew for Rescue Team, Hoopa for Explorers. The lines say so at the start and at the way home. It is never a memory of the past.
 - A region follows five parts (arrival, investigation, awakening, confrontation, resolution), and its box legendary is felt from the start. The frame and the stories still to tell are in `../FEATURES/STORIES.md`.
-- **Scenes** can be skipped, resumed and watched again. Skipping ends in the same state as watching. Story choices are only remembered in later lines and never decide a reward or a dungeon. Each choice keeps one answer: the latest pick replaces the earlier one, and Skip keeps it.
+- **Scenes** can be skipped, resumed and watched again. Skipping ends in the same state as watching. Going back out of the opening closes it for that visit; the next visit to WORLD goes on from the same scene, and Mew joins when it is finished. Story choices are only remembered in later lines and never decide a reward or a dungeon. Each choice keeps one answer: the latest pick replaces the earlier one, and Skip keeps it.
 - The lines of the episode being watched can be read again in a log. Lines can also advance by themselves (off unless turned on), and always wait at a choice.
 - Dialogue is written by hand, in character, without filler.
 - How a scene is written and staged is in `../FEATURES/STORIES.md`. No music without a licensed source, and no drawn weather.

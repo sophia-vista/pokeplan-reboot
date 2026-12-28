@@ -47,6 +47,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A page with Back | `SectionScaffold` and `pageFrame` | |
 | A module's menu | `ModuleMenuKey` | |
 | A bar | `PixelBar` | |
+| A chart over days, weeks or months | `ChartPlot` under a `Headline`, with `ChartLabels` or `ChartEnds` below it. Its marks are `chartLine`, `chartDot`, `chartGap`, `chartPicked` and `chartDotted` | One figure, or a share of a whole |
 | A date, a clock time | `AppFormats` | |
 | A length of time | `formatHms`; a fixed `mm:ss` reading `formatClock` | |
 | A moving scene's clock | `rememberRunningSeconds` | |
@@ -68,7 +69,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 - **Extend, do not copy.** A part that almost fits gets an option. A module makes no private version.
 - **The second use makes it shared:** the same change moves it out of the first screen.
 - **Rules live in the engines, not in screens:** rewards, saving, reminders and game turns. `docs/code-map.md` says where each is.
-- `SharedPartsTest` counts the hand-made copies left in each file. The count only goes down.
+- `SharedPartsTest` counts the hand-made copies left in each file. The count only goes down. `EngineCopiesTest` lets no game write its own type strengths, wall pieces or time away.
 
 ### Moving around
 
@@ -139,7 +140,7 @@ Home is one list of what is due today across all modules, then a row for each mo
    - HEAL shows water only. An unlocked MINT bill shows its name and day, never an amount.
 3. **Module rows**: those that need attention in a **Modules** box, then the rest in a box of their own behind a closed **More** header. A row names the module's next step, so Home has no "Next up" key. It shows one line, the most pressing thing, and carries no key of its own: a tap opens it (owner, 22 December 2026).
 4. **Today in numbers**, **On this day**, **Quick fill**, **Mini-quests** and **Recently** start closed, in that order. **Today in numbers** holds the counts, two a row, without bars (owner, 22 December 2026). Each of the other four can be turned off in Me, Settings, "Home shows". On this day holds up to five records of today's date from earlier years and never appears in a widget or the launcher. A journal entry shows only that it exists, with its year.
-5. **No keys stay above the tabs.** Home adds nothing: adding happens inside each module (owner). **Rest day** is one quiet row at the foot of Home.
+5. **No keys stay above the tabs.** Home adds nothing: adding happens inside each module (owner; an Add key and a line for the next find were drawn and turned down on 28 December 2026). **Rest day** is one quiet row at the foot of Home.
 
 A locked module's row shows only "Locked" and opens on a tap, never a count, and its records leave Today and On this day.
 
@@ -155,7 +156,7 @@ The calendar's switches for other modules' entries (Me, Settings) affect the PLA
 
 ### Settings
 
-Not built (REP-221): choosing the drinks to add in HEAL, and a single line for every setting inside the module Settings pages that still use fields (targets, meal names, areas, categories, lists).
+Not built (REP-221): a single line for every setting inside the module Settings pages that still use fields (targets, meal names, areas, categories, lists).
 
 - **Every setting has one home.** Me holds what counts for the whole app, a module's Settings only what is its own. At the foot of a module's Settings, three lines lead to its notifications, rewards and lock in Me.
 - **A setting is one line:** its name and what is set, or a switch. A tap opens the choice.
@@ -445,6 +446,7 @@ Read from the code at 0.525.0, not looked at on a phone.
 - **Built:** Back, Home, the Modules list with Jump to, colours, keys, typed values, motion, the feedback line, Quick fill and the photo viewer.
 - **Home** is as drawn (`DRAWINGS/home.png`): the framed Today box with each tick box at the start of its row, then the module rows and the closed sections, Today in numbers first, with no frame. No keys stay above the tabs, Rest day is a row at the foot and an empty day is one sentence.
 - **Me** is one open page and **first run** shows every starter on one screen (`DRAWINGS/settings.png` A, `pokedex-first-run.png` E). Me's third number is trainer points, and first run, Help and Me name no module above another. It has a line for each group under "Settings" above, with AI prompt and Stats; Launcher is there on Android.
+- **Look back** (`DRAWINGS/look-back.png`, REP-385) is the first line under Me, Stats. **Week** steps back to the first week with a record: tasks finished with a bar for each day, focus time, events so far, the Pokémon that joined and are still here, and the finished tasks, closed at first. **Year** is a square for each day in the colour of its mood, twelve months side by side. Neither compares, praises or scolds, and there is no target. Plan progress and Care trends stay the pages for charts. With CARE switched off there is no Year. With CARE's screen lock on, Year and Care trends ask for it first.
 - **Space between boxes is not even.** The rule is 16, and the shared page frame gives it. Focus and CARE's writing pages still use 12, and the today pages of BASE and LINK set their own gaps.
 - **Menu:** each module has a **Menu** key that opens a side menu from the right. HEAL's Goals open from Today and from the pages they belong to, and Connections from its Settings and Today.
 - **Settings:** a module's Settings hold only their own, with lines at the foot to Me's notifications, rewards and lock (PLAN has no lock line, WORLD only notifications). The reminder switches, reward switches, locks, export and erase are in Me.
@@ -463,7 +465,7 @@ Read from the code at 0.525.0, not looked at on a phone.
 
 - **REP-177:** the faults the owner confirmed on real screens (uneven gaps between boxes and keys, uneven key heights and widths, Berry plots text against its frame), fewer frames as under "Frames and page layout", the last forms in the one style, empty modules with their scene and one key, and ready examples (chores, supplies, upkeep, lists) only while a page is empty.
 - **REP-178:** the owner sees pictures from before and after for each module as a whole and says yes before it is merged, and an automatic check fails on wrong gaps and sizes.
-- **REP-221:** choosing the drinks to add in HEAL, and one line for each setting on the module Settings pages that still use fields.
+- **REP-221:** one line for each setting on the module Settings pages that still use fields.
 - **REP-163:** GEAR as a row in the Modules list, and a scene, item icons and one large chart on the domain pages that still lack them.
 
 ## Ideas
