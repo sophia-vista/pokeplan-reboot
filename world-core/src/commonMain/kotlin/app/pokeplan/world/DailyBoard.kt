@@ -14,7 +14,7 @@ object DailyBoard {
     private val kinds = listOf(MissionKind.EXPLORE, MissionKind.ESCORT, MissionKind.DEFEAT, MissionKind.CHALLENGE, MissionKind.COLLECT)
     private val wanted = listOf(PokemonType.FIRE, PokemonType.WATER, PokemonType.GRASS, PokemonType.ELECTRIC, PokemonType.FIGHTING, PokemonType.FLYING, PokemonType.PSYCHIC, PokemonType.ROCK, PokemonType.GROUND, PokemonType.NORMAL)
 
-    fun dungeons(data: WorldData): List<DungeonDef> = Dungeons.all.filter { data.rank >= it.needs && Story.opened(data, it.layer) >= it.chapter && (!it.postStory || data.layerDone(it.layer)) }
+    fun dungeons(data: WorldData): List<DungeonDef> = Dungeons.all.filter(data::opens)
 
     private fun mix(day: Long, serial: Int, salt: Int): Int {
         var x = day * 1_000_003L + serial * 7_919L + salt * 104_729L

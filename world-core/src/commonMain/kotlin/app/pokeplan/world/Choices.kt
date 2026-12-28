@@ -38,7 +38,7 @@ object Choices {
 
     internal fun answer(data: WorldData, pending: PendingChoice, option: Int, at: Long): WorldData {
         val kind = pending.choice ?: return data.copy(choices = data.choices.filter { it.id != pending.id })
-        val dungeon = Dungeons.byId(pending.dungeonId) ?: return data.copy(choices = data.choices.filter { it.id != pending.id })
+        val dungeon = Dungeons.byId(pending.dungeonId)?.let(data::here) ?: return data.copy(choices = data.choices.filter { it.id != pending.id })
         val chosen = kind.option(option.coerceIn(0, 1))
         val (paid, gave) = grantEventReward(data, chosen.reward, dungeon, pending.floor, Random(seedOf(pending.id)))
         val line = JournalLine(at, "${kind.title}: ${chosen.label} on floor ${pending.floor} of ${dungeon.name} ($gave).", JournalLine.KIND_EVENT, dungeon.name)

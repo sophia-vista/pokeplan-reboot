@@ -59,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import app.pokeplan.app.world.worldRestart
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -966,6 +967,31 @@ internal fun PlanSettings(model: AppModel) {
 internal fun WorldSettings(model: AppModel) {
     val settings = model.data.settings
     InMe(model, if (settings.worldJobAlerts || settings.worldNewsAlerts) "On" else "Off", null, null)
+    WorldRestart(model)
+}
+
+@Composable
+private fun WorldRestart(model: AppModel) {
+    val scope = rememberCoroutineScope()
+    var asking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    SettingsSection("Restart WORLD") {
+        SettingBlock {
+            Text("You keep every Pokémon, all Poké and items, skills, Town, and your progress in region games.", style = MaterialTheme.typography.bodyMedium) // copy-ok: warning or legal
+            Text("Ranks, cleared places, stories and Guardian bonuses start again. Two regions are open, and each Guardian you face opens the next, with its game.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: warning or legal
+            if (asking) Confirm("Restart WORLD? Teams come home, and jobs not done yet are dropped. A backup is made first.", "Restart", "Keep it", { // copy-ok: warning or legal
+                asking = false; busy = true
+                scope.launch {
+                    val saved = model.backups?.let { b -> withContext(Dispatchers.Default) { b.backupNow() } } ?: "No backup folder."
+                    note = if (saved.startsWith("Backed up")) { model.store.worldRestart(); "WORLD has started again. $saved" } else "Nothing was changed. $saved"
+                    busy = false
+                }
+            }, { asking = false })
+            else PixelButton("Restart WORLD", { asking = true; note = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, loading = busy, enabled = !busy)
+            note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+        }
+    }
 }
 
 @Composable

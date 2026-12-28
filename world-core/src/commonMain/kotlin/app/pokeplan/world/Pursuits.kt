@@ -44,7 +44,7 @@ object Pursuits {
         Pursuit.EXPLORE -> null
     }
 
-    fun place(data: WorldData, id: String): DungeonDef? = Dungeons.byId(id) ?: Ladders.byId(id)?.let { Ladders.def(data, it) }
+    fun place(data: WorldData, id: String): DungeonDef? = Dungeons.byId(id)?.let(data::here) ?: Ladders.byId(id)?.let { Ladders.def(data, it) }
 
     fun position(data: WorldData, trip: Expedition): Pair<Int, Int>? = when (trip.job) {
         Pursuit.GATHER -> Dungeons.byId(trip.dungeonId)?.let { trip.floorsClimbed % it.floors to it.floors }
@@ -429,7 +429,8 @@ object Battling {
 
     fun lockReason(data: WorldData, ladder: Ladder): String? {
         val rank = PursuitRank.level(data.battleXp)
-        return if (rank >= ladder.needsRank) null
+        return if (ladder.id != Tower.ID && !WorldRegions.isOpen(data, ladder.layer)) "${ladder.layer.label} is not open yet."
+        else if (rank >= ladder.needsRank) null
         else "${ladder.layer.label} opens at Battle Rank ${ladder.needsRank}. Battling is at Rank $rank, ${data.battleXp} of ${PursuitRank.thresholds[rank]} XP; win fights in the other regions first."
     }
 

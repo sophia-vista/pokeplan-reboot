@@ -23,6 +23,7 @@ data class DungeonDef(
     val guardian: Boolean = false,
     val postStory: Boolean = false,
     val layer: WorldLayer = WorldLayer.EXPLORERS,
+    val grade: RegionGrade = RegionGrade.EVEN,
 )
 
 object Dungeons {

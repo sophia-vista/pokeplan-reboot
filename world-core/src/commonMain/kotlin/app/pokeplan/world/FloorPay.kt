@@ -15,7 +15,7 @@ object FloorPay {
 
     fun hours(dungeon: DungeonDef): Double = dungeon.baseFloorSeconds / 3600.0
 
-    fun pokePerHour(dungeon: DungeonDef): Double = POKE_PER_HOUR[dungeon.needs.ordinal]
+    fun pokePerHour(dungeon: DungeonDef): Double = dungeon.grade.rate(dungeon.needs)
 
     fun share(dungeon: DungeonDef): Double = hours(dungeon) * pokePerHour(dungeon) / averageFloor(dungeon)
 

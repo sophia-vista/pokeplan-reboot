@@ -229,6 +229,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Town upgrades, research, cafe, dojo, swap shop | `Progression.kt` |
 | Kecleon Shop | `KecleonShop.kt` |
 | Explorer rank | `Rank.kt` |
+| Which regions are open, their price and step, the restart | `WorldRegions.kt` |
 | Next-step hint, journal, scene moments | `WorldGuide.kt`, `Notebook.kt`, `WorldMoments.kt` |
 | Game Corner | `GameCorner.kt`, `GameCornerGames.kt` |
 | Story text, one file per arc or region | `story/`, listed in `story/StoryCatalog.kt` |

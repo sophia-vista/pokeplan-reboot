@@ -171,7 +171,10 @@ class ScreenshotTest {
         clock.millis = PINNED_MILLIS
     }
 
-    private fun started(): GameStore = GameStore(MemoryStorage(), clock, rng = seeded).also { it.start("Sophia", 25); it.worldEpisodeDone(app.pokeplan.world.WorldMoments.INTRO_KEY) }
+    private fun started(): GameStore = GameStore(MemoryStorage(), clock, rng = seeded).also { it.start("Sophia", 25); it.worldEpisodeDone(app.pokeplan.world.WorldMoments.INTRO_KEY) }.let { new -> worldOf(new) { it.copy(regions = null) } }
+
+    private fun worldOf(store: GameStore, change: (app.pokeplan.world.WorldData) -> app.pokeplan.world.WorldData): GameStore =
+        GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(world = change(store.data.world)))), clock, rng = seeded)
 
     @Test
     fun story() {
@@ -655,6 +658,20 @@ class ScreenshotTest {
         app.pokeplan.ui.world.WorldSection.entries.forEach { section ->
             model.worldSection = section
             render("world-xl-${section.name.lowercase()}", fontScale = 1.3f) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+    }
+
+    @Test
+    fun worldRegions() {
+        val store = worldOf(started()) { it.copy(regions = app.pokeplan.world.WorldRegions.starting, layersDone = setOf("rescue"), discovered = (1..40).toSet()) }
+        store.grantPokemon(57, "test")
+        for (dark in listOf(false, true)) for (layer in listOf(app.pokeplan.world.WorldLayer.KANTO, app.pokeplan.world.WorldRegions.offers(store.data.world, store.data.player.pokemon).first(), app.pokeplan.world.WorldLayer.HISUI)) {
+            val model = AppModel(store)
+            model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+            model.worldLayer = layer
+            render("world-regions-${layer.id}-${if (dark) "dark" else "light"}") { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+            model.worldSection = app.pokeplan.ui.world.WorldSection.SETTINGS
+            if (layer == app.pokeplan.world.WorldLayer.KANTO) render("world-restart-${if (dark) "dark" else "light"}") { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
         }
     }
 

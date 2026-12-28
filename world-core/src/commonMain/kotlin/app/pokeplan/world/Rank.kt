@@ -17,11 +17,11 @@ enum class ExplorerRank(val label: String, val points: Int, val teamSlots: Int) 
 
     fun next(): ExplorerRank? = entries.getOrNull(ordinal + 1)
 
-    fun nextRankOpens(): List<String> {
+    fun nextRankOpens(open: Collection<WorldLayer> = WorldLayer.entries): List<String> {
         val next = next() ?: return emptyList()
         return buildList {
             if (next.teamSlots > teamSlots) add("${next.teamSlots} expedition teams (now $teamSlots)")
-            val places = Dungeons.all.filter { it.needs == next }
+            val places = Dungeons.all.filter { it.needs == next && it.layer in open }
             if (places.isNotEmpty()) add("the dungeons ${places.joinToString(", ") { it.name }}")
         }
     }

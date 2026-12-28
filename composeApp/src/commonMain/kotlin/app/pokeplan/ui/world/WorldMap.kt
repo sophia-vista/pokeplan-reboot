@@ -66,6 +66,8 @@ import app.pokeplan.world.Pursuit
 import app.pokeplan.world.Story
 import app.pokeplan.world.WorldGuide
 import app.pokeplan.world.WorldLayer
+import app.pokeplan.world.WorldRegions
+import app.pokeplan.app.world.worldOpenRegion
 import app.pokeplan.world.WorldSim
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -85,24 +87,19 @@ internal fun WorldMapView(model: AppModel) {
     val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
     val lacking = { n: Int -> if (n == 0) "" else "$n missing" }
 
-    var regions by remember { mutableStateOf(false) }
+    if (!WorldRegions.isOpen(world, layer)) {
+        RegionRow(model, layer, missing)
+        ClosedRegion(model, layer)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { regions = true }.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Text(layer.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Text("Other regions", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
-    }
-    if (regions) NavSheet("Region", { regions = false }) {
-        WorldLayer.entries.forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
-                FactRow(l.label, regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) }, value = lacking(missing.inRegion(l)), trail = regionGame(l)?.let { game -> { ItemIcon(game.icon, size = Sizes.Icon, description = null) } }) { model.worldLayer = l; regions = false }
-            } }
-    }
+    RegionRow(model, layer, missing)
     val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
     if (layer.hasMap) WorldMapPicture(
         stage = 1 + clearedCount * 7 / dungeons.size.coerceAtLeast(1),
         markers = dungeons.mapNotNull { d ->
             spots[d.id]?.let { (x, y) ->
-                val open = world.rank >= d.needs && Story.opened(world, layer) >= d.chapter && !(d.postStory && !world.layerDone(layer))
+                val open = world.opens(d)
                 val exploring = world.teams.any { it.expedition?.dungeonId == d.id && it.expedition?.job == Pursuit.EXPLORE }
                 MapMarker(d.id, x, y, if (exploring) MarkerState.EXPLORING else if ((world.clears[d.id] ?: 0) > 0) MarkerState.CLEARED else if (open) MarkerState.OPEN else MarkerState.LOCKED, guardian = d.guardian, forYou = d.id in jobs || d.id in trials)
             }
@@ -152,6 +149,47 @@ internal fun WorldMapView(model: AppModel) {
             }
         }
         MapTab.LEGENDS -> LegendsCard(model, layer)
+    }
+}
+
+@Composable
+private fun RegionRow(model: AppModel, layer: WorldLayer, missing: Missing) {
+    val world = model.data.world
+    val closed = WorldRegions.closed(world)
+    val ready = closed.isNotEmpty() && WorldRegions.rights(world) > 0
+    val offers = if (ready) WorldRegions.offers(world, model.data.player.pokemon) else emptyList()
+    var regions by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap(null) { regions = true }.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Text(layer.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Text(if (ready) "Open a new region" else "Other regions", style = MaterialTheme.typography.bodyMedium, color = if (ready) Pixel.Green else Pixel.InkSoft)
+        Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
+    }
+    if (regions) NavSheet("Region", { regions = false }) {
+        (offers + (WorldRegions.open(world) + closed).filterNot { it in offers }).forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
+                val lacks = missing.inRegion(l)
+                FactRow(
+                    l.label, if (l in offers) "Ready to open" else if (l in closed) "Not open yet" else regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) },
+                    value = if (lacks == 0) "" else "$lacks missing",
+                    trail = if (l in closed && l !in offers) ({ Glyph("lock", Pixel.InkSoft, size = Sizes.IconS) }) else regionGame(l)?.let { game -> { ItemIcon(game.icon, size = Sizes.Icon, description = null) } },
+                ) { model.worldLayer = l; regions = false }
+            } }
+    }
+}
+
+@Composable
+private fun ClosedRegion(model: AppModel, layer: WorldLayer) {
+    val world = model.data.world
+    val roster = model.data.player.pokemon
+    val needs = WorldRegions.needs(world, roster, layer, model.data.player.coins)
+    val waiting = Dungeons.of(layer).flatMap { openTrials(model)[it.id].orEmpty() }.map { it.first.nickname }.distinct()
+    TextBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text("${layer.label} is not open yet", style = MaterialTheme.typography.titleSmall)
+            Text(layer.blurb, style = MaterialTheme.typography.bodyMedium)
+            if (waiting.isNotEmpty()) Text("Evolution Trial here: ${waiting.take(3).joinToString(", ")}", style = MaterialTheme.typography.bodyMedium)
+            needs.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+            PixelButton("Open for ${WorldRegions.price(world).poke} Poké", { if (model.store.worldOpenRegion(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = needs.isEmpty())
+        }
     }
 }
 

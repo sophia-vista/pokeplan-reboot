@@ -288,7 +288,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 - **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
 - **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 39% more finds, 5 points of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
-- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP), the Lookouts (25,000, 60,000 and 120,000 in each region, 2,460,000 for all twelve) and the Kecleon Shop. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
+- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP), the Lookouts (25,000, 60,000 and 120,000 in each region, 2,460,000 for all twelve), the Kecleon Shop, and in a new or restarted WORLD the regions (10,000 for the first, 10,000 more each time, 550,000 for all ten). There the Poké, XP and boxes of a floor are 0.75 of these in the first two regions and rise to these with the tenth opened. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
 
 ## Pace
 

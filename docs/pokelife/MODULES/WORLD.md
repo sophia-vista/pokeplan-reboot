@@ -16,8 +16,8 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 ### What always holds
 
-- **Every region is open from the first day**, with places at entry level. A dungeon, chapter or Guardian may need a rank or progress. A region never does.
-- Regions can be played in any order. No region needs another one finished.
+- **Regions open as you play** (owner, 28 December 2026: "unlock as you play"). A new game starts with two, and each Guardian faced opens the next (*Opening regions*). A save from before keeps every region it had open, unless its owner restarts WORLD. An evolution trial is never out of reach: a region where a trial waits is offered first.
+- The player chooses the order from the regions offered.
 - **No humans** and no human institutions. Every role is held by Pokémon. Exceptions (`REGION_GAMES.md`): a team in Paldea's tournament is labelled with its owner's name, and silent humans visit Kanto's Safari Zone as guests, Unova's Join Avenue as shoppers, who turn their back whenever they stop, and Kalos's Battle Maison as challengers, seen from behind (owner, 26 and 27 December 2026).
 - **Nothing is lost.** No stamina, streaks, expiring rewards, injury, recovery time, item loss, durability or Pokémon loss. Nothing can be missed because of time, weather or season. The Battle Maison counts wins in a row, as the games do: a run ends only by a lost battle, never by a day missed (owner, 27 December 2026).
 - No location, account or network is ever needed.
@@ -75,6 +75,29 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - Floor time before the team's power counts rises from 30 minutes (48 where the first dungeon has 8 floors) to 4 hours. The ninth dungeon holds the region's Guardian.
 - **Rescue Team** has five: Tiny Woods (5 floors), Thunderwave Cave (8), Mt. Steel (10), Frosty Forest (12), Sky Tower (18, Guardian).
 - **Explorers** has nine: Beach Cave (5), Drenched Bluff (8), Waterfall Cave (12), Crystal Cave (12), Crevice Cave (14), Sealed Ruin (16), Hidden Land (16), Temporal Tower (20, Guardian), and after the story the Spacial Rift (25 floors, 5 hours a floor).
+
+### Opening regions
+
+All numbers are *(tune)*.
+
+- **Start:** Rescue Team and Kanto.
+- **Each Guardian faced opens one more region.** There are 11 Guardians before the last region and 10 regions to open, so no order can get stuck.
+- **Two regions are offered at a time.** Regions where an owned Pokémon's evolution trial waits come first, the most waiting first, and holding an Everstone does not count. A region not offered yet can be looked at and says which to open first.
+- **The price** of the first region is 10,000 Poké and 15 species met; of the second twice that; and so on to the tenth. The regions open always hold more species than the next price asks.
+- **Each region opened is a step up.** What a floor asks is multiplied by 0.70 in the first two regions and by 0.06 more for each step, up to 1.30. What an hour of floors is worth is multiplied by 0.75, and 0.025 more for each step, up to 1.00. From the first region opened on, the ranks below Diamond are also lifted halfway to it, in both. Only the first two regions' Normal places clear whatever the team.
+- A region that is not open has no trips, jobs, raid, Battle ladder, story or region game. Its game keeps its progress.
+- A save that had every region open keeps the numbers under *Pay* and *Outcome* as they stand there.
+
+**Restart WORLD** (owner, 28 December 2026: "Add a restart") is a key in WORLD's settings. It is optional, asks first, makes a backup first, and does nothing when that backup fails. Nothing else starts it, and no other page brings it up.
+
+| Starts again | Stays |
+|---|---|
+| The three ranks, dungeon clears and depths, Guardians faced and the bonuses they gave, Battle ladders in progress, open regions, chapters | Every Pokémon, the Pokédex, Poké, the Bag, Finds and treasure |
+| Jobs not done yet and the daily offers | Research and its rewards, photos. Jobs done are paid first; one that waits for berries is kept |
+| Trips under way, after what they earned is paid. Exploring teams above the first rank's four, and Gather and Battle teams, send their Pokémon home, after a raid if one is on | The other teams, team names, saved teams, skills, Town, Lookouts, honours, ribbons, best records |
+| | Region games, evolution trials done, legendary Pokémon and their boosts, scenes and episodes seen |
+
+A one-time reward is never paid a second time: not a floor's milestone, a Guardian, a legendary Pokémon, a one-time job, a raid's first win or research.
 
 ### Explore: Guild
 
@@ -165,7 +188,7 @@ An ability that helps a WORLD skill does not count here. **How fast?** names eve
 | 35% to 70% | **Setback:** half the Poké and Exploration XP. No treasure, find, event, choice, milestone or dungeon clear. Only berry jobs move on. Members still get their XP, and berries still count |
 | Under 35% | **Turns back:** the team comes home safely and can go again at once |
 
-The first floor and every Normal dungeon always clear, so a new player is never stuck. A later failure never takes back what an earlier floor gave. The team page says beforehand how far the team clears.
+The first floor always clears, and so does every Normal dungeon outside the regions opened later, so a new player is never stuck. A later failure never takes back what an earlier floor gave. The team page says beforehand how far the team clears.
 
 **What a floor may give** *(tune)*
 
@@ -421,7 +444,7 @@ Checked in the code at 0.389.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
 - The **Menu** key lists Today, Map, Teams, Town, Journal, Game Corner and Settings. Finds and Skills are in Town's Menu, Research notebook and All events in the Journal's.
-- **Settings** has no switch of its own, only the line to Me's notifications, where the World job alert and World news are. Reduce motion stops the scrolling floors.
+- **Settings** has no switch of its own, only the line to Me's notifications, where the World job alert and World news are, and **Restart WORLD**. Reduce motion stops the scrolling floors.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
 - **Alerts:** only the finished job. It is on by default and is not in the shared reminder engine. Berry, Investigate and Story jobs cannot be forecast.
 - **The widget** shows rank, Exploring teams, Finds and jobs ready, and opens WORLD.
@@ -450,7 +473,7 @@ The wider list of optional Pokémon activities behind "Extras" is in `../FEATURE
 
 ## Ideas
 
-- Extending WORLD most often bends three rules: every region open from the first day, no humans, and nothing gained from real-life activity.
+- Extending WORLD most often bends two rules: no humans, and nothing gained from real-life activity.
 - From earlier lists: Friend Area camps, team roles and equipment, Picross from sprites (would turn real art into generated puzzles), games for two, a game of manual battling, Unown and Berry Blend games.
 - Special spaces (Hyperspace Lumiose, Ultra Space) as Guardian-level places in their own region.
 - A cry that bends over its length, or follows voice acting. The cries would have to be made again outside the app.

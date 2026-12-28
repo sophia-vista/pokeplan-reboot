@@ -152,6 +152,28 @@ acceptMission must be given the same UTC offset the mission board and the claim 
 
 WorldData.brew returns null while a brew is still running. The caller takes the berries only when it gets a result, so berries are never wasted on a brew that would change nothing.
 
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/WorldRegions.kt`
+
+### WorldData.regions
+
+Null means every region is open, so a save from before the rule loads unchanged and is never migrated. A list holds the open regions in the order they were opened, and that order is what a region's step is counted from.
+
+### WorldRegions.offers
+
+Offers are worked out from the save each time and never stored, so a trial that starts to wait after a Guardian was faced still brings its region to the front.
+
+### WorldRegions.grade
+
+A `DungeonDef` from the catalogue carries the even grade. `WorldData.here` gives the same place with its region's grade, and everything that compares power with a floor or pays for one must use it.
+
+### WorldRegions.ASK_FIRST
+
+At a full ask the first Guardian took a player who opens the app once a day more than six weeks. At 0.7 the career run meets the first Guardian on day 17, 30 and 48 for three, two and one visits a day, and faces the last one on day 47, 80 and 132.
+
+### WorldRegions.restarted
+
+Choices still open are answered with their first option, as when their time runs out, so nothing earned is dropped. The marks that say a reward was paid stay, and `legendClears` starts empty, which the store reads as a new baseline and not as a new legendary.
+
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/WorldMoments.kt`
 
 ### WorldMoment.SpecialEpisode

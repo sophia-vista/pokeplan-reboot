@@ -722,6 +722,20 @@ fun GameStore.worldBuildLookout(layer: app.pokeplan.world.WorldLayer): Boolean =
     if (cost == null || next == null) d to false else d.copy(world = next, player = d.player.copy(coins = d.player.coins - cost)) to true
 }
 
+fun GameStore.worldOpenRegion(layer: app.pokeplan.world.WorldLayer): Boolean = commit { d ->
+    val price = app.pokeplan.world.WorldRegions.price(d.world)
+    val next = app.pokeplan.world.WorldRegions.unlock(d.world, d.player.pokemon, layer, d.player.coins)
+    if (next == null) d to false else d.copy(world = next, player = d.player.copy(coins = d.player.coins - price.poke)) to true
+}
+
+fun GameStore.worldRestart() {
+    worldSettle()
+    worldClaimAll()
+    worldPay("World: restart", "world:restart:$nowMillis", "restart", "restart") { d ->
+        d.copy(world = app.pokeplan.world.WorldMoments.adopted(app.pokeplan.world.WorldRegions.restarted(d.world)))
+    }
+}
+
 fun GameStore.worldClaimResearch(species: Int): Boolean {
     worldSettle()
     val next = data.world.claimResearch(species) ?: return false
