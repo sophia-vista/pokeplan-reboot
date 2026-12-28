@@ -21,9 +21,11 @@ import app.pokeplan.ui.theme.PixelTheme
 import org.jetbrains.skia.Bitmap
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class BaselineTest {
+    @get:Rule val uiThread = UiThread()
     private fun bottoms(content: @Composable RowScope.() -> Unit): Pair<Int, Int> {
         val scene = ImageComposeScene(width = 600, height = 160, density = Density(2f, 1f)) {
             PixelTheme { Row(Modifier.fillMaxSize().background(Color.White), verticalAlignment = Alignment.CenterVertically) { content() } }

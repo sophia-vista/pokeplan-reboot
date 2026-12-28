@@ -8,13 +8,16 @@ import app.pokeplan.app.GameStore
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.UiThread
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import app.pokeplan.app.grantPokemon
+import org.junit.Rule
 
 class TrapReelTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock {
         override fun nowMillis() = 1_797_336_000_000L
     }

@@ -37,3 +37,10 @@ val toolTests = listOf("versionToolTest" to "tools/update/test_version.py", "rel
 subprojects {
     tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet); dependsOn(toolTests) }
 }
+
+tasks.register("gate") {
+    group = "verification"
+    description = "Every check before a merge in one run: all tests, then the app as it is installed."
+    dependsOn(subprojects.filter { it.name != "androidApp" }.map { "${it.path}:jvmTest" })
+    dependsOn(":androidApp:testDebugUnitTest", ":androidApp:assembleDebug")
+}

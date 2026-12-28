@@ -18,15 +18,18 @@ import app.pokeplan.app.grantPokemon
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
+import app.pokeplan.ui.UiThread
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class WidgetDragTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock {
         override fun nowMillis() = 1_760_000_000_000L
     }

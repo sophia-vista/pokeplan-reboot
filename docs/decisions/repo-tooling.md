@@ -43,9 +43,11 @@ The release workflow runs in one concurrency group per branch (`latest-apk-<ref>
 
 ### Tests before a release
 
-Until 28 December 2026 a merge was published without a test run on GitHub (REP-316). Now the `tests` job runs `jvmTest` and `:androidApp:testDebugUnitTest`, and the `apk` job needs it, so one failure publishes nothing and the phone keeps its version. The next green merge publishes the blocked changes too: the version and the notes count from the last published tag.
+Until 28 December 2026 a merge was published without a test run on GitHub (REP-316). Now the `tests` job runs `jvmTest` and `:androidApp:testDebugUnitTest`, and the `publish` job needs it, so one failure publishes nothing and the phone keeps its version. The next green merge publishes the blocked changes too: the version and the notes count from the last published tag.
 
-- **Two jobs, one after the other.** The tests get a read-only token and their own time limit, so a slow test cannot cut a publish in half. A run started by hand on a branch runs the tests and publishes nothing, which is how to try a workflow change before it is merged. Running both jobs at once would need the APK passed on as an artifact, which hit the storage quota before.
+- **Three jobs: the tests and the build side by side, then the publish.** Until REP-317 the build waited for the tests, which added about six minutes to every release. Only `publish` can write to the repository, and it starts only when both others passed. The tests keep a read-only token and their own time limit, so a slow test cannot cut a publish in half. A run started by hand on a branch runs the tests and publishes nothing; the other two jobs run on `main` only.
+- **The APK goes from `build` to `publish` through the Actions cache,** not as an artifact, because artifacts hit the storage quota before. The key holds the run and the attempt, and `publish` checks the SHA-256 that `build` reported, so it can only publish what this run built. A missing entry stops the publish. GitHub drops an entry nobody read for a week: then use "Re-run all jobs", not "Re-run failed jobs".
+- **`version.py newest` runs in both jobs.** "Re-run failed jobs" repeats only `publish`, with the version its build got at the time, so `publish` has to check again that no newer version is out.
 - **`-PfreshTests`** turns off Gradle's build cache for tests. Some tests read files Gradle does not track (`androidApp`'s fixtures, `data`'s old databases), so a cached pass could hide a failure. Compiling still uses the cache.
 - **`--continue`** lists every failing test in one run. It still fails.
 - **Changelog fragments are checked in `jvmTest`.** Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
@@ -57,7 +59,7 @@ Until 28 December 2026 a merge was published without a test run on GitHub (REP-3
 
 ### Pinned actions
 
-A tag such as `v4` can be moved to other code, so each action is named by its commit. Pinned on 28 December 2026 to what `v4` meant then: `actions/checkout` 4.4.0, `actions/setup-java` 4.9.1, `gradle/actions` 4.4.3. Pillow is checked against the hashes in `tools/assets/requirements.txt` (Python 3.11 to 3.15, 64-bit Linux). To update, take the commit of the new version (`git ls-remote`, the `^{}` line when there is one) and change it in both jobs and here.
+A tag such as `v4` can be moved to other code, so each action is named by its commit. Pinned on 28 December 2026 to what `v4` meant then: `actions/checkout` 4.4.0, `actions/setup-java` 4.9.1, `gradle/actions` 4.4.3, `actions/cache` 4.3.0. Pillow is checked against the hashes in `tools/assets/requirements.txt` (Python 3.11 to 3.15, 64-bit Linux). To update, take the commit of the new version (`git ls-remote`, the `^{}` line when there is one) and change it in every job and here.
 
 ### The update manifests beside the APK
 
@@ -81,6 +83,14 @@ release's `update.json`. The patches are byte-for-byte reconstructions of the si
 the app; a patch that does not reproduce the manifest's SHA-256 is dropped and the full APK is downloaded instead.
 
 ## `build.gradle.kts`
+
+### One command for the whole gate
+
+`./gradlew gate --continue` runs every `jvmTest`, `:androidApp:testDebugUnitTest` and `:androidApp:assembleDebug` in one Gradle run (REP-317). Sessions ran them one after another: 7m 9s, 2m 33s and 1m 42s on 28 December 2026. In one run the Android half compiles while the page tests run: from a clean build with the build cache off it took 7m 0s on four cores, against 11m 24s for the three commands of pull request 877. `--continue` finishes the rest when one part fails, and the next run repeats only what failed.
+
+### The migration check can crash by chance
+
+`:data:verifyCommonMainDataDbMigration` failed once with "Comparison method violates its general contract!" (28 December 2026), and passed when repeated with no change. It comes from SchemaCrawler inside SQLDelight 2.4.1: it sorts tables in one thread while others still fill them in. SchemaCrawler has a switch, `SC_SINGLE_THREADED`, but SQLDelight starts the check in its own process and passes on neither a system property nor the environment, so it cannot be set from here (tried on 2.4.1; REP-344). With exactly this message, run the gate again; any other failure of this task is a real one.
 
 ### Test logging in root build
 

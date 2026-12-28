@@ -23,9 +23,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class HiddenAmountTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_794_000_000_000L }
 
     private fun model(): AppModel {

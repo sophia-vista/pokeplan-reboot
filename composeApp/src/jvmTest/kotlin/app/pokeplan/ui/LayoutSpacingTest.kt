@@ -11,8 +11,10 @@ import app.pokeplan.ui.screens.jumpTargets
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.Rule
 
 class LayoutSpacingTest {
+    @get:Rule val uiThread = UiThread()
     @Test
     fun noKeyIsCrowdedOnAnyPlaceTheSearchOpens() {
         val names = jumpTargets(model(), true).map { "${it.area} ${it.title}" }

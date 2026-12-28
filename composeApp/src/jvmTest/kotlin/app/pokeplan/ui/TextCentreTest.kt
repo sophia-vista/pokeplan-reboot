@@ -18,9 +18,11 @@ import app.pokeplan.ui.screens.TabButton
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ImageInfo
 import kotlin.test.Test
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class TextCentreTest {
+    @get:Rule val uiThread = UiThread()
     private fun measure(name: String, face: Color, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(width = 400, height = 160, density = Density(2f, 1f)) {
             PixelTheme { Box(Modifier.background(Color.Magenta).size(200.dp, 80.dp), contentAlignment = Alignment.Center) { content() } }
