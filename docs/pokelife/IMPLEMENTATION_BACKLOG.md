@@ -34,8 +34,8 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 |---|---|---|---|
 | Dungeons pay by time and rank; missing Pokémon shown and likelier; Contests equal on level; real strength late and Lookouts to save for; about two finds a day for each team | PR 871 (REP-329) | F6, F8 to F11 | Done, PR 871 |
 | Guardians open regions, with an optional restart | PR 872 (REP-330) | F7 | Done, PR 872 |
-| A Mint target reached pays; focus is worth more than tiny tasks | REP-332 | F12 | Open |
-| Reward and story bugs | REP-298 | F14 | Open |
+| A Mint target reached pays; focus is worth more than tiny tasks | REP-332 | F12 | Done, PR 881 |
+| Reward and story bugs | REP-298 | F14 | Done, PR 881 |
 
 ### 3. WORLD's games look and play right
 
