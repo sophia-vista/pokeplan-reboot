@@ -41,6 +41,9 @@ import app.pokeplan.ui.screens.RecoveryChoice
 import app.pokeplan.ui.screens.StartupLoading
 import app.pokeplan.reminders.AppAlerts
 import app.pokeplan.reminders.SharedReminders
+import app.pokeplan.reminders.WakeClock
+import app.pokeplan.app.gear.WakeAlarms
+import app.pokeplan.app.gear.WakeShelf
 import app.pokeplan.reminders.TASK_REMINDERS_PREFS
 import app.pokeplan.widgets.announceBuddyEvent
 import app.pokeplan.widgets.updateWidgets
@@ -219,20 +222,21 @@ class MainActivity : ComponentActivity() {
             val computed = withContext(Dispatchers.Default) { computeDataPlan(data) }
             keepRemindersCurrent(computed)
             keepWidgetSignature(computed.widgetSignature)
+            keepWakeClock(computed.wakeSignature)
         }
     }
 
     private var dataWork: Job? = null
     private var careWork: Job? = null
 
-    private class DataPlan(val ask: Boolean, val reminderSignature: Int, val alerts: AppAlerts.Plan, val widgetSignature: Int)
+    private class DataPlan(val ask: Boolean, val reminderSignature: Int, val alerts: AppAlerts.Plan, val widgetSignature: Int, val wakeSignature: Int)
 
     private fun computeDataPlan(data: AppData): DataPlan {
         val now = System.currentTimeMillis()
         val zone = TimeZone.currentSystemDefault()
         val upcoming = data.upcomingReminders(now, zone)
         val alerts = AppAlerts.plan(data, now, zone)
-        val ask = upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.activeDays.isNotEmpty()
+        val ask = upcoming.isNotEmpty() || alerts.sessionId != null || alerts.timer != null || data.gear.alarms.any { it.on } || data.activeDays.isNotEmpty()
         val s = data.settings
         val nudges = listOf(s.streakReminder, s.streakReminderHour, s.weeklyRecap, s.quietHours)
         val reminderSignature = listOf(upcoming.map { it.taskId to it.atMillis }, alerts, nudges, data.events).hashCode()
@@ -243,7 +247,7 @@ class MainActivity : ComponentActivity() {
             data.tasks.count { it.isOpen }, data.pending.size,
             data.player.inventory.counts.any { (id, n) -> n > 0 && Items.category(id) == ItemCategory.BERRY },
         ).hashCode()
-        return DataPlan(ask, reminderSignature, alerts, widgetSignature)
+        return DataPlan(ask, reminderSignature, alerts, widgetSignature, WakeAlarms.shelve(data, WakeShelf()).hashCode())
     }
 
     private fun keepWidgetSignature(signature: Int) {
@@ -260,6 +264,14 @@ class MainActivity : ComponentActivity() {
             withContext(Dispatchers.IO) { StoreWrites.flush(); updateWidgets(applicationContext) }
             widgetsDirty = false
         }
+    }
+
+    private var wakeSignature: Int? = null
+
+    private fun keepWakeClock(signature: Int) {
+        if (signature == wakeSignature) return
+        wakeSignature = signature
+        lifecycleScope.launch { withContext(Dispatchers.IO) { WakeClock.sync(applicationContext) } }
     }
 
     private fun keepRemindersCurrent(computed: DataPlan) {

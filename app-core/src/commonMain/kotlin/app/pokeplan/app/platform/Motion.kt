@@ -16,6 +16,12 @@ interface PhoneState {
 
     fun allowExactAlarms() {}
 
+    val fullScreenAlarms: Boolean get() = true
+
+    fun allowFullScreenAlarms() {}
+
+    val alarmVolumeOff: Boolean get() = false
+
     val notificationsAllowed: Boolean get() = true
 
     fun openNotificationSettings() {}

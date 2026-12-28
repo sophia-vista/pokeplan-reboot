@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import app.pokeplan.reminders.AppAlerts
 import app.pokeplan.reminders.SharedReminders
+import app.pokeplan.reminders.WakeClock
 import app.pokeplan.capture.MintCaptureBox
 import app.pokeplan.data.AndroidDatabase
 import java.io.File
@@ -16,6 +17,7 @@ internal object DeviceReset {
         runCatching { OffPhone.forget(app) }.onFailure { Log.w(TAG, "off-phone forget failed: ${it.javaClass.simpleName}") }
         runCatching { SharedReminders.reschedule(app) }.onFailure { Log.w(TAG, "reminders reschedule failed: ${it.javaClass.simpleName}") }
         runCatching { AppAlerts.rescheduleFromSave(app) }.onFailure { Log.w(TAG, "alerts reschedule failed: ${it.javaClass.simpleName}") }
+        runCatching { WakeClock.sync(app) }.onFailure { Log.w(TAG, "alarm clock reset failed: ${it.javaClass.simpleName}") }
         preferenceNames(app).forEach { name -> app.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit() }
         listOf("save.json", "care.json", "mint-capture-scope.sealed").forEach { File(app.filesDir, it).delete() }
         MintCaptureBox.clear(app)

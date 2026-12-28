@@ -1,11 +1,15 @@
 package app.pokeplan
 
 import android.app.Application
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.os.StrictMode
+import android.os.UserManager
 import app.pokeplan.app.CrashLedger
 import app.pokeplan.app.CrashLog
 import java.io.File
@@ -56,6 +60,19 @@ class PokeLifeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (getSystemService(UserManager::class.java)?.isUserUnlocked != false) start() else startWhenUnlocked()
+    }
+
+    private fun startWhenUnlocked() {
+        registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                unregisterReceiver(this)
+                start()
+            }
+        }, IntentFilter(Intent.ACTION_USER_UNLOCKED))
+    }
+
+    private fun start() {
         app.pokeplan.diag.AndroidPerfRecorder.install(this)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             StrictMode.setThreadPolicy(

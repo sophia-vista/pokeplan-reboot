@@ -8,6 +8,17 @@ import app.pokeplan.ui.CryPlayer
 import app.pokeplan.ui.Sfx
 import java.io.File
 
+internal fun MediaPlayer.playAsset(context: Context, file: String, cacheName: String) {
+    val path = "composeResources/res/files/$file"
+    try {
+        context.assets.openFd(path).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+    } catch (e: java.io.FileNotFoundException) {
+        val copy = File(context.cacheDir, cacheName)
+        if (!copy.exists()) context.assets.open(path).use { input -> copy.outputStream().use { input.copyTo(it) } }
+        setDataSource(copy.absolutePath)
+    }
+}
+
 class AndroidCryPlayer(private val context: Context) : CryPlayer {
     private val cries = ArrayDeque<MediaPlayer>()
     private var effectPlayer: MediaPlayer? = null
@@ -82,16 +93,9 @@ class AndroidCryPlayer(private val context: Context) : CryPlayer {
 
     private fun start(file: String, cacheName: String, volume: Float, pitch: Float = 1f, speed: Float = 1f): MediaPlayer? {
         return try {
-            val path = "composeResources/res/files/$file"
             MediaPlayer().apply {
                 setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                try {
-                    context.assets.openFd(path).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-                } catch (e: java.io.FileNotFoundException) {
-                    val copy = File(context.cacheDir, cacheName)
-                    if (!copy.exists()) context.assets.open(path).use { input -> copy.outputStream().use { input.copyTo(it) } }
-                    setDataSource(copy.absolutePath)
-                }
+                playAsset(context, file, cacheName)
                 setVolume(volume, volume)
                 setOnPreparedListener { p ->
                     if (pitch != 1f || speed != 1f) runCatching { p.playbackParams = android.media.PlaybackParams().setPitch(pitch).setSpeed(speed) }

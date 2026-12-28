@@ -202,6 +202,7 @@ data class GearData(
     val calcDegrees: Boolean = true,
     val timers: List<GearTimer> = emptyList(),
     val stopwatch: GearStopwatch = GearStopwatch(),
+    val alarms: List<app.pokeplan.app.gear.WakeAlarm> = emptyList(),
     val pickerWeights: Map<String, Int> = emptyMap(),
     val pickerHistory: List<String> = emptyList(),
     val pickerHistoryOn: Boolean = false,

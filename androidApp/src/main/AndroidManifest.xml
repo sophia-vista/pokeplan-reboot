@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <queries><intent><action android:name="android.intent.action.SET_ALARM" /></intent></queries>
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -109,6 +111,16 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="app.pokeplan.wake"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
+        <activity
             android:name=".CameraActivity"
             android:exported="true"
             android:label="@string/camera_label"
@@ -159,6 +171,19 @@
         <service android:name=".reminders.FocusService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows the countdown of a running Focus session the player started" />
         </service>
+        <service android:name=".reminders.WakeService" android:exported="false" android:directBootAware="true" android:foregroundServiceType="systemExempted|specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Rings an alarm clock the player set" />
+        </service>
+        <receiver android:name=".reminders.WakeReceiver" android:exported="false" android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <receiver android:name=".reminders.RoutineReminderReceiver" android:exported="false" />
         <receiver android:name=".platform.PlaceReceiver" android:exported="false" />
         <receiver android:name=".reminders.ReminderBootReceiver" android:exported="false">

@@ -175,6 +175,25 @@ fun GameStore.stopwatchPause() = changeGear { GearTimers.stopwatchPause(it, nowM
 fun GameStore.stopwatchLap() = changeGear { GearTimers.stopwatchLap(it, nowMillis) }
 fun GameStore.stopwatchReset() = changeGear { GearTimers.stopwatchReset(it) }
 
+fun GameStore.alarmSet(alarm: WakeAlarm): Boolean {
+    val next = WakeAlarms.set(data.gear.alarms, alarm, nowMillis, zone) ?: return false
+    changeGear { it.copy(alarms = next) }
+    return true
+}
+
+private fun GameStore.changeAlarm(id: String, change: (WakeAlarm) -> WakeAlarm) =
+    changeGear { g -> g.copy(alarms = g.alarms.map { if (it.id == id) change(it) else it }) }
+
+fun GameStore.alarmTurn(id: String, on: Boolean) = changeAlarm(id) { WakeAlarms.turned(it, on, nowMillis, zone) }
+fun GameStore.alarmSkipNext(id: String) = changeAlarm(id) { WakeAlarms.skipNext(it, nowMillis, zone) }
+fun GameStore.alarmKeepNext(id: String) = changeAlarm(id) { it.copy(skip = null) }
+fun GameStore.alarmRemove(id: String) = changeGear { g -> g.copy(alarms = g.alarms.filter { it.id != id }) }
+
+fun GameStore.alarmsSettle() {
+    val next = WakeAlarms.settle(data.gear.alarms, nowMillis, zone)
+    if (next != data.gear.alarms) changeGear { it.copy(alarms = next) }
+}
+
 fun GameStore.gearUsed(tool: GearTool) = changeGear { g -> g.copy(recents = (listOf(tool.name) + g.recents.filter { it != tool.name }).take(GearData.MAX_RECENTS)) }
 
 fun GameStore.gearKept(tool: GearTool): List<app.pokeplan.core.reward.Reward>? =

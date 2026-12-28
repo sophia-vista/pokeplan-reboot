@@ -49,6 +49,16 @@ class AndroidPhoneState(private val context: Context) : PhoneState {
         try { context.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {  }
     }
 
+    override val fullScreenAlarms: Boolean
+        get() = android.os.Build.VERSION.SDK_INT < 34 || context.getSystemService(android.app.NotificationManager::class.java)?.canUseFullScreenIntent() != false
+
+    override fun allowFullScreenAlarms() {
+        if (android.os.Build.VERSION.SDK_INT >= 34) open(android.content.Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:${context.packageName}")))
+    }
+
+    override val alarmVolumeOff: Boolean
+        get() = context.getSystemService(android.media.AudioManager::class.java)?.getStreamVolume(android.media.AudioManager.STREAM_ALARM) == 0
+
     override val notificationsAllowed: Boolean
         get() = context.getSystemService(android.app.NotificationManager::class.java)?.areNotificationsEnabled() != false
 

@@ -266,6 +266,26 @@ class ScreenshotTest {
         render("camera-xl", fontScale = 1.3f) { app.pokeplan.ui.gear.CameraScreen(host, prefs, {}, null, false, true, false, {}, false) }
     }
 
+    @Test
+    fun wakeScreen() {
+        val zone = kotlinx.datetime.TimeZone.UTC
+        fun ring(species: Int, name: String, used: Int = 0) = app.pokeplan.app.gear.WakeRing(
+            app.pokeplan.app.gear.ShelvedAlarm(
+                app.pokeplan.app.gear.WakeAlarm("a", kotlinx.datetime.LocalTime(6, 30), name = name),
+                app.pokeplan.app.gear.Waker("p", species, species),
+            ), 0, used,
+        )
+        fun shot(name: String, rings: List<app.pokeplan.app.gear.WakeRing>, hour: Int, fontScale: Float = 1f) = render(name, height = 1200, fontScale = fontScale) {
+            app.pokeplan.ui.gear.WakeScreen(
+                rings, app.pokeplan.kit.DisplayFormat(hour12 = hour > 12), true, {}, {}, zone,
+                now = { kotlinx.datetime.LocalDateTime(2026, 12, 29, hour, 30).toEpochMillis(zone) },
+            )
+        }
+        shot("wake", listOf(ring(25, "Work")), 6)
+        shot("wake-last-snooze", listOf(ring(143, "", used = 3)), 15)
+        shot("wake-xl", listOf(ring(25, "Early shift at the bakery"), ring(25, "Water plants")), 6, fontScale = 1.3f)
+    }
+
     private fun millisNow(plus: Long) { clock.millis += plus }
 
     @Test
