@@ -110,7 +110,7 @@ private fun dateSum(today: LocalDate, values: List<String>, set: (Int, String) -
         error = if (shift.isNotEmpty() && (days == null || date != null && then == null)) "Enter whole days, like 30 or -30." else null,
     )
     if (date == null) return null
-    return Everyday.dateFacts(today, date) + listOfNotNull(then?.let { "${Everyday.laterWords(days ?: 0)}: ${AppFormats.weekdayShort(it)} ${AppFormats.date(it)}" }) // copy-ok: result
+    return Everyday.dateFacts(today, date) + listOfNotNull(then?.let { "${Everyday.laterWords(days ?: 0)}: ${AppFormats.weekdayShort(it)} ${AppFormats.dayMonthYear(it)}" }) // copy-ok: result
 }
 
 private fun trim(x: Double): String {
