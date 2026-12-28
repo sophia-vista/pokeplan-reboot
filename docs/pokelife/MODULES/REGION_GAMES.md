@@ -1,6 +1,6 @@
 # Region games (WORLD)
 
-One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCUE_BASE.md`, Explorers' is Guild Expedition (`DEEP_DIVE.md`). The ten below are planned. A game gets its own file here when it is built, and that file then wins.
+One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCUE_BASE.md`, Explorers' is Guild Expedition (`DEEP_DIVE.md`), Hoenn's is `CONTESTS.md` and Johto's is `POKEATHLON.md`; those files win over this one. The other eight are described here. All twelve can be played. "State of each game" says how far each one is.
 
 ## What always holds
 
@@ -10,7 +10,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 - No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea, and as borrowed copies in the Battle Maison. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
-- A legend here is a second, long way to meet it, once; its first way (`../FEATURES/SPECIAL_AND_COLLECTION.md`) stays as it is.
+- A legend here is a second, long way to meet it, once; its first way (`../FEATURES/POKEMON_ECOSYSTEM.md`, "Special Pokémon") stays as it is.
 - Real art only: the region's own 2D art first, then other regions' and Mystery Dungeon art.
 
 ## What makes each one deep
@@ -41,7 +41,7 @@ Shared by all: a cast to recruit, Gummis and IQ skills (already decided), one up
 
 ### Kalos in detail
 
-First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-core` `Maison.kt`, numbers *(tune)*. It replaces the café, which is kept for later in `LUMIOSE_CITY.md`.
+First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-core` `Maison.kt`, numbers *(tune)*. It replaces the café, which is kept under "Ideas".
 
 - **Framing** (owner): the player is the leaders that people challenge. There is one team for each line.
 
@@ -277,10 +277,27 @@ Not in this slice: club cups, Kubfu, new scenarios and rarer skills.
 - **Prize** (owner, 27 December 2026): a Bag item and a ribbon the first time, nothing for replays.
 - **Screens** (owner, 27 December 2026): the League picture, the bracket, "Battle <name>" and "New tournament"; pick three against the shown team; a battle on a Scarlet and Violet Gym court with the foe at the top facing down, yours at the bottom facing up, an HP panel, a message line, four move keys with PP, Terastallize, Switch and Give up.
 - **Opponent skill** in three levels, one for each round. Later: one that predicts switches.
-- **Fallback:** if the engine fails the test below, I stop and ask before writing our own.
+- **Measured on a computer,** 26 December 2026: `@pkmn/sim` 0.11.3 (MIT) is 6.3 MB, 1.0 MB compressed. In QuickJS it loads in 1 second, a turn takes about 6 ms in generations 1, 4, 8 and 9, and it uses 24 MB of memory. Not measured on a phone. If it proves too slow there (a turn over half a second, a start over three), ask the owner before writing another engine.
 
-## Build order
+## State of each game
 
-Doors on the map, engine test, Sinnoh, Kanto (moved up by the owner, 26 December 2026), Guild Expedition's next slice, Johto (`POKEATHLON.md`, owner, 26 December 2026), Hoenn, Paldea, Galar, Kalos (moved up by the owner, 27 December 2026), Hisui, Alola, Unova. Each ships in slices: the session, the campaign, the long goal.
+Checked at 0.525.0. A game is finished when it has all three layers. The owner wants the unfinished ones finished before anything new is added (REP-281).
 
-**Engine test pass marks:** a turn in under half a second, start in under three, under 15 MB added, no network, licences confirmed. If it fails, ask the owner before writing another engine. **Passed on a computer, 26 December 2026:** `@pkmn/sim` 0.11.3 (MIT) bundled to 6.3 MB, 1.0 MB compressed; in QuickJS it loads in 1 second and a turn takes about 6 ms in generations 1, 4, 8 and 9, with 24 MB of memory. The phone is still to be measured.
+| Game | Has | Still missing |
+|---|---|---|
+| Rescue Base | All three | Something new after about week 6, when climbing slows |
+| Guild Expedition | All three | More places |
+| Safari Zone | All three | - |
+| Pokéathlon | All three | - |
+| Contests | All three | - |
+| Underground | All three | - |
+| Join Avenue | Session, part of the campaign | Four more kinds of shop, staff and suppliers, rival streets, a second street, Victini |
+| Battle Maison | Session, campaign, trophy wall | Regular challengers with faces, rule weeks, more styles |
+| Poké Pelago | Session | A use for beans once the isles are grown, expeditions, decorating, rare visitors, Manaphy |
+| Stadium League | One career | Club cups, new scenarios, rarer skills, Kubfu |
+| Ace Tournament | One tournament | Cups by type, generation and rule, a rental draft, a streak ladder, Ogerpon |
+| Village Defence | One map of ten waves | More maps, agile and strong style, Nobles, survey tasks, an endless night, Enamorus |
+
+## Ideas
+
+- **A Lumiose City add-on for Kalos** (owner, 27 December 2026: not scheduled). It is a section of its own, complete in itself, with its own places, gathering and battles. It is not a tab of the Battle Maison and does not share its BP. It would hold the café first planned for Kalos: read orders, build them, time the oven; recipes to discover, regulars with small stories, staff with skills; five stars, a full recipe book and festival shifts.

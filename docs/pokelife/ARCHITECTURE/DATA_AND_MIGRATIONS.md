@@ -23,7 +23,7 @@ It does not own what a record means (the module files), what an action pays (`do
 - A sealed text carries a fresh random IV and a context string, so a text sealed for one use never opens as another. The table's day column stays empty, so a row shows no date either.
 - Every CARE row and its saved state are sealed the same way. A routine's ticked days are inside its row.
 - PLAN notes are sealed whole. They are never written to a plain file.
-- LINK is sealed the same way (REP-043): every row and state field, its kept copies, and each photo file, with LINK's own key. Photos are sealed before the rows, and a photo file says itself whether it is sealed, so an interrupted run leaves every picture readable.
+- LINK is sealed the same way: every row and state field, its kept copies, and each photo file, with LINK's own key. Photos are sealed before the rows, and a photo file says itself whether it is sealed, so an interrupted run leaves every picture readable.
 - **Without its key, a sealed module is neither read nor written.** The rest of the app works, and the module opens at the next start that has the key.
 - Rows that another phone's key sealed are never overwritten: they are set aside, still sealed, before the first new write.
 - Sealing a store that was in clear is all or nothing: everything is read back and compared, and any difference rolls it back.
@@ -135,7 +135,7 @@ Checked at 0.417.0. **Schema version 19** (18 numbered migrations). Backup forma
 | HEAL | `heal_*`: activity, hydration, sleep, measurements, goals, steps, vitals, medications, doses, periods, symptoms, appointments, health notes, foods, saved meals, meals, state | Yes, every row |
 | MINT | `mint_*`: accounts, categories, transactions, budgets, bills, payments, reconciliations, reviews, state | Yes, every row |
 | MINT, waiting alerts | One small file, until MINT opens (7 days at most). One that cannot be opened is set aside, sealed, until a week after its last write | Yes, with MINT's key |
-| BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired, REP-199), room (retired, REP-200), plots, recipes, state | No |
+| BASE | `home_*`: areas, chores and entries, supplies, adjustments, restock, belongings, schedules, maintenance, warranties, references and projects (retired), room (retired), plots, recipes, state | No |
 | LINK | `link_*`: people, notes, dates, follow-ups, state (which holds the memories and photo records). Photo images are files in `link-photos/` | Yes, every row and photo file |
 | WORLD, GEAR, settings, reward history | Inside the `save` document | No |
 | Links between modules | The `integrations` document | No |

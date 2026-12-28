@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 67 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 68 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -21,7 +21,7 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
 | **Subtask** | 1 candy, once each |
 | **Every repeat day of a task done in one week** (2 days or more) | 10 candy a day · at most 100 candy a week over all tasks · once per task per week |
-| **Timed event with a companion** | To that Pokémon: From 15 minutes: 1 candy's worth of experience for each 30 minutes, at least 1 and 4 at most, and a 10% item chance. Settled only for events of the last 2 days |
+| **Timed event with a companion** | To that Pokémon, for 15 minutes or more: 1 candy's worth of experience for each 30 minutes, at least 1 and 4 at most, and a 10% item chance. Settled only for events of the last 2 days |
 | **Writing in Notes** (a note grown by 20 characters in all); **finishing a quiz** (5 or more questions answered) | The flat record reward: once for each note, and once a day for each note's quiz. No overall limit |
 
 Candy for a task grows by a tenth for each of these: done on time, focused on, chosen by "Pick for me". Then the party's help is applied, and the result rounds and never falls below the base.
@@ -59,18 +59,12 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Sleep, a measurement, a goal or a medicine dose** typed by the player | The flat record reward |
 | **A second drink, a short or old activity, a new medication, a period start, a workout template** | Nothing |
 
-### LINK
-
-| Action | Pays |
-|---|---|
-| **Quick fill card** that gives a person a group, birthday, phone or email | 1 candy · 10 Poké · 2 pts · lead +1, once for each person, however many cards are filled, with no daily limit |
-
 ### MINT
 
 | Action | Pays |
 |---|---|
 | **Expense, transfer or bill paid,** typed and dated today | 1 candy · 10 Poké · 2 pts · lead +1 · Gimmighoul coins +1 |
-| **Each imported row,** income and old dates too (nothing imports today) | The same, but one import brings at most one Gimmighoul-coin Pokémon |
+| **Each imported row,** income and old dates too (no statement import today; records from an AI file pay as typed ones do) | The same, but one import brings at most one Gimmighoul-coin Pokémon |
 | **Quick fill card** that gives a record its category | The same, once for each record filled. A record that already paid when typed or imported pays nothing here |
 | **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · an outbreak |
 | **Bill, card payment or instalment paid,** dated today | Also a free trade offer of one Pokémon, once for each paid occurrence, at most one for each import |
@@ -92,11 +86,11 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **House points** | Building site at 10, finished house at 40, one more house for every 50 after that (`MODULES/BASE.md`, "The house") |
 | **A new area, chore, supply, item, warranty, upkeep, note, project or recipe** | The flat record reward |
 
-
 ### LINK
 
 | Action | Pays |
 |---|---|
+| **Quick fill card** that gives a person a group, birthday, phone or email | 1 candy · 10 Poké · 2 pts · lead +1, once for each person, however many cards are filled, with no daily limit |
 | **Follow-up finished** | 2 candy · 10 Poké · 4 pts · lead +1 · egg meter +1 |
 | **New memory** | 1, 2 or 3 candy for 0 to 1, 2 to 3, or 4 to 5 details filled in · 10 Poké · 4 pts · lead +1 · Pokémon Snap +1 |
 | **Friend Safari visit,** once for each person a day | One Pokémon, and the new-species gift if it is new |
@@ -174,7 +168,7 @@ Within a rarity, a species is weighted by its evolution stage (first 1, second 0
 
 For a focus egg, the day's spotlight type is twice as likely.
 
-**Lures** last 10 finds in their scope and bend the roll of module finds, task and focus eggs, ways and outbreaks, never WORLD. Common: a type 3 times as likely, Rare and Super Rare weighing 3 times as much, 3 in 4 finds from a module region. Rare: a type or region every time, 90% Rare and 10% Super Rare, 3 times the shiny chance, or a 5% chance of a legendary of the region. Great outbreaks also give 8% a Max Lure, 2% Shiny, 1% Special; a Gold treasure box 4%, 1%, 0.5%. A module region half caught gives a Shiny Lure, all caught a Shiny and a Special Lure, once each. Full table: `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
+**Lures** bend the roll for 10 finds in their scope, never in WORLD. What each does and where it comes from: `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
 
 ## Items
 
@@ -256,7 +250,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 | Source | Pays |
 |---|---|
-| A floor | (5 + 2 × floor + 0 to 4) × share Poké · 1.25 × (4 + floor) × share Exploration XP · 70% berries, one and one more a full hour · 6% × hours × rate ÷ 11 a treasure box · 2 experience an hour for each Pokémon on the team (20 make one candy's worth; none at level 100). Hours are the dungeon's floor time before power. The rate is 11, 13, 15, 19, 22.5 and 26 from Normal to Diamond, and the share is hours × rate ÷ (8 + floors) *(tune)* |
+| A floor | (5 + 2 × floor + 0 to 4) × share Poké · 1.25 × (4 + floor) × share Exploration XP · 70% berries, one and one more a full hour · 6% × half the hours, and 6% more each rank, a treasure box · 2 experience an hour for each Pokémon on the team (20 make one candy's worth; none at level 100). Hours are the dungeon's floor time before power. The rate is 11, 13, 15, 19, 22.5 and 26 from Normal to Diamond, and the share is hours × rate ÷ (8 + floors) *(tune)* |
 | A find | 1.3 a day for each exploring team, by time out, before bonuses. One not caught yet is 8 times as likely as one caught, and 14, 22 or 32 times with that region's Lookout *(tune)* |
 | A floor the team is too weak for | Half the Poké and XP, or the trip ends safely |
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins, as many times as the floor gives berries (once, and once more a full hour) |
@@ -267,7 +261,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and an Exp. Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
 | A chain | Three steps. Steps 1 and 2 add an Exp. Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
-| A gathering haul | Items by rank level, times 2 for each hour the haul takes before power, and 6% more each rank of the place. Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
+| A gathering haul | Items by rank level, times half the hours the haul takes before power and 6% more each rank of the place, never under one times. Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | The Underground | Spheres for its own upgrades and tools (50 for each museum skeleton), fossils into the Bag with no limit (500 Poké each to revive), and Regigigas once. Every other find stays in its own collection |
@@ -288,14 +282,10 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 - **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
 - **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 39% more finds, 5 points of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
-- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP), the Lookouts (25,000, 60,000 and 120,000 in each region, 2,460,000 for all twelve), the Kecleon Shop, and in a new or restarted WORLD the regions (10,000 for the first, 10,000 more each time, 550,000 for all ten). There the Poké, XP and boxes of a floor are 0.75 of these in the first two regions and rise to these with the tenth opened. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
+- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP), the Lookouts (25,000, 60,000 and 120,000 in each region, 2,460,000 for all twelve), the Kecleon Shop, and in a new or restarted WORLD the regions (10,000 for the first, 10,000 more each time, 550,000 for all ten). There the Poké and XP of a floor are 0.75 of these in the first two regions and rise to these with the tenth opened. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
 
 ## Pace
 
-- PLAN, simulated for a typical player: every species of the basic region by about day 35 (the target is about 45), rank 4 after 30 days, 136 Task Eggs in 60 days.
+- PLAN, simulated for a typical player (`./gradlew :plan-core:simulateEconomy`, 28 December 2026): 142 of the 157 species of its region after 90 days, and not all of them within 180. A heavy player fills it by about day 109. Trainer rank 4 after 30 days, 6 after 60, 7 after 90. In 60 days: 254 Task Eggs, 21,000 Poké, 11,700 Exp. Candies, and the buddy at level 100. The older target of about 45 days for the region is not met since finds were slowed to fit the full collection *(tune)*.
 - The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.1 years at 3, and 3.2 with three modules and a region Lure always on. About 240 shinies a year. 100% of ordinary Pokémon takes 2.5 years at 5 finds and 4.3 at 3. 100% of shinies takes more than 8 years. The special ways are simulated from their thresholds and all finish inside 18 months (WORLD quests, sets, contests and evolutions are assumed rates).
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).
-
-## Decided, not built
-
-Nothing.

@@ -44,6 +44,10 @@ A floor used to pay by its height only, so floors of 30 minutes paid 3 to 8 time
 
 The rates keep a full set of strong teams near what the best place paid before, so nobody earns less by playing on, while the first forest falls to what its half hours are worth. 11, 14, 17, 21, 25 and 30 were tried first and paid about a third more a day at level 100 than the old best.
 
+### FloorPay.BOXES_PER_HOUR
+
+Treasure boxes follow time and a little rank, not the Poké rate. At the Poké rate, a player whose teams already work the hard places got three and a half times the boxes they got before. The owner chose to keep boxes, berries and stones near the old pace and let Poké be what a harder place pays more of (28 December 2026).
+
 ### FloorPay.VERSION
 
 `FloorPay.VERSION` must be bumped whenever a rate, the XP share or the training pace changes.
@@ -356,7 +360,7 @@ Evolution stones are a rare draw, because equal odds would out earn Exploring ag
 
 ### Hauls follow time
 
-A haul's items and Gathering XP grow with the time a floor of the place takes and a little with its rank (`FloorPay.haul`), as floors do for Exploring. Half an hour at Normal is one haul as before.
+A haul's Gathering XP grows with the time a floor of the place takes and a little with its rank (`FloorPay.haul`), as floors do for Exploring. Half an hour at Normal is one haul as before. Its items grow a quarter as fast (`FloorPay.hauled`) and never fall under one haul: at the full rate, a player whose teams already work the hard places got more than twice the berries and stones they got before, with nothing to spend them on (owner, 28 December 2026).
 
 ### Hauls are recomputed
 

@@ -91,7 +91,7 @@ Every way has one of three shapes: *fill* (enough actions and a Pokémon is ther
 
 **Pace.** An ordinary active day finds about five Pokémon in each module (owner, 24 December 2026), with no daily limit. So an action counts more than once towards its module's ways and meters *(tune)*: PLAN tasks 5/3, CARE 4, HEAL 5/2, MINT 6, BASE 9, LINK 9. Focus Eggs, Mystery Gift, Unown, rock digging, outbreaks and imports are not multiplied. The thresholds above are counted after it.
 
-Until a feature has its own way, it fills that module's egg meter. When its way is built, points left on the old meter are dropped, and eggs already waiting still hatch.
+Every feature above now has its own way. PLAN's Task Egg and LINK's Delibird mail still count on the older egg meter (`../../economy.md`). An egg already waiting always hatches.
 
 **A new feature** follows the same pattern: choose a moment from the games with real art, one of the three shapes, and an action that is real and pays once.
 
@@ -142,7 +142,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Growing a Pokémon
 
 - Each Pokémon has its own species, form, level (1 to 100), nature, ability, gender, IVs, EVs, moves, held item, friendship, shininess, nickname and origin.
-- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, milestones (not built), and shops at a high price: one with each Pokémon caught from a great outbreak, 2% of silver and 6% of gold treasure boxes, and 400 Poké at the Poké Mart *(tune)*. It keeps the candy already fed towards the next level. **Super Candy** evolves. The price of a level follows the species' growth rate in the games, against medium-fast (fast 80%, medium-slow 106%, slow 125%, and so on). A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
+- **Candy** levels and evolves. The everyday one is called **Exp. Candy**. A true **Rare Candy**, worth one full level, comes from rare actions, WORLD, lifetime marks, and shops at a high price: one with each Pokémon caught from a great outbreak, 2% of silver and 6% of gold treasure boxes, and 400 Poké at the Poké Mart *(tune)*. It keeps the candy already fed towards the next level. **Super Candy** evolves. The price of a level follows the species' growth rate in the games, against medium-fast (fast 80%, medium-slow 106%, slow 125%, and so on). A Pokémon far behind the party's best needs half the candy. Feeding can be undone if nothing else changed since.
 - **Levelling up shows what it gave.** The level-up sheet stays open with the new level, the stats that rose and any new move, and offers the next level, Undo and, when a form is ready, Evolve. Undo takes back the last feed only, and no bar covers the page's keys.
 - **WORLD trips** give experience to each Pokémon on the team, in full and not shared out. One that joins later gets none for floors already climbed. This is separate from WORLD's own rank.
 - **Friendship** never falls. A new Pokémon starts at its species' base friendship in the games; one already owned keeps what it has.
@@ -155,13 +155,12 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Move mastery:** a move known while 100 floors are climbed in WORLD *(tune)* gets a star. Each starred move a Pokémon knows adds 1% to its WORLD team power, 3% at most. The count is kept if the move is changed.
 - **Research:** a few tasks for each species, shown for display only and never paid: meet one in WORLD, raise one to level 50, master a move with one, have a shiny one. They are worked out from what is already kept.
 - Floors climbed means the trips that give experience, so Gather hauls and Battle fights count too. Floors climbed before this rule count for nothing.
-
 - **Weekly bonus:** a task repeating on fixed days (weekly on two or more days, or every day) pays 10 Exp. Candy for each of those days once all of one week's are done in that week. At most 100 a week over all tasks, once per task per week. A skipped date is not asked for. Repeats counted from the day finished pay nothing. Nothing is said about a week missed, and nothing is taken back.
 
 ### Eggs and new Pokémon
 
 - An egg hatches once, at once, into one Pokémon. Its result is fixed when it is made.
-- **Shiny:** 1 in 128 for an egg, a little better after a long focus session, and growing while one is missing (see "The goal of collecting"). A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. Special Pokémon have their own chance (see "Special Pokémon").
+- **Shiny:** 1 in 128 for an egg, a little better after a long focus session, and growing while one is missing (see "The goal of collecting"). A wild find in WORLD has its colour from the moment it is met, at the 60-minute egg odds, and joins in that colour. Special Pokémon have their own chance (see "Special Pokémon"). A passing Pokémon that joins nothing (the start-up Eevee, a Rescue Base foe, a wild one in Gate Run) is shiny 1 in 512, for looks only (owner, 27 December 2026).
 - **Legendary, mythical, Ultra Beast and Paradox Pokémon never come from an ordinary egg or find.** Each has a way of its own, or needs a special Lure (see "Special Pokémon" and "Lures").
 - Every way of finding has its own scene, or says so in words with Reduce motion.
 - The origin of a Pokémon is kept and shown on its page.
@@ -174,7 +173,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 - **Burmy takes its cloak from the last WORLD place it was sent to:** Sandy in mountains, caves and deserts, Trash in buildings (battle teams count), Plant anywhere else. **Mothim has one look.**
 - Pokémon already owned keep the look they have.
 - **Forms with no item** (a size, a plumage, a colour) are rolled when a Pokémon hatches. Costumes and event forms roll like any other, missing ones first.
-- **Battle, ride, totem and boss forms** cannot be collected. They show faded and never count.
+- **Battle, ride, totem and boss forms** cannot be collected. Eternal Floette, original-colour Magearna, Dada Zarude and Bloodmoon Ursaluna count as boss forms. They show faded and never count.
 - Every other form has a way to be found, and none is out of reach.
 - **Cosmetic looks** (Unown's letters, Vivillon's patterns) are a side collection counted from what is owned now. They never count toward completing the Pokédex, but they are part of the full collection.
 
@@ -209,7 +208,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 
 ### Lures
 
-Built (REP-171). Numbers are starting values *(tune)*. Lures work everywhere, not only in Focus.
+Built. Numbers are starting values *(tune)*. Lures work everywhere, not only in Focus.
 
 | Lure | Common | Rare (guaranteed) |
 |---|---|---|
@@ -300,9 +299,9 @@ If paying for something would need private details, it does not pay. Notificatio
 - **Welcome back:** a card on Home after 7 days or more away, with a gift: 5 Exp. Candy and 2 berries. Kept (owner). It never says what was missed.
 - **Rank up:** a card on Home that names the new rank and what it opens.
 
-Checked in the code at 0.389.0.
+Checked in the code at 0.525.0.
 
-- One way is built for each life module, beside the older ones: the six from REP-156 and REP-159, plus Focus and Task Eggs, the mass outbreak (all six modules) and Friend Safari. The rest of the table fills the module's egg meter. HEAL and MINT have all of their ways and no egg meter.
+- Every way in "Finding Pokémon" is built, for each feature of the six life modules.
 - Each module's Today lists its waiting outbreaks, and the same popup handles them all.
 - Upkeep logged without a schedule pays at most one outbreak a day. A follow-up handed to Plan counts as a Plan task there.
 - A legendary or mythical can be a Guardian, a party member or the buddy, but not on a World team (`../MODULES/WORLD.md`). It holds items like any other Pokémon.
@@ -320,7 +319,7 @@ Checked in the code at 0.389.0.
 | 1,000 active days | Bottle Cap |
 | Every 100 species caught, 100 to 1,000 | Rare Candy |
 | Every species of a module region (Plan, Care, Heal, Mint, Base, Link) | Nature Mint |
-- The economy has been simulated for PLAN only, and not again since the buddy began to help.
+- The economy is simulated for PLAN, HEAL's steps, the full collection and WORLD (`../ARCHITECTURE/TEST_STRATEGY.md`, "Simulations"). The other modules have only their finds a day measured (`../../module-parity-report.md`).
 - A Pokémon's own page is one scrolling page of themed Mystery Dungeon windows. Level up, Use item and Evolve are at the foot; actions and Honours are under Menu.
 - The Pokédex entry shows your Pokémon's special look.
 - A Pokémon's portrait looks Happy after a feed and Joyous after a level up or a form change, then returns to Normal. The "Met at" line names the module in brackets.
@@ -328,18 +327,10 @@ Checked in the code at 0.389.0.
 - A hidden module offers **Mute <module> reminders**; showing the module again brings them back.
 - The reward message of CARE, HEAL, MINT, BASE and LINK adds the progress to the module's next Pokémon.
 
-## Decided, not built
-
-**More activities, wanted (owner, 24 December 2026):**
-
-- Limits already set for them: one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine (the owner excepted Paldea's and Galar's games on 26 December 2026, `../MODULES/REGION_GAMES.md`).
-
 ## Ideas
 
-New places for a module to open onto were dropped (owner, 25 December 2026).
+- Limits already set for more activities (owner, 24 December 2026): one transformation in a battle, nothing that dies or must be watered daily, one friendship value and no second one, contests never read the player's body or fitness, no second battle engine (the owner excepted Paldea's and Galar's games on 26 December 2026, `../MODULES/REGION_GAMES.md`).
 
-**Open questions**
-
-- None.
+- New places for a module to open onto were dropped (owner, 25 December 2026).
 
 **Where a new idea usually meets a rule:** one place for each Pokémon, one Bag, nothing expires, rewards never read contents, and real art. Bending one is allowed in a proposal that says which one and why.
