@@ -98,7 +98,7 @@ class DivePilotTest {
 
     @Test
     fun keepingAwayTradesDamageForSafety() {
-        val s = quiet().let { it.copy(floor = 9, foes = listOf(DiveUnit(98, DiveSpot(4, 6), 99, 99, 1))) }
+        val s = quiet().let { it.copy(floor = 9, exp = 600, hero = it.hero.copy(hp = 90, maxHp = 90), foes = listOf(DiveUnit(98, DiveSpot(4, 6), 99, 99, 1))) }
         fun after(stance: DiveStance) = (1L..20L).map { DeepDive.step(s.copy(seed = it, stance = stance), DiveSpot(4, 6)) }
         val close = after(DiveStance.CLOSE)
         val away = after(DiveStance.AWAY)
