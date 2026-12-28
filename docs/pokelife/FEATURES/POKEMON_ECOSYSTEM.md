@@ -70,7 +70,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 | HEAL | Water | **Fishing rod:** the day's first drink casts the line; on the third such day something bites 10 to 60 minutes later | Built |
 | HEAL | Health records and medicines | **Pokémon Center:** every fifth new record or dose (taken or skipped, at most 5 a day) the nurse hands over an egg that hatches 10 to 60 minutes later | Built |
 | MINT | Logging a record | **Gimmighoul coins:** enough coins bring a Pokémon | Built |
-| MINT | Balance check, weekly review | **Mass outbreak:** pick one of three | Built |
+| MINT | Balance check, weekly review, a savings target reached | **Mass outbreak:** pick one of three | Built |
 | PLAN | A task of tier 4 or more | **Mass outbreak** | Built |
 | CARE | The weekly rhythm | **Mass outbreak** | Built |
 | HEAL | A workout, step or strength goal reached, once a week each | **Mass outbreak** | Built |

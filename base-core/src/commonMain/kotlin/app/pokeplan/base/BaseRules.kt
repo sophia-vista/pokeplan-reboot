@@ -200,10 +200,7 @@ object BaseRules {
         if (chore.status == RecordStatus.ARCHIVED) return ChoreView(chore, ChoreState.ARCHIVED, null, null, null)
         if (chore.status == RecordStatus.PAUSED) return ChoreView(chore, ChoreState.PAUSED, null, null, null)
         val anchor = chore.firstDue
-        if (anchor == null) {
-            val done = entries.lastOrNull { it.status == EntryStatus.DONE }
-            return if (done != null) ChoreView(chore, ChoreState.DONE, done.dueDay, done.dueDay, done) else ChoreView(chore, ChoreState.ANYTIME, null, null, null)
-        }
+        if (anchor == null) return wheneverView(chore, entries, today)
         val r = chore.recurrence
         val after = { entry: ChoreEntry -> if (entry.status == EntryStatus.SKIPPED) ChoreState.SKIPPED else ChoreState.DONE }
         if (r.kind == RepeatKind.ONCE) {
@@ -225,6 +222,17 @@ object BaseRules {
         val following = if (doneEarly) Schedules.nextAfter(r, anchor, next, first) ?: next else next
         val settled = if (doneEarly) nextEntry else if (last == today) lastEntry else null
         return if (settled != null) ChoreView(chore, after(settled), settled.dueDay, following, settled) else ChoreView(chore, ChoreState.UPCOMING, following, following, null)
+    }
+
+    private fun wheneverView(chore: Chore, entries: List<ChoreEntry>, today: LocalDate): ChoreView {
+        val last = entries.lastOrNull { it.status == EntryStatus.DONE } ?: entries.lastOrNull()
+        val back = last?.deferTo?.takeIf { last.status == EntryStatus.DEFERRED && it >= today }
+        return when {
+            last?.status == EntryStatus.DONE -> ChoreView(chore, ChoreState.DONE, last.dueDay, last.dueDay, last)
+            last?.status == EntryStatus.SKIPPED && last.day >= today -> ChoreView(chore, ChoreState.SKIPPED, last.dueDay, last.dueDay, last)
+            last != null && back != null -> open(chore, last.dueDay, back, last, today)
+            else -> ChoreView(chore, ChoreState.ANYTIME, null, null, null)
+        }
     }
 
     private fun fromDoneView(chore: Chore, entries: List<ChoreEntry>, anchor: LocalDate, today: LocalDate, first: DayOfWeek): ChoreView {

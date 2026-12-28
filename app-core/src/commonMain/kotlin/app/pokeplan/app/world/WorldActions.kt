@@ -642,10 +642,10 @@ fun GameStore.worldStoryProgress(key: String, nextScene: Int, flags: Set<String>
     if (data.world.storyResume[key] != nextScene || merged != data.world.storyFlags) update { it.copy(world = it.world.copy(storyResume = it.world.storyResume + (key to nextScene), storyFlags = merged)) }
 }
 
-fun GameStore.worldMoment(): app.pokeplan.world.WorldMoment? {
+fun GameStore.worldMoment(left: Set<app.pokeplan.world.WorldMoment> = emptySet()): app.pokeplan.world.WorldMoment? {
     val adopted = app.pokeplan.world.WorldMoments.adopted(data.world)
     if (adopted != data.world) update { it.copy(world = adopted) }
-    return app.pokeplan.world.WorldMoments.pending(adopted).firstOrNull()
+    return app.pokeplan.world.WorldMoments.pending(adopted).firstOrNull { it !in left }
 }
 
 fun GameStore.worldMomentSeen(moment: app.pokeplan.world.WorldMoment) = update { it.copy(world = app.pokeplan.world.WorldMoments.seen(it.world, moment)) }

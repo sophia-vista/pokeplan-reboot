@@ -225,6 +225,7 @@ enum class MintKind {
     @SerialName("account_reconciled") RECONCILED,
     @SerialName("financial_review_completed") REVIEW,
     @SerialName("record_logged") LOGGED,
+    @SerialName("target_reached") TARGET,
 }
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -401,7 +402,7 @@ object ModuleDrops {
 object RewardEngine {
     const val COINS_PER_FIVE_MINUTES = 5
 
-    const val CANDIES_PER_FIVE_MINUTES = 2
+    const val CANDIES_PER_FIVE_MINUTES = 3
 
     const val NEW_SPECIES_CANDIES = 5
     const val NEW_SPECIES_SUPER_CANDIES = 1
@@ -453,9 +454,9 @@ object RewardEngine {
     val HEAL_EGG_POINTS: Map<HealKind, Int> = mapOf(HealKind.ACTIVITY to 0, HealKind.PARTICIPATION to 0, HealKind.STEPS to 0, HealKind.IMPORT to 0)
     const val HEAL_EGG_METER_SIZE = 4
 
-    val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1)
+    val MINT_CANDIES: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 3, MintKind.REVIEW to 5, MintKind.LOGGED to 1, MintKind.TARGET to 15)
 
-    val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 0, MintKind.REVIEW to 0, MintKind.LOGGED to 0)
+    val MINT_EGG_POINTS: Map<MintKind, Int> = mapOf(MintKind.RECONCILED to 0, MintKind.REVIEW to 0, MintKind.LOGGED to 0, MintKind.TARGET to 0)
     const val MINT_EGG_METER_SIZE = 4
 
 

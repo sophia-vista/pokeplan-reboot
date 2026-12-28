@@ -193,7 +193,7 @@ class BaseStore(
         val entry = ChoreEntry(newId(), chore.id, occurrence, EntryStatus.DONE, today, nowMillis)
         putEntry(entry)
         val early = chore.countsFromDone && occurrence > today
-        val rewards = if (!early && BaseRules.chorePays(before)) pay(BaseKind.CHORE, "${chore.id}:$occurrence", entry.id) else null
+        val rewards = if (!early && BaseRules.chorePays(before)) pay(BaseKind.CHORE, "${chore.id}:${if (chore.firstDue == null) WHENEVER else occurrence}", entry.id) else null
         if (rewards != null) update { d -> d.copy(entries = d.entries.map { if (it.id == entry.id) it.copy(paid = true) else it }) }
         return Logged(data.entries.first { it.id == entry.id }, rewards = rewards.orEmpty())
     }
@@ -582,6 +582,7 @@ class BaseStore(
 
     companion object {
         const val MAX_LEAD_DAYS = 14
+        private const val WHENEVER = "whenever"
 
         /** One unit, in thousandths. */
         const val ONE = 1000L

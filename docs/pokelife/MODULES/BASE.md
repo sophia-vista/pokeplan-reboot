@@ -68,6 +68,7 @@ Chores is one list of chores and upkeep. What was done, what is paused and what 
 - Only a title is needed. Optional: instructions, area, category, minutes, a first date, a repeat and a reminder.
 - Repeats are daily, on chosen weekdays, weekly, monthly or yearly, every 1 to 99. No expressions to write. A week starts on the first weekday chosen in **Me**, so "every 2 weeks on chosen weekdays" counts those weeks, and changing the setting can move such a chore by a week.
 - One tap completes a chore, from its row. It can also be skipped, put off, paused, resumed or archived. Pausing and archiving keep the history. A daily chore has no Put off: that is Skip.
+- A chore with no date waits for whenever. **Skip** leaves it for today and it waits again tomorrow. **Put off** brings it back on the chosen day. It is never overdue: after that day it simply waits again.
 - Deleting anything in BASE happens at once and offers Undo. Erasing in Me asks first.
 - Each occurrence stands alone: finishing one does not finish the next, putting one off does not move the rest, and an early finish counts.
 - **Missed chores never pile up.** Only the latest occurrence is shown. No penalty, no streak, no shaming words.
@@ -167,7 +168,7 @@ The engine, quiet hours and permissions are in `../ARCHITECTURE/INTEGRATIONS_AND
 
 What holds in every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What every module promises"; its method table lists BASE's methods. Amounts are in `../../economy.md`. Only this is BASE's own:
 
-- A chore done and upkeep done are BASE's paid work. One occurrence or due date pays once, however often it is undone and done again.
+- A chore done and upkeep done are BASE's paid work. One occurrence or due date pays once, however often it is undone and done again. A chore with no date is one occurrence, whichever day it is done.
 - A new record pays the flat "record kept" reward once: chore, supply, item, upkeep, warranty, recipe or area. Editing, quantities, the shopping list, scaling, schedule changes, skipping, viewing and reminders pay nothing.
 - A Quick fill card that gives a supply its amount or its area pays once for that supply, only with rewards on.
 - **Household content never decides a species, a rarity or a reward's size.**

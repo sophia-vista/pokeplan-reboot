@@ -54,6 +54,7 @@ import app.pokeplan.app.GameStore.Companion.LINK_PAID_KEPT
 import app.pokeplan.app.GameStore.Companion.LINK_SOURCES
 import app.pokeplan.app.GameStore.Companion.MINT_PAID_KEPT
 import app.pokeplan.app.GameStore.Companion.MINT_SOURCES
+import app.pokeplan.app.GameStore.Companion.MINT_TARGET_ID
 import app.pokeplan.app.GameStore.Companion.SAFARI_SOURCE
 import app.pokeplan.app.GameStore.Companion.keptKey
 import app.pokeplan.app.plan.meetMiniQuest
@@ -137,6 +138,11 @@ internal fun GameStore.payHeal(event: HealEvent): List<Reward>? {
     }
 }
 
+private fun mintPaidWith(paid: List<String>, id: String): List<String> {
+    val all = paid + id
+    return all.dropLast(MINT_PAID_KEPT).filter { it.startsWith(MINT_TARGET_ID) } + all.takeLast(MINT_PAID_KEPT)
+}
+
 internal fun GameStore.payMintAll(events: List<MintEvent>): List<Reward>? {
     if (!earns(LifeModule.MINT)) return null
     fun unpaid(d: AppData) = events.distinctBy { it.id }.filter { it.id !in d.mintPaid }
@@ -155,9 +161,9 @@ internal fun GameStore.payMintAll(events: List<MintEvent>): List<Reward>? {
                 methodActions = if (event.kind == MintKind.LOGGED) 1 else 0, eggPoints = RewardEngine.MINT_EGG_POINTS.getValue(event.kind),
             )
             val (next, rewards) = settle(d, life, MINT_SOURCES.getValue(event.kind), outcome, advanceMethod = !event.bulk) {
-                it.copy(counters = tally.set(it.counters, period, tally.get(it.counters, period) + 1), mintPaid = (it.mintPaid + event.id).takeLast(MINT_PAID_KEPT))
+                it.copy(counters = tally.set(it.counters, period, tally.get(it.counters, period) + 1), mintPaid = mintPaidWith(it.mintPaid, event.id))
             }
-            val tier = when (event.kind) { MintKind.RECONCILED -> OutbreakTier.GOOD; MintKind.REVIEW -> OutbreakTier.GREAT; MintKind.LOGGED -> null }
+            val tier = when (event.kind) { MintKind.RECONCILED -> OutbreakTier.GOOD; MintKind.REVIEW, MintKind.TARGET -> OutbreakTier.GREAT; MintKind.LOGGED -> null }
             d = if (tier == null) next else withOutbreak(next, LifeModule.MINT, tier, event.id)
             paid += rewards
         }

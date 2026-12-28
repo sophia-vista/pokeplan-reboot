@@ -259,6 +259,25 @@ class BaseRulesTest {
     }
 
     @Test
+    fun aWheneverChoreSkippedTodayWaitsAgainTomorrow() {
+        val c = chore("sweep")
+        val skipped = entry("e1", "sweep", "2026-11-07", EntryStatus.SKIPPED)
+        assertEquals(ChoreView(c, ChoreState.SKIPPED, d("2026-11-07"), d("2026-11-07"), skipped), view(c, skipped))
+        assertEquals(ChoreView(c, ChoreState.ANYTIME, null, null, null), view(c, skipped, on = d("2026-11-08")))
+    }
+
+    @Test
+    fun aWheneverChorePutOffComesBackOnItsDayAndIsNeverOverdue() {
+        val c = chore("sweep")
+        val put = entry("e1", "sweep", "2026-11-07", EntryStatus.DEFERRED, defer = "2026-11-10")
+        assertEquals(ChoreView(c, ChoreState.UPCOMING, d("2026-11-07"), d("2026-11-10"), put), view(c, put))
+        assertEquals(ChoreView(c, ChoreState.DUE, d("2026-11-07"), d("2026-11-10"), put), view(c, put, on = d("2026-11-10")))
+        assertEquals(ChoreView(c, ChoreState.ANYTIME, null, null, null), view(c, put, on = d("2026-11-11")), "it has no due day, so nothing is late")
+        val done = entry("e2", "sweep", "2026-11-07", day = "2026-11-08")
+        assertEquals(ChoreState.DONE, view(c, put, done, on = d("2026-11-12")).state)
+    }
+
+    @Test
     fun aOneTimeChoreIsDueOverdueOrUpcoming() {
         assertEquals(ChoreView(chore("a", "2026-11-07"), ChoreState.DUE, today, today, null), view(chore("a", "2026-11-07")))
         assertEquals(ChoreView(chore("b", "2026-11-01"), ChoreState.OVERDUE, d("2026-11-01"), d("2026-11-01"), null), view(chore("b", "2026-11-01")))
