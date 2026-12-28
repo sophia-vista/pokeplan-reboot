@@ -411,7 +411,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | LINK one person, Reminders | `link/PersonPage.kt`, `link/PersonCard.kt`, `link/LinkProfile.kt`, `link/Connections.kt`, `link/RemindersPage.kt` |
 | LINK memories, gallery, one memory | `link/Memories.kt`, `link/MemoryDetail.kt` |
 | LINK contacts, video frame | `link/ContactImportView.kt`, `link/VideoFramePicker.kt` |
-| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contest rules in `Contests.kt`, Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` and `AthlonGamesMore.kt` |
+| WORLD daily board and chains, honours | `world-core` `DailyBoard.kt`, `Honours.kt`; contests in `Contests.kt`, `ContestStage.kt` (one turn and the rivals) and `ContestMoves.kt` (move data), Pokéathlon festival in `Pokeathlon.kt`, its games in `AthlonGames.kt` and `AthlonGamesMore.kt` |
 | Battle systems: grid turns, move effects | `world-core` `grid/GridBattle.kt` (move rules from `DiveMoves.kt`); `composeApp` `ui/battle/MoveEffects.kt`; `tools/sprites/extract_sky_moves.py` |
 | Paldea's Ace Tournament: full Pokémon battles | `world-core` `AceTournament.kt`, `AceFoes.kt`; `app-core` `world/AceActions.kt`; `composeApp` `ui/world/WorldAce.kt`, `AceEngineHost.kt`; `tools/paldea/engine.js` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |

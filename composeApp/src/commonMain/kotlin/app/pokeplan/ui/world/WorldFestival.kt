@@ -168,7 +168,7 @@ internal fun FestivalEntry(model: AppModel, start: (OwnedPokemon) -> Unit) {
             below = { ConditionBlocks(k, Contests.condition(world, k, entrant.id)) },
         )
     }
-    if (world.contest != null) Soft("Starting ends your saved show.")
+    if (Contests.running(world) != null) Soft("Starting ends your saved show.")
     PixelButton("Start the festival", { start(entrant) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
 }
 

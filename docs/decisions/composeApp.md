@@ -278,6 +278,10 @@ The box wallpapers carry a 2 pixel frame. `PixelBackground` drops it so the tile
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/Cries.kt`
 
+### SfxPart, the one volume rule
+
+Each `Sfx` says what it is, and that decides its volume, so no screen has to choose. MENU (the cursor and accept beeps) is always at TAP_GAIN. RESULT (what happened in a game or an app: a win, a find, a level, a hit) is always at normal volume, also through `AppModel.tap`; before, the region games played their fanfares through `tap` and they could hardly be heard. TOUCH is for clips that do both: `SELECT` ticks a switch quietly through `tap` and marks a finished task at normal volume through `effect`. A clip that repeats by itself or while a key is held is not a result, however well it fits: Rescue Base ticks a new floor and a held level key with `SELECT`, because a fanfare at normal volume would play over and over.
+
 ### CryPlayer platforms
 
 Each platform provides its own `CryPlayer`: Android uses MediaPlayer and the web an audio element. The desktop build has none, because the JVM cannot play Ogg without extra libraries.
@@ -432,7 +436,13 @@ Mega Stones and form items have no icon in the sprite set, so they show the form
 
 ### TAP_GAIN
 
-TAP_GAIN is 6% of the Sound effects volume because the owner found 10% still loud and 3% not audible at all; 6% is heard in a quiet room and never over a game sound. AppModel.tap is the only place it is applied.
+TAP_GAIN is 6% of the Sound effects volume because the owner found 10% still loud and 3% not audible at all; 6% is heard in a quiet room and never over a game sound. `Sfx.gain` is the only place it is applied.
+
+## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/world/WorldContests.kt`
+
+### contestSound
+
+`contestSound` gives an act at most one clip, the biggest news first, and nothing when there is no news; then the Pokémon's cry is heard in its place. An act lasts 0.9 seconds and the player keeps three sounds at once, so a cry and a clip for each of four acts ran into each other.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/updates/Updates.kt`
 

@@ -108,6 +108,16 @@ A species row is: id, identifier, name, generation, evolves-from, female eighths
 
 A forms row is: id, identifier, species id, kind, name, types, six base stats, abilities, hidden ability.
 
+## `tools/species/contest_data.py`
+
+### Where contest data comes from
+
+Emerald's own table (pret/pokeemerald, pinned) covers moves 1 to 354. The later contest data is read from the pokeemerald-expansion project at 1.13.0, a fan project that keeps the official kind and effect of moves up to the sixth generation. PokeAPI has the same facts but not the effects by name. The game had no contests after that, so 179 moves have no official data.
+
+### The rule for moves without contest data
+
+`by_rule` gives a move without data a kind by its type and one of a few plain effects by its strength and what it does. Such a row is marked `R`, has no combos and is easy to replace: put the real row in its place and the rule no longer applies.
+
 ## `tools/sprites/build_sfx_catalog.py`
 
 ### STOP_SOUND_EFFECT id

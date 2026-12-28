@@ -95,9 +95,9 @@ internal fun DayBar(part: Float) =
     PixelBar(part, Modifier.padding(Spacing.S), label = "Open, ${(part * 100).toInt()} percent of the day")
 
 @Composable
-internal fun Modifier.pickFrame(on: Boolean): Modifier {
+internal fun Modifier.pickFrame(on: Boolean, live: Boolean = on): Modifier {
     val accent = Module.WORLD.look.accent
-    return background(Pixel.Panel).background(if (on) accent.copy(alpha = PICK_WASH) else Color.Transparent).border(Sizes.Line, if (on) accent else Pixel.Border)
+    return background(Pixel.Panel).background(if (on) accent.copy(alpha = PICK_WASH) else Color.Transparent).border(Sizes.Line, if (on || live) accent else Pixel.Border)
 }
 
 private const val PICK_WASH = 0.22f
@@ -181,13 +181,13 @@ internal fun SheetHead(title: String, right: String = "", color: Color = Pixel.I
 @Composable
 internal fun MoveKey(
     name: String, type: PokemonType?, modifier: Modifier = Modifier, uses: String = "", tag: String = "", note: String = "",
-    ready: Boolean = true, picked: Boolean = false, state: String = "", enabled: Boolean = true, onClick: (() -> Unit)? = null,
+    ready: Boolean = true, picked: Boolean = false, state: String = "", enabled: Boolean = true, lit: Boolean = false, harm: String = "",
+    plate: (@Composable () -> Unit)? = type?.let { { TypePlate(it, width = Sizes.SpriteS) } }, onClick: (() -> Unit)? = null,
 ) {
     val live = onClick != null && ready
     val ink = if (ready) Pixel.Ink else Pixel.InkSoft
     Column(
-        modifier.defaultMinSize(minHeight = Spacing.Target).pickFrame(picked)
-            .border(Sizes.Line, if (live) Module.WORLD.look.accent else Pixel.Border)
+        modifier.defaultMinSize(minHeight = Spacing.Target).pickFrame(picked || lit, live)
             .then(if (onClick == null) Modifier else Modifier.quietClickable(enabled = enabled, onClickLabel = "Use $name", onClick = onClick))
             .semantics(mergeDescendants = true) {
                 if (state.isNotEmpty()) stateDescription = state
@@ -197,8 +197,9 @@ internal fun MoveKey(
     ) {
         Text(name, style = MaterialTheme.typography.bodyLarge, color = ink)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-            type?.let { TypePlate(it, width = Sizes.SpriteS) }
+            plate?.invoke()
             Text(tag, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1)
+            if (harm.isNotEmpty()) Text(harm, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger, maxLines = 1)
             if (uses.isNotEmpty()) Text(uses, style = MaterialTheme.typography.bodyMedium, color = ink, maxLines = 1)
         }
         if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

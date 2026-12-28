@@ -66,6 +66,7 @@ import app.pokeplan.app.gear.timerAdd
 import app.pokeplan.app.gear.timerStart
 import app.pokeplan.app.world.worldAssign
 import app.pokeplan.app.world.worldContestQuit
+import app.pokeplan.app.world.worldContestSet
 import app.pokeplan.app.world.worldContestStart
 import app.pokeplan.app.world.worldEpisodeDone
 import app.pokeplan.app.world.worldRecruit
@@ -1402,17 +1403,21 @@ class ScreenshotTest {
             }
             frameNanos = nanos
         }
-        val name = store.data.player.pokemon.maxByOrNull { it.level }!!.nickname
+        val lead = store.data.player.pokemon.maxByOrNull { it.level }!!
+        fun planned(kind: app.pokeplan.world.ContestKind) = app.pokeplan.world.Contests.bestSet(kind, lead)
+        app.pokeplan.world.ContestKind.entries.forEach { kind -> store.worldContestSet(kind, lead.id, planned(kind).map { it.identifier }) }
+        val name = lead.nickname
         val turn = arrayOf("Cool contest", name, "Start the show")
-        val move = store.data.player.pokemon.maxByOrNull { it.level }!!.activeMoves.map { it.name }
+        val move = planned(app.pokeplan.world.ContestKind.COOL).map { it.name }
         val shots = listOf(
             "hall" to arrayOf(), "picker" to arrayOf("Cool contest"), "backstage" to arrayOf("Cool contest", name), "moves" to arrayOf("Cool contest", name, "Change moves"), "show" to turn,
-            "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0]),
+            "choosing" to turn + arrayOf(move[0]),
+            "result" to turn + arrayOf(move[0], move[1 % move.size], move[0], move[1 % move.size], move[0], "Why these hearts"),
         )
         for ((look, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("xl", true, 1.3f))) {
             shots.forEach { (shot, taps) ->
                 model.store.worldContestQuit()
-                render("contest-$shot-$look", height = if (shot == "moves") 2400 else 1700, fontScale = scale, interact = tap(*taps)) { PixelTheme(dark) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides (shot == "result")) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } } }
+                render("contest-$shot-$look", height = if (shot == "moves") 2400 else 1700, fontScale = scale, interact = tap(*taps)) { PixelTheme(dark) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides (shot == "result" || shot == "choosing")) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } } }
             }
         }
         model.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS
@@ -1442,14 +1447,14 @@ class ScreenshotTest {
                 val shown = AppModel(champion).also { it.worldSection = app.pokeplan.ui.world.WorldSection.CONTESTS }
                 render("contest-grand-$shot", height = 2000, fontScale = scale, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
             }
-            val move = star.activeMoves.map { it.name }
+            val move = planned(app.pokeplan.world.ContestKind.TOUGH).map { it.name }
             shoot("hall", false, 1f)
             shoot("case", false, 1f, "Ribbon case")
             shoot("winners", false, 1f, "Hall of winners")
             shoot("entry", false, 1f, "Grand Festival", star.nickname)
             shoot("pick", false, 1f, "Grand Festival")
             shoot("show", false, 1.3f, "Grand Festival", star.nickname, "Start the festival")
-            val five = Array(15) { move[it % move.size] }
+            val five = app.pokeplan.world.Contests.festivalKinds(app.pokeplan.world.Contests.season(champion.data.world)).flatMap { kind -> planned(kind).map { it.name }.let { set -> List(5) { set[it % set.size] } } }.toTypedArray()
             shoot("result", true, 1f, "Grand Festival", star.nickname, "Start the festival", *five)
             val normal = arrayOf("Tough contest", star.nickname, "Start the show", *Array(5) { move[it % move.size] })
             shoot("won", true, 1f, *normal)
@@ -1483,7 +1488,7 @@ class ScreenshotTest {
                 render("contest-audit-$shot", height = 1900, fontScale = 1.3f, interact = tap(*taps)) { PixelTheme(true) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides still) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(shown) } } } }
             }
             val long = longest.maxByOrNull { it.level }!!
-            val set = long.activeMoves.map { it.name }
+            val set = planned(app.pokeplan.world.ContestKind.COOL).map { it.name }
             shoot("long-picker", crowded, false, "Cool contest")
             shoot("long-backstage", crowded, false, "Cool contest", long.nickname)
             shoot("long-show", crowded, false, "Cool contest", long.nickname, "Start the show")

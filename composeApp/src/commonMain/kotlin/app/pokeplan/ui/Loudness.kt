@@ -15,6 +15,8 @@ object Loudness {
         "abaaaacgeaaaaaccaaaacadaeddecdccdcccaabaaecdadbgaddbaaccdaeadcdcca"
 
     private val effects = mapOf(
+        "all-eyes" to 3,
+        "applause" to 2,
         "back" to 3,
         "blown-away" to 9,
         "calm-start" to 1,
@@ -35,11 +37,16 @@ object Loudness {
         "focus-start" to 1,
         "heal" to 2,
         "hide" to 1,
+        "jingle-decent-sentry-duty" to 4,
+        "jingle-failed-sentry-duty" to 2,
+        "jingle-mission-success" to 5,
+        "jingle-team-charm-jingle" to 3,
         "jump" to 1,
         "level-up" to 2,
         "long-press" to 5,
         "mad" to 2,
         "move-drop" to 3,
+        "pick-up" to 9,
         "pin" to 4,
         "poison-status" to 1,
         "pokemon-center" to 3,

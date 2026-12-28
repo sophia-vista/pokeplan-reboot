@@ -17,41 +17,47 @@ Opened from Hoenn on the WORLD map. The player's own Pokémon play in Cool, Beau
 
 ## The show
 
-- **Appeal round:** 1 heart each, plus the player's condition in that contest.
-- **Five turns** against three rivals. Each turn the player picks a move.
-- Hearts: 3, plus 2 for a move of the contest's types. **A Pokémon's level never counts:** every level can win every rank, and only the moves decide (owner's play test, 28 December 2026: contests were always lost below level 50).
-- **Combo:** a fitting move after a different fitting move adds 1. **Repeat:** the same move twice in a row takes 2.
-- **Crowd meter, 0 to 5:** a fitting move adds 1 and another move takes 1. A repeated move adds nothing. When it reaches 5 that move gets 4 more hearts and the meter empties. Only the player moves it.
+The rules are Emerald's, with the game's own move data. **Every move has a contest kind, hearts, a jam, an effect and its combos,** and none of these come from its battle type. **A Pokémon's level never counts:** it only decides which moves can be learned (owner's play test, 28 December 2026: contests were always lost and the choice of move did not matter).
 
-| Effect | Moves | What it does |
-|---|---|---|
-| Steady | Deals no damage | Cannot be jammed |
-| Quick | Has priority | 2 more hearts on the first turn |
-| Showstopper | Power 100 or more | 2 more hearts, 1 fewer the next turn |
-| Rouser | Power 60 or less | A fitting one adds 1 more to the crowd meter |
+- **Appeal round:** 1 heart each, plus the player's condition in that contest. A rival gets 0 to 4 for its own condition in the game.
+- **Five turns.** All four appeal each turn, in the order of their hearts, the highest first. Ties are drawn by chance. The order is shown before the player picks.
+- **Hearts:** the move's own hearts, plus 1 for each star.
+- **Crowd, 0 to 5, shared by all four:** a move of the contest's kind adds 1 to the meter and 1 heart. The two kinds next to it do nothing, and the two others take 1 from the meter: Cool, Beauty, Cute, Smart and Tough stand in a ring. The move that fills the meter gets 6 hearts and empties it.
+- **Combo:** a starter move, then one of its followers on the next turn, counts the follower's hearts twice. The starter works only if it was not jammed out of the judge's eye and not repeated.
+- **Repeat:** the same move again loses 2 hearts, then 3, then 4, and the crowd gives nothing for it.
+- **Jam:** some moves take hearts from those who appealed before them this turn, so a high place is a risk. Some moves protect their user.
+- **Stars, up to 3:** some moves add one. A star stays for the show unless another Pokémon takes it.
+- **Resting:** a few strong moves cost the next turn, or all later ones. Then the player only watches.
+- **Nervous:** a few moves can stop those who come after them this turn.
+- With no moves a Pokémon uses Struggle.
 
-A move has one effect: the first in that order that applies.
+Before the pick each move shows its hearts and jam as they would count now, and a short note. Luck and what the others will do are not in that number.
+
+**Move data:** Emerald's own table for its 354 moves, the later games' table for 386 newer ones, and for the 179 moves made after the last contests a rule by type, strength and effect. `docs/decisions/tools.md` has the sources and the rule.
 
 ## The stage
 
-Each contest is played on its own stage from Emerald's five contest halls. The three rivals stand at the back and the player's Pokémon in front. After each pick the screen becomes Emerald's appeal screen: the performer large on the left, its scoreboard rows on the right and its message box below. The four act in turn, the player first: the attack animation, a move effect of the move's type (a rival uses its own first type) and the hearts it earned; a jammed Pokémon flinches. A tap skips. With Reduce motion nothing moves and the totals change at once.
+Each contest is played on its own stage from Emerald's five contest halls. The three rivals stand at the back and the player's Pokémon in front. After each pick the screen becomes Emerald's appeal screen: the performer large on the left, its scoreboard rows on the right and its message box below. The four act in the order of the turn: the attack animation, a move effect of the move's battle type and the hearts it earned. The box names the move and what it did, and the rows show a star or the hearts lost to a jam as they happen. A tap skips. With Reduce motion nothing moves and the totals change at once.
 
 ## Rivals
 
-Three rivals with three different habits. At Ultra and Master, rivals met before come back first, and each has a second habit: they take the higher of the two each turn. Their hearts a turn are a rank base (1, 2, 4, 5 from Normal to Master), plus 0 or 1 by chance, plus their habit. A habit is named once that rival has been met before.
+Three of Emerald's own 96 contest rivals, with the game's Pokémon, nicknames, trainers and four moves, from those the game enters at that rank and contest. No two of one species, and never the player's species if there is another.
 
-| Habit | Extra hearts, turns 1 to 5 |
-|---|---|
-| Early bird | 2, 1, 0, 0, 0 |
-| Builder | 0, 0, 0, 1, 2 |
-| Finisher | 0, 0, 0, 0, 3 |
-| Jammer | 1, 0, 1, 0, 1. In one of turns 2 to 4 it jams: 2 fewer hearts for the player's move unless it is Steady. It is announced before the move is chosen |
+A rival looks for its best move, or picks one of its four by chance. It picks by chance always at Normal, 85% of the time at Great, 70% at Ultra and 60% at Master.
 
 The most hearts wins; a tie goes to the player.
 
+| Wins at level 20, best set, no Pokéblocks | Normal | Great | Ultra | Master |
+|---|---|---|---|---|
+| Picks the best shown move | 76% | 69% | 60% | 46% |
+| Picks by chance | 49% | 33% | 23% | 20% |
+| Picks well, full condition | 88% | 84% | 68% | 71% |
+
+Measured with 400 Pokémon. `ContestsTest` holds the order of these numbers, not their exact values.
+
 ## Saving
 
-The show is saved after every turn and can be resumed or given up. Giving up costs nothing. Starting another show replaces it.
+The show is saved after every turn and can be resumed or given up. Giving up costs nothing. Starting another show replaces it. A show saved under the older rules (before December 2026) cannot go on and is dropped; ribbons already won stay.
 
 ## Ribbons
 
@@ -61,7 +67,7 @@ Normal, Great, Ultra and Master in each contest, **won by each Pokémon** in ord
 
 - Opens with the player's Master ribbon in three contests.
 - One Pokémon plays three shows in a row in the season's three contests. Hearts add up, and the most wins. Season 1 is Cool, Beauty, Cute; each season starts one contest later.
-- Rivals play at the Master base and all have two habits. Each season after the first, they earn 1 more heart on one more turn of each show, from the last turn back, up to every turn.
+- The rivals are Master rivals and play well: only one move in five is picked by chance. Each season after the first gives each of them 2 more hearts in each show, up to 10.
 - The player starts each season. A season stays open until it is won.
 - The first win of seasons 1 to 5 pays 600, 800, 1,000, 1,200 and 1,500 Poké. Later seasons are for the record.
 - No ribbon is given.
@@ -69,3 +75,22 @@ Normal, Great, Ultra and Master in each contest, **won by each Pokémon** in ord
 ## Ribbon case and hall of winners
 
 The ribbon case shows all 20 ribbons, won or not, and each Pokémon's ribbons. The hall of winners keeps the last 40 won shows and festivals, with the Pokémon's name and look, even after it is transferred.
+
+## Sounds
+
+One sound for each act, the biggest news first. An act without news is the Pokémon's cry.
+
+| Moment | Sound | Clip |
+|---|---|---|
+| Picking a move, starting | The quiet menu beep | - |
+| The crowd meter is filled | Applause, as Emerald does | Encore |
+| Combo | All eyes on it | Follow Me |
+| It jams another | A hit | The default hit |
+| It earns a star | Powering up | Focus Energy and Growth |
+| Repeated or too nervous | Puzzled | The buddy's puzzled mark |
+| The crowd is bored | Sad | The buddy's sad mark |
+| Won, lost | A jingle each | Sky's job done, Sky's failed sentry duty |
+| Berry Blender: a hit | A berry goes in | Picking up an item |
+| Berry Blender: a perfect block, any other block | A fanfare, a short one | Rescue Team's level up and item clips |
+
+The clips are the games' own and were picked by what the game uses them for. Nobody has heard them in the app yet (REP-370).

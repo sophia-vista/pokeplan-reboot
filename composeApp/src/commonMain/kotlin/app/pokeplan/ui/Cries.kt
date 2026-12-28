@@ -8,8 +8,10 @@ fun interface CryPlayer {
     fun effect(sound: Sfx, volume: Float) {}
 }
 
-enum class Sfx(val file: String, val streams: Boolean = false) {
-    SELECT("select"),
+enum class SfxPart { MENU, TOUCH, RESULT }
+
+enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart = SfxPart.RESULT) {
+    SELECT("select", part = SfxPart.TOUCH),
 
     JUMP("jump"),
 
@@ -25,20 +27,20 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
 
     LEARN("learn"),
 
-    DOOR_ENTER("door-enter"),
+    DOOR_ENTER("door-enter", part = SfxPart.TOUCH),
 
-    CURSOR("cursor"),
-    CONFIRM("confirm"),
-    BACK("back"),
-    ERROR("error"),
+    CURSOR("cursor", part = SfxPart.MENU),
+    CONFIRM("confirm", part = SfxPart.MENU),
+    BACK("back", part = SfxPart.TOUCH),
+    ERROR("error", part = SfxPart.TOUCH),
 
-    LONG_PRESS("long-press"),
-    PIN("pin"),
-    UNPIN("unpin"),
-    HIDE("hide"),
-    MOVE_PICKUP("move-pickup"),
-    MOVE_DROP("move-drop"),
-    UNINSTALL_WARN("uninstall-warn"),
+    LONG_PRESS("long-press", part = SfxPart.TOUCH),
+    PIN("pin", part = SfxPart.TOUCH),
+    UNPIN("unpin", part = SfxPart.TOUCH),
+    HIDE("hide", part = SfxPart.TOUCH),
+    MOVE_PICKUP("move-pickup", part = SfxPart.TOUCH),
+    MOVE_DROP("move-drop", part = SfxPart.TOUCH),
+    UNINSTALL_WARN("uninstall-warn", part = SfxPart.TOUCH),
 
     FOCUS_LOCK("focus-lock"),
 
@@ -55,6 +57,11 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     CALM_BREAK_END("calm-end"),
 
     MISSION_SUCCESS("jingle-mission-success"),
+    CONTEST_LOST("jingle-failed-sentry-duty"),
+    APPLAUSE("applause"),
+    ALL_EYES("all-eyes"),
+    POWER_UP("power-up"),
+    PICK_UP("pick-up"),
 
     TEAM_RECALLED("jingle-decent-sentry-duty"),
     RESEARCH_DONE("jingle-team-charm-jingle"),
@@ -93,6 +100,7 @@ enum class Sfx(val file: String, val streams: Boolean = false) {
     SLEEP_STATUS("sleep-status"),
     POISON_STATUS("poison-status"),
     SPEED_DOWN("speed-down"),
-    WARP_RISE("warp-rise"),
+    WARP_RISE("warp-rise");
 
+    fun gain(tap: Boolean): Float = if (part == SfxPart.MENU || (tap && part == SfxPart.TOUCH)) TAP_GAIN else 1f
 }

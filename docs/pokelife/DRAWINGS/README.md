@@ -20,6 +20,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
 | `pokeathlon` | Built | `world/WorldPokeathlon.kt` | Courts are the HeartGold ones; Snow Throw is tapped, not dragged; team pick shows the team and Start first, the roster behind Change team (UI audit) |
+| `contests-choosing`, `contests-before`, `contests-show` | Built | `world/WorldContests.kt`, `WorldContestArt.kt`, `WorldGameKit.kt` | The four moves before a show keep the grey frame of a key that is only read. Sprites keep their real sizes, so they are smaller. |
 | `region-moves` | Built | `world/WorldGameKit.kt`, `WorldAce.kt`, `WorldDeepDive.kt`, `WorldContests.kt`, `WorldMaison.kt` | - |
 | `region-pickers`, `region-pickers-more` | Built | `world/WorldTeamPicker.kt` | An empty place in the Ace Tournament reads Rental |
 | `region-battle` | Built | `world/WorldGameKit.kt`, `WorldAce.kt`, `WorldMaisonDuel.kt`, `WorldStadium.kt`, `DiveHud.kt` | - |

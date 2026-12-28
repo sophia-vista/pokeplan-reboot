@@ -27,6 +27,11 @@ object Dex {
     private val movesByIdentifier: Map<String, MoveInfo> by lazy { moves.associateBy { it.identifier } }
     private val learnsets: Map<Int, Learnset> by lazy { DexParser.learnsets() }
 
+    private val contestMoves: Map<Int, ContestMoveInfo> by lazy { DexParser.contestMoves().associateBy { it.id } }
+    val contestRivals: List<ContestRivalInfo> by lazy { DexParser.contestRivals() }
+
+    fun contestMove(id: Int): ContestMoveInfo? = contestMoves[id]
+
     fun move(id: Int): MoveInfo? = movesById[id]
 
     fun move(identifier: String): MoveInfo? = movesByIdentifier[identifier]

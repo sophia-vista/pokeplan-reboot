@@ -148,7 +148,7 @@ def packaged():
     for path in top('sfx', '*.ogg'):
         if path.name not in skipped:
             yield f'files/sfx/{path.name}', path
-    for path in top('sky-sfx', 'jingle-mission-success.ogg', 'jingle-decent-sentry-duty.ogg', 'jingle-team-charm-jingle.ogg'):
+    for path in top('sky-sfx', 'jingle-mission-success.ogg', 'jingle-failed-sentry-duty.ogg', 'jingle-decent-sentry-duty.ogg', 'jingle-team-charm-jingle.ogg'):
         yield f'files/sfx/{path.name}', path
     for path in top('status', '*.png'):
         if path.name not in ('sheet.png', 'sheet2.png'):
@@ -278,7 +278,7 @@ class Classifier:
         if folder == 'move-fx':
             return 'attack-effect', '-', 'sky-rom', MYSTERY
         if folder == 'contest-fx':
-            if stem in ('row', 'row-mine', 'message') or stem.startswith(('blender', 'pokeblock-')):
+            if stem in ('row', 'row-mine', 'message') or stem.startswith(('blender', 'pokeblock-', 'kind-')):
                 return 'picture', '-', 'emerald', GAME
             return 'attack-effect', '-', 'sky-rom', MYSTERY
         if folder == 'pmd-items':
