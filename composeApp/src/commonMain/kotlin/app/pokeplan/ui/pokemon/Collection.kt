@@ -163,7 +163,7 @@ fun CollectionScreen(
         val current = page.section
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
-                ScreenHeader("Pokémon", icon = "poke-ball")
+                ScreenHeader("Pokémon")
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom()) {
                     val waiting = model.data.special.waiting.size + model.data.special.keys.size
                     MenuList(

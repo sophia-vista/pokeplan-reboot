@@ -265,7 +265,7 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
     val at = found.indexOf(id)
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("${dexNumber(number)} ${s.name}", subtitle = if (state.caught) s.genus else state.label, icon = "great-ball", onBack = back)
+        ScreenHeader("${dexNumber(number)} ${s.name}", subtitle = if (state.caught) s.genus else state.label, onBack = back)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
             verticalArrangement = Arrangement.spacedBy(Spacing.L),

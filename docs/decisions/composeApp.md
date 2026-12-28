@@ -3032,3 +3032,17 @@ The battle engine names a move and its uses, not its type. `AceTournament.type` 
 ### No menu key in a region game
 
 The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.
+
+## `composeApp/src/commonMain/.../ui/PixelGlide.kt`
+
+### Pixel motion runs its own frame loop
+
+`rememberGlide` sets the first position while the change is composed, so the press's own frame already shows movement; an `Animatable` shows its old value for one more frame. Positions are rounded in the layout or draw phase, so a moving part never recomposes, and the loop ends with the motion. It reads `MotionDurationScale`, so the phone's own animation speed counts.
+
+### A finished row stays by itself, not in the save
+
+`rememberFinishing` keeps the last open copy of a task on the page while it is crossed out. The save changes at once: a tick is never lost because the app closed during half a second of motion.
+
+### Keys stay down for 80 ms
+
+A quick tap inside a scrolling page sends its press and its release almost together, so without a shortest time the key would never be seen to sink.

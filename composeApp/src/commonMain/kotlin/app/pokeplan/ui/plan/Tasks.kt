@@ -171,7 +171,7 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
             if (selecting) { selecting = false; ticked = emptySet() } else reveal.close()
         }
         Column(Modifier.fillMaxSize()) {
-            PageTabs(TasksView.entries, view, { it.label }, ::go)
+            PageTabs(TasksView.entries, view, { it.label }, app.pokeplan.ui.screens.TabsUnderHeader, ::go)
             val coming = if (view == TasksView.UPCOMING) TaskViews.upcoming(live, store.now) else emptyList()
             val tops = remember { mutableStateMapOf<LocalDate, Int>() }
             if (view == TasksView.UPCOMING) {

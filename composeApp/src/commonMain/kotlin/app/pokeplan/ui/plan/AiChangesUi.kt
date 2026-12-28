@@ -82,7 +82,7 @@ private fun AiChangeRow(model: AppModel, c: AiChange) {
 @Composable
 internal fun AiSettingsGroup(model: AppModel) {
     var exporting by remember { mutableStateOf(false) }
-    SettingsGroup("AI changes", "pencil") {
+    SettingsGroup("AI changes") {
         Text(
             "Ask an AI app for a PokéLife file, then share it to PokéLife. To change tasks, routines, chores or other records you already have, export them first.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,

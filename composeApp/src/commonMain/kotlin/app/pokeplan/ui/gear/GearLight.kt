@@ -102,7 +102,7 @@ internal fun FlashlightTool(model: AppModel, onUse: () -> Unit) {
                     PixelButton("Brighter", { store.changeGear { it.copy(lightBrightness = (it.lightBrightness + 0.15f).coerceAtMost(1f)) } }, Modifier.weight(1f), Pixel.InkSoft)
                 }
                 Text(color.note, style = MaterialTheme.typography.bodyMedium, color = Color.White)
-                PixelIconButton("close", "Close", { screen = false }, Pixel.Red)
+                PixelButton("Close", { screen = false }, color = Pixel.InkSoft, compact = true)
             }
         }
     }

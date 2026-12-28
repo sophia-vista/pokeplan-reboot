@@ -48,7 +48,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.focusRing
-import app.pokeplan.ui.theme.dialogueBox
+import app.pokeplan.ui.theme.groupPlate
 import app.pokeplan.ui.theme.KeyLabel
 import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.pokemon.label
@@ -99,7 +99,7 @@ fun <T> PixelDropdown(
             onDismissRequest = { open = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
             Column(
-                Modifier.width(if (icon != null) Sizes.DexRegionKey else with(density) { anchor.width.toDp() }).heightIn(max = 320.dp).dialogueBox(fill = Pixel.Panel)
+                Modifier.width(if (icon != null) Sizes.DexRegionKey else with(density) { anchor.width.toDp() }).heightIn(max = 320.dp).groupPlate()
                     .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Spacing.M, vertical = Spacing.S),
             ) {
                 options.forEach { option ->

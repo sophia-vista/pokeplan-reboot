@@ -49,7 +49,7 @@ internal fun NoteFieldLines(model: AppModel, type: NoteType, values: Map<String,
     Column(Modifier.fillMaxWidth().padding(bottom = Spacing.M)) {
         Rule()
         all.forEach { field ->
-            SettingLine(field.label, shown(field, values[field.key]), { editing = field }, placeholder = "Not set", end = true)
+            SettingLine(field.label, shown(field, values[field.key]), { editing = field }, placeholder = "Not set")
             if (field.counts && shown(field, values[field.key]).isNotEmpty()) ToggleRow(
                 "Countdown to ${field.key}", field.key in counting, Modifier.padding(vertical = Spacing.S), detail = "Shows the title in Events",
             ) { count(field.key, it) }

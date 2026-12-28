@@ -76,7 +76,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
     ScreenSwitch(section, depth = { if (it == null) 0 else if (parentOf(it) != null) 2 else 1 }) { current ->
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
-                ScreenHeader("Me", icon = "member-card")
+                ScreenHeader("Me")
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame().overlayRoom(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                     TrainerCard(model) { section = MeSection.STATS }
                     MeLines(model) { section = it }
@@ -165,24 +165,24 @@ private fun MeLines(model: AppModel, open: (MeSection) -> Unit) {
     fun line(page: MeSection, value: String) = Triple(page.label, value) { open(page) }
     val inUse = "${hideableModules.count { model.uses(it) }} in use"
     val groups = listOf(
-        Triple("You", "heart", listOf(
+        ("You" to listOf(
             line(MeSection.GENERAL, "${settings.theme.label}, ${settings.appBackground.replaceFirstChar { it.uppercase() }}"),
             line(MeSection.UNITS, units),
             line(MeSection.STATS, ""),
         )),
-        Triple("App", "settings-cog", listOfNotNull(
+        ("App" to listOfNotNull(
             line(MeSection.HOME, if (locks == 0) inUse else "$inUse, $locks locked"),
             line(MeSection.NOTIFICATIONS, if (phone != null && !phone.notificationsAllowed) "Off on this phone" else if (ready) "${notificationsOn(model)} on" else ""),
             scene?.let { Triple("Launcher", it) { model.launcher?.openSettings(); Unit } },
             line(MeSection.ABOUT_HELP, updateOrVersion(model)),
         )),
-        Triple("Data", "clipboard", listOf(
+        ("Data" to listOf(
             line(MeSection.BACKUPS, latest?.let { AppFormats.date(model.store.dayOf(it)) } ?: ""),
             line(MeSection.AI, ""),
         )),
     )
-    groups.forEach { (title, glyph, lines) ->
-        SettingsSection(title, glyph = glyph) {
+    groups.forEach { (title, lines) ->
+        SettingsSection(title) {
             lines.forEach { (label, value, onClick) -> MeLine(label, value, onClick = onClick) }
         }
     }

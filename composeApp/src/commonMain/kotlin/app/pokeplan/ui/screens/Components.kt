@@ -45,7 +45,6 @@ import app.pokeplan.ui.describe
 import app.pokeplan.ui.theme.GameBox
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.LocalDate
 import app.pokeplan.ui.plan.clock
@@ -106,7 +105,7 @@ fun UndoBar(model: AppModel, modifier: Modifier = Modifier) {
         rows.forEach { (label, undo, fraction) ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.OnInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                PixelIconButton("undo", "Undo", undo, Pixel.Tone)
+                PixelButton("Undo", undo, color = Pixel.Tone, compact = true)
             }
             Box(Modifier.fillMaxWidth().height(Spacing.XS).background(Pixel.InkSoft.copy(alpha = 0.4f))) {
                 Box(Modifier.fillMaxWidth(fraction).height(Spacing.XS).background(Pixel.Tone))

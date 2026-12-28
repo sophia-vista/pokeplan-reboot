@@ -26,17 +26,12 @@ object PixelMotion {
                 val far = kotlin.math.sqrt((cols * cols + rows * rows) / 4f)
                 (0.88f * (kotlin.math.sqrt(dx * dx + dy * dy) / far) + 0.12f * dither).coerceIn(0f, 0.999f)
             }
-            WIPE_BACK -> {
-                val x = if (cols <= 1) 0f else col.toFloat() / (cols - 1)
-                (0.7f * x + 0.3f * dither).coerceIn(0f, 0.999f)
-            }
             else -> dither
         }
     }
 
     const val DISSOLVE = 0
     const val CIRCLE = 1
-    const val WIPE_BACK = -1
 
     fun shown(threshold: Float, progress: Float, exiting: Boolean): Boolean =
         if (exiting) threshold >= 1f - progress else threshold < progress

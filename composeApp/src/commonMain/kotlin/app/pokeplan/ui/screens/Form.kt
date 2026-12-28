@@ -72,9 +72,7 @@ fun <T> PixelChoice(
     if (!segmented) { PixelDropdown(options, selected, text, onSelect, modifier, key, placeholder, label = label); return }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         if (label != null) FormLabel(label)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            options.forEach { option -> TabButton(text(option), option == selected, { onSelect(option) }, Modifier.weight(segmentWeight(text(option), options.size)), key = key, horizontal = segmentInset(options.size)) }
-        }
+        Segments(options.map(text), options.indexOf(selected), tone = key) { onSelect(options[it]) }
     }
 }
 
@@ -118,13 +116,12 @@ fun FormHeadline(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * One set value of a form as a line: the soft [label] on the left, the [value] in ink ([placeholder], soft, while empty)
- * and a chevron. The whole line is one button. The label column grows with the text size and the value wraps.
+ * One set value of a form as a line: the [label] on the left, the soft [value] ([placeholder] while empty) at the right
+ * end and a chevron. The whole line is one button, and the value wraps.
  */
 @Composable
-fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: String = "", modifier: Modifier = Modifier, end: Boolean = false) {
+fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: String = "", modifier: Modifier = Modifier) {
     val shown = value.ifEmpty { placeholder }
-    val labelWidth = SettingLabelWidth * LocalDensity.current.fontScale
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
@@ -133,16 +130,13 @@ fun SettingLine(label: String, value: String, onClick: () -> Unit, placeholder: 
                 .padding(vertical = Spacing.M),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The button's one label says it all, so a screen reader does not hear the words twice.
-            Text(label, Modifier.width(labelWidth).clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text(shown, Modifier.weight(1f).clearAndSetSemantics {}, textAlign = if (end) androidx.compose.ui.text.style.TextAlign.End else null, style = MaterialTheme.typography.bodyLarge, color = if (value.isEmpty()) Pixel.InkSoft else Pixel.Ink)
+            Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge)
+            Text(shown, Modifier.weight(1f).clearAndSetSemantics {}, textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
             Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
         }
         Rule()
     }
 }
-
-private val SettingLabelWidth = 100.dp
 
 @Composable
 fun FormSetting(label: String, value: String, open: String?, setOpen: (String?) -> Unit, placeholder: String = "Add", editor: @Composable () -> Unit) {

@@ -127,9 +127,9 @@ private fun FocusBody(model: AppModel, openPokemon: ((String) -> Unit)?, onBack:
         null -> {}
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, icon = "timer-ball", onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) },
+        ScreenHeader("Focus", subtitle = if (session?.deepFocus == true) "Deep Focus" else null, onBack = onBack, color = ModuleAccent.PLAN.header, trailing = { app.pokeplan.ui.screens.PlanMenuKey(model, menu) },
             flatBottom = model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS || session == null && model.data.focusBreakEndsAt == null)
-        if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) PageTabs(listOf(PlanSection.TASKS, PlanSection.FOCUS), PlanSection.FOCUS, { it.label }) { model.planSection = it }
+        if (model.planSection == app.pokeplan.ui.screens.PlanSection.FOCUS) PageTabs(listOf(PlanSection.TASKS, PlanSection.FOCUS), PlanSection.FOCUS, { it.label }, app.pokeplan.ui.screens.TabsUnderHeader) { model.planSection = it }
         EndFeel(model)
         if (session == null && model.data.focusBreakEndsAt != null) Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).pageFrame(),
@@ -299,7 +299,7 @@ private fun ColumnScope.SetupView(model: AppModel, openPokemon: ((String) -> Uni
         }
         Column(Modifier.fillMaxWidth()) {
             Rule()
-            SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular", end = true)
+            SettingLine("Working on", chosen?.title.orEmpty(), { choosing = true }, placeholder = "Nothing in particular")
             if (eggs && (countUp || minutes >= FocusRules.RETRY_MINUTES)) {
                 Row(
                     Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).semantics(mergeDescendants = true) {}.padding(vertical = Spacing.M),

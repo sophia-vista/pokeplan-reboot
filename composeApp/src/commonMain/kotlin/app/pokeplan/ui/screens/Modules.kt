@@ -133,7 +133,7 @@ private fun ModulesMenu(model: AppModel) {
     val reveal = rememberPullReveal(scroll, keepOpen = { query.isNotBlank() }, onClose = { query = "" })
     val closeSearch = reveal::close
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("Modules", icon = "explorer-kit", trailing = {
+        ScreenHeader("Modules", trailing = {
             app.pokeplan.ui.theme.GlyphKey("settings-cog", "Gear", { model.gearOpen = true }, sound = Sfx.DOOR_ENTER)
         })
         Column(
@@ -153,7 +153,7 @@ private fun ModulesMenu(model: AppModel) {
                     MenuEntry(Module.LINK.name, Module.LINK.icon, Module.LINK.label, if (model.linkReady) linkSubtitle(model) else "people, memories, reminders", tint = ModuleAccent.LINK.accent, sound = Sfx.DOOR_ENTER),
                     MenuEntry(Module.WORLD.name, Module.WORLD.icon, Module.WORLD.label, "dungeons and expeditions", badge = model.data.world.finds.size, tint = ModuleAccent.WORLD.accent, sound = Sfx.DOOR_ENTER),
                 ).filter { model.uses(Module.valueOf(it.key)) },
-                rowTint = true,
+                tiles = true,
             ) { key -> model.module = Module.valueOf(key) }
         }
     }
@@ -233,5 +233,5 @@ private fun PlanHome(model: AppModel, focusTab: Boolean, onBack: () -> Unit, ope
 internal fun TaskDomainPills(model: AppModel, focusTab: Boolean) {
     val views = listOfNotNull(PlanSection.TASKS, PlanSection.FOCUS.takeIf { focusTab })
     if (views.size < 2) return
-    PageTabs(views, model.planSection ?: PlanSection.TASKS, { it.label }) { model.planSection = it }
+    PageTabs(views, model.planSection ?: PlanSection.TASKS, { it.label }, TabsUnderHeader) { model.planSection = it }
 }

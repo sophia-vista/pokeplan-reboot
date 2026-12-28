@@ -446,12 +446,12 @@ class AppModel(
         private set
     private var feedbackSerial = 0L
 
-    fun say(text: String, kind: FeedbackKind = FeedbackKind.SAVED) = showFeedback(text, kind, sticky = false)
+    fun say(text: String, kind: FeedbackKind = FeedbackKind.SAVED, icon: String? = null) = showFeedback(text, kind, sticky = false, icon = icon)
 
     /** A saved line that arrived while a form's warning was still up: the warning's form is usually closing in that same click, so the line waits and shows when it goes. */
     private var heldLine: Pair<Feedback, Long>? = null
 
-    internal fun showFeedback(text: String, kind: FeedbackKind, sticky: Boolean) {
+    internal fun showFeedback(text: String, kind: FeedbackKind, sticky: Boolean, icon: String? = null) {
         val current = feedback
         if (current != null && current.kind == FeedbackKind.ERROR && kind == FeedbackKind.SAVED && current.text != text) {
             // The error stays over a saved line, but a sticky one belongs to a form that may close in this very click: keep the line for then.
@@ -459,7 +459,7 @@ class AppModel(
             return
         }
         heldLine = null
-        feedback = Feedback(text, kind, sticky, ++feedbackSerial)
+        feedback = Feedback(text, kind, sticky, ++feedbackSerial, icon)
     }
 
     private fun feedbackGone() {

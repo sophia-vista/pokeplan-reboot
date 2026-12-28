@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -24,10 +26,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
@@ -43,7 +47,7 @@ internal const val HELD_LINE_MILLIS = 10_000L
 internal const val SAVE_FAILED_LINE = "A change could not be saved to the phone. Try again, and keep the app open."
 
 
-data class Feedback(val text: String, val kind: FeedbackKind, val sticky: Boolean, val serial: Long)
+data class Feedback(val text: String, val kind: FeedbackKind, val sticky: Boolean, val serial: Long, val icon: String? = null)
 
 @Composable
 fun Report(model: AppModel, text: String?, tone: NoticeTone = NoticeTone.INFO) {
@@ -65,8 +69,15 @@ fun FeedbackHost(model: AppModel, modifier: Modifier = Modifier) {
     val color = if (feedback.kind == FeedbackKind.ERROR) Pixel.Warning else Pixel.Green
     if (feedback.kind == FeedbackKind.REWARD) {
         val line: @Composable () -> Unit = {
-            TextBox(modifier.padding(horizontal = Spacing.M, vertical = Spacing.S).clickable(onClickLabel = "Dismiss") { model.dropFeedback(feedback.serial) }.semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text(feedback.text, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            val hop = rememberGlide(feedback.serial, PixelGlide.REWARD_MS, fromStart = true)
+            TextBox(
+                modifier.offset { IntOffset(0, RewardHop.rise(hop.progress, PixelGlide.artPixel(this))) }.padding(horizontal = Spacing.M, vertical = Spacing.S)
+                    .clickable(onClickLabel = "Dismiss") { model.dropFeedback(feedback.serial) }.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
+                    feedback.icon?.let { ItemIcon(it, modifier = Modifier.rewardHop(hop), size = Sizes.Icon, description = null) }
+                    Text(feedback.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         val module = model.module
