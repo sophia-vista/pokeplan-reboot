@@ -63,7 +63,7 @@ import app.pokeplan.ui.AnimatedSprite
 import androidx.compose.foundation.background
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
-import app.pokeplan.ui.launcher.DungeonFloor
+import app.pokeplan.ui.launcher.Autotile
 import app.pokeplan.ui.launcher.FloorTrap
 import app.pokeplan.ui.launcher.TownCell
 import app.pokeplan.ui.launcher.TownMap
@@ -81,6 +81,8 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DiveSnare
 import app.pokeplan.world.DiveKind
+import app.pokeplan.world.DiveHit
+import app.pokeplan.world.grid.REGULAR
 import app.pokeplan.world.DiveUpgrade
 import app.pokeplan.world.DiveSkill
 import app.pokeplan.world.DiveProgress
@@ -92,23 +94,25 @@ import app.pokeplan.world.DiveStarters
 import app.pokeplan.world.DiveStatus
 import app.pokeplan.world.DiveDoor
 import app.pokeplan.world.DiveEvents
+import app.pokeplan.world.DiveFloors
 import app.pokeplan.world.DivePerks
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveUnit
-import app.pokeplan.world.DiveWalls
-import app.pokeplan.world.floor.FloorStyle
+import app.pokeplan.ui.battle.MoveEffect
+import app.pokeplan.ui.battle.moveEffect
+import app.pokeplan.world.DiveMoves
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val COLS = 56
-private const val ROWS = 32
 private const val STAIRS_AT = 27
 private const val CARPET_AT = 30
 private const val TILES_ACROSS = 11
+private const val KEEPER = -99
+private const val LAST_FRAME = 0.001f
 private const val GROUND_DIM = 0.22f
-private const val STEP_MILLIS = 140
 private const val REPEAT_MILLIS = 220L
+private const val FRAME_MILLIS = 16L
 private const val SAVE_TURNS = 5
 private const val CONTROLS_SHARE = 0.45f
 private const val BOX_CLEAR = 0.2f
@@ -146,25 +150,19 @@ private val DiveSnare.tile: Int get() = when (this) {
     DiveSnare.TRIP -> FloorTrap.TRIP.tile
 }
 
-internal class DiveFloor(val map: List<String>, val stairs: DiveSpot, val shop: DiveRoom?, val house: DiveRoom?, val rooms: List<DiveRoom>)
-
-internal fun diveFloor(seed: Long, floor: Int, door: DiveDoor = DiveDoor.PLAIN, before: Int = -1): DiveFloor {
-    val place = TownTiles.place(DiveRun.places[DiveRun.place(seed, floor, before)].tiles)
-    val made = DungeonFloor.build(
-        2, COLS / 2, ROWS, seed * 131 + floor, organic = false, finds = 0,
-        shop = door == DiveDoor.SHOP, house = door == DiveDoor.HOUSE || door == DiveDoor.VAULT,
-        look = place?.deep((floor - 1) % DiveRun.SECTION, DiveRun.SECTION) ?: FloorStyle(),
-    )
-    val map = (0 until made.rows).map { y -> (0 until made.cols).joinToString("") { x -> if (made.map.at(x, y) == TownCell.GROUND) "." else "#" } }
-    fun room(r: app.pokeplan.world.floor.FloorRect?) = r?.let { DiveRoom(it.x, it.y, it.w, it.h) }
-    return DiveFloor(map, DiveSpot(made.stairs.x, made.stairs.y), room(made.shop), room(made.house), made.rooms.map { DiveRoom(it.x, it.y, it.w, it.h) })
+internal fun diveCell(square: Char): TownCell = when (square) {
+    DiveFloors.GROUND -> TownCell.GROUND
+    DiveFloors.WATER -> TownCell.WATER
+    else -> TownCell.WALL
 }
 
 private fun zoom(width: Float): Int = (width / (TILES_ACROSS * ATLAS_TILE)).roundToInt().coerceAtLeast(1)
 
 private class DiveCast(val strips: Map<Pair<Int, SpriteAction>, Strip>)
 
-private val FACINGS = listOf(SpriteAction.WALK_DOWN, SpriteAction.WALK_SIDE, SpriteAction.WALK_UP)
+private val POSES = listOf(
+    SpriteAction.WALK_DOWN, SpriteAction.WALK_SIDE, SpriteAction.WALK_UP, SpriteAction.ATTACK, SpriteAction.ATTACK_SIDE, SpriteAction.ATTACK_UP, SpriteAction.HURT, SpriteAction.HURT_SIDE,
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -172,7 +170,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
     var progress by remember { mutableStateOf(model.data.world.diveProgress) }
     fun fresh(hero: Int): DiveState {
         val seed = model.store.nowMillis
-        val made = diveFloor(seed, 1, before = model.data.world.diveProgress.lastStart)
+        val made = DiveFloors.make(seed, 1, before = model.data.world.diveProgress.lastStart)
         return DeepDive.start(made.map, made.stairs, seed, hero, model.data.world.diveProgress, made.shop, made.house, made.rooms)
     }
     var state by remember { mutableStateOf(model.data.world.dive?.let { DeepDive.prepared(it) }) }
@@ -218,7 +216,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
     fun deeper(door: DiveDoor) {
         val now = state?.takeIf { it.atStairs } ?: return
         model.tap(Sfx.STAIRS_DOWN)
-        val made = diveFloor(now.seed, now.floor + 1, door, now.after)
+        val made = DiveFloors.make(now.seed, now.floor + 1, door, now.after)
         take(DeepDive.descend(now, made.map, made.stairs, made.shop, made.house, made.rooms, door))
     }
 
@@ -389,24 +387,32 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     val foreground = rememberInForeground()
     val clock = rememberRunningSeconds(!reduce && foreground)
     val atlas = floorImage(DiveRun.places[state.dungeon].tiles)
-    val walls = floorImage("walls-${DiveRun.places[state.dungeon].tiles}")
+    val walls = floorImage("${DiveRun.places[state.dungeon].tiles}-auto")
     val things = floorImage("floor-traps")
     val icons by produceState(emptyMap<DiveKind, ImageBitmap>()) {
         value = DiveKind.entries.mapNotNull { kind -> decodeAsset("files/pmditems/${kind.icon}.png")?.let { kind to it } }.toMap()
     }
     val species = DiveRun.places[state.dungeon].let { listOf(state.hero.species, DeepDive.KECLEON) + state.allies.map { a -> a.unit.species } + it.foes + it.boss + state.foes.map { foe -> foe.species } }.distinct()
     val cast by produceState<DiveCast?>(null, species) {
-        value = DiveCast(species.flatMap { n -> FACINGS.mapNotNull { a -> strip(Dex.defaultForm(n).id, a)?.let { (n to a) to it } } }.toMap())
+        value = DiveCast(species.flatMap { n -> POSES.mapNotNull { a -> strip(Dex.defaultForm(n).id, a)?.let { (n to a) to it } } }.toMap())
     }
-    val glide = remember(state.turn, state.floor) { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(glide) { glide.animateTo(1f, tween(STEP_MILLIS, easing = LinearEasing)) }
+    val known = (listOf(REGULAR) + state.moves + state.allies.flatMap { it.moves } + (DiveRun.places[state.dungeon].let { it.foes + it.boss } + DeepDive.KECLEON).map(DiveMoves::signature)).toSet()
+    val effects by produceState(emptyMap<Int, MoveEffect>(), known) { value = known.mapNotNull { move -> moveEffect(move)?.let { move to it } }.toMap() }
+    val play = remember(state.turn, state.floor) {
+        val acts = state.acts.filter { act -> DeepDive.visible(state, act.from) || act.hits.any { DeepDive.visible(state, it.spot) } }
+        divePlay(if (reduce) emptyList() else acts) { effects[it]?.millis ?: 0 }
+    }
+    val clockwork = remember(play) { Animatable(if (reduce) play.total.toFloat() else 0f) }
+    LaunchedEffect(clockwork) { clockwork.animateTo(play.total.toFloat(), tween(play.total, easing = LinearEasing)) }
+    val busy by rememberUpdatedState { clockwork.value < play.total }
     val scope = rememberCoroutineScope()
     val act by rememberUpdatedState(toward)
     val latest by rememberUpdatedState(state)
     val measure = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelMedium
+    val loud = MaterialTheme.typography.titleMedium
     val map = remember(state.map) {
-        TownMap(state.map.first().length, state.map.size, state.map.flatMap { row -> row.map { if (it == '.') TownCell.GROUND else TownCell.WALL } }.toTypedArray())
+        TownMap(state.map.first().length, state.map.size, state.map.flatMap { row -> row.map(::diveCell) }.toTypedArray())
     }
     Canvas(
         modifier.border(2.dp, Pixel.Ink).clipToBounds()
@@ -429,6 +435,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
                     val held = scope.launch {
                         while (true) {
                             delay(REPEAT_MILLIS)
+                            while (busy()) delay(FRAME_MILLIS)
                             val from = latest.hero.spot
                             act(DiveSpot(from.x + dx, from.y + dy))
                         }
@@ -440,7 +447,8 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
     ) {
         val pixel = zoom(size.width)
         val tile = ATLAS_TILE * pixel
-        val t = glide.value
+        val at = clockwork.value.roundToInt()
+        val t = play.glide(at)
         val old = before?.takeIf { it.floor == state.floor }
         fun eased(unit: DiveUnit, was: DiveUnit?): Offset {
             val from = was?.spot ?: unit.spot
@@ -452,7 +460,7 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val from = old?.let { diveCamera(it, across, down) } ?: aim
         val camera = Offset(from.x + (aim.x - from.x) * t, from.y + (aim.y - from.y) * t)
         val middle = DiveSpot(camera.x.roundToInt(), camera.y.roundToInt())
-        fun at(spot: Offset) = Offset(size.width / 2 + (spot.x - camera.x) * tile, size.height / 2 + (spot.y - camera.y) * tile)
+        fun place(spot: Offset) = Offset(size.width / 2 + (spot.x - camera.x) * tile, size.height / 2 + (spot.y - camera.y) * tile)
         drawRect(Pixel.Outline)
         val image = atlas ?: return@Canvas
         val reachX = (size.width / tile / 2).toInt() + 2
@@ -462,11 +470,11 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         fun known(x: Int, y: Int) = x in 0 until wide && y in state.map.indices && y * wide + x in state.seen
         for (y in (middle.y - reachY)..(middle.y + reachY)) for (x in (middle.x - reachX)..(middle.x + reachX)) {
             if (!known(x, y)) continue
-            val corner = at(Offset(x - 0.5f, y - 0.5f))
+            val corner = place(Offset(x - 0.5f, y - 0.5f))
             val dest = IntOffset(corner.x.roundToInt(), corner.y.roundToInt())
-            if (map.at(x, y) == TownCell.WALL) {
-                val piece = DiveWalls.piece { dx, dy -> map.at(x + dx, y + dy) == TownCell.WALL }
-                walls?.let { drawTile(it, piece % DiveWalls.ACROSS, piece / DiveWalls.ACROSS, dest, tile) }
+            if (map.at(x, y) != TownCell.GROUND) {
+                val (ax, ay) = Autotile.piece(map, x, y, seed)
+                walls?.let { drawTile(it, ax, ay, dest, tile) }
             } else {
                 val (ax, ay) = map.atlas(x, y, seed)
                 drawTile(image, ax, ay, dest, tile)
@@ -480,11 +488,11 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         }
         drawRect(Pixel.Outline, alpha = GROUND_DIM)
         state.traps.filter { it.seen && known(it.spot.x, it.spot.y) }.forEach { trap ->
-            val corner = at(Offset(trap.spot.x - 0.5f, trap.spot.y - 0.5f))
+            val corner = place(Offset(trap.spot.x - 0.5f, trap.spot.y - 0.5f))
             things?.let { drawTile(it, trap.kind.tile, 0, IntOffset(corner.x.roundToInt(), corner.y.roundToInt()), tile) }
         }
         state.items.filter { known(it.spot.x, it.spot.y) }.forEach { item ->
-            val middle = at(Offset(item.spot.x.toFloat(), item.spot.y.toFloat()))
+            val middle = place(Offset(item.spot.x.toFloat(), item.spot.y.toFloat()))
             icons[item.kind]?.let {
                 val wide = it.width * pixel * 2 / 3
                 val high = it.height * pixel * 2 / 3
@@ -495,36 +503,63 @@ private fun DiveScene(state: DiveState, before: DiveState?, modifier: Modifier, 
         val now = clock.value
         val units = buildList {
             add(state.hero to old?.hero)
-            state.allies.forEachIndexed { i, a -> if (a.unit.hp > 0) add(a.unit to old?.allies?.getOrNull(i)?.unit) }
-            state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { foe -> add(foe to old?.foes?.firstOrNull { it.id == foe.id }) }
-            state.keeper?.takeIf { DeepDive.visible(state, it) }?.let { add(DiveUnit(DeepDive.KECLEON, it, 1, 1, -1) to null) }
-        }
-        units.sortedBy { it.first.spot.y }.forEach { (unit, was) ->
-            val moved = was?.let { unit.spot.x - it.spot.x to unit.spot.y - it.spot.y } ?: (0 to 0)
-            val ownFoe = unit.id != 0
-            val toHero = state.hero.spot.x - unit.spot.x to state.hero.spot.y - unit.spot.y
-            val way = if (moved != (0 to 0)) moved else if (ownFoe) toHero else (0 to 1)
-            val facing = if (way.first != 0) SpriteAction.WALK_SIDE else if (way.second < 0) SpriteAction.WALK_UP else SpriteAction.WALK_DOWN
-            val point = at(eased(unit, was))
-            (strips[unit.species to facing] ?: strips[unit.species to SpriteAction.WALK_DOWN])?.let {
-                stand(it, now + unit.id * 0.3f, point.x, point.y, if (unit.boss) pixel * 2 else pixel, mirror = facing == SpriteAction.WALK_SIDE && way.first < 0)
+            state.allies.forEachIndexed { i, a ->
+                val was = old?.allies?.getOrNull(i)?.unit
+                if (a.unit.hp > 0 || (was != null && was.hp > 0 && !play.gone(-1 - i, at))) add(a.unit.copy(id = -1 - i) to was)
             }
+            state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { foe -> add(foe to old?.foes?.firstOrNull { it.id == foe.id }) }
+            fallen(state, old).filter { !play.gone(it.id, at) }.forEach { add(it.copy(hp = 0) to it) }
+            state.keeper?.takeIf { DeepDive.visible(state, it) }?.let { add(DiveUnit(DeepDive.KECLEON, it, 1, 1, KEEPER) to null) }
+        }
+        val hurt = ArrayList<Triple<Offset, DiveHit, Float>>()
+        units.sortedBy { it.first.spot.y }.forEach { (unit, was) ->
+            val moved = was?.let { DiveSpot(unit.spot.x - it.spot.x, unit.spot.y - it.spot.y) } ?: DiveSpot(0, 0)
+            val foe = unit.id > 0
+            val beat = play.acting(unit.id, at)
+            val struck = play.struck(unit.id, at)
+            val toHero = DiveSpot(state.hero.spot.x - unit.spot.x, state.hero.spot.y - unit.spot.y)
+            val way = when {
+                beat != null -> beat.act.way
+                struck != null -> struck.first.act.way.let { DiveSpot(-it.x, -it.y) }
+                moved != DiveSpot(0, 0) -> moved
+                foe -> toHero
+                else -> DiveSpot(0, 1)
+            }
+            val steady = strips[unit.species to walking(way)] ?: strips[unit.species to SpriteAction.WALK_DOWN]
+            val pose = if (struck != null) strips[unit.species to flinching(way)] else if (beat != null) strips[unit.species to attacking(way)] else null
+            val point = place(eased(unit, was))
+            val since = (at - (struck?.first?.hurtAt ?: beat?.start ?: 0)) / 1000f
+            (pose ?: steady)?.let {
+                stand(it, if (pose == null) now + unit.id * 0.3f else since.coerceAtMost(it.animation.times.sum() / 1000f - LAST_FRAME), point.x, point.y, if (unit.boss) pixel * 2 else pixel, mirror = way.x < 0)
+            }
+            struck?.let { (at, hit) -> hurt += Triple(point, hit, since * 1000f / (at.end - at.hurtAt)) }
             val mark = if (unit.asleep) "Zz" else unit.ailment?.title
             if (mark != null) label(measure, mark, small, point.x, point.y - tile * 0.95f, Pixel.Outline)
-            if (ownFoe && unit.hp < unit.maxHp) {
+            val health = play.health(unit.id, at, was?.hp ?: unit.hp, unit.hp)
+            if (foe && health < unit.maxHp) {
                 val width = tile * 0.8f
                 drawRect(Pixel.Outline, Offset(point.x - width / 2, point.y - tile * 0.7f), Size(width, 6.dp.toPx()))
-                drawRect(Pixel.GateTake, Offset(point.x - width / 2 + 1, point.y - tile * 0.7f + 1), Size((width - 2) * unit.hp / unit.maxHp, 6.dp.toPx() - 2))
+                drawRect(Pixel.GateTake, Offset(point.x - width / 2 + 1, point.y - tile * 0.7f + 1), Size((width - 2) * health / unit.maxHp, 6.dp.toPx() - 2))
             }
         }
+        play.beats.forEach { beat ->
+            val millis = beat.effect(at) ?: return@forEach
+            val effect = effects[beat.act.move] ?: return@forEach
+            beat.act.hits.forEach { hit ->
+                val unit = units.firstOrNull { it.first.id == hit.id } ?: return@forEach
+                val point = place(eased(unit.first, unit.second))
+                moveEffect(effect, millis, point.x, point.y, pixel)
+            }
+        }
+        hurt.forEach { (point, hit, share) -> damage(measure, "-${hit.damage}", loud, point.x, point.y - tile * (1f + share * 0.3f)) }
         state.items.filter { it.price > 0 && known(it.spot.x, it.spot.y) }.forEach { item ->
-            val bottom = at(Offset(item.spot.x.toFloat(), item.spot.y + 0.5f))
+            val bottom = place(Offset(item.spot.x.toFloat(), item.spot.y + 0.5f))
             val text = measure.measure("${item.price}", small.copy(fontSize = small.fontSize / maxOf(1f, fontScale)))
             val corner = Offset(bottom.x - text.size.width / 2f, bottom.y - text.size.height)
             drawRect(Pixel.Outline, corner - Offset(Spacing.Tight.toPx(), 0f), Size(text.size.width + Spacing.Tight.toPx() * 2, text.size.height.toFloat()))
             drawText(text, Color.White, corner)
         }
-        diveMap(state, mapSize, at(Offset(state.hero.spot.x.toFloat(), state.hero.spot.y.toFloat())))
+        diveMap(state, mapSize, place(Offset(state.hero.spot.x.toFloat(), state.hero.spot.y.toFloat())))
         if (state.floor == 1 && state.turn == 0) label(measure, "Tap where you want to go", small, size.width / 2, size.height - 20.dp.toPx(), Pixel.Outline)
     }
 }
