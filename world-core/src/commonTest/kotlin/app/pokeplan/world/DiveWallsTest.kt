@@ -16,6 +16,15 @@ class DiveWallsTest {
     }
 
     @Test
+    fun aCornerCountsOnlyBetweenTwoSides() {
+        listOf(WallPieces.BY_ROW, WallPieces.CLOCKWISE).forEach { walls ->
+            assertEquals(47, walls.masks.size)
+            assertEquals(walls.piece { _, _ -> false }, walls.piece { dx, dy -> dx == 1 && dy == -1 })
+            assertTrue(walls.piece { dx, dy -> dx >= 0 && dy <= 0 } != walls.piece { dx, dy -> dx == 1 && dy == 0 || dx == 0 && dy == -1 })
+        }
+    }
+
+    @Test
     fun aThinWallIsNotTheSolidMiddle() {
         val solid = DiveWalls.piece { _, _ -> true }
         assertTrue(DiveWalls.piece { dx, _ -> dx == 0 } != solid)

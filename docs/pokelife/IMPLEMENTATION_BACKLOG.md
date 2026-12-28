@@ -49,7 +49,6 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 | Move effects in Guild Expedition | REP-326 | E5 | Open |
 | Voltorb Flip as in the original | REP-273 | E10 | Open |
 | Monster House floors, and lakes on their own | REP-334 | E14 | Open |
-| Quizzes use Pokémon after Unova | REP-273 | E16 | Open |
 | Evolution screen, shadows and feet of the sprites | REP-339 | EA, EC | Done, PR 876 |
 | Contest and Berry Blender sounds; one volume rule | REP-340 | EB, ED | Open |
 | The ten guessed sounds, heard together | REP-250 | EE | Open |
@@ -69,9 +68,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 
 | Step | Row | From | State |
 |---|---|---|---|
-| One place for type strengths | REP-337 | E6 | Open, one question below |
-| Join Avenue and Rescue Base never stand still after a clock change; one shared part for time away | REP-338 | E7 | Open |
-| The guard against copies covers engines; one way to draw walls; floor code out of the launcher | REP-327 | E8, E9 | Open |
+| Floor code out of the launcher (the engine guard and one way to pick wall pieces are built) | REP-327 | E9 | Open |
 | One base for the five stores and the five reminder planners | REP-327 | E12, S7 | Open, after PR 870 |
 | One repeat format | REP-105 | E13 | Open, ask first |
 | Unused code goes | REP-299 | E17 | Open |
@@ -103,11 +100,9 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-335 | **Real move data.** The app has no list of a move's range in a dungeon or its contest category, hearts and combos. About 62% of Guild Expedition's ranges match the game. PokeAPI has the contest part | - |
 | REP-336 | **Contests as in Emerald:** judged by each move's own contest category, with its hearts, jams and combos, in place of its battle type. `MODULES/CONTESTS.md` | REP-335. Rules first: the owner approves them |
 | REP-281 | **Finish the region games.** Poké Pelago, Stadium League, Ace Tournament and Village Defence have a session and little more; Join Avenue and Battle Maison lack parts of theirs. What each misses: `MODULES/REGION_GAMES.md`, "State of each game". From the audit: Pelago runs out of use for beans in two weeks; Galar and Hisui pay nothing; one Paldea cup a week with a rule is the cheapest use of its engine | Nothing new before these |
-| REP-337 | **One place for type strengths.** `TypeChart`, `DiveMoves`, `Stadium` and `MaisonBattle` each keep their own numbers for super effective, resisted and no effect | A question for the owner, below |
 | REP-340 | **Sounds that fit.** A short, fitting clip for each moment of a Contest and the Berry Blender (today a surprise mark stands in for a cheering crowd, and an eating sound for the blender). One volume rule: menu taps quiet, game results at normal volume | The owner listens |
-| REP-338 | **One shared part for time away.** Six games each work out how long the player was gone. Join Avenue and Rescue Base stand still when the phone's clock goes ahead and then back: fix those two first | - |
 | REP-278 | **Two more Game Corner games,** Level Tower and Flow Shooter: logic built and tested, screens not. Rules in `MODULES/WORLD.md` | New looks the owner likes, or a yes to drop them |
-| REP-273 | **Visual leftovers:** Voltorb Flip as in the original (8 levels, multiplying, notes on cards), Pokémon after Unova in the quizzes, canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers | - |
+| REP-273 | **Visual leftovers:** Voltorb Flip as in the original (8 levels, multiplying, notes on cards), canon fixes in WORLD, whole-number sprite scaling, the Buddy widget's crop, World and Gear audit leftovers | - |
 | REP-271 | **WORLD extras:** a relaxed setting for the games (longer hints, lighter silhouettes), fixed board jobs for the later regions, power that counts stats, conditional abilities and what a move does | - |
 | REP-037 | **Content.** More Mythical episodes. Orre and the Ranger regions. A postgame for the main regions. Settlements and routes on the map. Storage, the Duskull Bank and more skills. Notifications for story moments. Town and dungeon music. Which module earns which side legendary and which Guardian helps which module: propose a table by theme | The owner approves the table |
 | REP-259 | **Maps and tilesets that fit.** The owner: the maps and tilesets used are of uneven quality and almost all do not fit their place. Audit every region map, dungeon tileset and scene against the place it stands for, show each with a proposed real-asset replacement by picture, then swap the approved ones. Maps found for the six regions without one: `docs/ASSETS/OPEN_ITEMS.md` | The owner picks from pictures |
@@ -128,7 +123,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one set of move, picker and battle parts for the region games (REP-331), one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; one way to draw walls, with the floor code moved out of the launcher; one base for the module stores and one reminder planner. The guard (`SharedPartsTest`) also watches type strengths, walls and time away | Pictures first for each change to a screen. No change to saved data |
+| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one set of move, picker and battle parts for the region games (REP-331), one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; the floor code moved out of the launcher; one base for the module stores and one reminder planner. `EngineCopiesTest` watches type strengths, wall pieces and time away | Pictures first for each change to a screen. No change to saved data |
 | REP-163 | **Module pages, what is left:** GEAR as a row at the top of the Modules list (today a header key); item icons and one large chart on the domain pages that lack them (HEAL is done). `FEATURES/DESIGN_SYSTEM.md`, "Moving around" | - |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes on the inner pages, Berry plots text off its frame. Fewer frames (BASE, CARE, LINK and WORLD not done). The last forms in the one style: food, memory, routine steps, tracker, question sets, quick add. Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. "Log care" and "Log maintenance done" reworded to the verb rule. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout", "Forms and typed values" and "Wording" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |
@@ -224,7 +219,7 @@ CARE and LINK have no rows of their own.
 | REP-316 | **The Gradle download has no checksum:** add `distributionSha256Sum` to `gradle-wrapper.properties`, and change it with every Gradle upgrade. The rest is built: tests before a release, pinned actions | A session that can reach `services.gradle.org` |
 | REP-317 | **A page test sometimes fails** with Compose's "LayoutNode not found in RectList" when the UI tests run in three processes. The cause is not known, so they run in one, which costs about 2.5 minutes per gate (`docs/decisions/composeApp.md`) | - |
 | REP-050 | **Lean tests:** remove tests for old save shapes once REP-020 retires them, and pictures that only prove a screen draws | REP-020 |
-| REP-299 | **Dead code:** `TaskDomainPills`, `ItemMenuKey`, `RecipeBody`, the unused `worldScroll` setting and `import_warning` table. Leftover helpers: `guardianPokemon`, `candiesBetween`, `coveredSpecies`, `dismissOffer`, `addMemory`, `addPhoto`, `addRecurring` and about 16 story places. Sounds declared and never played: `docs/ASSETS/OPEN_ITEMS.md` | Ask first for the stored field and table |
+| REP-299 | **Dead code:** the unused `worldScroll` setting and `import_warning` table. Leftover helpers: `guardianPokemon`, `candiesBetween`, `coveredSpecies`, `dismissOffer`, `addMemory`, `addPhoto`, `addRecurring` and about 16 story places. Sounds declared and never played: `docs/ASSETS/OPEN_ITEMS.md` | Ask first for the stored field and table |
 | REP-103 | Give each module's screens their own build module. Shared parts and `AppModel` have to move out first, and a broken font path would show only on a phone | A session where nobody else edits the screens |
 | REP-141 | **The smaller release build.** The first one (0.373.0) did not open on the owner's phone, so the published app is the debug build again. The `small` build type shrinks and installs beside the app | The owner installs `assembleSmall` and says whether it opens; a diagnostics report if not |
 | REP-261 | **Smarter updates:** a background check, and art kept apart from the app download (was REP-075, REP-077). Small patch updates are built | - |
@@ -237,7 +232,6 @@ CARE and LINK have no rows of their own.
 
 **Questions**
 
-1. **Strength of types** (REP-337): should "super effective" be the same strength in every game, or keep its own number in each? Suggested: keep them, from one shared list, since each game is balanced around its own.
 2. **Expedition floors** (E, "Your call"): should a team's floor show on a small map?
 3. **Home** (F13): should Home get an Add key and show how close the next find is? Today's rule is that Home adds nothing (`FEATURES/DESIGN_SYSTEM.md`, "Home").
 4. **Looking back** (F17): one page for PLAN's week and CARE's year of moods? It would change two earlier decisions: no task statistics, and no looking back in CARE.

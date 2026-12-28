@@ -154,5 +154,6 @@ class GameCornerTest {
         }
         val few = SilhouetteQuiz.questions(9, setOf(1, 4))
         assertEquals(5, few.size, "too few seen species falls back to any species")
+        assertEquals(setOf(700, 800, 900, 1000, 1025), SilhouetteQuiz.questions(9, setOf(700, 800, 900, 1000, 1025)).map { it.answer }.toSet())
     }
 }

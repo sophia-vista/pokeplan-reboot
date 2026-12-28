@@ -1,5 +1,6 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.world.WallPieces
 import app.pokeplan.world.floor.FloorGenerator
 import app.pokeplan.world.floor.FloorStyle
 import app.pokeplan.world.floor.FloorTile
@@ -273,27 +274,12 @@ class DungeonFloor(
 }
 
 internal object Autotile {
-    val masks: IntArray = (0 until 256).map(::reduce).distinct().sorted().toIntArray()
-    private val column = IntArray(256) { masks.indexOf(reduce(it)) }
+    val masks: List<Int> get() = WallPieces.CLOCKWISE.masks
 
-    fun reduce(m: Int): Int {
-        var r = m
-        for ((d, a, b) in listOf(Triple(2, 1, 4), Triple(8, 4, 16), Triple(32, 16, 64), Triple(128, 64, 1))) if (r and a == 0 || r and b == 0) r = r and d.inv()
-        return r
-    }
-
-    fun mask(map: TownMap, x: Int, y: Int): Int {
+    fun column(map: TownMap, x: Int, y: Int): Int {
         val me = map.at(x, y)
-        fun same(dx: Int, dy: Int): Boolean {
-            val nx = x + dx; val ny = y + dy
-            if (nx !in 0 until map.cols || ny !in 0 until map.rows) return true
-            return map.at(nx, ny) == me
-        }
-        return (if (same(0, -1)) 1 else 0) or (if (same(1, -1)) 2 else 0) or (if (same(1, 0)) 4 else 0) or (if (same(1, 1)) 8 else 0) or
-            (if (same(0, 1)) 16 else 0) or (if (same(-1, 1)) 32 else 0) or (if (same(-1, 0)) 64 else 0) or (if (same(-1, -1)) 128 else 0)
+        return WallPieces.CLOCKWISE.piece { dx, dy -> x + dx !in 0 until map.cols || y + dy !in 0 until map.rows || map.at(x + dx, y + dy) == me }
     }
-
-    fun column(map: TownMap, x: Int, y: Int): Int = column[mask(map, x, y)]
 
     fun piece(map: TownMap, x: Int, y: Int, seed: Int): Pair<Int, Int> {
         val roll = ((x * 73856093) xor (y * 19349663) xor (seed * 83492791)).let { (it ushr 3) % 100 }

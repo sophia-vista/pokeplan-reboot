@@ -65,7 +65,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 - **Extend, do not copy.** A part that almost fits gets an option. A module makes no private version.
 - **The second use makes it shared:** the same change moves it out of the first screen.
 - **Rules live in the engines, not in screens:** rewards, saving, reminders and game turns. `docs/code-map.md` says where each is.
-- `SharedPartsTest` counts the hand-made copies left in each file. The count only goes down.
+- `SharedPartsTest` counts the hand-made copies left in each file. The count only goes down. `EngineCopiesTest` lets no game write its own type strengths, wall pieces or time away.
 
 ### Moving around
 

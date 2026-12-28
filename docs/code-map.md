@@ -99,7 +99,7 @@ Package `app.pokeplan.core`. Knows nothing about tasks, money or health. The Dex
 | Transfer to the Professor | `pokemon/Transfer.kt` |
 | Lures; what is still missing from the collection; a person's team; Apricorn Balls | `pokemon/Lures.kt`, `pokemon/CollectionNeeds.kt`, `pokemon/PersonTeams.kt`, `pokemon/ApricornBalls.kt` |
 | Special Pokémon: which species, their ways, the meetings | `dex/SpecialSpecies.kt`, `special/SpecialWays.kt`, `special/SpecialMeetings.kt` |
-| How often each module finds a Pokémon; type strengths | `life/FindPace.kt`, `dex/TypeChart.kt` |
+| How often each module finds a Pokémon; type strengths | `life/FindPace.kt`, `dex/TypeChart.kt` (`TypeStrength`: a row for each game) |
 | Lifetime marks | `reward/LifetimeMarks.kt` |
 | List of GEAR tools (saved by name) | `pokemon/Gear.kt` (`GearTool`) |
 | What any event pays | `reward/RewardEngine.kt` (`RewardEngine` and its constants, `ModuleDrops`, `BuddyFind`), with one `reward/*Rewards.kt` per kind: `Effort` (session, achievement), `Befriend` (eggs, visitors), `Care`, `Heal`, `Mint` (and outbreaks), `Base`, `Link` (and Safari visits), `Fill` (small module pay) |
@@ -224,7 +224,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Looking for | Where |
 |---|---|
 | The saved state, teams, expeditions | `WorldData.kt` |
-| The offline simulation | `WorldSim.kt` (`settle`, `nextFloorAt`) |
+| The offline simulation; how long the player was away; which wall piece fits | `WorldSim.kt` (`settle`, `nextFloorAt`); `TimeAway.kt`; `WallPieces.kt` |
 | Places and wild Pokémon | `Dungeons.kt`, and one file per region such as `KantoDungeons.kt` |
 | Region layers, regional forms | `Layers.kt`, `RegionalForms.kt` |
 | What happens on a floor, choices, results, modifiers | `FloorEvents.kt`, `Choices.kt`, `Outcomes.kt`, `DungeonModifiers.kt` |

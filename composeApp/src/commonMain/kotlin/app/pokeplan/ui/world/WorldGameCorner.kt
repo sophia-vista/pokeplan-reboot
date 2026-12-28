@@ -264,8 +264,10 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
     }
 }
 
+private const val LAST_SHOWDOWN = 649
+
 @Composable
-internal fun rememberShowdown(speciesId: Int) = rememberCachedImage(showdownCache, "$speciesId") { decodeAsset("files/showdown/$speciesId.png") }
+internal fun rememberShowdown(speciesId: Int) = rememberCachedImage(showdownCache, "$speciesId") { decodeAsset(if (speciesId <= LAST_SHOWDOWN) "files/showdown/$speciesId.png" else "files/sprites/$speciesId.png") }
 
 /**
  * The real Showdown Generation 5 front sprite of Dex number [speciesId], drawn in one flat [silhouette] colour when given (drawn at render

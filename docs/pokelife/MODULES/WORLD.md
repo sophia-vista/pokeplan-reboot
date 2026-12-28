@@ -302,7 +302,7 @@ Each place says in one line what it does and what the next step costs. A silver 
 | **Level Tower** | Start at level 5. Three towers, one after another, rooms in any order. A foe below your level is beaten and adds its level; any other ends the round. Some rooms double the level or take a little away. The third tower ends in a boss | Towers cleared: 0, 1, 3, 5 |
 | **Flow Shooter** | A block picture of a Pokémon in four colours. Three queues of shooters; only the front of each can be sent. A shooter goes once round the picture and hits exposed blocks of its colour. One with ammo left takes one of five waiting places and can be sent again; a sixth ends the round. Every board can be cleared | 5 for clearing it, else each full fifth of the blocks is a point |
 
-Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
+Pictured Pokémon are every species, 1 to 1025: Showdown's Generation 5 sprites up to 649, the app's own sprites in the same style after that.
 
 ### Region games
 
