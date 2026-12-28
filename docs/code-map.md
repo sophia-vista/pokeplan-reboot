@@ -274,7 +274,7 @@ Package `app.pokeplan.app`. The app without a screen: stores, payment, saving, r
 
 | Looking for | Where |
 |---|---|
-| Any Pokémon, Bag or party action | the `GameStore` extensions beside `GameStore.kt`: `PartyActions.kt`, `GrowthActions.kt` (candy, evolution, items), `PcActions.kt`, `MartActions.kt`, `TeamActions.kt` |
+| Any Pokémon, Bag or party action | the `GameStore` extensions beside `GameStore.kt`: `PartyActions.kt`, `GrowthActions.kt` (candy, many at once by `LevelPlan` in `pokemon-core`, evolution, items), `PcActions.kt`, `MartActions.kt`, `TeamActions.kt` |
 | What a life module's record pays and writes | `LifePayments.kt`, `ModuleActions.kt`, `TownActions.kt` (encounters, outbreaks, town finds, tutorial eggs) |
 | Reward log, ledger note, granted Pokémon or item | `StoreLog.kt`, `StoreGrants.kt` |
 | Mini-quests, trackers, countdowns | `plan/MiniQuestActions.kt`, `plan/TrackerActions.kt` |
@@ -420,7 +420,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | WORLD game kit: pause, save and leave, book lines, floor tiles, purse, day bar, picked frame | `world/WorldGameKit.kt` |
 | WORLD art, Game Corner | `world/WorldArt.kt`, `world/WorldGameCorner.kt`, `world/WorldGames2.kt`, `world/WorldGateRun.kt` |
 | WORLD region games' screens | See `world-core` above, one row for each game |
-| Pokémon tab and PC | `pokemon/Collection.kt` |
+| Pokémon tab and PC | `pokemon/Collection.kt`; levelling many at once `pokemon/LevelUpMany.kt` |
 | One Pokémon, Pokédex, Bag, Mart | `pokemon/PokemonDetail.kt`, `pokemon/Pokedex.kt`, `pokemon/Bag.kt`, `pokemon/Mart.kt` |
 | Lures, a found Pokémon, Apricorn Ball choice, using an item | `pokemon/Lures.kt`, `pokemon/EncounterPopup.kt`, `pokemon/BallPick.kt`, `pokemon/ItemUse.kt` |
 | Special Pokémon page, lifetime marks | `screens/Special.kt`, `screens/MarksBox.kt` |

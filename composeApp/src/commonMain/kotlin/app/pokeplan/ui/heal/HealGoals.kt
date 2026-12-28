@@ -30,6 +30,7 @@ import app.pokeplan.heal.HealGoal
 import app.pokeplan.heal.HealRules
 import app.pokeplan.heal.Nutrient
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.grouped
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.screens.FormGroup
 import app.pokeplan.ui.screens.FormSave
@@ -52,8 +53,6 @@ private val GoalKind.title: String
 
 private val GoalKind.icon: String
     get() = if (this == GoalKind.DAILY_STEPS) "safari-ball" else "rage-candy-bar"
-
-internal fun grouped(value: Int): String = value.toString().reversed().chunked(3).joinToString(",").reversed()
 
 @Composable
 internal fun GoalsPage(model: AppModel) {

@@ -254,6 +254,12 @@ Choosing moves is free and can change any time (POKEMON_ECOSYSTEM.md 8.3), but t
 
 Undo puts the candies back and restores the Pokémon; it is refused when the Pokémon changed in any other way since, the Bag has no room, or it was already taken back.
 
+### levelUpMany and undoLevelUps
+
+The page hands back the plan it showed. The plan is worked out again on the newest save inside one write, and nothing changes unless the same Pokémon still stand at the same levels for the same candies and the Bag still holds them. So a widget or a second window can never make it spend more than was shown, and candies are never taken without the levels.
+
+`lastFeed` holds the latest feed or group. A group is undone whole or not at all: if one of them changed or left since, Undo is refused for all.
+
 ### undoItemUse
 
 Undo returns the item and restores the Pokémon; it is refused when the Pokémon changed in any other way since or the use was already taken back, so nothing is lost or doubled.

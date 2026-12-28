@@ -2270,6 +2270,59 @@ class ScreenshotTest {
     @Test
     fun collectionPcEveryoneDark() = collection("collection-pc-everyone-dark", 1, hatched = 8, height = 1400, everyone = true, dark = true)
 
+    private fun levelUpMany(name: String, dark: Boolean = false, fontScale: Float = 1f, candies: Int = 400, owned: Int = 60, vararg taps: String) {
+        val made = storeWithTeam(1)
+        val species = listOf(6, 448, 25, 94, 133, 134, 123, 4, 179, 1).map { app.pokeplan.core.dex.Dex.defaultForm(it) }
+        val first = made.data.player.pokemon.first()
+        val more = List(owned) { i ->
+            val form = species[i % species.size]
+            first.copy(id = "l$i", speciesId = form.speciesId, formIdentifier = form.identifier, nickname = app.pokeplan.core.dex.Dex.species(form.speciesId).name, level = if (i < 10) 52 - i * 4 else 20, inParty = false)
+        }
+        val player = made.data.player
+        val bag = player.inventory.remove("rare-candy", player.inventory["rare-candy"]).add("rare-candy", candies)
+        val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), made.data.copy(player = player.copy(pokemon = player.pokemon + more, inventory = bag, trainerPoints = 700)))), clock)
+        val model = AppModel(store)
+        val tap: (ImageComposeScene) -> Unit = { scene ->
+            fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+            fun words(n: androidx.compose.ui.semantics.SemanticsNode) =
+                n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()
+            var nanos = frameNanos
+            (listOf("Level up") + taps).forEach { label ->
+                val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }
+                    .filter { n -> androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && tree(n).any { t -> words(t).any { it == label || it.startsWith("$label, ") } } }.minBy { tree(it).size }
+                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }
+            frameNanos = nanos
+        }
+        render(name, fontScale = fontScale, height = 1140, interact = tap) {
+            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 1) } }
+        }
+    }
+
+    private val levelUpPicks = arrayOf("Eevee", "Vaporeon", "Scyther", "Charmander", "Mareep")
+
+    @Test
+    fun levelUpManyFirst() = levelUpMany("level-up-many-first")
+
+    @Test
+    fun levelUpManyChosen() = levelUpMany("level-up-many-chosen", dark = true, taps = levelUpPicks)
+
+    @Test
+    fun levelUpManyShort() = levelUpMany("level-up-many-short", candies = 90, taps = levelUpPicks + "One level higher" + "One level higher")
+
+    @Test
+    fun levelUpManyLargeText() = levelUpMany("level-up-many-large", dark = true, fontScale = 1.5f, taps = levelUpPicks)
+
+    @Test
+    fun levelUpManyDone() = levelUpMany("level-up-many-done", dark = true, taps = levelUpPicks + "Level up 5")
+
+    @Test
+    fun levelUpManyWholeLevel() = levelUpMany("level-up-many-level", candies = 2_400, owned = 320, taps = arrayOf("Any", "Lv. 20 (311)", "All 311 shown"))
+
+    @Test
+    fun levelUpManyWholeLevelDone() = levelUpMany("level-up-many-level-done", candies = 2_400, owned = 320, taps = arrayOf("Any", "Lv. 20 (311)", "All 311 shown", "Level up 311"))
+
     @Test
     fun collectionPcBoxes() = collection("collection-pc-boxes", 1, hatched = 40)
 

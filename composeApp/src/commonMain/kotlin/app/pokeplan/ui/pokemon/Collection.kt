@@ -113,8 +113,8 @@ private enum class Section(val title: String, val icon: String) {
     MART("Poké Mart", "amulet-coin"), SPECIAL("Special Pokémon", "oaks-letter"),
 }
 
-private data class CollectionPage(val section: Section?, val dexEntry: Int?, val pokemon: String?) {
-    val depth get() = listOfNotNull(section, dexEntry, pokemon).size
+private data class CollectionPage(val section: Section?, val dexEntry: Int?, val levelling: String?, val pokemon: String?) {
+    val depth get() = listOfNotNull(section, dexEntry, levelling, pokemon).size
 }
 
 @Composable
@@ -131,14 +131,15 @@ fun CollectionScreen(
     LaunchedEffect(section, selected) { if (section != Section.PC || selected != null) picking = null }
     var dexView by remember { mutableStateOf(DexView()) }
     var dexEntry by rememberSaveable { mutableStateOf<Int?>(null) }
+    var levelling by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(model.openPokemonId) { model.openPokemonId?.let { selected = it; model.openPokemonId = null } }
-    LaunchedEffect(model.openParty) { if (model.openParty) { section = Section.PARTY; model.openParty = false } }
+    LaunchedEffect(model.openParty) { if (model.openParty) { section = Section.PARTY; levelling = null; model.openParty = false } }
     var handledReset by rememberSaveable { mutableStateOf(resetSignal) }
-    LaunchedEffect(resetSignal) { if (resetSignal != handledReset) { handledReset = resetSignal; section = null; selected = null; dexEntry = null } }
+    LaunchedEffect(resetSignal) { if (resetSignal != handledReset) { handledReset = resetSignal; section = null; selected = null; dexEntry = null; levelling = null } }
     val player = model.data.player
     val store = model.store
 
-    ScreenSwitch(CollectionPage(section, dexEntry, selected), depth = { it.depth }) { page ->
+    ScreenSwitch(CollectionPage(section, dexEntry, levelling, selected), depth = { it.depth }) { page ->
         val open = page.pokemon?.let { id -> player.pokemon.firstOrNull { it.id == id } }
         if (open != null) {
             PokemonDetail(model, open) {
@@ -150,6 +151,12 @@ fun CollectionScreen(
 
         page.dexEntry?.let { id ->
             DexEntryScreen(model, remember(dexView) { dexView.rows() }, id, open = { dexEntry = it }) { dexEntry = null }
+            return@ScreenSwitch
+        }
+
+        page.levelling?.let { party ->
+            val start = remember(party) { Region.entries.firstOrNull { it.name == party }?.let { partyOf(player, it) }.orEmpty().filter { it.canFeed }.map { it.id }.toSet() }
+            LevelUpMany(model, start, onBack = { levelling = null }) { selected = it }
             return@ScreenSwitch
         }
 
@@ -195,7 +202,7 @@ fun CollectionScreen(
                     val at = regions.indexOf(current)
                     PartySwitcher(model, regions, current, { r -> partyOf(player, r) }, { r -> leadOf(player, r) }, ::accentOf) { shown = it }
                     Column(Modifier.fillMaxWidth().swipeBetween(current, { shown = regions[(at - 1 + regions.size) % regions.size] }, { shown = regions[(at + 1) % regions.size] }), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PartyGroup(model, current, partyOf(player, current), leadOf(player, current)?.id, { PerksOf(model, current) }) { selected = it }
+                        PartyGroup(model, current, partyOf(player, current), leadOf(player, current)?.id, { PerksOf(model, current) }, { levelling = current.name }) { selected = it }
                         GuardianSlot(model, current, accentOf(current))
                     }
                 }
@@ -218,6 +225,7 @@ fun CollectionScreen(
                         val pick = picking
                         if (pick != null) PcPickBar(model, pick, shownSpares) { picking = it }
                         else {
+                            PixelButton("Level up", { levelling = "" }, Modifier.fillMaxWidth(), compact = true)
                             PcControls(pcView, { pcView = it }, shown.size, total, pcSearch, pcFilters) {
                                 PcHighlightRow(highlight, store::setPcHighlight) { picking = emptySet() }
                             }
@@ -277,7 +285,7 @@ private fun PerksOf(model: AppModel, region: Region) = when (region) {
 @Composable
 private fun PartyGroup(
     model: AppModel, region: Region, party: List<OwnedPokemon>, leadId: String?,
-    perks: @Composable () -> Unit, open: (String) -> Unit,
+    perks: @Composable () -> Unit, levelUp: () -> Unit, open: (String) -> Unit,
 ) {
     var showPerks by remember(region) { mutableStateOf(false) }
     if (party.isEmpty()) {
@@ -287,12 +295,15 @@ private fun PartyGroup(
     CompositionLocalProvider(LocalFrameTone provides frameToneOf(accentOf(region))) {
         PartyPanel(model, party, leadId, perksTitle = "Party perks", perks = emptyList(), onOpen = open, tapOpens = true)
     }
-    PixelButton(if (showPerks) "Hide perks" else "Perks", { showPerks = !showPerks }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton("Level up", levelUp, Modifier.weight(1f), enabled = party.any { it.canFeed }, compact = true)
+        PixelButton(if (showPerks) "Hide perks" else "Perks", { showPerks = !showPerks }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+    }
     if (showPerks) perks()
 }
 
 @Composable
-private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, total: Int, searching: Boolean, filtering: Boolean, highlight: @Composable () -> Unit) {
+internal fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, total: Int, searching: Boolean, filtering: Boolean, highlight: @Composable () -> Unit = {}) {
     val change = { v: PcView -> onChange(v.copy(box = 0)) }
     if (searching) PixelField(
         view.search, { change(view.copy(search = it.take(20))) }, Modifier.fillMaxWidth(), singleLine = true,
@@ -333,7 +344,7 @@ private fun PcControls(view: PcView, onChange: (PcView) -> Unit, shown: Int, tot
 }
 
 @Composable
-private fun PcBoxBar(at: Int, boxes: Int, go: (Int) -> Unit) {
+internal fun PcBoxBar(at: Int, boxes: Int, go: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelIconButton("arrow-left", "Previous", { go(at - 1) }, Pixel.InkSoft, enabled = at > 0)
         Text("Box ${at + 1} of $boxes", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -406,9 +417,9 @@ private fun PcPickBar(model: AppModel, picked: Set<String>, highlighted: List<St
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PcTile(
+internal fun PcTile(
     p: OwnedPokemon, favorite: Boolean, where: String?, tall: Boolean, spare: Boolean = false,
-    picked: Boolean? = null, choosable: Boolean = true, onLongClick: () -> Unit = {}, onClick: () -> Unit,
+    picked: Boolean? = null, choosable: Boolean = true, note: String = "Chosen", refusal: String = "cannot be transferred", onLongClick: () -> Unit = {}, onClick: () -> Unit,
 ) {
     val edge = when { picked == true -> Pixel.Blue; spare -> Pixel.InkSoft; else -> null }
     Column(
@@ -425,7 +436,7 @@ private fun PcTile(
             .semantics(mergeDescendants = true) {
                 contentDescription = "${p.nickname}, level ${p.level}" + (if (p.isShiny) ", shiny" else "") + (if (favorite) ", starred" else "") +
                     (if (spare) ", spare" else "") + (where?.let { ", $it" } ?: "") +
-                    when { picked == true -> ", chosen"; picked == false && !choosable -> ", cannot be transferred"; else -> "" }
+                    when { picked == true -> ", ${note.lowercase()}"; picked == false && !choosable -> ", $refusal"; else -> "" }
                 if (picked != null) selected = picked
             }
             .padding(horizontal = Spacing.XS, vertical = Spacing.S),
@@ -438,7 +449,7 @@ private fun PcTile(
             style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         when {
-            picked == true -> Text("Chosen", style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1)
+            picked == true -> Text(note, style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1)
             spare -> Text("Spare", style = MaterialTheme.typography.labelMedium, color = Pixel.Ink, maxLines = 1)
         }
         if (where != null) Text(where, style = MaterialTheme.typography.labelMedium, color = Pixel.Blue, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -10,22 +10,29 @@ import app.pokeplan.core.pokemon.ItemUse
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.Moveset
 import app.pokeplan.core.pokemon.OwnedPokemon
-import app.pokeplan.core.pokemon.PartyIds
+import app.pokeplan.core.pokemon.LevelPlan
+import app.pokeplan.core.pokemon.LevelRaise
+import app.pokeplan.core.pokemon.PartyBest
 import app.pokeplan.core.pokemon.PastEvolution
 import app.pokeplan.plan.MiniQuests
 import app.pokeplan.app.world.worldSettle
 import app.pokeplan.app.plan.completeMiniQuest
 
-fun GameStore.undoFeed(id: String): Boolean {
-    val (was, after, used) = lastFeed ?: return false
-    if (was.id != id) return false
-    var undone = false
-    update { d ->
-        if (d.player.pokemon.firstOrNull { it.id == id } != after || d.player.inventory.addCapped(Items.RARE_CANDY, used).second > 0) d
-        else {
-            undone = true
-            d.copy(player = d.player.copy(inventory = d.player.inventory.add(Items.RARE_CANDY, used), pokemon = d.player.pokemon.map { if (it.id == id) was else it }))
-        }
+internal class Feed(val raises: List<LevelRaise>, val candies: Int)
+
+fun GameStore.undoFeed(id: String): Boolean = undoLastFeed { feed -> feed.raises.singleOrNull()?.before?.id == id }
+
+fun GameStore.undoLevelUps(plan: LevelPlan): Boolean = undoLastFeed { feed -> feed.raises === plan.raises }
+
+private fun GameStore.undoLastFeed(isIt: (Feed) -> Boolean): Boolean {
+    val feed = lastFeed?.takeIf(isIt) ?: return false
+    val fed = feed.raises.associateBy { it.after.id }
+    val undone = commit { d ->
+        val untouched = d.player.pokemon.count { p -> fed[p.id]?.after == p } == fed.size
+        if (!untouched || d.player.inventory.addCapped(Items.RARE_CANDY, feed.candies).second > 0) d to false
+        else d.copy(player = d.player.copy(
+            inventory = d.player.inventory.add(Items.RARE_CANDY, feed.candies), pokemon = d.player.pokemon.map { fed[it.id]?.before ?: it },
+        )) to true
     }
     if (undone) lastFeed = null
     return undone
@@ -44,10 +51,23 @@ fun GameStore.feedRareCandy(id: String, count: Int = 1): Int {
         }
         if (used == 0) return@commit d to null
         val bag = d.player.inventory.remove(Items.RARE_CANDY, used)
-        d.copy(player = d.player.copy(inventory = bag, pokemon = d.player.pokemon.map { if (it.id == id) p else it })) to Triple(first, p, used)
+        d.copy(player = d.player.copy(inventory = bag, pokemon = d.player.pokemon.map { if (it.id == id) p else it })) to Feed(listOf(LevelRaise(first, p)), used)
     }
     if (fed != null) lastFeed = fed
-    return fed?.third ?: 0
+    return fed?.candies ?: 0
+}
+
+fun GameStore.levelUpMany(shown: LevelPlan): LevelPlan? {
+    val done = commit { d ->
+        val plan = LevelPlan.of(d.player.pokemon, shown.raises.map { it.before.id }.toSet(), shown.level)
+        if (plan.raises.isEmpty() || !plan.sameAs(shown) || !d.player.inventory.has(Items.RARE_CANDY, plan.candies)) return@commit d to null
+        val after = plan.raises.associate { it.after.id to it.after }
+        d.copy(player = d.player.copy(
+            inventory = d.player.inventory.remove(Items.RARE_CANDY, plan.candies), pokemon = d.player.pokemon.map { after[it.id] ?: it },
+        )) to plan
+    }
+    if (done != null) lastFeed = Feed(done.raises, done.candies)
+    return done
 }
 
 fun GameStore.evolutionOptions(id: String): List<EvolutionOption> {
@@ -95,7 +115,7 @@ fun GameStore.levelProgress(p: OwnedPokemon): Float {
 fun GameStore.candiesNeeded(p: OwnedPokemon): Int = p.candiesNeeded(partnerLevel(p))
 
 internal fun GameStore.partnerLevel(p: OwnedPokemon, d: AppData = data): Int =
-    d.player.pokemon.filter { it.inParty && !PartyIds.isPerson(it.partyId) }.maxOfOrNull { it.level } ?: p.level
+    PartyBest.level(d.player.pokemon) ?: p.level
 
 fun GameStore.pet(pokemonId: String? = null): Int {
     fun target(d: AppData) = if (pokemonId == null) d.player.buddy else d.player.pokemon.firstOrNull { it.id == pokemonId }

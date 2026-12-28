@@ -311,8 +311,7 @@ class GameStore(
 
     val perks: PerkBonuses get() = data.perks
 
-    /** The latest [feedRareCandy] as (Pokémon before, Pokémon after, candies used), so [undoFeed] can tell whether anything changed since. */
-    internal var lastFeed: Triple<OwnedPokemon, OwnedPokemon, Int>? = null
+    internal var lastFeed: Feed? = null
 
     fun sees(feature: Feature): Boolean =
         TrainerRank.isVisible(feature, data.player.trainerPoints) || (feature == Feature.GUARDIANS && guardianCandidates.isNotEmpty())

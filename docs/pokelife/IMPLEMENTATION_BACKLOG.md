@@ -18,8 +18,6 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 
 **States:** *written* means the code is in an open pull request and not merged; *under way* means someone is on it; *open* means nobody is. Checked on 28 December 2026.
 
-**First of all** (owner, 28 December 2026): level up many Pokémon at once, REP-341. Under way.
-
 ### 1. Protect what there is
 
 | Step | Row | From | State |
@@ -124,7 +122,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-341 | **Level up many Pokémon at once** (owner, 28 December 2026): choose many Pokémon, choose the level, and see the candies it needs | - |
 | REP-298 | **Reward and story bugs:** an undated chore pays again if undone and redone another day; restored events can pay a second time; Skip and Put off do nothing on undated chores; "Leave the story" on the introduction reopens it | - |
 | REP-332 | **Two weak spots in the pay.** MINT pays for setting a savings target and nothing on the day it is reached; only "a target was reached" may leave MINT. In PLAN, three tiny E tasks earn more candy than a 50 minute focus session (24 against 20): let focus time count more, with no new cap | Numbers from the simulation; the rules version goes up |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
@@ -248,11 +245,10 @@ CARE and LINK have no rows of their own.
 3. **Home** (F13): should Home get an Add key and show how close the next find is? Today's rule is that Home adds nothing (`FEATURES/DESIGN_SYSTEM.md`, "Home").
 4. **Looking back** (F17): one page for PLAN's week and CARE's year of moods? It would change two earlier decisions: no task statistics, and no looking back in CARE.
 5. **Pause or drop** Level Tower and Flow Shooter (REP-278) and the gallery (REP-310)?
-6. **PLAN's region** was meant to fill in about six weeks. The simulation now has 142 of its 157 species after 90 days, because the full collection was set to about two years. Is the slower pace fine?
-7. Should date sums move from World clock to Everyday sums? Until answered they stay in World clock.
-8. Does "Remind me" stay on each medicine and chore, with only the general switches in Me? Until answered it stays.
-9. The old Firebase key left the repository's files but stays in its history. Is that Firebase project shut down or locked? Only the owner can check, in the Firebase console.
-10. Which module features which side legendary, and which Guardian helps which module (REP-037)?
+6. Should date sums move from World clock to Everyday sums? Until answered they stay in World clock.
+7. Does "Remind me" stay on each medicine and chore, with only the general switches in Me? Until answered it stays.
+8. The old Firebase key left the repository's files but stays in its history. Is that Firebase project shut down or locked? Only the owner can check, in the Firebase console.
+9. Which module features which side legendary, and which Guardian helps which module (REP-037)?
 
 **Never shown to the owner:** the picture, GIF, video, photo details, compass, level, waypoints, sound meter and Locket tools of GEAR, and parts of QR, flashlight and network, because they need a phone; the Android widgets, quick tiles, locks and permission lines. The QR code in full screen was shown and has no answer yet.
 
