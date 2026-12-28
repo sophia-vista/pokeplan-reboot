@@ -41,7 +41,7 @@ object DivePlan {
         return listOfNotNull(
             reach(DiveMoves.attack(DiveMoves.signature(boss))?.range ?: DiveRange.FRONT),
             when {
-                hard != null -> "${hard.name} hits it hard" + if (hard == far) ", even from far" else ""
+                hard != null -> "${hard.name} hits it hard" + if (hard == far) " from far" else ""
                 weak != null -> "Your ${weak.name.lowercase()} is weak here" + if (sick) ", but ailments still work" else ""
                 else -> "None of your moves hit it hard"
             },

@@ -707,6 +707,29 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldTeamMap() {
+        val store = started()
+        listOf(4, 25, 133).forEach { store.grantPokemon(it, "test") }
+        store.worldAssign(1, store.data.player.pokemon.map { it.id }.take(3))
+        store.worldStart(1, "tiny-woods")
+        val world = store.data.world
+        val team = world.teams.first { it.id == 1 }
+        listOf(false, true).forEach { dark ->
+            render("world-team-map-${if (dark) "dark" else "light"}", height = 1170, frames = 24, interact = { scene ->
+                fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+                scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { androidx.compose.ui.semantics.SemanticsActions.OnClick in it.config }
+                    .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                var nanos = 3_000_000_000L
+                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+            }) {
+                PixelTheme(dark) {
+                    Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { app.pokeplan.ui.world.TripRow(AppModel(store), team, "Team 1", "Exploring Tiny Woods: floor 1", null) }
+                }
+            }
+        }
+    }
+
+    @Test
     fun worldGameFrame() {
         val store = started()
         store.worldAssign(1, listOf(store.data.player.pokemon.first().id))
@@ -1240,11 +1263,11 @@ class ScreenshotTest {
 
     @Test
     fun worldDeepDive() {
-        fun shot(name: String, dark: Boolean, run: app.pokeplan.world.DiveState, scale: Float = 1f) {
+        fun shot(name: String, dark: Boolean, run: app.pokeplan.world.DiveState, scale: Float = 1f, frames: Int = 24) {
             val store = started()
             store.diveSave(run)
             val model = AppModel(store)
-            render(name, height = 1170, frames = 24, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
+            render(name, height = 1170, frames = frames, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.DeepDiveView(model, {}) } } }
         }
         fun waits(run: app.pokeplan.world.DiveState, kind: app.pokeplan.world.DiveAskKind) = run.asks.firstOrNull()?.kind == kind
         val fight = expedition { run -> run.floor >= 6 && !app.pokeplan.world.DivePilot.waits(run) && run.foes.count { app.pokeplan.world.DeepDive.visible(run, it.spot) && !it.asleep } >= 2 }
@@ -1262,6 +1285,8 @@ class ScreenshotTest {
         shot("deep-dive-upgrade-large", true, pick, 1.5f)
         shot("deep-dive-boss-large", true, boss, 1.5f)
         shot("deep-dive-next-place", true, expedition { it.floor == 5 && it.atStairs && it.picks == 0 && it.asks.isEmpty() })
+        val struck = expedition { run -> run.floor in 6..9 && !app.pokeplan.world.DivePilot.waits(run) && app.pokeplan.world.DivePilot.turn(run).acts.firstOrNull()?.let { it.move != 0 && it.hits.isNotEmpty() } == true }
+        listOf(11, 15, 19).forEach { shot("deep-dive-move-$it", true, struck, frames = it) }
         shot("deep-dive-low", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.LOW) })
         shot("deep-dive-guard", true, expedition { it.floor > 5 && waits(it, app.pokeplan.world.DiveAskKind.GUARD) })
         shot("deep-dive-shop", true, expedition { waits(it, app.pokeplan.world.DiveAskKind.SHOP) })

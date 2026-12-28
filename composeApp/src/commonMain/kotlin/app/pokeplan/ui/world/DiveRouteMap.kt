@@ -79,6 +79,6 @@ internal fun DiveRouteMap(state: DiveState, ways: List<DiveWay>, modifier: Modif
             }
         }
         val boss = DiveRun.places[DiveRun.place(state.seed, floors.last(), state.after)].boss
-        Text("${Dex.species(boss).name} waits", Modifier.offset(maxWidth / 2 + node / 2 + Spacing.S, y(floors.lastIndex) - Spacing.S).widthIn(max = maxWidth / 2 - node / 2 - Spacing.L), style = MaterialTheme.typography.titleSmall)
+        Text(Dex.species(boss).name + if (wideText()) "" else " waits", Modifier.offset(maxWidth / 2 + node / 2 + Spacing.S, y(floors.lastIndex) - Spacing.S).widthIn(max = maxWidth / 2 - node / 2 - Spacing.L), style = MaterialTheme.typography.titleSmall)
     }
 }

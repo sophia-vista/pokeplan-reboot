@@ -38,6 +38,32 @@ private fun Density.diveMapBounds(width: Float, state: DiveState, size: DiveMapS
     return Rect(Offset(left, Spacing.S.toPx()), Size(wide, dot * state.map.size))
 }
 
+internal fun DrawScope.mapSquare(map: List<String>, spot: DiveSpot, origin: Offset, dot: Float) {
+    if (!DeepDive.open(map, spot)) return
+    val line = max(1f, dot / 4)
+    val corner = origin + Offset(spot.x * dot, spot.y * dot)
+    drawRect(Pixel.Blue, corner, Size(dot, dot), alpha = FLOOR_FILL)
+    fun wall(dx: Int, dy: Int) = !DeepDive.open(map, DiveSpot(spot.x + dx, spot.y + dy))
+    if (wall(0, -1)) drawRect(Color.White, corner, Size(dot, line))
+    if (wall(0, 1)) drawRect(Color.White, corner + Offset(0f, dot - line), Size(dot, line))
+    if (wall(-1, 0)) drawRect(Color.White, corner, Size(line, dot))
+    if (wall(1, 0)) drawRect(Color.White, corner + Offset(dot - line, 0f), Size(line, dot))
+}
+
+internal fun DrawScope.mapStairs(spot: DiveSpot, origin: Offset, dot: Float) {
+    val line = max(1f, dot / 4)
+    fun square(color: Color, side: Float) = drawRect(color, origin + Offset((spot.x + 0.5f) * dot - side / 2, (spot.y + 0.5f) * dot - side / 2), Size(side, side))
+    square(Pixel.Outline, dot * 1.6f + line * 2)
+    square(Color.White, dot * 1.6f)
+    square(Pixel.Outline, dot * 0.5f)
+}
+
+internal fun DrawScope.mapDot(spot: DiveSpot, color: Color, origin: Offset, dot: Float) {
+    val middle = origin + Offset((spot.x + 0.5f) * dot, (spot.y + 0.5f) * dot)
+    drawCircle(Pixel.Outline, dot * 0.7f + max(1f, dot / 4), middle)
+    drawCircle(color, dot * 0.7f, middle)
+}
+
 internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset) {
     if (size == DiveMapSize.OFF) return
     val wide = state.map.first().length
@@ -53,10 +79,6 @@ internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset
         drawRect(Pixel.Outline, middle(spot) - Offset(side / 2 + line, side / 2 + line), Size(side + line * 2, side + line * 2))
         drawRect(color, middle(spot) - Offset(side / 2, side / 2), Size(side, side))
     }
-    fun round(spot: DiveSpot, color: Color) {
-        drawCircle(Pixel.Outline, dot * 0.7f + line, middle(spot))
-        drawCircle(color, dot * 0.7f, middle(spot))
-    }
     fun diamond(spot: DiveSpot, color: Color) {
         fun shape(reach: Float) = Path().apply {
             val c = middle(spot)
@@ -69,25 +91,11 @@ internal fun DrawScope.diveMap(state: DiveState, size: DiveMapSize, hero: Offset
         drawPath(shape(dot * 0.9f + line), Pixel.Outline)
         drawPath(shape(dot * 0.9f), color)
     }
-    fun stairs(spot: DiveSpot) {
-        square(spot, Color.White, dot * 1.6f)
-        square(spot, Pixel.Outline, dot * 0.5f)
-    }
     drawRect(Pixel.Outline, bounds.topLeft, bounds.size, alpha = SHADE)
-    state.seen.forEach { cell ->
-        val spot = DiveSpot(cell % wide, cell / wide)
-        if (!DeepDive.open(state.map, spot)) return@forEach
-        val corner = at(spot)
-        drawRect(Pixel.Blue, corner, Size(dot, dot), alpha = FLOOR_FILL)
-        fun wall(dx: Int, dy: Int) = !DeepDive.open(state.map, DiveSpot(spot.x + dx, spot.y + dy))
-        if (wall(0, -1)) drawRect(Color.White, corner, Size(dot, line))
-        if (wall(0, 1)) drawRect(Color.White, corner + Offset(0f, dot - line), Size(dot, line))
-        if (wall(-1, 0)) drawRect(Color.White, corner, Size(line, dot))
-        if (wall(1, 0)) drawRect(Color.White, corner + Offset(dot - line, 0f), Size(line, dot))
-    }
+    state.seen.forEach { cell -> mapSquare(state.map, DiveSpot(cell % wide, cell / wide), bounds.topLeft, dot) }
     state.items.filter { known(it.spot) }.forEach { square(it.spot, Pixel.Amber, dot * 0.7f) }
-    if (known(state.stairs)) stairs(state.stairs)
+    if (known(state.stairs)) mapStairs(state.stairs, bounds.topLeft, dot)
     state.foes.filter { DeepDive.visible(state, it.spot) }.forEach { diamond(it.spot, Pixel.GateTake) }
-    state.allies.map { it.unit }.filter { it.hp > 0 }.forEach { round(it.spot, Pixel.Meadow) }
-    round(state.hero.spot, Pixel.Yellow)
+    state.allies.map { it.unit }.filter { it.hp > 0 }.forEach { mapDot(it.spot, Pixel.Meadow, bounds.topLeft, dot) }
+    mapDot(state.hero.spot, Pixel.Yellow, bounds.topLeft, dot)
 }

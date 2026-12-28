@@ -764,6 +764,9 @@ internal fun TripRow(model: AppModel, team: WorldTeam, title: String, detail: St
             val body: @Composable () -> Unit = {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     TeamHeading(team, dungeon, members)
+                    if (job != app.pokeplan.world.Pursuit.BATTLE) {
+                        TripMap(dungeon.id, trip.startedAt + team.id, floor, total, walked(model.worldNow.takeIf { it > 0 } ?: store.nowMillis, trip.settledTo, per))
+                    }
                     if (explore) app.pokeplan.world.DungeonModifiers.at(dungeon.id, model.worldNow.takeIf { it > 0 } ?: store.nowMillis)?.let { m ->
                         Text("Today here: ${m.title}, ${m.text}.", style = MaterialTheme.typography.bodyMedium, color = ModifierGreen)
                     }
