@@ -297,6 +297,7 @@ class LinkTables(private val store: DataStore) {
      */
     fun sweepPhotoFiles(nowMillis: Long, graceMillis: Long) {
         val files = store.photoFiles ?: return
+        if (q.liveNames().executeAsList().any { it.startsWith("aside:link:locked:") }) return
         val text = try { store.transaction { opened().second["photos"] } } catch (e: SealedRowsException) { return }
         val referenced = if (text == null) emptySet() else runCatching {
             (JSON.parseToJsonElement(text) as JsonArray).mapNotNull { ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull }.toSet()

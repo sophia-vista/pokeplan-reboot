@@ -117,7 +117,6 @@ object LiveStore {
             runCatching { RetiredBaseRecords.erase(s, backups, now) }.onFailure { Log.w(TAG, "Old Base records not removed this run: ${it.javaClass.simpleName}") }
             runCatching { s.linkTables.sweepPhotoFiles(now, 24 * 60 * 60 * 1000L) }
             if (sealedNow) runCatching { backups.refreshAfterSealing(s.live, now) }.onFailure { Log.w(TAG, "backup refresh failed: ${it.javaClass.simpleName}") }
-            if (recovery.step() == SaveRecovery.Step.FRESH) recovery.keepOldFiles()
             s.live.markInUse()
             recovery.finish()
             runCatching { removeOldFiles(s, backups, recovery) }.onFailure { Log.w(TAG, "old files not removed this run: ${it.javaClass.simpleName}") }
@@ -273,6 +272,7 @@ object LiveStore {
                 }
                 recovery.dropUnfinished()
             }
+            if (step == SaveRecovery.Step.FRESH) recovery.keepOldFiles()
             return Opened(AndroidDatabase.open(context), legacy = step == SaveRecovery.Step.OLDER, restore = step == SaveRecovery.Step.PENDING)
         }
         val gone = !recovery.databaseExists && (recovery.wasLive || step == SaveRecovery.Step.MOVING)

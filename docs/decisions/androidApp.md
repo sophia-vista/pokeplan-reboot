@@ -156,7 +156,7 @@ A new key replaces the old one under the same name for good. `useKeys` makes one
 
 ### Recovery steps
 
-`SaveRecovery` writes its step before it moves the damaged file, so a crash at any point is picked up at the next start. `moving`: the main file goes first, so if it is still there nothing has moved. `pending`: what is at the database's path is an unfinished copy of ours, unless it carries the in-use mark. `older` and `fresh` are the player's answer. A database that was in use and is gone counts as damaged.
+`SaveRecovery` writes its step before it moves the damaged file, so a crash at any point is picked up at the next start. `moving`: the main file goes first, so if it is still there nothing has moved. `pending`: what is at the database's path is an unfinished copy of ours, unless it carries the in-use mark. `older` and `fresh` are the player's answer. A database that was in use and is gone counts as damaged. After a fresh start the picture and note folders are renamed to `<name>.kept`: the new, empty records name none of those files, and the sweep would remove them.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/MainActivity.kt`
 

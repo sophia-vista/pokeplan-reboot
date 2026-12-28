@@ -44,7 +44,13 @@ internal class SaveRecovery(context: Context) {
 
     val oldFilesKept: Boolean get() = keepOld.exists()
 
-    fun keepOldFiles() { keepOld.writeText("kept") }
+    fun keepOldFiles() {
+        keepOld.writeText("kept")
+        for (name in FILE_FOLDERS) {
+            val kept = File(files, "$name.kept")
+            if (!kept.exists() && File(files, name).exists() && !File(files, name).renameTo(kept)) throw IOException("the old files could not be kept")
+        }
+    }
 
     fun olderMillis(): Long? = SAVES.map { File(files, it) }.filter { it.exists() }.maxOfOrNull { it.lastModified() }
 
@@ -56,6 +62,7 @@ internal class SaveRecovery(context: Context) {
         for (name in SAVES + OLD_MODULES) copiesOf(name).forEach { it.delete() }
         files.listFiles { f -> f.isFile && (SAVES + OLD_MODULES).any { f.name.startsWith("$it.unreadable-") } }.orEmpty().forEach { it.delete() }
         for (name in listOf(KEEP_OLD, KEY_MISSING)) File(files, name).delete()
+        for (name in FILE_FOLDERS) File(files, "$name.kept").deleteRecursively()
     }
 
     private fun parts(): List<File> = listOf("", "-wal", "-shm", "-journal").map { File(database.path + it) }
@@ -67,6 +74,7 @@ internal class SaveRecovery(context: Context) {
         private const val LIVE = "live.active"
         const val KEY_MISSING = "backup.key.missing"
         private const val KEEP_OLD = "old.files.kept"
+        private val FILE_FOLDERS = listOf("link-photos", "note-files", "recipe-photos")
         private val SAVES = listOf("save.json", "care.json")
         private val OLD_MODULES = listOf("heal.json", "home.json", "link.json", "integrations.json")
     }

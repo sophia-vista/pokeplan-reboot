@@ -270,12 +270,15 @@ class LiveStoreTest : AndroidTestBase() {
     @Test fun oldModuleFilesStayWhenThePlayerWasToldNothingIsDeleted() {
         damagedWithNoBackupAndOldFiles()
         val heal = File(files, "heal.json").apply { writeText("""{"activities":[{"id":"a1","note":"Oldhealnote"}]}""") }
+        val photo = File(files, "link-photos").apply { mkdirs() }.resolve("p1").apply { writeText("a photo"); setLastModified(1_000L) }
         assertTrue(LiveStore.recoveryPending(context))
         LiveStore.resolveRecovery(context, useOlder = false)
         backedUp()
         processDeath()
         assertNotNull(LiveStore.get(context))
         assertTrue(heal.exists())
+        assertFalse(photo.exists())
+        assertTrue(File(files, "link-photos.kept/p1").length() > 0, "its picture is kept, sealed")
         assertEquals(listOf("Zebracrossingnote"), healStore(context, widgetStore(context)).data.activities.map { it.note }, "and they are not brought in later")
     }
 
