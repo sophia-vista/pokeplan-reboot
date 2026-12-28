@@ -27,6 +27,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.ExecutionException
 
@@ -118,7 +119,7 @@ class AndroidPaperScanner(private val activity: ComponentActivity) : PaperScanne
 
     private fun read(uris: List<Uri>): Pair<Paper?, String?> {
         var problem: String? = null
-        val pages = uris.mapNotNull { shrunk(activity, it) }.map { picture ->
+        val pages = uris.mapNotNull { shrunk(activity, it) }.map(::light).map { picture ->
             val pieces = if (problem != null) emptyList() else try {
                 PaperReader.pieces(BitmapFactory.decodeByteArray(picture, 0, picture.size))
             } catch (e: ExecutionException) {
@@ -128,6 +129,12 @@ class AndroidPaperScanner(private val activity: ComponentActivity) : PaperScanne
             PaperPage(picture, pieces)
         }
         return if (pages.isEmpty()) null to "That picture could not be opened." else Paper(pages) to problem
+    }
+
+    private fun light(picture: ByteArray): ByteArray {
+        if (picture.size <= PICTURE_BYTES) return picture
+        val bitmap = BitmapFactory.decodeByteArray(picture, 0, picture.size) ?: return picture
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 60, it) }.toByteArray()
     }
 
     private fun pdf(paper: Paper): ByteArray {
@@ -140,12 +147,13 @@ class AndroidPaperScanner(private val activity: ComponentActivity) : PaperScanne
                 doc.addPage(sheet)
                 PDPageContentStream(doc, sheet).use { it.drawImage(picture, 0f, 0f, PAGE_WIDTH, height) }
             }
-            java.io.ByteArrayOutputStream().also(doc::save).toByteArray()
+            ByteArrayOutputStream().also(doc::save).toByteArray()
         }
     }
 
     private companion object {
         const val PAGE_WIDTH = 595f
+        const val PICTURE_BYTES = 1_000_000
         const val NO_SCANNER = "Google's scanner is not available on this phone. A picture or a PDF still works."
         const val TOO_SMALL = "This phone has too little memory for Google's scanner. A picture or a PDF still works."
     }

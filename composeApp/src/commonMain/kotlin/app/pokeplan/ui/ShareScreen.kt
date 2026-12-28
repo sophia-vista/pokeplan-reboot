@@ -277,7 +277,7 @@ private fun FromText(model: AppModel, targets: List<AiTarget>, locks: ModuleLock
         targets.filter { it.module == m.name && it.label != RECIPE }.forEach { add(it.label) }
         if (m == Module.PLAN) add(NOTE)
     }
-    var picked by remember(text) { mutableStateOf("") }
+    var picked by remember(text) { mutableStateOf(if (receipt != null) NOTE else "") }
     val kind = picked.takeIf { it in kindsOf(module) } ?: kindsOf(module).first()
     val drafts = remember(text) { mutableStateMapOf<String, Draft>() }
     val shut = locks.locked(module.name)
