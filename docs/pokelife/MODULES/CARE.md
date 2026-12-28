@@ -126,15 +126,16 @@ CARE's Settings holds what belongs to CARE alone: the breathing vibration and th
 
 ## As built
 
-**Small parts the rules above do not name**
-
 - **Journal prompts:** a question to write about, with Another question and Not this. Kept, but behind one small key, so the page stays empty for writing (REP-177).
 - **Tracked urges** on the diary card can be added and stopped.
 - **Care trends in Me:** the month of moods, and each feeling or urge week by week.
-
 - The three domains Routines, Calm and Dream each have their own page, with everything above unless listed below.
 - For seven days after a paid break, a routine or a skill, arriving visitors lean toward certain types (Water and Fairy, Normal, Grass; half as likely again). The player is not told (owner, 22 December 2026).
 - Everything CARE stores is sealed with the phone's key: routines and the days ticked, breaks, skills, visitors and settings too. Without the key CARE shows nothing of its own and writes nothing.
+
+## Decided, not built
+
+Nothing.
 
 ## Ideas
 

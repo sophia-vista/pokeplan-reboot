@@ -54,10 +54,10 @@ class WorldPagesTest {
         fun hasControl(label: String) = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }.any { n -> n.config.contains(SemanticsActions.OnClick) && label in words(n) }
 
         fun press(label: String) {
-            var waits = 0
-            while (!hasControl(label) && waits++ < 20) settle(5)
+            val deadline = System.nanoTime() + 10_000_000_000
+            while (!hasControl(label) && System.nanoTime() < deadline) settle(5)
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
-            val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label")
+            val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label among ${all.filter { it.config.contains(SemanticsActions.OnClick) }.map { words(it).trim() }}")
             node.config[SemanticsActions.OnClick].action?.invoke()
             settle()
         }
@@ -65,10 +65,11 @@ class WorldPagesTest {
 
     private fun page(model: AppModel, block: Page.() -> Unit) {
         model.module = Module.WORLD
-        val scene = ImageComposeScene(width = 540, height = 3000, density = Density(1.5f, 1f)) {
+        val queue = TestThreadQueue()
+        val scene = ImageComposeScene(width = 540, height = 3000, density = Density(1.5f, 1f), coroutineContext = queue) {
             PixelTheme { Box(Modifier.fillMaxSize()) { app.pokeplan.ui.world.WorldScreen(model) } }
         }
-        try { Page(scene).apply { settle() }.block() } finally { scene.close() }
+        try { Page(scene, queue).apply { settle() }.block() } finally { scene.close() }
     }
 
     @Test

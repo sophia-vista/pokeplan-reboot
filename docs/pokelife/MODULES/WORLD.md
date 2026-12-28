@@ -30,8 +30,8 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 
 | Place | Holds |
 |---|---|
-| **Explore** | Two views: **Atlas** (regions, maps, dungeons, legendary quests, story progress) and **Guild** (jobs) |
-| **Expeditions** | Three views: **Explore**, **Gather**, **Battle**. Teams, sending, recall |
+| **Map** | Regions and their places, raids, legendary quests, story progress, each region's own game. **Jobs** in its header opens the board |
+| **Teams** | Three views: **Explore**, **Gather**, **Battle**. Teams, sending, recall |
 | **Town** | Facilities, Café, Kecleon, Mega Stones, Form Items, Swap Shop, Dojo, and the way to Finds and Skills |
 | **Journal** | Log, Research, Story, Records |
 | **Game Corner** | Optional games that shorten a trip |
@@ -53,7 +53,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - **Every game** has one frame: its name, the team it helps, the score, the board and one line of rules. Going back counts what was done.
 - **Story scenes** fill the screen, with the text in a box over the picture and the speaker's portrait. No black bands.
 
-### Explore: Atlas
+### Map
 
 - One region shows at a time. Each has its own places, story and Guardians. Teams, rank, Poké, Bag and Town are shared by all.
 - The regions are Rescue Team, Explorers, Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos, Alola, Galar, Paldea and Hisui.
@@ -76,7 +76,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - **Rescue Team** has five: Tiny Woods (5 floors), Thunderwave Cave (8), Mt. Steel (10), Frosty Forest (12), Sky Tower (18, Guardian).
 - **Explorers** has nine: Beach Cave (5), Drenched Bluff (8), Waterfall Cave (12), Crystal Cave (12), Crevice Cave (14), Sealed Ruin (16), Hidden Land (16), Temporal Tower (20, Guardian), and after the story the Spacial Rift (25 floors, 5 hours a floor).
 
-### Explore: Guild
+### Jobs
 
 - The board opens at chapter 2 of Rescue Team or of Explorers. **Eight jobs at a time** across the three lists below. A job not yet done can be given up. No job expires.
 - A job says who asks, what for, where, what it needs and what it pays. A job that cannot be taken says why.
@@ -106,7 +106,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 
 - **A daily offer pays** Poké by the floor asked and one prize: Rare Candy, a vitamin, a Nature Mint, an Ability Capsule or an evolution stone. One offer in ten brings a Pokémon instead of an item.
 
-### Expeditions: teams
+### Teams
 
 - Exploring, Gathering and Battling each have **four teams from the first day**, one more with each rank of that view, up to eight.
 - A team has up to four Pokémon. A Pokémon is on one team at a time, across all three views, and nothing moves one off another team silently.
@@ -121,7 +121,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 - **One tap:** Send again (same team, same place), Send all idle (each idle team to its last place, or the best open one), Fill empty teams, Recall all.
 - **All teams** shows every team of the three views on one page with what it is doing.
 
-### Expeditions: how a trip runs
+### How a trip runs
 
 - **Time decides, not the screen.** The same trip gives the same floors and finds whether it is settled often or once. A trip never needs the app open.
 - **A trip repeats** from floor 1 after the top, until it is recalled or turned back.
@@ -184,7 +184,7 @@ The first floor and every Normal dungeon always clear, so a new player is never 
 - **Today's bonus:** about a third of dungeons have one each day (UTC). It is 20% more Poké, berries 20 points likelier, treasure 4 points likelier, or 20% more finds.
 - **Evolution Trials:** some special evolutions are done by a team member reaching a set floor of a dungeon in the right region. Evolutions that ask for a long walk are done at floor 5 of any dungeon.
 
-### Expeditions: Gather and Battle
+### Gather and Battle
 
 They are sent and shown exactly like Exploring. They differ in what a floor pays. Nothing in one view is needed for another, and an hour of each should be worth about the same.
 
@@ -212,7 +212,7 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 | **Mine** | Berries, stones of the place's types | Fossils, Pearls, Stardust | Z-Crystals, Bottle Cap, Nugget |
 | **Fish** | Berries, Pearls | Big Pearls, Stardust, a water Pokémon now and then | Nuggets, Vitamins |
 
-Kecleon's daily shelf can hold a type Lure (400 Poké), a Super Lure or a region Lure (600). A Gold treasure box can hold a rare Lure. Rules in `FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
+Kecleon's daily shelf can hold a type Lure (400 Poké), a Super Lure or a region Lure (600). A Gold treasure box can hold a rare Lure. Rules in `../FEATURES/POKEMON_ECOSYSTEM.md`, "Lures".
 
 Anything besides a berry is a rare draw: one in 24 for the level 1 and level 2 items, one in 60 for the level 3 items. **Pearls, Big Pearls, Stardust and Nuggets** are sold to Kecleon for Poké (60, 200, 120, 500).
 
@@ -281,13 +281,13 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
 
-### Rescue Base
+### Region games
 
-A standalone incremental game, opened from Rescue Team on the map. Its rules are in `RESCUE_BASE.md`; the Game Corner rules do not apply to it.
+Each region has one deep game of its own, opened from that region on the map (owner, 26 December 2026). They pay recruits and small items, and a Pokémon that joined from a game transfers for a quarter. Gummis and IQ work the same way in each, with separate progress. The Game Corner rules do not apply to them. Rules in `REGION_GAMES.md`, `RESCUE_BASE.md`, `DEEP_DIVE.md`, `CONTESTS.md` and `POKEATHLON.md`.
 
 ### Extras
 
-Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All are built (REP-204), optional, never expire and cannot be missed. A first-time prize is paid once. Numbers are *(tune)*.
+Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All are built, optional, never expire and cannot be missed. A first-time prize is paid once. Numbers are *(tune)*.
 
 **In a Battle fight** one member of a team transforms, the first that can in this order. None can lower a team's power.
 
@@ -315,10 +315,6 @@ Chosen by the owner from `../DRAWINGS/world-extras.png` on 23 December 2026. All
 
 **Max Lair.** On the raid den page. All free teams go for 24 hours when their power together reaches 300, and come home with a choice of 3 of the lair legendaries. It opens again 7 days later.
 
-**Contests.** The Contests game (Hoenn, opened from the map): five contests, a saved five-turn show and ribbons won by each Pokémon. Its rules are in `CONTESTS.md`.
-
-**Pokéathlon** (Johto, opened from the map), after HeartGold and SoulSilver: festivals of three events for a team of three. Rules in `POKEATHLON.md`.
-
 **Honours.** Ribbons, event medals, a Tower mark (floors 10, 25 and 50) and an explorer's mark (25 dungeon clears as a member) belong to the Pokémon and are shown on its page, where one can be picked as its title. Each complete set (all four ribbons of a category, all five gold medals, the floor 50 mark, the explorer's mark) adds 2% to its power in World, 10% at most.
 
 ### Exploration Rank and skills
@@ -327,12 +323,12 @@ Only WORLD earns Exploration XP: from floors, floor events, choices and jobs.
 
 | Rank | XP | Exploring teams |
 |---|---:|---:|
-| Normal | 0 | 2 |
-| Bronze | 300 | 2 |
-| Silver | 1,500 | 3 |
-| Gold | 6,000 | 3 |
-| Platinum | 20,000 | 4 |
-| Diamond | 60,000 | 4 |
+| Normal | 0 | 4 |
+| Bronze | 300 | 5 |
+| Silver | 1,500 | 6 |
+| Gold | 6,000 | 7 |
+| Platinum | 20,000 | 8 |
+| Diamond | 60,000 | 8 |
 
 | Skill | Each level adds |
 |---|---|
@@ -386,11 +382,11 @@ Treasure is points of chance on a floor. Galar's birds are shown everywhere as t
 - **Mythical invitations:** seven optional episodes, each with its own Mythical Pokémon, which then joins as a Find, once: Hoopa, Victini, Celebi, Jirachi, Marshadow, Shaymin, Darkrai.
 - **The player is the Witness** and has no figure on screen. The buddy is the companion. Changing buddy resets nothing and gives no advantage. Lines suit whoever it is.
 - **Regions retell the games' stories** with Pokémon only: known characters, places, conflicts and big moments, not scene for scene. Rescue Team and Explorers stay two separate stories. There is no shared timeline. Each is another world's version of its game, where a Mythical drops the pair for its own amusement: Mew for Rescue Team, Hoopa for Explorers. The lines say so at the start and at the way home. It is never a memory of the past.
-- A region follows five parts (arrival, investigation, awakening, confrontation, resolution), and its box legendary is felt from the start. Premises are in `docs/regional-storylines.md`.
+- A region follows five parts (arrival, investigation, awakening, confrontation, resolution), and its box legendary is felt from the start. The frame and the stories still to tell are in `../FEATURES/STORIES.md`.
 - **Scenes** can be skipped, resumed and watched again. Skipping ends in the same state as watching. Story choices are only remembered in later lines and never decide a reward or a dungeon. Each choice keeps one answer: the latest pick replaces the earlier one, and Skip keeps it.
 - The lines of the episode being watched can be read again in a log. Lines can also advance by themselves (off unless turned on), and always wait at a choice.
 - Dialogue is written by hand, in character, without filler.
-- How a scene is written and staged is in `docs/world-story-engine.md`. No music without a licensed source, and no drawn weather.
+- How a scene is written and staged is in `../FEATURES/STORIES.md`. No music without a licensed source, and no drawn weather.
 
 **A chapter opens** by rank and by how many different dungeons of that region have been cleared, so repeating an easy one does not count.
 
@@ -417,17 +413,17 @@ Treasure is points of chance on a floor. Galar's birds are shown everywhere as t
 
 ## As built
 
-Checked in the code at 0.389.0.
+Checked in the code at 0.525.0.
 
 - **The overview** shows a team's lead, Exploration Rank and Poké, then what is happening now, each fact once: a choice waiting, teams out, Gather and Battle, jobs ready, Finds. With nothing waiting and a team free, it offers the next place. After a trip, a report card lists floors, setbacks, finds, hauls and fights.
 - The **Menu** key lists Today, Map, Teams, Town, Journal, Game Corner and Settings. Finds and Skills are in Town's Menu, Research notebook and All events in the Journal's.
 - **Settings** has no switch of its own, only the line to Me's notifications, where the World job alert and World news are. Reduce motion stops the scrolling floors.
 - **Settling** happens on opening WORLD, on returning to the app, before each team action, from the widget, and at a silent alarm for the next floor. While WORLD is open one timer waits for the next floor. Nothing polls.
-- **Alerts:** only the finished job. It is on by default and is not in the shared reminder engine. Berry, Investigate and Story jobs cannot be forecast.
+- **Alerts:** the finished job, on by default, and World news, off by default. Neither goes through the shared reminder engine, so quiet hours and rest days do not hold them yet (REP-309). Berry, Investigate and Story jobs cannot be forecast.
 - **The widget** shows rank, Exploring teams, Finds and jobs ready, and opens WORLD.
-- **Maps:** Rescue Team, Explorers, Kanto, Johto, Hoenn and Sinnoh. The other six are lists, because no game map art was found. Marker positions were placed by eye.
+- **Maps:** Rescue Team, Explorers, Kanto, Johto, Hoenn and Sinnoh. The other six are lists: map art was found but is not in the app (`docs/ASSETS/OPEN_ITEMS.md`). Marker positions were placed by eye.
 - **Jobs** exist for the two Mystery Dungeon regions, Kanto, Johto, Hoenn and Sinnoh.
-- **The team picker** shows the 20 strongest from the PC. Search covers the whole PC.
+- **The team picker** shows the 24 strongest from the PC. Search covers the whole PC.
 - **Stories:** every chapter of all twelve regions has an episode. Rescue Team and Explorers also have episodes after the story.
 - WORLD still keeps its own Exploration XP and its unopened treasure boxes.
 
@@ -436,7 +432,7 @@ Checked in the code at 0.389.0.
 | Item | Backlog |
 |---|---|
 | Settlements and routes on the maps | REP-037 |
-| Alerts for Finds and story moments | REP-037 |
+| Alerts for story moments. Finds and Guardians have World news | REP-037 |
 | Something to do in a region after its story | REP-037 |
 | Further Mythical episodes | REP-037 |
 | Later regions, one each: other Mystery Dungeon continents, Orre, the Ranger regions (Fiore, Almia, Oblivia) | REP-037 |
@@ -446,7 +442,6 @@ Checked in the code at 0.389.0.
 | Jobs for Unova, Kalos, Alola, Galar, Paldea and Hisui | REP-271 |
 | Power that also counts stats, conditional abilities and what a move does | REP-271 |
 
-The wider list of optional Pokémon activities behind "Extras" is in `../FEATURES/POKEMON_ECOSYSTEM.md`.
 
 ## Ideas
 
@@ -456,4 +451,4 @@ The wider list of optional Pokémon activities behind "Extras" is in `../FEATURE
 - A cry that bends over its length, or follows voice acting. The cries would have to be made again outside the app.
 - **Open:** which module features which side legendary, and which Guardian helps which module?
 - **Open:** do spin-off settings each become a region of their own? Assumed yes.
-- **One small game per region** (owner's idea, 26 December 2026): Rescue Base is Rescue Team's (`RESCUE_BASE.md`); every other region gets its own, different game, planned in `REGION_GAMES.md`. Decided 26 December 2026: they pay recruits and small items; a Pokémon from a game transfers for a quarter; Explorers comes first, as **Guild Expedition** (turn-based Mystery Dungeon, go deeper or leave with the bag); Gummis and IQ work the same way in every game, with separate progress.
+
