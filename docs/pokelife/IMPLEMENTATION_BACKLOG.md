@@ -41,7 +41,7 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 
 | Step | Row | From | State |
 |---|---|---|---|
-| Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Written, branch `design/world-region-screens` |
+| Region game screens decluttered | REP-331 | The owner, 28 December 2026 | Done, branch `design/world-region-screens` |
 | Each dungeon has its own floors; Rescue Base makes its battle room once | REP-334 | E1, E15 | Done, PR 875 |
 | Guild Expedition: water, ragged rooms, no favour for big rooms | REP-280 | E2 | Open, after REP-331 |
 | Real move data and ranges | REP-335 | E3 | Open |
@@ -96,7 +96,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-331 | **Region game screens decluttered:** one kind of move key, team picker and battle panel, one main key a screen, less text, one small header, no menu key. Rules in `MODULES/REGION_GAMES.md`, "What always holds" | Merge after PR 871 and 872; pictures of the built screens for the owner first |
 | REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
 | REP-280 | **Guild Expedition, what is left:** water and ragged rooms are switched off though the art is in the app; of six floors the one with most room is kept, so one huge room comes up too often; an old fix opens about 8 wall squares a floor. `MODULES/DEEP_DIVE.md` | - |
 | REP-326 | **Battle systems, what is left:** move effects and attack poses in Guild Expedition's own fights. The effects, the grid engine and Rescue Base's poses are built. `MODULES/DEEP_DIVE.md`, "The grid engine" | - |
@@ -128,7 +127,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; one way to draw walls, with the floor code moved out of the launcher; one base for the module stores and one reminder planner. The guard (`SharedPartsTest`) also watches type strengths, walls and time away | Pictures first for each change to a screen. No change to saved data |
+| REP-327 | **One set of shared parts and engines** (owner, 27 December 2026). Every screen moves onto the parts in `FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the copies go. Built: the rules, the guard, the WORLD game kit, one set of move, picker and battle parts for the region games (REP-331), one divider, one pop-up, taps on rows, swipe to delete and one style for most forms. Left, in this order: the last forms and dates (with REP-177, 221); module pages (with REP-163); widgets in the app's colours with a dark version; one way to draw walls, with the floor code moved out of the launcher; one base for the module stores and one reminder planner. The guard (`SharedPartsTest`) also watches type strengths, walls and time away | Pictures first for each change to a screen. No change to saved data |
 | REP-163 | **Module pages, what is left:** GEAR as a row at the top of the Modules list (today a header key); item icons and one large chart on the domain pages that lack them (HEAL is done). `FEATURES/DESIGN_SYSTEM.md`, "Moving around" | - |
 | REP-177 | **Visual polish left, module by module.** Even gaps and key sizes on the inner pages, Berry plots text off its frame. Fewer frames (BASE, CARE, LINK and WORLD not done). The last forms in the one style: food, memory, routine steps, tracker, question sets, quick add. Empty modules: scene, one sentence, one key. The journal's questions behind one key, ready examples only while a page is empty. "Log care" and "Log maintenance done" reworded to the verb rule. Rules in `FEATURES/DESIGN_SYSTEM.md`, "Frames and page layout", "Forms and typed values" and "Wording" | Before and after pictures for the owner |
 | REP-178 | **An automatic layout check** on gaps and sizes, with before and after pictures for the owner's yes | Best built before the rest of REP-177 |

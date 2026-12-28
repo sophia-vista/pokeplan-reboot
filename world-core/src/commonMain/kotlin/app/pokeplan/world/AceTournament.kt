@@ -123,6 +123,15 @@ object AceTournament {
     fun type(foe: AceFoe): PokemonType? =
         foe.forms.flatMap { it.types }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { it.value > 1 }?.key
 
+    private fun plain(name: String): String = name.lowercase().filter { it.isLetterOrDigit() }
+
+    private val typesByName: Map<String, PokemonType> by lazy { Dex.moves.associate { plain(it.name) to it.type } }
+
+    fun type(mon: AceMon, move: AceMove): PokemonType? {
+        val wanted = plain(move.name)
+        return mon.set.moves.firstOrNull { plain(it) == wanted }?.let(Dex::move)?.type ?: typesByName[wanted]
+    }
+
     private fun stats(spread: StatSpread): AceStats =
         AceStats(spread.hp, spread.attack, spread.defense, spread.spAttack, spread.spDefense, spread.speed)
 

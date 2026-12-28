@@ -89,7 +89,7 @@ internal fun Stands(points: Int?) {
 private val showdownCache = BitmapCache(CacheBudget.STILL_SPRITES)
 
 @Composable
-internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
+internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit) {
     var game by remember { mutableStateOf<Game?>(null) }
     var seed by remember { mutableStateOf(0L) }
     val world = model.data.world
@@ -110,8 +110,8 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit, menu: @Com
     val scroll = rememberScrollState()
     LaunchedEffect(game) { scroll.scrollTo(0) }
     SectionScaffold(
-        open?.title ?: "Game Corner", null, onBack = if (open == null) onBack else ::leave,
-        color = Module.WORLD.look.header, trailing = if (open == null) menu else ({}), scroll = false,
+        open?.title ?: "Game Corner", if (open == null) "${Game.entries.size} games" else world.gameBest[open.name.lowercase()]?.takeIf { it > 0 }?.let { "Best $it" } ?: open.short,
+        onBack = if (open == null) onBack else ::leave, color = Module.WORLD.look.header, scroll = false, region = true,
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (open == null) Spacing.L else Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (open == null) {

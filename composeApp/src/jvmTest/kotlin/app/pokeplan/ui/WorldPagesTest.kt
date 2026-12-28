@@ -147,6 +147,19 @@ class WorldPagesTest {
     }
 
     @Test
+    fun noRegionGameCarriesTheMenuKeyAndTheOtherPagesDo() {
+        val games = listOf(
+            WorldSection.RESCUE, WorldSection.DIVE, WorldSection.UNDERGROUND, WorldSection.SAFARI, WorldSection.AVENUE, WorldSection.MAISON, WorldSection.PELAGO,
+            WorldSection.STADIUM, WorldSection.VILLAGE, WorldSection.ACE, WorldSection.CONTESTS, WorldSection.ATHLON, WorldSection.GAMES,
+        )
+        games.forEach { game -> val model = model().also { it.worldSection = game }; page(model) { assertTrue(!hasControl("Menu"), "$game") } }
+        listOf(WorldSection.TEAMS, WorldSection.TOWN, WorldSection.ARCHIVE).forEach { shown ->
+            val model = model().also { it.worldSection = shown }
+            page(model) { assertTrue(hasControl("Menu"), "$shown") }
+        }
+    }
+
+    @Test
     fun aGuardianLetsTheNextRegionOpenFromTheMap() {
         val model = withWorld(coins = 10_500) { world, _ -> world.copy(layersDone = setOf("rescue"), discovered = (1..15).toSet()) }
         val pick = app.pokeplan.world.WorldRegions.offers(model.data.world, model.data.player.pokemon).first()
@@ -202,6 +215,37 @@ class WorldPagesTest {
         val model = restart("Not enough storage for a backup.")
         assertEquals(70_000, model.data.world.xp)
         assertNull(model.data.world.regions)
+    }
+
+    @Test
+    fun theMaisonFillsATeamFromMore() {
+        val model = model()
+        listOf(448, 445, 94).forEach { model.store.grantPokemon(it, "test") }
+        model.worldSection = WorldSection.MAISON
+        page(model) {
+            press("More")
+            press("Team")
+            press("Choose from your Pokémon")
+            listOf("Lucario", "Garchomp", "Gengar").forEach { press(it) }
+            assertTrue(shows("3 of 3"))
+            press("Done")
+            press("Save team")
+            assertEquals(setOf(448, 445, 94), model.data.world.maison.team(app.pokeplan.world.MaisonLine.SINGLES).map { it.species }.toSet())
+        }
+    }
+
+    @Test
+    fun aTeamPickerNarrowsByType() {
+        val model = model()
+        listOf(94, 6).forEach { model.store.grantPokemon(it, "test") }
+        model.worldSection = WorldSection.CONTESTS
+        page(model) {
+            press("Cool contest")
+            assertTrue(hasControl("Charizard") && hasControl("Gengar"))
+            press("Any type")
+            press("Ghost")
+            assertTrue(hasControl("Gengar") && !hasControl("Charizard"))
+        }
     }
 
     private fun story(model: AppModel, block: Page.() -> Unit) {

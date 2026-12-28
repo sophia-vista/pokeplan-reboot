@@ -144,6 +144,25 @@ class MaisonTest {
     }
 
     @Test
+    fun aPickerShowsEachFinalFormOnceStrongestFirst() {
+        val copies = MaisonTeams.copies(listOf(owned("a", 92), owned("b", 94), owned("c", 448), owned("m", 150)))
+        assertEquals(setOf(94, 448), copies.map { it.first().species }.toSet())
+        assertEquals(listOf("a", "b"), copies.first { it.first().species == 94 }.map { it.owned })
+        val totals = copies.map { MaisonTeams.total(it.first().info) }
+        assertEquals(totals.sortedDescending(), totals)
+    }
+
+    @Test
+    fun aTeamTakesASpeciesOnceAndAPokemonOnce() {
+        val same = listOf(copy("a", 94), copy("b", 94))
+        assertEquals("a", MaisonTeams.next(same, emptyList())?.owned)
+        assertNull(MaisonTeams.next(same, listOf(copy("z", 94))))
+        val eevee = owned("e", 133)
+        val forms = MaisonTeams.finals(eevee).map { MaisonTeams.copy(eevee, it) }
+        assertNull(MaisonTeams.next(listOf(forms[1]), listOf(forms[0])))
+    }
+
+    @Test
     fun aStyleNeedsAWholeTeamOfYourOwn() {
         val ghosts = listOf(copy("a", 94), copy("b", 609), copy("c", 709))
         assertTrue(MaisonStyle.ONE_TYPE in MaisonTeams.styles(MaisonLine.SINGLES, ghosts))

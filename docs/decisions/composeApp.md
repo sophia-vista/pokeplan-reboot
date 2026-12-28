@@ -3010,3 +3010,21 @@ The room, its tiles and the foe all go by the floor that is held on screen for a
 ### Walls use the full wall sheet
 
 Walls are drawn from the tileset's `-auto` sheet with all 47 pieces. The nine-piece sheet has none for a wall one square thick. `tiny-woods` reads from `rr-14`, the same tileset in full, because the third ground square of the old sheet is the edge of a pond.
+
+## Region game screens, 28 December 2026
+
+### Even rows and pixel keys
+
+`EvenGrid` gives a row one height by asking each cell for its smallest height. `PixelButton` draws its label inside a `BoxWithConstraints`, which cannot answer that question and crashes. So `EvenGrid`, `MoveKeys` and `PickKeys` hold `Text` cells only; a row of `PixelButton`s is a plain `Row` with weights.
+
+### Two Pokémon with the same name
+
+The team pickers show no level (owner). The level is still read out by a screen reader, and "By level" still sorts, so two Pokémon of one species can be told apart.
+
+### Move types in the Ace Tournament
+
+The battle engine names a move and its uses, not its type. `AceTournament.type` looks the move up in the Pokémon's own set first and by name second. A move the Dex does not know shows no type plate.
+
+### No menu key in a region game
+
+The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.

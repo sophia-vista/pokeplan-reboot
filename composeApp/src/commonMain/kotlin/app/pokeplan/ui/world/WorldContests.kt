@@ -195,26 +195,17 @@ private fun Entrants(model: AppModel, kind: ContestKind, pick: (String) -> Unit)
     val world = model.data.world
     val all = model.data.player.pokemon
     val suits = remember(all, world.contestSets, kind) { all.associate { it.id to Contests.suits(world, kind, it) } }
-    val fit = PickSort("Best fit", compareByDescending<OwnedPokemon> { suits[it.id] ?: 0 }.thenByDescending { it.level })
+    val last = world.contestLast[kind.name]
+    val faces = remember(suits, last) {
+        all.sortedWith(compareByDescending<OwnedPokemon> { it.id == last }.thenByDescending { suits[it.id] ?: 0 }.thenByDescending { it.level })
+            .map { p -> teamFace(p, suitWords(suits[p.id] ?: 0)) }
+    }
     WorldHead("${kind.label} contest")
     Types(kind.types)
-    @Composable
-    fun row(p: OwnedPokemon) {
-        val rank = Contests.rank(world, kind, p.id)
-        val count = suits[p.id] ?: 0
-        FactRow(
-            p.nickname, "Level ${p.level}, $count ${if (count == 1) "move suits" else "moves suit"}", lead = { OwnedFace(p) },
-            trail = { if (rank > 0) RibbonIcon(ribbon(kind, rank), "${Contests.RANKS[rank - 1]} ribbon") }, chevron = true, onClick = { pick(p.id) },
-        )
-    }
-    all.firstOrNull { it.id == world.contestLast[kind.name] }?.let {
-        Column {
-            Soft("Last time")
-            row(it)
-        }
-    }
-    WorldPokemonPicker(all, listOf(fit, byLevel, byName)) { row(it) }
+    TeamGrid(faces, one = true, best = "Best fit") { pick(it.id) }
 }
+
+private fun suitWords(count: Int): String = if (count == 0) "" else if (count == 1) "1 suits" else "$count suit"
 
 @Composable
 internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, start: (() -> Unit)?) {
@@ -244,7 +235,10 @@ internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, star
     Types(kind.types)
     if (!choosing) {
         ConditionRow(model, kind, p) { blending = true }
-        moves.forEach { MoveCard(it, listOfNotNull(if (Contests.fits(kind, it)) "Suits" else null, Contests.effect(it)?.label)) }
+        MoveKeys(moves.size) { at, modifier ->
+            val m = moves[at]
+            MoveKey(m.name, m.type, modifier, note = listOfNotNull(if (Contests.fits(kind, m)) "Suits" else null, Contests.effect(m)?.label).joinToString(". "))
+        }
         if (moves.isEmpty()) Soft("No moves yet, so it will Struggle.")
         if (start != null) {
             if (world.contest != null) Soft("Starting ends your saved show.")
@@ -261,33 +255,17 @@ internal fun Backstage(model: AppModel, kind: ContestKind, p: OwnedPokemon, star
     PixelButton("Done", { choosing = false }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
     remember(p.id, p.level, kind) { Moveset.learnable(p).sortedWith(compareByDescending<MoveInfo> { it.identifier in chosen }.thenByDescending { Contests.fits(kind, it) }) }.forEach { m ->
         val on = m.identifier in chosen
-        MoveCard(m, listOfNotNull(if (on) "Chosen" else null, if (Contests.fits(kind, m)) "Suits" else null) + effectLines(m), marked = on) {
+        MoveKey(
+            m.name, m.type, Modifier.fillMaxWidth(), tag = listOfNotNull(if (on) "Chosen" else null, if (Contests.fits(kind, m)) "Suits" else null).joinToString(", "),
+            note = effectLine(m), picked = on,
+        ) {
             val next = if (on) chosen - m.identifier else if (chosen.size < Moveset.MAX) chosen + m.identifier else chosen
             if (next.isNotEmpty() && next != chosen) save(next)
         }
     }
 }
 
-private fun effectLines(m: MoveInfo): List<String> = listOfNotNull(Contests.effect(m)?.let { "${it.label}: ${it.help.lowercase()}" })
-
-@Composable
-private fun MoveCard(m: MoveInfo, notes: List<String>, hearts: Int? = null, marked: Boolean = false, onClick: (() -> Unit)? = null) {
-    Row(
-        Modifier.fillMaxWidth().background(typeWash(m.type), PixelShape)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .semantics(mergeDescendants = true) {}
-            .heightIn(min = Spacing.Target).padding(horizontal = Spacing.M, vertical = Spacing.S),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        TypePlate(m.type, width = 64.dp)
-        Column(Modifier.weight(1f)) {
-            Text(m.name, style = MaterialTheme.typography.bodyLarge, color = Pixel.PickInk)
-            if (notes.isNotEmpty()) Text(notes.joinToString(". "), style = MaterialTheme.typography.bodyMedium, color = Pixel.PickInk)
-        }
-        if (hearts != null) Text("♥ $hearts", style = MaterialTheme.typography.titleSmall, color = Pixel.PickInk)
-        if (marked) app.pokeplan.ui.Glyph("check", Pixel.PickInk, size = 20.dp)
-    }
-}
+private fun effectLine(m: MoveInfo): String = Contests.effect(m)?.let { "${it.label}: ${it.help.lowercase()}" }.orEmpty()
 
 @Composable
 private fun Performance(model: AppModel, p: OwnedPokemon, show: ContestShow, done: () -> Unit) {
@@ -450,7 +428,8 @@ private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
     }
     val moves = show.moveInfos()
     if (moves.isEmpty()) PixelButton("Struggle", { choose(0) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-    moves.forEachIndexed { i, move ->
+    MoveKeys(moves.size) { i, modifier ->
+        val move = moves[i]
         val next = Contests.forecast(show, p, i)
         val notes = listOfNotNull(
             if (next.burst) "Fills the crowd meter" else null,
@@ -459,7 +438,7 @@ private fun Show(model: AppModel, show: ContestShow, choose: (Int) -> Unit) {
             if (next.jammed) "Will be jammed" else null,
             next.effect?.label,
         )
-        MoveCard(move, notes, hearts = next.hearts) { choose(i) }
+        MoveKey(move.name, move.type, modifier, uses = "♥ ${next.hearts}", note = notes.joinToString(". ")) { choose(i) }
     }
 }
 

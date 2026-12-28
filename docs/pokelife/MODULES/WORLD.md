@@ -37,7 +37,7 @@ What it shares with every module is in `../FEATURES/POKEMON_ECOSYSTEM.md`, "What
 | **Game Corner** | Optional games that shorten a trip |
 | **Settings** | WORLD's own options |
 
-The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own game opens from that region on the map (`REGION_GAMES.md`).
+The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own game opens from that region on the map (`REGION_GAMES.md`) and, like the Game Corner, has no menu key (owner, 28 December 2026).
 
 - **Today:** the scene is the place where a team is now, with that team walking in it and its progress under it. Then **Waiting for you**: a choice, Finds to meet, a job to collect, each with one key. Then the free teams with **Send**.
 - **Map:** the region's map, then the chosen place under it: floors, time, favoured types, Pokémon found there, **Pick team** and **Send best**. Every place and every region says how many of its Pokémon are still missing, and the chosen place shows the missing ones first (owner, 28 December 2026: "picking places for recruiting Pokémon I don't have yet"). **Jobs** is a key in its header. A place with a held, unfinished job or an open evolution trial is marked on the map and in the list, and the chosen place lists each under **For you here** with its own send key; the trial key sends that Pokémon plus the best of the free others, and is off while it is out or busy elsewhere.
