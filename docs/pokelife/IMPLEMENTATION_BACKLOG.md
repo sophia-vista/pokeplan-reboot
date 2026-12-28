@@ -5,7 +5,7 @@ Open work only. Product rules live in the files `README.md` lists; this file nev
 ## How to use it
 
 - **Before building a screen, read `DRAWINGS/README.md`:** the approved drawing for each row, its code files, and the steps to follow.
-- One row per item. Ids are never reused. **Next free id: REP-328.** REP-277 to 297 are left free for sessions that were already claiming ids.
+- One row per item. Ids are never reused. **Next free id: REP-333.** REP-277 to 297 are left free for sessions that were already claiming ids.
 - A finished row is deleted: `CHANGELOG.md` and Git keep it. A partly finished row says only what is left.
 - A bug the owner reports, or an open finding from a code review, becomes a new row. There are no rows that ask the owner to test on a phone.
 - **Priorities belong to the owner.** The Priority column carries the old board position and is not a new ranking: `T1` before `T2`, then `L` (the LINK archive order), `B` (the interview follow-up), `T3` and `T4`; lower numbers first. A dash means the board never ranked it.

@@ -1,6 +1,5 @@
 package app.pokeplan.ui.launcher
 
-import app.pokeplan.ui.spriteShadow
 import app.pokeplan.ui.loadedArtId
 import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.rememberCachedImage
@@ -9,7 +8,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -293,7 +291,7 @@ private fun Resident(
     life.movers[mon.id] = moverOf(mon)
     var unmasked by remember(mon.id) { mutableStateOf(false) }
     val shown = if (disguise != null && !unmasked) disguise else mon
-    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))?.let { it.width to it.height } ?: TownLife.MEDIAN
+    life.sizes[mon.id] = life.sheets?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))?.sceneSize ?: TownLife.MEDIAN
     val startRandom = remember(mon.id) { Random(mon.id.hashCode()) }
     val random = remember(mon.id) { Random(Random.nextLong()) }
     val mover = remember(mon.shownForm.id) { moverOf(mon) }
@@ -770,22 +768,23 @@ private fun Resident(
     ) {
         val frame = life.sizes[mon.id] ?: TownLife.MEDIAN
         val mirrored = if (hold != null) hold.faceLeft ?: facingLeft else if (hurt != null) facingLeft else if (spinning != null) facingLeft else facingLeft && (walk == SpriteAction.WALK_SIDE || walk == SpriteAction.WALK_DIAG_DOWN || walk == SpriteAction.WALK_DIAG_UP || (walk == null && facing != SpriteAction.IDLE_UP))
-        Canvas(Modifier.fillMaxSize()) { spriteShadow(size.width / 2f, size.height, frame.first, pixel) }
         AnimatedSprite(
-            shown.shownForm.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize().graphicsLayer { translationY = -lift * pixel }, size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
+            shown.shownForm.id, shown.isShiny, shown.nickname, Modifier.fillMaxSize(), size = sizeDp, animate = !calm && !(hold != null && walk == null), ground = 0.dp,
             action = if (sleeps) SpriteAction.SLEEP else if (hopping) SpriteAction.HOP else if (grazing) SpriteAction.EAT else hurt ?: spinning ?: walk ?: if (hold != null) SpriteAction.IDLE_SIDE else facing, actionKey = hopKey, onActionDone = { hopping = false; grazing = false; if (!hurtHeld) hurt = null },
-            fixedScale = pixel, mirror = mirrored, cosmetic = CosmeticForms.artKey(shown), shadow = false,
+            fixedScale = pixel, mirror = mirrored, cosmetic = CosmeticForms.artKey(shown), lift = { lift * pixel },
         )
         val icon = if (hold != null) hold.icon else if (sleeps) StatusKind.SLEEP else ownIcon ?: ailment?.icon
         if (icon != null) key(icon) {
             val shownAction = if (sleeps || hopping || grazing) SpriteAction.IDLE else if (hold != null) SpriteAction.IDLE_SIDE else walk ?: facing
-            val heads = life.heads?.get(loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown)))
+            val art = loadedArtId(shown.shownForm.id, shown.isShiny, CosmeticForms.artKey(shown))
+            val heads = life.heads?.get(art)
+            val raised = remember(life.sheets, art, shownAction) { life.sheets?.get(art)?.raisedIn(shownAction) ?: 0 }
             val head = when (shownAction) {
                 SpriteAction.WALK_SIDE, SpriteAction.WALK_DIAG_DOWN, SpriteAction.IDLE_SIDE -> heads?.side
                 SpriteAction.WALK_UP, SpriteAction.WALK_DIAG_UP, SpriteAction.IDLE_UP -> heads?.away
                 else -> heads?.front
             } ?: heads?.front
-            val rise = TownBehavior.bubbleRise(frame.second, head?.up, icon.gap, icon.height)
+            val rise = TownBehavior.bubbleRise(frame.second, head?.up, icon.gap, icon.height) + raised
             val shift = if (head == null) 0f else head.dx2 / 2f * (if (mirrored) -1 else 1)
             val density = LocalDensity.current.density
             StatusIcon(icon, pixel, Modifier.align(Alignment.BottomCenter).offset(x = (shift * pixel / density).dp, y = (-rise * pixel / density).dp), loop = icon == StatusKind.SLEEP || icon.repeats || (hold == null && ownIcon == null && icon == ailment?.icon), animate = !calm, mirror = icon.flipsRight && !(if (hold != null) hold.faceLeft ?: facingLeft else facingLeft))

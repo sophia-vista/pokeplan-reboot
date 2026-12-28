@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import res.Res
@@ -156,12 +157,13 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
     if (a != null && frame != null) {
         Canvas(modifier.size(size).semantics { contentDescription = description }) {
             val scale = pixelScale(min(this.size.width, this.size.height), a, screenPixel, featured)
-            val w = a.width * scale
-            val h = a.height * scale
-            if (silhouette == null) spriteShadow(this.size.width / 2f, ((this.size.height - h) / 2).toInt() + h.toFloat(), a.width, scale)
+            val left = ((this.size.width - a.width * scale) / 2).toInt()
+            val line = ((this.size.height + a.tall * scale) / 2).toInt()
+            val foot = footing(a.ground, a.height, 0, left + a.ground.x * scale, line, scale)
+            if (silhouette == null) spriteShadow(a.ground.shadow, foot.shadowX, foot.shadowY, scale)
             drawImage(
                 frame, srcOffset = IntOffset.Zero, srcSize = IntSize(a.width, a.height),
-                dstOffset = IntOffset(((this.size.width - w) / 2).toInt(), ((this.size.height - h) / 2).toInt()), dstSize = IntSize(w, h),
+                dstOffset = IntOffset(foot.left, foot.top), dstSize = IntSize(a.width * scale, a.height * scale),
                 filterQuality = FilterQuality.None, colorFilter = silhouette?.let { c -> ColorFilter.tint(c, BlendMode.SrcIn) },
             )
         }
@@ -183,7 +185,7 @@ private fun rememberStill(formId: Int, shiny: Boolean, look: Look): ImageBitmap?
 }
 
 @Composable
-internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, modifier: Modifier, size: Dp, ground: Dp, scenePixel: Int, shadow: Boolean, flash: Float, cosmetic: String?) {
+internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, modifier: Modifier, size: Dp, ground: Dp, scenePixel: Int, shadow: Boolean, flash: Float, lift: Density.() -> Float, cosmetic: String?) {
     val look = rememberLook(formId, shiny, cosmetic)
     val bitmap = look?.let { rememberStill(formId, shiny, it) }
     val body = remember(bitmap) { bitmap?.let(::drawnPart) }
@@ -192,11 +194,12 @@ internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, mod
         val line = (this.size.height - ground.toPx()).toInt()
         val scale = olderPixel(scenePixel, min(this.size.width, line.toFloat()), body.width, body.height)
         val centre = (this.size.width / 2).toInt()
-        if (shadow) spriteShadow(centre.toFloat(), line.toFloat(), body.width * scale / scenePixel, scenePixel)
+        val foot = olderFooting(body.width, body.height, centre, line, scale, scenePixel)
+        if (shadow) spriteShadow(olderShadow(body.width, scale, scenePixel), foot.shadowX, foot.shadowY, scenePixel)
         flashed(flash) { alpha, filter ->
             drawImage(
                 bitmap, srcOffset = body.topLeft, srcSize = body.size,
-                dstOffset = IntOffset(centre - body.width * scale / 2, line - body.height * scale), dstSize = body.size * scale,
+                dstOffset = IntOffset(foot.left, foot.top - lift().toInt()), dstSize = body.size * scale,
                 alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
             )
         }

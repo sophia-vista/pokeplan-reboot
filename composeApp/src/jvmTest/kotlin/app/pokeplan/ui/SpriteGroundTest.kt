@@ -1,0 +1,123 @@
+package app.pokeplan.ui
+
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SpriteGroundTest {
+    private val pmd = listOf("../assets/pmd", "assets/pmd").map(::File).first { it.isDirectory }
+    private val grounds = Ground.rows(File(pmd, "ground.tsv").readText())
+
+    private class Sheet(val frames: Int, val width: Int, val height: Int)
+
+    private fun sheets(dir: String): Map<Int, Sheet> {
+        val folder = dir.removePrefix("pmd").removePrefix("/")
+        return File(pmd, if (folder.isEmpty()) "pmd.tsv" else "$folder/$folder.tsv").readLines().filter { it.isNotBlank() }.map { it.split('\t') }
+            .associate { it[0].toInt() to Sheet(it[1].toInt(), it[2].toInt(), it[3].toInt()) }
+    }
+
+    @Test
+    fun everySheetHasItsGroundAndNoOther() {
+        assertEquals(sheets("pmd").keys, grounds.keys, "a ground for each form with a sheet: run tools/sprites/fetch_ground.py")
+        for (dir in Ground.SHEETS) {
+            val listed = sheets(dir)
+            for ((id, row) in grounds) {
+                val ground = Ground.of(row, dir)
+                val sheet = listed[id]
+                if (sheet == null) assertNull(ground, "$dir/$id has a ground but no sheet") else {
+                    assertNotNull(ground, "$dir/$id has a sheet but no ground")
+                    assertTrue(ground.points == 1 || ground.points == sheet.frames, "$dir/$id has ${ground.points} points for ${sheet.frames} frames")
+                    assertTrue(ground.x in -sheet.width..2 * sheet.width && ground.up in -sheet.height..sheet.height, "$dir/$id stands at ${ground.x}, ${ground.up} on ${sheet.width} x ${sheet.height}")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theScriptWritesTheSheetsInTheOrderTheAppReads() {
+        val script = File(pmd, "../../tools/sprites/fetch_ground.py").readText().substringAfter("SHEETS = {").substringBefore('}')
+        val names = Regex("'([a-z-]*)': \\(").findAll(script).map { it.groupValues[1] }.toList()
+        assertEquals(Ground.SHEETS, names.map { if (it.isEmpty()) "pmd" else "pmd/$it" })
+    }
+
+    @Test
+    fun everyActionIsMeasured() {
+        for (action in SpriteAction.entries) action.folder?.let { assertTrue("pmd/$it" in Ground.SHEETS, "${action.name} has no column in ground.tsv") }
+    }
+
+    @Test
+    fun aStandingPokemonOrItsShadowRestsOnTheLine() {
+        val idle = sheets("pmd")
+        for ((id, row) in grounds) {
+            val ground = Ground.of(row, "pmd")!!
+            val sheet = idle.getValue(id)
+            val foot = footing(ground, sheet.height, 0, 100, 200, 3)
+            val picture = ImageIO.read(File(pmd, "$id.png"))
+            val feet = (0 until sheet.height).last { y -> (0 until sheet.width).any { x -> picture.getRGB(x, y) ushr 24 != 0 } } + 1
+            assertEquals(200, maxOf(foot.top + feet * 3, foot.shadowY + ground.shadow.half * 3), "$id rests on the line")
+        }
+    }
+
+    @Test
+    fun aPokemonKeepsItsSpotWhenItChangesPose() {
+        for ((id, row) in grounds) {
+            val idle = Ground.of(row, "pmd")!!
+            for (dir in Ground.SHEETS) {
+                val pose = Ground.of(row, dir) ?: continue
+                val foot = footing(pose, 40, 0, 100, 200, 3)
+                assertEquals(100 to 200 - idle.rest * 3, foot.shadowX to foot.shadowY, "$id keeps its shadow's place in $dir")
+            }
+        }
+    }
+
+    @Test
+    fun aLungeCarriesTheShadowAndStopsAtTheEdgeOfATile() {
+        val attack = Ground.of(grounds.getValue(1), "pmd/attack")!!
+        val lowest = (0 until attack.points).maxBy { attack.down(it) }
+        val down = attack.down(lowest)
+        assertTrue(down > 10, "Bulbasaur lunges $down pixels towards the viewer")
+        val still = footing(attack, 44, 0, 100, 200, 3)
+        val free = footing(attack, 44, lowest, 100, 200, 3)
+        assertEquals(still.top, free.top, "the sheet stays, the body moves inside it")
+        assertEquals(still.shadowY + down * 3, free.shadowY)
+        val held = footing(attack, 44, lowest, 100, 200, 3, reach = 12)
+        assertEquals(still.shadowY + 12, held.shadowY, "in a tile it goes only as far as there is room")
+        assertEquals(free.top - (down - 4) * 3, held.top)
+    }
+
+    @Test
+    fun theWorstShadowsOfTheAuditMatchTheArtists() {
+        fun shadow(id: Int) = Ground.of(grounds.getValue(id), "pmd")!!
+        assertEquals(SpriteShadow.SMALL, shadow(41).shadow, "Zubat")
+        assertTrue(shadow(41).raised > 0 && shadow(482).raised > 0, "Zubat and Azelf hover")
+        assertEquals(SpriteShadow.LARGE, shadow(411).shadow, "Bastiodon")
+        assertEquals(SpriteShadow.LARGE, shadow(483).shadow, "Dialga")
+        assertTrue(shadow(483).up > 4, "Dialga's front feet are ahead of its shadow")
+        assertTrue(shadow(959).x > sheets("pmd").getValue(959).width / 2 + 5, "Tinkaton stands beside its hammer")
+    }
+
+    @Test
+    fun aTilePutsTheShadowInTheMiddleWhenThePictureFits() {
+        val ground = Ground.of(grounds.getValue(959), "pmd")!!
+        val width = sheets("pmd").getValue(959).width
+        assertEquals(200, standingCentre(400, width, ground, 3), "room on both sides")
+        for (box in listOf(width * 3, width * 3 + 10, width * 2)) {
+            val left = standingCentre(box, width, ground, 3) - ground.x * 3
+            assertTrue(left >= minOf(0, (box - width * 3) / 2) && left + width * 3 <= maxOf(box, (box + width * 3) / 2 + 1), "in $box pixels it is drawn from $left")
+        }
+    }
+
+    @Test
+    fun olderArtStandsOnTheLineAtHalfTheScenesPixels() {
+        assertEquals(4, olderPixel(8, 462f, 57, 58), "Tranquill beside pixels of 8")
+        assertEquals(1, olderPixel(1, 40f, 96, 96))
+        assertTrue(olderPixel(8, 200f, 96, 96) * 96 <= 200, "it never outgrows its box")
+        val foot = olderFooting(57, 58, 200, 400, 4, 8)
+        assertEquals(400, foot.top + 58 * 4)
+        assertEquals(400, foot.shadowY + olderShadow(57, 4, 8).half * 8)
+    }
+}

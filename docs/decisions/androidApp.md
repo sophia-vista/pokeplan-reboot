@@ -641,7 +641,7 @@ Mint widgets show dots until tapped, and only the time they hide again is stored
 
 ### WidgetArt
 
-Widget bitmaps are made from the app's real assets (sprites, items, box wallpapers). Widgets cannot use the Compose renderer, so tiling and rounded corners are done with a Canvas. Nothing here draws pixel art: the only shape drawn in code is the small shadow under the buddy, which is UI chrome.
+Widget bitmaps are made from the app's real assets (sprites, items, box wallpapers). Widgets cannot use the Compose renderer, so tiling and rounded corners are done with a Canvas. Nothing here draws pixel art: the only shape drawn in code is the small shadow under the buddy, which is UI chrome. Its size and place, and the buddy's feet, come from the app's own `footing`.
 
 ### WidgetArt.wallpaper
 

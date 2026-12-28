@@ -69,6 +69,7 @@ Checked at 0.389.0. "Not in the app" means the files are in the repository but n
 - Side and diagonal sheets face right; the app mirrors them for left.
 - `credits.tsv` names each sprite's artists and `portraits/portraits.tsv` each portrait's. The Pokédex entry shows both.
 - `heads.tsv` holds the head centre of 1,096 forms for the front, side and away views: `id dx2 up dx2 up dx2 up`, where `dx2` is twice the distance right of the sheet's centre, `up` the distance above its bottom, and `-` a missing sheet. From SpriteCollab's offset images, `fetch_heads.py`. Bubbles and status icons use it.
+- `ground.tsv` holds where all 1,319 forms and looks touch the ground in every sheet, and which of the three shadows they have (8 x 4, 14 x 6 or 22 x 8 pixels). From SpriteCollab's shadow images, `fetch_ground.py`, whose first lines give the format. Every shadow and every pose is placed by it.
 - `derived-shiny.tsv` lists the 282 forms (95 species, 187 other forms) with a derived shiny. `derive_shiny.py` gives each colour of the form's own sheets the change of hue, saturation and value between its real regular and shiny stills. No pixel is drawn.
 - Species still missing, their possible sources and the art waiting for permission: `docs/ASSETS/PMD_SPRITE_GAPS.md`.
 
@@ -196,7 +197,7 @@ Cut the sand at rows 608 to 639 of `misc.png`: higher rows include the sheet's c
 2. Put them back with `fetch_pmd_new.py`. It exists because SpriteCollab's `tracker.json` is behind its folders; it adds named forms without touching the rest.
 3. `refresh_pmd.py --commit <sha>` fetches again the forms SpriteCollab has redrawn. `--dry-run` only lists them.
 4. Fetch the other rows with `diag`, `hurt`, `extra` and `faces` as needed.
-5. After a full fetch, delete `derived-shiny.tsv` and run `derive_shiny.py`, then `fetch_heads.py`.
+5. After a full fetch, delete `derived-shiny.tsv` and run `derive_shiny.py`, then `fetch_heads.py`. After any fetch that adds or changes a sheet, run `fetch_ground.py`; `SpriteGroundTest` fails until you do.
 6. Compare the form counts with the table above and check that every new form has its artists in `credits.tsv`.
 
 `pmd_audit.py --cache DIR --write` lists which species have a sprite in SpriteCollab or its forks, in `docs/ASSETS/PMD_SPRITE_MANIFEST.json`. Fork sprites without permission stay out of `assets/`.

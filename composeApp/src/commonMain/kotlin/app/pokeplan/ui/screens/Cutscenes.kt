@@ -53,7 +53,6 @@ import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.ItemIcon
-import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.Stage
 import app.pokeplan.ui.SceneStage
 import app.pokeplan.ui.SpriteAction

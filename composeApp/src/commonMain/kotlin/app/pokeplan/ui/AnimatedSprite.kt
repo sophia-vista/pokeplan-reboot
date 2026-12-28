@@ -20,8 +20,10 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -34,10 +36,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import res.Res
-import kotlin.math.max
 import kotlin.math.min
 
-internal class Animation(val dir: String, val art: Int, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean) {
+internal class Animation(val dir: String, val art: Int, val frames: Int, val width: Int, val height: Int, val times: IntArray, val hasShiny: Boolean, private val groundRow: String? = null) {
+    val ground: Ground by lazy { groundRow?.let { Ground.of(it, dir) } ?: Ground.under(width) }
+
+    val tall: Int get() = height + ground.raised.coerceAtLeast(0)
+
+    val sceneSize: Pair<Int, Int> get() = if (dir.startsWith("pmd")) width to height else (width + 1) / 2 to (height + 1) / 2
+
+    fun raisedIn(action: SpriteAction): Int = (groundRow?.let { Ground.of(it, "pmd/${action.folder}") } ?: ground).raised
+
     fun sheetName(shiny: Boolean) = if (shiny && hasShiny) "$dir/$art-shiny" else "$dir/$art"
 
     fun shows(shiny: Boolean) = dir.startsWith("pmd") && (!shiny || hasShiny)
@@ -46,13 +55,20 @@ internal class Animation(val dir: String, val art: Int, val frames: Int, val wid
 private var animations: Map<Int, Animation>? = null
 private val sheets = BitmapCache(CacheBudget.SPRITE_SHEETS)
 
+private var groundRows: Map<Int, String>? = null
+
+private suspend fun groundRows(): Map<Int, String> = groundRows ?: withContext(Dispatchers.Default) {
+    orNull { Ground.rows(Res.readBytes("files/pmd/ground.tsv").decodeToString()) } ?: emptyMap()
+}.also { groundRows = it }
+
 private suspend fun table(dir: String, file: String): Map<Int, Animation> {
+    val grounds = if (dir.startsWith("pmd")) groundRows() else emptyMap()
     val rows = withContext(Dispatchers.Default) {
         orNull {
             Res.readBytes("files/$dir/$file").decodeToString().lines().filter { it.isNotBlank() }.associate { line ->
                 val c = line.split('\t')
                 val id = c[0].toInt()
-                id to Animation(dir, id, c[1].toInt(), c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1")
+                id to Animation(dir, id, c[1].toInt(), c[2].toInt(), c[3].toInt(), c[4].split(',').map { it.toInt() }.toIntArray(), c[5] == "1", grounds[id])
             }
         } ?: emptyMap()
     }
@@ -174,16 +190,20 @@ fun AnimatedSprite(
     featured: Boolean = false,
     scene: Boolean = false,
     flash: Float = 0f,
+    lift: Density.() -> Float = { 0f },
+    keepIn: Boolean = fixedScale == null,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
+    val screenPixel = rememberScreenPixel()
+    val scenePixel = fixedScale ?: if (scene) with(LocalDensity.current) { scenePixel((size - ground).toPx(), screenPixel, featured) } else null
     val look = rememberLook(formId, shiny, cosmetic)
     if (look == null) {
         Box(modifier.size(size).semantics { contentDescription = description })
         return
     }
     if (look.still != null) {
-        if (fixedScale != null) StillOnGround(formId, shiny, description, modifier, size, ground, fixedScale, shadow, flash, cosmetic)
+        if (scenePixel != null) StillOnGround(formId, shiny, description, modifier, size, ground, scenePixel, shadow, flash, lift, cosmetic)
         else Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
@@ -213,7 +233,7 @@ fun AnimatedSprite(
         return
     }
     if (idle == null || idleImage == null) {
-        if (fixedScale != null) StillOnGround(formId, shiny, description, modifier, size, ground, fixedScale, shadow, flash, cosmetic)
+        if (scenePixel != null) StillOnGround(formId, shiny, description, modifier, size, ground, scenePixel, shadow, flash, lift, cosmetic)
         else Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
@@ -240,29 +260,32 @@ fun AnimatedSprite(
     }
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     val headroom = remember(image, a, keepHead) { if (keepHead) headroom(image, a.width, a.height) else 0 }
-    val screenPixel = rememberScreenPixel()
     val older = !idle.dir.startsWith("pmd")
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
-        val scale = fixedScale?.let { if (older) olderPixel(it, box, idle.width, idle.height) else it } ?: pixelScale(box, idle, screenPixel, featured, scene)
-        val w = a.width * scale
-        val h = a.height * scale
-        val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / scale * scale else it }
-        val top = (this.size.height - ground.toPx() - h).toInt().let { if (fixedScale != null) it / scale * scale else it }
-            .let { if (keepHead) max(it, -headroom * scale) else it }
+        val scale = if (older && scenePixel != null) olderPixel(scenePixel, box, idle.width, idle.height) else fixedScale ?: pixelScale(box, idle, screenPixel, featured, scene)
+        val grid = if (fixedScale != null) scale else 1
+        val line = (this.size.height - ground.toPx()).toInt() / grid * grid
+        val centre = if (older) (this.size.width / 2).toInt() / grid * grid else standingCentre(this.size.width.toInt(), idle.width, idle.ground, scale, grid)
+        val foot = if (older) olderFooting(a.width, a.height, centre, line, scale, scenePixel ?: scale)
+        else footing(a.ground, a.height, frame, centre, line, scale, if (keepIn) (this.size.height - line).toInt() else Int.MAX_VALUE)
+        val left = foot.left
+        val lower = if (keepHead) (-headroom * scale - foot.top).coerceAtLeast(0) else 0
+        val top = foot.top + lower
         val above = waterline ?: a.height
         val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
         ripple?.invoke(this, IntOffset(((this.size.width / 2).toInt() / scale - RIPPLE_CENTRE_X) * scale, ((this.size.height - ground.toPx()).toInt() / scale - RIPPLE_CENTRE_Y) * scale), scale)
-        if (shadow && !soak && (!older || fixedScale != null)) {
-            val shadowPixel = fixedScale ?: scale
-            spriteShadow(this.size.width / 2f, (top + h).toFloat(), idle.width * scale / shadowPixel, shadowPixel)
-        }
-        withTransform({ if (mirror) scale(-1f, 1f, Offset(this.size.width / 2f, 0f)) }) {
+        val raised = lift().toInt()
+        withTransform({ if (mirror) scale(-1f, 1f, Offset((this@Canvas.size.width / 2).toInt() / grid * grid.toFloat(), 0f)) }) {
+            if (shadow && !soak && (!older || scenePixel != null)) {
+                val dark = if (older) olderShadow(idle.width, scale, scenePixel ?: scale) else idle.ground.shadow
+                spriteShadow(dark, foot.shadowX, foot.shadowY + lower, if (older) scenePixel ?: scale else scale)
+            }
             flashed(flash) { alpha, filter ->
                 drawImage(
                     image,
                     srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, above),
-                    dstOffset = IntOffset(left, top + sunk), dstSize = IntSize(w, above * scale),
+                    dstOffset = IntOffset(left, top + sunk - raised), dstSize = IntSize(a.width * scale, above * scale),
                     alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
                 )
             }
