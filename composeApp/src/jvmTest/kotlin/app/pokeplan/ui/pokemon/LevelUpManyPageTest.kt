@@ -33,7 +33,7 @@ class LevelUpManyPageTest {
         fun mon(id: String, species: Int, form: String, level: Int, party: Boolean = false) = buddy.copy(id = id, speciesId = species, formIdentifier = form, nickname = id, level = level, inParty = party)
         val own = listOf(mon("Flame", 4, "charmander", 14), mon("Wool", 179, "mareep", 12, party = true), mon("Tall", 6, "charizard", 60), mon("Top", 9, "blastoise", 100)).more()
         val bag = base.player.inventory
-        val data = base.copy(player = base.player.copy(pokemon = listOf(buddy) + own, trainerPoints = 100_000, inventory = bag.remove(Items.RARE_CANDY, bag[Items.RARE_CANDY]).add(Items.RARE_CANDY, candies)))
+        val data = base.copy(player = base.player.copy(pokemon = listOf(buddy) + own, trainerPoints = 100_000, inventory = bag.remove(Items.RARE_CANDY, bag[Items.RARE_CANDY]).add(Items.RARE_CANDY, candies).add(Items.SUPER_CANDY, 1)))
         return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), data)), clock))
     }
 
