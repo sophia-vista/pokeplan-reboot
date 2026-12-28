@@ -71,7 +71,7 @@ private fun TrendsView(model: AppModel) {
                     PixelIconButton("chevron-right", "Later month", { back-- }, Pixel.InkSoft, enabled = back > 0)
                 }
                 MoodMonth(month)
-                Legend()
+                MoodLegend()
         }
         val days = month.routineDaysPlanned
         Line("oaks-parcel", "Routines", if (days == 0) "Nothing planned" else "Done on ${month.routineDaysDone} of ${count(days, "day")}") {
@@ -138,7 +138,7 @@ private fun MoodMonth(month: CareTrends.Month) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend() {
+internal fun MoodLegend() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         moodNames.forEachIndexed { i, mood ->
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {

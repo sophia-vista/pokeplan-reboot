@@ -4509,6 +4509,53 @@ class ScreenshotTest {
     @Test
     fun careTrends() = me("care-trends", 3)
 
+    private fun weekToLookBackOn(): AppModel {
+        val store = storeWithTeam(9)
+        clock.millis += 6 * 86_400_000L
+        listOf("Reply to the landlord" to 0, "Plan the trip" to 0, "Sweep the floor" to 1, "Book the dentist" to 2, "Water the plants" to 2, "Return the parcel" to 2, "Write the report" to 4).forEach { (title, day) ->
+            val task = store.addTask(title, Rank.E, planned = store.today)
+            val kept = clock.millis
+            clock.millis = kept + 11 * 60_000L - day * 86_400_000L
+            store.completeTask(task.id)
+            clock.millis = kept
+        }
+        store.addEvent("Lunch with a friend", store.today, kotlinx.datetime.LocalTime(12, 0))
+        val model = AppModel(store)
+        model.care.restore(app.pokeplan.care.CareData(diary = (0 until 70).filter { it % 7 != 3 && it % 11 != 5 }.map { app.pokeplan.care.DiaryCard("c$it", store.today.minus(DatePeriod(days = it)), 0L, mood = 1 + (it * 7 + it / 5) % 5) }))
+        return model
+    }
+
+    @Test
+    fun lookBack() {
+        for ((tone, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("xl", false, 1.3f))) {
+            val model = weekToLookBackOn()
+            fun page(name: String, height: Int, shown: AppModel = model, content: @Composable (AppModel) -> Unit) = render("look-back-$name-$tone", fontScale = scale, height = height) {
+                PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) { content(shown) } } }
+            }
+            page("week", 1200) { app.pokeplan.ui.screens.LookBackPage(it, {}, {}) }
+            page("year", 1300) { app.pokeplan.ui.screens.LookBackPage(it, {}, {}, startYear = true) }
+            page("empty", 500, AppModel(storeWithTeam())) { app.pokeplan.ui.screens.LookBackPage(it, {}, {}, startYear = true) }
+            render("look-back-stats-$tone", fontScale = scale, height = 1300) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 4) } } }
+        }
+    }
+
+    @Test
+    fun mintCardPaymentStaysInSight() {
+        val model = AppModel(storeWithTeam())
+        val m = model.mint
+        val today = model.store.today
+        fun ahead(days: Int) = today.plus(DatePeriod(days = days))
+        m.addAccount("Wallet", app.pokeplan.mint.AccountType.EWALLET, "PHP", 2_006_800)
+        val due = ahead(9)
+        val card = m.addAccount("Credit card", app.pokeplan.mint.AccountType.CREDIT_CARD, "PHP", 0, limitMinor = 3_000_000, statementDay = today.minus(DatePeriod(days = 5)).dayOfMonth, dueDay = due.dayOfMonth).record!!
+        m.restore(m.data.copy(accounts = m.data.accounts.map { if (it.id == card.id) it.copy(openingMinor = 320_000, openingDay = today.minus(DatePeriod(days = 60))) else it }))
+        m.addBill("Internet", "PHP", app.pokeplan.mint.Frequency.MONTHLY, ahead(5), 149_900)
+        m.addBill("Music", "PHP", app.pokeplan.mint.Frequency.MONTHLY, ahead(7), 14_900, accountId = card.id)
+        render("mint-card-payment", height = 1100) {
+            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) { app.pokeplan.ui.mint.OverviewCard(model) } }
+        }
+    }
+
     @Test
     fun careDream() = care("care-dream", app.pokeplan.ui.care.CareSection.DREAM, careParty = 2)
 

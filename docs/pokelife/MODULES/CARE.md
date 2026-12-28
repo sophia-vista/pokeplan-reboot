@@ -68,7 +68,7 @@ Dream is where the player writes. It keeps its name: writing opens onto the Drea
 - Home offers **Check in** while today has no card.
 - **A daily check-in reminder,** off at first, with its time set in Me. It has its own switch, says nothing about a mood, has no Done key, and is not sent on a day that already has a card or an entry.
 - **A mood widget** on the phone's home screen has the five words. One tap saves today's mood; it then says only "Saved today", never which. A day that has a mood is not written over. Without the phone's key it writes nothing and opens the app.
-- **Trends are in Me, not here.** They open on a month coloured by mood, then one line each for routines, calm, journal, and feelings and urges. Each line says its figure for that month and opens to more.
+- **Trends are in Me, not here.** They open on a month coloured by mood, then one line each for routines, calm, journal, and feelings and urges. Each line says its figure for that month and opens to more. The year of moods is in Me, Stats, Look back. CARE's screen lock covers both.
 
 ### The scenes
 

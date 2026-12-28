@@ -142,7 +142,7 @@ A target counts as reached only when the records or accounts changed and the tar
 
 ### CardCycles
 
-A card cycle is derived from the records and never written, so the recorded statement stays the fact from the lender. Nothing is derived from before the account was added, because the opening balance only says what was owed that day and an earlier close would look like a statement already past due. A cycle is left out when an open bill on the card already covers the same due day, so one obligation is never shown twice.
+A card cycle is derived from the records and never written, so the recorded statement stays the fact from the lender. Nothing is derived from before the account was added, because the opening balance only says what was owed that day and an earlier close would look like a statement already past due. A cycle is left out of the lists of what is due when an unpaid bill on the card, due the same day, already covers what is left, so one obligation is never shown twice. A smaller bill on that day, or any bill on another day, is taken for something bought with the card: hiding real debt is worse than showing a payment twice. A bill with no amount still counts as the payment, because it is how a statement of unknown size is kept.
 
 A pay later purchase is owed in full from the day it is bought but billed one installment at a time, so installments due after the statement's due day are taken off what was owed at the close. Only what the balance at the close already holds is taken off: a purchase made later, an installment already paid and a fee not yet recorded are left alone. An opening balance with no schedule cannot be told apart by month, which is why the lender's recorded balance wins.
 

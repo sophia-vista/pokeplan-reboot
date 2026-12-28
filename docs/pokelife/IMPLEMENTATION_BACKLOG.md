@@ -162,7 +162,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-039 | **Specialist level.** Several receipts and other attachment types. Custom repeat rules for bills. | - |
 | REP-216 | **MINT's other pages:** one record, a card, pay later by month, a plan as a line of dates, a new account in three questions, a balance check on each account in place of Reconcile (the check is built, the Reconcile page remains), holidays as one switch. The category line of an activity row looks clipped at large text. Rules in `MODULES/MINT.md`, "Today screen" | REP-177 |
 | REP-308 | **A cancelled account edit comes back** when the form is opened again | - |
-| REP-322 | **A bill linked to a card hides what the card owes on Mint's pages,** even an unrelated or settled one (`CardCycles.alreadyABill`). The forecast is already right | It changes a screen: pictures first |
 | REP-267 | **Statement import and matching:** CSV (removed December 2026), PDF and spreadsheet statements, saved column choices, rules from description to category, matching row by row in a balance check | - |
 | REP-268 | **Richer budgets:** yearly and custom periods, budgets for one account, budget alerts | - |
 | REP-269 | **Reports and categories:** report filters, sub-categories, entry templates | - |
@@ -249,8 +248,8 @@ CARE and LINK have no rows of their own.
 
 Decided against, so not to be proposed again. Unless noted, by the owner.
 
-- **PLAN:** goals, milestones, tags, projects, task statistics, saved filters, "N times a week" targets, a longer focus break cycle, more focus app rules.
-- **CARE:** a safety plan, starter routines, looking back other than the page of REP-385.
+- **PLAN:** goals, milestones, tags, projects, task statistics other than Look back in Me (REP-385), saved filters, "N times a week" targets, a longer focus break cycle, more focus app rules.
+- **CARE:** a safety plan, starter routines, looking back other than Look back in Me (REP-385).
 - **Home:** an Add key and a line for the closest find, both seen as a picture (28 December 2026).
 - **MINT:** card designs, a Game Corner of its own.
 - **BASE:** home projects and home notes.
