@@ -53,6 +53,12 @@ object MaisonTeams {
 
     fun copy(p: OwnedPokemon, form: FormInfo): MaisonMon = MaisonMon(form.identifier, p.isShiny, p.id)
 
+    fun copies(roster: List<OwnedPokemon>): List<List<MaisonMon>> =
+        roster.filter(::eligible).flatMap { p -> finals(p).map { copy(p, it) } }.groupBy { it.form to it.shiny }.values.sortedByDescending { total(it.first().info) }
+
+    fun next(same: List<MaisonMon>, draft: List<MaisonMon>): MaisonMon? =
+        same.firstOrNull { one -> draft.none { it.species == one.species || it.owned == one.owned } }
+
     fun total(form: FormInfo): Int = form.stats.run { hp + attack + defense + spAttack + spDefense + speed }
 
     fun species(state: MaisonState, except: MaisonLine? = null): Set<Int> =

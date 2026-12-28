@@ -6,7 +6,10 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town.
 - Kanto is kept and built up; its days move on only when played. It also earns a little while away (below), Unova's Join Avenue sells while away, and Alola's isles gather while away (owner, 27 December 2026). No energy timers, and nothing is lost by staying away.
-- Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026).
+- Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026). Every other WORLD page with a Back key uses it too, with one fact under the title (owner, 28 December 2026).
+- **No menu key in a region game or the Game Corner** (owner, 28 December 2026). The Map, Town, Journal, Teams and the other WORLD pages keep theirs.
+- **One main key a screen** (owner, 28 December 2026): the filled one. What is used less waits behind **More**.
+- Moves, team pickers and battle panels are the same parts in every game (`../FEATURES/DESIGN_SYSTEM.md`, "Shared parts"). Pickers show no levels (owner, 28 December 2026).
 - No human appears, with these exceptions. Paldea's teams carry their owner's name only ("Cynthia's team"). Humans never speak: they are the guests of Kanto's Safari Zone, the shoppers of Unova's Join Avenue (owner, 26 December 2026) and the challengers of Kalos's Battle Maison (owner, 27 December 2026). Guests and shoppers face the way they walk and turn their back whenever they stop (owner, 27 December 2026 for the shoppers). Challengers are only ever seen from behind.
 - The player's own Pokémon play in Contests, Pokéathlon and Paldea, and as borrowed copies in the Battle Maison. Elsewhere each game has its own cast, with the buddy as a guest.
 - Contests and Pokéathlon keep their ribbons, medals and Meloetta. A recruit transfers for a quarter.
@@ -52,6 +55,7 @@ First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-c
 | Triples | 6 | 3 | A run of 7 in Doubles | 10 BP |
 | Rotation | 4 | 1 of 3, the best placed | A run of 7 in Triples | 9 BP |
 
+- **The floor** (owner, 28 December 2026): each room shows its run out of its goal ("12 of 20"), a locked one what opens it. Tapping the picked room opens its team. **More** holds Team, Build, Trophies, Mega and the Super line. The picker fills a whole team in one visit and dims whoever leads another line.
 - **Teams** are borrowed copies of the player's own Pokémon. The real ones never change and stay free for everything else. Legendary and Mythical Pokémon stay out. Empty places are filled by rentals, so a new player can start at once. "Suggest" fills a team, leaning to the week's type.
 - **Flat rules:** level 50, final evolution (the player chooses where a line branches), four best attacking moves set by the game, the same hidden values for everyone.
 - **A species leads only one line at a time.** Saving a changed team, or switching the Super line, starts that line's run again. Best runs stay.
@@ -275,7 +279,7 @@ Not in this slice: club cups, Kubfu, new scenarios and rarer skills.
 - **The tournament** (owner, 27 December 2026): a random draw of 8, the player plus 7, from one pool of everyone feasible: every Gym Leader, Elite Four member, Champion, rival and villain boss with a real team from the games, plus Mystery Dungeon teams (Team ACT, Team Skull, Team Charm and others). Win three rounds. A loss ends the tournament.
 - **Battles** (owner, 27 December 2026): names and Pokémon only, no human pictures. Teams of 3 at level 50. The player's own Pokémon fight as copies (the real ones never change), rentals fill gaps, and the player may Terastallize once.
 - **Prize** (owner, 27 December 2026): a Bag item and a ribbon the first time, nothing for replays.
-- **Screens** (owner, 27 December 2026): the League picture, the bracket, "Battle <name>" and "New tournament"; pick three against the shown team; a battle on a Scarlet and Violet Gym court with the foe at the top facing down, yours at the bottom facing up, an HP panel, a message line, four move keys with PP, Terastallize, Switch and Give up.
+- **Screens** (owner, 27 December 2026): the League picture, the bracket, "Battle <name>" and "New tournament"; pick three against the shown team, which is one line; a battle on a Scarlet and Violet Gym court with the foe at the top facing down, yours at the bottom facing up, an HP panel, a message line, four move keys with type and PP, then Terastallize, Switch and Give up in one row.
 - **Opponent skill** in three levels, one for each round. Later: one that predicts switches.
 - **Fallback:** if the engine fails the test below, I stop and ask before writing our own.
 

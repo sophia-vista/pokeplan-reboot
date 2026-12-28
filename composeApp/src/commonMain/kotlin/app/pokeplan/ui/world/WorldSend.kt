@@ -2,7 +2,6 @@ package app.pokeplan.ui.world
 
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.pagePortraitSize
-import androidx.compose.ui.graphics.Color
 import app.pokeplan.ui.screens.NavSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +44,6 @@ import app.pokeplan.app.world.worldSavePreset
 import app.pokeplan.app.world.worldStartPursuit
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.OwnedPokemon
-import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.PixelIconButton
@@ -141,7 +137,7 @@ internal fun SendPage(s: Sending) {
         PixelButton("Open Teams", { model.worldSection = WorldSection.TEAMS }, Modifier.fillMaxWidth(), Module.WORLD.look.accent)
         return
     }
-    TeamSlots(s, portraits = true) { s.state.picking = true }
+    WhoGoes(s) { s.state.picking = true }
     if (s.job == Pursuit.GATHER) GatherStyles(s)
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton("Suggest", { model.store.worldRecommend(place.id, s.team.id)?.let { s.state.picks = it.ids } }, Modifier.weight(1f), Module.WORLD.look.accent, main = true)
@@ -189,37 +185,33 @@ internal fun SendPage(s: Sending) {
 @Composable
 internal fun RowScope.SendFoot(s: Sending) {
     if (s.state.picking) {
-        PixelButton("Save", { if (s.model.store.worldAssign(s.team.id, s.picks)) { s.state.picks = null; s.state.picking = false } }, Modifier.weight(1f), Module.WORLD.look.accent, main = true, enabled = s.free.isNotEmpty())
-        PixelButton("Best team", { s.model.store.worldRecommend(s.place.id, s.team.id)?.let { s.state.picks = it.ids } }, Modifier.weight(1f), Pixel.InkSoft)
+        GameFoot("Best team", { s.model.store.worldRecommend(s.place.id, s.team.id)?.let { s.state.picks = it.ids } }) { modifier ->
+            PixelButton("Save", { if (s.model.store.worldAssign(s.team.id, s.picks)) { s.state.picks = null; s.state.picking = false } }, modifier, Module.WORLD.look.accent, main = true, enabled = s.free.isNotEmpty())
+        }
     } else if (s.free.isNotEmpty()) {
         PixelButton("Send", { s.send() }, Modifier.weight(1f), Module.WORLD.look.accent, main = true, enabled = s.members.isNotEmpty())
     }
 }
 
 @Composable
-private fun TeamSlots(s: Sending, portraits: Boolean, onTap: (OwnedPokemon?) -> Unit) {
+private fun WhoGoes(s: Sending, onTap: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         repeat(WorldTeam.MAX_MEMBERS) { i ->
             val p = s.members.getOrNull(i)
-            val label = when {
-                p == null -> "Free place ${i + 1}"
-                portraits -> "${p.nickname}, level ${p.level}"
-                else -> "Take ${p.nickname} off the team"
-            }
             Column(
-                Modifier.weight(1f).clickable(role = Role.Button) { onTap(p) }.semantics(mergeDescendants = true) { contentDescription = label },
+                Modifier.weight(1f).clickable(role = Role.Button) { onTap() }
+                    .semantics(mergeDescendants = true) { contentDescription = if (p == null) "Free place ${i + 1}" else "${p.nickname}, level ${p.level}" },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     val side = minOf(maxWidth, 72.dp)
                     Box(Modifier.size(side).then(if (p == null) Modifier.border(Sizes.Line, Pixel.Border) else Modifier), contentAlignment = Alignment.Center) {
                         if (p == null) Glyph("plus", Pixel.InkSoft, size = 24.dp)
-                        else if (portraits) Portrait(p.shownForm.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
-                        else AnimatedSprite(p.shownForm.id, p.isShiny, p.nickname, size = side, animate = false, cosmetic = CosmeticForms.artKey(p))
+                        else Portrait(p.shownForm.id, p.isShiny, p.nickname, size = pagePortraitSize(), cosmetic = CosmeticForms.artKey(p))
                     }
                 }
-                Text(p?.nickname ?: "Free", style = MaterialTheme.typography.bodyMedium, color = if (portraits) Pixel.Ink else Pixel.PickInk, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (portraits && p != null) Text("Lv. ${p.level}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text(p?.nickname ?: "Free", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (p != null) Text("Lv. ${p.level}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
     }
@@ -239,73 +231,30 @@ private fun SavedTeams(s: Sending) {
     if (s.team.members.isNotEmpty() && world.presets.size < WorldData.MAX_PRESETS + 1) PixelButton("Save this team", { store.worldSavePreset(s.team.id, s.team.title) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
 
-private enum class PickOrder { BEST, TYPE, SEARCH }
-
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun TeamPicker(s: Sending) {
     UpTo { s.state.picking = false }
     val place = s.place
-    var order by remember { mutableStateOf(PickOrder.BEST) }
-    var search by remember { mutableStateOf("") }
     fun toggle(id: String) {
         s.state.picks = if (id in s.picks) s.picks - id else if (s.picks.size < WorldTeam.MAX_MEMBERS) s.picks + id else s.picks
     }
-    Column(Modifier.fillMaxWidth().background(Pixel.PickBand).padding(vertical = Spacing.M)) {
-        TeamSlots(s, portraits = false) { p -> if (p != null) toggle(p.id) }
+    val idle = s.model.store.worldIdle()
+    val faces = remember(idle, place.id, s.roster, s.team.members) {
+        val ranked = TeamAdvice.recommend(place, idle, idle.size).picks.map { it.pokemon }
+        (s.members + s.roster.filter { it.id in s.team.members } + ranked).distinctBy { it.id }.map { teamFace(it) }
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(place.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-        if (s.members.isNotEmpty()) {
-            val poor = TeamAdvice.isPoorMatch(place, s.members)
-            val all = s.members.all { TeamAdvice.matching(place, it).isNotEmpty() }
-            Text(if (poor) "Few suit it" else if (all) "Suits it well" else "Suits it", style = MaterialTheme.typography.bodyMedium, color = if (poor) Pixel.Warning else Pixel.Green)
-        }
-    }
+    TeamSlots(s.members.map { teamFace(it) }, WorldTeam.MAX_MEMBERS) { toggle(it.id) }
+    val poor = TeamAdvice.isPoorMatch(place, s.members)
+    val all = s.members.all { TeamAdvice.matching(place, it).isNotEmpty() }
+    SheetHead(
+        place.name, if (s.members.isEmpty()) "" else if (poor) "Few suit it" else if (all) "Suits it well" else "Suits it",
+        if (poor) Pixel.Warning else Pixel.Green,
+    )
     if (s.job == Pursuit.EXPLORE && s.members.isNotEmpty()) {
         val reach = Outcomes.clearsUpTo(WorldSim.power(s.members, place), place)
         Text("Likely to reach floor $reach of ${place.floors}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        TabButton("Best first", order == PickOrder.BEST, { order = PickOrder.BEST })
-        TabButton("Type", order == PickOrder.TYPE, { order = PickOrder.TYPE })
-        TabButton("Search", order == PickOrder.SEARCH, { order = PickOrder.SEARCH })
-    }
-    if (order == PickOrder.SEARCH) PixelField(search, { search = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, label = "Search the PC")
-
-    val idle = s.model.store.worldIdle()
-    val ranked = TeamAdvice.recommend(place, idle, idle.size).picks.map { it.pokemon }
-    val query = if (order == PickOrder.SEARCH) search.trim() else ""
-    val pool = when {
-        query.isNotEmpty() -> ranked.filter { it.nickname.contains(query, ignoreCase = true) || it.species.name.contains(query, ignoreCase = true) }
-        order == PickOrder.TYPE -> ranked.filter { TeamAdvice.matching(place, it).isNotEmpty() }
-        else -> ranked.take(PICKER_SHOWN)
-    }
-    val mine = s.members + s.roster.filter { it.id in s.team.members }
-    val shown = (if (query.isEmpty()) mine + pool else pool).distinctBy { it.id }
-    if (shown.isEmpty()) Text(if (order == PickOrder.TYPE) "No one free likes this place." else "No one found.", style = MaterialTheme.typography.bodyMedium)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth < 320.dp) 3 else 4
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            shown.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    row.forEach { p ->
-                        val on = p.id in s.picks
-                        Box(
-                            Modifier.weight(1f).height(80.dp).background(Pixel.Panel).border(if (on) 3.dp else Sizes.Line, if (on) Module.WORLD.look.accent else Pixel.Border)
-                                .clickable(role = Role.Checkbox) { toggle(p.id) }
-                                .semantics(mergeDescendants = true) { contentDescription = "${p.nickname}, level ${p.level}, ${p.form.types.joinToString(" ") { it.name.lowercase() }}"; stateDescription = if (on) "Picked" else "Not picked" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AnimatedSprite(p.shownForm.id, p.isShiny, p.nickname, size = 64.dp, animate = false, cosmetic = CosmeticForms.artKey(p))
-                            if (on) Box(Modifier.align(Alignment.TopEnd).size(Spacing.XL).background(Module.WORLD.look.accent), contentAlignment = Alignment.Center) { Glyph("check", Color.White, size = 16.dp) }
-                        }
-                    }
-                    repeat(columns - row.size) { Box(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
+    TeamGrid(faces, s.picks) { toggle(it.id) }
 }
 
 @Composable
@@ -352,5 +301,3 @@ internal fun duration(millis: Long): String {
 }
 
 private fun listed(names: List<String>): String = if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()
-
-private const val PICKER_SHOWN = 24

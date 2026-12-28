@@ -394,7 +394,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Battle systems: grid turns, move effects | `world-core` `grid/GridBattle.kt` (move rules from `DiveMoves.kt`); `composeApp` `ui/battle/MoveEffects.kt`; `tools/sprites/extract_sky_moves.py` |
 | Paldea's Ace Tournament: full Pokémon battles | `world-core` `AceTournament.kt`, `AceFoes.kt`; `app-core` `world/AceActions.kt`; `composeApp` `ui/world/WorldAce.kt`, `AceEngineHost.kt`; `tools/paldea/engine.js` |
 | A team now ready for a whole place | `world-core` `WorldData.kt` (`nowReady`) |
-| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldContestArt.kt`, `world/WorldPicker.kt`, `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
+| WORLD all teams, contests, Pokéathlon, honours screens | `world/WorldAllTeams.kt`, `world/WorldContests.kt`, `world/WorldBlender.kt`, `world/WorldFestival.kt`, `world/WorldContestArt.kt`, `world/WorldTeamPicker.kt` (every team picker), `world/WorldPokeathlon.kt`, `world/WorldShows.kt` (shared rows), `pokemon/HonoursBox.kt` |
 | WORLD pages, expeditions, teams | `world/World.kt` (router), `WorldToday.kt`, `WorldMap.kt`, `WorldSend.kt`, `WorldShop.kt`, `WorldTownSquare.kt` |
 | WORLD gather and battle, speed and reports | `world/WorldPursuits.kt`, `world/WorldSpeed.kt` |
 | WORLD story player, voices, jobs text | `world/StoryPlayer.kt`, `world/StoryLog.kt`, `world/StoryCues.kt`, `world/SkyBarks.kt`, `world/SkyJobs.kt` |

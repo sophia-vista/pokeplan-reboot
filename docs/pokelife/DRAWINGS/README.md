@@ -20,6 +20,12 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
 | `pokeathlon` | REP-323 built | `world/WorldPokeathlon.kt` | Courts are the HeartGold ones; Snow Throw is tapped, not dragged; team pick shows the team and Start first, the roster behind Change team (UI audit) |
+| `region-moves` | REP-328 built | `world/WorldGameKit.kt`, `WorldAce.kt`, `WorldDeepDive.kt`, `WorldContests.kt`, `WorldMaison.kt` | - |
+| `region-pickers`, `region-pickers-more` | REP-328 built | `world/WorldTeamPicker.kt` | An empty place in the Ace Tournament reads Rental |
+| `region-battle` | REP-328 built | `world/WorldGameKit.kt`, `WorldAce.kt`, `WorldMaisonDuel.kt`, `WorldStadium.kt`, `DiveHud.kt` | - |
+| `region-main-key`, `region-main-key-more` | REP-328 built | `world/WorldAvenue.kt`, `WorldMaison.kt`, `WorldRescueBase.kt`, `WorldStadium.kt` | An open Super line adds its own row to the Maison's More |
+| `region-less-text` | REP-328 built | `world/WorldPelago.kt`, `WorldMaisonDuel.kt`, `World.kt` | - |
+| `region-headers` | REP-328 built | `world/World.kt`, `WorldGameCorner.kt`, `WorldUnderground.kt` | No menu key on the Underground or any other region game (owner, after the drawing) |
 | `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
 | `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |

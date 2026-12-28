@@ -26,7 +26,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import app.pokeplan.app.world.maisonPrize
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
@@ -38,7 +37,6 @@ import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.battle.moveEffect
 import app.pokeplan.ui.battle.signatureMove
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -87,8 +85,7 @@ internal fun OfferPage(state: MaisonState, model: AppModel, now: Long, onChallen
             }
             MaisonChallenge.recruit(state, challenger)?.let { Text("First win: ${Dex.species(it).name} joins you", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
             val wait = ((state.passAt + MaisonChallenge.PASS_MILLIS - now + 3_599_999) / 3_600_000).coerceAtLeast(1)
-            Text("${state.passes} of ${MaisonChallenge.PASSES} passes." + if (state.passes < MaisonChallenge.PASSES) " The next in $wait h." else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text("Only a win uses a pass.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            Text("${state.passes} of ${MaisonChallenge.PASSES} passes${if (state.passes < MaisonChallenge.PASSES) ", next in $wait h" else ""}. A loss is free.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         Text("Your team, Singles", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
         Team(team.map { it.info }, still)
@@ -132,26 +129,17 @@ private fun Stage(duel: MaisonDuel, still: Boolean) {
 }
 
 @Composable
-private fun Health(name: String, hp: Int, left: Int, of: Int) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-        Text("$left of $of left", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-    }
-    PixelBar(hp / MaisonChallenge.FULL.toFloat(), color = if (hp > MaisonChallenge.FULL / 3) Pixel.Green else Pixel.Warning)
-}
-
-@Composable
 internal fun DuelPage(duel: MaisonDuel, still: Boolean, onAct: (DuelAction, Int) -> Unit, onDone: () -> Unit) {
     var choosing by remember(duel.turn) { mutableStateOf(false) }
     val mine = Dex.species(MaisonChallenge.form(duel, duel.active).speciesId).name
     val foe = Dex.species(MaisonChallenge.foeForm(duel).speciesId).name
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Stage(duel, still)
-        GamePanel(Modifier.fillMaxWidth()) {
-            Health(foe, duel.foeHp[duel.foe], duel.foeHp.count { it > 0 }, duel.foeHp.size)
-            Health(mine, duel.hp[duel.active], duel.hp.count { it > 0 }, duel.hp.size)
-        }
-        if (duel.told.isNotEmpty()) Text(duel.told.joinToString(" "), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
+        val full = MaisonChallenge.FULL.toFloat()
+        BattleBlock(
+            { BattleHealth(foe, duel.foeHp[duel.foe] / full, duel.foeHp.map { it > 0 }) },
+            { BattleHealth(mine, duel.hp[duel.active] / full, duel.hp.map { it > 0 }) },
+        )
         if (duel.over) {
             GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
                 Text(if (duel.won) "You won!" else "${duel.challenger.label} won", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
@@ -180,11 +168,13 @@ internal fun DuelPage(duel: MaisonDuel, still: Boolean, onAct: (DuelAction, Int)
                     PixelButton("Guard", { onAct(DuelAction.GUARD, 0) }, Modifier.weight(1f), color = Module.WORLD.look.accent)
                     PixelButton("Switch", { choosing = true }, Modifier.weight(1f), color = Module.WORLD.look.accent, enabled = duel.hp.count { it > 0 } > 1)
                 }
-                if (duel.mega == null) {
-                    val has = Maison.mega(duel.team[duel.active]) != null
-                    PixelButton(if (has) "Mega Evolve, once" else "Power up, once", { onAct(DuelAction.MEGA, 0) }, Modifier.fillMaxWidth(), color = Pixel.Violet)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (duel.mega == null) {
+                        val has = Maison.mega(duel.team[duel.active]) != null
+                        PixelButton(if (has) "Mega Evolve, once" else "Power up, once", { onAct(DuelAction.MEGA, 0) }, Modifier.weight(2f), color = Pixel.Violet)
+                    }
+                    PixelButton("Give up", onDone, Modifier.weight(1f), color = Pixel.InkSoft)
                 }
-                PixelButton("Give up", onDone, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
             }
         }
     }

@@ -2985,3 +2985,21 @@ Sprites and people are drawn at a whole number of screen pixels for each art pix
 ### Ace Tournament engine
 
 `assets/paldea/showdown.js` is `@pkmn/sim` with the small adapter in `tools/paldea/engine.js`, run by quickjs-kt. It sits in composeApp, not world-core, because world-core has only a JVM target and Android needs quickjs-kt's Android library. QuickJS is confined to one lane and closed when the screen is left, which frees about 27 MB. The team screen keeps "Start the battle" at the foot, because a large collection would push it far below the list.
+
+## Region game screens, 28 December 2026
+
+### Even rows and pixel keys
+
+`EvenGrid` gives a row one height by asking each cell for its smallest height. `PixelButton` draws its label inside a `BoxWithConstraints`, which cannot answer that question and crashes. So `EvenGrid`, `MoveKeys` and `PickKeys` hold `Text` cells only; a row of `PixelButton`s is a plain `Row` with weights.
+
+### Two Pokémon with the same name
+
+The team pickers show no level (owner). The level is still read out by a screen reader, and "By level" still sorts, so two Pokémon of one species can be told apart.
+
+### Move types in the Ace Tournament
+
+The battle engine names a move and its uses, not its type. `AceTournament.type` looks the move up in the Pokémon's own set first and by name second. A move the Dex does not know shows no type plate.
+
+### No menu key in a region game
+
+The menu only led to WORLD's own pages. Those stay in the menu of every other WORLD page, one Back away, so no page lost its way in when the key went.

@@ -60,11 +60,7 @@ import app.pokeplan.ui.Sfx
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.aspectRatio
 import app.pokeplan.ui.AnimatedSprite
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.ui.launcher.DungeonFloor
@@ -88,7 +84,6 @@ import app.pokeplan.world.DiveUpgrade
 import app.pokeplan.world.DiveSkill
 import app.pokeplan.world.DiveProgress
 import app.pokeplan.world.DiveRoom
-import app.pokeplan.world.DiveAttack
 import app.pokeplan.world.DiveNote
 import app.pokeplan.world.DiveSpot
 import app.pokeplan.world.DiveState
@@ -169,7 +164,7 @@ private val FACINGS = listOf(SpriteAction.WALK_DOWN, SpriteAction.WALK_SIDE, Spr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable () -> Unit) {
+internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
     var progress by remember { mutableStateOf(model.data.world.diveProgress) }
     fun fresh(hero: Int): DiveState {
         val seed = model.store.nowMillis
@@ -226,12 +221,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
     val inside = state?.takeIf { !camp && !picking }
     SectionScaffold(
         "Guild Expedition", inside?.let(::diveLine), onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
-        trailing = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                inside?.let { DivePurse(it) }
-                menu()
-            }
-        },
+        trailing = { inside?.let { DivePurse(it) } },
         note = if (inside == null) app.pokeplan.ui.theme.HeaderNote() else app.pokeplan.ui.theme.HeaderNote(inside.belly <= DeepDive.PECKISH, "Show your upgrades") { listing = !listing },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -286,14 +276,15 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                             }
                         }
                         else -> {
-                            DeepDive.attacks(now).chunked(2).forEachIndexed { row, pair ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                                    pair.forEachIndexed { at, attack ->
-                                        val slot = row * 2 + at
-                                        MoveKey(attack, now.pp.getOrElse(slot) { 0 }, DeepDive.targets(now, slot).isNotEmpty(), Modifier.weight(1f)) { state?.let { take(DeepDive.cast(it, slot)) } }
-                                    }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                                }
+                            val attacks = DeepDive.attacks(now)
+                            MoveKeys(attacks.size) { slot, modifier ->
+                                val attack = attacks[slot]
+                                val left = now.pp.getOrElse(slot) { 0 }
+                                val reach = DeepDive.targets(now, slot).isNotEmpty()
+                                MoveKey(
+                                    attack.name, attack.type, modifier, uses = "$left", tag = attack.range.title, ready = left > 0 && reach,
+                                    state = if (left == 0) "Used up" else if (reach) "" else "No target", enabled = left > 0,
+                                ) { state?.let { take(DeepDive.cast(it, slot)) } }
                             }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                                 now.bag.forEachIndexed { slot, kind ->
@@ -333,25 +324,6 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit, menu: @Composable
                 }
             }
         }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MoveKey(attack: DiveAttack, left: Int, inReach: Boolean, modifier: Modifier, use: () -> Unit) {
-    val ready = left > 0 && inReach
-    Column(
-        modifier.border(Sizes.Line, if (ready) Module.WORLD.look.accent else Pixel.Border).background(Pixel.Panel)
-            .clickable(enabled = left > 0, onClickLabel = "Use ${attack.name}", role = Role.Button, onClick = use).padding(horizontal = Spacing.S, vertical = Spacing.XS),
-    ) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(attack.name, style = MaterialTheme.typography.bodyMedium, color = if (ready) Pixel.Ink else Pixel.InkSoft, maxLines = 1)
-            if (!ready) Text(if (left > 0) "No target" else "Used up", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
-            TypePlate(attack.type, width = Sizes.SpriteM)
-            Text("${attack.range.title}  $left", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, maxLines = 1)
         }
     }
 }

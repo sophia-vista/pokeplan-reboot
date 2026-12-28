@@ -139,6 +139,50 @@ class WorldPagesTest {
         }
     }
 
+    @Test
+    fun noRegionGameCarriesTheMenuKeyAndTheOtherPagesDo() {
+        val games = listOf(
+            WorldSection.RESCUE, WorldSection.DIVE, WorldSection.UNDERGROUND, WorldSection.SAFARI, WorldSection.AVENUE, WorldSection.MAISON, WorldSection.PELAGO,
+            WorldSection.STADIUM, WorldSection.VILLAGE, WorldSection.ACE, WorldSection.CONTESTS, WorldSection.ATHLON, WorldSection.GAMES,
+        )
+        games.forEach { game -> val model = model().also { it.worldSection = game }; page(model) { assertTrue(!hasControl("Menu"), "$game") } }
+        listOf(WorldSection.TEAMS, WorldSection.TOWN, WorldSection.ARCHIVE).forEach { shown ->
+            val model = model().also { it.worldSection = shown }
+            page(model) { assertTrue(hasControl("Menu"), "$shown") }
+        }
+    }
+
+    @Test
+    fun theMaisonFillsATeamFromMore() {
+        val model = model()
+        listOf(448, 445, 94).forEach { model.store.grantPokemon(it, "test") }
+        model.worldSection = WorldSection.MAISON
+        page(model) {
+            press("More")
+            press("Team")
+            press("Choose from your Pokémon")
+            listOf("Lucario", "Garchomp", "Gengar").forEach { press(it) }
+            assertTrue(shows("3 of 3"))
+            press("Done")
+            press("Save team")
+            assertEquals(setOf(448, 445, 94), model.data.world.maison.team(app.pokeplan.world.MaisonLine.SINGLES).map { it.species }.toSet())
+        }
+    }
+
+    @Test
+    fun aTeamPickerNarrowsByType() {
+        val model = model()
+        listOf(94, 6).forEach { model.store.grantPokemon(it, "test") }
+        model.worldSection = WorldSection.CONTESTS
+        page(model) {
+            press("Cool contest")
+            assertTrue(hasControl("Charizard") && hasControl("Gengar"))
+            press("Any type")
+            press("Ghost")
+            assertTrue(hasControl("Gengar") && !hasControl("Charizard"))
+        }
+    }
+
     private fun story(model: AppModel, block: Page.() -> Unit) {
         val first = app.pokeplan.world.story.SceneEvent.Say(null, "First line.")
         val scene = app.pokeplan.world.story.StoryScene("t", "Test", app.pokeplan.world.story.SceneType.STAGE, "meadow", emptyList(), listOf(first, app.pokeplan.world.story.SceneEvent.Say(null, "Second line."), app.pokeplan.world.story.SceneEvent.End))

@@ -4,7 +4,7 @@ Opened from Hoenn on the WORLD map. The player's own Pokémon play in Cool, Beau
 
 ## Backstage
 
-- Any Pokémon in the collection can enter. The picker searches by name and sorts by fit, level or name.
+- Any Pokémon in the collection can enter. The picker is a grid of faces with how many moves suit. It opens with last time's Pokémon first, sorts by fit, level or name, and narrows by type or name.
 - **Contest set:** up to four moves per Pokémon and contest, from the moves it can learn (`Moveset.learnable`). It never changes the moves used in battles. Without a set, its battle moves are used. **Best set** picks one.
 
 ## Pokéblocks and condition

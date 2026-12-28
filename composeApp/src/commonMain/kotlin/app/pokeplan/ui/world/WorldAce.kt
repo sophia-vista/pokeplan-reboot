@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import app.pokeplan.app.world.aceAct
 import app.pokeplan.core.dex.Dex
@@ -46,6 +45,7 @@ import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.orNull
+import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.screens.Confirm
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.SectionScaffold
@@ -53,7 +53,6 @@ import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.theme.LoadingDots
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
@@ -74,7 +73,6 @@ private const val FOE_FOOT = 0.44f
 private const val MINE_FOOT = 0.96f
 private const val COURT_SHAPE = 400f / 280f
 private const val LEAGUE_SHAPE = 2.4f
-private const val LARGE_TEXT = 1.2f
 
 private enum class AceStep { BRACKET, TEAM, BATTLE }
 
@@ -258,25 +256,18 @@ private fun Bracket(state: AceState, model: AppModel, prize: Boolean, onBattle: 
 
 @Composable
 private fun TeamPick(foe: AceFoe, roster: List<OwnedPokemon>, picks: List<String>, onPick: (String) -> Unit) {
-    val list = remember(roster) { ordered(roster) }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        item {
-            GamePanel(Modifier.fillMaxWidth().padding(top = Spacing.M)) {
+    val faces = remember(roster) { ordered(roster).map { teamFace(it) } }
+    val team = picks.mapNotNull { id -> faces.firstOrNull { it.id == id } }
+    Page {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(foe.teamName, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) { foe.forms.forEach { Face(it.id) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    AceTournament.type(foe)?.let { TypePlate(it) }
-                    Text("Level ${AceTournament.LEVEL}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-                }
+                AceTournament.type(foe)?.let { TypePlate(it) }
             }
+            foe.forms.forEach { Portrait(it.id, false, Dex.species(it.speciesId).name, size = pagePortraitSize()) }
         }
-        item { Text("Pick ${AceTournament.TEAM} of yours", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink) }
-        if (picks.size < AceTournament.TEAM) item { Text("Rentals fill empty places.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
-        items(list, key = { it.id }) { p ->
-            val types = p.form.types.joinToString { it.label }
-            val note = if (picks.firstOrNull() == p.id) "$types. Lead" else types
-            GamePokemonRow(p.shownForm.id, p.isShiny, p.nickname.ifEmpty { p.species.name }, note, picked = p.id in picks) { onPick(p.id) }
-        }
+        TeamSlots(team, AceTournament.TEAM, free = "Rental") { onPick(it.id) }
+        TeamGrid(faces, picks) { onPick(it.id) }
     }
 }
 
@@ -305,15 +296,10 @@ private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, strike: Int, st
     }
 }
 
-private fun label(mon: AceMon, side: AceSide): String =
-    "${mon.set.name}  Lv ${mon.set.level}" + (if (side.status.isEmpty()) "" else "  ${side.status.uppercase()}") +
-        if (side.tera.isEmpty()) "" else "  Tera ${side.tera}"
+private fun label(name: String, level: Int, side: AceSide): String =
+    "$name  Lv $level" + (if (side.status.isEmpty()) "" else "  ${side.status.uppercase()}") + if (side.tera.isEmpty()) "" else "  Tera ${side.tera}"
 
-@Composable
-private fun Health(side: AceSide) {
-    val part = side.hp / side.maxhp.coerceAtLeast(1).toFloat()
-    PixelBar(part, color = if (part > 0.5f) Pixel.Green else Pixel.Warning)
-}
+private fun share(side: AceSide): Float = side.hp / side.maxhp.coerceAtLeast(1).toFloat()
 
 @Composable
 private fun Battle(
@@ -331,16 +317,10 @@ private fun Battle(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Court(foeForm, mineMon.info, mineMon.shiny, strike, still)
         Body {
-            GamePanel(Modifier.fillMaxWidth()) {
-                val name = Dex.species(foeForm.speciesId).name
-                BookLine(
-                    "$name  Lv ${AceTournament.LEVEL}" + (if (theirs.status.isEmpty()) "" else "  ${theirs.status.uppercase()}"),
-                    "${view.foe.count { !it.fainted }} of ${view.foe.size} left",
-                )
-                Health(theirs)
-                BookLine(label(mineMon, mine), "${mine.hp} / ${mine.maxhp}")
-                Health(mine)
-            }
+            BattleBlock(
+                { BattleHealth(label(Dex.species(foeForm.speciesId).name, AceTournament.LEVEL, theirs), share(theirs), view.foe.map { !it.fainted }) },
+                { BattleHealth(label(mineMon.set.name, mineMon.set.level, mine), share(mine), "${mine.hp}/${mine.maxhp}") },
+            )
             if (view.told.isNotEmpty()) Text(view.told.joinToString(" "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             if (view.over) {
                 GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
@@ -354,29 +334,33 @@ private fun Battle(
             } else if (view.mustSwitch || switching) {
                 view.mine.filter { !it.active && !it.fainted }.forEach { side ->
                     team.getOrNull(side.slot)?.let { mon ->
-                        GamePokemonRow(mon.info.id, mon.shiny, mon.set.name, "${side.hp} / ${side.maxhp} HP") { if (!busy) onChoose("switch ${side.order}") }
+                        GamePokemonRow(mon.info.id, mon.shiny, mon.set.name, "${side.hp}/${side.maxhp}") { if (!busy) onChoose("switch ${side.order}") }
                     }
                 }
                 if (!view.mustSwitch) PixelButton("Stay", { switching = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
             } else {
-                view.moves.withIndex().chunked(if (LocalDensity.current.fontScale > LARGE_TEXT) 1 else 2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        pair.forEach { (i, move) ->
+                MoveKeys(view.moves.size) { at, modifier ->
+                    val move = view.moves[at]
+                    val open = !busy && !move.disabled && move.pp > 0
+                    MoveKey(
+                        move.name, AceTournament.type(mineMon, move), modifier, uses = "${move.pp}/${move.maxpp}", ready = !move.disabled && move.pp > 0,
+                        state = if (move.pp == 0) "Used up" else if (move.disabled) "Cannot be used now" else "", enabled = open,
+                    ) { onChoose("move ${at + 1}" + if (tera) " terastallize" else "") }
+                }
+                if (quitting) Confirm("Give up? Your tournament ends.", "Give up", "Battle on", onGiveUp) { quitting = false }
+                else {
+                    val extra = buildList<@Composable (Modifier) -> Unit> {
+                        if (view.canTera) add { modifier ->
                             PixelButton(
-                                "${move.name} ${move.pp}/${move.maxpp}", { onChoose("move ${i + 1}" + if (tera) " terastallize" else "") },
-                                Modifier.weight(1f), color = accent, enabled = !busy && !move.disabled && move.pp > 0, maxLines = 2,
+                                "Terastallize", { tera = !tera }, modifier.semantics { stateDescription = if (tera) "On, pick a move" else "Once a battle" },
+                                color = Pixel.Violet, compact = true, main = tera,
                             )
                         }
+                        add { modifier -> PixelButton("Switch", { switching = true }, modifier, color = Pixel.InkSoft, enabled = !busy && !view.trapped && view.mine.any { !it.active && !it.fainted }, compact = true) }
+                        add { modifier -> PixelButton("Give up", { quitting = true }, modifier, color = Pixel.InkSoft, compact = true) }
                     }
-                }
-                if (view.canTera) PixelButton(
-                    if (tera) "Terastallizing: pick a move" else "Terastallize, once", { tera = !tera },
-                    Modifier.fillMaxWidth(), color = Pixel.Violet, main = tera, maxLines = 2,
-                )
-                if (quitting) Confirm("Give up? Your tournament ends.", "Give up", "Battle on", onGiveUp) { quitting = false }
-                else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Switch", { switching = true }, Modifier.weight(1f), color = Pixel.InkSoft, enabled = !busy && !view.trapped && view.mine.any { !it.active && !it.fainted })
-                    PixelButton("Give up", { quitting = true }, Modifier.weight(1f), color = Pixel.InkSoft)
+                    if (wideText()) extra.forEach { it(Modifier.fillMaxWidth()) }
+                    else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { extra.forEach { it(Modifier.weight(1f)) } }
                 }
             }
         }
