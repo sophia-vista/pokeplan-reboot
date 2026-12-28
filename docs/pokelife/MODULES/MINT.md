@@ -356,7 +356,7 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 - **Category items** are fixed for the built-in categories. A category the player made gets a stone.
 - **Gimmighoul coins** need 4 steps. The older egg meter (Ledger Research) is retired: balance checks and reviews bring only their outbreaks.
 - **Hide amounts:** a form over a figure MINT knows shows dots in an empty field. Saving it untouched keeps the figure, typing replaces it. Searching Activity by digits finds no amount.
-- **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are.
+- **Card statements** show under Coming up but are not subtracted from available money. Only bills and installments are. A statement stays out only when a bill on that card, due the same day and unpaid, already shows the payment: one with no amount, or one for at least what is left.
 - **Record history** keeps the newest 500 changes.
 - **Currencies:** the peso shows as ₱, others by code. Transfers between currencies are refused and there are no exchange rates.
 

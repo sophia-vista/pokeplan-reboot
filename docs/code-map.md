@@ -133,7 +133,7 @@ Package `app.pokeplan.plan`. Rules for PLAN: tasks, lists, events, focus and not
 | Old goals, kept only so old saves can be read | `Goal.kt` (`GoalExport` copies them to a note) |
 | Simulations, writing `docs/economy-report.md` and `docs/collection-report.md` | `./gradlew :plan-core:simulateEconomy`, `:plan-core:simulateCollection` (`EconomySimulator.kt`, `CollectionSimulator.kt` in `jvmMain`) |
 
-**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `PlanViews.kt`), and `NotesStore`.
+**Store:** `GameStore`, with PLAN's actions as extension functions in `app-core` `plan/` (`TaskActions.kt`, `ListActions.kt`, `EventActions.kt`, `FocusActions.kt`, `TrackerActions.kt`, `MiniQuestActions.kt`, `PlanViews.kt`, `LookBack.kt`), and `NotesStore`.
 
 ## care-core
 
@@ -343,7 +343,7 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Menus, section pages with Back, page transitions | `screens/Menu.kt` (`MenuGrid`, `SectionScaffold`, `ScreenSwitch`) |
 | Lead Pokémon scene of a module | `screens/ModuleStage.kt` (`ModuleLeadStage`) |
 | Home | `screens/Home.kt`, `HomeToday.kt`, `HomeAgenda.kt`, `HomeModules.kt` (module rows), `HomeActions.kt`, `HomeOpportunities.kt` |
-| Me and its pages (one line for each group of settings), backups, privacy, help, the "In Me" foot of module Settings (`InMe`) | `screens/Me.kt`, `screens/Settings.kt`, `screens/Help.kt`, `screens/BackupsPage.kt` |
+| Me and its pages (one line for each group of settings), backups, privacy, help, the "In Me" foot of module Settings (`InMe`) | `screens/Me.kt`, `screens/LookBackPage.kt` (Look back in Stats), `screens/Settings.kt`, `screens/Help.kt`, `screens/BackupsPage.kt` |
 | The launcher's temperature unit and settings page reached from Me | `launcher/LauncherAccess.kt` (composeApp), `launcher/AndroidLauncherAccess.kt` (androidApp) |
 | AI prompt page; What's new | `screens/AiPromptPage.kt`; `WhatsNew.kt`, `screens/Changelog.kt` |
 | Diagnostics page, credits | `screens/DiagnosticsSettings.kt`, `screens/Credits.kt` |

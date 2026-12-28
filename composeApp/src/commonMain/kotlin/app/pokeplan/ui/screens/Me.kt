@@ -53,13 +53,13 @@ private enum class MeSection(val label: String, val icon: String) {
     STATS("Stats", "exp-share"),
 
     GENERAL("Look and sound", "gb-sounds"), PRIVACY("Modules", "member-card"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "zoom-lens"), ABOUT("About", "member-card"), AI("AI prompt", "journal"),
-    UNITS("Date, time and units", "town-map"), HOME("Modules", "member-card"), REWARDS("Modules", "member-card"),
+    UNITS("Date, time and units", "town-map"), HOME("Modules", "member-card"), REWARDS("Modules", "member-card"), LOOK_BACK("Look back", "exp-share"),
 }
 
 private val helpPages = listOf(MeSection.HELP, MeSection.ABOUT, MeSection.DIAGNOSTICS)
 
 private fun parentOf(s: MeSection): MeSection? = when (s) {
-    MeSection.PROGRESS, MeSection.TRENDS -> MeSection.STATS
+    MeSection.PROGRESS, MeSection.TRENDS, MeSection.LOOK_BACK -> MeSection.STATS
     in helpPages -> MeSection.ABOUT_HELP
     else -> null
 }
@@ -106,7 +106,8 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                 MeSection.ABOUT -> AboutCard(model)
                 MeSection.HELP -> HelpView()
                 MeSection.PROGRESS -> app.pokeplan.ui.plan.ProgressView(model)
-                MeSection.TRENDS -> { LaunchedEffect(Unit) { model.openModule(Module.CARE) }; ModuleOpening(model, Module.CARE) { app.pokeplan.ui.care.CareTrendsView(model) } }
+                MeSection.TRENDS -> { LaunchedEffect(Unit) { model.openModule(Module.CARE) }; ModuleGate(model, Module.CARE, inPage = true) { app.pokeplan.ui.care.CareTrendsView(model) } }
+                MeSection.LOOK_BACK -> LookBackPage(model, { section = MeSection.PROGRESS }, { section = MeSection.TRENDS })
             }
         }
     }
@@ -224,7 +225,7 @@ private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
     }
     MarksBox(model)
     Column {
-        listOf(MeSection.PROGRESS, MeSection.TRENDS).forEach { page ->
+        listOf(MeSection.LOOK_BACK, MeSection.PROGRESS, MeSection.TRENDS).forEach { page ->
             Rule()
             MeLine(page.label, "") { open(page) }
         }
