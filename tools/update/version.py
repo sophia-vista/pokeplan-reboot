@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Version numbers and changelog fragments.
 
-`next` prints the version the release workflow publishes for HEAD. `collect` turns the fragments in `changes/` into
+`next` prints the version the release workflow publishes for HEAD. `newest` fails when a version is already published
+from a commit HEAD does not contain. `collect` turns the fragments in `changes/` into
 `CHANGELOG.md` sections, one per published version, and deletes them. `notes` prints the newest versions from both, the
 one being built included, for the app's "What's new".
 
@@ -66,6 +67,17 @@ def next_version(root: Path) -> str:
     return text((major, minor, patch + 1))
 
 
+def require_newest(root: Path) -> None:
+    published = versions(git(root, "tag", "--list", "v*"))
+    if not published:
+        return
+    tag = f"v{text(published[-1])}"
+    found = subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", tag, "HEAD"], capture_output=True, text=True)
+    if found.returncode == 1:
+        sys.exit(f"{tag} is already published from a commit this one does not contain. Run the workflow on the newest main instead.")
+    found.check_returncode()
+
+
 def notes(root: Path, limit: int) -> str:
     sections: dict[tuple[int, int, int], list[str]] = {}
     for part in re.split(r"(?m)^(?=## )", (root / "CHANGELOG.md").read_text(encoding="utf-8")):
@@ -106,13 +118,15 @@ def collect(root: Path, write: bool) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["next", "collect", "notes"])
+    parser.add_argument("command", choices=["next", "newest", "collect", "notes"])
     parser.add_argument("--write", action="store_true", help="collect: update CHANGELOG.md and delete the fragments")
     parser.add_argument("--limit", default=10, type=int, help="notes: how many versions")
     parser.add_argument("--root", default=Path(__file__).resolve().parents[2], type=Path)
     args = parser.parse_args()
     if args.command == "next":
         print(next_version(args.root))
+    elif args.command == "newest":
+        require_newest(args.root)
     else:
         print(notes(args.root, args.limit) if args.command == "notes" else collect(args.root, args.write), end="")
     return 0

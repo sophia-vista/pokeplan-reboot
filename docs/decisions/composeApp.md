@@ -32,7 +32,7 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 ### ScreenshotTest skipped by jvmTest
 
-`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. GitHub runs no tests. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
+`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. The release run skips it too. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
 
 ### The UI tests run in one process
 

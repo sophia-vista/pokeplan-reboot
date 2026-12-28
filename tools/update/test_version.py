@@ -54,6 +54,35 @@ class VersionTest(unittest.TestCase):
         self.commit("a.txt", "a")
         self.assertEqual("0.429.1", version.next_version(self.root))
 
+    def test_a_commit_after_the_newest_version_may_be_published(self):
+        version.require_newest(self.root)
+        self.commit("a.txt", "a")
+        version.require_newest(self.root)
+
+    def test_a_rerun_of_the_newest_version_may_be_published(self):
+        self.commit("a.txt", "a")
+        self.git("tag", "v0.429.1")
+        version.require_newest(self.root)
+
+    def test_a_rerun_of_an_older_commit_is_refused(self):
+        self.commit("a.txt", "a")
+        self.commit("b.txt", "b")
+        self.git("tag", "v0.429.1")
+        self.git("checkout", "-q", "HEAD~1")
+        with self.assertRaisesRegex(SystemExit, "v0.429.1 is already published"):
+            version.require_newest(self.root)
+
+    def test_a_first_release_may_be_published(self):
+        self.git("tag", "-d", "v0.429.0")
+        version.require_newest(self.root)
+
+    def test_the_next_merge_after_a_blocked_release_carries_both(self):
+        self.commit("CHANGELOG.md", "# Changelog\n")
+        self.commit("changes/a.md", "feature\n- a\n")
+        self.commit("changes/b.md", "fix\n- b\n")
+        version.require_newest(self.root)
+        self.assertEqual("## 0.430.0\n\n- a\n- b\n\n", version.notes(self.root, 1))
+
     def test_a_fragment_first_added_by_a_merge_keeps_its_published_version(self):
         self.commit("CHANGELOG.md", "# Changelog\n\n## 0.429.0\n\n- old\n")
         self.git("checkout", "-qb", "side")

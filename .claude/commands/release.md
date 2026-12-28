@@ -9,7 +9,7 @@ Release what `main` has merged since the last `vX.Y.Z` tag. Arguments: `$ARGUMEN
 steps 1 to 4 read-only, say which commands steps 5 and 6 would run, and print the report (the end of this file) with the
 changelog entry as it would be written.
 
-How releases work here: `release-apk.yml` publishes every merge to `main`, takes the next version from the tags
+How releases work here: `release-apk.yml` publishes every merge to `main` whose tests pass, takes the next version from the tags
 (`tools/update/version.py next`) and creates the `vX.Y.Z` release. PRs add a fragment in `changes/`. This command only
 moves published fragments into `CHANGELOG.md`. **Never tag by hand, and never merge the release PR:** the owner approves it.
 
