@@ -1,6 +1,6 @@
 # Rescue Base
 
-A standalone incremental game inside WORLD (REP-279). Decided, not built. Every number is *(tune)* until the pacing simulation passes.
+A standalone incremental game inside WORLD, opened from Rescue Team on the map. Built. Every number is *(tune)*; `RescueSimTest` checks the pace.
 
 ## Rules it is allowed to break
 
@@ -20,7 +20,7 @@ Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items,
 - **In the game:** a recruit can take any of the six helper places. It does not change the place's numbers.
 - **Jobs are remembered:** each Pokémon keeps Gather or Battle when swapped, after a new team and after a challenge.
 
-## First playable version
+## The base game
 
 - **Resources:** Apples (level helpers) and Stones (build the base).
 - **Helpers:** six, met one after another with Apples. Each is set to **Gather** or **Battle**.

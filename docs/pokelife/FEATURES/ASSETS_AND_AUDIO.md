@@ -109,7 +109,7 @@ Look art up by the Pokémon's own species and form ids, whether it is shiny, and
 
 ## As built
 
-Checked in the code at 0.389.0, not on a phone.
+Checked in the code at 0.525.0, not on a phone.
 
 **Pokémon art**
 
@@ -145,15 +145,14 @@ Checked in the code at 0.389.0, not on a phone.
 
 | Item | Backlog |
 |---|---|
-| One generated, versioned list of every asset: stable id, species and form, role, source and pinned commit, all creators, licence and rights status, original and packaged path, checksum and size, frame and crop data, how it was made, its fallback, review status. Only assets approved for a build enter it. Existing folders and file names stay | REP-015 |
-| A credit for every asset | REP-015 |
-| Checks on that list: missing or damaged files, changed checksums, duplicate or unknown ids, unknown rights, coverage by form (exact, fallback, missing), app size by family. A missing optional animation warns; a missing required asset or unknown rights in a release fails the build | REP-015 |
-| Weather timing against the game | REP-024 |
-| Audio focus, lower-priority sounds giving way, a single mute, and separate controls for ambience and music if they are added | REP-260 |
+| The rest of the asset list (`assets-manifest.tsv`): frame and crop data, how each file was made, its fallback and review status. Known rights for the last 33 files: 12 status icons, 11 battle backdrops, 10 app icon files | REP-015 |
+| The rest of its checks: coverage by form (exact, fallback, missing) and app size by family. A missing optional animation warns; a missing required asset or unknown rights in a release fails the build | REP-015 |
+| Audio focus, lower-priority sounds giving way, and separate controls for ambience and music if they are added | REP-260 |
 
 ## Ideas
 
-- Should the 13 Black/White species be scaled to match their PMD neighbours?
+- Should the 13 Black/White species be scaled to match their PMD neighbours? More open questions of this kind: `docs/ASSETS/OPEN_ITEMS.md`.
+- Check the weather's timing against the game.
 - The PokeAPI stills are Black/White style only up to species 649. Newer species without a Mystery Dungeon sprite are to use Showdown's pixel sprites, after a check of quality, licence and credits (REP-174).
 - Pokémon Ranger sprites as a second fallback, if a source with clear credit and rights is found. This would bend the rule that the fallback is Generation 5 style.
 - A viewer in the Pokédex to step through a Pokémon's faces and animations.
