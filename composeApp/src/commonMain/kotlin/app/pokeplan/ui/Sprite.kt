@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -136,9 +137,7 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
         return
     }
     if (look.still != null) {
-        val variant = loadedCosmeticArt()
-        val name = "cosmetic/${look.still}" + if (shiny && variant?.get(look.still) == true) "-shiny" else ""
-        val bitmap = rememberCachedImage(cache, name) { decodeAsset("files/$name.png") }
+        val bitmap = rememberStill(formId, shiny, look)
         Box(modifier.size(size)) {
             bitmap?.let {
                 Image(
@@ -168,13 +167,48 @@ fun Sprite(formId: Int, shiny: Boolean, description: String, modifier: Modifier 
         }
         return
     }
-    val name = if (shiny) "$formId-shiny" else "$formId"
-    val bitmap = rememberCachedImage(cache, name) { decodeAsset("files/sprites/$name.png") }
+    val bitmap = rememberStill(formId, shiny, look)
     Box(modifier.size(size)) {
         bitmap?.let {
             WholePixelImage(it, description, size, silhouette)
         }
     }
+}
+
+@Composable
+private fun rememberStill(formId: Int, shiny: Boolean, look: Look): ImageBitmap? {
+    val name = if (look.still != null) "cosmetic/${look.still}" + if (shiny && loadedCosmeticArt()?.get(look.still) == true) "-shiny" else ""
+    else if (shiny) "sprites/$formId-shiny" else "sprites/$formId"
+    return rememberCachedImage(cache, name) { decodeAsset("files/$name.png") }
+}
+
+@Composable
+internal fun StillOnGround(formId: Int, shiny: Boolean, description: String, modifier: Modifier, size: Dp, ground: Dp, scenePixel: Int, shadow: Boolean, flash: Float, cosmetic: String?) {
+    val look = rememberLook(formId, shiny, cosmetic)
+    val bitmap = look?.let { rememberStill(formId, shiny, it) }
+    val body = remember(bitmap) { bitmap?.let(::drawnPart) }
+    Canvas(modifier.size(size).semantics { contentDescription = description }) {
+        if (bitmap == null || body == null) return@Canvas
+        val line = (this.size.height - ground.toPx()).toInt()
+        val scale = olderPixel(scenePixel, min(this.size.width, line.toFloat()), body.width, body.height)
+        val centre = (this.size.width / 2).toInt()
+        if (shadow) spriteShadow(centre.toFloat(), line.toFloat(), body.width * scale / scenePixel, scenePixel)
+        flashed(flash) { alpha, filter ->
+            drawImage(
+                bitmap, srcOffset = body.topLeft, srcSize = body.size,
+                dstOffset = IntOffset(centre - body.width * scale / 2, line - body.height * scale), dstSize = body.size * scale,
+                alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
+            )
+        }
+    }
+}
+
+internal fun drawnPart(image: ImageBitmap): IntRect? {
+    val pixels = IntArray(image.width * image.height)
+    image.readPixels(pixels)
+    val drawn = pixels.indices.filter { pixels[it] ushr 24 != 0 }
+    if (drawn.isEmpty()) return null
+    return IntRect(drawn.minOf { it % image.width }, drawn.first() / image.width, drawn.maxOf { it % image.width } + 1, drawn.last() / image.width + 1)
 }
 
 private const val SPILL = 1.1f

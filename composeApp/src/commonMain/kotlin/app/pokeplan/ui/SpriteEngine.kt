@@ -24,6 +24,9 @@ internal fun pixelScale(boxPx: Float, a: Animation, screenPixel: Int, featured: 
     return minOf(if (scene) Int.MAX_VALUE else fit, (boxPx / PMD_REFERENCE_PIXELS).toInt(), most).coerceAtLeast(1)
 }
 
+internal fun olderPixel(scenePixel: Int, boxPx: Float, width: Int, height: Int): Int =
+    minOf((scenePixel + 1) / 2, (min(boxPx / width, boxPx / height)).toInt()).coerceAtLeast(1)
+
 internal fun DrawScope.spriteShadow(centreX: Float, feetY: Float, frameWidth: Int, pixel: Int, alpha: Float = 1f) {
     val wide = (frameWidth * 0.75f).toInt().coerceIn(10, 44) / 2 * 2
     val high = (wide / 4).coerceAtLeast(3)

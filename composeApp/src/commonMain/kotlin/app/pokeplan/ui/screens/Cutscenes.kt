@@ -143,19 +143,19 @@ private fun SceneFrame(onTap: () -> Unit, flash: Float, flashColor: Color, conte
 @Composable
 private fun PlaceFrame(
     place: EvolutionPlace, onTap: () -> Unit, flash: Float, flashColor: Color,
-    band: @Composable () -> Unit, content: @Composable BoxScope.(ground: Dp) -> Unit,
+    band: @Composable () -> Unit, content: @Composable BoxScope.(ground: Dp, pixel: Int) -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, indication = null, onClick = onTap)) {
-        PlaceBackdrop(place) { ground -> content(ground) }
+        PlaceBackdrop(place) { ground, pixel -> content(ground, pixel) }
         Box(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().widthIn(max = 480.dp).fillMaxWidth().padding(Spacing.L)) { band() }
         if (flash > 0f) Box(Modifier.fillMaxSize().background(flashColor.copy(alpha = flash)))
     }
 }
 
-private fun Modifier.standing(ground: Dp, size: Dp): Modifier = offset(y = ground - size * FEET)
+private fun Modifier.standing(ground: Dp, size: Dp, feet: Float = 1f): Modifier = offset(y = ground - size * feet)
 
-private const val FEET = 0.82f
-private val SOLO_SIZE = 176.dp
+private const val EGG_FEET = 0.82f
+private val SOLO_SIZE = 240.dp
 private val EGG_SIZE = 144.dp
 
 @Composable
@@ -240,11 +240,11 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
                 done = hatched, skip = { hatched = true }, close = close,
             )
         },
-    ) { ground ->
+    ) { ground, pixel ->
         if (!hatched) {
             ItemIcon(
                 "mystery-egg",
-                Modifier.align(Alignment.TopCenter).standing(ground, EGG_SIZE).graphicsLayer {
+                Modifier.align(Alignment.TopCenter).standing(ground, EGG_SIZE, EGG_FEET).graphicsLayer {
                     rotationZ = tilt.value
                     transformOrigin = TransformOrigin(0.5f, 0.9f)
                 },
@@ -252,7 +252,7 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
             )
         } else {
             AnimatedSprite(
-                p.shownForm.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
+                p.shownForm.id, p.isShiny, name, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still, ground = 0.dp, fixedScale = pixel,
                 action = if (pose) SpriteAction.POSE else SpriteAction.IDLE, onActionDone = { pose = false }, cosmetic = CosmeticForms.artKey(p),
             )
             Row(Modifier.align(Alignment.TopCenter).offset(y = ground + Spacing.XL), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -457,8 +457,8 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
 
     val place = EvolutionPlace.of(before.form.types.firstOrNull())
     if (stopped) {
-        PlaceFrame(place, close, 0f, FlashWhite, band = { SceneText(text = "Huh? ${before.nickname} stopped evolving!", detail = null, done = true, skip = close, close = close) }) { ground ->
-            Sprite(before.shownForm.id, before.isShiny, before.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(before))
+        PlaceFrame(place, close, 0f, FlashWhite, band = { SceneText(text = "Huh? ${before.nickname} stopped evolving!", detail = null, done = true, skip = close, close = close) }) { ground, pixel ->
+            Evolving(before, before.nickname, ground, pixel, animate = !still)
         }
         return
     }
@@ -471,19 +471,25 @@ private fun EvolutionScene(model: AppModel, scene: Cutscene.Evolve, close: () ->
                 stop = if (scene.option != null && !made) ({ stopped = true }) else null,
             )
         },
-    ) { ground ->
-        if (done) {
-            AnimatedSprite(
-                after.shownForm.id, after.isShiny, after.nickname, Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE), size = SOLO_SIZE, animate = !still,
-                action = if (spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false }, cosmetic = CosmeticForms.artKey(after),
-            )
-        } else {
-            val shown = if (showNew) after else before
-            val at = Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE)
-            Sprite(shown.shownForm.id, shown.isShiny, before.nickname, at.alpha(1f - white.value), size = SOLO_SIZE, cosmetic = CosmeticForms.artKey(shown))
-            Sprite(shown.shownForm.id, shown.isShiny, before.nickname, at.alpha(white.value), size = SOLO_SIZE, silhouette = Color.White, cosmetic = CosmeticForms.artKey(shown))
-        }
+    ) { ground, pixel ->
+        val evolved = done || showNew
+        if (!done) Evolving(before, before.nickname, ground, pixel, shown = !evolved, flash = white.value)
+        Evolving(
+            after, if (done) after.nickname else before.nickname, ground, pixel, shown = evolved, flash = white.value, animate = done && !still,
+            action = if (done && spin) SpriteAction.ROTATE else SpriteAction.IDLE, onActionDone = { spin = false },
+        )
     }
+}
+
+@Composable
+private fun BoxScope.Evolving(
+    p: OwnedPokemon, name: String, ground: Dp, pixel: Int, shown: Boolean = true, flash: Float = 0f, animate: Boolean = false,
+    action: SpriteAction = SpriteAction.IDLE, onActionDone: () -> Unit = {},
+) {
+    AnimatedSprite(
+        p.shownForm.id, p.isShiny, if (shown) name else "", Modifier.align(Alignment.TopCenter).standing(ground, SOLO_SIZE).alpha(if (shown) 1f else 0f), size = SOLO_SIZE,
+        animate = animate, ground = 0.dp, action = action, onActionDone = onActionDone, fixedScale = pixel, cosmetic = CosmeticForms.artKey(p), flash = flash,
+    )
 }
 
 @Composable

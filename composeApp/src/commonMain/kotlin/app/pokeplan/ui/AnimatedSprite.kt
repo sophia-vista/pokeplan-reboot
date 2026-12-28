@@ -13,6 +13,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
@@ -170,6 +173,7 @@ fun AnimatedSprite(
     shadow: Boolean = true,
     featured: Boolean = false,
     scene: Boolean = false,
+    flash: Float = 0f,
 ) {
     val moving = animate && !app.pokeplan.ui.screens.LocalReduceMotion.current
     val ripple = if (soak) rememberRipple(moving) else null
@@ -179,7 +183,8 @@ fun AnimatedSprite(
         return
     }
     if (look.still != null) {
-        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
+        if (fixedScale != null) StillOnGround(formId, shiny, description, modifier, size, ground, fixedScale, shadow, flash, cosmetic)
+        else Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
     val id = look.formId
@@ -208,7 +213,8 @@ fun AnimatedSprite(
         return
     }
     if (idle == null || idleImage == null) {
-        Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
+        if (fixedScale != null) StillOnGround(formId, shiny, description, modifier, size, ground, fixedScale, shadow, flash, cosmetic)
+        else Sprite(formId, shiny, description, modifier, size, cosmetic = cosmetic)
         return
     }
     val a = special?.animation ?: idle
@@ -235,28 +241,41 @@ fun AnimatedSprite(
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     val headroom = remember(image, a, keepHead) { if (keepHead) headroom(image, a.width, a.height) else 0 }
     val screenPixel = rememberScreenPixel()
+    val older = !idle.dir.startsWith("pmd")
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
-        val scale = fixedScale ?: pixelScale(box, idle, screenPixel, featured, scene)
+        val scale = fixedScale?.let { if (older) olderPixel(it, box, idle.width, idle.height) else it } ?: pixelScale(box, idle, screenPixel, featured, scene)
         val w = a.width * scale
         val h = a.height * scale
-        val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
-        val top = (this.size.height - ground.toPx() - h).toInt().let { if (fixedScale != null) it / fixedScale * fixedScale else it }
+        val left = ((this.size.width - w) / 2).toInt().let { if (fixedScale != null) it / scale * scale else it }
+        val top = (this.size.height - ground.toPx() - h).toInt().let { if (fixedScale != null) it / scale * scale else it }
             .let { if (keepHead) max(it, -headroom * scale) else it }
         val above = waterline ?: a.height
         val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
         ripple?.invoke(this, IntOffset(((this.size.width / 2).toInt() / scale - RIPPLE_CENTRE_X) * scale, ((this.size.height - ground.toPx()).toInt() / scale - RIPPLE_CENTRE_Y) * scale), scale)
-        if (shadow && !soak && idle.dir.startsWith("pmd")) spriteShadow(this.size.width / 2f, (top + h).toFloat(), idle.width, scale)
+        if (shadow && !soak && (!older || fixedScale != null)) {
+            val shadowPixel = fixedScale ?: scale
+            spriteShadow(this.size.width / 2f, (top + h).toFloat(), idle.width * scale / shadowPixel, shadowPixel)
+        }
         withTransform({ if (mirror) scale(-1f, 1f, Offset(this.size.width / 2f, 0f)) }) {
-            drawImage(
-                image,
-                srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, above),
-                dstOffset = IntOffset(left, top + sunk), dstSize = IntSize(w, above * scale),
-                filterQuality = FilterQuality.None,
-            )
+            flashed(flash) { alpha, filter ->
+                drawImage(
+                    image,
+                    srcOffset = IntOffset(frame.coerceAtMost(a.frames - 1) * a.width, 0), srcSize = IntSize(a.width, above),
+                    dstOffset = IntOffset(left, top + sunk), dstSize = IntSize(w, above * scale),
+                    alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.None,
+                )
+            }
         }
     }
 }
+
+internal inline fun flashed(flash: Float, paint: (alpha: Float, filter: ColorFilter?) -> Unit) {
+    paint(1f, null)
+    if (flash > 0f) paint(flash, WhiteFlash)
+}
+
+internal val WhiteFlash = ColorFilter.tint(Color.White, BlendMode.SrcIn)
 
 private const val SOAKED_UNDER = 0.3f
 
