@@ -30,9 +30,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintReportsTest {
+    @get:Rule val uiThread = UiThread()
+
     private class Page(val scene: ImageComposeScene) {
         private var nanos = 0L
         fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(4) }
