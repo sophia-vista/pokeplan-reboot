@@ -83,6 +83,7 @@ data class AppData(
     val pickedTaskId: String? = null,
     val seenRank: Int = 0,
     val lastSeenVersion: String = "0.1.0",
+    val battleBox: Set<String> = emptySet(),
     val favorites: Set<String> = emptySet(),
     val world: WorldData = WorldData(),
     val gearHelpers: Map<String, String> = emptyMap(),

@@ -892,7 +892,7 @@ class ScreenshotTest {
             app.pokeplan.world.AceTournament.run(app.pokeplan.ui.world.ShowdownEngine, app.pokeplan.world.AceTournament.request(fighting, emptyList())!!)
         }
         fun shot(name: String, state: app.pokeplan.world.AceState, dark: Boolean = true, scale: Float = 1f, vararg taps: String) {
-            val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(ace = state)))), clock)
+            val store = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(battleBox = setOf(team.first().id), world = base.data.world.copy(ace = state)))), clock)
             val model = AppModel(store)
             render("ace-$name", frames = 100, width = 1080, height = 2280, density = 3f, fontScale = scale, interact = { scene ->
                 fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
@@ -915,6 +915,7 @@ class ScreenshotTest {
             shot("bracket-$tag", app.pokeplan.world.AceTournament.leave(fighting), dark, scale)
             shot("battle-$tag", fighting, dark, scale)
             shot("team-$tag", drawn, dark, scale, "Battle Iono")
+            if (tag == "dark") shot("battle-box", drawn, dark, scale, "Battle Iono", "Battle Box (1)", "Show all Pokémon", "Battle Box (1)")
         }
         shot("bracket-second-dark", second)
         shot("champion-dark", champion)

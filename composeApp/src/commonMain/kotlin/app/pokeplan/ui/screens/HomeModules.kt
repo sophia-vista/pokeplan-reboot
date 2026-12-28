@@ -66,7 +66,7 @@ internal fun OpenRow(
             .defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
-        Box(Modifier.bleedStart(Spacing.S).size(Spacing.Target), contentAlignment = Alignment.Center) { lead() }
+        Box(Modifier.size(Spacing.Target), contentAlignment = Alignment.Center) { lead() }
         Column(Modifier.weight(1f)) { content() }
         trail()
     }

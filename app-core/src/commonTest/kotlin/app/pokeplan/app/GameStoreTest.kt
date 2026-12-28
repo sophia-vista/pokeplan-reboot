@@ -878,6 +878,22 @@ class GameStoreTest {
     }
 
     @Test
+    fun battleBoxSurvivesReloadAndClearsOnTransfer() {
+        val storage = MemoryStorage()
+        val s = store(storage).first
+        s.start("Sophia", 25)
+        val id = s.grantPokemon(16, "Test").id
+        s.toggleBattleBox(id)
+        val loaded = store(storage).first
+        assertTrue(id in loaded.data.battleBox)
+        loaded.toggleBattleBox(id)
+        assertFalse(id in loaded.data.battleBox)
+        loaded.toggleBattleBox(id)
+        assertTrue(loaded.transfer(id))
+        assertFalse(id in loaded.data.battleBox)
+    }
+
+    @Test
     fun a_starred_pokemon_cannot_be_transferred_until_unstarred() {
         val (s, _) = started()
         val extra = s.grantPokemon(16, "Test")

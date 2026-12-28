@@ -76,6 +76,14 @@ val GameStore.perkSources: List<PerkSource> get() = data.player.let { Perks.sour
 
 val GameStore.careBuddy: OwnedPokemon? get() = data.player.careLead
 
+fun GameStore.toggleBattleBox(id: String) = update { d ->
+    when {
+        id in d.battleBox -> d.copy(battleBox = d.battleBox - id)
+        d.player.pokemon.any { it.id == id } -> d.copy(battleBox = d.battleBox + id)
+        else -> d
+    }
+}
+
 fun GameStore.isFavorite(id: String): Boolean = id in data.favorites
 
 fun GameStore.toggleFavorite(id: String) = update { d -> d.copy(favorites = if (id in d.favorites) d.favorites - id else d.favorites + id) }

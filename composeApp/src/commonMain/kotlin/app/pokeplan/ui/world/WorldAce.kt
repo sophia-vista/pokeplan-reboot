@@ -159,7 +159,7 @@ internal fun AceTournamentView(model: AppModel, onBack: () -> Unit, engine: AceE
                 onBattle = { model.tap(Sfx.CONFIRM); step = if (state.battle != null) AceStep.BATTLE else AceStep.TEAM },
                 onNew = { model.tap(Sfx.CONFIRM); prize = false; view = null; keep { AceTournament.draw(it, model.store.nowMillis) } },
             )
-            AceStep.TEAM -> if (foe != null) TeamPick(foe, model.data.player.pokemon, picks) { id ->
+            AceStep.TEAM -> if (foe != null) TeamPick(foe, model.data.player.pokemon, model.data.battleBox, picks) { id ->
                 model.tap(Sfx.CURSOR)
                 picks = if (id in picks) picks - id else if (picks.size < AceTournament.TEAM) picks + id else picks
             }
@@ -257,7 +257,7 @@ private fun Bracket(state: AceState, model: AppModel, prize: Boolean, onBattle: 
 }
 
 @Composable
-private fun TeamPick(foe: AceFoe, roster: List<OwnedPokemon>, picks: List<String>, onPick: (String) -> Unit) {
+private fun TeamPick(foe: AceFoe, roster: List<OwnedPokemon>, battleBox: Set<String>, picks: List<String>, onPick: (String) -> Unit) {
     val faces = remember(roster) { ordered(roster).map { teamFace(it) } }
     val team = picks.mapNotNull { id -> faces.firstOrNull { it.id == id } }
     Page {
@@ -269,7 +269,14 @@ private fun TeamPick(foe: AceFoe, roster: List<OwnedPokemon>, picks: List<String
             foe.forms.forEach { Portrait(it.id, false, Dex.species(it.speciesId).name, size = pagePortraitSize()) }
         }
         TeamSlots(team, AceTournament.TEAM, free = "Rental") { onPick(it.id) }
-        TeamGrid(faces, picks) { onPick(it.id) }
+        var boxedOnly by remember { mutableStateOf(false) }
+        val boxed = remember(faces, battleBox) { faces.filter { it.id in battleBox } }
+        if (boxed.isNotEmpty()) {
+            PixelButton(if (boxedOnly) "Show all Pokémon" else "Battle Box (${boxed.size})", {
+                boxedOnly = !boxedOnly
+            }, Modifier.fillMaxWidth(), compact = true)
+        }
+        TeamGrid(if (boxedOnly && boxed.isNotEmpty()) boxed else faces, picks) { onPick(it.id) }
     }
 }
 
