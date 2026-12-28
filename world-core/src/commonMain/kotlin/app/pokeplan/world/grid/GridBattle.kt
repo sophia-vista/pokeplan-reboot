@@ -29,9 +29,12 @@ class GridMap(val floor: GeneratedFloor) {
     fun walkable(cell: Cell) = floor.at(cell.x, cell.y) == FloorTile.FLOOR
 
     fun canStep(from: Cell, dir: Cell): Boolean =
-        walkable(from + dir) && (dir.x == 0 || dir.y == 0 || (open(Cell(from.x + dir.x, from.y)) && open(Cell(from.x, from.y + dir.y))))
+        walkable(from + dir) && !cornered(from, dir)
 
-    private fun open(cell: Cell) = floor.at(cell.x, cell.y) != FloorTile.WALL
+    fun cornered(from: Cell, dir: Cell): Boolean =
+        dir.x != 0 && dir.y != 0 && !(passes(Cell(from.x + dir.x, from.y)) && passes(Cell(from.x, from.y + dir.y)))
+
+    fun passes(cell: Cell) = floor.at(cell.x, cell.y) != FloorTile.WALL
 
     fun roomAt(cell: Cell): FloorRect? = floor.rooms.firstOrNull { it.has(cell.x, cell.y) }
 
@@ -76,6 +79,9 @@ class Fighter(
 ) {
     var hp = maxHp
     var reach = 0
+    var pierces = false
+    var lingers = 0
+    var spreads = 0
     var facing = Cell(0, 1)
     var ailment: DiveAilment? = null
     var ailmentTurns = 0
@@ -91,7 +97,7 @@ sealed interface GridEvent {
     data class Moved(val id: Int, val from: Cell, val to: Cell) : GridEvent
     data class Used(val id: Int, val move: Int, val facing: Cell) : GridEvent
     data class Hurt(val id: Int, val damage: Int, val hpLeft: Int) : GridEvent
-    data class Ailed(val id: Int, val ailment: DiveAilment) : GridEvent
+    data class Ailed(val id: Int, val ailment: DiveAilment, val turns: Int = ailment.turns) : GridEvent
     data class Woke(val id: Int) : GridEvent
     data class Fainted(val id: Int) : GridEvent
 }
@@ -117,24 +123,24 @@ class GridBattle(
     private fun foesOf(who: Fighter) = fighters.filter { it.alive && it.friend != who.friend }
 
     fun targets(who: Fighter, move: DiveAttack, dir: Cell): List<Fighter> = when (move.range) {
-        DiveRange.FRONT -> listOfNotNull(near(who, who.cell, dir))
-        DiveRange.LUNGE -> listOfNotNull(near(who, who.cell, dir) ?: if (map.canStep(who.cell, dir) && at(who.cell + dir) == null) near(who, who.cell + dir, dir) else null)
-        DiveRange.LINE -> listOfNotNull(along(who, dir, move.range.reach + who.reach))
+        DiveRange.FRONT, DiveRange.CORNER, DiveRange.NEAR -> along(who, dir, move.range.reach + if (move.id == REGULAR) 0 else who.reach, move.range.cutsCorners).take(1)
+        DiveRange.LINE -> along(who, dir, move.range.reach, true).take(if (who.pierces) fighters.size else 1)
         DiveRange.AROUND -> foesOf(who).filter { it.cell.distance(who.cell) == 1 }
         DiveRange.ROOM -> foesOf(who).filter { map.sees(who.cell, it.cell) }
     }
 
-    private fun near(who: Fighter, from: Cell, dir: Cell): Fighter? =
-        if (map.canStep(from, dir)) at(from + dir)?.takeIf { it.friend != who.friend } else null
+    fun inView(who: Fighter, move: DiveAttack, dir: Cell): List<Fighter> = targets(who, move, dir).filter { map.sees(who.cell, it.cell) }
 
-    private fun along(who: Fighter, dir: Cell, reach: Int): Fighter? {
+    private fun along(who: Fighter, dir: Cell, reach: Int, cutsCorners: Boolean): List<Fighter> {
+        if (!cutsCorners && map.cornered(who.cell, dir)) return emptyList()
+        val met = mutableListOf<Fighter>()
         var cell = who.cell
         repeat(reach) {
             cell += dir
-            if (!map.walkable(cell)) return null
-            at(cell)?.let { return it.takeIf { hit -> hit.friend != who.friend } }
+            if (!map.passes(cell)) return met
+            at(cell)?.let { if (it.friend == who.friend) return met else met += it }
         }
-        return null
+        return met
     }
 
     fun damage(by: Fighter, to: Fighter, move: DiveAttack): Int =
@@ -167,7 +173,6 @@ class GridBattle(
         val move = who.moves.getOrNull(action.slot) ?: return
         if (who.usesLeft(action.slot) <= 0) return
         val hits = targets(who, move, action.dir)
-        if (move.range == DiveRange.LUNGE && near(who, who.cell, action.dir) == null && map.canStep(who.cell, action.dir) && at(who.cell + action.dir) == null) step(who, action.dir, events)
         who.facing = action.dir
         who.spend(action.slot)
         events += GridEvent.Used(who.id, move.id, action.dir)
@@ -175,12 +180,18 @@ class GridBattle(
             wake(hit, events)
             hurt(hit, damage(who, hit, move), events)
             val ailment = move.ailment
-            if (hit.alive && ailment != null && hit.ailment == null) {
-                hit.ailment = ailment
-                hit.ailmentTurns = ailment.turns
-                events += GridEvent.Ailed(hit.id, ailment)
+            if (ailment != null) {
+                (listOf(hit) + if (who.spreads > 0) foesOf(who).filter { it !in hits && it.cell.distance(hit.cell) <= who.spreads } else emptyList())
+                    .forEach { ail(it, ailment, ailment.turns + who.lingers, events) }
             }
         }
+    }
+
+    private fun ail(who: Fighter, ailment: DiveAilment, turns: Int, events: MutableList<GridEvent>) {
+        if (!who.alive || who.ailment != null) return
+        who.ailment = ailment
+        who.ailmentTurns = turns
+        events += GridEvent.Ailed(who.id, ailment, turns)
     }
 
     private fun hurt(who: Fighter, damage: Int, events: MutableList<GridEvent>) {
@@ -232,7 +243,7 @@ class GridBattle(
 
     private fun aim(who: Fighter, move: DiveAttack): GridAction.Use? {
         val slot = who.moves.indexOf(move)
-        return DIRECTIONS.map { it to targets(who, move, it).sumOf { hit -> damage(who, hit, move) } }
+        return DIRECTIONS.map { it to inView(who, move, it).sumOf { hit -> damage(who, hit, move) } }
             .filter { it.second > 0 }.maxByOrNull { it.second }?.let { GridAction.Use(slot, it.first) }
     }
 
@@ -248,7 +259,7 @@ class GridBattle(
         who.moves.forEachIndexed { slot, move ->
             if (who.usesLeft(slot) <= 0) return@forEachIndexed
             for (dir in DIRECTIONS) {
-                val total = targets(who, move, dir).sumOf { damage(who, it, move) }
+                val total = inView(who, move, dir).sumOf { damage(who, it, move) }
                 if (total > most) { most = total; chosen = GridAction.Use(slot, dir) }
             }
         }

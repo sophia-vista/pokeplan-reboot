@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -121,7 +120,11 @@ internal fun DrawScope.label(measure: TextMeasurer, text: String, style: TextSty
     val pad = 8.dp.toPx()
     val w = out.size.width + pad * 2
     val h = out.size.height + pad / 2
-    drawRoundRect(fill, Offset(x - w / 2, y - h / 2), Size(w, h), CornerRadius(pad), alpha = alpha)
+    val step = pad / 4
+    val corner = Offset((x - w / 2).roundToInt().toFloat(), (y - h / 2).roundToInt().toFloat())
+    drawRect(fill, corner + Offset(step, 0f), Size(w - step * 2, step), alpha = alpha)
+    drawRect(fill, corner + Offset(0f, step), Size(w, h - step * 2), alpha = alpha)
+    drawRect(fill, corner + Offset(step, h - step), Size(w - step * 2, step), alpha = alpha)
     drawText(out, Color.White, Offset(x - out.size.width / 2f, y - out.size.height / 2f), alpha = alpha)
 }
 
