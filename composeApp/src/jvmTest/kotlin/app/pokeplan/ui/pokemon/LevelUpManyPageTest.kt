@@ -16,6 +16,7 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.LevelPlan
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.TestThreadQueue
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,21 +30,25 @@ class LevelUpManyPageTest {
     private fun model(candies: Int, more: List<OwnedPokemon>.() -> List<OwnedPokemon> = { this }): AppModel {
         val base = GameStore(MemoryStorage(), clock).also { it.start("Trainer", 25); it.markRewardsSeen() }.data
         val buddy = base.player.pokemon.single()
-        fun mon(id: String, species: Int, form: String, level: Int) = buddy.copy(id = id, speciesId = species, formIdentifier = form, nickname = id, level = level, inParty = false)
-        val own = listOf(mon("Flame", 4, "charmander", 14), mon("Wool", 179, "mareep", 12), mon("Tall", 6, "charizard", 60), mon("Top", 9, "blastoise", 100)).more()
+        fun mon(id: String, species: Int, form: String, level: Int, party: Boolean = false) = buddy.copy(id = id, speciesId = species, formIdentifier = form, nickname = id, level = level, inParty = party)
+        val own = listOf(mon("Flame", 4, "charmander", 14), mon("Wool", 179, "mareep", 12, party = true), mon("Tall", 6, "charizard", 60), mon("Top", 9, "blastoise", 100)).more()
         val bag = base.player.inventory
         val data = base.copy(player = base.player.copy(pokemon = listOf(buddy) + own, trainerPoints = 100_000, inventory = bag.remove(Items.RARE_CANDY, bag[Items.RARE_CANDY]).add(Items.RARE_CANDY, candies)))
         return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), data)), clock))
     }
 
-    private class Page(private val scene: ImageComposeScene) {
+    private class Page(private val scene: ImageComposeScene, private val queue: TestThreadQueue) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() = repeat(40) { queue.drain(); scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
         fun words() = nodes().flatMap { it.words() }
         fun has(label: String) = words().any { label in it }
+        fun waitsFor(label: String): Boolean {
+            repeat(20) { if (has(label)) return true; settle() }
+            return has(label)
+        }
         private fun control(label: String) = nodes()
             .filter { n -> SemanticsActions.OnClick in n.config && n.tree().any { t -> t.words().any { it == label || it.startsWith("$label, ") } } }
             .minByOrNull { it.tree().size }
@@ -55,8 +60,9 @@ class LevelUpManyPageTest {
     }
 
     private fun page(model: AppModel, open: (String) -> Unit = {}, start: Set<String> = emptySet(), back: () -> Unit = {}, block: (Page) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f)) { PixelTheme { LevelUpMany(model, start, back, open) } }
-        try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
+        val queue = TestThreadQueue()
+        val scene = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f), coroutineContext = queue) { PixelTheme { LevelUpMany(model, start, back, open) } }
+        try { block(Page(scene, queue).also { it.settle() }) } finally { scene.close() }
     }
 
     private fun AppModel.level(id: String) = data.player.pokemon.first { it.id == id }.level
@@ -77,7 +83,7 @@ class LevelUpManyPageTest {
             p.click("Level up 2")
             assertEquals(listOf(20, 20, 60, 500 - price), listOf(m.level("Flame"), m.level("Wool"), m.level("Tall"), m.candies()))
             assertTrue(p.has("2 Pokémon grew to Lv. 20!"), p.words().toString())
-            assertTrue(p.has("Ready to evolve"), p.words().toString())
+            assertTrue(p.waitsFor("Ready to evolve"), p.words().toString())
             p.click("Undo")
             assertEquals(listOf(14, 12, 500), listOf(m.level("Flame"), m.level("Wool"), m.candies()))
             assertFalse(p.has("grew to"), p.words().toString())
@@ -118,7 +124,7 @@ class LevelUpManyPageTest {
 
     @Test
     fun everyoneAtOneLevelIsTwoTaps() {
-        val m = model(500) { this + map { it.copy(id = it.id + "2", nickname = it.id + "2", level = 20) } }
+        val m = model(500) { this + map { it.copy(id = it.id + "2", nickname = it.id + "2", level = 20, inParty = false) } }
         page(m) { p ->
             p.click("Any")
             p.click("Lv. 20 (4)")
@@ -133,8 +139,9 @@ class LevelUpManyPageTest {
     fun itOpensFromPcBoxesAndFromAPartyWithThatPartyChosen() {
         val m = model(500)
         val scene = { section: Int, block: (Page) -> Unit ->
-            val drawn = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f)) { PixelTheme { CollectionScreen(m, startSection = section) } }
-            try { block(Page(drawn).also { it.settle() }) } finally { drawn.close() }
+            val queue = TestThreadQueue()
+            val drawn = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f), coroutineContext = queue) { PixelTheme { CollectionScreen(m, startSection = section) } }
+            try { block(Page(drawn, queue).also { it.settle() }) } finally { drawn.close() }
         }
         scene(1) { p ->
             p.click("Level up")
@@ -145,7 +152,7 @@ class LevelUpManyPageTest {
         }
         scene(0) { p ->
             p.click("Level up")
-            assertTrue(p.has("To Lv."), "Plan's party is chosen: ${p.words()}")
+            assertTrue(p.has("To Lv. 13") && p.has("Level up 1"), "Plan's party is chosen: ${p.words()}")
         }
     }
 
