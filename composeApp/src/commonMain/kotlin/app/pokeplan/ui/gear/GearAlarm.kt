@@ -64,7 +64,6 @@ import app.pokeplan.ui.screens.BlockedLine
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.SectionScaffold
-import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.dayNames
 import app.pokeplan.ui.screens.formDraft
