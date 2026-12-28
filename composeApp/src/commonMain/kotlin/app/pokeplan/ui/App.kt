@@ -700,6 +700,8 @@ class AppModel(
 
     var cutscene: Cutscene? by mutableStateOf(null)
 
+    var momentsLeft: Set<app.pokeplan.world.WorldMoment> = emptySet()
+
     val playedHatches = mutableSetOf<String>()
 
     var celebratedAt: Long by mutableStateOf(0L)

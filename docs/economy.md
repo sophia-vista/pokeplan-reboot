@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 68 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 69 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -14,8 +14,8 @@ Candy means Exp. Candy (`rare-candy` in the code). "Pts" are trainer points. "Le
 
 | Action | Pays |
 |---|---|
-| **Focus session,** 5 minutes or more | One egg by length (below) · candy 2 per 5 minutes · Poké 5 per 5 minutes · pts 1 per 5 minutes · 1 berry · lead +3 |
-| **Focus session cut short** after 5 minutes or more | candy 2 per 5 minutes done, nothing else |
+| **Focus session,** 5 minutes or more | One egg by length (below) · candy 3 per 5 minutes · Poké 5 per 5 minutes · pts 1 per 5 minutes · 1 berry · lead +3 |
+| **Focus session cut short** after 5 minutes or more | candy 3 per 5 minutes done, nothing else |
 | **Quick fill card** that gives a task its time, once for each task | 1 candy · 10 Poké · 2 pts · lead +1 |
 | **Task,** difficulty 1 to 5 (E to A) | Candy (below), perhaps Super Candy · Poké 10 × difficulty · pts 2 × difficulty · item chance 8% + 2% × difficulty · egg meter + difficulty · lead +1 |
 | **Task Egg:** meter at 5 | An egg like a 15-minute session. One task pays up to two; the rest carries over |
@@ -69,6 +69,7 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Balance checked,** once a day for each account | 3 candy · 10 Poké · 6 pts · lead +1 · an outbreak |
 | **Bill, card payment or instalment paid,** dated today | Also a free trade offer of one Pokémon, once for each paid occurrence, at most one for each import |
 | **Weekly review,** once a week | 5 candy · 10 Poké · 6 pts · lead +1 · 1 Nature Mint · an outbreak |
+| **A savings target reached,** once for each target, whatever its size | 15 candy · 30 Poké · 6 pts · lead +1 · an outbreak |
 | **Income, refund, fee, adjustment, older record; a budget, savings target, bill, account or balance set up** | The flat record reward |
 | **A bill, plan or card payment with an older date** | The flat record reward |
 
@@ -110,14 +111,14 @@ Candy for a task grows by a tenth for each of these: done on time, focused on, c
 | **Any paid action in CARE, HEAL, MINT, BASE or LINK** (not steps, records read in, a visitor befriended or the flat reward) | A 10% chance of an item from that module's table |
 | **The same, or a PLAN task, with a buddy** | A 3% chance of 1 berry |
 
-**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room. A great outbreak (the CARE weekly rhythm, a HEAL goal, the MINT weekly review) also gives 1 Rare Candy when its Pokémon is caught.
+**Outbreak:** choose one of three different Pokémon of the module's region, caught at once. It joins that module's party while there is room. A great outbreak (the CARE weekly rhythm, a HEAL goal, the MINT weekly review or a savings target reached) also gives 1 Rare Candy when its Pokémon is caught.
 
 | Module | Brings one | Once for each | Rarity and shiny rolls |
 |---|---|---|---|
 | PLAN | A task of rank B or A (tier 4 or more) finished, after its undo time | task | Good |
 | CARE | The weekly rhythm | week | Great |
 | HEAL | A goal for workouts a week, steps a day or strength days a week reached, checked when an activity pays or records are read in | kind of goal a week | Great |
-| MINT | A balance check; a weekly review | the same as its pay | Good; Great |
+| MINT | A balance check; a weekly review; a savings target reached | the same as its pay | Good; Great; Great |
 | BASE | Upkeep, on top of its Rotom step | scheduled occurrence; upkeep logged without a schedule: one a day | Good |
 | LINK | A follow-up finished 7 days or more after the day it was made (not one handed to Plan) | follow-up | Good |
 
@@ -286,6 +287,6 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 ## Pace
 
-- PLAN, simulated for a typical player (`./gradlew :plan-core:simulateEconomy`, 28 December 2026): 142 of the 157 species of its region after 90 days (a pace that stays; the owner left the choice to Claude, 28 December 2026), and not all of them within 180. A heavy player fills it by about day 109. Trainer rank 4 after 30 days, 6 after 60, 7 after 90. In 60 days: 254 Task Eggs, 21,000 Poké, 11,700 Exp. Candies, and the buddy at level 100. The older target of about 45 days for the region is not met since finds were slowed to fit the full collection *(tune)*.
+- PLAN, simulated for a typical player (`./gradlew :plan-core:simulateEconomy`, 28 December 2026): 142 of the 157 species of its region after 90 days (a pace that stays; the owner left the choice to Claude, 28 December 2026), and not all of them within 180. A heavy player fills it by about day 109. Trainer rank 4 after 30 days, 6 after 60, 7 after 90. In 60 days: 254 Task Eggs, 21,700 Poké, 12,600 Exp. Candies (11,700 before focus paid 3 for each 5 minutes), and the buddy at level 100. The older target of about 45 days for the region is not met since finds were slowed to fit the full collection *(tune)*.
 - The full collection, simulated (`./gradlew :plan-core:simulateCollection`): 95% of the shiny collection in 2.1 years with six modules at 5 finds a day, 3.1 years at 3, and 3.2 with three modules and a region Lure always on. About 240 shinies a year. 100% of ordinary Pokémon takes 2.5 years at 5 finds and 4.3 at 3. 100% of shinies takes more than 8 years. The special ways are simulated from their thresholds and all finish inside 18 months (WORLD quests, sets, contests and evolutions are assumed rates).
 - The simulation does not play CARE, HEAL (except steps), MINT, BASE, LINK, mini-quests, shops, drops from modules, or the Egg and Items choices. Of these, only the finds per module have been measured (`docs/module-parity-report.md`).

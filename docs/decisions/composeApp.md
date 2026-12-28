@@ -1722,6 +1722,10 @@ Reward.Decoration has no Bag icon (iconItem returns null): an old reward of this
 
 In CutsceneHost the effect that opens a World moment reads `model.cutscene` when it runs, not the value captured by the composition, because the arrival effect above it may just have started a hatch scene in the same pass and the World moment must not replace it.
 
+### A story left stays left for the visit
+
+`AppModel.momentsLeft` holds the World moments closed in this visit, and is emptied when the player leaves World. The opening is the only moment that stays pending until it is finished, so without this it opened again at once. It is not saved: the next visit offers it again.
+
 ### Story scenes wait for World
 
 A story scene waits until the player is in World so it never opens over what they were doing.

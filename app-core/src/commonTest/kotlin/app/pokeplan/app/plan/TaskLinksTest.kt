@@ -141,6 +141,18 @@ class TaskLinksTest {
         assertEquals(0, s.spy.events.size - 1, "only the first completion was paid")
     }
 
+    @Test fun `won't do on a chore with no date holds for today and putting it off plans the task`() {
+        val s = setup()
+        val chore = s.home.addChore("Water the plants").record!!
+        val task = s.game.linkChore(chore.id)!!
+        s.game.wontDo(task.id)
+        assertEquals(TaskState.WONT_DO, s.tasks.single().state)
+        s.clock.advanceDays(1); s.game.syncLinks()
+        assertEquals(TaskState.OPEN, s.tasks.single().state)
+        s.home.defer(chore.id, LocalDate(2026, 11, 12))
+        assertEquals(LocalDate(2026, 11, 12), s.tasks.single().planned)
+    }
+
     @Test fun `a repeating chore's task moves on to the next occurrence`() {
         val s = setup()
         val chore = s.weeklyChore()

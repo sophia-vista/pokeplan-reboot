@@ -119,8 +119,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-298 | **Reward and story bugs:** an undated chore pays again if undone and redone another day; restored events can pay a second time; Skip and Put off do nothing on undated chores; "Leave the story" on the introduction reopens it | - |
-| REP-332 | **Two weak spots in the pay.** MINT pays for setting a savings target and nothing on the day it is reached; only "a target was reached" may leave MINT. In PLAN, three tiny E tasks earn more candy than a 50 minute focus session (24 against 20): let focus time count more, with no new cap | Numbers from the simulation; the rules version goes up |
 | REP-174 | **Showdown's pixel sprites** for species after 649 with no Mystery Dungeon sprite | A check of quality, licence and credits |
 | REP-169 | **Named places.** Saved places noticed on arriving and leaving: tracked days and task reminders are built, not tried on a phone. Left: Pokémon from places, a place on a memory, event or expense | - |
 

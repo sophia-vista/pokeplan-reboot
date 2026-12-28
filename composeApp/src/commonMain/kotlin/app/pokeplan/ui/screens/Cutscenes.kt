@@ -101,10 +101,14 @@ fun CutsceneHost(model: AppModel) {
     }
     val inWorld = model.currentTab == app.pokeplan.ui.Tab.MODULES && model.module == Module.WORLD
     LaunchedEffect(model.data.world, idle, inWorld) {
-        if (inWorld && model.cutscene == null) model.store.worldMoment()?.let { m -> model.store.worldMomentSeen(m); model.cutscene = Cutscene.World(m) }
+        if (!inWorld) model.momentsLeft = emptySet()
+        if (inWorld && model.cutscene == null) model.store.worldMoment(model.momentsLeft)?.let { m -> model.store.worldMomentSeen(m); model.cutscene = Cutscene.World(m) }
     }
     val scene = model.cutscene ?: return
-    val close = { model.cutscene = null }
+    val close = {
+        if (scene is Cutscene.World) model.momentsLeft += scene.moment
+        model.cutscene = null
+    }
     BackHandler(enabled = true, onBack = close)
     when (scene) {
         is Cutscene.Hatch -> if (acquisitionOf(scene.how) == Acquisition.EGG) {

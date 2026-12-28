@@ -260,6 +260,33 @@ class WorldPagesTest {
     }
 
     @Test
+    fun theOpeningStoryLeftStaysLeftUntilTheNextVisit() {
+        val model = model()
+        val opening = app.pokeplan.ui.screens.Cutscene.World(app.pokeplan.world.WorldMoment.Welcome)
+        model.currentTab = Tab.MODULES
+        model.module = Module.WORLD
+        val queue = TestThreadQueue()
+        val screen = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f), coroutineContext = queue) {
+            PixelTheme { app.pokeplan.ui.screens.CutsceneHost(model) }
+        }
+        try {
+            Page(screen, queue).apply {
+                settle()
+                assertEquals<Any?>(opening, model.cutscene)
+                model.momentsLeft += opening.moment
+                model.cutscene = null
+                settle()
+                assertNull(model.cutscene, "it does not open again by itself")
+                model.currentTab = Tab.HOME
+                settle()
+                model.currentTab = Tab.MODULES
+                settle()
+                assertEquals<Any?>(opening, model.cutscene, "the next visit goes on with it")
+            }
+        } finally { screen.close() }
+    }
+
+    @Test
     fun theStoryLogListsTheLinesSoFar() {
         story(model()) {
             settle(60)

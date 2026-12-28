@@ -44,6 +44,10 @@ Each chore keeps its newest entry however old it is. That entry is what says it 
 
 The private `view` overload takes a chore's own entries already picked out, so listing many chores reads the history once instead of once per chore.
 
+### BaseRules.wheneverView
+
+A chore with no date has one occurrence for good, so its payment id ends in `whenever`, not in the day it was done. A skip holds for its own day only, because the key says "Skip today" and a one-time chore would otherwise be lost. A put off day that has passed counts for nothing: older saves hold such entries from when the keys did nothing, and they must not appear as overdue.
+
 ### BaseRules.chorePays
 
 `chorePays` only asks whether Habitat Discovery is on. There is no daily count.

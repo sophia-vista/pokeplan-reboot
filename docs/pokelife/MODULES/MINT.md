@@ -220,6 +220,7 @@ A payment made from one purchase's own page goes to that purchase and cannot exc
 - **Rollover** is off by default. It carries what was left, or overspent, from the **one** period before, and only if the budget existed for that whole period.
 - A new budget may suggest the usual month, the average of the last three. Pace shows where the period is heading.
 - **A savings target** points at real asset accounts in one currency. Progress is their posted balance. An account counts toward one unarchived target only. A target never makes a deposit or a transfer.
+- **A target is reached** when a record brings its accounts from below the amount to the amount or more while the target is active. Setting or changing a target to what is already there does not reach it, nor does an undo or a restored backup.
 
 ### Plans: bills and income
 
@@ -325,10 +326,11 @@ What every life module shares is in `FEATURES/POKEMON_ECOSYSTEM.md`, "What every
 | An imported row, income and old dates included (nothing imports today) | A step too, but one import brings at most one Pokémon |
 | Paying a bill, a card payment or an instalment, dated today | A trader's free **in-game trade** offer of one Pokémon from MINT's region, to accept or decline. Nothing of the player's is taken. One offer for each paid occurrence, at most one for each import, at most 5 wait, and they never expire |
 | Checking an account's balance and saving it (once a day each), or finishing the week's review (once a week) | **Mass outbreak:** choose one of three Pokémon from MINT's region, caught at once. At most 5 wait |
+| Reaching a savings target, once for each target | A **mass outbreak** too |
 
 - **A record pays once.** A Quick fill card pays nothing for a record that already paid when it was typed or imported.
 - A bill, plan or card payment dated in the past pays the flat record reward, like any older record.
-- **A reward never depends on an amount, a balance, saving, debt or a streak.** ₱5 and ₱50,000 pay the same.
+- **A reward never depends on an amount, a balance, debt or a streak.** ₱5 and ₱50,000 pay the same. The one reward for saving is the day a target the player set is reached: it is the same for every target, comes once, and falling below it later takes nothing back.
 - An event carries an opaque id, its kind and the time. Never an amount, currency, provider, account, payee, category, note or bill name, nor whether the player has a certain account, debt or income.
 - Opening MINT, looking at a balance, an interest estimate and a captured alert pay nothing.
 
