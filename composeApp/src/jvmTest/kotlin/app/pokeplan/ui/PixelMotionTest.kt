@@ -12,6 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 class PixelMotionTest {
     @Test fun thresholdsStayInRange() {
@@ -53,6 +54,7 @@ class PixelMotionTest {
 }
 
 class PixelMotionLookTest {
+    @get:Rule val uiThread = UiThread()
     private fun colours(progress: Float, mode: Int): Set<Int> {
         val scene = ImageComposeScene(width = 360, height = 640, density = Density(1f, 1f)) {
             Box(Modifier.fillMaxSize().background(Color.White)) {

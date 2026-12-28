@@ -16,9 +16,11 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class SwipeRowTest {
+    @get:Rule val uiThread = UiThread()
     private fun drag(dx: Float): Int {
         var acted = 0
         val scene = ImageComposeScene(width = 540, height = 300, density = Density(1.5f, 1f)) {

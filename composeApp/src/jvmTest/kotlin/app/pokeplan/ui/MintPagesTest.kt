@@ -22,9 +22,11 @@ import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintPagesTest {
+    @get:Rule val uiThread = UiThread()
     private class Page(val scene: ImageComposeScene) {
         private var nanos = 0L
         fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(4) }

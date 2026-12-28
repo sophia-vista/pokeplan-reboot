@@ -32,9 +32,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import app.pokeplan.app.markRewardsSeen
 import app.pokeplan.app.setInParty
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class FoodScreensTest {
+    @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_797_000_000_000L }
     private val asked = mutableListOf<String>()
 

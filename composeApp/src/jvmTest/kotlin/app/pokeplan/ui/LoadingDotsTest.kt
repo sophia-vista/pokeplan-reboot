@@ -20,9 +20,11 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class LoadingDotsTest {
+    @get:Rule val uiThread = UiThread()
     private val lit = listOf(0x66, 0x6B, 0x7E)
 
     private fun litDots(calm: Boolean, frameTimesMs: List<Long>): List<List<Boolean>> {

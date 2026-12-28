@@ -21,9 +21,11 @@ import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
 import app.pokeplan.app.markRewardsSeen
+import org.junit.Rule
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 class MintActivityTapTest {
+    @get:Rule val uiThread = UiThread()
     @Test
     fun tapRows() {
         val clock = object : Clock { override fun nowMillis() = 1_794_000_000_000L }

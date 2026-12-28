@@ -15,9 +15,11 @@ import app.pokeplan.ui.world.TileBox
 import org.jetbrains.skia.EncodedImageFormat
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.junit.Rule
 
 @OptIn(ExperimentalComposeUiApi::class)
 class RedrawInPlaceTest {
+    @get:Rule val uiThread = UiThread()
     @Test
     fun aSpriteStaysAfterItsPokemonEvolvesInPlace() {
         var form by mutableIntStateOf(4)
