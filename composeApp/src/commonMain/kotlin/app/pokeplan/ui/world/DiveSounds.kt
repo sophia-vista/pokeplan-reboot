@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.battle.BattleSounds
 import app.pokeplan.world.DiveAct
@@ -8,9 +9,13 @@ import app.pokeplan.world.DiveNote
 import app.pokeplan.world.DiveRun
 import app.pokeplan.world.DiveState
 import app.pokeplan.world.DiveStatus
+import app.pokeplan.world.grid.REGULAR
 
 internal object DiveSounds {
-    private fun strength(act: DiveAct): Double? = act.hits.maxOfOrNull { DiveMoves.strength(act.move, it.species) }
+    private fun strength(act: DiveAct): Double? = act.hits.maxOfOrNull { strength(act.move, it.species) }
+
+    private fun strength(move: Int, target: Int): Double =
+        if (move == REGULAR) 1.0 else Dex.move(move)?.let { DiveMoves.against(it.type, target) } ?: 1.0
 
     private fun sound(strength: Double): Sfx? = BattleSounds.of(null, fainted = false, landed = true, strength = strength)
 
