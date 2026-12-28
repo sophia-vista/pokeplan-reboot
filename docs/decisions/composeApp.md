@@ -44,7 +44,7 @@ In 2 of 8 suite runs with three processes a page test failed with "LayoutNode no
 
 ### World page tests wait in real time
 
-`kecleonsOneShopSellsWhatIsTapped` failed once on GitHub (28 December 2026, "no control says Buy for") on code that had passed there minutes before. It did not fail again in 8 local suite runs or in repeats of the test alone, so the cause is not known. As a precaution the page's coroutines stay on the test thread, a control is waited for up to 10 seconds, and a failure lists the controls on screen. If it fails again, start from that list.
+`kecleonsOneShopSellsWhatIsTapped` failed once on GitHub (28 December 2026, "no control says Buy for") on code that had passed there minutes before. It did not fail again in 8 local suite runs or in repeats of the test alone, so the cause is not known. As a precaution the page's coroutines stay on the test thread, a control is waited for up to 10 seconds, and a failure lists the controls on screen. If it fails again, start from that list. Later that day three release runs failed checks in this class made right after a tap (a restart not yet applied, a type filter not yet applied). Those two now wait up to 10 seconds for the state before checking it. They passed here under load, so the cause on GitHub is still not proven.
 
 ### Files the guards read are test inputs
 
