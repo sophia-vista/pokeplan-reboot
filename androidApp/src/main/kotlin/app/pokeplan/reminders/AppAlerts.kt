@@ -100,7 +100,7 @@ object AppAlerts {
         manager.createNotificationChannel(NotificationChannel(Channels.EVENING_NUDGES, "Streak and weekly recap", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(Channels.WORLD_JOBS, "Finished World jobs", NotificationManager.IMPORTANCE_DEFAULT))
         manager.createNotificationChannel(NotificationChannel(Channels.WORLD_NEWS, "World news", NotificationManager.IMPORTANCE_DEFAULT))
-        manager.createNotificationChannel(NotificationChannel(Channels.GEAR_TIMERS, "Pokégear timers", NotificationManager.IMPORTANCE_HIGH).withGameSound(context))
+        manager.createNotificationChannel(NotificationChannel(Channels.GEAR_TIMERS, "Pokégear timers", NotificationManager.IMPORTANCE_HIGH).withGameSound(context, "pokelife_timer"))
         return manager
     }
 

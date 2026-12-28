@@ -46,6 +46,7 @@ import app.pokeplan.ui.AnimatedSprite
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.battle.BattleSounds
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.rememberRunningSeconds
@@ -119,6 +120,7 @@ internal fun VillageView(model: AppModel, onBack: () -> Unit) {
                 moved = true
             }
             if (moved) {
+                BattleSounds.of(run, next)?.let { model.tap(it) }
                 run = next
                 if (next.phase != VillagePhase.FIGHT) keep(next)
             }
@@ -170,7 +172,7 @@ internal fun VillageView(model: AppModel, onBack: () -> Unit) {
                         Briefing(now)
                         PixelButton("Start wave ${now.wave}", {
                             paused = false
-                            change(Village.begin(now), Sfx.SELECT)
+                            change(Village.begin(now), Sfx.WAVE)
                         }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, enabled = now.stands.isNotEmpty(), main = true)
                     }
                     else -> {

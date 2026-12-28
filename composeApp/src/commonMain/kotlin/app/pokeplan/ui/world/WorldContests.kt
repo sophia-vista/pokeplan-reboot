@@ -480,7 +480,7 @@ private fun Results(model: AppModel, p: OwnedPokemon, show: ContestShow, prize: 
     var detail by remember(show) { mutableStateOf(false) }
     val totals = show.grand
     val order = totals.indices.sortedByDescending { totals[it] }
-    LaunchedEffect(show) { model.effect(if (show.won) Sfx.MISSION_SUCCESS else Sfx.CONTEST_LOST) }
+    LaunchedEffect(show) { model.effect(if (show.won) Sfx.CONTEST_WON else Sfx.CONTEST_LOST) }
     WorldHead(if (show.won) "${p.nickname} won" else "${p.nickname} did not win")
     HallStage(show.kind, 216.dp) {
         AnimatedSprite(

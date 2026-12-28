@@ -192,7 +192,7 @@ private fun GateRunRound(model: AppModel, seed: Long, teamId: Int?, roundId: Str
             if (run.over && overAt < 0f) overAt = now
             if (!finished && overAt >= 0f && now - overAt >= CHARGE_SECONDS) {
                 finished = true
-                model.confirmFeel(Sfx.MISSION_SUCCESS)
+                model.haptic()
             }
         }
     }

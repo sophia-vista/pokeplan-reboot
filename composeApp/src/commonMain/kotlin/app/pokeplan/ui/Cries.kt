@@ -78,6 +78,23 @@ enum class Sfx(val file: String, val streams: Boolean = false, val part: SfxPart
     BATTLE_WON("battle-won"),
     BATTLE_LOST("battle-lost"),
 
+    BACKED_UP("backed-up"),
+
+    CARD("card", part = SfxPart.BLOW),
+    WRONG("wrong"),
+    VOLTORB("voltorb"),
+    BALLS_MERGED("pin", part = SfxPart.BLOW),
+
+    CONTEST_WON("contest-won"),
+
+    COUNT("pin"),
+    GO("focus-lock"),
+
+    DIG("dig", part = SfxPart.BLOW),
+
+    WAVE("wave"),
+    GATE_HIT("gate-hit"),
+
     MISSION_SUCCESS("job-done"),
 
     TREASURE("treasure"),

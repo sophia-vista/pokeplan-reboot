@@ -4,7 +4,7 @@
     python3 tools/sprites/render_rescue_sfx.py CHECKOUT
     python3 tools/sprites/render_rescue_sfx.py CHECKOUT FOLDER [ID ...]
 
-The first form writes every clip in SOUNDS into assets/sfx and its line in provenance.tsv. The second writes FOLDER/ID.ogg for each id, or for every effect, to listen to. An id is the number the game passes to its sound functions; names() gives the game's own name for it.
+The first form writes every clip in SOUNDS and TRAPS into assets/sfx, the lines of SOUNDS in provenance.tsv (those of TRAPS say where the game's code plays each) and the sound of a finished timer for Android. The second writes FOLDER/ID.ogg for each id, or for every effect, to listen to. An id is the number the game passes to its sound functions; names() gives the game's own name for it.
 Checked with pret/pmd-red b75098a5.
 """
 import re
@@ -29,7 +29,30 @@ SOUNDS = {
     "evolved": (211, "a Pokémon evolves in a dungeon"),
     "battle-won": (52, "a dungeon is cleared"),
     "battle-lost": (51, "a dungeon run fails"),
+    "focus-end": (202, "a Pokémon says goodbye"),
+    "music-box": (214, "a Music Box plays"),
+    "card": (333, "an item is put down"),
+    "voltorb": (409, "a mine trap goes off"),
+    "dig": (922, "a stone breaks"),
+    "wave": (482, "a nasty shock in the story"),
+    "gate-hit": (345, "something breaks"),
 }
+TRAPS = {
+    "trap-spring": 348,
+    "blown-away": 419,
+    "trap-gust": 896,
+    "trap-spin": 897,
+    "trap-slumber": 898,
+    "trap-poison": 899,
+    "trap-slow": 852,
+    "fell-asleep": 636,
+    "sleep-status": 407,
+    "poison-status": 846,
+    "speed-down": 901,
+    "warp-rise": 884,
+}
+TIMER = 648
+RAW = SFX.parents[1] / "androidApp/src/main/res/raw"
 FIRST_EFFECT = 200
 LONGEST = 1200
 KINDS = {0: "voice_directsound", 8: "voice_directsound_no_resample", 1: "voice_square_1", 2: "voice_square_2", 3: "voice_programmable_wave", 4: "voice_noise"}
@@ -185,6 +208,9 @@ def main():
         data = Rescue(root)
         for name, (number, _) in SOUNDS.items():
             write(play(data, number), SFX / f"{name}.ogg")
+        for name, number in TRAPS.items():
+            write(play(data, number), SFX / f"{name}.ogg")
+        write(play(data, TIMER), RAW / "pokelife_timer.ogg")
         table = SFX / "provenance.tsv"
         rows = [r for r in table.read_text(encoding="utf-8").splitlines() if r.split("\t")[0] not in SOUNDS]
         rows += [f"{name}\t{number}\towner-picked (Red Rescue Team: {moment}, pret/pmd-red)" for name, (number, moment) in SOUNDS.items()]

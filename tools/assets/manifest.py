@@ -197,8 +197,7 @@ class Classifier:
         self.mainline_sfx = names('tools/sprites/fetch_sfx.py', 'SOUNDS = {')
         self.rescue_sfx = names('tools/sprites/convert_pmd_sfx.py', 'SOUNDS = {')
         self.picked_sfx = names('tools/sprites/pick_pmd_sfx.py', 'PICKS = {')
-        self.trap_sfx = names('tools/sprites/rescue_trap_sfx.py', 'SOUNDS = {')
-        self.rescue_picks = names('tools/sprites/render_rescue_sfx.py', 'SOUNDS = {')
+        self.rescue_picks = names('tools/sprites/render_rescue_sfx.py', 'SOUNDS = {') | names('tools/sprites/render_rescue_sfx.py', 'TRAPS = {')
         self.emerald_sfx = names('tools/sprites/render_emerald_sfx.py', 'SOUNDS = {')
         self.story_sfx = names('tools/sprites/convert_story_sfx.py', 'SOUNDS = {')
         self.sheet_status = names('tools/sprites/cut_status.py', 'ROWS = {') | names('tools/sprites/cut_status.py', 'EXTRA = {') | {'duck'}
@@ -226,6 +225,8 @@ class Classifier:
         if asset_id.startswith('android/'):
             if path.name == 'pokelife_notify.ogg':
                 return 'notification-sound', '-', 'rescue-sound-dump', MYSTERY
+            if path.name == 'pokelife_timer.ogg':
+                return 'notification-sound', '-', 'pmd-red', MYSTERY
             if path.name.startswith('ic_camera'):
                 return 'camera-icon', '-', 'pokeapi-sprites', GAME
             return 'app-icon', '-', 'app-icon', 'unknown'
@@ -347,7 +348,7 @@ class Classifier:
             for known, source, creators in (
                 (self.mainline_sfx, 'pokemon-assets', GAME),
                 (self.rescue_sfx, 'rescue-sound-dump', MYSTERY),
-                (self.picked_sfx | self.trap_sfx, 'rescue-rom', MYSTERY),
+                (self.picked_sfx, 'rescue-rom', MYSTERY),
                 (self.rescue_picks, 'pmd-red', MYSTERY),
                 (self.emerald_sfx, 'emerald', GAME),
                 (self.story_sfx, 'sky-rom', MYSTERY),

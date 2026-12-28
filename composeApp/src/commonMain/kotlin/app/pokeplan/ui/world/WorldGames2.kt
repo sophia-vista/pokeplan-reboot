@@ -119,7 +119,9 @@ internal fun SoundMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId:
                 Tile(Modifier.weight(1f).aspectRatio(1f), if (lit == pad) Gold else Pixel.Panel, "Pokémon ${pad + 1}", enabled = !listening && !over, onClick = {
                     model.cry(pads[pad])
                     val next = tapped + pad
-                    when (SoundMemory.check(seq, round, next)) {
+                    val check = SoundMemory.check(seq, round, next)
+                    ArcadeSounds.echo(check)?.let { model.tap(it) }
+                    when (check) {
                         SoundMemory.Check.WRONG -> over = true
                         SoundMemory.Check.MORE -> tapped = next
                         SoundMemory.Check.DONE -> { done++; if (round >= SoundMemory.ROUNDS) over = true else { round++ } }
@@ -147,7 +149,11 @@ internal fun SpriteMemoryGame(model: AppModel, seed: Long, teamId: Int?, roundId
         for (cards in board.cards.indices.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             for (i in cards) {
                 val up = i in board.open || i in board.matched
-                Tile(Modifier.weight(1f).aspectRatio(1f), if (up) Pixel.Panel else Module.WORLD.look.accent, if (up) Dex.speciesOrNull(board.cards[i])?.name else "Face-down card", enabled = !up, onClick = { board = board.flip(i) }) {
+                Tile(Modifier.weight(1f).aspectRatio(1f), if (up) Pixel.Panel else Module.WORLD.look.accent, if (up) Dex.speciesOrNull(board.cards[i])?.name else "Face-down card", enabled = !up, onClick = {
+                    val next = board.flip(i)
+                    ArcadeSounds.flip(board, next)?.let { model.tap(it) }
+                    board = next
+                }) {
                     if (up) FitSprite(board.cards[i]) else app.pokeplan.ui.ItemIcon("poke-ball", size = Sizes.IconL, description = null)
                 }
             }
@@ -223,7 +229,12 @@ internal fun BallMergeGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
     Stands(board.points.takeIf { board != BallMerge.start(seed) })
     val over = board.over
     val reduce = app.pokeplan.ui.screens.LocalReduceMotion.current
-    fun go(d: BallMerge.Dir) { if (!over) board = board.move(d) }
+    fun go(d: BallMerge.Dir) {
+        if (over) return
+        val next = board.move(d)
+        ArcadeSounds.merge(board, next)?.let { model.tap(it) }
+        board = next
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Text("Best: ${Items.name(BallMerge.tiers[board.best - 1])}, moves ${board.moves}", style = MaterialTheme.typography.bodyMedium)
         BallBoard(board, seed, reduce, ::go)
@@ -284,7 +295,10 @@ internal fun WordGuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
                     if (r == 2) Box(Modifier.weight(1.5f).height(KEY_HEIGHT).background(Pixel.Panel).border(2.dp, Pixel.Ink).clickable(role = Role.Button) {
                         if (typed.length < WordGuess.LENGTH) note = "Five letters needed."
                         else if (!WordGuess.valid(typed)) note = "That is not a Pokémon name."
-                        else { guesses = guesses + typed.lowercase(); typed = ""; note = "" }
+                        else {
+                            guesses = guesses + typed.lowercase(); typed = ""; note = ""
+                            ArcadeSounds.word(answer, guesses)?.let { model.tap(it) }
+                        }
                     }.semantics { contentDescription = "Guess" }, contentAlignment = Alignment.Center) { Text("Go", style = MaterialTheme.typography.labelMedium, color = Pixel.Blue) }
                     letters.forEach { ch ->
                         val fill = fillFor(keyMark[ch])
@@ -332,7 +346,7 @@ internal fun GuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: Strin
                     app.pokeplan.ui.screens.TabButton(text + (said?.let { if (it) " Yes" else " No" } ?: ""), said != null, { round = round.ask(q) }, enabled = said == null)
                 }
             }
-            chosen?.let { id -> PixelButton("Guess ${Dex.species(id).name}", { round = round.guess(id) }, Modifier.fillMaxWidth(), compact = true) }
+            chosen?.let { id -> PixelButton("Guess ${Dex.species(id).name}", { round = round.guess(id); ArcadeSounds.guess(round)?.let { model.tap(it) } }, Modifier.fillMaxWidth(), compact = true) }
         }
     }
 }
@@ -467,7 +481,7 @@ internal fun SudokuGame(model: AppModel, seed: Long, teamId: Int?, roundId: Stri
             val now = notes[c].orEmpty()
             notes = notes + (c to if (d in now) now - d else now + d)
         } else if (puzzle.solution[c] == d) place(c, d)
-        else { mistakes++; lives-- }
+        else { mistakes++; lives--; model.tap(Sfx.WRONG) }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

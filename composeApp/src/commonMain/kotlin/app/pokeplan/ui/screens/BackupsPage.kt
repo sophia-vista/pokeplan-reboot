@@ -67,6 +67,10 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun go(next: BackupView) { note = null; view = next }
+    fun told(text: String?) {
+        note = text
+        if (text != null && MADE.any(text::startsWith)) model.confirmFeel(Sfx.BACKED_UP)
+    }
     fun restored(text: String) {
         model.store.reload(); model.care.reload(); model.heal.reload(); model.mint.reload(); model.base.reload(); model.link.reload(); model.notes?.reload()
         entries = backups.automatic(); note = text; busy = false
@@ -89,7 +93,7 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                         busy = true
                         scope.launch {
                             val text = withContext(Dispatchers.Default) { backups.backupNow() }
-                            entries = backups.automatic(); note = text; busy = false
+                            entries = backups.automatic(); told(text); busy = false
                         }
                     }, Modifier.fillMaxWidth(), Pixel.Blue, loading = busy, main = !setUpFirst)
                     note?.let { Note(it) }
@@ -136,7 +140,7 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                     PixelButton("Save as a file", { go(BackupView.Save(at.millis)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = !busy)
                     note?.let { Note(it) }
                 }
-                is BackupView.Save -> SaveCopy(backups, at.millis, note) { note = it }
+                is BackupView.Save -> SaveCopy(backups, at.millis, note, ::told)
                 is BackupView.File -> {
                     var pass by remember { mutableStateOf("") }
                     var done by remember { mutableStateOf(false) }
@@ -151,7 +155,7 @@ internal fun BackupsPage(model: AppModel, start: BackupView = BackupView.Root) {
                     note?.let { Note(it) }
                 }
                 BackupView.OffPhone -> {
-                    OffPhoneSection(backups, nowMillis = model.store.nowMillis, onNote = { note = it; entries = backups.automatic() }, onStaged = { staged, why -> if (staged != null) go(BackupView.File(staged)) else note = why }, startSetting = remember { backups.offPhone() == null })
+                    OffPhoneSection(backups, nowMillis = model.store.nowMillis, onNote = { told(it); entries = backups.automatic() }, onStaged = { staged, why -> if (staged != null) go(BackupView.File(staged)) else note = why }, startSetting = remember { backups.offPhone() == null })
                     note?.let { Note(it) }
                 }
             }

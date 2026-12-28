@@ -120,7 +120,9 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit) {
             DigNote.CLEARED -> model.tap(Sfx.MISSION_SUCCESS)
             DigNote.FOUND -> { model.haptic(); model.tap(Sfx.ITEM_GET) }
             DigNote.FALLEN -> { model.haptic(); model.tap(Sfx.STORY_RUMBLE) }
-            DigNote.ROCK, DigNote.HELPED -> model.haptic()
+            DigNote.DIRT -> model.tap(Sfx.DIG)
+            DigNote.ROCK -> { model.haptic(); model.tap(Sfx.DIG) }
+            DigNote.HELPED -> model.haptic()
             else -> Unit
         }
         if (next.haul.size != old?.haul?.size || next.status != old.status || next.wall != old.wall || hits % SAVE_HITS == 0) keep(next)

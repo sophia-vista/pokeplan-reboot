@@ -20,7 +20,7 @@ internal object Channels {
     const val EVENING_NUDGES = "evening-nudges"
     const val WORLD_JOBS = "world-jobs"
     const val WORLD_NEWS = "world-news"
-    const val GEAR_TIMERS = "gear-timers"
+    const val GEAR_TIMERS = "gear-timers-2"
     const val TASK_REMINDERS = "task-reminders-2"
     const val CARE_ROUTINES = "care-routines-2"
     const val HEAL_HYDRATION = "heal-hydration"
@@ -31,15 +31,15 @@ internal object Channels {
     const val APP_UPDATES = "app-updates"
 }
 
-internal fun NotificationChannel.withGameSound(context: Context): NotificationChannel = apply {
+internal fun NotificationChannel.withGameSound(context: Context, sound: String = "pokelife_notify"): NotificationChannel = apply {
     setSound(
-        android.net.Uri.parse("android.resource://${context.packageName}/raw/pokelife_notify"),
+        android.net.Uri.parse("android.resource://${context.packageName}/raw/$sound"),
         android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
     )
 }
 
 internal fun NotificationManager.retireOldChannels() {
-    listOf("focus-end", "task-reminders", "care-routines").forEach { deleteNotificationChannel(it) }
+    listOf("focus-end", "task-reminders", "care-routines", "gear-timers").forEach { deleteNotificationChannel(it) }
 }
 
 internal const val TASK_REMINDERS_PREFS = "task_reminders"

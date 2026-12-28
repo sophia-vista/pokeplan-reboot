@@ -39,6 +39,9 @@ SOUNDS = {
     "shiny": ("se_shiny", "a shiny Pokémon sparkles"),
     "region-open": ("se_unlock", "a Gym's barrier opens"),
     "faint": ("se_faint", "a Pokémon faints"),
+    "backed-up": ("se_save", "the game is saved"),
+    "wrong": ("se_failure", "the Quiz Lady says the answer is wrong"),
+    "contest-won": ("mus_contest_winner", "the Contest has a winner"),
 }
 HZ = 59.7275
 SR = 262144

@@ -161,7 +161,10 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit) {
 @Composable
 internal fun ResultCard(model: AppModel, roundId: String, teamId: Int?, points: Int, onDone: () -> Unit) {
     val minutes = remember(roundId) { teamId?.let { model.store.worldGameCredit(roundId, it, points) } }
-    LaunchedEffect(roundId) { model.worldNow = model.store.nowMillis }
+    LaunchedEffect(roundId) {
+        model.worldNow = model.store.nowMillis
+        if (points > 0) { delay(LAST_MOVE_MILLIS); model.effect(Sfx.MISSION_SUCCESS) }
+    }
     TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("$points of ${GameCorner.MAX_POINTS} points", style = MaterialTheme.typography.titleMedium)
@@ -189,7 +192,11 @@ private fun VoltorbFlipGame(model: AppModel, seed: Long, teamId: Int?, roundId: 
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
                 for (c in 0 until VoltorbFlip.SIZE) {
                     val i = r * VoltorbFlip.SIZE + c
-                    FlipCard(board.cells[i], i in round.flipped || round.over, Modifier.weight(1f)) { round = round.flip(i) }
+                    FlipCard(board.cells[i], i in round.flipped || round.over, Modifier.weight(1f)) {
+                        val next = round.flip(i)
+                        ArcadeSounds.flip(round, next)?.let { model.tap(it) }
+                        round = next
+                    }
                 }
                 Hint("${board.rowSum(r)}", "${board.rowVoltorbs(r)}", Modifier.size(HINT_WIDTH))
             }
@@ -256,7 +263,7 @@ private fun QuizGame(model: AppModel, seed: Long, teamId: Int?, roundId: String,
             }
             PixelButton(
                 if (state == true) "$label ✓" else if (state == false) "$label ✗" else label,
-                { if (!answered) { picked = id; if (id == q.answer) correct++ } },
+                { if (!answered) { picked = id; if (id == q.answer) correct++; model.tap(ArcadeSounds.answer(id == q.answer)) } },
                 Modifier.fillMaxWidth().alpha(if (answered && state == null) 0.45f else 1f), color = when (state) { true -> Pixel.Green; false -> Pixel.Red; null -> if (answered) Pixel.InkSoft else Pixel.Blue }, compact = true,
             )
         }

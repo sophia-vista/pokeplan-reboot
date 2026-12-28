@@ -356,6 +356,7 @@ private fun Standings(mine: Int, names: List<String>, scores: List<Int>, note: S
 @Composable
 private fun Results(model: AppModel, over: Athlon.Over, go: (Athlon) -> Unit) {
     UpTo { go(Athlon.Courses) }
+    LaunchedEffect(over) { model.effect(Sfx.APPLAUSE) }
     val result = over.finish.result
     val team = over.entrants.mapNotNull { id -> model.data.player.pokemon.firstOrNull { it.id == id } }
     val relay = over.finish.rivalNames == listOf(Pokeathlon.CHAMPION)
@@ -464,9 +465,11 @@ private fun Play(model: AppModel, game: AthlonGame, event: AthlonEvent, course: 
     val held by rememberUpdatedState(paused)
     LaunchedEffect(game) {
         while (count > 0) {
+            model.effect(Sfx.COUNT)
             delay(700)
             count--
         }
+        model.effect(Sfx.GO)
         var last = 0L
         while (!game.done) {
             withFrameNanos { now ->

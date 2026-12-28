@@ -17,7 +17,6 @@ SOUNDS = {
     'drawer-close': 337,
     'unpin': 342,
     'hide': 333,
-    'focus-end': 200,
     'rank-up': 201,
     'candy': 332,
     'item-get': 203,
