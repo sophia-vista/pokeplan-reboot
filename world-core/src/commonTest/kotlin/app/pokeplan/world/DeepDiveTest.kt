@@ -264,7 +264,7 @@ class DeepDiveTest {
     @Test
     fun typesChangeTheDamageAndARunFromBeforeGetsItsMoves() {
         val water = app.pokeplan.core.dex.PokemonType.WATER
-        assertEquals(1.4, DiveMoves.against(water, 74, 1.4).let { if (it > 1.4) 1.4 else it })
+        assertTrue(DiveMoves.against(water, 74) > 1.4)
         assertTrue(DiveMoves.against(water, 393) < 1.0)
         val s = DeepDive.start(hall, stairs, 1, 393)
         val old = s.copy(moves = emptyList(), pp = listOf(5, 3), seen = emptySet())

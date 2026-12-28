@@ -296,7 +296,7 @@ Each place says in one line what it does and what the next step costs. A silver 
 
 **Look** (not built for Voltorb Flip, REP-273): all the games share one frame: the game's name, one score line, the board, the keys. Colours and pieces come from the games where they exist. **Voltorb Flip** looks like the original: coloured hints for each row and column with a Voltorb and its count, and a Mark key to note where one may be.
 
-Pictured Pokémon are species 1 to 649, the ones with Showdown sprites.
+Pictured Pokémon are every species, 1 to 1025: Showdown's Generation 5 sprites up to 649, the app's own sprites in the same style after that.
 
 ### Region games
 

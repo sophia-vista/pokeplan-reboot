@@ -74,7 +74,7 @@ object Pelago {
 
     fun settle(state: PelagoState, now: Long, berry: (Random) -> String): PelagoState {
         if (state.seed == 0L) return state
-        if (now < state.at) return if (state.at - now <= TURN_MILLIS) state else state.copy(at = now + TURN_MILLIS, turnsAt = now)
+        if (now < state.at) return if (TimeAway.tooFarAhead(state.at, now, TURN_MILLIS) == 0L) state else state.copy(at = now + TURN_MILLIS, turnsAt = now)
         var out = if (now - state.turnsAt >= TURN_MILLIS) state.copy(used = emptyMap(), turnsAt = now) else state
         val passed = (now - out.at) / HOUR
         if (passed <= 0) return out

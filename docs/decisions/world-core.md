@@ -464,7 +464,7 @@ The rush is worked out from a list of shoppers fixed when the day opens, so it p
 
 ### Join Avenue away sales
 
-`Avenue.settle` walks fixed ten-minute slots counted from the epoch, each with its own seed, and keeps the last slot in `AvenueState.settled`. So settling every minute or once a month gives the same avenue, and a clock set back pays nothing and keeps the later mark. The keeper's cut is taken per sale, because a cut of each settle's total would round differently by how often it ran. The first settle only marks the time, so old saves are not paid for the past. `GameStore.avenueAway` waits while a rush is open, since `Avenue.close` writes that day's shops and money back over the avenue.
+`Avenue.settle` walks fixed ten-minute slots counted from the epoch, each with its own seed, and keeps the last slot in `AvenueState.settled`. So settling every minute or once a month gives the same avenue, and a clock set back pays nothing. A clock that ran far ahead and was then corrected holds the avenue for 8 hours at most, as in the Maison. The keeper's cut is taken per sale, because a cut of each settle's total would round differently by how often it ran. The first settle only marks the time, so old saves are not paid for the past. `GameStore.avenueAway` waits while a rush is open, since `Avenue.close` writes that day's shops and money back over the avenue.
 
 ### Join Avenue regulars
 
@@ -477,6 +477,18 @@ A park day takes a minute and can be played again at once, so the Bag item is ca
 ### Battle Maison
 
 The state keeps the time it has been settled to and never moves it back, so a clock set back earns nothing and the same hours are never paid twice. A clock that ran far ahead and was then corrected would have stopped the Maison for as long as it was wrong, so it now waits 8 hours at most, the most the jump can have paid. The next arrival is kept as a time of its own, so settling in small steps plays the same battles as one long settle, and each battle is seeded from the park seed and its number. Past the 8 hours the wait that was left is carried over to now. A team is a snapshot (species form and shiny colour), so releasing the real Pokémon never breaks a team. Changing a team or the Super line ends the run: otherwise a run built with a strong team could be handed to a one-type team for its trophy. Rentals never count for a style, or four one-type rentals would win the bonus for free. Battles use the app's type chart read at the games' strength (2, a half, and a quarter for an immunity so no battle stalls), because the softened values made type matter too little here. Rentals are middling fully evolved Pokémon, weaker than a suggested team on purpose. Legendary and Mythical Pokémon stay out, as in the games' Maison, so one of them cannot decide every line.
+
+### Rescue Base after a clock change
+
+A clock far ahead that is put right holds the base for its longest away time at most, the most the jump can have paid. Power-ups and the scout move back by the same amount, so none of them is lost or stays on for longer.
+
+### Time away
+
+`TimeAway` holds the two sums every idle game needs: how much of the time since a mark counts, and how far a mark lies beyond the longest wait. The caps stay with each game. `EngineCopiesTest` fails when a game writes its own.
+
+### Wall pieces
+
+The floor art of the region games and of the launcher lists the same 47 wall pieces in two orders, because two tools cut the sheets. `WallPieces` holds the one rule (a corner counts only between two sides) and both orders.
 
 ### Special challenger
 

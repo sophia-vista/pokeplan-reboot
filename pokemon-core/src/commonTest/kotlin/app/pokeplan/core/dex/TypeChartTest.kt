@@ -5,11 +5,21 @@ import kotlin.test.assertEquals
 
 class TypeChartTest {
     @Test
-    fun aDualTypeMultipliesBothAsInRescueTeam() {
-        assertEquals(1.5, TypeChart.multiplier(PokemonType.WATER, listOf(PokemonType.FIRE)))
-        assertEquals(2.25, TypeChart.multiplier(PokemonType.WATER, listOf(PokemonType.ROCK, PokemonType.GROUND)))
-        assertEquals(0.5, TypeChart.multiplier(PokemonType.NORMAL, listOf(PokemonType.GHOST)))
-        assertEquals(1.0, TypeChart.multiplier(PokemonType.FIRE, listOf(PokemonType.NORMAL)))
+    fun aDualTypeMultipliesBothInEveryGame() {
+        TypeStrength.entries.forEach { game ->
+            assertEquals(game.superEffective * game.superEffective, game.of(PokemonType.WATER, listOf(PokemonType.ROCK, PokemonType.GROUND)), game.name)
+            assertEquals(game.superEffective * game.notVery, game.of(PokemonType.WATER, listOf(PokemonType.ROCK, PokemonType.GRASS)), game.name)
+            assertEquals(1.0, game.of(PokemonType.FIRE, listOf(PokemonType.NORMAL)), game.name)
+        }
+    }
+
+    @Test
+    fun eachGameKeepsItsOwnStrength() {
+        fun row(game: TypeStrength) = listOf(PokemonType.FIRE, PokemonType.GRASS).map { game.of(PokemonType.WATER, listOf(it)) } + game.of(PokemonType.NORMAL, listOf(PokemonType.GHOST))
+        assertEquals(listOf(1.5, 0.9, 0.5), row(TypeStrength.RESCUE_BASE))
+        assertEquals(listOf(1.4, 0.7, 0.5), row(TypeStrength.GUILD_EXPEDITION))
+        assertEquals(listOf(2.0, 0.6, 0.3), row(TypeStrength.STADIUM_LEAGUE))
+        assertEquals(listOf(2.0, 0.5, 0.25), row(TypeStrength.BATTLE_MAISON))
     }
 
     @Test

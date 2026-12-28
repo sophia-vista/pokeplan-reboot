@@ -1,9 +1,8 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.Effectiveness
 import app.pokeplan.core.dex.PokemonType
-import app.pokeplan.core.dex.TypeChart
+import app.pokeplan.core.dex.TypeStrength
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -333,14 +332,7 @@ object Stadium {
 
     fun types(species: Int): List<PokemonType> = Dex.defaultForm(species).types
 
-    fun matchup(move: PokemonType, defender: List<PokemonType>): Double = defender.fold(1.0) { total, type ->
-        total * when (TypeChart.against(move, type)) {
-            Effectiveness.SUPER -> 2.0
-            Effectiveness.NOT_VERY -> 0.6
-            Effectiveness.IMMUNE -> 0.3
-            Effectiveness.NEUTRAL -> 1.0
-        }
-    }
+    fun matchup(move: PokemonType, defender: List<PokemonType>): Double = TypeStrength.STADIUM_LEAGUE.of(move, defender)
 
     fun fight(career: StadiumCareer): StadiumFight? {
         val battle = career.battle ?: return null
