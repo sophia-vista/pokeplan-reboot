@@ -37,7 +37,7 @@ class BackupArchiveTest {
 
     private fun made(): File = File.createTempFile("archive", ".zip").also { file ->
         val second = picture.reversedArray()
-        assertTrue(BackupArchive.write(file, mapOf("link" to link, "save" to """{"a":1}"""), emptyMap(), phrase, sealer, schema, 7L, listOf("heal")) { if (it == "ph2") second else null })
+        assertNotNull(BackupArchive.write(file, mapOf("link" to link, "save" to """{"a":1}"""), emptyMap(), phrase, sealer, schema, 7L, listOf("heal")) { if (it == "ph2") second else null })
     }
 
     private fun contents(file: File): Map<String, ByteArray> = ZipFile(file).use { z -> z.entries().asSequence().associate { it.name to z.getInputStream(it).readBytes() } }
@@ -86,5 +86,16 @@ class BackupArchiveTest {
 
     @Test fun aNewerSchemaIsRefused() {
         assertIs<BackupArchive.Checked.Refused>(BackupArchive.check(made(), schema - 1))
+    }
+
+    @Test fun aPhotoWithNoFileIsCountedOnceAndTheCopyIsStillMade() {
+        val file = File.createTempFile("archive", ".zip")
+        val written = assertNotNull(BackupArchive.write(file, mapOf("link" to link), emptyMap(), phrase, sealer, schema, 7L))
+        assertEquals(1, written.missingPhotos)
+        assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(file, schema))
+        val phone = JvmDatabase.open().also { it.photoFiles = Files(); it.linkCipher = key(); it.live.activate(null, null, 1); it.live.moveLinkToTables(2); it.linkTables.seal(3) }
+        val opened = assertNotNull(BackupArchive.unlock(file, phrase, sealer, schema))
+        phone.live.restore(opened.documents, opened.photos, opened.photo, 10)
+        assertEquals(mapOf("link" to 1), phone.live.missingFiles(), "said again after the restore")
     }
 }

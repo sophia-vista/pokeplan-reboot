@@ -121,4 +121,11 @@ class OffPhoneTest : AndroidTestBase() {
         assertEquals(listOf(tree), released, "once the new folder is kept, the previous one is let go")
         assertEquals(other, OffPhone.treeOf(context))
     }
+
+    @Test fun missingFilesAreCountedInPlainWords() {
+        assertEquals("", BackupNotes.without(emptyList()))
+        assertEquals(" without Heal, which could not be opened", BackupNotes.without(listOf("heal")))
+        assertEquals(" without 2 Link photos, 1 note file, which could not be read", BackupNotes.without(emptyList(), mapOf("link" to 2, "notes" to 1)))
+        assertEquals(" without Heal, which could not be opened, and without 1 recipe photo, which could not be read", BackupNotes.without(listOf("heal"), mapOf("home" to 1)))
+    }
 }

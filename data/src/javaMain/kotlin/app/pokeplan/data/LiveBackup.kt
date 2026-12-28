@@ -16,13 +16,16 @@ class LiveBackup(
         return take(live, nowMillis)
     }
 
-    data class Info(val millis: Long, val documents: List<String>, val bytes: Long, val leftOut: List<String> = emptyList())
+    data class Info(val millis: Long, val documents: List<String>, val bytes: Long, val leftOut: List<String> = emptyList(), val missing: Map<String, Int> = emptyMap())
 
     fun list(): List<Info> = complete().sortedByDescending { it.name.toLong() }.map { f ->
-        Info(f.name.toLong(), File(f, DONE).readText().split(",").filter { it.isNotEmpty() }, f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L, leftOutOf(f))
+        Info(f.name.toLong(), File(f, DONE).readText().split(",").filter { it.isNotEmpty() }, f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L, leftOutOf(f), missingOf(f))
     }
 
     private fun leftOutOf(folder: File): List<String> = File(folder, LEFT).takeIf { it.exists() }?.readText()?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+
+    private fun missingOf(folder: File): Map<String, Int> = File(folder, MISSING).takeIf { it.exists() }?.readText().orEmpty().split(",")
+        .mapNotNull { part -> part.substringAfter('=', "").toIntOrNull()?.let { part.substringBefore('=') to it } }.toMap()
 
     fun hasRoomFor(bytes: Long): Boolean {
         dir.mkdirs()
@@ -49,6 +52,7 @@ class LiveBackup(
                 check(temp.renameTo(File(folder, "$name.json"))) { "could not finish the backup of '$name'" }
             }
             live.unopenable().takeIf { it.isNotEmpty() }?.let { File(folder, LEFT).writeText(it.joinToString(",")) }
+            live.missingFiles().takeIf { it.isNotEmpty() }?.let { gone -> File(folder, MISSING).writeText(gone.entries.joinToString(",") { "${it.key}=${it.value}" }) }
             File(folder, DONE).writeText(docs.keys.sorted().joinToString(","))
         } catch (e: Exception) {
             folder.deleteRecursively()
@@ -119,6 +123,7 @@ class LiveBackup(
         private const val HOUR = 60 * 60 * 1000L
         private const val DONE = "DONE"
         private const val LEFT = "LEFT"
+        private const val MISSING = "MISSING"
 
         const val SEALED = "BK1:"
 

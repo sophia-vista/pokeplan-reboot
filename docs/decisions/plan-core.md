@@ -48,7 +48,7 @@ A daily or weekday habit counts days (with the free miss per week). A per-week o
 
 ### PlanCalendar.update on a repeating event
 
-Changing an occurrence of a repeating event changes the whole series. Moving the occurrence's day moves every occurrence, together with the series' end and skipped days, by the same number of days. A blank title keeps the old one, and moving an all-day event's first day moves its last day with it.
+Changing an occurrence of a repeating event changes the whole series. Moving the occurrence's day moves every occurrence, together with the series' end and skipped days, by the same number of days. In a Weekdays series the pattern does not move, so its skipped and paid days stay on their dates (REP-303). A blank title keeps the old one, and moving an all-day event's first day moves its last day with it.
 
 ### Moved event keeps what it paid
 

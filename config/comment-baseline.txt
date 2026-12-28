@@ -60,7 +60,7 @@
 5 data/src/commonMain/kotlin/app/pokeplan/data/LiveDocuments.kt
 7 data/src/commonMain/kotlin/app/pokeplan/data/PhotoFiles.kt
 1 data/src/javaMain/kotlin/app/pokeplan/data/LiveBackup.kt
-41 integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/CalendarSync.kt
+40 integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/CalendarSync.kt
 11 integrations-core/src/commonTest/kotlin/app/pokeplan/integrations/CalendarSyncTest.kt
 13 plan-core/src/commonMain/kotlin/app/pokeplan/plan/OutstandingReview.kt
 1 plan-core/src/commonMain/kotlin/app/pokeplan/plan/QuickAdd.kt

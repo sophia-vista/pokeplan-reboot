@@ -102,7 +102,7 @@ object OffPhone {
             if (!StoreWrites.flush()) return problem(p, "The copy could not be made. It will be tried again.")
             when (val r = backup.run(store.live, devices, pass, DataStore.SCHEMA_VERSION, now)) {
                 is OffPhoneBackup.Result.Done -> {
-                    val without = BackupNotes.without(r.leftOut)
+                    val without = BackupNotes.without(r.leftOut, r.missing)
                     p.edit().putLong(LAST_OK, r.millis).apply { if (without.isEmpty()) remove(PROBLEM) else putString(PROBLEM, "The last copy is$without.") }.apply()
                     "Copied to the folder" + (if (without.isEmpty()) "." else ",$without.")
                 }

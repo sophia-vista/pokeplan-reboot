@@ -24,8 +24,8 @@ Joined from three audits of December 2026: **F** is a step of the feature audit 
 |---|---|---|---|
 | Sealed data is never lost, no plain text left behind, save recovery | REP-300, 301, 302 | F1 | Written, PR 870 |
 | No release when a test fails | REP-316 | F2 | Done, PRs 868 and 873. PR 873 hardens a shop test that failed once on GitHub; the cause is not known |
-| Calendar sync never changes real events | REP-303 | F3 | Written, PR 869 |
-| A backup says what it missed | REP-318 | F4 | Written, PR 869 |
+| Calendar sync never changes real events | REP-303 | F3 | Done, PR 869 |
+| A backup says what it missed | REP-318 | F4 | Done, PR 869 |
 | A restore and an event across midnight, tried on a phone | "Waiting on the owner" | F5 | The owner's |
 
 ### 2. WORLD's main loop
@@ -91,8 +91,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-300 | **A key or decrypt fault must never lose sealed data.** Any decrypt error reads as empty, after which a save moves the real HEAL or MINT rows aside; CARE, and MINT after a failed table move, show as empty and editable instead of locked; backup pruning can drop the last copy that held a locked module | Ask first: sealed data |
 | REP-301 | **Plain text left behind.** A restore into a new database after damage writes plain until the same opening seals it; old `heal.json`, `home.json` and `.bak` files are never deleted, even by Erase this device; one failed decrypt empties the list of banks MINT reads | Ask first: sealed data |
 | REP-302 | **Save recovery.** A reward note that cannot be afforded can silently roll back a restore or later saves; a damaged database with no backup can start an empty game without asking; one backup made with a future clock stops automatic backups until that date | - |
-| REP-303 | **Calendar sync must not change events.** One crossing midnight imports cut short and a later edit writes that back; a repeat rule that only names the start day is not read, so PLAN overwrites the linked event; linked events shift with the time zone. Also: monthly on the 31st, turning sync off during a run, nothing past 500 links, skipped days of a Weekdays series, Huawei sleep on clock-change days | - |
-| REP-318 | **A backup that misses photo or note files says it is complete** | Ask first: it touches backups |
 
 ## WORLD
 

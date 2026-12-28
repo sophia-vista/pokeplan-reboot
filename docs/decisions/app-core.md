@@ -1072,7 +1072,7 @@ A reminder for a day already over (held to the morning by quiet hours) is droppe
 
 ### PlanCalendarSync scope and Undo
 
-The sync is off until the player turns it on and picks a calendar. Undo is offered only when the sync changed or removed something in Plan, not for events brought in. Turning it off can remove only events the app itself put in the calendar. Direct edits of other events keep no Plan copy and never touch the sync links.
+The sync is off until the player turns it on and picks a calendar. Undo is offered only when the sync changed or removed something in Plan, not for events brought in. Turning it off can remove only events the app itself put in the calendar. Direct edits of other events keep no Plan copy and never touch the sync links. A pass that is still running when the player turns the sync off or changes a switch keeps the new setting: it saves its links only, and "Remove them" also removes what that pass wrote.
 
 ### PlanCalendarSync.sync ordering
 
