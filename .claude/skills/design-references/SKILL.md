@@ -11,9 +11,7 @@ so you can look the pattern up again. They are websites and PokéLife is an app,
 translated to a screen, a tab or a moment in the app.
 
 **Order of authority:** `CLAUDE.md` and the `compose-ui` skill, `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` and the
-`docs/pokelife/` spec of the module win; then `docs/design.md` (what the code does today: Look and feel, ADHD-friendly
-design, Ideas adopted from other apps). This file
-only gives ideas. Nothing here changes a game rule, a reward or a number. If an idea needs a new dependency or a new kind of
+`docs/pokelife/` spec of the module win. This file only gives ideas. Nothing here changes a game rule, a reward or a number. If an idea needs a new dependency or a new kind of
 asset, ask the owner first.
 
 **Not captured:** maxibestof.one sits behind a Cloudflare bot check that blocked curl and the headless browser on both
@@ -65,7 +63,7 @@ Trends seen across these sites that clash with the rules. Don't bring them in, e
   Metrics dashboard, cuedesign.space). Home is a short overview: one card per region with its lead and one next step.
 - **Growth and guilt patterns:** "51 joined today" counters, star counts, testimonial walls (interior.dev,
   obsidianui.dev), leaderboards against strangers, countdown offers, paywalls on core features, ads, sponsor slots,
-  newsletter and email capture, rating popups, streak-loss warnings. `docs/design.md` already rules these out.
+  newsletter and email capture, rating popups, streak-loss warnings. `docs/pokelife/PRODUCT_BIBLE.md` already rules these out.
 - **Menus that hide things:** hamburger and full-screen overlay menus over content, dropdown and mega menus, a dock
   of unlabelled icons (beui.dev Dock). Tabs are four labelled tabs (Home, Modules, Pokémon, Me); sections open on `MenuGrid` cards.
 - **Giant display type** that fills the screen (supahero.io: KARO, Red Antler; 404s.design: UPCLOSE, BOC Studio).

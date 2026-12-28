@@ -11,17 +11,17 @@ A fun productivity, growth and self-improvement app for Pokémon lovers. Finish 
 | Module | What it is |
 |---|---|
 | **Plan** (PokéPlan) | A planner with a focus timer at its centre: Focus (eggs, Deep Focus), tasks with reminders and lists, events, and notes with quizzes. |
-| **Heal** | Movement, water, sleep and medicine records, sealed on the phone; reads Health Connect where allowed. |
-| **Mint** | Money in exact whole units: accounts, bills, budgets, savings targets and statement import, sealed on the phone. |
+| **Heal** | Movement, food, water, sleep, medicine, symptom and visit records, sealed on the phone; reads Health Connect and Huawei Health where allowed. |
+| **Mint** | Money in exact whole units: accounts, bills, budgets, savings targets, installments and card statements, sealed on the phone. |
 | **Base** | Household upkeep: areas, chores and schedules, supplies, belongings and their upkeep, warranties and recipes. |
 | **Link** | People and dates: follow-ups, birthdays and keeping in touch, with no figures in rewards. |
 | **Care** | Gentle self-care: routines, calm breaks, a daily diary card, skills, a journal and trends. Private by design: what you write never earns anything. |
-| **World** | A Pokémon Mystery Dungeon style adventure. Send expedition teams into dungeons; they climb floors on their own, offline too, and bring back items, treasure and Pokémon to recruit. Five regions (the Mystery Dungeon home world, Kanto, Johto, Hoenn, Sinnoh) with a story told as scenes. |
-| **Pokégear** | Everyday tools with a helper Pokémon: calculator, currency and unit converters, timers, world clock, compass, level, sound meter, QR, flashlight and more, all useful without any game. |
-| **Launcher** | An optional Android home screen: widget grid, other apps' widgets, a town where your Pokémon walk about, weather, folders and an app list. |
+| **World** | A Pokémon Mystery Dungeon style adventure. Send expedition teams into dungeons; they climb floors on their own, offline too, and bring back items, treasure and Pokémon to recruit. Twelve regions, from the Mystery Dungeon home world and Kanto to Paldea and Hisui, each with a story told as scenes and a game of its own, and a Game Corner of small games. |
+| **Gear** | Everyday tools with a helper Pokémon: calculator, currency and unit converters, timers, world clock, compass, level, sound meter, QR, flashlight and more, all useful without any game. |
+| **Launcher** | An optional Android home screen: widget grid, other apps' widgets, a town where your Pokémon walk about, weather, a side panel and an app list. |
 | **Shared** | Home (your buddy), the Pokédex and collection (the National Dex with Mystery Dungeon sprites), the Bag, Pokémon care (candies, friendship, evolution), and Me. |
 
-Rules of the game are written down: [`docs/design.md`](docs/design.md) (the rules the code implements today), [`docs/economy.md`](docs/economy.md) (every reward, sink and cap), [`docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md`](docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md) (the modules and the roadmap), [`docs/pokelife/MODULES/WORLD.md`](docs/pokelife/MODULES/WORLD.md) and [`docs/world-story-engine.md`](docs/world-story-engine.md).
+Rules of the game are written down: [`docs/design.md`](docs/design.md) (the rules the code implements today), [`docs/economy.md`](docs/economy.md) (every reward, sink and cap), [`docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md`](docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md) (how Pokémon are found, raised and collected), [`docs/pokelife/MODULES/WORLD.md`](docs/pokelife/MODULES/WORLD.md) and [`docs/pokelife/FEATURES/STORIES.md`](docs/pokelife/FEATURES/STORIES.md). Every document and what it owns: [`docs/pokelife/README.md`](docs/pokelife/README.md). Open work: [`docs/pokelife/IMPLEMENTATION_BACKLOG.md`](docs/pokelife/IMPLEMENTATION_BACKLOG.md).
 
 ## How it is built
 
@@ -49,7 +49,7 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 ./gradlew :androidApp:assembleDebug          # the installed build: APK in androidApp/build/outputs/apk/debug/ (the R8 release build is on hold: 0.373.0 did not open)
 ```
 
-`./gradlew :composeApp:jvmTest -Pscreenshots` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy` and `:world-core:simulateWorldEconomy` (the economy reports in `docs/`), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).
+`./gradlew :composeApp:jvmTest -Pscreenshots` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy`, `:plan-core:simulateCollection` and `:world-core:simulateWorldEconomy` (reports written into `docs/`, not committed), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).
 
 Every merge to `main` is published as the "Latest build" release with a debug APK (committed key) (`.github/workflows/release-apk.yml`), and the app updates itself from the version's own release: Me → Settings → About → Updates checks it, downloads a small patch (about 4 MB, rebuilt from the installed APK) or the whole APK, and opens the Android installer. Tests run locally before a merge (`ship-pr`), and again on GitHub before the release: if one fails, nothing is published. The contributor guide for Claude Code sessions, with the branch and PR rules, is [`CLAUDE.md`](CLAUDE.md).
 

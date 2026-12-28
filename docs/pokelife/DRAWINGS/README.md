@@ -19,35 +19,38 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 
 | Drawing | Row | Code | What differs from the drawing |
 |---|---|---|---|
-| `pokeathlon` | REP-323 built | `world/WorldPokeathlon.kt` | Courts are the HeartGold ones; Snow Throw is tapped, not dragged; team pick shows the team and Start first, the roster behind Change team (UI audit) |
+| `pokeathlon` | Built | `world/WorldPokeathlon.kt` | Courts are the HeartGold ones; Snow Throw is tapped, not dragged; team pick shows the team and Start first, the roster behind Change team (UI audit) |
 | `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
 | `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
 | `plan-types-days` | Built (A, B, C), with the type filter in the Menu | `plan/notes/`, `plan/MonthView.kt` | - |
 | `plan-more` | Built | `plan/QuickAddBox.kt`, `FromBefore.kt`, `RepeatPage.kt`, `Focus.kt` | - |
+| `care` | Built | `care/` | - |
 | `care-heal-more` | Built | `heal/` | The break breathes in 4, out 6, with no holds |
-| `heal`, then `heal-fuller` | REP-192, REP-163 | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
+| `heal`, then `heal-fuller` | Built | `heal/Heal.kt`, `HealOverview.kt`, `HealTrendChart.kt` | `heal-fuller` is the newer one; use `heal` D for medicines |
 | `heal-food` | Built (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
-| `base`, `base-more` | built | `base/Base.kt`, `BaseRecipes.kt` | - |
-| `base-house` | built | `base/HouseView.kt` | The pictures of further houses are finished ones |
-| `base-next` | built | `base/BaseLists.kt`, `Base.kt`, `plan/AiChangesUi.kt` | Chore rows have no icon (owner) |
-| `base-rest` | built | `base/Base.kt`, `screens/Settings.kt` | No Module line under Erase data: only Base has kinds |
+| `base`, `base-more` | Built | `base/Base.kt`, `BaseRecipes.kt` | - |
+| `base-house` | Built | `base/HouseView.kt` | The pictures of further houses are finished ones |
+| `base-next` | Built | `base/BaseLists.kt`, `Base.kt`, `plan/AiChangesUi.kt` | Chore rows have no icon (owner) |
+| `base-rest` | Built | `base/Base.kt`, `screens/Settings.kt` | No Module line under Erase data: only Base has kinds |
 | `link`, `link-more` | Built | `link/` | No count or bar on the slambook (C in `link-more`) |
-| `world`, `world-more` | REP-203, REP-218 | `world/` | Games: see also D in `skipped` |
-| `world-extras` | REP-204 | `world/` | - |
-| `gear-launcher` | REP-205 (A to C), REP-206 (D, E) | `gear/`, `launcher/` | - |
-| `camera` | REP-225 | `gear/GearCamera.kt` | - |
-| `backups` | REP-226 | `screens/Settings.kt` | - |
-| `side-panel` | REP-222 | `launcher/SidePanel.kt`, `PanelEditors.kt` | - |
-| `pokedex-first-run` | REP-207, REP-208 | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
+| `world`, `world-more` | Built | `world/` | Games: see also D in `skipped` |
+| `world-extras` | Built | `world/` | - |
+| `gear-launcher` | Built | `gear/`, `launcher/` | - |
+| `camera` | Built | `gear/GearCamera.kt` | - |
+| `backups` | Built | `screens/Settings.kt` | - |
+| `side-panel` | Built | `launcher/SidePanel.kt`, `PanelEditors.kt` | - |
+| `pokedex-first-run` | Built | `pokemon/Pokedex.kt`, `screens/Onboarding.kt` | The Pokémon tab keeps its menu list |
 | `one-pokemon` | Built | `pokemon/PokemonDetail.kt` | - |
 | `settings` | REP-221 | `screens/Me.kt`, `Settings.kt`, each module's settings | Not built: choosing the drinks to add, and one line for each setting on the module pages that still use fields |
 | `empty-locked-dark` | REP-177 | `screens/ModuleGate.kt`, `ModuleParts.kt` | - |
 | `skipped` | Built except Voltorb Flip, REP-273 | `screens/QuickFill.kt`, `Cutscenes.kt`, `world/WorldGameCorner.kt`, `launcher/ForecastPage.kt` | B: the place fits the Pokémon's type; the owner sees the list first |
-| `module-scenes` | REP-163 | `screens/ModuleStage.kt` | - |
-| `home`, `frames` | REP-177, REP-163 | `screens/Home.kt`, every module page | - |
-| `ai-import` | REP-195 | new | The prompt page is built; the third frame is Add to PokéLife instead |
+| `module-scenes` | Built | `screens/ModuleStage.kt` | - |
+| `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
+| `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
+
+**Not approved:** `game-corner-ad-games`, the looks for Level Tower and Flow Shooter (REP-278). Do not build from it.
 
 **No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).
