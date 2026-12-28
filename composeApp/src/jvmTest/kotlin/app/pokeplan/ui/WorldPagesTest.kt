@@ -139,6 +139,21 @@ class WorldPagesTest {
         }
     }
 
+    @Test
+    fun theMapCountsMissingPokemonAndBuildsALookout() {
+        val data = model().store.data
+        val rich = data.copy(player = data.player.copy(coins = 30_000))
+        val model = AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), rich)), clock))
+        model.worldSection = WorldSection.EXPLORE
+        page(model) {
+            assertTrue(shows(" missing"))
+            press("Lookout")
+            press("Build")
+            assertEquals(1, app.pokeplan.world.Lookouts.level(model.data.world, model.worldLayer))
+            assertEquals(5_000, model.data.player.coins)
+        }
+    }
+
     private fun story(model: AppModel, block: Page.() -> Unit) {
         val first = app.pokeplan.world.story.SceneEvent.Say(null, "First line.")
         val scene = app.pokeplan.world.story.StoryScene("t", "Test", app.pokeplan.world.story.SceneType.STAGE, "meadow", emptyList(), listOf(first, app.pokeplan.world.story.SceneEvent.Say(null, "Second line."), app.pokeplan.world.story.SceneEvent.End))
