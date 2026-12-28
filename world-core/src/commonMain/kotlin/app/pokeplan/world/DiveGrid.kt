@@ -43,7 +43,11 @@ internal object DiveGrid {
         val tiles = Array(cols * rows) {
             val x = it % cols
             val y = it / cols
-            if (state.map[y][x] == '.' && state.keeper != DiveSpot(x, y)) FloorTile.FLOOR else FloorTile.WALL
+            when {
+                state.keeper == DiveSpot(x, y) || state.map[y][x] == DiveFloors.WALL -> FloorTile.WALL
+                state.map[y][x] == DiveFloors.WATER -> FloorTile.WATER
+                else -> FloorTile.FLOOR
+            }
         }
         return GridMap(GeneratedFloor(cols, rows, tiles, state.rooms.map { FloorRect(it.x, it.y, it.w, it.h) }, null))
     }
@@ -98,6 +102,6 @@ internal object DiveGrid {
     }
 
     fun aim(battle: GridBattle, who: Fighter, move: DiveAttack): Pair<Cell, List<Fighter>>? =
-        DIRECTIONS.map { it to battle.targets(who, move, it) }.filter { it.second.isNotEmpty() }
+        DIRECTIONS.map { it to battle.inView(who, move, it) }.filter { it.second.isNotEmpty() }
             .maxByOrNull { (_, hit) -> hit.sumOf { battle.damage(who, it, move) } }
 }

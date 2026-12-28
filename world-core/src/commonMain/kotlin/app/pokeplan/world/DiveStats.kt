@@ -19,7 +19,7 @@ object DiveStats {
 
     fun foeHp(species: Int, level: Int): Int = 2 + stats(species).hp.coerceIn(LOW, HIGH) / 8 + 2 * level
 
-    fun foeExp(level: Int): Int = 4 + 2 * level
+    fun foeExp(level: Int): Int = 7 + 2 * level
 
     private fun needed(level: Int): Int = (level - 1) * (10 + 3 * level)
 

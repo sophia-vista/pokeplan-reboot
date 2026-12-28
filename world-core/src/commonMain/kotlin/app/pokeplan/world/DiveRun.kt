@@ -18,10 +18,10 @@ object DiveRun {
     const val WIN_FLOOR = 15
 
     val places = listOf(
-        DivePlace("Beach Cave", "beach-cave", listOf(422, 98, 90, 140, 222), 99, 298),
-        DivePlace("Drenched Bluff", "drenched-bluff", listOf(72, 116, 138, 194, 339), 139, 399),
-        DivePlace("Apple Woods", "apple-woods", listOf(10, 13, 43, 69, 273), 275, 192),
-        DivePlace("Crystal Cave", "crystal-cave", listOf(41, 74, 95, 302, 304), 208, 0),
+        DivePlace("Beach Cave", "ex-001", listOf(422, 98, 90, 140, 222), 99, 298),
+        DivePlace("Drenched Bluff", "ex-002", listOf(72, 116, 138, 194, 339), 139, 399),
+        DivePlace("Apple Woods", "ex-005", listOf(10, 13, 43, 69, 273), 275, 192),
+        DivePlace("Crystal Cave", "ex-022", listOf(41, 74, 95, 302, 304), 208, 0),
     )
 
     private fun round(seed: Long, at: Int, before: Int): List<Int> {
