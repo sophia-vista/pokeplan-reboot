@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: Writes the record-keeping for a finished change from a brief: changelog fragment, IMPLEMENTATION_BACKLOG status, docs/design.md or docs/economy.md rule text, docs/code-map.md lines. Not for deciding rules (the owning docs/pokelife/ file changes first, in the main session).
+description: "Writes the record-keeping for a finished change from a brief: changelog fragment, IMPLEMENTATION_BACKLOG status, docs/design.md or docs/economy.md rule text, docs/code-map.md lines. Not for deciding rules (the owning docs/pokelife/ file changes first, in the main session)."
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 maxTurns: 25

@@ -1,6 +1,6 @@
 ---
 name: spacing-system
-description: The spacing scale and rules for PokéLife screens (`Spacing` in `PixelTheme.kt`): inset, stack, inline and density. Use before laying out or restyling a screen, card, list, dialogue box or widget in composeApp or androidApp, adding a spacing value, or reviewing a layout for cramped or uneven gaps.
+description: "The spacing scale and rules for PokéLife screens (`Spacing` in `PixelTheme.kt`): inset, stack, inline and density. Use before laying out or restyling a screen, card, list, dialogue box or widget in composeApp or androidApp, adding a spacing value, or reviewing a layout for cramped or uneven gaps."
 ---
 
 # Spacing System

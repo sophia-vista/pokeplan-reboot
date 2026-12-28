@@ -1,6 +1,6 @@
 ---
 name: game-assets
-description: Where the real game assets come from and how to fetch or regenerate them: the Dex data generator, sprites, animated sprites, cries, scenes, item icons, PC box wallpapers and the module region curation kit. Use before running or changing tools/species or tools/sprites, adding or replacing anything in assets/, or regenerating the Dex JSON.
+description: "Where the real game assets come from and how to fetch or regenerate them: the Dex data generator, sprites, animated sprites, cries, scenes, item icons, PC box wallpapers and the module region curation kit. Use before running or changing tools/species or tools/sprites, adding or replacing anything in assets/, or regenerating the Dex JSON."
 ---
 
 # Game assets

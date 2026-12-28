@@ -52,7 +52,15 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 
 `./gradlew :composeApp:jvmTest -Pscreenshots` also renders screens to `composeApp/build/screenshots/*.png`, so a screen can be looked at without a device. Other tools: `:plan-core:simulateEconomy`, `:plan-core:simulateCollection` and `:world-core:simulateWorldEconomy` (reports written into `docs/`, not committed), `:world-core:storyScript` (every chapter's story and script as Markdown in `docs/world-story-script.md`).
 
-Every merge to `main` is published as the "Latest build" release with a debug APK (committed key) (`.github/workflows/release-apk.yml`), and the app updates itself from the version's own release: Me → Settings → About → Updates checks it, downloads a small patch (about 4 MB, rebuilt from the installed APK) or the whole APK, and opens the Android installer. Tests run locally before a merge (`ship-pr`), and again on GitHub before the release: if one fails, nothing is published. The contributor guide for Claude Code sessions, with the branch and PR rules, is [`CLAUDE.md`](CLAUDE.md).
+Every merge to `main` is published as the "Latest build" release with a debug APK (committed key) (`.github/workflows/release-apk.yml`), and the app updates itself from the version's own release: Me → Settings → About → Updates checks it, downloads a small patch (about 4 MB, rebuilt from the installed APK) or the whole APK, and opens the Android installer. Tests run locally before a merge (`ship-pr`), and again on GitHub before the release: if one fails, nothing is published.
+
+### Codex and Claude Code
+
+Start with [AGENTS.md](AGENTS.md). Claude Code imports it from [CLAUDE.md](CLAUDE.md). Edit skills in `.claude/skills/` and link new skill directories under `.agents/skills/` for Codex.
+
+For a fresh Linux cloud checkout with JDK 17–21, Python 3, pip, curl, unzip and flock, use `bash tools/setup-cloud.sh` from the repository root as the Codex setup command. Claude Code remote sessions start it automatically. The script installs missing Android tools, accepts SDK licenses, adds a missing `sdk.dir` to local.properties, configures a Maven mirror in the Gradle user home and installs Pillow if needed. Use a dedicated cloud user. Existing development machines can use the manual steps above.
+
+The command waits for `:composeApp:compileKotlinJvm` and returns nonzero on failure. See `~/.pokeplan-setup.log` for Gradle output. Claude's asynchronous hook treats a failed warm-up as a warning.
 
 ## Assets and credits
 
