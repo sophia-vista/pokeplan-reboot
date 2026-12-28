@@ -29,7 +29,7 @@ object DivePilot {
 
     fun away(state: DiveState, turns: Int): DiveState {
         var now = state
-        repeat(turns.coerceIn(0, AWAY_MOST)) {
+        repeat(minOf(turns, AWAY_MOST)) {
             if (waits(now) || low(now)) return now
             now = turn(now).takeIf { it.status == DiveStatus.PLAYING } ?: return now
         }

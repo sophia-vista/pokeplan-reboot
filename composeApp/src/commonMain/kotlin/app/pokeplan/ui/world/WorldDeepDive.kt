@@ -75,6 +75,7 @@ import app.pokeplan.world.DeepDive
 import app.pokeplan.world.DiveSnare
 import app.pokeplan.world.DiveKind
 import app.pokeplan.world.DiveHit
+import app.pokeplan.world.TimeAway
 import app.pokeplan.world.grid.REGULAR
 import app.pokeplan.world.DiveUpgrade
 import app.pokeplan.world.DiveSkill
@@ -193,7 +194,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
     suspend fun catchUp() {
         val now = state
         if (now != null && now.leftAt > 0) {
-            val turns = ((model.store.nowMillis - now.leftAt) / AWAY_MILLIS).coerceIn(0L, DivePilot.AWAY_MOST.toLong()).toInt()
+            val turns = (TimeAway.counted(now.leftAt, model.store.nowMillis, DivePilot.AWAY_MOST * AWAY_MILLIS) / AWAY_MILLIS).toInt()
             val later = withContext(Dispatchers.Default) { DivePilot.away(now, turns) }.copy(leftAt = 0, acts = emptyList())
             before = later
             state = later
