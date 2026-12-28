@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.Places
+import app.pokeplan.app.worldMissing
+import app.pokeplan.app.world.worldBuildLookout
 import app.pokeplan.app.world.worldCanJoin
 import app.pokeplan.app.world.worldIdle
 import app.pokeplan.app.world.worldQuickSend
@@ -54,6 +56,8 @@ import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.world.DungeonDef
 import app.pokeplan.world.Dungeons
 import app.pokeplan.world.EvolutionTrialSites
+import app.pokeplan.world.Lookouts
+import app.pokeplan.world.Missing
 import app.pokeplan.world.MissionDef
 import app.pokeplan.world.MissionProgress
 import app.pokeplan.world.Missions
@@ -78,6 +82,8 @@ internal fun WorldMapView(model: AppModel) {
 
     val jobs = heldJobs(model)
     val trials = openTrials(model)
+    val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
+    val lacking = { n: Int -> if (n == 0) "" else "$n missing" }
 
     var regions by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -88,7 +94,7 @@ internal fun WorldMapView(model: AppModel) {
     }
     if (regions) NavSheet("Region", { regions = false }) {
         WorldLayer.entries.forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
-                FactRow(l.label, regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) }, trail = regionGame(l)?.let { game -> { ItemIcon(game.icon, size = Sizes.Icon, description = null) } }) { model.worldLayer = l; regions = false }
+                FactRow(l.label, regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) }, value = lacking(missing.inRegion(l)), trail = regionGame(l)?.let { game -> { ItemIcon(game.icon, size = Sizes.Icon, description = null) } }) { model.worldLayer = l; regions = false }
             } }
     }
     val spots = when (layer) { WorldLayer.RESCUE, WorldLayer.EXPLORERS -> mapSpots; WorldLayer.KANTO -> kantoSpots; WorldLayer.JOHTO -> johtoSpots; WorldLayer.HOENN -> hoennSpots; WorldLayer.SINNOH -> sinnohSpots; else -> emptyMap() }
@@ -105,9 +111,10 @@ internal fun WorldMapView(model: AppModel) {
         mapName = layer.mapName, pictureW = layer.mapWidth.toFloat(), pictureH = layer.mapHeight.toFloat(),
     )
     RegionDoor(model, layer)
+    LookoutLine(model, layer)
     StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
     }
-    ChosenPlace(model, chosen)
+    ChosenPlace(model, chosen, missing)
     var picked by remember { mutableStateOf(MapTab.PLACES) }
     val tabs = MapTab.entries.filter { it != MapTab.LEGENDS || app.pokeplan.world.Legends.of(layer).isNotEmpty() }
     val tab = picked.takeIf { it in tabs } ?: MapTab.PLACES
@@ -128,7 +135,7 @@ internal fun WorldMapView(model: AppModel) {
                 }
                 val state = if (mine.isEmpty()) plain else "$plain, $mine"
                 Box(if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
-                    FactRow(d.name, state, chevron = true, trail = if (mine.isEmpty()) null else ({
+                    FactRow(d.name, state, chevron = true, value = lacking(missing.at(d).size), trail = if (mine.isEmpty()) null else ({
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                             if (job) ItemIcon("town-map", size = Sizes.Icon, description = null)
                             if (trial) ItemIcon("rare-candy", size = Sizes.Icon, description = null)
@@ -208,6 +215,24 @@ private fun RegionDoor(model: AppModel, layer: WorldLayer) {
     FactRow(game.label, state, lead = { RegionFace(layer) }, chevron = true, trail = { ItemIcon(game.icon, size = Sizes.Icon, description = null) }) { model.worldSection = game }
 }
 
+@Composable
+private fun LookoutLine(model: AppModel, layer: WorldLayer) {
+    val world = model.data.world
+    val level = Lookouts.level(world, layer)
+    val cost = Lookouts.cost(world, layer)
+    var open by remember(layer) { mutableStateOf(false) }
+    FactRow("Lookout", if (level == 0) "Not built" else "Level $level of ${Lookouts.MAX_LEVEL}", lead = { ItemIcon("scope-lens", size = Sizes.Icon, description = null) }, chevron = true) { open = true }
+    if (open) NavSheet("${layer.label} Lookout", { open = false }) {
+        Text("Missing Pokémon are ${Lookouts.weight(level)} times likelier here.", style = MaterialTheme.typography.bodyLarge)
+        if (cost == null) Text("The Lookout is complete.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green)
+        else {
+            Text("Level ${level + 1} makes them ${Lookouts.weight(level + 1)} times likelier.", style = MaterialTheme.typography.bodyMedium)
+            Text("It costs $cost Poké. You have ${model.data.player.coins}.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
+            PixelButton(if (level == 0) "Build" else "Upgrade", { if (model.store.worldBuildLookout(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = model.data.player.coins >= cost)
+        }
+    }
+}
+
 private enum class MapTab(val label: String) { PLACES("Places"), RAID("Raid"), LEGENDS("Legends") }
 
 @Composable
@@ -230,7 +255,7 @@ private fun StoryLine(model: AppModel, layer: WorldLayer, cleared: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChosenPlace(model: AppModel, d: DungeonDef) {
+private fun ChosenPlace(model: AppModel, d: DungeonDef, missing: Missing) {
     val world = model.data.world
     val roster = model.data.player.pokemon
     val locks = WorldGuide.lockReasons(world, d)
@@ -252,12 +277,13 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
             Text("${d.floors} floors$time.${if (types.isEmpty()) "" else " Good for $types."}$reached", style = MaterialTheme.typography.bodyMedium)
             val finds = Dungeons.finds(d)
             if (finds.isNotEmpty()) {
-                val caught = finds.count { app.pokeplan.app.DexState.of(model.data, it).caught }
+                val lacks = missing.at(d)
+                val caught = finds.size - lacks.size
                 Row(Modifier.fillMaxWidth().rowTap("All Pokémon found here") { showFinds = !showFinds }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    finds.take(4).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = pagePortraitSize()) }
+                    (lacks + finds).distinct().take(4).forEach { Portrait(Dex.defaultForm(it).id, false, Dex.species(it).name, size = pagePortraitSize()) }
                 }
                 Text("$caught of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                if (showFinds) PlaceFinds(model, d)
+                if (showFinds) PlaceFinds(d, missing)
             }
             val free = world.slots().any { it.expedition == null }
             val canSend = locks.isEmpty() && free
@@ -310,10 +336,10 @@ private fun ChosenPlace(model: AppModel, d: DungeonDef) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PlaceFinds(model: AppModel, d: DungeonDef) {
+internal fun PlaceFinds(d: DungeonDef, missing: Missing) {
     val finds = Dungeons.finds(d)
     if (finds.isEmpty()) return
-    val caught = finds.map { app.pokeplan.app.DexState.of(model.data, it).caught }
+    val caught = finds.map { !missing.lacks(d.layer, it) }
     Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         finds.forEachIndexed { i, id ->

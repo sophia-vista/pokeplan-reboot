@@ -256,17 +256,18 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 
 | Source | Pays |
 |---|---|
-| A floor | 5 + 2 × floor + 0 to 4 Poké · 4 + floor Exploration XP · 70% a berry · 6% a treasure box · 3% a find · 1 experience for each Pokémon on the team (20 make one candy's worth; none at level 100) |
+| A floor | (5 + 2 × floor + 0 to 4) × share Poké · 1.25 × (4 + floor) × share Exploration XP · 70% berries, one and one more a full hour · 6% × hours × rate ÷ 11 a treasure box · 2 experience an hour for each Pokémon on the team (20 make one candy's worth; none at level 100). Hours are the dungeon's floor time before power. The rate is 11, 13, 15, 19, 22.5 and 26 from Normal to Diamond, and the share is hours × rate ÷ (8 + floors) *(tune)* |
+| A find | 1.3 a day for each exploring team, by time out, before bonuses. One not caught yet is 8 times as likely as one caught, and 14, 22 or 32 times with that region's Lookout *(tune)* |
 | A floor the team is too weak for | Half the Poké and XP, or the trip ends safely |
 | A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
-| A floor event or choice | 2 berries, or 10 + 3 × floor Poké, or 4 + floor XP, or a treasure box, or one apricorn (the apricorn tree). Twelve field move and type events and a traveller share one floor in ten |
+| A floor event or choice | Two floors' berries, or (10 + 3 × floor) × share Poké, or 1.25 × (4 + floor) × share XP, or a treasure box, or one apricorn (the apricorn tree). Twelve field move and type events and a traveller share one floor in ten |
 | A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold · a Plate or memory, one not owned if any: 8% silver, 20% gold *(tune)* |
 | First Battle win in a tier | Poké equal to the other team's levels added up, 25% more each tier up to tier 5, and an evolution stone. A rematch pays a sixth |
 | Battle Tower floor | First clear: Poké equal to 40 + 12 × floor. A repeat pays a sixth. Every fifth floor, once: in turn 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, a rare Pokémon |
 | A daily board offer | Poké of floor × (30 + 15 × the dungeon's rank), half that in XP, and an Exp. Candy, vitamin, Nature Mint, Ability Capsule or evolution stone; 1 in 10 a rare Pokémon. A wanted type pays half as much again |
 | A chain | Three steps. Steps 1 and 2 add an Exp. Candy; step 3 an Ability Patch, a gold box and a Pokémon of the region |
-| A gathering haul | Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
+| A gathering haul | Items by rank level, times 2 for each hour the haul takes before power, and 6% more each rank of the place. Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | The Underground | Spheres for its own upgrades and tools (50 for each museum skeleton), fossils into the Bag with no limit (500 Poké each to revive), and Regigigas once. Every other find stays in its own collection |
@@ -286,8 +287,8 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | Species recruited: 3, 6, 10, 15, 25, 35, 45 | 100 Poké · 200 and 3 berries · 400 · 800 and 1 candy · 1,500 · 3,000 and 2 candy · 6,000 and 3 candy |
 
 - **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
-- **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 3.9 of find chance, 5 of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
-- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP) and the Kecleon Shop. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
+- **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 39% more finds, 5 points of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
+- **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP), the Lookouts (25,000, 60,000 and 120,000 in each region, 2,460,000 for all twelve) and the Kecleon Shop. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
 
 ## Pace
 

@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.Origin
+import app.pokeplan.app.worldMissing
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.core.pokemon.Items
@@ -773,10 +774,11 @@ private fun SendList(model: AppModel) {
             .flatMap { p -> app.pokeplan.world.EvolutionTrialSites.open(p, world.evolutionTrials).map { (_, site) -> site.dungeonId to p.nickname } }
             .groupBy({ it.first }, { it.second })
         val (openPlaces, locked) = Dungeons.of(model.worldLayer).partition { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() }
+        val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
         Column {
             openPlaces.forEach { d ->
                 val trial = trials[d.id]?.let { names -> ", Evolution Trial: ${names.distinct().take(3).joinToString(", ")}" }.orEmpty()
-                FactRow(d.name, "${d.floors} floors, ${d.needs.label} rank$trial", chevron = true, onClick = { open(d.id) })
+                FactRow(d.name, "${d.floors} floors, ${d.needs.label} rank$trial", value = missing.at(d).size.let { if (it == 0) "" else "$it missing" }, chevron = true, onClick = { open(d.id) })
             }
         }
         if (locked.isNotEmpty()) Column {

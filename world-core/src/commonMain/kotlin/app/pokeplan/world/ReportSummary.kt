@@ -40,7 +40,7 @@ data class ReportSummary(
 
     companion object {
         fun of(report: WorldReport, xpGained: Int, xpPerFloor: Int = 0): ReportSummary {
-            var s = ReportSummary(xp = xpGained, memberXp = (report.memberFloors.values.maxOrNull() ?: 0) * xpPerFloor)
+            var s = ReportSummary(xp = xpGained, memberXp = (report.training.values.maxOrNull() ?: 0) * xpPerFloor)
             for (e in report.events) s = when (e) {
                 is WorldEvent.FloorCleared -> s.copy(floors = s.floors + 1, byDungeon = s.byDungeon + (e.dungeonId to (s.byDungeon[e.dungeonId] ?: 0) + 1))
                 is WorldEvent.Poke -> s.copy(poke = s.poke + e.amount)

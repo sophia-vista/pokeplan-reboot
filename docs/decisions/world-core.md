@@ -16,6 +16,12 @@ already holds the rule and the entry only points to it.
 
 `Choices.WAIT_MILLIS` is 12 hours, deliberately the same as the longest time away World counts (`WorldSim.MAX_AWAY_MILLIS`), so a choice cannot outlive the offline progress that raised it.
 
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/Contests.kt`
+
+### Contests.PERFORM_LEVEL
+
+Every Pokémon performs as if it were level 50. Hearts by level made Master impossible at level 20 however well it was played, and the owner's play test never got past Ultra (28 December 2026). 50 keeps the hearts, and the rivals tuned against them, where they were for the level most collections reach.
+
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/EvolutionTrialSites.kt`
 
 ### EvolutionTrialSites.WALK_FLOORS
@@ -27,6 +33,38 @@ already holds the rule and the entry only points to it.
 ### FloorEvents.kindAt floor and index
 
 In `FloorEvents.kindAt` and the matching `Choices.kindAt`, `floor` is the 1-based floor within the dungeon (floors below 2 never have an event) while `index` is the floor's position in the whole trip; the index feeds the seed (`WorldSim.eventSeed`) so a settle gives the same result however it is split.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/FloorPay.kt`
+
+### FloorPay pays by time and rank
+
+A floor used to pay by its height only, so floors of 30 minutes paid 3 to 8 times more an hour than floors of 4 hours and the first forest was the best place at every level (audit, 28 December 2026; the old best was 102.7 Poké an hour in Viridian Forest against 25.1 in Cerulean Cave for four Pokémon of level 50). `FloorPay.share` spreads the hour's worth over a dungeon's floors, so later floors still pay more than the first ones and a whole climb pays its time times the rank's rate.
+
+### FloorPay.POKE_PER_HOUR
+
+The rates keep a full set of strong teams near what the best place paid before, so nobody earns less by playing on, while the first forest falls to what its half hours are worth. 11, 14, 17, 21, 25 and 30 were tried first and paid about a third more a day at level 100 than the old best.
+
+### FloorPay.VERSION
+
+`FloorPay.VERSION` must be bumped whenever a rate, the XP share or the training pace changes.
+
+### FloorPay.training
+
+Pokémon experience is counted as the difference between two running totals, not rounded floor by floor, so a trip teaches the same however it is split between settlements.
+
+### FindPace
+
+Finds come by the time a team is out, not by floors. By floors, three visits a day in quick places brought over a hundred Pokémon a day, far more than anyone meets one by one (audit, 28 December 2026). The bonuses that used to add points of chance now add a share, in the same order of worth.
+
+### Lookouts
+
+A Lookout changes which Pokémon turns up, never how many, so it can be sold for Poké without bringing the flood of finds back.
+
+## `world-core/src/commonMain/kotlin/app/pokeplan/world/Missing.kt`
+
+### Missing counts a find that waits as caught
+
+A species waiting in Finds is left out of the missing ones when the next find is drawn, so two teams do not bring the same new species again and again. On the map it is left out as well, because the player already has it to meet.
 
 ## `world-core/src/commonMain/kotlin/app/pokeplan/world/Missions.kt`
 
@@ -45,6 +83,10 @@ The research notebook of a layer is derived from data already saved and has no f
 ### Outcomes.VERSION
 
 `Outcomes.VERSION` must be bumped whenever `CLEAR`, `RETREAT` or the recommended-power numbers change, so a report can say which rule it was settled under.
+
+### Outcomes.CLEAR and RETREAT
+
+0.7 and 0.35 since version 3, from 0.4 and 0.2 (audit, 28 December 2026). At 0.4 a team cleared the last dungeons at well under half the strength they ask, and nothing late in the game was ever hard.
 
 ### Outcomes.recommended
 
@@ -289,6 +331,10 @@ Gathering uses the dungeon floor time and speed ups so that an hour of it is pac
 ### Stone rarity
 
 Evolution stones are a rare draw, because equal odds would out earn Exploring against the Kecleon Shop price of 400 Poké (economy report, 18 December 2026). Deeper sites bring more items per haul so the hardest places are not the worst to work.
+
+### Hauls follow time
+
+A haul's items and Gathering XP grow with the time a floor of the place takes and a little with its rank (`FloorPay.haul`), as floors do for Exploring. Half an hour at Normal is one haul as before.
 
 ### Hauls are recomputed
 

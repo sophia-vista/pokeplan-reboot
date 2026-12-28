@@ -62,7 +62,7 @@ class OutcomesTest {
 
     @Test
     fun aSetbackPaysHalfAndGivesNothingElse() {
-        val level = (Outcomes.required(steel, steel.floors) * 0.3).toInt()
+        val level = (Outcomes.required(steel, steel.floors) * 0.5).toInt()
         val team = listOf(mon("a", level))
         assertEquals(Outcomes.Outcome.SETBACK, Outcomes.of(WorldSim.power(team, steel), steel, steel.floors))
         val floor = steel.floors

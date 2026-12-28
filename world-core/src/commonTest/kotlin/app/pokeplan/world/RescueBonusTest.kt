@@ -17,7 +17,7 @@ class RescueBonusTest {
     private fun finds(data: WorldData): Int {
         var d = data.assign(1, roster.map { it.id })!!
         var found = 0
-        for (hour in 1..24 * 14) {
+        for (hour in 1..24 * 60) {
             if (d.team(1)?.expedition == null) d = d.start(1, "tiny-woods", hour * 3_600_000L) ?: d
             val report = WorldSim.settle(d, roster, hour * 3_600_000L + 1)
             d = report.data
@@ -27,10 +27,10 @@ class RescueBonusTest {
     }
 
     @Test
-    fun finishingRescueTeamAddsFivePointsOfFindChanceInEveryRegion() {
-        assertEquals(50, WorldSim.RESCUE_FIND_PERMILLE, "5 points in a hundred, as WORLD says")
+    fun finishingRescueTeamFindsMorePokemonInEveryRegion() {
+        assertEquals(40, FindPace.SKY_GUARDIAN_PERCENT, "two in five more, as WORLD says")
         val before = finds(WorldData())
         val after = finds(WorldData(layersDone = setOf(WorldLayer.RESCUE.id)))
-        assertTrue(after > before * 2, "finds went from $before to $after")
+        assertTrue(after > before, "finds went from $before to $after")
     }
 }

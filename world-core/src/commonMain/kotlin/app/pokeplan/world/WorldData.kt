@@ -150,6 +150,7 @@ data class WorldData(
     val ace: AceState = AceState(),
     val village: VillageState = VillageState(),
     val stadium: StadiumState = StadiumState(),
+    val lookouts: Map<String, Int> = emptyMap(),
 ) {
     val rank: ExplorerRank get() = ExplorerRank.at(xp)
 
@@ -162,8 +163,8 @@ data class WorldData(
     fun legendFaster(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).filter { q -> q.types.any { it in dungeon.favored } }.sumOf { LegendPower.scaled(Legends.FASTER_PERCENT, it.levelIn(roster)) }
 
-    fun legendFindPermille(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
-        given(dungeon.layer).sumOf { LegendPower.scaled(it.findPermille, it.levelIn(roster)) }
+    fun legendFindPercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
+        given(dungeon.layer).sumOf { LegendPower.scaled(it.findPercent, it.levelIn(roster)) }
 
     fun legendTreasurePercent(dungeon: DungeonDef, roster: List<OwnedPokemon> = emptyList()): Int =
         given(dungeon.layer).sumOf { LegendPower.scaled(it.treasurePercent, it.levelIn(roster)) }
@@ -290,7 +291,7 @@ data class WorldData(
         Pursuit.EXPLORE -> {
             val open = Dungeons.all.filter { rank >= it.needs && Story.opened(this, it.layer) >= it.chapter && (!it.postStory || layerDone(it.layer)) }
             val power = power(members, open.firstOrNull() ?: Dungeons.all.first())
-            open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id ?: open.firstOrNull()?.id
+            open.filter { Outcomes.of(power, it, it.floors) == Outcomes.Outcome.CLEARED }.maxByOrNull { FloorPay.pokePerHour(it) * 100 + it.floors }?.id ?: open.firstOrNull()?.id
         }
         Pursuit.GATHER -> Gathering.sites(this).maxByOrNull { it.needs.ordinal * 100 + it.floors }?.id
         Pursuit.BATTLE -> {

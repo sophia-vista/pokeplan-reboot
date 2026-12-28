@@ -5,6 +5,7 @@ import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 enum class Pursuit(val label: String, val base: Int, val pill: String) {
@@ -146,13 +147,11 @@ object Gathering {
 
     fun haulSize(level: Int): Int = 1 + (level - 1) / 2
 
-    fun depthBonus(site: DungeonDef): Int = site.needs.ordinal / 2
-
     fun haul(teamId: Int, trip: Expedition, index: Int, site: DungeonDef, level: Int): List<String> {
         val drops = drops(site, GatherStyle.of(trip.style), trip.mastery)
         val rng = Random(teamId * 1_000_003L + trip.startedAt * 31 + index)
         val top = if (index % site.floors == site.floors - 1) 1 else 0
-        val found = List(haulSize(level) + depthBonus(site) + top) {
+        val found = List(FloorPay.hauled(site, haulSize(level)) + top) {
             val pick = when {
                 drops.rare.isNotEmpty() && rng.nextInt(TOP_ONE_IN) == 0 -> drops.rare[rng.nextInt(drops.rare.size)]
                 drops.common.isNotEmpty() && rng.nextInt(STONE_ONE_IN) == 0 -> drops.common[rng.nextInt(drops.common.size)]
@@ -193,7 +192,7 @@ object Gathering {
         }
         val line = JournalLine(now, "${team.title} gathered $taken items at ${site.name} ($hauls ${if (hauls == 1) "haul" else "hauls"}).", JournalLine.KIND_NOTE, site.name)
         val next = data.withTeam(team.copy(expedition = WorldSim.advanced(trip, now, hauls * per).copy(floorsClimbed = trip.floorsClimbed + hauls)))
-            .copy(items = items, gatherXp = data.gatherXp + hauls * Pursuits.GATHER_XP,
+            .copy(items = items, gatherXp = data.gatherXp + (Pursuits.GATHER_XP * FloorPay.haul(site)).roundToInt().coerceAtLeast(Pursuits.GATHER_XP) * hauls,
                 gatherHauls = data.gatherHauls + (GatherStyle.of(trip.style).name to (data.gatherHauls[GatherStyle.of(trip.style).name] ?: 0) + hauls),
                 finds = data.finds + listOfNotNull(newcomer?.let { Find(it, site.id, 1, now) }.takeIf { data.finds.none { f -> f.speciesId == newcomer } }), journal = (data.journal + line).takeLast(WorldData.JOURNAL_SIZE))
         return PursuitResult(next, hauls, events = events)
