@@ -259,7 +259,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A floor | (5 + 2 × floor + 0 to 4) × share Poké · 1.25 × (4 + floor) × share Exploration XP · 70% berries, one and one more a full hour · 6% × hours × rate ÷ 11 a treasure box · 2 experience an hour for each Pokémon on the team (20 make one candy's worth; none at level 100). Hours are the dungeon's floor time before power. The rate is 11, 13, 15, 19, 22.5 and 26 from Normal to Diamond, and the share is hours × rate ÷ (8 + floors) *(tune)* |
 | A find | 1.3 a day for each exploring team, by time out, before bonuses. One not caught yet is 8 times as likely as one caught, and 14, 22 or 32 times with that region's Lookout *(tune)* |
 | A floor the team is too weak for | Half the Poké and XP, or the trip ends safely |
-| A Paldea floor | 30%: 1 to 8 Gimmighoul Coins |
+| A Paldea floor | 30%: 1 to 8 Gimmighoul Coins, as many times as the floor gives berries (once, and once more a full hour) |
 | The top floor of a dungeon, once | 1 to 10 candy and 100 to 8,000 Poké. Some floors on the way also pay once (berries, a Dynamax Band in Galar) |
 | A floor event or choice | Two floors' berries, or (10 + 3 × floor) × share Poké, or 1.25 × (4 + floor) × share XP, or a treasure box, or one apricorn (the apricorn tree). Twelve field move and type events and a traveller share one floor in ten |
 | A treasure box | 2, 3 or 4 berries by tier · 1 candy: 15% silver, 35% gold · 1 Rare Candy: 2% silver, 6% gold · a Mega Stone, one not in the Bag if any: 3% silver, 10% gold · a Plate or memory, one not owned if any: 8% silver, 20% gold *(tune)* |
