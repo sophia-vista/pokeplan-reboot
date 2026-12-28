@@ -2488,7 +2488,7 @@ Each module exposes an id, a label and a day, and whether it can be read now. A 
 
 ### Jump and Back
 
-Opening a linked record remembers where it came from so Back returns once, and switches tab so a tap on Home arrives in the module.
+Opening a linked record remembers where it came from so Back returns once, and switches tab so a tap on Home arrives in the module. Me, Stats opens MINT's Reports the same way, so the page stays inside MINT with its lock and Hide amounts. A module's lock screen honours the return too, or Back from a lock would strand the player in Modules.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/integrations/PersonTimelineUi.kt`
 

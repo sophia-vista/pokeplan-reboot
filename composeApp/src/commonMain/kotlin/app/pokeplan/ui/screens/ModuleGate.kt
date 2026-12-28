@@ -53,7 +53,7 @@ internal fun ModuleGate(model: AppModel, module: Module, content: @Composable ()
 @Composable
 internal fun ModuleOpening(model: AppModel, module: Module, content: @Composable () -> Unit) {
     if (module in model.lockedModules) {
-        val back = { model.module = null }
+        val back = { model.backOr { model.module = null } }
         BackHandler(enabled = true, onBack = back)
         Column(Modifier.fillMaxWidth().padding(Spacing.L)) { TextBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
@@ -89,7 +89,7 @@ internal fun ScreenLockGate(model: AppModel, module: Module, on: Boolean, conten
     if (!isLocked) { content(); return }
     fun ask() { gate.authenticate { ok -> if (ok) { model.moduleUnlockedAt[key] = model.store.nowMillis; failed = false; isLocked = false } else failed = true } }
     LaunchedEffect(Unit) { ask() }
-    val toModules = { model.module = null }
+    val toModules = { model.backOr { model.module = null } }
     BackHandler(enabled = true, onBack = toModules)
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(module.label, onBack = toModules, color = ModuleAccent.valueOf(module.name).header)

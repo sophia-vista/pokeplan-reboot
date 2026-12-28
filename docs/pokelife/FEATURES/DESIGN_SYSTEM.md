@@ -44,6 +44,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A page with Back | `SectionScaffold` and `pageFrame` | |
 | A module's menu | `ModuleMenuKey` | |
 | A bar | `PixelBar` | |
+| A chart over days, weeks or months | `ChartPlot` under a `Headline`, with `ChartLabels` or `ChartEnds` below it. Its marks are `chartLine`, `chartDot`, `chartGap`, `chartPicked` and `chartDotted` | One figure, or a share of a whole |
 | A date, a clock time | `AppFormats` | |
 | A length of time | `formatHms`; a fixed `mm:ss` reading `formatClock` | |
 | A moving scene's clock | `rememberRunningSeconds` | |

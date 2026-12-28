@@ -3122,6 +3122,53 @@ class ScreenshotTest {
         render(name, fontScale = fontScale, height = height, minBytes = if (gate && section == null) 3_000 else 5_000, interact = interact) { PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } } }
     }
 
+    private fun press(scene: ImageComposeScene, label: String) {
+        fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
+        val node = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+            androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && tree(n).any { c ->
+                c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(label) } ||
+                    c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text.startsWith(label) }
+            }
+        }
+        node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+        repeat(20) { scene.render(frameNanos).close(); frameNanos += 50_000_000; Thread.sleep(20) }
+    }
+
+    private fun mintReports(name: String, height: Int = 1700, fontScale: Float = 1f, dark: Boolean = false, hide: Boolean = false, span: app.pokeplan.mint.TrendSpan? = null, gap: Boolean = false, interact: (ImageComposeScene) -> Unit = {}) =
+        mint(name, app.pokeplan.ui.mint.MintSection.PLANS, height, fontScale = fontScale, dark = dark, interact = interact, settings = { model ->
+            val mint = model.mint
+            val bank = model.mintData.accounts.first()
+            val food = listOf(620_000L, 690_000L, 640_000L, 730_000L, 710_000L)
+            val dining = listOf(410_000L, 530_000L, 390_000L, 620_000L, 480_000L)
+            for (back in 1..5) {
+                if (gap && back == 3) continue
+                val at = app.pokeplan.kit.Calendars.addMonths(app.pokeplan.kit.Periods.monthStart(model.store.today), -back).toEpochDays() * 86_400_000L + 2 * 86_400_000L
+                mint.record(app.pokeplan.mint.TxType.INCOME, 3_800_000, bank.id, categoryId = "cat-salary", atMillis = at)
+                mint.record(app.pokeplan.mint.TxType.EXPENSE, 1_200_000, bank.id, categoryId = "cat-rent", atMillis = at)
+                mint.record(app.pokeplan.mint.TxType.EXPENSE, food[back - 1], bank.id, categoryId = "cat-food", atMillis = at)
+                mint.record(app.pokeplan.mint.TxType.EXPENSE, dining[back - 1], bank.id, categoryId = "cat-dining", atMillis = at)
+            }
+            if (hide) mint.setHideValues(true)
+            model.store.markRewardsSeen()
+            model.mintChartSpan = span
+            model.mintPlansTab = 2
+        })
+
+    @Test
+    fun mintReportsCharts() = mintReports("mint-reports")
+
+    @Test
+    fun mintReportsMore() {
+        mintReports("mint-reports-flow", height = 2200, interact = { press(it, "Money in and spent") })
+        mintReports("mint-reports-category", interact = { press(it, "Eating out") })
+        mintReports("mint-reports-gap", height = 2200, gap = true, interact = { press(it, "Money in and spent") })
+        mintReports("mint-reports-weeks", span = app.pokeplan.mint.TrendSpan.WEEKS)
+        mintReports("mint-reports-year", span = app.pokeplan.mint.TrendSpan.YEAR)
+        mintReports("mint-reports-hidden", hide = true)
+        mintReports("mint-reports-dark", dark = true)
+        mintReports("mint-reports-xl", height = 2600, fontScale = 1.3f)
+    }
+
     @Test
     fun arrivalHome() = cutscene("arrival-home", frames = 60, still = true) {
         app.pokeplan.ui.screens.Cutscene.Hatch(it.data.player.pokemon.last(), fromTask = false, how = app.pokeplan.app.Origin.How.HABITAT_EGG)

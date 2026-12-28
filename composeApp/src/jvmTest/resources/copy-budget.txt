@@ -57,7 +57,8 @@
 7 mint/Activity.kt
 5 mint/Bills.kt
 2 mint/Budgets.kt
-5 mint/MintReview.kt
+3 mint/MintReports.kt
+2 mint/MintReview.kt
 7 mint/MintSettings.kt
 15 mint/Plans.kt
 4 plan/AiChangesUi.kt

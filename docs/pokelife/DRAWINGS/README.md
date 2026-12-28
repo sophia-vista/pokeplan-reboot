@@ -37,6 +37,8 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `heal-food` | Built (food), symptoms in `MODULES/HEAL.md` | `heal/` | Figures are examples. The food tables never go into this public repository |
 | `mint` | Built | `mint/` | Amounts are dots until tapped (built for widgets). Save stays at the foot of the add form |
 | `mint-more` | REP-216 | `mint/` | - |
+| `mint-charts`, `mint-charts-more` | Built | `mint/MintReports.kt`, `mint/Activity.kt`, `screens/Charts.kt` | The line about an added account leaves out "of it" |
+| `mint-stats-line` | Built | `screens/Me.kt` | - |
 | `base`, `base-more` | Built | `base/Base.kt`, `BaseRecipes.kt` | - |
 | `base-house` | Built | `base/HouseView.kt` | The pictures of further houses are finished ones |
 | `base-next` | Built | `base/BaseLists.kt`, `Base.kt`, `plan/AiChangesUi.kt` | Chore rows have no icon (owner) |
