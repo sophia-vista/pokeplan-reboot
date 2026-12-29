@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import app.pokeplan.app.Origin
 import app.pokeplan.core.life.LifeModule
 import app.pokeplan.core.life.PokemonMethod
 import app.pokeplan.core.dex.Dex
@@ -11,15 +12,15 @@ fun isWorldSource(source: String): Boolean = source.startsWith("World")
 
 enum class Acquisition { EGG, ARRIVAL, FIELD, LEDGER, HABITAT, POSTCARD, SAFARI, MET }
 
-fun acquisitionOf(how: app.pokeplan.app.Origin.How?): Acquisition = when (how) {
-    app.pokeplan.app.Origin.How.CARE_EGG -> Acquisition.ARRIVAL
-    app.pokeplan.app.Origin.How.FIELD_EGG -> Acquisition.FIELD
-    app.pokeplan.app.Origin.How.LEDGER_EGG -> Acquisition.LEDGER
-    app.pokeplan.app.Origin.How.HABITAT_EGG -> Acquisition.HABITAT
-    app.pokeplan.app.Origin.How.POSTCARD_EGG -> Acquisition.POSTCARD
-    app.pokeplan.app.Origin.How.SAFARI -> Acquisition.SAFARI
-    null, app.pokeplan.app.Origin.How.STARTER, app.pokeplan.app.Origin.How.FOCUS_EGG, app.pokeplan.app.Origin.How.TASK_EGG,
-    app.pokeplan.app.Origin.How.POKEMON_CENTER, app.pokeplan.app.Origin.How.SAFARI_EGG, app.pokeplan.app.Origin.How.BEFRIENDED -> Acquisition.EGG
+fun acquisitionOf(how: Origin.How?): Acquisition = when (how) {
+    Origin.How.CARE_EGG -> Acquisition.ARRIVAL
+    Origin.How.FIELD_EGG -> Acquisition.FIELD
+    Origin.How.LEDGER_EGG -> Acquisition.LEDGER
+    Origin.How.HABITAT_EGG -> Acquisition.HABITAT
+    Origin.How.POSTCARD_EGG -> Acquisition.POSTCARD
+    Origin.How.SAFARI -> Acquisition.SAFARI
+    null, Origin.How.STARTER, Origin.How.FOCUS_EGG, Origin.How.TASK_EGG,
+    Origin.How.POKEMON_CENTER, Origin.How.SAFARI_EGG, Origin.How.BEFRIENDED -> Acquisition.EGG
     else -> Acquisition.MET
 }
 
@@ -38,7 +39,16 @@ private fun logPrefixes(module: LifeModule): List<String> {
 private fun methodOfSource(source: String): PokemonMethod? =
     PokemonMethod.entries.firstOrNull { m -> logPrefixes(m.module).any { source == it + m.label } }
 
-fun acquisitionOfSource(source: String): Acquisition {
+private val recruitSources = mapOf(
+    "rescue-base" to "Rescue Base",
+    "deep-dive" to "Guild Expedition",
+    "maison-challenger" to "Battle Maison",
+)
+
+fun rewardSourceLabel(source: String): String = recruitSources[source] ?: source
+
+fun acquisitionOfSource(source: String, how: Origin.How? = null): Acquisition {
+    if (how != null) return acquisitionOf(how)
     val method = methodOfSource(source)
     return when {
         method == PokemonMethod.POKEMON_CENTER -> Acquisition.EGG
@@ -49,14 +59,18 @@ fun acquisitionOfSource(source: String): Acquisition {
     }
 }
 
+private val planEggSources = setOf("Focus", "Task", "Step", "Goal", "Event")
+
 private fun moduleAcquisition(source: String): Acquisition = when {
     source.startsWith(app.pokeplan.app.GameStore.HEAL_LOG_PREFIX) -> Acquisition.FIELD
     source.startsWith(app.pokeplan.app.GameStore.MINT_LOG_PREFIX) -> Acquisition.LEDGER
     source.startsWith(app.pokeplan.app.GameStore.BASE_LOG_PREFIX) || source.startsWith(app.pokeplan.app.GameStore.OLD_BASE_LOG_PREFIX) -> Acquisition.HABITAT
     source == app.pokeplan.app.GameStore.SAFARI_SOURCE -> Acquisition.SAFARI
     source.startsWith(app.pokeplan.app.GameStore.LINK_LOG_PREFIX) -> Acquisition.POSTCARD
-    source.startsWith(app.pokeplan.app.GameStore.CARE_LOG_PREFIX) && source != app.pokeplan.app.GameStore.CARE_FRIEND_SOURCE -> Acquisition.ARRIVAL
-    else -> Acquisition.EGG
+    source == app.pokeplan.app.GameStore.CARE_FRIEND_SOURCE -> Acquisition.EGG
+    source.startsWith(app.pokeplan.app.GameStore.CARE_LOG_PREFIX) -> Acquisition.ARRIVAL
+    source.isEmpty() || source.substringBefore(": ") in planEggSources -> Acquisition.EGG
+    else -> Acquisition.MET
 }
 
 fun rewardWhy(source: String): String {
@@ -72,7 +86,7 @@ fun rewardWhy(source: String): String {
         source.startsWith(gameStore.BASE_LOG_PREFIX) || source.startsWith(gameStore.OLD_BASE_LOG_PREFIX) -> "For looking after your home"
         source.startsWith(gameStore.LINK_LOG_PREFIX) -> "For keeping in touch"
         source.startsWith(gameStore.CARE_LOG_PREFIX) -> "For taking care of yourself"
-        else -> source
+        else -> rewardSourceLabel(source)
     }
 }
 
@@ -89,22 +103,25 @@ fun nextPokemonStep(source: String, progress: Map<String, Int>): String? {
     return "Next Pokémon: ${method.label}, $done of ${method.needed} ${method.action}."
 }
 
-fun Reward.describe(source: String = ""): String = when (this) {
+internal fun Acquisition.arrivalText(name: String, shiny: Boolean): String = when (this) {
+    Acquisition.ARRIVAL -> if (shiny) "A shiny $name wandered over!" else "A new friend wandered over: $name!"
+    Acquisition.FIELD -> "Poké Radar found ${if (shiny) "a shiny " else ""}$name!"
+    Acquisition.HABITAT -> if (shiny) "A shiny $name dropped into your Secret Base!" else "$name dropped into your Secret Base!"
+    Acquisition.POSTCARD -> "Delibird mail brought ${if (shiny) "a shiny " else ""}$name!"
+    Acquisition.SAFARI -> "A Friend Safari had ${if (shiny) "a shiny " else ""}$name!"
+    Acquisition.LEDGER -> "Gimmighoul coins drew ${if (shiny) "a shiny " else ""}$name!"
+    Acquisition.MET -> if (shiny) "A shiny $name joined you!" else "$name joined you!"
+    Acquisition.EGG -> if (shiny) "A shiny $name hatched!" else "Your egg hatched: $name!"
+}
+
+fun Reward.describe(source: String = "", origins: Map<String, Origin> = emptyMap()): String = when (this) {
     is Reward.Hatched -> {
         val name = Dex.species(pokemon.speciesId).name
-        when {
-            isWorldSource(source) -> if (pokemon.isShiny) "A shiny $name joined you!" else "$name joined you!"
-            acquisitionOfSource(source) == Acquisition.ARRIVAL -> if (pokemon.isShiny) "A shiny $name wandered over!" else "A new friend wandered over: $name!"
-            acquisitionOfSource(source) == Acquisition.FIELD -> "Poké Radar found ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.HABITAT -> if (pokemon.isShiny) "A shiny $name dropped into your Secret Base!" else "$name dropped into your Secret Base!"
-            acquisitionOfSource(source) == Acquisition.POSTCARD -> "Delibird mail brought ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.SAFARI -> "A Friend Safari had ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.LEDGER -> "Gimmighoul coins drew ${if (pokemon.isShiny) "a shiny " else ""}$name!"
-            acquisitionOfSource(source) == Acquisition.MET -> if (pokemon.isShiny) "A shiny $name joined you!" else "$name joined you!"
-            pokemon.isShiny -> "A shiny $name hatched!"
-            fromTask -> "A Task Egg hatched: $name!"
-            else -> "Your egg hatched: $name!"
-        }
+        val how = origins[pokemon.id]?.how
+        val acquisition = acquisitionOfSource(source, how)
+        if (acquisition == Acquisition.EGG && !pokemon.isShiny && (how == Origin.How.TASK_EGG || (how == null && fromTask))) {
+            "A Task Egg hatched: $name!"
+        } else acquisition.arrivalText(name, pokemon.isShiny)
     }
     is Reward.Candies -> "$amount ${if (type == CandyType.SUPER) "Super" else "Exp."} ${if (amount == 1) "Candy" else "Candies"}"
     is Reward.Coins -> "$amount Poké"

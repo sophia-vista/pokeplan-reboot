@@ -84,6 +84,7 @@ import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.describe
 import app.pokeplan.ui.Acquisition
 import app.pokeplan.ui.acquisitionOfSource
+import app.pokeplan.ui.rewardSourceLabel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.theme.ExpBar
 import app.pokeplan.ui.theme.ListRow
@@ -301,8 +302,8 @@ private fun RecentCard(model: AppModel, go: (Place) -> Unit) {
                 else entry.rewards.firstNotNullOfOrNull { it.iconItem() }?.let { ItemIcon(it, size = Sizes.Icon, description = null) }
             },
         ) {
-            Text(if (hatched != null) "${hatched.nickname} ${if (acquisitionOfSource(entry.source) == Acquisition.EGG) "hatched" else "joined you"}" else entry.source, style = MaterialTheme.typography.bodyLarge, maxLines = 2)
-            val what = if (hatched != null) entry.source else entry.rewards.take(2).joinToString(", ") { it.describe() }
+            Text(if (hatched != null) "${hatched.nickname} ${if (acquisitionOfSource(entry.source, model.data.origins[hatched.id]?.how) == Acquisition.EGG) "hatched" else "joined you"}" else rewardSourceLabel(entry.source), style = MaterialTheme.typography.bodyLarge, maxLines = 2)
+            val what = if (hatched != null) rewardSourceLabel(entry.source) else entry.rewards.take(2).joinToString(", ") { it.describe() }
             Text(listOf(what, daysAgo(store.today, store.dayOf(entry.atMillis))).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, maxLines = 2)
         }
     } } } }
